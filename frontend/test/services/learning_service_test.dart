@@ -61,10 +61,7 @@ void main() {
       canonicalItemId: 'spaghetti_plain',
     );
 
-    final rows = await db.findAliasesByText(
-      groupId: 'g1',
-      aliasText: 'spaghetti',
-    );
+    final rows = await db.select(db.itemAliasesTable).get();
     final global = rows.singleWhere((r) => r.id == 'global-spaghetti');
     expect(global.groupId, equals('__global__'));
     expect(global.canonicalItemId, equals('egg_spaghetti'));

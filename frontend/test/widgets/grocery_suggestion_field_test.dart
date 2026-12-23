@@ -9,7 +9,7 @@ import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/grocery_suggestion_field.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 class _CapturingSuggestions extends GrocerySuggestionService {
   _CapturingSuggestions(super.db) : super(prior: HouseholdPriorService(db));
@@ -38,7 +38,7 @@ class _CapturingSuggestions extends GrocerySuggestionService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('waits for grocery data and returns the selected default unit',
+  testWidgets('waits for grocery data and returns the selected thing',
       (tester) async {
     final db = memoryDb();
     addTearDown(db.close);
@@ -103,7 +103,6 @@ void main() {
 
     expect(controller.text, 'Milk');
     expect(selected?.canonicalItemId, 'milk');
-    expect(selected?.unit, 'l');
     expect(suggestions.context, GrocerySuggestionContext.shoppingList);
 
     // Another language's word becomes the one the app shows.

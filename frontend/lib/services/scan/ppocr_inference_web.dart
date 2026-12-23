@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:web/web.dart' as web;
 
 import 'ppocr_processor.dart' show OcrLexiconEntry;
+import '../words/word_list.dart';
 import 'scan_models.dart';
 
 /// Catalog names, for the decoder's unknown-word model.
-const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
 
 /// How long the worker (and the models' memory) stays after a scan.
 const _kKeepWorker = Duration(minutes: 2);
@@ -23,14 +23,14 @@ class PpOcrInference {
   Timer? _rest;
   var _nextId = 0;
   final _waiting = <int, Completer<List<OcrLine>>>{};
-  Future<List<String>>? _catalog;
+  List<String>? _catalog;
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
     List<OcrLexiconEntry> lexicon = const [],
     OcrPageKind kind = OcrPageKind.list,
   }) async {
-    final catalog = await (_catalog ??= _loadCatalog());
+    final catalog = _catalog ??= [...WordList.shipped.weights().keys];
     _rest?.cancel();
     final worker = _worker ??= _start();
     final id = _nextId++;
@@ -96,20 +96,6 @@ class PpOcrInference {
       if (!reading.isCompleted) {
         reading.completeError(StateError('The scanner stopped.'));
       }
-    }
-  }
-
-  static Future<List<String>> _loadCatalog() async {
-    try {
-      final json = jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
-          as Map<String, dynamic>;
-      return [
-        for (final entry in json['entries'] as List)
-          (entry as List)[2] as String,
-      ];
-    } catch (_) {
-      // Without the catalog the decoder still reads against the household.
-      return const [];
     }
   }
 }

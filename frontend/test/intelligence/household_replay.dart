@@ -1,7 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
-
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
@@ -13,50 +9,11 @@ import 'package:mitlist/services/restock_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/receipt_purchase_matcher.dart';
-import 'package:mitlist/services/scan/static_embedding_service.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 
 import '../support/fakes.dart';
+import '../support/words.dart';
 import 'household_sim.dart';
-
-/// The shipped catalog and embedder, opened once for a run.
-class SimBrain {
-  SimBrain._(this.reference, this.embedder);
-  final GroceryReferenceDatabase reference;
-  final StaticEmbeddingService embedder;
-
-  static SimBrain open() {
-    final dir = Directory.systemTemp.createTempSync('sim-ref');
-    final path = '${dir.path}/grocery_ref.sqlite';
-    File(path).writeAsBytesSync(gzip.decode(
-        File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-    Map<String, dynamic> json(String name) =>
-        jsonDecode(File('assets/grocery/$name').readAsStringSync())
-            as Map<String, dynamic>;
-    final vocab = json('embedder_vocab.json');
-    final catalog = json('catalog_vectors.json');
-    List<Float32List> rows(Map<String, dynamic> of) => [
-          for (final row in of['vectors_int8'] as List)
-            Float32List.fromList([
-              for (final v in row as List)
-                (v as num) * (of['scale'] as num).toDouble(),
-            ]),
-        ];
-    final embedder = StaticEmbeddingService()
-      ..seedForTest(
-        vocab: (vocab['vocab'] as List).cast<String>(),
-        vocabVectors: rows(vocab),
-        itemIds: (catalog['item_ids'] as List).cast<String>(),
-        catalogVectors: rows(catalog),
-      );
-    return SimBrain._(GroceryReferenceDatabase.open(path), embedder)
-      .._dir = dir;
-  }
-
-  late Directory _dir;
-  void close() => _dir.deleteSync(recursive: true);
-}
 
 /// What a person would have felt over the replayed year.
 class SimScore {
@@ -180,10 +137,8 @@ typedef SimPredictors = Map<String, SimPredictor> Function(
 
 /// Lives [h]'s year through the app's own database, repository, resolver and
 /// predictor, day by day, and scores what it offered against the cupboard.
-Future<SimScore> replayHousehold(SimHousehold h, SimBrain brain) async =>
-    (await replayWith(
+Future<SimScore> replayHousehold(SimHousehold h) async => (await replayWith(
       h,
-      brain,
       (db, prior) => {'': SimPredictor.of(RestockService(db, prior: prior))},
     ))
         .values
@@ -192,25 +147,23 @@ Future<SimScore> replayHousehold(SimHousehold h, SimBrain brain) async =>
 /// As [replayHousehold], for several predictors over the same year.
 Future<Map<String, SimScore>> replayWith(
   SimHousehold h,
-  SimBrain brain,
   SimPredictors predictors, {
   void Function(String line)? trace,
 }) async {
   final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
       closeStreamsSynchronously: true));
   try {
-    return await _Replay(h, brain, db, trace, predictors).run();
+    return await _Replay(h, db, trace, predictors).run();
   } finally {
     await db.close();
   }
 }
 
 class _Replay {
-  _Replay(this.h, SimBrain brain, this.db, this.trace, SimPredictors make) {
-    db.attachReference(brain.reference);
+  _Replay(this.h, this.db, this.trace, SimPredictors make) {
+    attachWords(db);
     final prior = HouseholdPriorService(db, clock: () => clock.now());
-    resolver = CanonicalResolverService(db,
-        embedder: brain.embedder, useEnsemble: true, prior: prior);
+    resolver = CanonicalResolverService(db, prior: prior);
     linker = CanonicalLinkService(resolver);
     predictors = make(db, prior);
     repo = ListRepository(db: db, remote: FakeListService(), autoSync: false);

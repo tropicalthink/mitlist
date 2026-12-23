@@ -12,7 +12,6 @@ import 'package:mitlist/screens/scanner/scan_review_screen.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
-import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';

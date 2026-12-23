@@ -32,8 +32,8 @@ import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/restock_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
+import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -211,8 +211,10 @@ ListItem _item(
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
-class _Bundled extends BundledGrocerySuggestionService {
-  _Bundled({this.gate, this.delay = Duration.zero});
+/// The word list's answer, when a test says when it comes.
+class _Words extends GrocerySuggestionService {
+  _Words(super.db, {this.gate, this.delay = Duration.zero})
+      : super(prior: HouseholdPriorService(db));
 
   /// Typed answers wait for this, like a catalog query still running.
   final Future<void>? gate;
@@ -221,7 +223,13 @@ class _Bundled extends BundledGrocerySuggestionService {
   final Duration delay;
 
   @override
-  Future<List<GrocerySuggestion>> suggest(String query, {int limit = 8}) async {
+  Future<List<GrocerySuggestion>> suggest(
+    String query,
+    String groupId, {
+    required GrocerySuggestionContext suggestionContext,
+    List<String> listContextIds = const [],
+    int limit = 8,
+  }) async {
     if (query.trim().isEmpty) return const [];
     if (gate != null) await gate;
     if (delay > Duration.zero) await Future<void>.delayed(delay);
@@ -252,7 +260,8 @@ Future<_Repo> _open(
   bool largeTextGerman = false,
   _Repo? repository,
   _Service? service,
-  _Bundled? bundled,
+  Future<void>? wordsGate,
+  Duration wordsDelay = Duration.zero,
   DateTime? remindAt,
   List<Override> extra = const [],
   List<Group> groups = const [],
@@ -281,8 +290,8 @@ Future<_Repo> _open(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => groups),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
-      bundledGrocerySuggestionServiceProvider
-          .overrideWithValue(bundled ?? _Bundled()),
+      grocerySuggestionServiceProvider
+          .overrideWithValue(_Words(db, gate: wordsGate, delay: wordsDelay)),
       ...extra,
     ],
     child: MaterialApp(
@@ -1166,7 +1175,7 @@ void main() {
       await tester.tap(addLine);
       await tester.enterText(addLine, 'saff');
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('suggestion-Saffron')));
+      await tester.tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1871,7 +1880,7 @@ void main() {
             updatedAt: DateTime.utc(2026, 1, 1),
           ),
         ]),
-        bundled: _Bundled(gate: catalog.future),
+        wordsGate: catalog.future,
       );
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);
@@ -1898,7 +1907,7 @@ void main() {
         tester,
         repo.items,
         repository: repo,
-        bundled: _Bundled(delay: const Duration(milliseconds: 40)),
+        wordsDelay: const Duration(milliseconds: 40),
       );
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);
@@ -2173,7 +2182,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => const []),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      grocerySuggestionServiceProvider.overrideWithValue(_Words(db)),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
       ...extra,
@@ -2295,7 +2304,7 @@ Future<GoRouter> _openRouted(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => const []),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      grocerySuggestionServiceProvider.overrideWithValue(_Words(db)),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       syncSchedulerProvider.overrideWithValue(scheduler),
     ],

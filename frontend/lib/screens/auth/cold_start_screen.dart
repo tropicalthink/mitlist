@@ -10,9 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/grocery_provider.dart'
-    show
-        bundledGrocerySuggestionServiceProvider,
-        grocerySuggestionServiceProvider;
+    show grocerySuggestionServiceProvider;
 import '../../providers/list_provider.dart'
     show grocerySeedProvider, listRepositoryProvider;
 import '../../providers/oauth_provider.dart';
@@ -165,32 +163,21 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   String _suggestedFor = '';
   Timer? _suggestWait;
 
-  /// The rarer things: the names shipped with the app, and the catalog where
-  /// it is already installed (never fetched for someone only looking).
+  /// The rarer things, once their names are read.
   Future<void> _suggestRest(String words) async {
-    void show(HouseholdSuggestionSource source, List<GrocerySuggestion> found) {
-      if (!mounted || _handedOff || words != _suggestedFor) return;
-      setState(() => _suggestions.setGrocerySuggestions(source, found));
-    }
-
     try {
-      show(
-        HouseholdSuggestionSource.bundled,
-        await ref.read(bundledGrocerySuggestionServiceProvider).suggest(words),
-      );
-      if (!mounted ||
-          !ref.exists(grocerySeedProvider) ||
+      if (!ref.exists(grocerySeedProvider) ||
           !ref.read(grocerySeedProvider).hasValue) {
         return;
       }
-      show(
-        HouseholdSuggestionSource.catalog,
-        await ref.read(grocerySuggestionServiceProvider).suggest(
-              words,
-              kGlobalGroupId,
-              suggestionContext: GrocerySuggestionContext.shoppingList,
-            ),
-      );
+      final found = await ref.read(grocerySuggestionServiceProvider).suggest(
+            words,
+            kGlobalGroupId,
+            suggestionContext: GrocerySuggestionContext.shoppingList,
+          );
+      if (!mounted || _handedOff || words != _suggestedFor) return;
+      setState(() => _suggestions.setGrocerySuggestions(
+          HouseholdSuggestionSource.catalog, found));
     } catch (e, st) {
       reportSilentFailure(e, st);
     }

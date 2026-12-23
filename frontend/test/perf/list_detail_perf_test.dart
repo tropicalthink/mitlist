@@ -16,8 +16,6 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/services/restock_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/moments/pieces/ink_check.dart';
@@ -32,17 +30,6 @@ const _lid = '22222222-2222-2222-2222-222222222222';
 class _Remote extends FakeListService {
   @override
   Future<void> flushListNotifications(String listId) async {}
-}
-
-class _Bundled extends BundledGrocerySuggestionService {
-  @override
-  Future<List<GrocerySuggestion>> suggest(String query, {int limit = 8}) async {
-    if (query.trim().isEmpty) return const [];
-    return const [
-      GrocerySuggestion(
-          canonicalItemId: 'milk', name: 'Milk', category: 'Dairy', unit: 'l'),
-    ];
-  }
 }
 
 Future<void> _seed(AppDatabase db, int count) async {
@@ -104,7 +91,6 @@ void main() {
         cachedGroupsProvider.overrideWith((ref) async => const []),
         runningLowProvider
             .overrideWith((ref, id) async => const <RestockSuggestion>[]),
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
       ],
       child: MaterialApp(
         theme: MitlistTheme.light,

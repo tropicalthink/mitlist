@@ -10,14 +10,14 @@ import '../models/list_models.dart';
 import '../repositories/outbox_error_classifier.dart';
 import '../services/restock_model.dart' show Bought;
 import '../services/scan/resolution/string_sim.dart' show normaliseText;
-import 'grocery_reference_database.dart';
+import 'grocery_reference.dart';
 import 'web/web_database_stub.dart'
     if (dart.library.js_interop) 'web/web_database.dart';
 
 part 'app_database.g.dart';
 
 /// The sentinel group id for the bundled global grocery reference rows. These
-/// no longer live in the main DB (they moved to [GroceryReferenceDatabase]);
+/// do not live in this database (they are the [GroceryReference]'s);
 /// the constant is kept so aisle routing can distinguish a global lookup from a
 /// household one.
 const String kGlobalGroupId = '__global__';
@@ -509,17 +509,12 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 26;
 
-  /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
-  /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
-  /// the bundled asset is copied into place. Null during the brief first-install
-  /// window (and in tests that don't install it), in which case the grocery
-  /// read methods degrade to household-only rows — resolution returns nothing
-  /// (the caller's backfill links later) and autocomplete falls back to the
-  /// bundled index.
-  GroceryReferenceDatabase? _reference;
+  /// The things the app itself knows (lib/services/words/) and the shipped
+  /// store layouts, under the household's own rows. Null in tests that need
+  /// only those.
+  GroceryReference? _reference;
 
-  /// Wires in the reference DB. Idempotent; safe to call after each reinstall.
-  void attachReference(GroceryReferenceDatabase reference) {
+  void attachReference(GroceryReference reference) {
     _reference = reference;
   }
 
@@ -548,11 +543,7 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_item_aliases_table_alias_text ON item_aliases_table(alias_text);');
     // Composite (group_id, alias_text) — the typed-autocomplete prefix search
-    // filters group_id AND range-scans alias_text on every keystroke. Neither
-    // single-column index lets SQLite do both: with ~280k rows all under the
-    // '__global__' scope, seeking group_id still leaves a full alias_text scan.
-    // This composite lets one seek land on the group and range the prefix,
-    // turning a ~full-table scan per keystroke into a bounded index range.
+    // seeks one household and ranges over the prefix on every keystroke.
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_item_aliases_group_alias ON item_aliases_table(group_id, alias_text);');
     // corrections_table
@@ -651,12 +642,8 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
         onCreate: (m) async {
           await m.createAll();
           await _createIndexes();
-          // No item_aliases_fts on the main DB: the global seed/OFF aliases (the
-          // only rows worth a word-prefix FTS) now live in the read-only
-          // reference DB. Household correction aliases are few and exact —
-          // covered by the searchAliasPrefix range scan — so the main DB keeps
-          // no FTS and its insert/update/delete triggers, and correction writes
-          // stay cheap.
+          // No item_aliases_fts: the household's own words are few and found by
+          // a range scan (searchAliasPrefix).
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -2470,11 +2457,8 @@ FROM recipes_table;
     return null;
   }
 
-  /// Prefix search over aliases for typed autocomplete (e.g. "mlch" → Milch).
-  /// Driven by the `alias_text` index via a range scan (see [_prefixUpperBound]);
-  /// includes household + global seed aliases. Alias text is stored already
-  /// lowercased/normalised, and the composer lowercases the query, so a BINARY
-  /// range comparison matches the same rows the old `LIKE 'prefix%'` did.
+  /// The household's own words that [query] (normalised) begins, by a range
+  /// scan of the `alias_text` index (see [_prefixUpperBound]).
   Future<List<ItemAliasesTableData>> searchAliasPrefix({
     required String groupId,
     required String query,
@@ -2483,75 +2467,17 @@ FROM recipes_table;
     if (query.isEmpty) return const [];
     final lower = query;
     final upper = _prefixUpperBound(lower);
-    final mainRows = await (select(itemAliasesTable)
+    return (select(itemAliasesTable)
           ..where((t) {
             final range = upper == null
                 ? t.aliasText.isBiggerOrEqualValue(lower)
                 : t.aliasText.isBiggerOrEqualValue(lower) &
                     t.aliasText.isSmallerThanValue(upper);
-            // The `__global__` disjunct is dead in production (the migration
-            // evicted those rows; they live in the reference DB now) but lets
-            // tests that seed global rows straight into the main DB keep working
-            // without attaching a reference DB.
-            return (t.groupId.equals(groupId) |
-                    t.groupId.equals(kGlobalGroupId)) &
-                t.deletedAt.isNull() &
-                range;
+            return t.groupId.equals(groupId) & t.deletedAt.isNull() & range;
           })
           ..orderBy([(t) => OrderingTerm.desc(t.weight)])
           ..limit(limit))
         .get();
-    final refRows =
-        _reference?.searchAliasPrefix(query: query, limit: limit) ?? const [];
-    return _mergeAliasesByWeight(mainRows, refRows, limit);
-  }
-
-  /// Merges household (main) and global (ref) alias rows, household first on a
-  /// weight tie (household corrections carry >= the seed weight), then by weight
-  /// DESC, capped at [limit]. Household rows are passed first so the
-  /// insertion-order tiebreak keeps a corrected mapping ahead of the seed —
-  /// `List.sort` is not stable, so the index tiebreak is explicit.
-  List<ItemAliasesTableData> _mergeAliasesByWeight(
-    List<ItemAliasesTableData> household,
-    List<ItemAliasesTableData> global,
-    int limit,
-  ) {
-    final merged = [...household, ...global];
-    final order = List<int>.generate(merged.length, (i) => i);
-    order.sort((a, b) {
-      final w = merged[b].weight.compareTo(merged[a].weight);
-      return w != 0 ? w : a.compareTo(b);
-    });
-    final ordered = [for (final i in order) merged[i]];
-    return ordered.length > limit ? ordered.sublist(0, limit) : ordered;
-  }
-
-  /// Word-level prefix search via FTS5 over alias text.
-  ///
-  /// Unlike [searchAliasPrefix] (which requires the query to match the *start*
-  /// of the whole alias string), this method matches any *word* within the alias
-  /// that starts with the query token. For example:
-  ///   - "pad"  → matches "breast pads", "sanitary pad", "changing pad"
-  ///   - "corn" → matches "corn flakes", "corn starch", "cornflakes" (no-space variant)
-  ///   - "pring"→ matches "pringles" (curated brand alias on potato_chips)
-  ///
-  /// Multi-word queries (e.g. "breast pad") split into tokens and each word
-  /// must prefix-match independently within the alias text.
-  ///
-  /// Returns alias rows ordered by weight DESC (same as [searchAliasPrefix]).
-  /// Used by [GrocerySuggestionService] as a supplemental Tier 0 result when
-  /// the whole-string prefix finds nothing or too few results.
-  Future<List<ItemAliasesTableData>> searchAliasWordPrefix({
-    required String groupId,
-    required String query,
-    int limit = 80,
-  }) async {
-    // The FTS5 word-prefix index lives only in the read-only reference DB (the
-    // global seed/OFF aliases). Household correction rows are few and exact, so
-    // they're covered by the whole-string [searchAliasPrefix] range scan on the
-    // main DB; no FTS is maintained there.
-    return _reference?.searchAliasWordPrefix(query: query, limit: limit) ??
-        const [];
   }
 
   Future<List<CanonicalItemsTableData>> getCanonicalItemsByIds(
@@ -2578,11 +2504,8 @@ FROM recipes_table;
 
   Future<List<CanonicalItemsTableData>> getCanonicalItemsByGroup(
       String groupId) async {
-    // Household + delta-synced canonical items from the main DB, unioned with
-    // the global reference; a household/delta row shadows a ref row of the same
-    // id. The `is_global` disjunct is dead in production (those rows moved to
-    // the reference DB) but keeps tests that seed global rows into the main DB
-    // working without a reference DB.
+    // The household's rows (the server's too, by `is_global`), then the app's
+    // own; a household's shadows one of the app's with the same id.
     final mainRows = await (select(canonicalItemsTable)
           ..where((t) =>
               (t.groupId.equals(groupId) | t.isGlobal.equals(true)) &
@@ -2593,18 +2516,6 @@ FROM recipes_table;
     return [...mainRows, ...refRows.where((r) => !seen.contains(r.id))];
   }
 
-  Future<bool> hasCanonicalItemsByGroup(String groupId) async {
-    final row = await (selectOnly(canonicalItemsTable)
-          ..addColumns([canonicalItemsTable.id])
-          ..where((canonicalItemsTable.groupId.equals(groupId) |
-                  canonicalItemsTable.isGlobal.equals(true)) &
-              canonicalItemsTable.deletedAt.isNull())
-          ..limit(1))
-        .getSingleOrNull();
-    if (row != null) return true;
-    return _reference?.hasCanonicalItems() ?? false;
-  }
-
   Future<void> upsertCanonicalItems(
       Iterable<CanonicalItemsTableCompanion> rows) async {
     await batch((b) {
@@ -2613,10 +2524,66 @@ FROM recipes_table;
     });
   }
 
-  /// Removes the catalogue a browser's database holds (see
-  /// [insertGlobalGroceries]), a slice at a time so other writes get their
-  /// turn. Household rows stay. Nothing on the web reads the full-text index
-  /// earlier versions kept beside it, and it made every alias write slower.
+  /// Files what households hold under an item's server id under the id the app
+  /// itself has for it now. A housemate's newer app can have bought a thing
+  /// this one had no name for; it came as a row of the household's own, and
+  /// would count apart from what is bought from here on. [localIds] gives the
+  /// app's id for each server id.
+  Future<void> adoptCanonicalIds(
+      Map<String, String> Function() localIds) async {
+    final rows = await (select(canonicalItemsTable)
+          ..where((t) => t.id.like('________-____-5___-____-____________')))
+        .get();
+    if (rows.isEmpty) return;
+    final known = localIds();
+    for (final row in rows) {
+      final id = known[row.id];
+      if (id == null) continue;
+      await transaction(() async {
+        for (final (table, column) in const [
+          ('list_items_table', 'canonical_item_id'),
+          ('item_aliases_table', 'canonical_item_id'),
+          ('store_aisles_table', 'canonical_item_id'),
+          ('purchase_history_table', 'canonical_item_id'),
+          ('corrections_table', 'resolved_canonical_item_id'),
+        ]) {
+          await customStatement(
+              'UPDATE $table SET $column = ? WHERE $column = ?', [id, row.id]);
+        }
+        await customStatement(
+            'UPDATE corrections_table SET corrected_value_json = '
+            'replace(corrected_value_json, ?, ?) '
+            'WHERE corrected_value_json LIKE ?',
+            ['"${row.id}"', '"$id"', '%"${row.id}"%']);
+        // Pairs are kept with the smaller id first.
+        final pairs = await (select(itemCooccurrenceTable)
+              ..where(
+                  (t) => t.itemAId.equals(row.id) | t.itemBId.equals(row.id)))
+            .get();
+        for (final pair in pairs) {
+          final ids = [
+            for (final one in [pair.itemAId, pair.itemBId])
+              one == row.id ? id : one
+          ]..sort();
+          await (delete(itemCooccurrenceTable)
+                ..where((t) =>
+                    t.groupId.equals(pair.groupId) &
+                    t.itemAId.equals(pair.itemAId) &
+                    t.itemBId.equals(pair.itemBId)))
+              .go();
+          await into(itemCooccurrenceTable).insert(
+              pair.copyWith(itemAId: ids[0], itemBId: ids[1]),
+              mode: InsertMode.insertOrReplace);
+        }
+        await (delete(canonicalItemsTable)..where((t) => t.id.equals(row.id)))
+            .go();
+      });
+    }
+  }
+
+  /// Removes the catalogue earlier versions kept in this database, a slice at a
+  /// time so other writes get their turn, and the full-text index beside it.
+  /// Household rows stay.
   Future<void> clearGlobalGroceries() async {
     await dropAliasFtsTriggers();
     await customStatement('DROP TABLE IF EXISTS item_aliases_fts;');
@@ -2636,166 +2603,35 @@ FROM recipes_table;
     }
   }
 
-  /// Writes one line of the web catalogue (lib/services/grocery_web_seed.dart).
-  /// SQLite takes the JSON apart itself, in the database's worker.
-  Future<void> insertGlobalGroceries(String kind, Uint8List json) {
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    return customStatement(
-      switch (kind) {
-        'I' => '''
-INSERT OR REPLACE INTO canonical_items_table
-  (id, group_id, name_de, name_en, name_fr, name_es, category, default_unit,
-   is_global, version, created_at, updated_at)
-SELECT value->>0, '$kGlobalGroupId', value->>1, value->>2, value->>3,
-  value->>4, value->>5, value->>6, 1, 0, ?2, ?2
-FROM json_each(CAST(?1 AS TEXT))''',
-        'A' => '''
-INSERT INTO item_aliases_table
-  (id, group_id, canonical_item_id, alias_text, lang, source, weight, version,
-   created_at, updated_at)
-SELECT lower(hex(randomblob(16))), '$kGlobalGroupId', item.value->>0,
-  alias.value, lang.value->>0, item.value->>1, 1, 0, ?2, ?2
-FROM json_each(CAST(?1 AS TEXT)) item, json_each(item.value, '\$[2]') lang,
-  json_each(lang.value, '\$[1]') alias''',
-        'S' => '''
-INSERT INTO store_aisles_table
-  (id, group_id, store_id, canonical_item_id, aisle, sort_order, confidence,
-   version, created_at, updated_at)
-SELECT lower(hex(randomblob(16))), '$kGlobalGroupId', value->>0, value->>1,
-  value->>2, value->>3, value->>4, 0, ?2, ?2
-FROM json_each(CAST(?1 AS TEXT))''',
-        _ => throw ArgumentError.value(kind, 'kind'),
-      },
-      [json, now],
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Grocery graph — aliases (hot lookup path)
   // ---------------------------------------------------------------------------
 
+  /// What the household calls [aliasText] (normalised), the most used first.
   Future<ItemAliasesTableData?> findAlias({
     required String groupId,
     required String aliasText,
-  }) async {
-    final main = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.aliasText.equals(aliasText) &
-              t.deletedAt.isNull())
-          // What the household taught wins whatever the catalog weighs.
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.groupId.equals(groupId)),
-            (t) => OrderingTerm.desc(t.weight),
-          ])
-          ..limit(1))
-        .getSingleOrNull();
-    if (main != null && main.groupId == groupId) return main;
-    final refList = _reference?.findAlias(aliasText) ?? const [];
-    final ref = refList.isEmpty ? null : refList.first;
-    if (main == null) return ref;
-    if (ref == null) return main;
-    return ref.weight > main.weight ? ref : main;
-  }
+  }) =>
+      (select(itemAliasesTable)
+            ..where((t) =>
+                t.groupId.equals(groupId) &
+                t.aliasText.equals(aliasText) &
+                t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.desc(t.weight)])
+            ..limit(1))
+          .getSingleOrNull();
 
-  /// Batch form of [findAlias]: for each text in [aliasTexts], the top-weighted
-  /// non-deleted household-or-global alias row. Returns a map keyed by
-  /// alias_text; texts with no alias are absent.
-  Future<Map<String, ItemAliasesTableData>> findAliasesByTexts({
-    required String groupId,
-    required Set<String> aliasTexts,
-  }) async {
-    if (aliasTexts.isEmpty) return const {};
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.aliasText.isIn(aliasTexts.toList()) &
-              t.deletedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.weight)]))
-        .get();
-    final refRows = _reference?.findAliasesByTexts(aliasTexts) ?? const [];
-    // Household rows first so putIfAbsent keeps a correction over the seed;
-    // within each source the query already ordered by weight DESC.
-    final out = <String, ItemAliasesTableData>{};
-    for (final r in [...mainRows, ...refRows]) {
-      out.putIfAbsent(r.aliasText, () => r);
-    }
-    return out;
-  }
-
-  /// Returns ALL non-deleted aliases (household + global) whose text exactly
-  /// equals [aliasText]. Unlike [findAlias] (which returns only the
-  /// top-weighted single row), this surfaces every canonical item a word maps
-  /// to — e.g. "spaghetti" is both the canonical name of `spaghetti` and an
-  /// alias of `egg_spaghetti`. The ensemble resolver needs every colliding
-  /// candidate so the scorer can disambiguate, rather than silently taking
-  /// whichever won an arbitrary weight tie.
+  /// Every thing the household calls [aliasText].
   Future<List<ItemAliasesTableData>> findAliasesByText({
     required String groupId,
     required String aliasText,
-  }) async {
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.aliasText.equals(aliasText) &
-              t.deletedAt.isNull()))
-        .get();
-    final refRows = _reference?.findAliasesByText(aliasText) ?? const [];
-    return [...mainRows, ...refRows];
-  }
-
-  /// Loads all non-deleted aliases for a household + global seed aliases.
-  /// Used by the fuzzy resolver when no exact match is found.
-  ///
-  /// NOTE: with the full global seed this returns ~120k rows. Prefer
-  /// [getAliasFuzzyCandidates] for the hot resolve path.
-  Future<List<ItemAliasesTableData>> getItemAliasesForFuzzy(
-      String groupId) async {
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.deletedAt.isNull()))
-        .get();
-    final refRows = _reference?.getItemAliasesForFuzzy() ?? const [];
-    return [...mainRows, ...refRows];
-  }
-
-  /// Indexed prefilter for fuzzy resolution: only aliases that share the query's
-  /// first character and are within ±2 in length. Uses the `alias_text` index
-  /// for the prefix `LIKE`, cutting the candidate set from ~120k to typically a
-  /// few hundred before edit-distance scoring runs in Dart.
-  Future<List<ItemAliasesTableData>> getAliasFuzzyCandidates({
-    required String groupId,
-    required String query,
-    int maxCandidates = 400,
-  }) async {
-    if (query.isEmpty) return const [];
-    final lo = (query.length - 2).clamp(1, 1 << 30);
-    final hi = query.length + 2;
-    // First-character range scan (index-sargable) instead of `LIKE 'x%'`, which
-    // can't use the BINARY `alias_text` index — see [searchAliasPrefix].
-    final firstChar = query.substring(0, 1);
-    final upper = _prefixUpperBound(firstChar);
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) {
-            final range = upper == null
-                ? t.aliasText.isBiggerOrEqualValue(firstChar)
-                : t.aliasText.isBiggerOrEqualValue(firstChar) &
-                    t.aliasText.isSmallerThanValue(upper);
-            return (t.groupId.equals(groupId) |
-                    t.groupId.equals(kGlobalGroupId)) &
-                t.deletedAt.isNull() &
-                t.aliasText.length.isBetweenValues(lo, hi) &
-                range;
-          })
-          ..orderBy([(t) => OrderingTerm.desc(t.weight)])
-          ..limit(maxCandidates))
-        .get();
-    final refRows = _reference?.getAliasFuzzyCandidates(
-            query: query, maxCandidates: maxCandidates) ??
-        const [];
-    return _mergeAliasesByWeight(mainRows, refRows, maxCandidates);
-  }
+  }) =>
+      (select(itemAliasesTable)
+            ..where((t) =>
+                t.groupId.equals(groupId) &
+                t.aliasText.equals(aliasText) &
+                t.deletedAt.isNull()))
+          .get();
 
   Future<void> upsertItemAliases(
       Iterable<ItemAliasesTableCompanion> rows) async {
@@ -3095,11 +2931,8 @@ FROM json_each(CAST(?1 AS TEXT))''',
     required String storeId,
     required String canonicalItemId,
   }) async {
-    // A household aisle override (real group id in the main DB) wins over the
-    // shipped global layout. `ORDER BY group_id DESC` keeps a real group ahead
-    // of `__global__`; the `__global__` disjunct is dead in production (global
-    // layouts live in the reference DB) but lets tests that seed global aisles
-    // into the main DB resolve without a reference DB.
+    // A household's own aisle wins over the shipped layout; the server's global
+    // ones come between.
     final main = await (select(storeAislesTable)
           ..where((t) =>
               (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
@@ -3117,16 +2950,12 @@ FROM json_each(CAST(?1 AS TEXT))''',
         storeId: storeId, canonicalItemId: canonicalItemId);
   }
 
-  /// Hard-deletes the shipped global store layout so a newer version can be
-  /// re-ingested cleanly. Household-specific aisle overrides are untouched.
   Future<List<StoreAislesTableData>> getStoreAisles({
     required String groupId,
     String? storeId,
   }) async {
     // Callers that need both global and household layouts (e.g. scan_review)
-    // query each group id separately and merge. A `__global__` request reads any
-    // global rows still in the main DB (test seeding) unioned with the shipped
-    // reference layout; a household request stays on the main DB.
+    // query each group id separately and merge.
     final mainRows = await (select(storeAislesTable)
           ..where((t) =>
               t.groupId.equals(groupId) &

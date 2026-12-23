@@ -1,0 +1,285 @@
+# More of what a home buys. An id that has a row elsewhere gets these names too.
+# household
+kettle|Kettle|Wasserkocher|Bouilloire|Hervidor de agua|Waterkoker
+toaster|Toaster|Toaster|Grille-pain|Tostadora|Broodrooster
+blender|Blender|Standmixer/Mixer|Blender/Mixeur|Batidora de vaso/Licuadora|Blender
+hand_mixer|Hand mixer/Electric whisk|Handrührgerät|Batteur électrique|Batidora de varillas|Handmixer
+hand_blender|Hand blender/Stick blender|Stabmixer/Pürierstab|Mixeur plongeant|Batidora de mano|Staafmixer
+coffee_machine|Coffee machine|Kaffeemaschine|Machine à café/Cafetière électrique|Cafetera|Koffiezetapparaat
+coffee_press|French press|French Press/Stempelkanne|Cafetière à piston|Cafetera de émbolo|Cafetière
+coffee_grinder|Coffee grinder|Kaffeemühle|Moulin à café|Molinillo de café|Koffiemolen
+teapot|Teapot|Teekanne|Théière|Tetera|Theepot
+vacuum_flask|Thermos flask/Thermos|Thermoskanne/Isolierflasche|Thermos/Bouteille isotherme|Termo|Thermosfles
+air_fryer|Air fryer|Heißluftfritteuse/Airfryer|Friteuse à air|Freidora de aire|Airfryer
+microwave|Microwave|Mikrowelle|Micro-ondes|Microondas|Magnetron
+vacuum_cleaner|Vacuum cleaner/Hoover|Staubsauger|Aspirateur|Aspiradora|Stofzuiger
+iron|Iron|Bügeleisen|Fer à repasser|Plancha de ropa|Strijkijzer
+ironing_board|Ironing board|Bügelbrett|Table à repasser|Tabla de planchar|Strijkplank
+hair_dryer|Hair dryer|Föhn/Haartrockner|Sèche-cheveux|Secador de pelo|Föhn/Haardroger
+fan|Fan|Ventilator|Ventilateur|Ventilador|Ventilator
+heater|Heater|Heizlüfter/Heizgerät|Chauffage d'appoint/Radiateur|Calefactor/Estufa|Kachel/Verwarming
+lamp|Lamp/Lamps|Lampe/Lampen|Lampe/Lampes|Lámpara/Lámparas|Lamp/Lampen
+rolling_pin|Rolling pin|Nudelholz/Teigrolle|Rouleau à pâtisserie|Rodillo de cocina|Deegroller
+sieve|Sieve/Strainer|Sieb/Küchensieb|Passoire fine/Tamis|Colador|Zeef
+colander|Colander|Nudelsieb/Seiher|Passoire|Escurridor de pasta|Vergiet
+whisk|Whisk|Schneebesen|Fouet|Varillas/Batidor|Garde
+spatula|Spatula|Pfannenwender/Teigschaber|Spatule/Maryse|Espátula|Spatel
+ladle|Ladle|Schöpfkelle/Suppenkelle|Louche|Cucharón|Soeplepel/Pollepel
+wooden_spoon|Wooden spoon|Kochlöffel/Holzlöffel|Cuillère en bois|Cuchara de madera|Houten lepel
+grater|Grater/Cheese grater|Reibe/Küchenreibe|Râpe|Rallador|Rasp
+peeler|Peeler/Vegetable peeler|Sparschäler|Éplucheur/Économe|Pelador|Dunschiller
+can_opener|Tin opener/Can opener|Dosenöffner|Ouvre-boîte|Abrelatas|Blikopener
+corkscrew|Corkscrew|Korkenzieher|Tire-bouchon|Sacacorchos|Kurkentrekker
+bottle_opener|Bottle opener|Flaschenöffner|Décapsuleur|Abrebotellas|Flesopener
+funnel|Funnel|Trichter|Entonnoir|Embudo|Trechter
+garlic_press|Garlic press|Knoblauchpresse|Presse-ail|Prensa de ajos|Knoflookpers
+kitchen_tongs|Tongs|Küchenzange|Pince de cuisine|Pinzas de cocina|Keukentang
+kitchen_scale|Kitchen scales|Küchenwaage|Balance de cuisine|Báscula de cocina|Keukenweegschaal
+bathroom_scale|Bathroom scales|Personenwaage|Pèse-personne|Báscula de baño|Weegschaal
+measuring_cup|Measuring jug/Measuring cup|Messbecher|Verre doseur|Vaso medidor|Maatbeker
+mixing_bowl|Mixing bowl|Rührschüssel|Saladier/Cul-de-poule|Bol para mezclar|Beslagkom
+chopping_board|Chopping board/Cutting board|Schneidebrett|Planche à découper|Tabla de cortar|Snijplank
+frying_pan|Frying pan|Pfanne/Bratpfanne|Poêle|Sartén|Koekenpan
+saucepan|Saucepan/Cooking pot|Topf/Kochtopf|Casserole|Olla/Cazo|Steelpan/Kookpan
+wok_pan|Wok|Wok|Wok|Wok|Wok/Wokpan
+pressure_cooker|Pressure cooker|Schnellkochtopf|Cocotte-minute/Autocuiseur|Olla a presión|Snelkookpan
+baking_tray|Baking tray/Baking sheet|Backblech|Plaque de cuisson|Bandeja de horno|Bakplaat
+cake_tin|Cake tin/Baking tin|Springform/Backform|Moule à gâteau|Molde para tartas|Bakvorm/Springvorm
+muffin_tin|Muffin tin|Muffinform|Moule à muffins|Molde para muffins|Muffinvorm
+cookie_cutters|Cookie cutters|Ausstechformen/Plätzchenausstecher|Emporte-pièces|Cortadores de galletas|Uitsteekvormpjes
+oven_dish|Oven dish/Casserole dish|Auflaufform|Plat à gratin|Fuente de horno|Ovenschaal
+oven_gloves|Oven gloves/Oven mitts|Topflappen/Ofenhandschuhe|Gants de cuisine/Maniques|Manoplas de horno|Ovenwanten/Pannenlappen
+knives|Knives|Messer|Couteaux|Cuchillos|Messen
+kitchen_knife|Kitchen knife|Küchenmesser|Couteau de cuisine|Cuchillo de cocina|Keukenmes/Koksmes
+knife_sharpener|Knife sharpener|Messerschärfer|Aiguiseur|Afilador de cuchillos|Messenslijper
+forks|Forks|Gabeln|Fourchettes|Tenedores|Vorken
+spoons|Spoons|Löffel|Cuillères|Cucharas|Lepels
+cutlery|Cutlery|Besteck|Couverts|Cubiertos|Bestek
+plates|Plates|Teller|Assiettes|Platos|Borden
+bowls|Bowls|Schüsseln/Schalen|Bols|Cuencos/Boles|Kommen/Schaaltjes
+mugs|Mugs/Cups|Tassen/Becher|Tasses/Mugs|Tazas|Mokken/Kopjes
+glasses_drinking|Glasses/Drinking glasses|Gläser/Trinkgläser|Verres|Vasos|Glazen/Drinkglazen
+wine_glasses|Wine glasses|Weingläser|Verres à vin|Copas de vino|Wijnglazen
+jug|Jug/Pitcher|Krug/Karaffe|Carafe/Pichet|Jarra|Kan/Karaf
+food_containers|Food containers/Tupperware|Frischhaltedosen/Tupperdosen|Boîtes de conservation/Tupperware|Táper/Tuppers|Vershouddoosjes/Bakjes
+lunch_box|Lunch box|Brotdose/Lunchbox|Boîte à goûter/Lunch box|Fiambrera|Broodtrommel/Lunchbox
+jam_jars|Jam jars/Glass jars|Einmachgläser/Marmeladengläser|Bocaux/Pots à confiture|Tarros de cristal|Weckpotten/Jampotjes
+straws|Straws|Strohhalme/Trinkhalme|Pailles|Pajitas|Rietjes
+paper_plates|Paper plates|Pappteller|Assiettes en carton|Platos de papel|Papieren bordjes/Kartonnen bordjes
+paper_cups|Paper cups|Pappbecher|Gobelets en carton|Vasos de papel|Papieren bekers
+toothpicks|Toothpicks/Cocktail sticks|Zahnstocher|Cure-dents|Palillos de dientes/Palillos|Tandenstokers/Prikkers
+skewers|Skewers|Schaschlikspieße/Grillspieße|Brochettes en bois/Piques à brochette|Pinchos/Brochetas de madera|Satéprikkers/Spiesen
+clothespin|Clothes pegs|Wäscheklammern|Pinces à linge|Pinzas de la ropa|Wasknijpers
+coat_hangers|Clothes hangers/Hangers|Kleiderbügel|Cintres|Perchas|Kledinghangers
+drying_rack|Drying rack|Wäscheständer|Étendoir/Séchoir à linge|Tendedero|Droogrek
+laundry_basket|Laundry basket|Wäschekorb|Panier à linge|Cesto de la ropa|Wasmand
+bucket|Bucket|Eimer/Putzeimer|Seau|Cubo|Emmer
+dustbin|Bin/Dustbin|Mülleimer|Poubelle|Cubo de basura|Prullenbak/Vuilnisbak
+dustpan|Dustpan and brush|Kehrschaufel/Handfeger|Pelle et balayette|Recogedor|Stoffer en blik
+plunger|Plunger|Pömpel/Saugglocke|Ventouse|Desatascador de goma|Ontstopper
+doormat|Doormat|Fußmatte|Paillasson|Felpudo|Deurmat
+rug|Rug|Teppich|Tapis|Alfombra|Vloerkleed/Tapijt
+curtains|Curtains|Vorhänge/Gardinen|Rideaux|Cortinas|Gordijnen
+cushions|Cushions|Kissen/Sofakissen|Coussins|Cojines|Kussens/Sierkussens
+pillow|Pillow|Kopfkissen|Oreiller|Almohada|Hoofdkussen
+duvet|Duvet|Bettdecke|Couette|Edredón/Nórdico|Dekbed
+blanket|Blanket|Decke/Wolldecke|Couverture/Plaid|Manta|Deken
+bed_linen|Bed sheets/Bedding|Bettlaken/Bettwäsche|Draps/Linge de lit|Sábanas/Ropa de cama|Lakens/Beddengoed
+pillowcases|Pillowcases|Kissenbezüge|Taies d'oreiller|Fundas de almohada|Kussenslopen
+towels|Towels|Handtücher|Serviettes de bain|Toallas|Handdoeken
+kitchen_towel|Tea towels|Geschirrtücher|Torchons|Paños de cocina|Theedoeken
+bath_mat|Bath mat|Badematte/Badvorleger|Tapis de bain|Alfombrilla de baño|Badmat
+shower_curtain|Shower curtain|Duschvorhang|Rideau de douche|Cortina de ducha|Douchegordijn
+shower_head|Shower head|Duschkopf|Pommeau de douche|Alcachofa de ducha|Douchekop
+toilet_seat|Toilet seat|Klobrille/Toilettensitz|Abattant WC/Lunette de toilette|Tapa del váter/Asiento de inodoro|Wc-bril
+soap_dispenser|Soap dispenser|Seifenspender|Distributeur de savon|Dispensador de jabón|Zeeppompje/Zeepdispenser
+mirror|Mirror|Spiegel|Miroir|Espejo|Spiegel
+picture_frame|Picture frame|Bilderrahmen|Cadre photo|Marco de fotos|Fotolijst
+vase|Vase|Vase|Vase|Jarrón/Florero|Vaas
+alarm_clock|Alarm clock|Wecker|Réveil|Despertador|Wekker
+wall_clock|Wall clock|Wanduhr|Horloge|Reloj de pared|Klok/Wandklok
+umbrella|Umbrella|Regenschirm|Parapluie|Paraguas|Paraplu
+keyring|Key ring|Schlüsselanhänger/Schlüsselring|Porte-clés|Llavero|Sleutelhanger
+padlock|Padlock|Vorhängeschloss|Cadenas|Candado|Hangslot
+wrench|Spanner/Wrench|Schraubenschlüssel|Clé à molette|Llave inglesa|Moersleutel/Steeksleutel
+pliers|Pliers|Zange|Pince/Pinces|Alicates|Tang
+saw|Saw|Säge|Scie|Sierra|Zaag
+axe|Axe|Axt|Hache|Hacha|Bijl
+drill|Drill|Bohrmaschine/Akkuschrauber|Perceuse|Taladro|Boormachine
+drill_bits|Drill bits|Bohrer|Forets/Mèches de perceuse|Brocas|Boortjes
+bolts_nuts|Nuts and bolts/Bolts|Schrauben und Muttern/Muttern|Boulons/Écrous|Tuercas y tornillos/Pernos|Bouten en moeren/Bouten
+tape_measure|Tape measure|Maßband/Zollstock|Mètre ruban|Cinta métrica/Metro|Rolmaat/Meetlint
+spirit_level|Spirit level|Wasserwaage|Niveau à bulle|Nivel de burbuja|Waterpas
+ladder|Ladder|Leiter|Échelle/Escabeau|Escalera de mano|Ladder/Trap
+paint_brush|Paintbrush|Pinsel/Malerpinsel|Pinceau|Pincel/Brocha|Kwast/Verfkwast
+paint_roller|Paint roller|Farbroller|Rouleau à peinture|Rodillo de pintura|Verfroller
+masking_tape|Masking tape|Kreppband/Malerkrepp|Ruban de masquage|Cinta de carrocero|Schilderstape
+rope|Rope/String|Seil/Schnur|Corde/Ficelle|Cuerda gruesa/Soga|Dik touw
+mosquito_net|Mosquito net/Fly screen|Moskitonetz/Fliegengitter|Moustiquaire|Mosquitera|Klamboe/Hor
+insect_trap|Fly trap/Insect trap|Fliegenfalle/Insektenfalle|Piège à insectes/Attrape-mouches|Trampa para insectos|Insectenval
+fuses|Fuses|Sicherungen|Fusibles|Fusibles|Zekeringen
+usb_cable|USB cable|USB-Kabel|Câble USB|Cable USB|USB-kabel
+phone_charger|Phone charger/Charger|Ladegerät/Handyladegerät|Chargeur/Chargeur de téléphone|Cargador/Cargador de móvil|Oplader/Telefoonoplader
+phone_case|Phone case|Handyhülle|Coque de téléphone|Funda de móvil|Telefoonhoesje
+headphones|Headphones/Earphones|Kopfhörer|Écouteurs/Casque audio|Auriculares|Koptelefoon/Oordopjes met muziek
+printer|Printer|Drucker|Imprimante|Impresora|Printer
+memory_stick|USB stick|USB-Stick|Clé USB|Memoria USB/Pendrive|Usb-stick
+rucksack|Backpack/Rucksack|Rucksack|Sac à dos|Mochila|Rugzak
+shopping_bag|Shopping bag/Tote bag|Einkaufstasche/Stoffbeutel|Sac de courses/Cabas|Bolsa de la compra|Boodschappentas
+suitcase|Suitcase|Koffer|Valise|Maleta|Koffer
+socks|Socks|Socken|Chaussettes|Calcetines|Sokken
+underwear|Underwear/Underpants|Unterwäsche/Unterhosen|Sous-vêtements/Culottes|Ropa interior/Calzoncillos|Ondergoed/Onderbroeken
+tights|Tights|Strumpfhose|Collants|Medias|Panty
+t_shirts|T-shirts|T-Shirts|T-shirts|Camisetas|T-shirts
+gloves|Gloves|Handschuhe|Gants|Guantes|Handschoenen
+slippers|Slippers|Hausschuhe|Chaussons/Pantoufles|Zapatillas de casa|Pantoffels/Sloffen
+shoes|Shoes|Schuhe|Chaussures|Zapatos|Schoenen
+buttons|Buttons|Knöpfe|Boutons de couture|Botones|Knopen
+toys|Toys|Spielzeug|Jouets|Juguetes|Speelgoed
+board_game|Board game|Brettspiel/Gesellschaftsspiel|Jeu de société|Juego de mesa|Bordspel
+playing_cards|Playing cards|Spielkarten|Cartes à jouer|Cartas/Baraja|Speelkaarten
+puzzle|Puzzle/Jigsaw|Puzzle|Puzzle|Puzle|Puzzel
+colored_pencils|Colouring pencils/Crayons|Buntstifte/Wachsmalstifte|Crayons de couleur|Lápices de colores|Kleurpotloden/Waskrijtjes
+play_dough|Modelling clay/Play-Doh|Knete/Knetmasse|Pâte à modeler|Plastilina|Klei/Boetseerklei
+magazine|Magazine/Newspaper|Zeitschrift/Zeitung|Magazine/Journal|Revista/Periódico|Tijdschrift/Krant
+book|Book|Buch|Livre|Libro|Boek
+calculator|Calculator|Taschenrechner|Calculatrice|Calculadora|Rekenmachine
+ruler|Ruler|Lineal|Règle|Regla|Liniaal
+eraser|Eraser/Rubber|Radiergummi|Gomme|Goma de borrar|Gum
+pencil_sharpener|Pencil sharpener|Anspitzer|Taille-crayon|Sacapuntas|Puntenslijper
+pencil_case|Pencil case|Federmäppchen|Trousse|Estuche|Etui
+stapler|Stapler/Staples|Tacker/Heftklammern|Agrafeuse/Agrafes|Grapadora/Grapas|Nietmachine/Nietjes
+drawing_pins|Drawing pins/Pushpins|Reißzwecken/Pinnnadeln|Punaises|Chinchetas|Punaises
+ring_binder|Folder/Ring binder|Ordner/Mappe|Classeur/Chemise cartonnée|Carpeta/Archivador|Map/Ordner
+party_decorations|Party decorations/Streamers|Partydeko/Luftschlangen|Décorations de fête/Serpentins|Decoración de fiesta/Serpentinas|Feestversiering/Slingers
+heat_pad|Hot water bottle|Wärmflasche|Bouillotte|Bolsa de agua caliente|Kruik
+gas_cartridge|Gas canister/Gas bottle|Gaskartusche/Gasflasche|Cartouche de gaz/Bouteille de gaz|Bombona de gas|Gasfles/Gaspatroon
+bicycle_tube|Bike inner tube|Fahrradschlauch|Chambre à air|Cámara de bicicleta|Binnenband
+antifreeze|Antifreeze/Screen wash|Frostschutzmittel/Scheibenreiniger|Antigel/Lave-glace|Anticongelante/Limpiaparabrisas|Antivries/Ruitensproeiervloeistof
+engine_oil|Engine oil|Motoröl|Huile moteur|Aceite de motor|Motorolie
+# flowers
+watering_can|Watering can|Gießkanne|Arrosoir|Regadera|Gieter
+garden_hose|Garden hose|Gartenschlauch|Tuyau d'arrosage|Manguera|Tuinslang
+gardening_gloves|Gardening gloves|Gartenhandschuhe|Gants de jardinage|Guantes de jardín|Tuinhandschoenen
+spade|Spade/Shovel|Spaten/Schaufel|Bêche/Pelle|Pala|Schop/Spade
+secateurs|Secateurs/Pruning shears|Gartenschere|Sécateur|Tijeras de podar|Snoeischaar
+grass_seed|Grass seed|Rasensamen|Graines de gazon|Semillas de césped|Graszaad
+weed_killer|Weed killer|Unkrautvernichter|Désherbant|Herbicida|Onkruidverdelger
+slug_pellets|Slug pellets|Schneckenkorn|Anti-limaces|Antibabosas|Slakkenkorrels
+geranium|Geraniums|Geranien|Géraniums|Geranios|Geraniums
+hydrangea|Hydrangeas|Hortensien|Hortensias|Hortensias|Hortensia's
+daffodil|Daffodils|Narzissen/Osterglocken|Jonquilles|Narcisos|Narcissen
+lily|Lilies|Lilien|Lys|Lirios|Lelies
+carnation|Carnations|Schnittnelken|Œillets|Claveles|Anjers
+cactus|Cactus/Succulents|Kaktus/Sukkulenten|Cactus/Plantes grasses|Cactus/Suculentas|Cactus/Vetplanten
+# international
+kebab_meat|Kebab/Doner|Döner/Dönerfleisch|Kebab/Viande à kebab|Kebab/Carne de kebab|Kebab/Döner/Shoarma
+borek|Börek|Börek|Börek|Börek|Börek
+baklava|Baklava|Baklava|Baklava|Baklava|Baklava
+samosas|Samosas|Samosas|Samoussas|Samosas|Samosa's
+mochi|Mochi|Mochi|Mochi|Mochi|Mochi
+injera|Injera|Injera|Injera|Injera|Injera
+tapioca_pearls|Tapioca pearls/Boba|Tapiokaperlen|Perles de tapioca|Perlas de tapioca|Tapiocaparels
+udon_noodles|Udon noodles/Udon|Udon-Nudeln/Udon|Udon/Nouilles udon|Udon/Fideos udon|Udonnoedels/Udon
+soba_noodles|Soba noodles/Soba|Soba-Nudeln/Soba|Soba/Nouilles soba|Soba/Fideos soba|Sobanoedels/Soba
+bonito_flakes|Bonito flakes|Bonitoflocken|Flocons de bonite|Copos de bonito|Bonitovlokken
+kombu|Kombu|Kombu|Kombu|Kombu|Kombu
+seaweed|Seaweed|Algen|Algues|Algas|Zeewier
+pierogi|Pierogi|Piroggen|Pierogi|Pierogi|Pierogi
+arepa_flour|Arepa flour/Masarepa|Arepamehl|Farine pour arepas|Harina para arepas/Harina PAN|Arepameel
+masa_harina|Masa harina/Corn masa|Masa Harina|Masa harina|Masa harina/Harina de nixtamal|Masa harina
+bibimbap_sauce|Bibimbap sauce|Bibimbap-Soße|Sauce bibimbap|Salsa bibimbap|Bibimbapsaus
+pandan_leaves|Pandan leaves|Pandanblätter|Feuilles de pandan|Hojas de pandan|Pandanblad
+kaffir_lime_leaves|Lime leaves/Kaffir lime leaves|Kaffirlimettenblätter/Limettenblätter|Feuilles de combava|Hojas de lima kaffir|Limoenblaadjes/Citroenblaadjes
+galangal_root|Galangal|Galgant|Galanga|Galanga|Laos/Galangawortel
+curry_leaves|Curry leaves|Curryblätter|Feuilles de curry|Hojas de curry|Kerrieblaadjes
+fermented_black_beans|Black bean sauce/Fermented black beans|Schwarze-Bohnen-Soße|Sauce aux haricots noirs|Salsa de judías negras|Zwarte bonensaus
+mole_sauce|Mole|Mole|Mole|Mole|Mole
+# pantry
+palm_oil|Palm oil|Palmöl|Huile de palme|Aceite de palma|Palmolie
+corn_syrup|Glucose syrup/Corn syrup|Glukosesirup/Maissirup|Sirop de glucose/Sirop de maïs|Jarabe de glucosa/Jarabe de maíz|Glucosestroop
+malt_extract|Malt extract/Barley malt syrup|Malzextrakt/Gerstenmalzsirup|Extrait de malt/Sirop d'orge malté|Extracto de malta/Sirope de cebada malteada|Moutextract/Gerstemoutstroop
+rennet|Rennet|Lab|Présure|Cuajo|Stremsel
+cream_of_tartar|Cream of tartar|Weinstein|Crème de tartre|Crémor tártaro|Wijnsteenzuur
+citric_acid|Citric acid|Zitronensäure|Acide citrique|Ácido cítrico|Citroenzuur
+essential_oil|Essential oil|Ätherisches Öl|Huile essentielle|Aceite esencial|Etherische olie
+bearnaise_sauce|Béarnaise sauce|Sauce Béarnaise|Sauce béarnaise|Salsa bearnesa|Bearnaisesaus
+hazelnut_oil|Hazelnut oil|Haselnussöl|Huile de noisette|Aceite de avellana|Hazelnootolie
+pumpkin_seed_oil|Pumpkin seed oil|Kürbiskernöl|Huile de pépins de courge|Aceite de semillas de calabaza|Pompoenpitolie
+flaxseed_oil|Linseed oil/Flaxseed oil|Leinöl|Huile de lin|Aceite de linaza|Lijnzaadolie
+vine_leaves|Vine leaves|Weinblätter|Feuilles de vigne|Hojas de parra|Druivenbladeren
+miso_soup|Miso soup|Misosuppe|Soupe miso|Sopa de miso|Misosoep
+chicken_soup|Chicken soup|Hühnersuppe|Soupe de poulet|Sopa de pollo|Kippensoep
+pumpkin_soup|Pumpkin soup|Kürbissuppe|Soupe de potiron/Soupe à la citrouille|Crema de calabaza|Pompoensoep
+borscht|Borscht|Borschtsch|Bortsch|Borsch|Borsjt
+refried_beans|Refried beans|Bohnenmus|Haricots frits|Frijoles refritos|Refried beans/Bonenpuree
+# beverages
+cold_brew|Cold brew/Bottled coffee|Kaltgebrühter Kaffee/Kaffeegetränk|Café glacé en bouteille|Café frío/Café embotellado|Cold brew
+cocktail_mix|Cocktail mix/Cocktails|Cocktail/Fertigcocktail|Cocktail/Mélange pour cocktails|Cóctel/Mezcla para cócteles|Cocktail/Cocktailmix
+bourbon|Bourbon|Bourbon|Bourbon|Bourbon|Bourbon
+absinthe|Absinthe|Absinth|Absinthe|Absenta|Absint
+grappa|Grappa|Grappa|Grappa|Grappa|Grappa
+calvados|Calvados|Calvados|Calvados|Calvados|Calvados
+mead|Mead|Met/Honigwein|Hydromel|Hidromiel|Mede
+sake|Sake|Sake|Saké|Sake|Sake
+kvass|Kvass|Kwas|Kvas|Kvas|Kvas
+eggnog|Eggnog|Eierpunsch|Lait de poule|Ponche de huevo|Eierpunch
+white_tea|White tea|Weißer Tee|Thé blanc|Té blanco|Witte thee
+oolong_tea|Oolong tea|Oolong-Tee|Thé oolong|Té oolong|Oolongthee
+bubble_tea|Bubble tea|Bubble Tea|Bubble tea|Té de burbujas|Bubble tea
+coffee_capsules|Coffee pods/Coffee capsules|Kaffeekapseln/Kaffeepads|Capsules de café/Dosettes de café|Cápsulas de café|Koffiecups/Koffiepads
+wine_alcohol_free|Alcohol-free wine|Alkoholfreier Wein|Vin sans alcool|Vino sin alcohol|Alcoholvrije wijn
+# snacks
+cotton_candy|Candyfloss/Cotton candy|Zuckerwatte|Barbe à papa|Algodón de azúcar|Suikerspin
+prawn_crackers|Prawn crackers|Krabbenchips/Krupuk|Chips de crevettes|Pan de gambas|Kroepoek
+halva|Halva|Halva/Halwa|Halva|Halva|Halva
+turkish_delight|Turkish delight|Lokum/Türkischer Honig|Loukoum|Delicias turcas|Turks fruit
+trail_mix|Nut mix/Trail mix|Studentenfutter/Nussmischung|Mélange de noix/Mélange randonneur|Mezcla de frutos secos|Studentenhaver/Notenmix
+pralines|Box of chocolates/Pralines|Pralinen|Boîte de chocolats/Pralinés|Bombones|Bonbons van chocolade/Pralines
+# bakery
+milk_bread|Milk bread/Pain au lait|Milchbrötchen|Pains au lait|Pan de leche|Melkbroodjes
+churros|Churros|Churros|Churros|Churros|Churros
+meringues|Meringues|Baiser/Meringen|Meringues|Merengues|Schuimpjes/Meringues
+apple_pie|Apple pie|Apfelkuchen/Apfelstrudel|Tarte aux pommes|Tarta de manzana|Appeltaart
+banana_bread|Banana bread|Bananenbrot|Banana bread/Cake à la banane|Pan de plátano|Bananenbrood
+chocolate_cake|Chocolate cake|Schokoladenkuchen/Schokokuchen|Gâteau au chocolat|Tarta de chocolate|Chocoladetaart
+matzah|Matzah/Matzo|Matzen|Matza/Pain azyme|Matzá/Pan ácimo|Matses
+eclair|Éclairs|Éclairs/Liebesknochen|Éclairs|Éclairs/Relámpagos|Éclairs
+# meat
+offal|Offal|Innereien|Abats|Casquería/Menudencias|Orgaanvlees
+schnitzel_breaded|Breaded schnitzel/Wiener schnitzel|Wiener Schnitzel/Paniertes Schnitzel|Escalope viennoise/Escalope panée|Escalope vienés/Milanesa|Wiener schnitzel/Gepaneerde schnitzel
+kofta|Kofta|Köfte|Kefta|Kofta|Kofta/Köfte
+sujuk|Sujuk|Sucuk/Knoblauchwurst|Soudjouk|Sujuk|Sucuk
+bratwurst|Bratwurst|Bratwurst/Rostbratwurst|Saucisse à griller/Bratwurst|Bratwurst/Salchicha para asar|Braadworst
+currywurst|Currywurst|Currywurst|Currywurst|Currywurst|Currywurst
+foie_gras|Foie gras/Goose liver|Gänseleber/Gänsestopfleber|Foie gras/Foie d'oie|Foie gras/Hígado de ganso|Ganzenlever/Foie gras
+# produce
+blackcurrant|Blackcurrants|Schwarze Johannisbeeren|Cassis|Grosellas negras|Zwarte bessen
+sour_cherry|Sour cherries|Sauerkirschen|Griottes|Guindas|Zure kersen/Morellen
+elderflower|Elderflower/Elderberries|Holunderblüten/Holunderbeeren|Fleurs de sureau/Baies de sureau|Flor de saúco/Bayas de saúco|Vlierbloesem/Vlierbessen
+sea_buckthorn|Sea buckthorn|Sanddorn|Argousier|Espino amarillo|Duindoorn
+jackfruit|Jackfruit|Jackfrucht|Jaquier/Fruit du jacquier|Yaca/Jackfruit|Jackfruit
+durian|Durian|Durian|Durian|Durián|Doerian/Durian
+rambutan|Rambutan|Rambutan|Ramboutan|Rambután|Ramboetan
+bitter_melon|Bitter melon/Bitter gourd|Bittermelone|Melon amer/Margose|Melón amargo|Bittermeloen/Sopropo
+root_vegetables|Root vegetables|Wurzelgemüse|Légumes racines|Verduras de raíz|Wortelgroenten
+edible_flowers|Edible flowers|Essbare Blüten|Fleurs comestibles|Flores comestibles|Eetbare bloemen
+morels|Morels|Morcheln|Morilles|Colmenillas|Morieljes
+enoki_mushrooms|Enoki mushrooms|Enoki-Pilze|Champignons enoki|Setas enoki|Enoki
+wood_ear|Wood ear mushrooms|Mu-Err-Pilze|Champignons noirs|Setas oreja de judas/Oreja de madera|Mu-err/Houtoor
+# health
+antibiotics|Antibiotics|Antibiotika|Antibiotiques|Antibióticos|Antibiotica
+saline_solution|Saline solution/Contact lens solution|Kochsalzlösung/Kontaktlinsenflüssigkeit|Sérum physiologique/Solution pour lentilles|Suero fisiológico/Líquido de lentillas|Zoutoplossing/Lenzenvloeistof
+contact_lenses|Contact lenses|Kontaktlinsen|Lentilles de contact|Lentillas|Contactlenzen
+reading_glasses|Reading glasses|Lesebrille|Lunettes de lecture|Gafas de lectura|Leesbril
+aspirin|Aspirin|Aspirin|Aspirine|Aspirina|Aspirine
+antihistamine|Allergy tablets/Antihistamines|Allergietabletten/Antihistaminika|Antihistaminiques/Comprimés contre l'allergie|Antihistamínicos/Pastillas para la alergia|Allergietabletten/Antihistamine
+iron_tablets|Iron tablets|Eisentabletten|Comprimés de fer|Suplemento de hierro|IJzertabletten
+magnesium|Magnesium|Magnesium|Magnésium|Magnesio|Magnesium
+folic_acid|Folic acid|Folsäure|Acide folique|Ácido fólico|Foliumzuur
+vitamin_c|Vitamin C|Vitamin C|Vitamine C|Vitamina C|Vitamine C
+vitamin_d|Vitamin D|Vitamin D|Vitamine D|Vitamina D|Vitamine D
+omega_3|Omega-3/Fish oil|Omega-3/Fischöl|Oméga-3/Huile de poisson|Omega 3/Aceite de pescado|Omega 3/Visolie
+blood_pressure_monitor|Blood pressure monitor|Blutdruckmessgerät|Tensiomètre|Tensiómetro|Bloeddrukmeter
+face_masks_medical|Face masks/Surgical masks|Mundschutz/FFP2-Masken|Masques chirurgicaux/Masques FFP2|Mascarillas|Mondkapjes
+lactase_tablets|Lactase tablets|Laktasetabletten|Comprimés de lactase|Pastillas de lactasa|Lactasetabletten

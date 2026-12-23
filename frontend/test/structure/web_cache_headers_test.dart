@@ -30,7 +30,7 @@ void main() {
       '/',
       '/index.html',
       '/join/ck',
-      '/assets/seed.json',
+      '/assets/assets/words/model.bin',
       '/sqlite3.wasm',
       '/drift_worker.dart.js',
       '/service_worker.js',

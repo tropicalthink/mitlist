@@ -1,5 +1,4 @@
-/// Plan 037 — shared, pure string-similarity helpers used across the ensemble
-/// (candidate generation, feature extraction). No deps, fully unit-testable.
+/// How the app compares words: one normalisation and an edit distance.
 library;
 
 /// Lowercase, trim, collapse internal whitespace. The single normalisation the

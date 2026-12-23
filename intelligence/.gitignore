@@ -1,15 +1,2 @@
-.env
-.venv/
-.venv-off/
 __pycache__/
 *.pyc
-progress.db
-debug/
-ml/phase7_classifier/*.keras
-ml/phase7_classifier/*.pkl
-ml/phase8_embeddings/finetuned/
-ml/phase8_embeddings/onnx/
-ml/phase8_embeddings/model.pb/
-ml/models/*.onnx
-# OCR eval sample photos — real photos only; never commit (privacy + size)
-ml/data/ocr_samples/

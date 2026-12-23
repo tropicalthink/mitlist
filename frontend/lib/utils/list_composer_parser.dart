@@ -618,8 +618,8 @@ bool _saysHow(String words) {
   if (_toTaste.hasMatch(' ${words.trim()}')) return true;
   if (said.length > 1 && _purpose.contains(said.first)) return true;
   return said.any(_prepared.contains) &&
-      !said.any(isEverydayWord) &&
-      !_known(words);
+      !said.any((w) => !_prepared.contains(w) && isEverydayWord(w)) &&
+      (said.every(_prepared.contains) || !_known(words));
 }
 
 /// What a remark begins with: "for sprinkling", "at room temperature". Folded.

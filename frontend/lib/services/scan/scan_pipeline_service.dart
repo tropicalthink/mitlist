@@ -3,13 +3,14 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:uuid/uuid.dart';
 
 import '../../storage/app_database.dart';
+import '../canonical_display.dart' show groceryDisplayLang;
+import '../words/words.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
 import 'document_rectifier_service.dart';
 import 'extraction_service.dart';
 import 'ocr_lexicon.dart';
 import 'ocr_service.dart';
-import 'static_embedding_service.dart';
 import 'scan_line_filter.dart';
 import 'scan_models.dart';
 
@@ -35,24 +36,13 @@ class ScanPipelineService {
   })  : _db = db,
         _ocr = ocr ?? OcrService(),
         _extraction = ExtractionService(),
-        _resolver = resolver ??
-            CanonicalResolverService(
-              db,
-              // Same configuration as canonicalResolverServiceProvider.
-              embedder: StaticEmbeddingService(),
-              // Plan 037: the calibrated ensemble (candidate-union + household
-              // prior + canonicalNameSim) — on the eval it lifts precision@auto
-              // 73%→100% with no confident-wrong auto-accepts. Eager model voting
-              // costs a bit more per line; both models are fast.
-              useEnsemble: true,
-            ),
+        _resolver = resolver ?? CanonicalResolverService(db),
         _confidence = ConfidenceService();
 
   Future<GroceryScanResult> run({
     required Uint8List imageBytes,
     required String groupId,
     String? storeId,
-    List<String> listContextCanonicalIds = const [],
     bool isOnline = true,
     CaptureCropHint? cropHint,
   }) async {
@@ -94,18 +84,13 @@ class ScanPipelineService {
     final aisleByCanonicalId = <String, StoreAislesTableData?>{};
     final canonicalById = <String, CanonicalItemsTableData?>{};
 
-    // Build the household resolution context once per scan (purchase history +
-    // co-occurrence) so it is not redundantly rebuilt for every scanned line.
-    final resolutionContext = await _resolver.prepareContext(
-      groupId,
-      listContext: listContextCanonicalIds,
-    );
+    // What the household buys, read once for all the lines.
+    final resolutionContext = await _resolver.prepareContext(groupId);
 
     for (final item in parsed) {
       var resolved = await _resolver.resolve(
         item.itemName,
         groupId,
-        listContext: listContextCanonicalIds,
         context: resolutionContext,
       );
       final primaryAutoThreshold = resolved.autoThreshold ?? 0.85;
@@ -117,7 +102,6 @@ class ScanPipelineService {
           final candidate = await _resolver.resolve(
             alternative.text,
             groupId,
-            listContext: listContextCanonicalIds,
             context: resolutionContext,
           );
           final candidateAutoThreshold = candidate.autoThreshold ?? 0.85;
@@ -162,6 +146,12 @@ class ScanPipelineService {
           canonicalById[canonicalItemId] = canonical;
           aisle = canonical?.category;
         }
+      }
+      if (resolved.canonicalItemId == null ||
+          resolved.score < CanonicalResolverService.links) {
+        final kind =
+            Words.shipped.kindOf(item.itemName, lang: groceryDisplayLang);
+        if (kind.isNotEmpty) aisle = kind;
       }
 
       var prediction = _confidence.applyTo(

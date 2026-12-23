@@ -2,23 +2,21 @@
 // languages, or its beginning, offers the thing under the app's word for it.
 // Nothing is offered under another language's word or twice, and nothing
 // far-fetched stands beside a close match.
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/dutch_item_names.dart';
 import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
+import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
+import '../support/words.dart';
 
 /// Typed in an app of that language: beginnings, slips, and words of the
 /// others. The first line expected, null where only the language is checked.
@@ -62,35 +60,20 @@ void main() {
 
   late AppDatabase db;
   late GrocerySuggestionService catalog;
-  late Directory dir;
-  final bundled = BundledGrocerySuggestionService();
-  final items = {
-    for (final item
-        in (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-            as Map)['items'] as List)
-      (item as Map)['id'] as String: item,
-  };
-
   setUpAll(() {
     db = memoryDb();
-    dir = Directory.systemTemp.createTempSync('add-line-lang');
-    File('${dir.path}/ref.sqlite').writeAsBytesSync(gzip.decode(
-        File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-    db.attachReference(GroceryReferenceDatabase.open('${dir.path}/ref.sqlite'));
+    attachWords(db);
     catalog = GrocerySuggestionService(db, prior: HouseholdPriorService(db));
   });
   tearDownAll(() async {
     setGroceryDisplayLang(null);
     await db.close();
-    dir.deleteSync(recursive: true);
   });
 
   Future<List<HouseholdSuggestion>> suggest(String query, String lang) async =>
       (HouseholdSuggestionEngine()
             ..beginQuery(query)
             ..setEveryday(everydayGroceries(query, lang: lang))
-            ..setGrocerySuggestions(
-                HouseholdSuggestionSource.bundled, await bundled.suggest(query))
             ..setGrocerySuggestions(
                 HouseholdSuggestionSource.catalog,
                 await catalog.suggest(query, kGlobalGroupId,
@@ -99,26 +82,10 @@ void main() {
 
   /// The names the app has for the item in [lang].
   Set<String> names(String id, String lang) => {
-        for (final (row, en, de, fr, es, nl) in kEverydayGroceries)
-          if (row == id)
-            for (final name in switch (lang) {
-              'en' => en,
-              'de' => de,
-              'fr' => fr,
-              'es' => es,
-              _ => nl,
-            }
-                .split('/'))
-              foldItemWords(name),
-        foldItemWords('${items[id]?['name_$lang'] ?? ''}'),
-        for (final alias in (items[id]?['aliases_$lang'] as List?) ?? const [])
-          if (lang == 'nl') foldItemWords('$alias'),
-        if (lang == 'nl') foldItemWords(kDutchItemNames[id] ?? ''),
-      }..remove('');
-
-  final brands = {
-    for (final (_, words, _) in kEverydayBrands) ...words.split('/'),
-  };
+        for (final name
+            in Words.shipped.list[id]?.names(lang) ?? const <String>[])
+          foldItemWords(name),
+      };
 
   for (final MapEntry(key: lang, value: typed) in _typed.entries) {
     test('in $lang', () async {
@@ -135,13 +102,13 @@ void main() {
         }
         for (final s in shown) {
           final id = s.canonicalItemId;
-          if (brands.contains(s.name) || (id == null && _own(s.name, lang))) {
+          if (s.brand || (id == null && _own(s.name, lang))) {
             continue;
           }
           if (id != null && !ids.add(id) ||
               shown.any((other) =>
                   other != s &&
-                  !brands.contains(other.name) &&
+                  !other.brand &&
                   sameEverydayThing(other.name, s.name))) {
             twice.add('${s.name} in $said');
           }
@@ -204,27 +171,27 @@ void main() {
   test('a rare thing goes by the catalog\'s name in the app\'s language',
       () async {
     setGroceryDisplayLang('en');
-    expect((await suggest('milchbrei', 'en')).first.name,
-        items['milk_porridge']!['name_en']);
+    expect((await suggest('mispel', 'en')).first.name,
+        Words.shipped.list['medlar']!.name('en'));
     setGroceryDisplayLang('nl');
     // No Dutch name is known for it.
-    expect((await suggest('milchbrei', 'nl')).map((s) => s.canonicalItemId),
-        isNot(contains('milk_porridge')));
+    expect((await suggest('mispel', 'nl')).map((s) => s.canonicalItemId),
+        isNot(contains('medlar')));
   });
 
   test('what the household buys keeps a name, whatever the language', () async {
     setGroceryDisplayLang('nl');
     for (var week = 1; week < 5; week++) {
       await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
-        id: 'porridge$week',
+        id: 'medlar$week',
         groupId: 'home',
-        canonicalItemId: const Value('milk_porridge'),
+        canonicalItemId: const Value('medlar'),
         purchasedAt: DateTime.now().subtract(Duration(days: 7 * week)),
       ));
     }
-    final shown = await catalog.suggest('milchbrei', 'home',
+    final shown = await catalog.suggest('mispel', 'home',
         suggestionContext: GrocerySuggestionContext.shoppingList);
-    expect(shown.first.canonicalItemId, 'milk_porridge');
+    expect(shown.first.canonicalItemId, 'medlar');
   });
 
   test('one letter off a short word is not two letters off a long one',
@@ -238,12 +205,4 @@ void main() {
 }
 
 bool _own(String name, String lang) =>
-    kEverydayGroceries.any((row) => switch (lang) {
-          'en' => row.$2,
-          'de' => row.$3,
-          'fr' => row.$4,
-          'es' => row.$5,
-          _ => row.$6,
-        }
-            .split('/')
-            .contains(name));
+    Words.shipped.list.all.any((thing) => thing.names(lang).contains(name));

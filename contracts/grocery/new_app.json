@@ -1,0 +1,132 @@
+[
+  {
+    "method": "POST",
+    "path": "/purchases",
+    "body": {
+      "events": [
+        {
+          "id": "00000200-0000-4000-8000-000000000000",
+          "canonical_item": {
+            "id": "a691dc6a-04f7-5a9e-a47d-063fc634152f",
+            "name_de": "Milch",
+            "name_en": "Milk",
+            "category": "dairy",
+            "default_unit": ""
+          },
+          "quantity": 1.0,
+          "unit": null,
+          "purchased_at": "2026-12-20T17:00:00.000Z",
+          "peers": []
+        },
+        {
+          "id": "00000201-0000-4000-8000-000000000000",
+          "canonical_item": {
+            "id": "0abcd1db-7716-5259-8f1f-c80e083f4f8a",
+            "name_de": "Rosinen",
+            "name_en": "Raisins",
+            "category": "snacks",
+            "default_unit": ""
+          },
+          "quantity": 1.0,
+          "unit": null,
+          "purchased_at": "2026-12-20T17:00:00.000Z",
+          "peers": [
+            {
+              "id": "a691dc6a-04f7-5a9e-a47d-063fc634152f",
+              "name_de": "Milch",
+              "name_en": "Milk",
+              "category": "dairy",
+              "default_unit": ""
+            }
+          ]
+        },
+        {
+          "id": "00000202-0000-4000-8000-000000000000",
+          "canonical_item": {
+            "id": "1074ab48-2e75-5aa7-8917-6f40b9512e5e",
+            "name_de": "Bohnen",
+            "name_en": "Beans",
+            "category": "pantry",
+            "default_unit": ""
+          },
+          "quantity": 1.0,
+          "unit": null,
+          "purchased_at": "2026-12-20T17:00:00.000Z",
+          "peers": [
+            {
+              "id": "a691dc6a-04f7-5a9e-a47d-063fc634152f",
+              "name_de": "Milch",
+              "name_en": "Milk",
+              "category": "dairy",
+              "default_unit": ""
+            },
+            {
+              "id": "0abcd1db-7716-5259-8f1f-c80e083f4f8a",
+              "name_de": "Rosinen",
+              "name_en": "Raisins",
+              "category": "snacks",
+              "default_unit": ""
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/corrections",
+    "body": {
+      "raw_text": "rosinchen",
+      "kind": "alias",
+      "scope": "household",
+      "canonical_item_id": "0abcd1db-7716-5259-8f1f-c80e083f4f8a",
+      "canonical_item": {
+        "id": "0abcd1db-7716-5259-8f1f-c80e083f4f8a",
+        "name_de": "Rosinen",
+        "name_en": "Raisins",
+        "category": "snacks",
+        "default_unit": ""
+      },
+      "lang": "und",
+      "id": "00000203-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/corrections",
+    "body": {
+      "raw_text": "böhnchen",
+      "kind": "alias",
+      "scope": "household",
+      "canonical_item_id": "1074ab48-2e75-5aa7-8917-6f40b9512e5e",
+      "canonical_item": {
+        "id": "1074ab48-2e75-5aa7-8917-6f40b9512e5e",
+        "name_de": "Bohnen",
+        "name_en": "Beans",
+        "category": "pantry",
+        "default_unit": ""
+      },
+      "lang": "und",
+      "id": "00000204-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/corrections",
+    "body": {
+      "raw_text": "zopf",
+      "kind": "reject",
+      "scope": "household",
+      "canonical_item_id": "0f7b8545-da4d-50f8-a4a1-6f4da99fcd1b",
+      "canonical_item": {
+        "id": "0f7b8545-da4d-50f8-a4a1-6f4da99fcd1b",
+        "name_de": "Milchbrötchen",
+        "name_en": "Milk bread",
+        "category": "bakery",
+        "default_unit": ""
+      },
+      "lang": "und",
+      "id": "00000205-0000-4000-8000-000000000000"
+    }
+  }
+]

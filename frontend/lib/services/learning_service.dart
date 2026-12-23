@@ -37,7 +37,7 @@ class Lesson {
 ///
 /// Every correction, wherever it is made, is a row in the household's log
 /// (`corrections`), written here and read by everyone: the newest one about a
-/// word wins at once ([EnsembleResolver], the add line, scans, receipts,
+/// word wins at once ([CanonicalResolverService], the add line, scans, receipts,
 /// recipes), lines and purchases that already say the word follow it, and it
 /// waits in the outbox like any other change, so it reaches the household
 /// however long the phone was offline. What is taken back was never learned.

@@ -22,8 +22,6 @@ void main() {
   final env = Platform.environment;
   final seeds = env['SIM_SEEDS'];
   test('report', skip: seeds == null, () async {
-    final brain = SimBrain.open();
-    addTearDown(brain.close);
     final only = env['SIM_ONLY'];
     final from = [
       for (final v in (env['SIM_FROM'] ?? '').split(','))
@@ -37,7 +35,6 @@ void main() {
       for (final seed in seeds!.split(',').map(int.parse)) {
         final scores = await replayWith(
           SimHousehold.make(profile, seed),
-          brain,
           (db, prior) => {
             if (from.isEmpty)
               'now': SimPredictor.of(RestockService(db, prior: prior)),

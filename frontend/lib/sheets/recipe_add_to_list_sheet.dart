@@ -522,14 +522,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     } catch (_) {
       // Without the catalog only names already on the list match.
     }
-    return ref.read(canonicalLinkServiceProvider).batchLinker(
-          groupId,
-          listContext: lines
-              .map((l) => l.canonicalItemId)
-              .whereType<String>()
-              .toSet()
-              .toList(growable: false),
-        );
+    return ref.read(canonicalLinkServiceProvider).batchLinker(groupId);
   }
 
   @override

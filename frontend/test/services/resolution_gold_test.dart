@@ -1,7 +1,7 @@
-// Regression gate for grocery resolution on the shipped catalog.
+// Regression gate for how the app reads groceries.
 //
-// Runs the production resolver and typed-suggestion ranking against the real
-// bundled reference database and embedder over test/fixtures/
+// Runs the production resolver and typed suggestions with the shipped word
+// list and word model over test/fixtures/
 // resolution_gold.jsonl (everyday shopping words in English and German,
 // plurals, brands, typos, and lines that are not groceries at all) and
 // test/fixtures/resolution_gold_intl.jsonl (German, Dutch, French and Spanish
@@ -13,21 +13,18 @@
 // offered while typing. Set GOLD_REPORT=1 to print every line.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
-import 'package:mitlist/services/scan/dutch_item_names.dart';
-import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/static_embedding_service.dart';
+import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
+import '../support/words.dart';
 
 class _GoldEntry {
   _GoldEntry(this.text, this.accept, this.lang);
@@ -49,60 +46,14 @@ List<_GoldEntry> _loadGold(String path) => File(path)
       );
     }).toList();
 
-/// Each catalog item's words per language (its name and aliases, lower case)
-/// from the shipped seed; the catalog has no Dutch names, the app adds its own.
-final Map<String, Map<String, Set<String>>> _wordsByLang = () {
-  final items = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-      as Map)['items'] as List;
-  return {
-    for (final raw in items)
-      (raw as Map)['id'] as String: {
-        for (final lang in const ['de', 'fr', 'es', 'nl'])
-          lang: {
-            if (raw['name_$lang'] case final String name) name.toLowerCase(),
-            for (final alias in (raw['aliases_$lang'] as List? ?? const []))
-              (alias as String).toLowerCase(),
-            if (lang == 'nl') ...[
-              kDutchItemNames[raw['id']]?.toLowerCase() ?? '',
-              for (final row in kEverydayGroceries)
-                if (row.$1 == raw['id']) ...row.$6.toLowerCase().split('/'),
-            ],
-          },
-      },
-  };
-}();
-
-String _installReferenceDb() {
-  final dir = Directory.systemTemp.createTempSync('gold-ref');
-  final path = '${dir.path}/grocery_ref.sqlite';
-  final gz = File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync();
-  File(path).writeAsBytesSync(gzip.decode(gz));
-  return path;
-}
-
-StaticEmbeddingService _realEmbedder() {
-  final vocab =
-      jsonDecode(File('assets/grocery/embedder_vocab.json').readAsStringSync())
-          as Map<String, dynamic>;
-  final catalog =
-      jsonDecode(File('assets/grocery/catalog_vectors.json').readAsStringSync())
-          as Map<String, dynamic>;
-  List<Float32List> dequantise(List rows, int dim, double scale) => [
-        for (final row in rows)
-          Float32List.fromList([
-            for (var i = 0; i < dim; i++) ((row as List)[i] as num) * scale,
-          ]),
-      ];
-  return StaticEmbeddingService()
-    ..seedForTest(
-      vocab: (vocab['vocab'] as List).cast<String>(),
-      vocabVectors: dequantise(vocab['vectors_int8'] as List,
-          vocab['dim'] as int, (vocab['scale'] as num).toDouble()),
-      itemIds: (catalog['item_ids'] as List).cast<String>(),
-      catalogVectors: dequantise(catalog['vectors_int8'] as List,
-          catalog['dim'] as int, (catalog['scale'] as num).toDouble()),
-    );
-}
+/// Each thing's names per language, lower case.
+final Map<String, Map<String, Set<String>>> _wordsByLang = {
+  for (final thing in Words.shipped.list.all)
+    thing.id: {
+      for (final lang in const ['de', 'fr', 'es', 'nl'])
+        lang: {for (final name in thing.names(lang)) name.toLowerCase()},
+    },
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,15 +64,10 @@ void main() {
 
   setUpAll(() {
     db = memoryDb();
-    db.attachReference(GroceryReferenceDatabase.open(_installReferenceDb()));
-    final embedder = _realEmbedder();
-    resolver =
-        CanonicalResolverService(db, embedder: embedder, useEnsemble: true);
-    suggestions = GrocerySuggestionService(
-      db,
-      prior: HouseholdPriorService(db),
-      embedder: embedder,
-    );
+    attachWords(db);
+    resolver = CanonicalResolverService(db);
+    suggestions =
+        GrocerySuggestionService(db, prior: HouseholdPriorService(db));
   });
 
   tearDownAll(() => db.close());

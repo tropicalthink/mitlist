@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 
 import '../storage/app_database.dart';
-import 'scan/dutch_item_names.dart';
 import 'scan/everyday_groceries.dart' show everydayName;
 
 /// The 2-letter language the grocery UI labels canonical items in.
@@ -48,10 +47,9 @@ List<String> _orderFor(String lang, CanonicalItemsTableData i) {
     case 'en':
       return [i.nameEn, i.nameDe, i.nameFr, i.nameEs];
     case 'nl':
-      // The catalog has no Dutch: the app's own names, else the most universal.
+      // The rows have no Dutch: the word list's name, else the most universal.
       return [
         everydayName(i.id, 'nl') ?? '',
-        kDutchItemNames[i.id] ?? '',
         i.nameEn, i.nameDe, i.nameFr, i.nameEs, //
       ];
     default:

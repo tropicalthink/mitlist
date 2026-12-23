@@ -1,281 +1,136 @@
-// Tests for CanonicalResolverService with optional classifier fallback.
-//
-// Uses an in-memory Drift database (NativeDatabase.memory()) — requires
-// the sqlite3 native library on the host.  The fake classifier subclass
-// overrides classify() to return scripted predictions without any model I/O.
-
-import 'package:drift/drift.dart' as drift;
-import 'package:drift/native.dart';
+// What a line links to: what the household said, what it buys, then the word
+// list; and when nothing does.
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/services/canonical_display.dart';
+import 'package:mitlist/services/learning_service.dart';
+import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
-import 'package:mitlist/services/scan/grocery_classifier_service.dart';
-import 'package:mitlist/services/scan/resolution/ensemble_resolver.dart';
-import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/storage/app_database.dart';
 
-// ---------------------------------------------------------------------------
-// Fake classifier — returns scripted predictions without any asset I/O.
-// ---------------------------------------------------------------------------
+import '../support/memory_db.dart';
+import '../support/words.dart';
 
-class _FakeClassifier extends GroceryClassifierService {
-  List<ClassifierPrediction> Function(String)? _handler;
-
-  _FakeClassifier() : super();
-
-  void setHandler(List<ClassifierPrediction> Function(String text) handler) {
-    _handler = handler;
-  }
-
-  @override
-  Future<List<ClassifierPrediction>> classify(String rawText,
-      {int topK = 5}) async {
-    if (_handler == null) return const [];
-    return _handler!(rawText);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Helpers to seed the in-memory DB.
-// ---------------------------------------------------------------------------
-
-final _now = DateTime(2024, 1, 1);
-
-Future<void> _seedCanonicalItem(
-  AppDatabase db, {
-  required String id,
-  required String nameDe,
-  String nameEn = '',
-  String groupId = '__global__',
-}) async {
-  await db.upsertCanonicalItems([
-    CanonicalItemsTableCompanion.insert(
-      id: id,
-      groupId: groupId,
-      nameDe: drift.Value(nameDe),
-      nameEn: drift.Value(nameEn),
-      isGlobal: const drift.Value(true),
-      createdAt: _now,
-      updatedAt: _now,
-    ),
-  ]);
-}
-
-Future<void> _seedAlias(
-  AppDatabase db, {
-  required String id,
-  required String canonicalItemId,
-  required String aliasText,
-  String groupId = '__global__',
-}) async {
-  await db.upsertItemAliases([
-    ItemAliasesTableCompanion.insert(
-      id: id,
-      groupId: groupId,
-      canonicalItemId: canonicalItemId,
-      aliasText: aliasText,
-      createdAt: _now,
-      updatedAt: _now,
-    ),
-  ]);
-}
-
-Future<void> _seedPurchaseHistory(
-  AppDatabase db, {
-  required String id,
-  required String groupId,
-  required String canonicalItemId,
-  required DateTime purchasedAt,
-}) async {
-  await db.insertPurchaseHistory(
-    PurchaseHistoryTableCompanion.insert(
-      id: id,
-      groupId: groupId,
-      canonicalItemId: drift.Value(canonicalItemId),
-      purchasedAt: purchasedAt,
-    ),
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
+const _home = 'home';
 
 void main() {
   late AppDatabase db;
-  late _FakeClassifier fakeClassifier;
+  late CanonicalResolverService resolver;
 
   setUp(() {
-    db = AppDatabase(
-      drift.DatabaseConnection(
-        NativeDatabase.memory(),
-        closeStreamsSynchronously: true,
-      ),
-    );
-    fakeClassifier = _FakeClassifier();
+    db = memoryDb();
+    attachWords(db);
+    setGroceryDisplayLang('en');
+    resolver = CanonicalResolverService(db);
   });
-
   tearDown(() async {
+    setGroceryDisplayLang(null);
     await db.close();
   });
 
-  group('No classifier (backward-compatible behaviour)', () {
-    test('low-confidence input returns score 0 without classifier', () async {
-      final resolver = CanonicalResolverService(db);
-      // 'xyznothing' has no alias → fuzzy candidates are empty → score 0.
-      final result = await resolver.resolve('xyznothing', 'hh-1');
-      expect(result.score, equals(0));
-      expect(result.canonicalItemId, isNull);
-    });
+  Future<String?> link(String line, [String home = _home]) async =>
+      CanonicalLinkService.acceptedCanonicalId(
+          await resolver.resolve(line, home));
 
-    test('exact alias match returns score 1.0 without classifier', () async {
-      await _seedCanonicalItem(db, id: 'item-milk', nameDe: 'vollmilch');
-      await _seedAlias(db,
-          id: 'a-milk', canonicalItemId: 'item-milk', aliasText: 'vollmilch');
+  Future<void> theirs(String id, String name) async {
+    final now = DateTime(2026);
+    await db.upsertCanonicalItems([
+      CanonicalItemsTableCompanion.insert(
+        id: id,
+        groupId: _home,
+        nameEn: Value(name),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ]);
+  }
 
-      final resolver = CanonicalResolverService(db);
-      final result = await resolver.resolve('Vollmilch', 'hh-1');
-      expect(result.score, equals(1.0));
-      expect(result.canonicalItemId, equals('item-milk'));
-    });
+  Future<void> bought(String id, {int times = 1}) async {
+    for (var i = 0; i < times; i++) {
+      await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
+        id: '$id-$i',
+        groupId: _home,
+        canonicalItemId: Value(id),
+        purchasedAt: DateTime.now().subtract(Duration(days: 7 * i)),
+      ));
+    }
+  }
+
+  test('a name links in any language, whole or with a slip', () async {
+    for (final (line, id) in [
+      ('milk', 'milk'), ('Milch', 'milk'), ('lait', 'milk'), //
+      ('leche', 'milk'), ('melk', 'milk'), ('Rosinen', 'raisins'),
+      ('brocoli', 'broccoli'), ('2x Tomatoes', 'tomato'),
+    ]) {
+      expect(await link(line), id, reason: line);
+    }
   });
 
-  group('Classifier fallback wiring', () {
-    test('confident classifier + label maps to seeded item → model wins',
-        () async {
-      await _seedCanonicalItem(db, id: 'item-banana', nameDe: 'bananen');
-      await _seedAlias(db,
-          id: 'a-banana', canonicalItemId: 'item-banana', aliasText: 'bananen');
-
-      fakeClassifier.setHandler((_) => [
-            const ClassifierPrediction(label: 'bananen', score: 0.92),
-            const ClassifierPrediction(label: 'äpfel', score: 0.05),
-          ]);
-
-      final resolver = CanonicalResolverService(db, classifier: fakeClassifier);
-      // Input that won't fuzzy-match anything precisely.
-      final result = await resolver.resolve('bnannen', 'hh-1');
-      expect(result.canonicalItemId, equals('item-banana'));
-      expect(result.score, closeTo(0.92, 1e-6));
-      expect(result.displayName, equals('Bananen'));
-    });
-
-    test('classifier score < 0.85 → fuzzy result kept', () async {
-      await _seedCanonicalItem(db, id: 'item-banana', nameDe: 'bananen');
-      await _seedAlias(db,
-          id: 'a-banana', canonicalItemId: 'item-banana', aliasText: 'bananen');
-
-      // Weak classifier prediction — below the 0.85 threshold.
-      fakeClassifier.setHandler((_) => [
-            const ClassifierPrediction(label: 'bananen', score: 0.60),
-          ]);
-
-      final resolver = CanonicalResolverService(db, classifier: fakeClassifier);
-      final result = await resolver.resolve('xyznothing', 'hh-1');
-      // Fuzzy gave score 0 (no candidates); classifier weak → keep fuzzy.
-      expect(result.score, equals(0));
-      expect(result.canonicalItemId, isNull);
-    });
-
-    test(
-        'classifier confident but label not in alias table → fuzzy kept, no crash',
-        () async {
-      // No canonical item or alias seeded for the predicted label.
-      fakeClassifier.setHandler((_) => [
-            const ClassifierPrediction(label: 'unbekannt', score: 0.95),
-          ]);
-
-      final resolver = CanonicalResolverService(db, classifier: fakeClassifier);
-      // Should not throw; falls back to fuzzy (score 0).
-      final result = await resolver.resolve('etwas', 'hh-1');
-      expect(result.canonicalItemId, isNull);
-      expect(result.score, equals(0));
-    });
-
-    test('classifier returns empty list → fuzzy result kept', () async {
-      fakeClassifier.setHandler((_) => const []);
-
-      final resolver = CanonicalResolverService(db, classifier: fakeClassifier);
-      final result = await resolver.resolve('xyznothing', 'hh-1');
-      expect(result.score, equals(0));
-      expect(result.canonicalItemId, isNull);
-    });
+  test('a word it does not know links to nothing, not to a neighbour',
+      () async {
+    for (final line in [
+      'Kuchen backen', 'xyznothing', 'call the plumber', '', '   ', //
+      'nap', 'pb',
+    ]) {
+      expect(await link(line), isNull, reason: line);
+    }
   });
 
-  group('Existing call sites keep compiling (optional arg)', () {
-    test(
-        'CanonicalResolverService(db) compiles and works without classifier arg',
-        () async {
-      // This guard test ensures the constructor is backward-compatible.
-      final resolver = CanonicalResolverService(db);
-      expect(resolver, isNotNull);
-    });
+  test('what the household said wins over the list, in that household only',
+      () async {
+    await LearningService(db).wordMeans(
+        groupId: _home,
+        userId: 'u',
+        word: 'Melk ',
+        canonicalItemId: 'oat_milk');
+    final found = await resolver.resolve('melk', _home);
+    expect(found.canonicalItemId, 'oat_milk');
+    expect(found.taught, isTrue);
+    expect(await link('melk', 'next door'), 'milk');
   });
 
-  group('plan 013 — context built once', () {
-    test('(a) buildContext correctness — purchase history reflected in context',
-        () async {
-      const groupId = 'hh-013';
-      await _seedCanonicalItem(db, id: 'item-eggs', nameDe: 'eier');
-      await _seedCanonicalItem(db, id: 'item-milk2', nameDe: 'vollmilch2');
+  test('a thing of their own links by its name, or a slip in it once bought',
+      () async {
+    await theirs('own', 'Zanzibar spice');
+    await bought('own', times: 2);
+    resolver = CanonicalResolverService(db);
+    expect(await link('zanzibar spice'), 'own');
+    expect(await link('zanzibar spize'), 'own');
+    expect(await link('zanzibar spice', 'next door'), isNull);
+  });
 
-      final purchasedAt = DateTime(2024, 1, 1);
-      await _seedPurchaseHistory(db,
-          id: 'ph-1',
-          groupId: groupId,
-          canonicalItemId: 'item-eggs',
-          purchasedAt: purchasedAt);
-      await _seedPurchaseHistory(db,
-          id: 'ph-2',
-          groupId: groupId,
-          canonicalItemId: 'item-eggs',
-          purchasedAt: purchasedAt.add(const Duration(days: 1)));
-      await _seedPurchaseHistory(db,
-          id: 'ph-3',
-          groupId: groupId,
-          canonicalItemId: 'item-milk2',
-          purchasedAt: purchasedAt);
+  test('a beginning links to what the household keeps buying, not otherwise',
+      () async {
+    expect(await link('ric'), isNull);
+    await bought('rice', times: 2);
+    resolver = CanonicalResolverService(db);
+    expect(await link('ric'), 'rice');
+    expect(await link('ric', 'next door'), isNull);
+  });
 
-      final ensemble = EnsembleResolver(db);
-      final ctx = await ensemble.buildContext(groupId, const []);
+  test('shorthand, a figure for a letter, and the kind named beside the thing',
+      () async {
+    for (final (line, id) in [
+      ('mlch', 'milk'), ('spnt', 'spinach'), ('M1lk', 'milk'), //
+      ('T0mate', 'tomato'), ('jogh natur', 'plain_yogurt'),
+      ('aepfl', 'apple'), ('Zwiebl', 'onion'), ('gouda kase', 'gouda'),
+    ]) {
+      expect(await link(line), id, reason: line);
+    }
+    // Not where it could be two things, or only looks like it.
+    for (final line in ['prn', 'Filter 3', '7up 3', 'B12']) {
+      expect(await link(line), isNull, reason: line);
+    }
+  });
 
-      expect(ctx, isA<ResolutionContext>());
-      expect(ctx.purchaseCounts['item-eggs'], equals(2));
-      expect(ctx.purchaseCounts['item-milk2'], equals(1));
-      expect(ctx.maxPurchaseCount, equals(2));
-      expect(ctx.daysSinceLastPurchase['item-eggs'], isNotNull);
-      expect(ctx.daysSinceLastPurchase['item-milk2'], isNotNull);
-    });
-
-    test('(b) prepareContext wiring — non-null for ensemble, null for legacy',
-        () async {
-      const groupId = 'hh-013b';
-
-      final ensembleSvc = CanonicalResolverService(db, useEnsemble: true);
-      final legacySvc = CanonicalResolverService(db);
-
-      final ensembleCtx = await ensembleSvc.prepareContext(groupId);
-      final legacyCtx = await legacySvc.prepareContext(groupId);
-
-      expect(ensembleCtx, isNotNull);
-      expect(legacyCtx, isNull);
-    });
-
-    test('(c) parity — resolve with pre-built context matches resolve without',
-        () async {
-      const groupId = 'hh-013c';
-      await _seedCanonicalItem(db, id: 'item-butter', nameDe: 'butter');
-      await _seedAlias(db,
-          id: 'a-butter', canonicalItemId: 'item-butter', aliasText: 'butter');
-
-      final svc = CanonicalResolverService(db, useEnsemble: true);
-      final ctx = await svc.prepareContext(groupId);
-
-      final withContext = await svc.resolve('butter', groupId, context: ctx);
-      final withoutContext = await svc.resolve('butter', groupId);
-
-      expect(withContext.canonicalItemId, equals('item-butter'));
-      expect(
-          withContext.canonicalItemId, equals(withoutContext.canonicalItemId));
-    });
+  test('what the household buys is read once for a batch', () async {
+    await bought('eggs', times: 2);
+    await bought('milk');
+    final context = await resolver.prepareContext(_home);
+    expect(context.purchaseCounts, {'eggs': 2, 'milk': 1});
+    expect(
+        (await resolver.resolve('butter', _home, context: context))
+            .canonicalItemId,
+        (await resolver.resolve('butter', _home)).canonicalItemId);
   });
 }
