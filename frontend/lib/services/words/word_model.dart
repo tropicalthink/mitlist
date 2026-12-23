@@ -34,8 +34,8 @@ class WordGuess {
 }
 
 class WordModel {
-  WordModel._(this._table, this._scale, this._buckets, this.dim, this._heads,
-      this.categories, this.pictures);
+  WordModel._(this._table, this._scales, this._scale, this._buckets, this.dim,
+      this._heads, this.categories, this.pictures);
 
   /// Reads what intelligence/words/export.py wrote.
   factory WordModel.read(ByteData data) {
@@ -60,7 +60,9 @@ class WordModel {
         key: floats(value as int),
     };
     return WordModel._(
-      data.buffer.asInt8List(data.offsetInBytes + at, buckets * dim),
+      data.buffer
+          .asUint8List(data.offsetInBytes + at + buckets, buckets * dim ~/ 2),
+      data.buffer.asUint8List(data.offsetInBytes + at, buckets),
       (head['scale'] as num).toDouble(),
       buckets,
       dim,
@@ -70,7 +72,9 @@ class WordModel {
     );
   }
 
-  final Int8List _table;
+  /// Two numbers a byte, -7 to 7 as 1 to 15; each row in steps of its own,
+  /// [_scales] of 255 parts of [_scale].
+  final Uint8List _table, _scales;
   final double _scale;
   final int _buckets, dim;
   final Map<String, Float32List> _heads;
@@ -84,9 +88,12 @@ class WordModel {
     final sum = Float32List(dim);
     final found = wordFeatures(folded, _buckets);
     for (final bucket in found) {
-      final row = bucket * dim;
-      for (var i = 0; i < dim; i++) {
-        sum[i] += _table[row + i];
+      final half = dim ~/ 2, row = bucket * half;
+      final step = _scales[bucket] / 255;
+      for (var i = 0; i < half; i++) {
+        final two = _table[row + i];
+        sum[2 * i] += step * ((two & 15) - 8);
+        sum[2 * i + 1] += step * ((two >> 4) - 8);
       }
     }
     final by = found.isEmpty ? 0.0 : _scale / math.sqrt(found.length);

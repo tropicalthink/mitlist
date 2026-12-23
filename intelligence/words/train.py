@@ -49,7 +49,7 @@ groups = [g for g in groups.values() if len({texts[i] for i in g}) > 1]
 gw = np.array([max(weight[i] for i in g) for g in groups], np.float64); gw /= gw.sum()
 # How often each source is read, whatever its size.
 SHARE = {"names": .26, "kept": .05, "brands": .005, "pictures": .08, "wikidata": .32, "usda": .01, "made": .07,
-         "to do": .03, "chores": .005, "wikidata none": .12, "lex": .04, "noun": .01}
+         "to do": .04, "chores": .005, "wikidata none": .14, "lex": .04, "noun": .01}
 p = weight.astype(np.float64)
 source = np.array([("noun" if r["s"] == "lex_noun" else "lex") if r["s"].startswith("lex") else r["s"] + (" none" if r["s"] == "wikidata" and r["c"] == ["none"] else "")
                    for r in rows])
@@ -158,7 +158,7 @@ for step in range(a.steps):
     tgt = torch.arange(len(pair))
     ls = (F.cross_entropy(sim, tgt) + F.cross_entropy(sim.T, tgt)) / 2
     lc2, lp2 = loss_of(hb, ib)
-    loss = lc + lpic + .04 * lj + a.same * ls + .3 * (lc2 + lp2)
+    loss = lc + lpic + .06 * lj + a.same * ls + .3 * (lc2 + lp2)
     opt.zero_grad(); loss.backward(); opt.step(); sched.step()
     if step % 500 == 499:
         print(step + 1, f"cat {lc:.3f} pic {lpic:.3f} same {ls:.3f} junk {lj:.3f} {time.time() - start:.0f}s", flush=True)

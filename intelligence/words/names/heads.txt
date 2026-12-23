@@ -144,3 +144,15 @@ cut|meat||schnitzel|schnitzel|escalope de|escalope de|schnitzel
 cut|meat||ham|schinken|jambon de|jamón de|ham
 cut|meat||sausage|wurst|saucisse de|salchicha de|worst
 cut|meat||pate|pastete|pâté de|paté de|paté
+food|household||dispenser|spender|distributeur de|dispensador de|dispenser
+food|household||machine|maschine|machine à|máquina de|machine
+food|household||organiser|aufbewahrung|rangement pour|organizador de|opbergsysteem
+food|household||grinder|reibe|broyeur à|triturador de|molen
+food|household||warmer|wärmer|chauffe|calentador de|warmer
+home|household||seat|sitz|siège de|asiento de|zitting
+home|household||adapter|adapter|adaptateur pour|adaptador de|adapter
+home|household||stand|ständer|support de|soporte de|standaard
+home|household||puller|zieher|arrache|extractor de|trekker
+home|household||cutter|schneider|coupe|cortador de|snijder
+home|household||lock|schloss|serrure de|cerradura de|slot
+home|household||cushion|kissen|coussin de|cojín de|kussen

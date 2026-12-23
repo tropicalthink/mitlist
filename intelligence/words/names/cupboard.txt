@@ -354,7 +354,7 @@ caraway|Caraway seeds|Kümmel|Graines de carvi|Alcaravea|Karwijzaad
 fennel_seeds|Fennel seeds|Fenchelsamen|Graines de fenouil|Semillas de hinojo|Venkelzaad
 mustard_seeds|Mustard seeds|Senfkörner/Senfsaat|Graines de moutarde|Semillas de mostaza|Mosterdzaad
 cardamom|Cardamom|Kardamom|Cardamome|Cardamomo|Kardemom
-cloves|Cloves|Nelken/Gewürznelken|Clous de girofle|Clavos/Clavo de olor|Kruidnagels
+cloves|Cloves|Nelken/Gewürznelken|Clous de girofle|Clavo de olor/Clavos de olor|Kruidnagels
 allspice|Allspice|Piment|Piment de la Jamaïque/Quatre-épices|Pimienta de Jamaica|Piment
 star_anise|Star anise|Sternanis|Anis étoilé/Badiane|Anís estrellado|Steranijs
 cinnamon_sticks|Cinnamon sticks|Zimtstangen|Bâtons de cannelle|Canela en rama|Kaneelstokjes

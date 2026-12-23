@@ -10,7 +10,11 @@ from things import CATEGORIES, LANGS
 model, taught, out = sys.argv[1:]
 m = np.load(model)
 T = m["table"]
-scale = float(np.abs(T).max() / 127)
+# Four bits a number, each row in steps of its own: as good as eight on the bar.
+step = np.abs(T).max(1) / 7
+scale = float(step.max())
+steps = np.maximum(np.ceil(step / scale * 255), 1).astype(np.uint8)
+Q = np.clip(np.round(T / (steps[:, None] / 255 * scale)), -7, 7).astype(np.int64) + 8
 heads = {k: m[k].astype("<f4") for k in m.files if k not in ("table", "pics")}
 head = json.dumps(dict(buckets=T.shape[0], dim=T.shape[1], scale=scale, categories=CATEGORIES,
                        pictures=[str(p) for p in m["pics"]], heads={k: int(v.size) for k, v in heads.items()}),
@@ -20,7 +24,8 @@ with open(f"{out}/model.bin", "wb") as f:
     f.write(struct.pack("<I", len(head)) + head)
     for v in heads.values():
         f.write(v.tobytes())
-    f.write(np.round(T / scale).astype(np.int8).tobytes())
+    f.write(steps.tobytes())
+    f.write((Q[:, 0::2] | Q[:, 1::2] << 4).astype(np.uint8).tobytes())
 
 pic = {}
 for line in open(taught, encoding="utf-8"):

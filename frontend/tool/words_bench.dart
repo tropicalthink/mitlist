@@ -3,7 +3,8 @@
 //   dart compile js -O2 tool/words_bench.dart, run by tool/words_bench.js
 import 'package:mitlist/services/words/words.dart';
 
-import 'words_bench_io.dart' if (dart.library.js_interop) 'words_bench_web.dart';
+import 'words_bench_io.dart'
+    if (dart.library.js_interop) 'words_bench_web.dart';
 
 void main() {
   final (names, model) = benchData();
@@ -13,7 +14,13 @@ void main() {
   watch.reset();
   words.nearest('butternut');
   print('first nearest ${watch.elapsedMilliseconds} ms');
-  const typed = ['tomatoes', 'brocoli', 'hazelnut sprad', 'xylofon', 'gemusebruhwurfel'];
+  const typed = [
+    'tomatoes',
+    'brocoli',
+    'hazelnut sprad',
+    'xylofon',
+    'gemusebruhwurfel'
+  ];
   void time(String what, void Function(String) run) {
     final took = <int>[];
     for (var round = 0; round < 6; round++) {
