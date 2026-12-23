@@ -286,6 +286,9 @@ void main() {
       await _settle(tester);
       expect(find.text('Bread'), findsNothing);
       expect(find.text('Eggs'), findsOneWidget);
+      // The bar said two were got; the money is this person's own, so the
+      // toast does not count one thing.
+      expect(find.text(r'Trip done, $2.49 in the basket'), findsOneWidget);
       await tester.tap(find.text('Add expense'));
       await _settle(tester);
       final sheet = tester

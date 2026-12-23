@@ -876,6 +876,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       reduceMotion: !MitlistAnimations.enabled(context),
     );
     final total = formatCurrency(totalCents, _currency);
+    // The bar counted what housemates got too, but the money is this
+    // person's basket: with both, only the money is said.
+    final together = _tickedByOthers.isNotEmpty;
+    final gone = count + _tickedByOthers.length;
     // The toast outlives the trip: its action opens over whatever screen
     // the person has gone on to.
     final navigator = Navigator.of(context);
@@ -885,13 +889,13 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // away, with the total when the items carried prices.
     AppToast.success(
       context,
-      play.words
-          ? (totalCents > 0
+      totalCents > 0
+          ? (play.words && !together
               ? l10n.momentTripFinished(count, total)
-              : l10n.momentTripFinishedNoTotal(count))
-          : totalCents > 0
-              ? l10n.shoppingTripItemsWorthDone(total)
-              : l10n.shoppingTripItemsDone(count),
+              : l10n.shoppingTripItemsWorthDone(total))
+          : play.words
+              ? l10n.momentTripFinishedNoTotal(gone)
+              : l10n.shoppingTripItemsDone(gone),
       haptic: false,
       actionLabel: l10n.shoppingTripAddExpense,
       onAction: () {
