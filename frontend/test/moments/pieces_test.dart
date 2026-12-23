@@ -162,6 +162,30 @@ void main() {
         expect(haptics, isEmpty);
       });
 
+      // Over half a price it read "€ Alex".
+      testWidgets('InkArrival takes the whole place of a short price',
+          (tester) async {
+        await pumpPiece(
+          tester,
+          const InkArrival(
+            name: 'Al',
+            ink: Color(0xFF7A3E9D),
+            show: true,
+            child: SizedBox(width: 300, height: 44),
+          ),
+          mode: mode,
+        );
+        await tester.pump();
+        if (mode == PieceMode.reduced) return;
+        final backdrop = find
+            .ancestor(of: find.text('Al'), matching: find.byType(Container))
+            .first;
+        expect(tester.getSize(backdrop).width, greaterThanOrEqualTo(96));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+      });
+
       testWidgets('ClosingLine draws its line, then says its words',
           (tester) async {
         await pumpPiece(

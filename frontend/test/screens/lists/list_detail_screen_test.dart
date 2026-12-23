@@ -650,7 +650,8 @@ void main() {
     // Price: the chip opens a numeric field in the row.
     await tester.tap(_key('list-edit-price'));
     await _settle(tester);
-    expect(_key('list-edit-price-field'), findsOneWidget);
+    // It starts at the edge the chips start at, not in the middle.
+    expect(tester.getTopLeft(_key('list-edit-price-field')).dx, lessThan(80));
     await tester.enterText(_key('list-edit-price-field'), '3,5');
     await tester.tap(_key('list-edit-back'));
     await _settle(tester);
