@@ -184,7 +184,17 @@ class ListRepository {
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
   /// preview lines `_hydrateMissingListPreviews` cached.
-  final Set<String> _itemsFetched = {};
+  /// Emptied with the device's database: after a sign-out nothing is here.
+  Set<String> get _itemsFetched {
+    if (!_db.isCurrent(_itemsFetchedSince)) {
+      _itemsFetchedLists.clear();
+      _itemsFetchedSince = _db.moment;
+    }
+    return _itemsFetchedLists;
+  }
+
+  final Set<String> _itemsFetchedLists = {};
+  late DatabaseMoment _itemsFetchedSince = _db.moment;
 
   /// Prefix of the id a list created on this device carries until its
   /// `createList` op has synced. Never a valid server id, so nothing that
@@ -593,7 +603,7 @@ class ListRepository {
     _noteInkMakers(remote);
     await _reconcileListItems(listId, remote,
         since: since, asked: asked, whole: offset == 0);
-    if (offset == 0) _itemsFetched.add(listId);
+    if (offset == 0 && _db.isCurrent(since)) _itemsFetched.add(listId);
     return remote.length;
   }
 
