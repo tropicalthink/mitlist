@@ -183,7 +183,11 @@ not only another tag.
 - **After section 4, before section 5:** anansi still runs `OLD`. Start its
   connector, stop fuwuqier's, then set fuwuqier back.
 - **After section 5:** touch `.disabled` on both, revert the infra commit, and
-  go through sections 3 to 5 again without the migration.
+  go through sections 3 to 5 again without the migration. `OLD` needs both its
+  services: where those sections say `up -d --remove-orphans backend`, run
+  `docker compose up -d backend frontend`, and look at the page with
+  `docker compose exec frontend wget -qO- http://127.0.0.1/`. With `backend`
+  alone, app.mitlist.me answers 502 as soon as the connector is back.
 
 Always keep `RUN_MIGRATIONS_ON_STARTUP` at `"false"` with `OLD`: with it on, the
 old server finds a migration it does not know and does not start.
