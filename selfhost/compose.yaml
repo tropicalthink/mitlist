@@ -19,6 +19,7 @@ services:
       FRONTEND_URL: ${MITLIST_URL:?put MITLIST_URL=http://<address of this machine>:8080 in the file .env}
       PUBLIC_API_URL: ${MITLIST_URL}
       DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-mitlist}:${POSTGRES_PASSWORD:-mitlist}@db:5432/${POSTGRES_DB:-mitlist}?sslmode=${DB_SSLMODE:-disable}}
+      RUN_MIGRATIONS_ON_STARTUP: "true"
       MITLIST_IMAGE: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}
       KEYS_PATH: /app/data/keys
       STORAGE_LOCAL_PATH: /app/data/uploads
@@ -59,7 +60,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-mitlist}
     volumes: ["postgres-data:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 12

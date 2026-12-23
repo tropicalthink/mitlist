@@ -208,6 +208,6 @@ if [ -n "${MITLIST_TAG:-}" ]; then put MITLIST_TAG "$MITLIST_TAG"; fi
 # --- Start --------------------------------------------------------------------
 say ""
 say "Downloading and starting mitlist ..."
-docker compose pull -q || stop "Could not download mitlist." \
+./mitlist pull || stop "Could not download mitlist." \
   "The line above says why. If it says denied or not found, there is no such version: check MITLIST_TAG in .env."
 exec ./mitlist start

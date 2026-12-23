@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/mitlist-app/mitlist/internal/api"
@@ -48,6 +49,8 @@ type SignupPolicy struct {
 	invites  signupInvites
 	// guesses holds back guessing of spoken invite codes; nil holds nothing.
 	guesses *InviteGuessGuard
+	// begun is set once the server is known to have an account.
+	begun atomic.Bool
 }
 
 // SetInviteGuessGuard holds back guessing of spoken invite codes brought to
@@ -65,6 +68,26 @@ func (p *SignupPolicy) Mode() string {
 		return SignupOpen
 	}
 	return p.mode
+}
+
+// ModeNow is what a person opening the app may do now: Mode, except that a
+// server without a single account says open, since its first account is let
+// in whatever the mode. Told "invite" there, the app hid the sign-up form
+// from the very person who had just installed the server.
+func (p *SignupPolicy) ModeNow(ctx context.Context) string {
+	mode := p.Mode()
+	if mode == SignupOpen || p.accounts == nil || p.begun.Load() {
+		return mode
+	}
+	exists, err := p.accounts.HasActiveAccount(ctx)
+	if err != nil {
+		return mode
+	}
+	if !exists {
+		return SignupOpen
+	}
+	p.begun.Store(true)
+	return mode
 }
 
 // Allow returns nil when a new account may be created now, given the invite

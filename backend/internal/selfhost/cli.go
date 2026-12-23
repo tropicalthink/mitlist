@@ -284,13 +284,13 @@ type rowQuerier interface {
 // no admin, and nobody else is told anything about the server. When the
 // first account is gone nobody follows by themselves.
 func (s *Server) Owner(ctx context.Context, q rowQuerier) (uuid.UUID, bool, error) {
-	row := q.QueryRow(ctx, `SELECT id, NOT is_guest AND is_active AND deleted_at IS NULL FROM users ORDER BY created_at, id LIMIT 1`)
+	sql, args := `SELECT id, NOT is_guest AND is_active AND deleted_at IS NULL FROM users ORDER BY created_at, id LIMIT 1`, []any{}
 	if email := strings.TrimSpace(s.cfg.ServerOwnerEmail); email != "" {
-		row = q.QueryRow(ctx, `SELECT id, NOT is_guest AND is_active FROM users WHERE lower(email) = lower($1) AND deleted_at IS NULL`, email)
+		sql, args = `SELECT id, NOT is_guest AND is_active FROM users WHERE lower(email) = lower($1) AND deleted_at IS NULL`, []any{email}
 	}
 	var id uuid.UUID
 	var may bool
-	err := row.Scan(&id, &may)
+	err := q.QueryRow(ctx, sql, args...).Scan(&id, &may)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, false, nil
 	}

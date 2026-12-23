@@ -1,5 +1,5 @@
-# Self-host:  ./scripts/selfhost-setup.sh && docker compose up -d
-#             (step by step, plus HTTPS, backups and upgrades: docs/SELF_HOSTING.md)
+# Self-host:  the short way needs no checkout, see docs/SELF_HOSTING.md.
+#             From this checkout: ./scripts/selfhost-setup.sh && docker compose up -d
 # Local dev:  docker compose --profile dev up
 #
 # The prod profile builds both images from this checkout the first time it
@@ -103,7 +103,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      # An update may back up and change the database first.
+      start_period: 10m
     depends_on:
       db:
         condition: service_healthy

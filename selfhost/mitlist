@@ -14,7 +14,11 @@ set_env() { # NAME value; an empty value takes the line out
 }
 inside() { docker compose exec -T backend mitlist "$@"; }
 # With the server stopped, a container of its own does the work.
-aside() { docker compose run --rm -T --no-deps backend "$@"; }
+aside() { COMPOSE_PROGRESS=quiet docker compose run --rm -T --no-deps backend "$@"; }
+# Shows the download on a screen; in a log only what went wrong.
+pull() {
+  if [ -t 1 ]; then docker compose pull; else out=$(docker compose pull -q 2>&1) || { say "$out"; return 1; }; fi
+}
 up() { docker compose exec -T backend wget -qO- http://127.0.0.1:8000/healthz >/dev/null 2>&1; }
 
 # What the server says about why it did not start is the last thing it prints.
@@ -69,6 +73,7 @@ case "${1:-help}" in
     fi
     say "Everything is in $(pwd). ./mitlist help lists what you can do."
     ;;
+  pull) pull ;; # install.sh
   stop) docker compose stop ;;
   doctor)
     if up; then inside doctor; else
@@ -100,7 +105,7 @@ case "${1:-help}" in
       docker tag "$(docker inspect -f '{{.Image}}' "$id")" "$image-$part:$back" && kept=yes
     done
     set_env MITLIST_TAG "$want"
-    if ! docker compose pull -q; then
+    if ! pull; then
       set_env MITLIST_TAG "$before"
       stop "Could not download it. Nothing was changed and mitlist keeps running."
     fi
