@@ -2,7 +2,14 @@
 // people on two phones, and fails when a step does.
 //
 //   node tool/first_visit_journey.mjs --base http://localhost:8080 \
-//     [--shots /tmp/dir] [--json out.json] [--dark 1] [--width 360] [--slow 1]
+//     [--shots /tmp/dir] [--json out.json] [--dark 1] [--width 360] [--slow 1] \
+//     [--engine webkit|firefox]
+//
+// --engine runs it in Safari's engine or in Firefox, both as Playwright builds
+// them (its WebKit is not an iPhone: no keyboard, no notch, no share sheet).
+// They need Playwright, which Chromium does not:
+//   npm install --prefix ~/pw playwright && npx --prefix ~/pw playwright install webkit firefox
+//   PLAYWRIGHT=~/pw/node_modules/playwright node tool/first_visit_journey.mjs --engine webkit …
 //
 // --base serves the finished build and /api on one origin, such as the web
 // image (docs/build-configuration.md) with a server whose settings let guests
@@ -19,6 +26,7 @@
 // drawing: compare builds, not phones). Exits 1 on a step that did not
 // happen, an error on a page, or a request the server refused.
 // Needs node 22+ (WebSocket) and chromium (CHROMIUM=path to override).
+import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,6 +43,15 @@ if (/(^|\.)mitlist\.me$/.test(new URL(base).hostname)) {
 }
 const width = Number(args.width ?? 360);
 const height = Number(args.height ?? 780);
+const engine = args.engine ?? 'chromium';
+if (!['chromium', 'webkit', 'firefox'].includes(engine)) {
+  console.error('--engine is chromium, webkit or firefox');
+  process.exit(2);
+}
+if (args.slow && engine !== 'chromium') {
+  console.error('--slow is Chromium\'s own; put a slow proxy in front for the others.');
+  process.exit(2);
+}
 const shots = args.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -81,42 +98,52 @@ const probe = () => {
   };
 };
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'journey-'));
-const chrome = spawn(process.env.CHROMIUM ?? 'chromium', ['--headless=new', '--no-first-run',
-  '--disable-extensions', '--disable-background-networking', '--disable-component-update',
-  '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-  '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-  '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
-{ stdio: ['ignore', 'ignore', 'pipe'] });
-const ws = new WebSocket(await new Promise((resolve, reject) => {
-  let said = '';
-  chrome.stderr.on('data', (d) => {
-    said += d;
-    const at = said.match(/DevTools listening on (ws:\S+)/);
-    if (at) resolve(at[1]);
-  });
-  chrome.once('exit', () => reject(new Error('chromium did not start\n' + said)));
-}));
-await new Promise((r) => (ws.onopen = r));
-let ids = 0;
-const waiting = new Map();
 const phones = new Map();
-const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-  const id = ++ids;
-  waiting.set(id, { resolve, reject });
-  ws.send(JSON.stringify({ id, method, params, sessionId }));
-});
-ws.onmessage = ({ data }) => {
-  const m = JSON.parse(data);
-  if (m.id) {
-    const w = waiting.get(m.id);
-    waiting.delete(m.id);
-    if (m.error) w?.reject(new Error(m.error.message));
-    else w?.resolve(m.result);
-    return;
-  }
-  phones.get(m.sessionId)?.said(m);
-};
+let send, stop;
+
+async function startChromium() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'journey-'));
+  const chrome = spawn(process.env.CHROMIUM ?? 'chromium', ['--headless=new', '--no-first-run',
+    '--disable-extensions', '--disable-background-networking', '--disable-component-update',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+    '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
+  { stdio: ['ignore', 'ignore', 'pipe'] });
+  const ws = new WebSocket(await new Promise((resolve, reject) => {
+    let said = '';
+    chrome.stderr.on('data', (d) => {
+      said += d;
+      const at = said.match(/DevTools listening on (ws:\S+)/);
+      if (at) resolve(at[1]);
+    });
+    chrome.once('exit', () => reject(new Error('chromium did not start\n' + said)));
+  }));
+  await new Promise((r) => (ws.onopen = r));
+  let ids = 0;
+  const waiting = new Map();
+  send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++ids;
+    waiting.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, method, params, sessionId }));
+  });
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) {
+      const w = waiting.get(m.id);
+      waiting.delete(m.id);
+      if (m.error) w?.reject(new Error(m.error.message));
+      else w?.resolve(m.result);
+      return;
+    }
+    phones.get(m.sessionId)?.said(m);
+  };
+  stop = async () => {
+    send('Browser.close').catch(() => {});
+    await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
+    chrome.kill('SIGKILL');
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+}
 
 const steps = [];
 const problems = [];
@@ -150,13 +177,16 @@ class Phone {
   said(m) {
     const p = m.params;
     if (m.method === 'Network.requestWillBeSent') this.asked.set(p.requestId, p.request.method + ' ' + p.request.url.replace(base, ''));
-    if (m.method === 'Network.responseReceived' && p.response.status >= 400 &&
-        // The first question of a visit: is somebody signed in here?
-        !/\/auth\/token\/refresh$/.test(p.response.url)) {
-      problems.push(this.name + ': ' + this.asked.get(p.requestId) + ' answered ' + p.response.status);
-    }
+    if (m.method === 'Network.responseReceived') this.answered(this.asked.get(p.requestId), p.response.status);
     if (m.method === 'Runtime.exceptionThrown') {
       problems.push(this.name + ': ' + (p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
+    }
+  }
+
+  answered(what, status) {
+    // The first question of a visit: is somebody signed in here?
+    if (status >= 400 && !/\/auth\/token\/refresh$/.test(what)) {
+      problems.push(this.name + ': ' + what + ' answered ' + status);
     }
   }
 
@@ -192,34 +222,90 @@ class Phone {
       if (still) break;
     }
     taps++;
-    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: e.x, y: e.y }] });
-    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await this.touch(e.x, e.y);
     this.since = Date.now();
     return e;
+  }
+
+  async touch(x, y) {
+    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
+  open(url) { return this.do('Page.navigate', { url }); }
+
+  insert(c) { return this.do('Input.insertText', { text: c }); }
+
+  async enter() {
+    for (const type of ['keyDown', 'keyUp']) {
+      await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
+    }
   }
 
   async type(text, { enter } = {}) {
     // A field takes the keyboard a moment after its tap.
     await sleep(700);
     for (const c of text) {
-      await this.do('Input.insertText', { text: c });
+      await this.insert(c);
       await sleep(45);
     }
     if (enter) {
       await sleep(80);
-      for (const type of ['keyDown', 'keyUp']) {
-        await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
-      }
+      await this.enter();
     }
     this.since = Date.now();
   }
 
   async shot(name) {
     if (!shots) return;
+    fs.writeFileSync(path.join(shots, name + '.png'), await this.picture());
+  }
+
+  async picture() {
     const { data } = await this.do('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(data, 'base64'));
+    return Buffer.from(data, 'base64');
   }
 }
+
+/// The same phone in another engine, driven through Playwright.
+class PlaywrightPhone extends Phone {
+  async start() {
+    const context = await this.constructor.browser.newContext({
+      viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, locale: 'en-US',
+      colorScheme: args.dark ? 'dark' : 'light', ignoreHTTPSErrors: true,
+      // Firefox has no phone mode, and answers as itself.
+      ...(engine === 'webkit' ? { isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Safari/604.1' } : {}),
+    });
+    await context.addInitScript(probe);
+    this.page = await context.newPage();
+    this.page.on('response', (r) => this.answered(r.request().method() + ' ' + r.url().replace(base, ''), r.status()));
+    this.page.on('pageerror', (e) => problems.push(this.name + ': ' + String(e.stack ?? e).slice(0, 300)));
+    return this;
+  }
+
+  // A page on its way to another one has nothing on it yet.
+  js(expression) { return this.page.evaluate(expression).catch(() => undefined); }
+  open(url) { return this.page.goto(url, { waitUntil: 'commit' }); }
+  touch(x, y) { return this.page.touchscreen.tap(x, y); }
+  insert(c) { return this.page.keyboard.type(c); }
+  enter() { return this.page.keyboard.press('Enter'); }
+  picture() { return this.page.screenshot(); }
+}
+
+if (engine === 'chromium') {
+  await startChromium();
+} else {
+  let playwright;
+  try {
+    playwright = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
+  } catch {
+    console.error('--engine ' + engine + ' needs Playwright: see the top of this file.');
+    process.exit(2);
+  }
+  const browser = PlaywrightPhone.browser = await playwright[engine].launch();
+  stop = () => browser.close();
+}
+const newPhone = (name) => new (engine === 'chromium' ? Phone : PlaywrightPhone)(name).start();
 
 /// One step: [body] acts and returns once what should follow is on the
 /// screen of [phone]; the wait is counted from its last tap or key, or from
@@ -246,11 +332,11 @@ async function step(what, phone, body, { from = phone } = {}) {
 let failed;
 try {
   console.log(' # who   step                                                wait     stall   taps so far');
-  const alex = await new Phone('Alex').start();
-  const sam = await new Phone('Sam').start();
+  const alex = await newPhone('Alex');
+  const sam = await newPhone('Sam');
 
   await step('opens the app, the add line is there', alex, async () => {
-    await alex.do('Page.navigate', { url: base + '/' });
+    await alex.open(base + '/');
     await alex.see('What do you need?', { kind: 'field' });
   });
   await step('types three things', alex, async () => {
@@ -260,8 +346,7 @@ try {
   });
   await step('is asked who else lives there', alex, async () => {
     // Out of the add line: the real list, made meanwhile, takes over.
-    await alex.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: width / 2, y: height - 60 }] });
-    await alex.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await alex.touch(width / 2, height - 60);
     await alex.see('Share this list', { kind: 'button' });
   });
   await step('puts a price on the milk', alex, async () => {
@@ -284,7 +369,7 @@ try {
   if (!said.includes('Milk')) problems.push('Alex: the shared text does not name what is on the list');
 
   await step('opens the link', sam, async () => {
-    await sam.do('Page.navigate', { url: base + invite });
+    await sam.open(base + invite);
     await sam.see(/Alex/);
     await sam.see(/^Join/, { kind: 'button' });
   });
@@ -309,8 +394,7 @@ try {
   });
   await step('sees that Alex is shopping', sam, () => sam.see(/Alex is shopping/), { from: alex });
   await step('goes along', sam, async () => {
-    await sam.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: width / 2, y: height - 100 }] });
-    await sam.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sam.touch(width / 2, height - 100);
     await sam.tap('Start shopping', { kind: 'button' });
     await sam.see(/^Finish trip/);
   });
@@ -339,7 +423,7 @@ try {
   });
   for (const [who, line] of [[alex, /You lent €1\.25/], [sam, /You owe €1\.25/]]) {
     await step('Money shows their half', who, async () => {
-      await who.do('Page.navigate', { url: base + '/money' });
+      await who.open(base + '/money');
       await who.see(line, { ms: 30000 });
     });
   }
@@ -350,8 +434,5 @@ for (const p of problems) console.log('problem  ' + p);
 if (failed) console.log('FAILED   ' + failed.message);
 else console.log('Done: ' + steps.length + ' steps, ' + taps + ' taps' + (problems.length ? ', ' + problems.length + ' problems' : ''));
 if (args.json) fs.writeFileSync(args.json, JSON.stringify({ steps, problems, failed: failed?.message }, null, 1));
-send('Browser.close').catch(() => {});
-await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
-chrome.kill('SIGKILL');
-fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+await stop?.();
 process.exit(failed || problems.length ? 1 : 0);
