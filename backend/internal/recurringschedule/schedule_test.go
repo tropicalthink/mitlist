@@ -64,3 +64,31 @@ func TestALeapDayBillReturnsToItsDay(t *testing.T) {
 		due = next
 	}
 }
+
+// A household whose zone changes under a rule (it follows its members'
+// phones) reads the 1st at midnight as the evening before. The bill after it
+// is a month on, not the day after, and none is left out.
+func TestABillSeenFromAnotherZoneIsStillOneAMonth(t *testing.T) {
+	ams, _ := time.LoadLocation("Europe/Amsterdam")
+	ny, _ := time.LoadLocation("America/New_York")
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	for _, c := range []struct {
+		due    time.Time
+		anchor int
+		want   string
+	}{
+		{time.Date(2027, time.February, 1, 0, 0, 0, 0, ams).In(ny), 1, "2027-03-01"},
+		{time.Date(2027, time.January, 1, 0, 0, 0, 0, ams).In(ny), 1, "2027-02-01"},
+		{time.Date(2027, time.January, 31, 23, 0, 0, 0, ams).In(tokyo), 31, "2027-02-28"},
+		{time.Date(2027, time.February, 28, 23, 0, 0, 0, ams).In(tokyo), 30, "2027-03-30"},
+		{time.Date(2027, time.March, 15, 0, 0, 0, 0, ams).In(ny), 15, "2027-04-15"},
+	} {
+		next, err := Next("monthly", c.due, c.anchor)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := next.Format(time.DateOnly); got != c.want {
+			t.Errorf("after %s on the %d: %s, want %s", c.due, c.anchor, got, c.want)
+		}
+	}
+}

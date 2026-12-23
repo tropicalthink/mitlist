@@ -39,8 +39,6 @@ func Next(frequency string, due time.Time, anchorDay int) (time.Time, error) {
 	return next, nil
 }
 
-// addMonths moves t forward by months onto day, or onto the last day of a
-// month too short for it, keeping the time of day.
 // Valid reports whether frequency is one Next can step: a named period, or a
 // cron rule that falls due at most once a day. A bill that repeats every
 // minute or hour is a mistake (the hourly job would write a month of copies
@@ -74,9 +72,24 @@ func Valid(frequency string) bool {
 	return true
 }
 
+// addMonths moves t forward by months onto day, or onto the last day of a
+// month too short for it, keeping the time of day.
+//
+// t is counted for the month whose day it is nearest to: a household whose
+// time zone changed reads the 1st at midnight as the evening of the 31st, and
+// the month after that is not the next day.
 func addMonths(t time.Time, months, day int) time.Time {
 	y, m, _ := t.Date()
 	hour, minute, sec := t.Clock()
-	lastDay := time.Date(y, m+time.Month(months)+1, 0, 0, 0, 0, 0, time.UTC).Day()
-	return householdtime.Date(y, m+time.Month(months), min(day, lastDay), hour, minute, sec, t.Nanosecond(), t.Location())
+	on := func(month time.Month) time.Time {
+		lastDay := time.Date(y, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
+		return householdtime.Date(y, month, min(day, lastDay), hour, minute, sec, t.Nanosecond(), t.Location())
+	}
+	for _, near := range []time.Month{m - 1, m + 1} {
+		if on(near).Sub(t).Abs() <= 2*24*time.Hour {
+			m = near
+			break
+		}
+	}
+	return on(m + time.Month(months))
 }

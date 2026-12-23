@@ -176,9 +176,49 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, group *models.Group) 
 
 // SetTimeZone gives a household its own time zone, which then no longer
 // follows its members' devices.
+//
+// What is still to come keeps its day and time of day in the new zone: a turn
+// due on Wednesday and rent due on the 1st stay there, instead of moving to
+// the evening before.
 func (r *GroupRepository) SetTimeZone(ctx context.Context, groupID uuid.UUID, zone string) error {
-	_, err := r.pool.Exec(ctx, `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, groupID, zone)
-	return err
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Held as whoever writes turns and bills holds it, before those rows.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, groupID); err != nil {
+		return err
+	}
+	var old string
+	if err := tx.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&old); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, groupID, zone); err != nil {
+		return err
+	}
+	if old != zone {
+		if _, err := tx.Exec(ctx, `
+			UPDATE chore_assignments a SET due_date = (a.due_date AT TIME ZONE $2) AT TIME ZONE $3
+			FROM chores c
+			WHERE c.id = a.chore_id AND c.group_id = $1 AND a.status = 'pending' AND c.frequency <> 'hourly'
+		`, groupID, old, zone); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE chores SET start_date = (start_date AT TIME ZONE $2) AT TIME ZONE $3
+			WHERE group_id = $1 AND start_date IS NOT NULL AND frequency <> 'hourly'
+		`, groupID, old, zone); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE recurring_expenses SET next_due = (next_due AT TIME ZONE $2) AT TIME ZONE $3
+			WHERE group_id = $1
+		`, groupID, old, zone); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // HouseholdTimeZone is the IANA zone a household's days are counted in.
