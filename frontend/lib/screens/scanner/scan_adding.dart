@@ -40,6 +40,24 @@ class ScanAdding {
   final List<Future<void> Function()> _undo = [];
   final List<Lesson> _lessons = [];
 
+  /// [thing] with the household's own name for it, where there is one. Only for
+  /// what a person said: a word the scanner is sure of has it already.
+  Future<ScanThing> link(ScanThing thing) async {
+    if (thing.canonicalItemId != null) return thing;
+    try {
+      return ScanThing(
+        thing.name,
+        quantity: thing.quantity,
+        unit: thing.unit,
+        canonicalItemId:
+            await _links.resolveHighConfidence(thing.name, groupId),
+      );
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+      return thing;
+    }
+  }
+
   /// Each word as the add line takes it typed: one already open is left alone,
   /// a ticked one comes back, an amount tops up the line of its unit, and a
   /// word twice on the paper is added once. One at a time: each write places

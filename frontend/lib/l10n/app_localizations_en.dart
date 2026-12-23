@@ -3185,7 +3185,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanCheckAddPhoto => 'Add another photo';
 
   @override
-  String get scanCheckRetake => 'Take another photo';
+  String get scanCheckRetake => 'Take a new photo';
 
   @override
   String get scanCheckHard =>

@@ -4024,7 +4024,7 @@
   "@scanCheckAddPhoto": {
     "description": "Button: another photo of the same list"
   },
-  "scanCheckRetake": "Take another photo",
+  "scanCheckRetake": "Take a new photo",
   "@scanCheckRetake": {
     "description": "Button: take the photo again"
   },

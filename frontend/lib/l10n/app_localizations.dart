@@ -5171,7 +5171,7 @@ abstract class AppLocalizations {
   /// Button: take the photo again
   ///
   /// In en, this message translates to:
-  /// **'Take another photo'**
+  /// **'Take a new photo'**
   String get scanCheckRetake;
 
   /// Shown when much of a photographed list could not be read

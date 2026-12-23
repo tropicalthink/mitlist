@@ -183,7 +183,10 @@ void main() {
       targetListName: 'Groceries',
     );
 
-    await tester.tap(find.text('Add 5 items to Groceries'));
+    // One is open there already, one is on the paper twice.
+    expect(find.text('Already on the list'), findsOneWidget);
+    expect(find.text('Stands there twice, added once'), findsOneWidget);
+    await tester.tap(find.text('Add 3 items to Groceries'));
     await tester.pump();
     await tester.pump();
 
@@ -236,7 +239,7 @@ void main() {
       targetListName: 'Groceries',
     );
 
-    await tester.tap(find.text('Add 2 items to Groceries'));
+    await tester.tap(find.text('Add 1 item to Groceries'));
     await tester.pump();
     await tester.pump();
 
@@ -289,9 +292,7 @@ void main() {
         targetListName: 'Groceries',
       );
 
-      await tester.tap(find.text(open.length == 1
-          ? 'Add 1 item to Groceries'
-          : 'Add ${open.length} items to Groceries'));
+      await tester.tap(find.text('Done'));
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -342,7 +343,7 @@ void main() {
     expect(call.request.canonicalItemId, 'eggs');
   });
 
-  testWidgets('ask row leads with OCR text and shows best-guess subtitle',
+  testWidgets('a line it could not read offers its readings and goes nowhere',
       (tester) async {
     await _setLargeSurface(tester);
     await _pumpReview(
@@ -360,14 +361,36 @@ void main() {
             confidenceLevel: ConfidenceLevel.ask,
             confidenceScore: 0.2,
           ),
+          GroceryPrediction(
+            id: 'p2',
+            rawText: 'Milk',
+            displayName: 'Milk',
+            confidenceLevel: ConfidenceLevel.autoAccept,
+            confidenceScore: 1,
+          ),
         ],
       ),
       targetListId: 'list-existing',
       targetListName: 'Groceries',
     );
 
-    expect(find.text('olive oil'), findsOneWidget);
-    expect(find.text('Best guess: Onion'), findsOneWidget);
+    // As read, then the guess; neither is taken unasked.
+    expect(tester.getTopLeft(find.text('olive oil')).dx,
+        lessThan(tester.getTopLeft(find.text('Onion')).dx));
+    expect(find.text('1 open line stays off'), findsOneWidget);
+    expect(find.text('Add 1 item to Groceries'), findsOneWidget);
+
+    // One tap says what it is; the same tap takes it back.
+    await tester.tap(find.text('Onion'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add 2 items to Groceries'), findsOneWidget);
+    expect(find.text('1 open line stays off'), findsNothing);
+    await tester.tap(find.text('Onion'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1 item to Groceries'));
+    await tester.pumpAndSettle();
+    expect(listRepository.createItemCalls.map((c) => c.request.name), ['Milk']);
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('alternative chip applies canonical item before adding to list',
@@ -400,8 +423,8 @@ void main() {
       targetListName: 'Groceries',
     );
 
-    expect(find.text('Oat Milk'), findsOneWidget);
-
+    await tester.tap(find.text('Milk'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Oat Milk'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add 1 item to Groceries'));
@@ -444,34 +467,18 @@ void main() {
     List<String?> added() =>
         [for (final call in listRepository.createItemCalls) call.request.name];
 
-    testWidgets('stands on top, and is not added along with the sure ones',
+    testWidgets('stands on top and is added as read, in the paper\'s order',
         (tester) async {
       await open(tester);
       expect(find.text('Not sure about these'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Chalot')).dy,
           lessThan(tester.getTopLeft(find.text('Milk')).dy));
 
-      await tester.tap(find.text('Add 2 items to Groceries'));
-      await tester.pumpAndSettle();
-      expect(added(), ['Milk', 'Bread']);
-      // It stays, with one tap to add it as it was read.
-      expect(find.text('Chalot'), findsOneWidget);
-      expect(find.text('Milk'), findsNothing);
-      expect(find.text('2 items added to list'), findsOneWidget);
-
-      await tester.tap(find.text('Add 1 as read'));
-      await tester.pumpAndSettle();
-      expect(added(), ['Milk', 'Bread', 'Chalot']);
-      expect(find.byType(ScanReviewScreen), findsNothing);
-    });
-
-    testWidgets('accepted at once, it goes with the others', (tester) async {
-      await open(tester);
-      await tester.tap(find.text('Accept all (1)'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Add 3 items to Groceries'));
       await tester.pumpAndSettle();
-      expect(added(), hasLength(3));
+      expect(added(), ['Milk', 'Chalot', 'Bread']);
+      expect(find.byType(ScanReviewScreen), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
     });
 
     for (final (name, theme) in [
@@ -489,6 +496,7 @@ void main() {
           listRepository: listRepository,
           scanResult: GroceryScanResult(items: [
             line('Schwarzwaldmilch vom Bauernhof', ConfidenceLevel.review),
+            line('Zwiebeln', ConfidenceLevel.ask),
             line('Brot', ConfidenceLevel.autoAccept),
           ]),
           targetListId: 'list-existing',
@@ -497,7 +505,7 @@ void main() {
           theme: theme,
         );
         expect(find.text('Nicht sicher gelesen'), findsOneWidget);
-        await tester.tap(find.textContaining('hinzufügen').last);
+        await tester.tap(find.byTooltip('Brot entfernen'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Zurück'));
         await tester.pumpAndSettle();
@@ -506,17 +514,38 @@ void main() {
       });
     }
 
-    testWidgets('is not lost by leaving', (tester) async {
+    testWidgets('leaving asks only once something was put right here',
+        (tester) async {
       await open(tester);
-      await tester.tap(find.text('Add 2 items to Groceries'));
+      await tester.tap(find.byTooltip('Remove Chalot'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(find.text('1 line is not on the list yet'), findsOneWidget);
+      expect(find.text('2 lines are not on the list yet'), findsOneWidget);
       await tester.tap(find.text('Leave out'));
       await tester.pumpAndSettle();
-      expect(added(), ['Milk', 'Bread']);
+      expect(added(), isEmpty);
       expect(find.byType(ScanReviewScreen), findsNothing);
+    });
+
+    testWidgets('leaving a scan nobody touched asks nothing', (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not on the list yet'), findsNothing);
+    });
+
+    testWidgets('left out, it stays in its place and comes back with one tap',
+        (tester) async {
+      await open(tester);
+      final before = tester.getTopLeft(find.text('Chalot'));
+      await tester.tap(find.byTooltip('Remove Chalot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add 2 items to Groceries'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Chalot')), before);
+      await tester.tap(find.byTooltip('Put Chalot back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add 3 items to Groceries'), findsOneWidget);
     });
   });
 
@@ -564,7 +593,7 @@ void main() {
       await tester.tap(find.text('Topping'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Quark');
-      await tester.tap(find.text('Confirm'));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(await lessons(), isEmpty);
 
@@ -574,6 +603,21 @@ void main() {
       expect(await lessons(), [('alias', 'topfn', 'quark')]);
       expect(listRepository.createItemCalls.first.request.canonicalItemId,
           'quark');
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    // "Poulet" read where the paper says "pommes": poulet still means chicken.
+    testWidgets('a word that names something itself is not taught as another',
+        (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Milk'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Quark');
+      await tester.tap(find.text('Add 2 items to Groceries'));
+      await tester.pump();
+      await tester.pump();
+      expect(listRepository.createItemCalls.last.request.name, 'Quark');
+      expect(await lessons(), isEmpty);
       await tester.pump(const Duration(seconds: 10));
     });
 
@@ -595,71 +639,12 @@ void main() {
       await open(tester);
       await tester.tap(find.byTooltip('Remove Milk'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add 1 as read'));
+      await tester.tap(find.text('Add 1 item to Groceries'));
       await tester.pump();
       await tester.pump();
       expect(await lessons(), isEmpty);
       await tester.pump(const Duration(seconds: 10));
     });
-  });
-
-  testWidgets('autoAccept row headline is displayName unchanged',
-      (tester) async {
-    await _setLargeSurface(tester);
-    await _pumpReview(
-      tester,
-      db: db,
-      listService: listService,
-      listRepository: listRepository,
-      scanResult: const GroceryScanResult(
-        items: [
-          GroceryPrediction(
-            id: 'p1',
-            rawText: 'mlk',
-            displayName: 'Milk',
-            canonicalItemId: 'milk',
-            confidenceLevel: ConfidenceLevel.autoAccept,
-            confidenceScore: 1,
-          ),
-        ],
-      ),
-      targetListId: 'list-existing',
-      targetListName: 'Groceries',
-    );
-
-    expect(find.text('Milk'), findsOneWidget);
-  });
-
-  testWidgets('opt-in collector lets users confirm high-confidence lines',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'ocr_training_capture_enabled_22222222-2222-2222-2222-222222222222': true,
-    });
-    await _setLargeSurface(tester);
-    await _pumpReview(
-      tester,
-      db: db,
-      listService: listService,
-      listRepository: listRepository,
-      scanResult: const GroceryScanResult(
-        items: [
-          GroceryPrediction(
-            id: 'p1',
-            rawText: 'Milch',
-            displayName: 'Milch',
-            confidenceLevel: ConfidenceLevel.autoAccept,
-            confidenceScore: 1,
-          ),
-        ],
-      ),
-      targetListId: 'list-existing',
-      targetListName: 'Groceries',
-    );
-
-    await tester.tap(find.text('Milch'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Edit item'), findsOneWidget);
   });
 }
 
@@ -680,8 +665,8 @@ Future<void> _pumpReview(
         appDatabaseProvider.overrideWithValue(db),
         listServiceProviderAsync.overrideWith((ref) async => listService),
         listRepositoryProvider.overrideWith((ref) async => listRepository),
-        canonicalLinkServiceProvider
-            .overrideWithValue(const _Links({'Quark': 'quark'})),
+        canonicalLinkServiceProvider.overrideWithValue(
+            const _Links({'Quark': 'quark', 'Milk': 'milk'})),
       ],
       child: MaterialApp(
         locale: locale,

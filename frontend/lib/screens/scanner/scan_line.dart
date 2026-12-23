@@ -318,7 +318,7 @@ class ScanLineRow extends StatelessWidget {
           if (note case final note? when says != null)
             Text(
               note,
-              maxLines: 2,
+              maxLines: 4,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),

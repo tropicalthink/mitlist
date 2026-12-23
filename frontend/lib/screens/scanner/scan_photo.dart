@@ -183,7 +183,8 @@ class ScanPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: AspectRatio(
         aspectRatio: image.width / image.height,
         child: LayoutBuilder(builder: (context, box) {

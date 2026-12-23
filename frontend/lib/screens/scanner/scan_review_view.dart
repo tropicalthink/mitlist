@@ -370,8 +370,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   Future<void> _addToList() async {
     _finishTyping();
-    final things = _things;
-    if (things.isEmpty) return;
+    if (_things.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
     final listId = await _resolveTargetListId();
     if (listId == null || !mounted) return;
@@ -386,7 +385,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     );
     try {
       await adding.learn(_lessons);
-      await adding.add(things);
+      await adding.add([
+        for (final line in _lines.toList())
+          for (final thing in line.says?.things ?? const <ScanThing>[])
+            line.byHand ? await adding.link(thing) : thing,
+      ]);
     } catch (e) {
       // Half a list is no list: what went on comes off, and the check stands
       // as it was.
@@ -597,7 +600,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                     builder: (context, box) => _check(l10n, box),
                   ),
           ),
-          bottomNavigationBar: firstLook || _hidesBar ? null : _bar(l10n),
+          bottomNavigationBar:
+              firstLook || _hidesBar || _lines.isEmpty ? null : _bar(l10n),
         ),
       ),
     );
@@ -610,7 +614,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   Widget _check(AppLocalizations l10n, BoxConstraints box) {
     final wide = box.maxWidth >= _wide && _sheets.length == 1;
     final rows = SingleChildScrollView(
-      padding: const EdgeInsets.all(MitlistSpacing.md),
+      padding: const EdgeInsets.fromLTRB(MitlistSpacing.md, MitlistSpacing.sm,
+          MitlistSpacing.md, MitlistSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -646,7 +651,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           flex: 4,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md, MitlistSpacing.md, 0, MitlistSpacing.md),
+                MitlistSpacing.md, MitlistSpacing.sm, 0, MitlistSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: _photo(l10n, _sheets.single),
