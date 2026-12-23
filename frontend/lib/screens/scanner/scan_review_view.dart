@@ -427,7 +427,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       // unit, and a word read twice in the photo is added once. One at a
       // time: each write places its row after the ones already stored, so
       // writes run side by side would all take the same place.
-      final lines = [...await repo.getItemsByListOnce(targetListId)];
+      final lines = [...await repo.getItemsToMergeWith(targetListId)];
       final seen = <String>{};
       for (final p in _items.where((p) => ids.contains(p.id))) {
         if (!seen.add(normaliseText(p.listName))) continue;

@@ -265,10 +265,12 @@ Future<(List<ReceiptPurchase>, List<ReceiptListItem>)> _householdMatches(
       ref.read(canonicalLinkServiceProvider),
     );
     final purchases = await matcher.match(reading, groupId);
+    final lists = await ref.read(listRepositoryProvider.future);
     final listItems = await matcher.openListItems(
       purchases,
       groupId,
       boughtBy: boughtBy,
+      complete: lists.getItemsToMergeWith,
     );
     return (purchases, listItems);
   } catch (error, stack) {

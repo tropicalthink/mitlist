@@ -193,6 +193,57 @@ void main() {
     expect(listRepository.amountAdds, [('Butter', 2.0)]);
   });
 
+  testWidgets('a line this device had not read yet is not added twice',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final now = DateTime.utc(2026, 1, 1);
+    listRepository.stored.add(ListItem(
+      id: 'milk-row',
+      listId: 'list-existing',
+      name: 'Milk',
+      quantity: 1,
+      unit: '',
+      checked: false,
+      position: 0,
+      createdAt: now,
+      updatedAt: now,
+    ));
+    listRepository.notHere.add('milk-row');
+    await _pumpReview(
+      tester,
+      db: db,
+      listService: listService,
+      listRepository: listRepository,
+      scanResult: const GroceryScanResult(
+        items: [
+          GroceryPrediction(
+            id: 'p1',
+            rawText: 'Milk',
+            displayName: 'Milk',
+            confidenceLevel: ConfidenceLevel.autoAccept,
+            confidenceScore: 1,
+          ),
+          GroceryPrediction(
+            id: 'p2',
+            rawText: 'Bread',
+            displayName: 'Bread',
+            confidenceLevel: ConfidenceLevel.autoAccept,
+            confidenceScore: 1,
+          ),
+        ],
+      ),
+      targetListId: 'list-existing',
+      targetListName: 'Groceries',
+    );
+
+    await tester.tap(find.text('Add 2 items to Groceries'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+        listRepository.createItemCalls.map((c) => c.request.name), ['Bread']);
+  });
+
   // A scan whose lines were all open on the list already closed the review
   // and said nothing, as if the scan had been lost.
   for (final (open, message) in [
@@ -724,8 +775,19 @@ class _FakeListRepository implements ListRepository {
   final List<(String, double)> amountAdds = [];
 
   @override
-  Future<List<ListItem>> getItemsByListOnce(String listId) async =>
-      stored.where((item) => item.listId == listId).toList();
+  Future<List<ListItem>> getItemsByListOnce(String listId) async => [
+        for (final item in stored)
+          if (item.listId == listId && !notHere.contains(item.id)) item,
+      ];
+
+  /// Lines the server has and this device does not, until they are read.
+  final Set<String> notHere = {};
+
+  @override
+  Future<List<ListItem>> getItemsToMergeWith(String listId) {
+    notHere.clear();
+    return getItemsByListOnce(listId);
+  }
 
   @override
   Future<ListItem> updateItemOfflineFirst(
