@@ -177,17 +177,28 @@ class _AppButtonState extends State<AppButton> {
     }
   }
 
-  Widget _buildLeading(Color foreground, Duration duration) {
-    Widget current;
-    if (widget.isLoading) {
-      current = SizedBox(
-        key: const ValueKey('loading'),
+  /// The spinner stands over the label rather than beside it, so a button
+  /// does not grow, and shove its neighbours, while it works.
+  bool get _spinsOverLabel =>
+      widget.isLoading && widget.icon == null && widget.text != null;
+
+  Widget _spinner(Color foreground) => SizedBox(
         width: MitlistSpacing.space4,
         height: MitlistSpacing.space4,
         child: CircularProgressIndicator(
           strokeWidth: MitlistSpacing.space1 / 2,
           valueColor: AlwaysStoppedAnimation<Color>(foreground),
         ),
+      );
+
+  Widget _buildLeading(Color foreground, Duration duration) {
+    Widget current;
+    if (widget.isLoading && !_spinsOverLabel) {
+      // In the icon's own box.
+      current = SizedBox.square(
+        key: const ValueKey('loading'),
+        dimension: MitlistSpacing.space5,
+        child: Center(child: _spinner(foreground)),
       );
     } else if (widget.isSuccess) {
       current = AppIcon(
@@ -227,8 +238,9 @@ class _AppButtonState extends State<AppButton> {
   }
 
   Widget _buildLeadingWithGap(Color foreground, Duration duration) {
-    final bool hasVisible =
-        widget.isLoading || widget.isSuccess || widget.icon != null;
+    final bool hasVisible = (widget.isLoading && !_spinsOverLabel) ||
+        widget.isSuccess ||
+        widget.icon != null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -354,10 +366,20 @@ class _AppButtonState extends State<AppButton> {
         ),
         child: Padding(
           padding: padding,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: rowChildren,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: _spinsOverLabel ? 0 : 1,
+                alwaysIncludeSemantics: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: rowChildren,
+                ),
+              ),
+              if (_spinsOverLabel) _spinner(foreground),
+            ],
           ),
         ),
       ),

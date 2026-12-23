@@ -10,6 +10,24 @@ Widget _host(Widget child) => MaterialApp(
     );
 
 void main() {
+  testWidgets('a button does not grow while it works', (tester) async {
+    for (final icon in [null, const SizedBox.square(dimension: 20)]) {
+      Future<Size> size({required bool loading}) async {
+        await tester.pumpWidget(_host(AppButton(
+            text: 'Shop for this week',
+            icon: icon,
+            isLoading: loading,
+            onPressed: () {})));
+        await tester.pump(const Duration(milliseconds: 400));
+        return tester.getSize(find.byType(AppButton));
+      }
+
+      final idle = await size(loading: false);
+      expect(await size(loading: true), idle);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    }
+  });
+
   testWidgets('a screen reader hears a button, and whether it is enabled',
       (tester) async {
     final handle = tester.ensureSemantics();
