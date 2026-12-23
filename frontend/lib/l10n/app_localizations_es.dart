@@ -1210,7 +1210,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeCreationFromPhotoDesc =>
-      'Haz una foto de una ficha o página de recetas. El texto se lee en este teléfono y no se envía a ninguna parte';
+      'Haz una foto de una ficha o página de recetas. El texto se lee en este dispositivo y no se envía a ninguna parte';
 
   @override
   String get recipePhotoTitle => 'Fotografía la receta';
@@ -3081,7 +3081,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get scannerListHint =>
-      'Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este teléfono.';
+      'Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este dispositivo.';
 
   @override
   String get scannerAnalyzing => 'Analizando…';

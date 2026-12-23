@@ -1,12 +1,12 @@
 // A receipt save closes the sheet after the local write; the receipt goes up
 // in the background with its progress, and a failure, on the expense's row.
 
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -142,7 +142,7 @@ class _Server implements FinanceService {
 }
 
 /// A scanned receipt photo, read without touching the disk.
-class _Receipt implements File {
+class _Receipt implements XFile {
   @override
   String get path => '/scans/receipt.jpg';
 

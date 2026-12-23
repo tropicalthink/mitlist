@@ -1227,7 +1227,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeCreationFromPhotoDesc =>
-      'Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op deze telefoon gelezen en nergens heen gestuurd';
+      'Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op dit apparaat gelezen en nergens heen gestuurd';
 
   @override
   String get recipePhotoTitle => 'Fotografeer het recept';
@@ -3094,7 +3094,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get scannerListHint =>
-      'Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op deze telefoon gelezen.';
+      'Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op dit apparaat gelezen.';
 
   @override
   String get scannerAnalyzing => 'Analyseren…';

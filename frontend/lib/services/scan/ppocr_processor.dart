@@ -898,6 +898,36 @@ class PpOcrProcessor {
     return split;
   }
 
+  /// Pieces of one printed line that belong together, left to right. Print is
+  /// set so tight that the boxes of two rows overlap, so a piece only follows
+  /// one that ends where it begins, at the same height.
+  List<List<PpOcrRecognizedRegion>> printedRuns(
+    List<PpOcrRecognizedRegion> input,
+  ) {
+    final pending = input.where((line) => line.text.trim().isNotEmpty).toList()
+      ..sort((a, b) => a.region.left.compareTo(b.region.left));
+    final runs = <List<PpOcrRecognizedRegion>>[];
+    for (final piece in pending) {
+      List<PpOcrRecognizedRegion>? target;
+      var nearest = double.infinity;
+      for (final run in runs) {
+        final last = run.last.region;
+        final height = math.min(last.height, piece.region.height);
+        final gap = piece.region.left - last.right;
+        final apart = (piece.region.centerY - last.centerY).abs();
+        if (gap < -0.5 * height || gap > kColumnGapLineHeights * height) {
+          continue;
+        }
+        if (apart <= height * 0.35 && apart < nearest) {
+          nearest = apart;
+          target = run;
+        }
+      }
+      (target ?? (runs..add(<PpOcrRecognizedRegion>[])).last).add(piece);
+    }
+    return runs;
+  }
+
   /// A horizontal gap wider than this many line heights separates columns.
   static const double kColumnGapLineHeights = 1.6;
 
@@ -905,10 +935,11 @@ class PpOcrProcessor {
   /// phrases such as `Olive | oil` and reduced unmatched sample predictions
   /// from nine to two in the six-image benchmark.
   List<PpOcrRecognizedRegion> mergeLineFragments(
-    List<PpOcrRecognizedRegion> input,
-  ) {
+    List<PpOcrRecognizedRegion> input, {
+    bool print = false,
+  }) {
     final merged = <PpOcrRecognizedRegion>[];
-    for (final group in lineGroups(input)) {
+    for (final group in print ? printedRuns(input) : lineGroups(input)) {
       final left = group.map((e) => e.region.left).reduce(math.min);
       final top = group.map((e) => e.region.top).reduce(math.min);
       final right = group.map((e) => e.region.right).reduce(math.max);

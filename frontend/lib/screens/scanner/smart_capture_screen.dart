@@ -127,23 +127,28 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _QualityPanel(quality: quality),
-                  const SizedBox(height: MitlistSpacing.sm),
+                  if (quality != CaptureQualityResult.unchecked) ...[
+                    _QualityPanel(quality: quality),
+                    const SizedBox(height: MitlistSpacing.sm),
+                  ],
                   Row(
                     children: [
-                      Expanded(
-                        child: AppButton(
-                          text: _showOriginal
-                              ? l10n.smartCaptureShowEnhanced
-                              : l10n.smartCaptureOriginal,
-                          variant: AppButtonVariant.outline,
-                          color: AppButtonColor.neutral,
-                          onPressed: () {
-                            setState(() => _showOriginal = !_showOriginal);
-                          },
+                      if (!identical(
+                          widget.originalBytes, widget.processedBytes)) ...[
+                        Expanded(
+                          child: AppButton(
+                            text: _showOriginal
+                                ? l10n.smartCaptureShowEnhanced
+                                : l10n.smartCaptureOriginal,
+                            variant: AppButtonVariant.outline,
+                            color: AppButtonColor.neutral,
+                            onPressed: () {
+                              setState(() => _showOriginal = !_showOriginal);
+                            },
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: MitlistSpacing.sm),
+                        const SizedBox(width: MitlistSpacing.sm),
+                      ],
                       Expanded(
                         child: AppButton(
                           text: poor
