@@ -2242,6 +2242,14 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Your balance",
+  "@expenseBalanceUncountedTitle": {
+    "description": "Money's balance card, in place of 'All square', while changes made offline are not in the figure yet"
+  },
+  "expenseBalanceUncounted": "Your latest changes are counted once they sync",
+  "@expenseBalanceUncounted": {
+    "description": "Under Money's balance while expenses added, edited or deleted offline are not in the figure yet"
+  },
   "expenseNoOneOwes": "No one needs to pay anyone right now",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"

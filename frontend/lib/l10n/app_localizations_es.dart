@@ -1809,6 +1809,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get expenseBalanceUncountedTitle => 'Tu saldo';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Tus últimos cambios contarán cuando se sincronicen';
+
+  @override
   String get expenseNoOneOwes => 'Nadie necesita pagar a nadie ahora mismo';
 
   @override
@@ -3506,7 +3513,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String expenseCreationSummaryPaidBySplit(String payer, String how) {
-    return 'Pagado por $payer · repartido $how';
+    return 'Pagado por $payer · $how';
   }
 
   @override

@@ -66,7 +66,7 @@ import 'app_localizations_nl.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -89,11 +89,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -2809,6 +2809,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{{count} open balance} other{{count} open balances}} in the household'**
   String expenseOpenBalances(num count);
+
+  /// Money's balance card, in place of 'All square', while changes made offline are not in the figure yet
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get expenseBalanceUncountedTitle;
+
+  /// Under Money's balance while expenses added, edited or deleted offline are not in the figure yet
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest changes are counted once they sync'**
+  String get expenseBalanceUncounted;
 
   /// Balance description when all settled
   ///

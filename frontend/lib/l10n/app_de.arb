@@ -521,6 +521,8 @@
   "expenseAllSquare": "Ausgeglichen",
   "expenseSuggestedPayments": "{count, plural, =1{{count} vorgeschlagene Zahlung} other{{count} vorgeschlagene Zahlungen}} zum Ausgleichen",
   "expenseOpenBalances": "{count, plural, =1{{count} offener Saldo} other{{count} offene Salden}} im Haushalt",
+  "expenseBalanceUncountedTitle": "Dein Saldo",
+  "expenseBalanceUncounted": "Deine letzten Änderungen zählen mit, sobald sie synchronisiert sind",
   "expenseNoOneOwes": "Niemand muss gerade jemandem etwas zahlen",
   "expenseTabTimeline": "Verlauf",
   "expenseTabSettlements": "Ausgleich",

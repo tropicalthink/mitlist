@@ -1660,6 +1660,8 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Ton solde",
+  "expenseBalanceUncounted": "Tes derniers changements compteront une fois synchronisés",
   "expenseNoOneOwes": "Personne ne doit rien à personne pour le moment",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"
@@ -3343,7 +3345,7 @@
   },
   "expenseCreationRateAutoFilled": "Taux rempli automatiquement, tu peux le modifier.",
   "expenseCreationExpenseAdded": "Dépense ajoutée",
-  "expenseCreationSummaryPaidBySplit": "Payé par {payer} · partagé {how}",
+  "expenseCreationSummaryPaidBySplit": "Payé par {payer} · {how}",
   "expenseCreationSummaryYou": "toi",
   "expenseCreationSplitHowEqual": "à parts égales",
   "expenseCreationSplitHowExact": "par montants exacts",

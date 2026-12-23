@@ -229,7 +229,7 @@ self.notificationCatalog = {
     "notificationChoreDueTodayBody": "{choreName} moet vandaag gebeuren",
     "notificationChoreDueTodayTitle": "Klusje voor vandaag",
     "notificationChoreOverdueBody": "{choreName} is te laat",
-    "notificationChoreOverdueTitle": "Taak te laat",
+    "notificationChoreOverdueTitle": "Klusje te laat",
     "notificationChoresTodayBody": "{chores}",
     "notificationChoresTodayTitle": "Je klusjes voor vandaag",
     "notificationExpenseCreatedBody": "{actorName} voegde {expenseName} toe in {groupName}.",

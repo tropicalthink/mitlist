@@ -26,6 +26,7 @@ import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart'
     show financeRepositoryProvider, financeServiceProviderAsync;
 import '../../providers/list_provider.dart' show sseServiceProvider;
+import '../../providers/outbox_provider.dart';
 import '../../services/finance_service.dart';
 import '../../services/sse_service.dart' show SseEvent;
 import '../../utils/coalesced_refresh.dart';
@@ -413,6 +414,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           : l10n.momentBalanceEven(name);
     }
     setState(() => _even = (withId: withId, words: words, play: play.motion));
+  }
+
+  /// Money changes that wait on this device, while nothing sends them: the
+  /// server's balance does not have them. While they are just going out the
+  /// figure follows in a moment, so nothing is said.
+  bool _uncounted() {
+    final outbox = ref.watch(outboxStateProvider).valueOrNull;
+    if (outbox == null || !(outbox.isOffline || outbox.hasErrors)) return false;
+    final waiting = ref.watch(pendingOutboxOpsProvider).valueOrNull ?? const [];
+    return waiting.any((op) => const {
+          'createExpense',
+          'updateExpense',
+          'deleteExpense',
+        }.contains(op.type));
   }
 
   BalanceEvenLine? _evenLine() {
@@ -1002,6 +1017,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   even: _evenLine(),
                   rollFrom: _rollFrom,
                   note: _threadNote,
+                  uncounted: _uncounted(),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(

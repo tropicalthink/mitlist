@@ -1353,8 +1353,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           '$count liens enregistrés. Les recettes seront importées dès que tu seras en ligne.',
-      one:
-          'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
+      one: 'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
     );
     return '$_temp0';
   }
@@ -1809,6 +1808,13 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0 dans le foyer';
   }
+
+  @override
+  String get expenseBalanceUncountedTitle => 'Ton solde';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Tes derniers changements compteront une fois synchronisés';
 
   @override
   String get expenseNoOneOwes =>
@@ -3517,7 +3523,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String expenseCreationSummaryPaidBySplit(String payer, String how) {
-    return 'Payé par $payer · partagé $how';
+    return 'Payé par $payer · $how';
   }
 
   @override

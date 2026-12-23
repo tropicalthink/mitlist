@@ -1797,6 +1797,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get expenseBalanceUncountedTitle => 'Your balance';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Your latest changes are counted once they sync';
+
+  @override
   String get expenseNoOneOwes => 'No one needs to pay anyone right now';
 
   @override

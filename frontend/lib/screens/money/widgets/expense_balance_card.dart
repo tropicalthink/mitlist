@@ -55,6 +55,10 @@ class ExpenseBalanceCard extends StatelessWidget {
   /// Groceries, Tuesday"), what a receipt did.
   final String? note;
 
+  /// Expenses added, edited or deleted offline are not in [balance] yet: it
+  /// never says "All square" over them.
+  final bool uncounted;
+
   const ExpenseBalanceCard({
     super.key,
     required this.balance,
@@ -72,12 +76,15 @@ class ExpenseBalanceCard extends StatelessWidget {
     this.even,
     this.rollFrom,
     this.note,
+    this.uncounted = false,
   });
 
   String _headline(AppLocalizations l10n) {
     if (balance > 0) return l10n.expenseYouAreOwed;
     if (balance < 0) return l10n.expenseYouOwe;
-    return l10n.expenseAllSquare;
+    return uncounted
+        ? l10n.expenseBalanceUncountedTitle
+        : l10n.expenseAllSquare;
   }
 
   String _description(AppLocalizations l10n) {
@@ -168,7 +175,18 @@ class ExpenseBalanceCard extends StatelessWidget {
               ],
               // With a Settle up button the button says it; the line would only
               // repeat it.
-              if (onSettleUp == null || needsMyAnswer) ...[
+              if (uncounted) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                Text(
+                  l10n.expenseBalanceUncounted,
+                  key: const ValueKey('balance-uncounted'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ] else if (onSettleUp == null || needsMyAnswer) ...[
                 const SizedBox(height: MitlistSpacing.xs),
                 AnimatedSwitcher(
                   duration: MitlistAnimations.resolve(

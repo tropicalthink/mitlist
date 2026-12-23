@@ -371,7 +371,7 @@ var catalog = map[string]messages{
 		notificationChoreDueSoonBody:                 "{choreName} moet binnenkort gebeuren",
 		notificationChoreDueTodayTitle:               "Klusje voor vandaag",
 		notificationChoreDueTodayBody:                "{choreName} moet vandaag gebeuren",
-		notificationChoreOverdueTitle:                "Taak te laat",
+		notificationChoreOverdueTitle:                "Klusje te laat",
 		notificationChoreOverdueBody:                 "{choreName} is te laat",
 		notificationChoresTodayTitle:                 "Je klusjes voor vandaag",
 		notificationChoresTodayBody:                  "{chores}",

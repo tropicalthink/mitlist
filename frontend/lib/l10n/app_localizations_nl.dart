@@ -1370,8 +1370,7 @@ class AppLocalizationsNl extends AppLocalizations {
       locale: localeName,
       other:
           '$count links opgeslagen. De recepten worden geïmporteerd zodra je online bent.',
-      one:
-          'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
+      one: 'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
     );
     return '$_temp0';
   }
@@ -1824,6 +1823,13 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0 in het huishouden';
   }
+
+  @override
+  String get expenseBalanceUncountedTitle => 'Je saldo';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Je laatste wijzigingen tellen mee zodra ze gesynchroniseerd zijn';
 
   @override
   String get expenseNoOneOwes => 'Niemand hoeft nu iemand te betalen';
@@ -5140,7 +5146,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get notificationChoreOverdueTitle => 'Taak te laat';
+  String get notificationChoreOverdueTitle => 'Klusje te laat';
 
   @override
   String notificationChoreOverdueBody(String choreName) {
@@ -6978,15 +6984,15 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count klussen',
-      one: '1 klus',
+      other: '$count klusjes',
+      one: '1 klusje',
     );
     return '$_temp0';
   }
 
   @override
   String get choreLoadPointsExplained =>
-      'Punten wegen elke klus naar moeite: snel 1, gemiddeld 2, groot 3.';
+      'Punten wegen elk klusje naar moeite: snel 1, gemiddeld 2, groot 3.';
 
   @override
   String get choreAwayMenu => 'Ik ben weg…';
@@ -8175,7 +8181,7 @@ class AppLocalizationsNl extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countString klusjes toevoegen',
-      one: '1 klus toevoegen',
+      one: '1 klusje toevoegen',
     );
     return '$_temp0';
   }
@@ -8191,7 +8197,7 @@ class AppLocalizationsNl extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countString klusjes toegevoegd',
-      one: '1 klus toegevoegd',
+      one: '1 klusje toegevoegd',
     );
     return '$_temp0';
   }
@@ -8773,7 +8779,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get memberStayExplain =>
-      'Voor een gast of onderhuurder. Na de laatste dag verlaat die het huishouden zoals iedereen die vertrekt: wat er openstaat blijft en kan worden verrekend, en de taken gaan naar de anderen.';
+      'Voor een gast of onderhuurder. Na de laatste dag verlaat die het huishouden zoals iedereen die vertrekt: wat er openstaat blijft en kan worden verrekend, en de klusjes gaan naar de anderen.';
 
   @override
   String get memberStayPick => 'Dag kiezen';
@@ -8985,23 +8991,23 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tabIntroChoresTurns =>
-      'Taken gaan om de beurt. Wie zet als eerste de vuilnis buiten?';
+      'Klusjes gaan om de beurt. Wie zet als eerste de vuilnis buiten?';
 
   @override
   String get tabIntroChoresSolo =>
-      'Taken komen vanzelf terug. Begin je met de vuilnis?';
+      'Klusjes komen vanzelf terug. Begin je met de vuilnis?';
 
   @override
   String get tabIntroChoresSoloAction => 'Vuilnis, elke week';
 
   @override
   String tabIntroChoresAdded(String chore, String name) {
-    return 'Taak toegevoegd: $chore. $name begint.';
+    return 'Klusje toegevoegd: $chore. $name begint.';
   }
 
   @override
   String tabIntroChoresAddedYou(String chore) {
-    return 'Taak toegevoegd: $chore. Jij begint.';
+    return 'Klusje toegevoegd: $chore. Jij begint.';
   }
 
   @override
@@ -9501,8 +9507,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count open taken',
-      one: '1 open taak',
+      other: '$count open klusjes',
+      one: '1 open klusje',
     );
     return '$_temp0';
   }

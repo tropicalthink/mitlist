@@ -1660,6 +1660,8 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Tu saldo",
+  "expenseBalanceUncounted": "Tus últimos cambios contarán cuando se sincronicen",
   "expenseNoOneOwes": "Nadie necesita pagar a nadie ahora mismo",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"
@@ -3343,7 +3345,7 @@
   },
   "expenseCreationRateAutoFilled": "Tasa rellenada automáticamente. Puedes cambiarla.",
   "expenseCreationExpenseAdded": "Gasto añadido",
-  "expenseCreationSummaryPaidBySplit": "Pagado por {payer} · repartido {how}",
+  "expenseCreationSummaryPaidBySplit": "Pagado por {payer} · {how}",
   "expenseCreationSummaryYou": "ti",
   "expenseCreationSplitHowEqual": "a partes iguales",
   "expenseCreationSplitHowExact": "por importes exactos",

@@ -1373,8 +1373,7 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other:
           '$count Links gespeichert. Die Rezepte werden importiert, sobald du online bist.',
-      one:
-          'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
+      one: 'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
     );
     return '$_temp0';
   }
@@ -1833,6 +1832,13 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0 im Haushalt';
   }
+
+  @override
+  String get expenseBalanceUncountedTitle => 'Dein Saldo';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Deine letzten Änderungen zählen mit, sobald sie synchronisiert sind';
 
   @override
   String get expenseNoOneOwes => 'Niemand muss gerade jemandem etwas zahlen';
