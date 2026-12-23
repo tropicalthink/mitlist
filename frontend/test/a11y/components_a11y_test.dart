@@ -187,6 +187,51 @@ void main() {
     handle.dispose();
   });
 
+  // A browser makes its text field from the field's node: a new node on the
+  // first letter is a new, empty field, and what was typed is lost.
+  for (final (name, field)
+      in <(String, Widget Function(TextEditingController))>[
+    (
+      'a bare field with a hint',
+      (c) => FieldName(
+            hint: 'Item name',
+            controller: c,
+            child: TextField(
+              controller: c,
+              decoration: const InputDecoration(hintText: 'Item name'),
+            ),
+          ),
+    ),
+    (
+      'a named bare field',
+      (c) => FieldName(
+            name: 'Name',
+            controller: c,
+            child: TextField(controller: c),
+          ),
+    ),
+    ('a labelled input', (c) => AppInput(label: 'Name', controller: c)),
+    (
+      'an input with a placeholder',
+      (c) => AppInput(hint: 'Search', controller: c),
+    ),
+  ]) {
+    testWidgets('$name stays the same field while typed in', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(field(controller)));
+      final before = tester.getSemantics(find.byType(EditableText)).id;
+      await tester.enterText(find.byType(EditableText), 'M');
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.byType(EditableText)).id, before);
+      await tester.enterText(find.byType(EditableText), '');
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(find.byType(EditableText)).id, before);
+      handle.dispose();
+    });
+  }
+
   testWidgets('a switch with a title is one switch, pressed anywhere',
       (tester) async {
     final handle = tester.ensureSemantics();

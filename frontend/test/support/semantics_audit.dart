@@ -1,6 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
 /// What can be wrong with a screen for someone who hears it or works it
@@ -245,4 +246,36 @@ List<String> spoken(WidgetTester tester) {
     }
   };
   return (overflows, () => FlutterError.onError = before);
+}
+
+/// Fields that turn into another field once something is typed in them. A
+/// browser with a screen reader on makes its own text field from each
+/// field's node, so a new node is a new, empty one: the letters typed so far
+/// are lost and the keyboard has nowhere to go.
+Future<List<String>> fieldsReplacedByTyping(WidgetTester tester) async {
+  final replaced = <String>[];
+  final fields = tester
+      .widgetList<EditableText>(find.byType(EditableText))
+      .where((f) => !f.readOnly)
+      .toList();
+  for (final field in fields) {
+    final finder = find.byWidgetPredicate(
+        (w) => w is EditableText && identical(w.controller, field.controller));
+    if (finder.evaluate().length != 1) continue;
+    final was = field.controller.text;
+    await tester.enterText(finder, '');
+    await tester.pump(const Duration(milliseconds: 300));
+    if (finder.evaluate().length != 1) continue;
+    final node = tester.getSemantics(finder);
+    await tester.enterText(finder, '1');
+    await tester.pump(const Duration(milliseconds: 300));
+    if (finder.evaluate().length != 1 ||
+        tester.getSemantics(finder).id != node.id) {
+      replaced.add(node.label.isEmpty ? node.hint : node.label);
+    }
+    if (finder.evaluate().length != 1) continue;
+    await tester.enterText(finder, was);
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  return replaced;
 }

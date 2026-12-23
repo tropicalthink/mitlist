@@ -291,9 +291,12 @@ void main() {
           // ignore: avoid_print
           print('A11Y|${screen.name}|$p');
         }
+        final replaced =
+            dark ? const <String>[] : await fieldsReplacedByTyping(tester);
         semantics.dispose();
         await app.dispose(tester);
         expect(problems, isEmpty);
+        expect(replaced, isEmpty, reason: 'typing makes these new fields');
       });
     }
 

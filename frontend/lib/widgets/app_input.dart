@@ -619,7 +619,10 @@ class FieldName extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: controller,
         builder: (context, child) => Semantics(
-          label: name ?? (controller.text.isEmpty ? null : hint),
+          // Empty words, never none: with none this is no node of its own, and
+          // the first letter would swap the field's node for another. In a
+          // browser with a screen reader on that is a new, empty text field.
+          label: name ?? (controller.text.isEmpty ? '' : hint),
           child: child,
         ),
         child: child,
