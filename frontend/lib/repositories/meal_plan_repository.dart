@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show DioException;
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:uuid/uuid.dart';
 
@@ -222,6 +223,10 @@ class MealPlanRepository {
   static final Map<String, String> _syncedIds = {};
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
+
+  /// A new start of the app, in a test that has several.
+  @visibleForTesting
+  static void startAnew() => _syncedIds.clear();
 
   /// [resolveId], for a meal another tab of the app sent too.
   String _resolved(String planId) => resolveId(_db.syncedIds[planId] ?? planId);
@@ -928,8 +933,7 @@ class MealPlanRepository {
               idempotencyKey: op.idempotencyKey,
             );
             await _db.transaction(() async {
-              _syncedIds[localId] = created.id;
-              _db.noteSyncedId(localId, created.id);
+              _db.noteSyncedId(localId, created.id, also: _syncedIds);
               // Gone while the request was out (a sign-out, or another tab
               // that sent it too): nothing here is left to change.
               if (await _db.getOutboxOpById(op.id) == null) return;

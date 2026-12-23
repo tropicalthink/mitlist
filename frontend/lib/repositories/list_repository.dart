@@ -2674,8 +2674,7 @@ class ListRepository {
       await _patchListPreviewFromLocalItems(created.id);
       // Known from the moment this is written: whoever writes next, in the
       // transaction after this one, resolves to the new id.
-      _syncedListIds[tempId] = created.id;
-      _db.noteSyncedId(tempId, created.id);
+      _db.noteSyncedId(tempId, created.id, also: _syncedListIds);
     });
 
     _syncedListIds[tempId] = created.id;
@@ -2987,8 +2986,7 @@ class ListRepository {
     // Known from the moment this is written: whoever writes next, in the
     // transaction after this one, resolves to the new id.
     if (tempId != server.id) {
-      _adoptedItemIds[tempId] = server.id;
-      _db.noteSyncedId(tempId, server.id);
+      _db.noteSyncedId(tempId, server.id, also: _adoptedItemIds);
     }
   }
 

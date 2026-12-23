@@ -939,9 +939,8 @@ class PinwallRepository {
   ) async {
     await _db.transaction(() async {
       if (tempId != null) {
-        _syncedIds[tempId] = created.id;
         keepNoteSeed(from: tempId, to: created.id);
-        _db.noteSyncedId(tempId, created.id);
+        _db.noteSyncedId(tempId, created.id, also: _syncedIds);
       }
       if (await _db.getOutboxOpById(op.id) == null) return;
       await _db.deleteOutboxOp(op.id);

@@ -1464,8 +1464,7 @@ class ChoreRepository {
           }
           final groupId = payload['groupId'] as String?;
           await _db.transaction(() async {
-            _idRemap[localId] = created.id;
-            _db.noteSyncedId(localId, created.id);
+            _db.noteSyncedId(localId, created.id, also: _idRemap);
             // Gone while the request was out: another tab synced it, or the
             // person signed out. Nothing here is left to change. (A delete
             // made meanwhile is queued behind this op.)
@@ -1593,8 +1592,7 @@ class ChoreRepository {
           final created = await _remote.createSubtask(choreId, title,
               idempotencyKey: op.idempotencyKey);
           await _db.transaction(() async {
-            _idRemap[localId] = created.id;
-            _db.noteSyncedId(localId, created.id);
+            _db.noteSyncedId(localId, created.id, also: _idRemap);
             // As for a chore's create.
             if (await _db.getOutboxOpById(op.id) == null) return;
             await _db.rewriteOutboxPayloadIds(

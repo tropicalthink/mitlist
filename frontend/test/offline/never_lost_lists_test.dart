@@ -839,6 +839,7 @@ class _Lists {
   }
 
   void _withGroceries(Future<void> Function() body) {
+    if (s.mode.isEmpty) s.mode = 'by hand';
     s.server.handle(SyncRequest('POST', '/lists',
         body: {'group_id': SyncServer.groupId, 'name': 'Groceries'}));
     lists.add(_List('Groceries'));
@@ -959,20 +960,20 @@ void main() {
     }
   });
   test('an undone delete does not bring a line back beside its new one',
-      () => _Lists(1).playUndoAfterTheirDelete());
+      () => _Lists(2001).playUndoAfterTheirDelete());
   test('a line deleted and put back twice keeps the amount added between',
-      () => _Lists(1).playUndoTwice());
+      () => _Lists(2002).playUndoTwice());
   test('an older edit of ours is no clash with a newer one',
-      () => _Lists(1).playOwnLaterEdit());
+      () => _Lists(2003).playOwnLaterEdit());
   test("a housemate's line shows whatever refreshes it crosses", () {
     for (var after = 0; after < 1500; after += 15) {
       _Lists(after + 1).playCrossingRefreshes(after);
     }
   });
   test('a line put back after its list went out goes to that list',
-      () => _Lists(1).playUndoAfterTheListWent());
+      () => _Lists(2004).playUndoAfterTheListWent());
   test('a list answered on a second try shows what a housemate put on it',
-      () => _Lists(1).playSecondAnswer());
+      () => _Lists(2005).playSecondAnswer());
   for (final seed in fuzzSeeds(6)) {
     test('nothing is lost or doubled in two tabs (seed $seed)', () {
       AppDatabase.tabsShareDatabase = true;

@@ -1582,8 +1582,7 @@ class FinanceRepository {
       // Known from the moment this is written: whoever writes next resolves
       // to the server's id.
       if (localId != null) {
-        _syncedIds[localId] = created.id;
-        _db.noteSyncedId(localId, created.id);
+        _db.noteSyncedId(localId, created.id, also: _syncedIds);
       }
       // Dropped while the POST was in flight (a sign-out, or another tab that
       // sent it too): nothing here is this answer's to change any more.
@@ -1817,8 +1816,7 @@ class FinanceRepository {
     await _db.transaction(() async {
       // Known from the moment this is written: whoever writes next resolves
       // to the server's id.
-      _syncedIds[tempId] = created.id;
-      _db.noteSyncedId(tempId, created.id);
+      _db.noteSyncedId(tempId, created.id, also: _syncedIds);
       // Dropped while the POST was in flight (a sign-out, or another tab that
       // sent it too): nothing here is this answer's to change any more.
       if (await _db.getOutboxOpById(opId) == null) return;
@@ -1943,8 +1941,7 @@ class FinanceRepository {
       idempotencyKey: idempotencyKey,
     );
     await _db.transaction(() async {
-      _syncedIds[tempId] = created.id;
-      _db.noteSyncedId(tempId, created.id);
+      _db.noteSyncedId(tempId, created.id, also: _syncedIds);
       // As in [_syncCreateExpense].
       if (await _db.getOutboxOpById(opId) == null) return;
       await _editRecurringCache(

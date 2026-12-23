@@ -316,6 +316,7 @@ class _Meals extends _Feature {
 
   @override
   Future<void> open(run, service, onLocalWrite) async {
+    MealPlanRepository.startAnew();
     repo = MealPlanRepository(
         db: run.db,
         uuid: run.device.scenario.uuid,
@@ -442,6 +443,7 @@ class _Recipes extends _Feature {
 
   @override
   Future<void> open(run, service, onLocalWrite) async {
+    RecipeRepository.startAnew();
     repo = RecipeRepository(
         db: run.db,
         uuid: run.device.scenario.uuid,
@@ -835,6 +837,7 @@ class _Things {
   /// the thing before the add goes out again: the server then says what it
   /// said the first time. The thing is gone, and nobody asks again.
   void playSecondAnswer() {
+    s.mode += ' second answer';
     SharedPreferences.setMockInitialValues({});
     s.play(() async {
       _last = Future<void>.value();
@@ -860,6 +863,7 @@ class _Things {
 
   /// Made where the server was never read, and sent: it stays on screen.
   void playNeverRead() {
+    s.mode += ' never read';
     SharedPreferences.setMockInitialValues({});
     s.weather = const Weather(offline: true);
     s.play(() async {
