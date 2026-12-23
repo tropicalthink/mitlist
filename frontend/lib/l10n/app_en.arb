@@ -2698,6 +2698,10 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
+  "listDetailGone": "This list is gone",
+  "@listDetailGone": {"description": "List page: the list was deleted"},
+  "listDetailGoneDesc": "It was deleted, or it isn’t shared with you.",
+  "@listDetailGoneDesc": {"description": "List page: under 'This list is gone'"},
   "listDetailCouldNotLoad": "This list didn't load",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"

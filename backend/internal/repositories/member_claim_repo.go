@@ -184,6 +184,11 @@ func (r *MemberClaimRepository) MergeMember(ctx context.Context, groupID, guestI
 // claimer; each names all three (Postgres refuses a parameter it cannot
 // type).
 var mergeSteps = []struct{ name, sql string }{
+	// Held before anything moves, so what the guest's phone is saving this
+	// moment (a claim on an item, a dinner) lands before and moves too.
+	{"both people", `
+		SELECT 1 FROM group_memberships
+		WHERE group_id = $1 AND user_id IN ($2, $3) ORDER BY id FOR UPDATE`},
 	{"list items", `
 		UPDATE list_items li SET
 		  added_by   = CASE WHEN li.added_by   = $2 THEN $3 ELSE li.added_by END,
@@ -227,6 +232,13 @@ var mergeSteps = []struct{ name, sql string }{
 		UPDATE splits g SET user_id = $3
 		FROM expenses e
 		WHERE e.id = g.expense_id AND e.group_id = $1 AND g.user_id = $2`},
+	// A share is settled when its owner paid. Reading both people keeps an
+	// expense the one paid and the other shared right too.
+	{"whose own share is paid", `
+		UPDATE splits s SET is_settled = (e.payer_id = $3)
+		FROM expenses e
+		WHERE e.id = s.expense_id AND e.group_id = $1 AND s.user_id = $3
+		  AND $2::uuid IS NOT NULL AND s.is_settled <> (e.payer_id = $3)`},
 	{"expense history", `
 		UPDATE expense_edits SET edited_by = $3 WHERE group_id = $1 AND edited_by = $2`},
 	{"deleted expenses", `

@@ -1190,13 +1190,18 @@ func (s *ChoreService) SyncMemberOrderForGroup(ctx context.Context, groupID uuid
 }
 
 // rotationMembers lists the active members a chore rotates through: everyone,
-// or only the members named in its assignment config when it has one.
+// or only the members named in its assignment config when it has one. Once
+// everyone it names has moved out it is the household's, as leaving makes it
+// (passOnFormerMembersChoreTurns), not a chore nobody can finish.
 func rotationMembers(members []models.GroupMembership, allowed []uuid.UUID) []uuid.UUID {
 	order := make([]uuid.UUID, 0, len(members))
 	for _, m := range members {
 		if len(allowed) == 0 || containsUUID(allowed, m.UserID) {
 			order = append(order, m.UserID)
 		}
+	}
+	if len(order) == 0 && len(allowed) > 0 {
+		return rotationMembers(members, nil)
 	}
 	return order
 }
@@ -1426,7 +1431,7 @@ func dueStatus(assignment *models.ChoreAssignment, dayOnly bool, now time.Time, 
 		return "unscheduled"
 	}
 	due := assignment.DueDate.UTC()
-	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	todayStart := householdtime.Midnight(now, 0)
 	todayEnd := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, int(time.Second-time.Nanosecond), now.Location())
 	lateFrom := now
 	if dayOnly {

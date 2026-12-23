@@ -15,6 +15,7 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/services/api_client.dart' show dioProvider;
+import 'package:mitlist/services/api_error_mapper.dart' show ApiException;
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart' show ColdStartLines;
 import 'package:mitlist/services/group_service.dart';
@@ -75,6 +76,16 @@ class _Server implements HttpClientAdapter {
   /// does not know is an invalid body.
   static bool refusesRememberMe = false;
 
+  /// The request whose answer gets lost, once; [takes] says whether the
+  /// server did what it asked. After that, only a new sign-in is known.
+  static String? losesAnswerTo;
+  static bool takes = true;
+  static bool sessionEnded = false;
+  static final List<String> paths = [];
+
+  /// Whether a sign-out reaches it, and takes the cookie away.
+  static bool takesSignOut = false;
+
   static ResponseBody _session(String userId, {String? claim}) =>
       ResponseBody.fromString(
         jsonEncode({
@@ -92,9 +103,39 @@ class _Server implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     sent[options.path] = options.data;
+    paths.add(options.path);
+    if (options.path == losesAnswerTo) {
+      losesAnswerTo = null;
+      sessionEnded = takes;
+      throw DioException.connectionError(
+          requestOptions: options, reason: 'lost');
+    }
+    if (options.path == '/auth/me' && options.method == 'GET') {
+      return ResponseBody.fromString(
+        jsonEncode({
+          'id': 'guest',
+          'email': 'g@example.com',
+          'first_name': 'G',
+          'last_name': '',
+          'is_active': true,
+          'is_verified': false,
+          'is_guest': true,
+          'created_at': '2026-01-01T00:00:00Z',
+          'updated_at': '2026-01-01T00:00:00Z',
+        }),
+        sessionEnded ? 401 : 200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     final owner = cookieOwner;
     if (options.path.endsWith('/auth/token/refresh') && owner != null) {
       return _session(owner);
+    }
+    if (options.path.endsWith('/auth/logout') && takesSignOut) {
+      cookieOwner = null;
+      return ResponseBody.fromString('', 204);
     }
     if (options.path.endsWith('/auth/verify-email') ||
         options.path.endsWith('/oauth/handoff/exchange')) {
@@ -391,6 +432,30 @@ void main() {
       _Server.sent.clear();
       _Server.resets.clear();
       _Server.refusesRememberMe = false;
+      _Server.takesSignOut = false;
+    });
+
+    test(
+        'a sign-out the server never heard is finished before the cookie can '
+        'sign the person back in', () async {
+      SharedPreferences.setMockInitialValues({'persist_session': true});
+      _Server.cookieOwner = 'alice';
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      await auth.logout();
+
+      expect(await (await _launch(db)).bootstrapSession(), isFalse,
+          reason: 'the server cannot be told yet');
+      _Server.takesSignOut = true;
+      expect(await (await _launch(db)).bootstrapSession(), isFalse);
+      expect(_Server.cookieOwner, isNull);
+
+      // Nothing is left of it for whoever signs in next.
+      _Server.cookieOwner = 'bob';
+      expect(await (await _launch(db)).bootstrapSession(), isTrue);
+      expect(_Server.cookieOwner, 'bob');
     });
 
     test(
@@ -463,5 +528,46 @@ void main() {
         email: 'g@example.com', password: 'pw', firstName: 'G', lastName: ''));
 
     expect(pair.claim, 'claim-1');
+  });
+
+  group('when the answer to a new password is lost', () {
+    const convert = ConvertGuestRequest(
+        email: 'g@example.com', password: 'pw', firstName: 'G', lastName: '');
+
+    Future<AuthService> launch(String path, {required bool takes}) async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      _Server.sessionEnded = false;
+      final auth = await _launch(db);
+      await auth.getMe();
+      _Server.losesAnswerTo = path;
+      _Server.takes = takes;
+      _Server.paths.clear();
+      return auth;
+    }
+
+    test('a guest who has become an account is signed in to it', () async {
+      final auth = await launch('/auth/guest/convert', takes: true);
+      final pair = await auth.convertGuest(convert);
+      expect(pair.accessToken, _jwt('g'));
+      expect(await auth.isAuthenticated(), isTrue);
+    });
+
+    test('one who has not is told, and may try again', () async {
+      final auth = await launch('/auth/guest/convert', takes: false);
+      await expectLater(
+          auth.convertGuest(convert), throwsA(isA<ApiException>()));
+      expect(_Server.paths, isNot(contains('/auth/login')),
+          reason:
+              'the address may be someone else, with a household of theirs');
+      expect((await auth.convertGuest(convert)).claim, 'claim-1');
+    });
+
+    test('a changed password signs back in with the new one', () async {
+      final auth = await launch('/auth/change-password', takes: true);
+      await auth.changePassword(
+          const ChangePasswordRequest(oldPassword: 'old', newPassword: 'new'));
+      expect(_Server.sent['/auth/login'], containsPair('password', 'new'));
+    });
   });
 }

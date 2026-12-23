@@ -21,6 +21,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../services/api_error_mapper.dart' show isUnknownInvite;
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../utils/silent_failure.dart';
@@ -59,6 +60,9 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
   String? _joinError;
   Group? _joinedGroup;
 
+  /// The server knows no such invite: read as one that has expired.
+  bool _unknown = false;
+
   /// Joining because of [JoinLandingScreen.autoAccept], not a tap here.
   bool _onTheWayIn = false;
 
@@ -96,7 +100,8 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
       // so a failed preview degrades to the code-only page rather than a
       // dead end.
       setState(() {
-        _previewError = friendlyErrorMessage(e, l10n);
+        _unknown = isUnknownInvite(e);
+        _previewError = _unknown ? null : friendlyErrorMessage(e, l10n);
         _phase = _Phase.idle;
       });
     }
@@ -257,7 +262,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
     final preview = _preview;
     final status = preview?.status;
     final alreadyMember = status == InviteStatus.alreadyMember;
-    final dead = status == InviteStatus.expired;
+    final dead = _unknown || status == InviteStatus.expired;
 
     return KeyedSubtree(
       key: const ValueKey('entry'),
@@ -286,7 +291,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
                 type: AppAlertType.info,
                 message: l10n.authJoinAlreadyMember(preview!.groupName),
               )
-            else if (status == InviteStatus.expired)
+            else if (dead)
               AppAlert(
                 type: AppAlertType.warning,
                 message: l10n.authJoinExpired,

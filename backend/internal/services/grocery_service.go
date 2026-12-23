@@ -143,7 +143,12 @@ func (s *GroceryService) RecordPurchases(ctx context.Context, userID, groupID uu
 			return err
 		}
 		purchases := make([]repositories.PurchaseRow, len(req.Events))
+		now := time.Now().UTC()
 		for i, event := range req.Events {
+			// A phone whose clock runs ahead has not bought in the future.
+			if event.PurchasedAt.After(now) {
+				event.PurchasedAt = now
+			}
 			purchases[i] = repositories.PurchaseRow{
 				ID: event.ID, CanonicalItemID: event.CanonicalItem.ID,
 				Quantity: event.Quantity, Unit: event.Unit, PurchasedAt: event.PurchasedAt,

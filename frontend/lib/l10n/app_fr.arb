@@ -2069,6 +2069,8 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
+  "listDetailGone": "Cette liste n’existe plus",
+  "listDetailGoneDesc": "Elle a été supprimée ou n’est pas partagée avec toi.",
   "listDetailCouldNotLoad": "Cette liste n'a pas pu être chargée",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"

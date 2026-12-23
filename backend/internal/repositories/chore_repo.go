@@ -323,6 +323,16 @@ func (r *ChoreRepository) SetMemberAway(ctx context.Context, groupID, userID uui
 		return fmt.Errorf("begin member away: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	// The household first, as leaving takes it, so the two never wait for
+	// each other; then the person, so two taps make one holiday.
+	for _, lock := range []string{
+		`SELECT 1 FROM groups WHERE id = $1 AND $2::uuid IS NOT NULL FOR KEY SHARE`,
+		`SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`,
+	} {
+		if _, err := tx.Exec(ctx, lock, groupID, userID); err != nil {
+			return fmt.Errorf("lock member away: %w", err)
+		}
+	}
 	if err := endAwayBefore(ctx, tx, groupID, userID, start); err != nil {
 		return err
 	}
@@ -351,7 +361,7 @@ func endAwayBefore(ctx context.Context, db DBTX, groupID, userID uuid.UUID, day 
 	}
 	if _, err := db.Exec(ctx, `
 		UPDATE member_away SET ends_on = $3::date - 1
-		WHERE group_id = $1 AND user_id = $2 AND ends_on >= $3::date
+		WHERE group_id = $1 AND user_id = $2 AND ends_on >= $3::date AND starts_on < $3::date
 	`, groupID, userID, d); err != nil {
 		return fmt.Errorf("end member away: %w", err)
 	}
@@ -392,6 +402,10 @@ func (r *ChoreRepository) PassTurn(ctx context.Context, assignmentID, from, to u
 		return false, fmt.Errorf("begin pass turn: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	groupID, err := LockTurnsOf(ctx, tx, state.ChoreID)
+	if err != nil {
+		return false, err
+	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE chore_assignments SET user_id = $3, reminder_sent_at = NULL,
 			handed_from = $2, handed_reason = $4
@@ -405,6 +419,9 @@ func (r *ChoreRepository) PassTurn(ctx context.Context, assignmentID, from, to u
 	}
 	if _, err := tx.Exec(ctx, `UPDATE chore_rotation_states SET current_index = $1 WHERE chore_id = $2`, state.CurrentIndex, state.ChoreID); err != nil {
 		return false, fmt.Errorf("move rotation on: %w", err)
+	}
+	if err := PassOnNewTurn(ctx, tx, groupID, to); err != nil {
+		return false, err
 	}
 	return true, tx.Commit(ctx)
 }
@@ -659,6 +676,17 @@ func (r *ChoreRepository) BulkUpdateRotationStates(ctx context.Context, states [
 	}
 	defer tx.Rollback(ctx)
 
+	// The household and the chores before their rotations, as leaving and
+	// deleting a chore take them.
+	choreIDs := make([]uuid.UUID, len(states))
+	for i, s := range states {
+		choreIDs[i] = s.ChoreID
+	}
+	if _, err := tx.Exec(ctx, `
+		SELECT 1 FROM groups g JOIN chores c ON c.group_id = g.id WHERE c.id = ANY($1) FOR NO KEY UPDATE OF g FOR KEY SHARE OF c
+	`, choreIDs); err != nil {
+		return fmt.Errorf("bulk update rotation states: lock household: %w", err)
+	}
 	for _, s := range states {
 		if _, err := tx.Exec(ctx, `
 			UPDATE chore_rotation_states
@@ -681,15 +709,41 @@ func (r *ChoreRepository) CreateAssignment(ctx context.Context, assignment *mode
 		INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`
-	_, err := r.pool.Exec(ctx, query,
-		assignment.ID, assignment.ChoreID, assignment.UserID,
-		assignment.Status, assignment.DueDate, assignment.AssignedAt,
-		assignment.CompletedAt, assignment.SkipReason,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to create assignment: %w", err)
+	return r.givingTurn(ctx, assignment, func(tx DBTX) error {
+		if _, err := tx.Exec(ctx, query,
+			assignment.ID, assignment.ChoreID, assignment.UserID,
+			assignment.Status, assignment.DueDate, assignment.AssignedAt,
+			assignment.CompletedAt, assignment.SkipReason,
+		); err != nil {
+			return fmt.Errorf("failed to create assignment: %w", err)
+		}
+		return nil
+	})
+}
+
+// givingTurn runs write, which leaves turn with its UserID, and then passes a
+// turn still to do on when that person does not live there: they left while
+// it was being worked out, or an undo put back a turn they once did.
+func (r *ChoreRepository) givingTurn(ctx context.Context, turn *models.ChoreAssignment, write func(DBTX) error) error {
+	if turn.Status != "pending" {
+		return write(r.pool)
 	}
-	return nil
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin give turn: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	groupID, err := LockTurnsOf(ctx, tx, turn.ChoreID)
+	if err != nil {
+		return err
+	}
+	if err := write(tx); err != nil {
+		return err
+	}
+	if err := PassOnNewTurn(ctx, tx, groupID, turn.UserID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // ListAssignments retrieves assignments for a chore with pagination.
@@ -754,28 +808,32 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 		)
 		SELECT COUNT(*) FROM updated
 	`
-	var updated int
-	err := r.pool.QueryRow(ctx, query,
-		assignment.UserID, assignment.Status, assignment.DueDate,
-		assignment.CompletedAt, assignment.SkipReason, assignment.ID,
-	).Scan(&updated)
-	if err != nil {
-		return fmt.Errorf("failed to update assignment: %w", err)
-	}
-	if updated == 0 {
-		return notFound("assignment")
-	}
-	return nil
+	return r.givingTurn(ctx, assignment, func(tx DBTX) error {
+		var updated int
+		err := tx.QueryRow(ctx, query,
+			assignment.UserID, assignment.Status, assignment.DueDate,
+			assignment.CompletedAt, assignment.SkipReason, assignment.ID,
+		).Scan(&updated)
+		if err != nil {
+			return fmt.Errorf("failed to update assignment: %w", err)
+		}
+		if updated == 0 {
+			return notFound("assignment")
+		}
+		return nil
+	})
 }
 
-// LockTurnsOf holds the household of a chore against someone leaving it until
-// the transaction ends, and returns it. Taken before any turn is changed, as
+// LockTurnsOf holds a chore against its deletion, and its household against
+// someone leaving it, until the transaction ends, and returns the household.
+// One at a time per household: passing on a former member's turns touches
+// every chore of it, and two doing so would wait for each other. Taken before any turn is changed, as
 // leaving does.
 func LockTurnsOf(ctx context.Context, tx DBTX, choreID uuid.UUID) (uuid.UUID, error) {
 	var groupID uuid.UUID
 	err := tx.QueryRow(ctx, `
 		SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
-		WHERE c.id = $1 FOR KEY SHARE OF g`, choreID).Scan(&groupID)
+		WHERE c.id = $1 FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`, choreID).Scan(&groupID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("lock household of chore: %w", err)
 	}
@@ -916,7 +974,7 @@ func (r *ChoreRepository) CreateCompletion(ctx context.Context, completion *mode
 		return fmt.Errorf("failed to create completion: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("failed to create completion: assignment %s not found", completion.AssignmentID)
+		return notFound("assignment")
 	}
 	return nil
 }

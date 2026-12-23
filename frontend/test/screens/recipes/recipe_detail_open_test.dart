@@ -33,10 +33,11 @@ final _recipe = Recipe(
 
 /// A server one second away on every request, as on a slow mobile link.
 class _SlowRecipeService implements RecipeService {
-  _SlowRecipeService({this.gone = false});
+  _SlowRecipeService({this.refuses});
 
-  /// A housemate deleted it: every request answers 404.
-  final bool gone;
+  /// Every request is refused with this status: 404 for a recipe a housemate
+  /// deleted, 403 for one of a household the reader does not live in.
+  final int? refuses;
   int requests = 0;
 
   Future<T> _answer<T>(T value) async {
@@ -47,12 +48,12 @@ class _SlowRecipeService implements RecipeService {
     }
     requests++;
     await Future<void>.delayed(_latency);
-    if (gone) {
+    if (refuses != null) {
       final request = RequestOptions(path: '/recipes/$_id');
       throw apiException(DioException(
         requestOptions: request,
         type: DioExceptionType.badResponse,
-        response: Response(requestOptions: request, statusCode: 404),
+        response: Response(requestOptions: request, statusCode: refuses),
       ));
     }
     return value;
@@ -131,27 +132,30 @@ void main() {
     expect(service.requests, 3);
   });
 
-  testWidgets('a recipe a housemate deleted says it is gone, not "offline"',
-      (tester) async {
-    final db = AppDatabase(drift.DatabaseConnection(
-      NativeDatabase.memory(),
-      closeStreamsSynchronously: true,
-    ));
-    addTearDown(db.close);
-    final repo = RecipeRepository(
-        db: db, remote: _SlowRecipeService(gone: true), autoSync: false);
-    await repo.cacheRecipes([_recipe]);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [recipeRepositoryProvider.overrideWith((ref) async => repo)],
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const RecipeDetailScreen(recipeId: _id),
-      ),
-    ));
-    await pumpUntil(
-        tester, () => find.text('This recipe is gone').evaluate().isNotEmpty);
-    expect(find.text('This recipe is gone'), findsOneWidget);
-    expect(find.text('Lentil soup'), findsNothing);
-  });
+  for (final refuses in [404, 403])
+    testWidgets('a recipe answered $refuses says it is gone, not "offline"',
+        (tester) async {
+      final db = AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
+      addTearDown(db.close);
+      final repo = RecipeRepository(
+          db: db,
+          remote: _SlowRecipeService(refuses: refuses),
+          autoSync: false);
+      await repo.cacheRecipes([_recipe]);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [recipeRepositoryProvider.overrideWith((ref) async => repo)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const RecipeDetailScreen(recipeId: _id),
+        ),
+      ));
+      await pumpUntil(
+          tester, () => find.text('This recipe is gone').evaluate().isNotEmpty);
+      expect(find.text('This recipe is gone'), findsOneWidget);
+      expect(find.text('Lentil soup'), findsNothing);
+    });
 }

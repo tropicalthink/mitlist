@@ -453,8 +453,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
-    ref.invalidate(cachedGroupsProvider);
+    // The router has left this screen by now, and forgets the household
+    // (routerProvider); its ref is gone.
     if (mounted) context.goNamed('welcome');
     _isSaving = false;
   }

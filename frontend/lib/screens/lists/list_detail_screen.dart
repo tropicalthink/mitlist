@@ -25,6 +25,7 @@ import '../../moments/moment_director.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/app_dialog.dart';
 import '../../models/section_models.dart';
 import '../../providers/presence_provider.dart' show onlineMemberIdsProvider;
@@ -883,7 +884,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final controller = _controller;
     await controller.load();
     if (!mounted || !identical(_controller, controller)) return;
-    if (controller.consumeRefreshFailure()) {
+    if (controller.consumeRefreshFailure() && !controller.isGone) {
       final l10n = AppLocalizations.of(context)!;
       AppToast.error(context, l10n.listDetailCouldNotLoad);
     }
@@ -2018,7 +2019,39 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
+  /// Someone deleted the list while it was open here, or the link was to one
+  /// that is not there: said once, with the way out, and nothing to type into.
+  Widget _buildGone(AppLocalizations l10n) {
+    return Scaffold(
+      appBar: MitlistAppBar(
+        showStandardActions: false,
+        leading: IconButton(
+          icon: const AppIcon(name: 'arrowLeft'),
+          tooltip: l10n.commonBack,
+          onPressed: () => context.go('/lists'),
+        ),
+        title: Text(
+          _controller.listName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: Center(
+        child: AppEmptyState(
+          title: l10n.listDetailGone,
+          description: l10n.listDetailGoneDesc,
+          action: AppButton(
+            text: l10n.navLists,
+            variant: AppButtonVariant.outline,
+            onPressed: () => context.go('/lists'),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildScaffold(AppLocalizations l10n) {
+    if (_controller.isGone) return _buildGone(l10n);
     _followPresence();
     final hasSections = _sectionsHere().isNotEmpty;
     // A guest alone keeps the first launch's two doors, in the bar where

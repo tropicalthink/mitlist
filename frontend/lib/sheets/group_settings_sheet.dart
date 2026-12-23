@@ -18,6 +18,7 @@ import '../providers/household_departure_provider.dart';
 import '../providers/member_claims_provider.dart';
 import '../providers/presence_provider.dart';
 import '../providers/section_provider.dart';
+import '../utils/calendar_days.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/settings_list.dart';
 import '../theme/spacing.dart';
@@ -41,6 +42,7 @@ import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart' show SseEvent;
 import '../utils/coalesced_refresh.dart';
 import '../utils/live_events.dart';
+import '../utils/member_names.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 import 'moved_out_sheet.dart';
@@ -551,8 +553,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       final day = await svc.askMovedOut(widget.groupId, member.userId) ??
-          DateUtils.dateOnly(DateTime.now())
-              .add(const Duration(days: kMovedOutNoticeDays));
+          addDays(DateTime.now(), kMovedOutNoticeDays);
       if (!mounted) return;
       _replaceMember(
         member,
@@ -661,10 +662,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       day = await showDatePicker(
         context: context,
         firstDate: today,
-        lastDate: today.add(const Duration(days: 365)),
+        lastDate: addDays(today, 365),
         initialDate: current != null && !current.isBefore(today)
             ? current
-            : today.add(const Duration(days: 7)),
+            : addDays(today, 7),
         helpText: l10n.memberStayTitle,
       );
       if (day == null || !mounted) return;
@@ -1404,9 +1405,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           announcement: l10n.listMemberJoined(_firstNameOf(member)),
           child: MemberBadge(
             userId: member.userId,
-            initials: member.displayName.isNotEmpty
-                ? String.fromCharCode(member.displayName.runes.first)
-                : '?',
+            initials: firstLetter(member.displayName),
             roster: _rosterIds,
             size: MitlistSpacing.space10,
             inked: member.isActive,

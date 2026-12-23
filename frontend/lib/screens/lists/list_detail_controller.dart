@@ -21,6 +21,7 @@ import '../../providers/list_provider.dart';
 import '../../providers/outbox_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
+import '../../services/api_error_mapper.dart' show isGoneError;
 import '../../services/background_uploads.dart';
 import '../../services/group_service.dart';
 import '../../services/list_service.dart';
@@ -145,6 +146,7 @@ class ListDetailController extends ChangeNotifier {
   String get listId => _listId;
   String _listId;
   StreamSubscription<ListIdChange>? _listIdSub;
+  StreamSubscription<String>? _deletedSub;
 
   /// Undo / redo history of this visit (the app bar arrows). Dropped with the
   /// controller when the person leaves the list.
@@ -188,6 +190,7 @@ class ListDetailController extends ChangeNotifier {
 
   bool _isLoading = true;
   bool _hasError = false;
+  bool _gone = false;
   bool _hasLocalSnapshot = false;
   bool _refreshFailed = false;
   String _listName;
@@ -390,6 +393,9 @@ class ListDetailController extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get hasError => _hasError;
+
+  /// The server has no such list (any more): deleted, or not this person's.
+  bool get isGone => _gone;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
   bool get dirty => _dirty;
@@ -507,6 +513,7 @@ class ListDetailController extends ChangeNotifier {
       unawaited(_service?.flushListNotifications(listId));
     }
     unawaited(_listIdSub?.cancel());
+    unawaited(_deletedSub?.cancel());
     unawaited(_itemIdSub?.cancel());
     _uploads?.removeListener(_notify);
     undoStack.dispose();
@@ -551,6 +558,7 @@ class ListDetailController extends ChangeNotifier {
     // indicator already communicates activity when content is on screen.
     _isLoading = !_hasLocalSnapshot && _items.isEmpty;
     _hasError = false;
+    _gone = false;
     _refreshFailed = false;
     _notify();
 
@@ -607,7 +615,10 @@ class ListDetailController extends ChangeNotifier {
         // Created on this device and not on the server yet: the cache is the
         // whole list, and there is nothing to fetch until its create syncs.
         _isLoading = false;
-        _hasLocalSnapshot = true;
+        // An address from another phone, or from before a sign-out: nothing
+        // here has such a list, and nothing written on it could be kept.
+        _gone = cachedList == null && !shownBefore;
+        _hasLocalSnapshot = !_gone;
         _notify();
         final groupId = _groupId;
         if (groupId != null) await _loadHouseholdContext(repo, groupId);
@@ -620,6 +631,7 @@ class ListDetailController extends ChangeNotifier {
         await repo.refreshListDetail(listId);
         list = await service.getList(listId);
       } catch (e) {
+        _gone = isGoneError(e);
         // Offline with the list cached: keep showing the cache, quietly.
         // Anything else (or offline with nothing to show) is a real failure.
         if (!isConnectionTrouble(e) ||
@@ -673,8 +685,14 @@ class ListDetailController extends ChangeNotifier {
       _listIdSub = repo.listIdChanges.listen((change) {
         if (_disposed || change.from != _listId) return;
         _listId = change.to;
+        _gone = false;
         onListIdAdopted?.call(change.to);
         unawaited(_watchItems(repo));
+        _notify();
+      });
+      _deletedSub = repo.listsDeletedElsewhere.listen((id) {
+        if (_disposed || id != _listId) return;
+        _gone = true;
         _notify();
       });
     } catch (e, st) {

@@ -623,6 +623,8 @@
   "listDetailAllCheckedOff": "Alles erledigt",
   "listDetailClearChecked": "Erledigte entfernen",
   "listDetailCheckedOff": "Erledigt",
+  "listDetailGone": "Diese Liste gibt es nicht mehr",
+  "listDetailGoneDesc": "Sie wurde gelöscht oder nicht mit dir geteilt.",
   "listDetailCouldNotLoad": "Diese Liste konnte nicht geladen werden",
   "listDetailCouldNotUpdate": "Aktualisieren fehlgeschlagen. Bitte versuche es erneut.",
   "listDetailCouldNotAddItem": "Eintrag konnte nicht hinzugefügt werden. Bitte versuche es erneut.",

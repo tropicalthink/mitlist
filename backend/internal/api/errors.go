@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/getsentry/sentry-go"
@@ -232,6 +233,9 @@ func CodeForError(err error) string {
 	if uniqueViolation(err) {
 		return "conflict"
 	}
+	if parentGone(err) {
+		return "not_found"
+	}
 	if Unavailable(err) {
 		return "unavailable"
 	}
@@ -282,6 +286,9 @@ func HTTPStatusForError(err error) int {
 	if uniqueViolation(err) {
 		return http.StatusConflict
 	}
+	if parentGone(err) {
+		return http.StatusNotFound
+	}
 	if Unavailable(err) {
 		return http.StatusServiceUnavailable
 	}
@@ -298,10 +305,23 @@ func uniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation
 }
 
+// parentGone reports a write the database refused because what it belongs to
+// is no longer there: an item added to a list a housemate deleted while it was
+// on its way. (A delete refused because something still needs the row is the
+// other half of the same code, and is the server's own mistake.)
+func parentGone(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == pgerrcode.ForeignKeyViolation &&
+		strings.Contains(pgErr.Detail, "is not present in table")
+}
+
 // WriteError writes a JSON error response with the appropriate HTTP status.
 func WriteError(w http.ResponseWriter, err error) {
 	if uniqueViolation(err) {
 		err = &ConflictError{Message: "it already exists"}
+	}
+	if parentGone(err) {
+		err = ErrNotFound
 	}
 	status := HTTPStatusForError(err)
 	if status == http.StatusServiceUnavailable {

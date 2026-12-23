@@ -22,7 +22,8 @@ import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/presence_provider.dart'
     show onlineMemberIdsProvider;
 import 'package:mitlist/providers/section_provider.dart';
-import 'package:dio/dio.dart' show Dio;
+import 'package:dio/dio.dart'
+    show Dio, DioException, DioExceptionType, RequestOptions, Response;
 import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -127,6 +128,12 @@ class _Repo implements ListRepository {
 
   @override
   Stream<({String from, String to})> get listIdChanges => const Stream.empty();
+
+  /// Says a housemate deleted a list.
+  final deletedElsewhere = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get listsDeletedElsewhere => deletedElsewhere.stream;
 
   @override
   void triggerAutoSync() {}
@@ -249,6 +256,7 @@ Future<_Repo> _open(
   DateTime? remindAt,
   List<Override> extra = const [],
   List<Group> groups = const [],
+  String listId = _lid,
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -288,7 +296,7 @@ Future<_Repo> _open(
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const ListDetailScreen(listId: _lid, initialListName: 'Groceries'),
+      home: ListDetailScreen(listId: listId, initialListName: 'Groceries'),
     ),
   ));
   await _settle(tester);
@@ -343,6 +351,56 @@ void main() {
   // A big household (plans/067, D-59): a list's digests reach only the people
   // who follow it, so the list says whether the reader does and lets them
   // change it.
+  testWidgets(
+      'a housemate deletes the list while it is open: the page says so and '
+      'takes no more lines', (tester) async {
+    final repo = await _open(tester, [_item('i1', 'Milk', 0)]);
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add('another-list');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add(_lid);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets(
+      'an address from before a list reached the server, opened on another '
+      'phone: gone, not a nameless list that keeps nothing', (tester) async {
+    await _open(tester, const [],
+        repository: _UnknownListRepo(), listId: 'local-made-elsewhere');
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  for (final refuses in [404, 403]) {
+    testWidgets(
+        'a list the server answers $refuses for is gone, though a copy of it '
+        'is on the phone', (tester) async {
+      final request = RequestOptions(path: '/lists/$_lid');
+      await _open(tester, const [],
+          repository: _SlowRefreshRepo(
+              [_item('i1', 'Milk', 0)],
+              Future.error(DioException(
+                requestOptions: request,
+                type: DioExceptionType.badResponse,
+                response:
+                    Response(requestOptions: request, statusCode: refuses),
+              ))
+                ..ignore()));
+      expect(find.text('This list is gone'), findsOneWidget);
+      expect(find.text('Milk'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
   testWidgets('in a big household the list menu offers Notify me',
       (tester) async {
     final service =
@@ -2023,6 +2081,16 @@ class _SlowRefreshRepo extends _Repo {
 
   @override
   Future<void> refreshListDetail(String listId) => refreshed;
+}
+
+/// A device that has never had the list.
+class _UnknownListRepo extends _Repo {
+  _UnknownListRepo() : super(const []);
+
+  @override
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (list: null, items: const <ListItem>[]);
 }
 
 class _NoLinks implements CanonicalLinkService {
