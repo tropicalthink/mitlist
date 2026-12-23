@@ -151,6 +151,8 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
   Future<void> _reportLanguage() async {
     try {
+      // First, also signed out: a new household's currency goes by it.
+      final timeZone = await deviceTimeZone();
       await ref.read(localeProvider.notifier).ready;
       if (!mounted || !ref.read(authStateProvider)) return;
       final language = effectiveLanguageCode(
@@ -159,7 +161,6 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       );
       final authService = await ref.read(authServiceProviderAsync.future);
       final prefs = await SharedPreferences.getInstance();
-      final timeZone = await deviceTimeZone();
       final marker = languageToQueueMarker(
         language: language,
         me: authService.cachedMe,

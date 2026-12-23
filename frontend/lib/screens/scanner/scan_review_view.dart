@@ -83,6 +83,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   final OcrTrainingDataService _ocrTrainingData = OcrTrainingDataService();
   late List<GroceryPrediction> _items;
   late List<GroceryPrediction> _ignored;
+
+  /// Lines the person took out here, unlike those the scan left out itself.
+  final Set<String> _removed = {};
   bool _isAdding = false;
   bool _ocrTrainingCaptureEnabled = false;
 
@@ -216,7 +219,6 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   Future<void> _uploadAisleFeedback() async {
     final storeId = _activeStoreId;
-    final groceryRepo = await ref.read(groceryRepositoryProvider.future);
     final entries = _items
         .where((p) => p.canonicalItemId != null)
         .map((p) => AisleFeedbackEntry(
@@ -227,8 +229,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
               sortOrder: p.aisleSortOrder,
             ))
         .toList();
-    await groceryRepo.updateAisleFeedback(
-        groupId: widget.groupId, entries: entries);
+    await ref
+        .read(learningServiceProvider)
+        .aisles(groupId: widget.groupId, entries: entries);
   }
 
   // ---------------------------------------------------------------------------
@@ -282,33 +285,67 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       _items.removeAt(index);
       _ignored.add(item);
     });
-    if (item.canonicalItemId != null) {
-      final svc = ref.read(correctionMemoryProvider);
-      unawaited(svc.recordReject(
-        groupId: widget.groupId,
-        userId: widget.userId,
-        rawText: item.cleanName,
-        rejectedCanonicalItemId: item.canonicalItemId,
-      ));
-      unawaited(_uploadReject(item));
-    }
+    _removed.add(item.id);
   }
 
   void _restoreIgnored(int index) {
     final item = _ignored[index];
-    // Reject corrections are append-only; restoring only changes this review.
+    _removed.remove(item.id);
     setState(() {
       _ignored.removeAt(index);
       _items.add(item);
     });
   }
 
-  Future<void> _uploadReject(GroceryPrediction item) async {
-    final groceryRepo = await ref.read(groceryRepositoryProvider.future);
-    await groceryRepo.uploadReject(
-      groupId: widget.groupId,
-      rawText: item.cleanName,
-    );
+  /// What this review taught, learned when it is added and not before: until
+  /// then every change here can still be taken back.
+  Future<void> _learn() async {
+    final learning = ref.read(learningServiceProvider);
+    try {
+      for (final (i, item) in _items.indexed) {
+        if (!item.userConfirmed) continue;
+        var means = item.canonicalItemId;
+        if (means == null) {
+          // Typed by hand over what was read.
+          means = await ref
+              .read(canonicalLinkServiceProvider)
+              .resolveHighConfidence(item.displayName, widget.groupId);
+          if (means == null) continue;
+          _items[i] = item.copyWith(canonicalItemId: means);
+        }
+        if (item.itemName == null ||
+            normaliseText(item.cleanName) == normaliseText(item.displayName)) {
+          continue;
+        }
+        // Keyed on the cleaned name: the raw line still carries bullets and
+        // quantities ("- 2 Milch") that no later lookup will ever match.
+        await learning.wordMeans(
+          groupId: widget.groupId,
+          userId: widget.userId,
+          word: item.cleanName,
+          canonicalItemId: means,
+        );
+      }
+      for (final item in _ignored) {
+        final guess = item.canonicalItemId;
+        // Only a guess is refused. A line that was read right and left out is
+        // still what it says.
+        if (guess == null ||
+            item.userConfirmed ||
+            item.confidenceLevel == ConfidenceLevel.autoAccept ||
+            !_removed.contains(item.id)) {
+          continue;
+        }
+        await learning.wordIsNot(
+          groupId: widget.groupId,
+          userId: widget.userId,
+          word: item.cleanName,
+          canonicalItemId: guess,
+        );
+      }
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   void _acceptAll() {
@@ -336,29 +373,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final alreadyOnList = <String>[];
 
     try {
-      final correctionSvc = ref.read(correctionMemoryProvider);
-      final groceryRepo = await ref.read(groceryRepositoryProvider.future);
       final repo = await ref.read(listRepositoryProvider.future);
 
-      for (final item in _items) {
-        if (item.userConfirmed &&
-            item.canonicalItemId != null &&
-            item.cleanName.toLowerCase() != item.displayName.toLowerCase()) {
-          // Keyed on the cleaned name: the raw line still carries bullets and
-          // quantities ("- 2 Milch") that no later lookup will ever match.
-          await correctionSvc.recordAlias(
-            groupId: widget.groupId,
-            userId: widget.userId,
-            rawText: item.cleanName,
-            canonicalItemId: item.canonicalItemId!,
-          );
-          unawaited(groceryRepo.uploadCorrection(
-            groupId: widget.groupId,
-            rawText: item.cleanName,
-            canonicalItemId: item.canonicalItemId!,
-          ));
-        }
-      }
+      await _learn();
 
       // Each word as the add line takes it typed: one already open is left
       // alone, a ticked one comes back, an amount tops up the line of its
@@ -1163,9 +1180,17 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) return;
     final qty = double.tryParse(_qtyCtrl.text.replaceAll(',', '.')) ?? 1;
-    widget.onSave(widget.prediction.copyWith(
+    // Another name typed is another thing: the scan's guess goes with the old
+    // one.
+    final renamed =
+        normaliseText(name) != normaliseText(widget.prediction.displayName);
+    final chosen = _selectedAltId;
+    widget.onSave((renamed && chosen == null
+            ? widget.prediction.unlinked()
+            : widget.prediction)
+        .copyWith(
       displayName: name,
-      canonicalItemId: _selectedAltId ?? widget.prediction.canonicalItemId,
+      canonicalItemId: chosen,
       quantity: qty,
       unit: _unitCtrl.text.trim(),
       confidenceLevel: ConfidenceLevel.autoAccept,

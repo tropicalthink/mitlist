@@ -1,10 +1,28 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../storage/app_database.dart';
 import 'canonical_display.dart';
 import 'household_prior_service.dart';
+import 'learning_service.dart';
+import 'restock_model.dart';
+import 'scan/everyday_groceries.dart';
 
-enum RestockReason { due, usual, goesWith }
+/// Why an item is offered, for the words under it.
+enum RestockReason {
+  /// Its own rhythm says it is time.
+  due,
+
+  /// Bought regularly, though not quite due (only while a list is written).
+  usual,
+
+  /// Bought together with what is on the list.
+  goesWith,
+
+  /// Bought around this time last year.
+  lastYear,
+}
 
 class RestockSuggestion {
   const RestockSuggestion({
@@ -16,106 +34,193 @@ class RestockSuggestion {
   });
 
   final String canonicalItemId;
+
+  /// As this household writes it.
   final String name;
 
-  /// Posterior cadence estimate, shrunk toward the household median.
+  /// How long what was last bought usually lasts.
   final int intervalDays;
 
   final int daysSince;
   final RestockReason reason;
 }
 
-/// Ranks the household's purchase repertoire using the shared household prior.
+/// What the household probably needs, from what it bought ([RestockModel]).
 class RestockService {
-  RestockService(this._db, {required HouseholdPriorService prior})
-      : _prior = prior;
+  RestockService(
+    this._db, {
+    required HouseholdPriorService prior,
+    LearningService? learning,
+    RestockTuning tuning = const RestockTuning(),
+  })  : _prior = prior,
+        _learning = learning ?? LearningService(_db),
+        _tuning = tuning;
 
   final AppDatabase _db;
   final HouseholdPriorService _prior;
+  final LearningService _learning;
+  final RestockTuning _tuning;
+  final Map<String, _Read> _read = {};
 
   @visibleForTesting
   HouseholdPriorService get priorService => _prior;
 
+  /// What is running low, surest first. Only what it is fairly sure of:
+  /// nothing at all is a good answer.
   Future<List<RestockSuggestion>> due({
+    required String groupId,
+    Set<String> currentItemNames = const {},
+    Set<String> currentCanonicalIds = const {},
+    int limit = 8,
+  }) =>
+      _offer(
+        groupId: groupId,
+        names: currentItemNames,
+        ids: currentCanonicalIds,
+        from: _tuning.offerFrom,
+        limit: limit,
+      );
+
+  /// What may go on the list next, while it is being written: less strict
+  /// than [due], and what goes with the items already there counts.
+  Future<List<RestockSuggestion>> next({
     required String groupId,
     Set<String> currentItemNames = const {},
     Set<String> currentCanonicalIds = const {},
     List<String> listContextIds = const [],
     int limit = 8,
+  }) =>
+      _offer(
+        groupId: groupId,
+        names: currentItemNames,
+        ids: currentCanonicalIds,
+        context: listContextIds,
+        from: _tuning.nextFrom,
+        limit: limit,
+      );
+
+  Future<List<RestockSuggestion>> _offer({
+    required String groupId,
+    required Set<String> names,
+    required Set<String> ids,
+    List<String> context = const [],
+    required double from,
+    required int limit,
   }) async {
     if (limit <= 0) return const [];
-    final context = await _prior.baseContext(groupId);
-    final ranked = _prior.top(
-      context,
-      listContextIds: listContextIds,
-      limit: context.repertoireIds.length,
-    );
-    if (ranked.isEmpty) return const [];
+    final read = await _readHousehold(groupId);
+    if (read.model.outlooks.isEmpty) return const [];
+    final prior = context.isEmpty ? null : await _prior.baseContext(groupId);
+    final waved = await _learning.wavedAway(groupId);
 
-    final items = await _db.getCanonicalItemsByIds(
-      ranked.map((entry) => entry.canonicalItemId),
-    );
-    final nameById = {
-      for (final item in items) item.id: _displayName(item),
-    };
-    final normalizedCurrent =
-        currentItemNames.map((name) => name.toLowerCase().trim()).toSet();
-    final suggestions = <RestockSuggestion>[];
-    for (final entry in ranked) {
-      final name = nameById[entry.canonicalItemId] ?? entry.canonicalItemId;
-      if (normalizedCurrent.contains(name.toLowerCase()) ||
-          currentCanonicalIds.contains(entry.canonicalItemId)) {
-        continue;
+    final onList = {for (final name in names) name.toLowerCase().trim()};
+    final offers = <(double, RestockSuggestion)>[];
+    for (final MapEntry(key: id, value: outlook)
+        in read.model.outlooks.entries) {
+      if (ids.contains(id)) continue;
+      if (_quiet(waved[id], outlook, read.model.now)) continue;
+      var chance = outlook.chance;
+      var together = false;
+      if (prior != null) {
+        final pull =
+            _prior.featuresFor(id, prior, listContextIds: context).cooccurrence;
+        if (pull > 0) {
+          final odds = chance / math.max(1 - chance, 1e-6) * math.exp(pull);
+          together = chance < from;
+          chance = odds / (1 + odds);
+        }
       }
-      // Bought within the first quarter of its usual interval (today, for a
-      // weekly item): suggesting it again would be noise.
-      if (entry.daysSince * 4 < entry.estimatedIntervalDays) continue;
-      suggestions.add(RestockSuggestion(
-        canonicalItemId: entry.canonicalItemId,
-        name: name,
-        intervalDays: entry.estimatedIntervalDays,
-        daysSince: entry.daysSince,
-        reason: _reason(entry),
+      if (chance < from) continue;
+      final name = read.names[id];
+      // Nothing to call it by: an item only another phone has heard of.
+      if (name == null || onList.contains(name.toLowerCase())) continue;
+      final every = math.max(1, outlook.everyDays.round());
+      offers.add((
+        chance,
+        RestockSuggestion(
+          canonicalItemId: id,
+          name: name,
+          intervalDays: every,
+          daysSince: outlook.daysSince,
+          reason: together
+              ? RestockReason.goesWith
+              : outlook.lastYear
+                  ? RestockReason.lastYear
+                  : outlook.daysSince >= every
+                      ? RestockReason.due
+                      : RestockReason.usual,
+        ),
       ));
-      if (suggestions.length == limit) break;
     }
-    return suggestions;
+    offers.sort((a, b) {
+      final order = b.$1.compareTo(a.$1);
+      return order != 0
+          ? order
+          : a.$2.canonicalItemId.compareTo(b.$2.canonicalItemId);
+    });
+    return [for (final (_, offer) in offers.take(limit)) offer];
   }
 
-  RestockReason _reason(ScoredPriorItem entry) {
-    // "Due" is about the item's own rhythm: it has been at least one usual
-    // interval since the last purchase. (Comparing score contributions could
-    // never pick it: dueWeighted is dueness × familiarity, so it is always at
-    // most the familiarity term it was weighed against.)
-    final features = entry.features;
-    final weights = _prior.defaults;
-    final usualContribution = weights.familiarityWeight * features.familiarity +
-        weights.dayOfWeekWeight * features.dayOfWeek;
-    final cooccurrenceContribution =
-        weights.cooccurrenceWeight * features.cooccurrence;
-    if (cooccurrenceContribution > usualContribution) {
-      return RestockReason.goesWith;
-    }
-    if (entry.daysSince >= entry.estimatedIntervalDays) {
-      return RestockReason.due;
-    }
-    return RestockReason.usual;
+  /// Waved away since it was last bought: quiet for as long as it usually
+  /// lasts, and as long again for every further time.
+  static bool _quiet(List<DateTime>? waves, RestockOutlook of, DateTime now) {
+    if (waves == null) return false;
+    final since = [
+      for (final at in waves)
+        if (now.difference(at).inHours < of.daysSince * 24) at,
+    ];
+    if (since.isEmpty) return false;
+    final days = math.max(3, of.everyDays) * since.length;
+    return now.difference(since.last).inHours < days * 24;
   }
 
-  @visibleForTesting
-  static Duration? medianInterval(List<DateTime> timestamps) {
-    if (timestamps.length < 3) return null;
-    final gaps = <Duration>[];
-    for (var i = 1; i < timestamps.length; i++) {
-      gaps.add(timestamps[i].difference(timestamps[i - 1]));
+  /// The household's rhythms, read again only when something was bought or
+  /// learned, or some time has passed.
+  Future<_Read> _readHousehold(String groupId) async {
+    final now = _prior.now();
+    final revision = '$groceryDisplayLang:'
+        '${await _db.getGroupPurchaseRevision(groupId)}';
+    final known = _read[groupId];
+    if (known != null &&
+        known.revision == revision &&
+        now.difference(known.model.now).abs() < const Duration(minutes: 15)) {
+      return known;
     }
-    gaps.sort((a, b) => a.compareTo(b));
-    return gaps[gaps.length ~/ 2];
+    final history =
+        await _db.getPurchasesForRestock(groupId: groupId, now: now);
+    final items = await _db.getCanonicalItemsByIds(history.keys);
+    final written = await _db.getHouseholdWords(groupId);
+    final read = _Read(
+      revision,
+      RestockModel(
+        now: now,
+        history: {for (final e in history.entries) e.key: e.value.bought},
+        since: {
+          for (final e in history.entries) e.value.first
+        }.fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a),
+        shelfOf: {for (final item in items) item.id: item.category},
+        tuning: _tuning,
+      ),
+      {
+        for (final item in items)
+          item.id: _capitalize(written[item.id] ??
+              everydayName(item.id, groceryDisplayLang) ??
+              canonicalDisplayName(item)),
+      },
+    );
+    _read[groupId] = read;
+    return read;
   }
-
-  static String _displayName(CanonicalItemsTableData item) =>
-      _capitalize(canonicalDisplayName(item));
 
   static String _capitalize(String value) =>
       value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
+}
+
+class _Read {
+  const _Read(this.revision, this.model, this.names);
+  final String revision;
+  final RestockModel model;
+
+  /// Every item that can be named, as the household calls it.
+  final Map<String, String> names;
 }

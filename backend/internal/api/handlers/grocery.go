@@ -16,6 +16,7 @@ import (
 const (
 	maxCorrectionRawTextLength = 200
 	maxCorrectionLangLength    = 8
+	maxCorrectionPurchases     = 1000
 	maxAisleFeedbackBatchSize  = 200
 	maxAisleNameLength         = 64
 	maxAisleStoreKeyLength     = 64
@@ -51,6 +52,7 @@ func NewGroceryHandler(svc *services.GroceryService) *GroceryHandler {
 func (h *GroceryHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/groups/{groupID}/grocery/graph", h.GetGraph)
 	r.Post("/groups/{groupID}/grocery/corrections", h.RecordCorrection)
+	r.Delete("/groups/{groupID}/grocery/corrections/{correctionID}", h.WithdrawCorrection)
 	r.Patch("/groups/{groupID}/grocery/aisles", h.UpdateAisles)
 	r.Post("/groups/{groupID}/grocery/purchases", h.RecordPurchases)
 }
@@ -204,6 +206,30 @@ func (h *GroceryHandler) RecordCorrection(w http.ResponseWriter, r *http.Request
 	api.RespondJSON(w, http.StatusOK, map[string]any{"version": version})
 }
 
+// WithdrawCorrection takes back a correction whose change was undone.
+func (h *GroceryHandler) WithdrawCorrection(w http.ResponseWriter, r *http.Request) {
+	userID := RequireUser(w, r)
+	if userID == uuid.Nil {
+		return
+	}
+	groupID, err := parseUUIDParam(r, "groupID")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	correctionID, err := parseUUIDParam(r, "correctionID")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	version, err := h.svc.WithdrawCorrection(r.Context(), userID, groupID, correctionID)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, map[string]any{"version": version})
+}
+
 func validateCorrection(req services.RecordCorrectionRequest) error {
 	if req.RawText == "" {
 		return &api.ValidationError{Field: "raw_text", Message: "raw_text is required"}
@@ -216,6 +242,9 @@ func validateCorrection(req services.RecordCorrectionRequest) error {
 	}
 	if _, ok := validCorrectionScopes[req.Scope]; !ok {
 		return &api.ValidationError{Field: "scope", Message: "scope must be household or user"}
+	}
+	if len(req.Purchases) > maxCorrectionPurchases {
+		return &api.ValidationError{Field: "purchases", Message: "too many purchases"}
 	}
 	if len(req.Lang) > maxCorrectionLangLength {
 		return &api.ValidationError{Field: "lang", Message: "lang exceeds maximum length"}

@@ -5,7 +5,6 @@ import 'package:uuid/uuid.dart';
 import '../../storage/app_database.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
-import 'correction_memory_service.dart';
 import 'document_rectifier_service.dart';
 import 'extraction_service.dart';
 import 'ocr_lexicon.dart';
@@ -27,7 +26,6 @@ class ScanPipelineService {
   final OcrService _ocr;
   final ExtractionService _extraction;
   final CanonicalResolverService _resolver;
-  final CorrectionMemoryService _corrections;
   final ConfidenceService _confidence;
 
   ScanPipelineService({
@@ -48,11 +46,7 @@ class ScanPipelineService {
               // costs a bit more per line; both models are fast.
               useEnsemble: true,
             ),
-        _corrections = CorrectionMemoryService(db),
         _confidence = ConfidenceService();
-
-  // Expose the correction service so the review screen can record fixes.
-  CorrectionMemoryService get corrections => _corrections;
 
   Future<GroceryScanResult> run({
     required Uint8List imageBytes,

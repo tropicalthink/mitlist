@@ -5639,15 +5639,52 @@ class AppLocalizationsNl extends AppLocalizations {
   String get currencyHuf => 'HUF - Hongaarse forint';
 
   @override
-  String runningLowDaysAgo(num days) {
-    return '${days}d geleden';
+  String restockEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ongeveer elke $count dagen',
+      one: 'Ongeveer elke dag',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get restockReasonDue => 'Weer nodig';
+  String restockEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ongeveer elke $count weken',
+      one: 'Ongeveer elke week',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get restockReasonUsual => 'Vaste aankoop';
+  String restockEveryMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ongeveer elke $count maanden',
+      one: 'Ongeveer elke maand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restockReasonRhythm(String rhythm, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$rhythm, laatst $days dagen geleden',
+      one: '$rhythm, laatst gisteren',
+      zero: '$rhythm, vandaag gekocht',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restockReasonLastYear => 'Vorig jaar rond deze tijd gekocht';
 
   @override
   String get restockReasonGoesWith => 'Past bij deze lijst';
@@ -6588,6 +6625,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get outboxOpClearCheckedItems => 'Afgevinkte items wissen';
+
+  @override
+  String get outboxOpLearn => 'Correctie onthouden';
 
   @override
   String get outboxOpRecordPurchase => 'Aankoop vastleggen';

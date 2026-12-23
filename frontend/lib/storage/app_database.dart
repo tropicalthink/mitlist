@@ -8,6 +8,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/list_models.dart';
 import '../repositories/outbox_error_classifier.dart';
+import '../services/restock_model.dart' show Bought;
+import '../services/scan/resolution/string_sim.dart' show normaliseText;
 import 'grocery_reference_database.dart';
 import 'web/web_database_stub.dart'
     if (dart.library.js_interop) 'web/web_database.dart';
@@ -2465,14 +2467,18 @@ FROM json_each(CAST(?1 AS TEXT))''',
               (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
               t.aliasText.equals(aliasText) &
               t.deletedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.weight)])
+          // What the household taught wins whatever the catalog weighs.
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.groupId.equals(groupId)),
+            (t) => OrderingTerm.desc(t.weight),
+          ])
           ..limit(1))
         .getSingleOrNull();
+    if (main != null && main.groupId == groupId) return main;
     final refList = _reference?.findAlias(aliasText) ?? const [];
     final ref = refList.isEmpty ? null : refList.first;
     if (main == null) return ref;
     if (ref == null) return main;
-    // Household wins on a weight tie (a correction outranks the seed mapping).
     return ref.weight > main.weight ? ref : main;
   }
 
@@ -2602,17 +2608,256 @@ FROM json_each(CAST(?1 AS TEXT))''',
     await into(correctionsTable).insert(row, mode: InsertMode.insertOrIgnore);
   }
 
-  Future<List<CorrectionsTableData>> getRejectCorrections({
+  /// The words lessons: a word is this item ('alias'), or it is not
+  /// ('reject').
+  static const _wordKinds = ['alias', 'reject'];
+
+  /// A lesson taken back stays in the log, marked, so every phone hears of it.
+  static const withdrawnLesson = '"withdrawn":true';
+
+  /// What the household last said about [word] (normalised), or null when it
+  /// said nothing or took it back. The newest lesson wins.
+  Future<CorrectionsTableData?> newestWordLesson({
     required String groupId,
-    required String rawText,
-  }) {
-    return (select(correctionsTable)
+    required String word,
+  }) =>
+      (select(correctionsTable)
+            ..where((t) =>
+                t.groupId.equals(groupId) &
+                t.rawText.equals(word) &
+                t.kind.isIn(_wordKinds) &
+                (t.correctedValueJson.isNull() |
+                    t.correctedValueJson.like('%$withdrawnLesson%').not()))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.createdAt),
+              (t) => OrderingTerm.desc(t.rowId),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Every word the household gave a meaning that still stands: word to item.
+  Future<Map<String, String>> taughtWords(String groupId) async {
+    final lessons = await (select(correctionsTable)
           ..where((t) =>
               t.groupId.equals(groupId) &
-              t.kind.equals('reject') &
-              t.rawText.equals(rawText)))
+              t.kind.isIn(_wordKinds) &
+              (t.correctedValueJson.isNull() |
+                  t.correctedValueJson.like('%$withdrawnLesson%').not()))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.rowId),
+          ]))
         .get();
+    final means = <String, String>{};
+    for (final lesson in lessons) {
+      final item = lesson.resolvedCanonicalItemId;
+      item != null && lesson.kind == 'alias'
+          ? means[lesson.rawText] = item
+          : means.remove(lesson.rawText);
+    }
+    return means;
   }
+
+  Future<CorrectionsTableData?> getCorrection(String id) =>
+      (select(correctionsTable)..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+
+  Future<void> deleteCorrection(String id) =>
+      (delete(correctionsTable)..where((t) => t.id.equals(id))).go();
+
+  /// The household's notes about itself ('canonical' lessons: a staple it
+  /// buys after all, a thing it does not need now) whose text starts with
+  /// [prefix], oldest first.
+  Selectable<CorrectionsTableData> householdNotes(
+    String groupId, {
+    required String prefix,
+  }) =>
+      select(correctionsTable)
+        ..where((t) =>
+            t.groupId.equals(groupId) &
+            t.kind.equals('canonical') &
+            t.rawText.like('$prefix%'))
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.createdAt),
+          (t) => OrderingTerm.asc(t.rowId),
+        ]);
+
+  /// Brings the household's alias for [word] in line with its newest lesson:
+  /// one row for the item it means, none when it was taken back or refused.
+  /// A word nobody taught anything about is left alone, unless its only
+  /// lesson was just taken back ([forget]).
+  Future<void> projectWord({
+    required String groupId,
+    required String word,
+    bool forget = false,
+  }) =>
+      transaction(() async {
+        final lessons = await (select(correctionsTable)
+              ..where((t) =>
+                  t.groupId.equals(groupId) &
+                  t.rawText.equals(word) &
+                  t.kind.isIn(_wordKinds)))
+            .get();
+        if (lessons.isEmpty && !forget) return;
+        final newest = await newestWordLesson(groupId: groupId, word: word);
+        final rows = await (select(itemAliasesTable)
+              ..where(
+                  (t) => t.groupId.equals(groupId) & t.aliasText.equals(word))
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.version),
+                (t) => OrderingTerm.desc(t.weight),
+              ]))
+            .get();
+        final means =
+            newest?.kind == 'alias' ? newest!.resolvedCanonicalItemId : null;
+        final notThis =
+            newest?.kind == 'reject' ? newest!.resolvedCanonicalItemId : null;
+        final keep = means != null
+            ? rows.firstOrNull
+            : newest != null && notThis != null
+                ? rows
+                    .where((r) =>
+                        r.deletedAt == null && r.canonicalItemId != notThis)
+                    .firstOrNull
+                : null;
+        final gone = [
+          for (final row in rows)
+            if (row.id != keep?.id) row.id,
+        ];
+        if (gone.isNotEmpty) {
+          await (delete(itemAliasesTable)..where((t) => t.id.isIn(gone))).go();
+        }
+        if (means == null) return;
+        await upsertItemAliases([
+          ItemAliasesTableCompanion.insert(
+            id: keep?.id ?? newest!.id,
+            groupId: groupId,
+            canonicalItemId: means,
+            aliasText: word,
+            source: Value(newest!.source == 'local_promotion'
+                ? 'local_promotion'
+                : 'correction'),
+            weight: Value(
+                rows.fold(0, (most, r) => r.weight > most ? r.weight : most) +
+                    (keep?.canonicalItemId == means ? 0 : 1)),
+            version: Value(keep?.version ?? 0),
+            createdAt: keep?.createdAt ?? newest.createdAt,
+            updatedAt: newest.createdAt,
+          ),
+        ]);
+      });
+
+  /// The shopping lines of [groupId] that say [word] (normalised).
+  Future<List<({String id, String? item})>> _linesSaying(
+    String groupId,
+    String word,
+  ) async {
+    final rows = await customSelect(
+      '''SELECT li.id AS id, li.name AS name, li.canonical_item_id AS item
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND l.type = 'shopping'
+          ORDER BY li.created_at DESC''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return [
+      for (final row in rows)
+        if (normaliseText(row.read<String>('name')) == word)
+          (id: row.read<String>('id'), item: row.readNullable<String>('item')),
+    ];
+  }
+
+  /// The item the household's newest line saying [word] is linked to.
+  Future<String?> itemOfWord({
+    required String groupId,
+    required String word,
+  }) async =>
+      (await _linesSaying(groupId, word))
+          .map((line) => line.item)
+          .nonNulls
+          .firstOrNull;
+
+  /// The lines of [groupId] that say [word] now mean [to]; with [only], just
+  /// those that meant that.
+  Future<void> relinkLines({
+    required String groupId,
+    required String word,
+    required String? to,
+    String? only,
+  }) =>
+      transaction(() async {
+        final moved = [
+          for (final line in await _linesSaying(groupId, word))
+            if (line.item != to && (only == null || line.item == only)) line.id,
+        ];
+        if (moved.isEmpty) return;
+        await (update(listItemsTable)..where((t) => t.id.isIn(moved)))
+            .write(ListItemsTableCompanion(canonicalItemId: Value(to)));
+        for (final id in moved) {
+          await updatePendingListItemCanonicalId(
+              entityId: id, canonicalItemId: to);
+        }
+      });
+
+  /// The purchases of [item] that were of [word]: those ticked on a line
+  /// saying it, and all of them when no line of the household calls anything
+  /// else that. Newest first, at most [limit].
+  Future<List<String>> purchasesOfWord({
+    required String groupId,
+    required String word,
+    required String item,
+    int limit = 1000,
+  }) async {
+    final lines = {
+      for (final line in await _linesSaying(groupId, word)) line.id
+    };
+    if (lines.isEmpty) return const [];
+    final others = await customSelect(
+      '''SELECT li.id AS id FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.canonical_item_id = ?''',
+      variables: [Variable.withString(groupId), Variable.withString(item)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    final onlyThisWord =
+        others.every((row) => lines.contains(row.read<String>('id')));
+    final bought = await (select(purchaseHistoryTable)
+          ..where(
+              (t) => t.groupId.equals(groupId) & t.canonicalItemId.equals(item))
+          ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt)]))
+        .get();
+    return [
+      for (final row in bought)
+        if (onlyThisWord || lines.contains(row.listItemId)) row.id,
+    ].take(limit).toList();
+  }
+
+  /// [purchases] were of [to] all along (null: of nothing the household
+  /// knows).
+  Future<void> relinkPurchases(Iterable<String> purchases, String? to) async {
+    final ids = purchases.toList();
+    if (ids.isEmpty) return;
+    _rewrites++;
+    for (var i = 0; i < ids.length; i += 500) {
+      await (update(purchaseHistoryTable)
+            ..where((t) => t.id.isIn(ids.skip(i).take(500))))
+          .write(PurchaseHistoryTableCompanion(canonicalItemId: Value(to)));
+    }
+  }
+
+  /// Drops the ops of [type] on [entityId] no request has carried yet, and
+  /// says how many.
+  Future<int> dropUnsentOutbox({
+    required String type,
+    required String entityId,
+  }) =>
+      (delete(outboxOps)
+            ..where((t) =>
+                t.type.equals(type) &
+                t.entityId.equals(entityId) &
+                t.sent.equals(false)))
+          .go();
 
   Future<void> upsertCorrections(
       Iterable<CorrectionsTableCompanion> rows) async {
@@ -2727,6 +2972,7 @@ FROM json_each(CAST(?1 AS TEXT))''',
 
   Future<void> upsertPurchaseHistory(
       Iterable<PurchaseHistoryTableCompanion> rows) async {
+    _rewrites++;
     await batch((b) {
       b.insertAllOnConflictUpdate(
           purchaseHistoryTable, rows.toList(growable: false));
@@ -2825,6 +3071,87 @@ FROM json_each(CAST(?1 AS TEXT))''',
     ];
   }
 
+  /// What the restock model reads of [groupId]'s purchases, per item: the
+  /// newest [perItem] and those around this time last year, with when it was
+  /// first bought. One row per item, so a household two years in sends a few
+  /// hundred rows across, not every purchase.
+  Future<Map<String, ({DateTime first, List<Bought> bought})>>
+      getPurchasesForRestock({
+    required String groupId,
+    required DateTime now,
+    int perItem = 15,
+  }) async {
+    // Unit and record separators: no unit anyone writes holds them.
+    final rows = await customSelect(
+      '''SELECT canonical_item_id, MIN(purchased_at) AS first_at,
+                group_concat(CASE WHEN n <= ?2
+                                    OR purchased_at BETWEEN ?3 AND ?4
+                                  THEN purchased_at || char(31) || quantity
+                                       || char(31) || unit END,
+                             char(30)) AS bought
+           FROM (
+             SELECT canonical_item_id, purchased_at, quantity, unit,
+                    ROW_NUMBER() OVER (
+                      PARTITION BY canonical_item_id
+                      ORDER BY purchased_at DESC, id DESC
+                    ) AS n
+               FROM purchase_history_table
+              WHERE group_id = ?1 AND canonical_item_id IS NOT NULL
+           )
+          GROUP BY canonical_item_id''',
+      variables: [
+        Variable.withString(groupId),
+        Variable.withInt(perItem),
+        Variable.withDateTime(now.subtract(const Duration(days: 460))),
+        Variable.withDateTime(now.subtract(const Duration(days: 330))),
+      ],
+      readsFrom: {purchaseHistoryTable},
+    ).get();
+    DateTime at(int seconds) =>
+        DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    return {
+      for (final row in rows)
+        row.read<String>('canonical_item_id'): (
+          first: at(row.read<int>('first_at')),
+          bought: [
+            for (final record
+                in (row.readNullable<String>('bought') ?? '').split('\x1e'))
+              if (record.split('\x1f')
+                  case [final time, final amount, final unit])
+                (
+                  at: at(int.parse(time)),
+                  quantity: double.tryParse(amount) ?? 1,
+                  unit: unit,
+                ),
+          ],
+        ),
+    };
+  }
+
+  /// What the household calls each item: the name on its newest list line,
+  /// by canonical id.
+  Future<Map<String, String>> getHouseholdWords(String groupId) async {
+    final rows = await customSelect(
+      // SQLite answers the bare name from the row that holds the maximum.
+      '''SELECT li.canonical_item_id AS id, trim(li.name) AS name,
+                MAX(li.created_at) AS newest
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.canonical_item_id IS NOT NULL
+            AND trim(li.name) <> ''
+          GROUP BY li.canonical_item_id''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return {
+      for (final row in rows) row.read<String>('id'): row.read<String>('name'),
+    };
+  }
+
+  /// How often this run changed what a stored purchase was of, which neither
+  /// their number nor the newest time shows.
+  int _rewrites = 0;
+
   /// A value that changes whenever the household's purchase history does
   /// (new check-off, synced purchase, cleared data): count plus newest time.
   Future<String> getGroupPurchaseRevision(String groupId) =>
@@ -2839,7 +3166,8 @@ FROM json_each(CAST(?1 AS TEXT))''',
             WHERE group_id = ?''',
         variables: [Variable.withString(groupId)],
         readsFrom: {purchaseHistoryTable},
-      ).map((row) => '${row.read<int>('n')}:${row.read<int>('latest')}');
+      ).map((row) =>
+          '${row.read<int>('n')}:${row.read<int>('latest')}:$_rewrites');
 
   /// Every spelling this household has used for groceries, with how often:
   /// names written on its lists, its own aliases and corrections, and the

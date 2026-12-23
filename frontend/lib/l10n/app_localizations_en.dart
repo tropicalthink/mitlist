@@ -5578,15 +5578,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyHuf => 'HUF - Hungarian Forint';
 
   @override
-  String runningLowDaysAgo(num days) {
-    return '${days}d ago';
+  String restockEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count days or so',
+      one: 'Every day or so',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get restockReasonDue => 'Due again';
+  String restockEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count weeks or so',
+      one: 'Every week or so',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get restockReasonUsual => 'Usual buy';
+  String restockEveryMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count months or so',
+      one: 'Every month or so',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restockReasonRhythm(String rhythm, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$rhythm, last bought $days days ago',
+      one: '$rhythm, last bought yesterday',
+      zero: '$rhythm, bought today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restockReasonLastYear =>
+      'You bought it around this time last year';
 
   @override
   String get restockReasonGoesWith => 'Goes with this list';
@@ -6516,6 +6554,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get outboxOpClearCheckedItems => 'Clear checked items';
+
+  @override
+  String get outboxOpLearn => 'Remember a correction';
 
   @override
   String get outboxOpRecordPurchase => 'Record purchase';

@@ -13,6 +13,8 @@ import 'package:drift/drift.dart' show ApplyInterceptor, DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/household_prior_service.dart';
+import 'package:mitlist/services/learning_service.dart';
+import 'package:mitlist/services/restock_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/static_embedding_service.dart';
@@ -125,5 +127,35 @@ void main() {
           'keystroke ${_stats(typing)}; sql ${queries.statements.length} '
           'statements, ${queries.rowsRead} rows\n${queries.slowest(6)}');
     }
+
+    // The offers of a household that has corrected 500 words: once after a
+    // purchase, then on every line added.
+    final learning = LearningService(db);
+    final items = (await db.getHouseholdCanonicalIds(H.groupId)).toList();
+    for (var i = 0; i < 500; i++) {
+      await learning.wordMeans(
+          groupId: H.groupId,
+          userId: '',
+          word: 'word $i',
+          canonicalItemId: items[i % items.length]);
+    }
+    final cold = <int>[], warm = <int>[], taught = <int>[];
+    for (var i = 0; i < 30; i++) {
+      final restock = RestockService(db, prior: prior, learning: learning);
+      final watch = Stopwatch()..start();
+      await restock.next(
+          groupId: H.groupId, listContextIds: items.take(12).toList());
+      cold.add(watch.elapsedMicroseconds);
+      watch.reset();
+      await restock.next(
+          groupId: H.groupId, listContextIds: items.take(12).toList());
+      warm.add(watch.elapsedMicroseconds);
+      watch.reset();
+      await resolver.resolve('word $i', H.groupId);
+      taught.add(watch.elapsedMicroseconds);
+    }
+    // ignore: avoid_print
+    print('PERF scale smart restock: first ${_stats(cold)}; '
+        'then ${_stats(warm)}; a taught word ${_stats(taught)}');
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
