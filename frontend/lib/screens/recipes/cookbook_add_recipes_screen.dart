@@ -17,6 +17,7 @@ import '../../utils/friendly_error.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
@@ -333,46 +334,55 @@ class _PickRow extends StatelessWidget {
       opacity: alreadyIn ? 0.55 : 1,
       child: PlainRow(
         onTap: onTap,
-        semanticLabel: recipe.title,
         child: Row(
           children: [
-            AnimatedCheckToggle(
-              value: selected || alreadyIn,
-              onChanged: onTap == null ? null : (_) => onTap!(),
+            // The row is the tick box; the square only shows it.
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: AnimatedCheckToggle(
+                  value: selected || alreadyIn,
+                  onChanged: onTap == null ? null : (_) => onTap!(),
+                ),
+              ),
             ),
             const SizedBox(width: MitlistSpacing.md),
             if (hasImage) ...[
-              RecipeThumbnail(
-                imageUrl: recipe.imageUrl,
-                title: recipe.title,
-                size: MitlistSpacing.space12,
+              ExcludeSemantics(
+                child: RecipeThumbnail(
+                  imageUrl: recipe.imageUrl,
+                  title: recipe.title,
+                  size: MitlistSpacing.space12,
+                ),
               ),
               const SizedBox(width: MitlistSpacing.sm),
             ],
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    recipe.title,
-                    style: theme.textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w500),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: MitlistSpacing.space1),
+              child: TapWords(
+                checked: selected || alreadyIn,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
+                      recipe.title,
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w500),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: MitlistSpacing.space1),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ],

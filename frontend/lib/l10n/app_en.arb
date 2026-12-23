@@ -860,10 +860,6 @@
       }
     }
   },
-  "choreAllCaughtUp": "You are all caught up",
-  "@choreAllCaughtUp": {
-    "description": "Semantics when no chores pending"
-  },
   "choreCarryingShare": "{my, plural, =0{{total, plural, =1{The one open chore isn't yours} other{None of the {total} open chores are yours}}} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
@@ -1347,15 +1343,6 @@
     "placeholders": {
       "servings": {
         "type": "num"
-      }
-    }
-  },
-  "recipeOpenRecipe": "Open recipe {title}",
-  "@recipeOpenRecipe": {
-    "description": "Semantics: open recipe",
-    "placeholders": {
-      "title": {
-        "type": "String"
       }
     }
   },
@@ -2418,14 +2405,6 @@
       }
     }
   },
-  "expenseExpandBalances": "Expand balances",
-  "@expenseExpandBalances": {
-    "description": "Semantics: expand balances"
-  },
-  "expenseCollapseBalances": "Collapse balances",
-  "@expenseCollapseBalances": {
-    "description": "Semantics: collapse balances"
-  },
   "expenseNoBalances": "No balances yet. Add an expense with splits to start the ledger.",
   "@expenseNoBalances": {
     "description": "Empty state when no balances exist"
@@ -3392,15 +3371,6 @@
   "@mealPlanMoreServings": {
     "description": "Tooltip to increase servings"
   },
-  "mealPlanOpenRecipe": "Open recipe for {slot}",
-  "@mealPlanOpenRecipe": {
-    "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
   "accountAppBarTitle": "You",
   "@accountAppBarTitle": {
     "description": "AppBar title for account/profile screen"
@@ -4279,10 +4249,6 @@
   "@expenseCreationNotesHint": {
     "description": "Placeholder for optional notes"
   },
-  "expenseCreationDateLabel": "Expense date. Tap to change.",
-  "@expenseCreationDateLabel": {
-    "description": "Semantics label for date picker"
-  },
   "expenseCreationStartsOn": "Starts {date}",
   "@expenseCreationStartsOn": {
     "description": "Date button label for a recurring expense's first occurrence",
@@ -4291,14 +4257,6 @@
         "type": "String"
       }
     }
-  },
-  "expenseCreationNextDueLabel": "First occurrence. Tap to change.",
-  "@expenseCreationNextDueLabel": {
-    "description": "Semantics label for the recurring start date picker"
-  },
-  "expenseCreationEditRepeatSemantic": "Repeat schedule. Tap to change.",
-  "@expenseCreationEditRepeatSemantic": {
-    "description": "Semantics label for the repeat summary line"
   },
   "expenseCreationRepeatNever": "Doesn't repeat",
   "@expenseCreationRepeatNever": {
@@ -4936,6 +4894,14 @@
   "@listItemMoveUp": {"description": "Screen-reader action that moves a list item one place up"},
   "listItemMoveDown": "Move down",
   "@listItemMoveDown": {"description": "Screen-reader action that moves a list item one place down"},
+  "pinwallMoveLeft": "Move left",
+  "@pinwallMoveLeft": {
+    "description": "Screen reader action: moves a note on the pinwall board a step to the left"
+  },
+  "pinwallMoveRight": "Move right",
+  "@pinwallMoveRight": {
+    "description": "Screen reader action: moves a note on the pinwall board a step to the right"
+  },
   "listEditDetailsFor": "Details for {name}",
   "@listEditDetailsFor": {"description":"Screen-reader label of the row of controls pinned above the keyboard while a list line is edited","placeholders":{"name":{"type":"String"}}},
   "listEditUnitAdd": "Add a unit",
@@ -5073,14 +5039,6 @@
   "authLoginRememberMe": "Remember me",
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
-  },
-  "authLoginRememberMeOn": "Remember me: on",
-  "@authLoginRememberMeOn": {
-    "description": "Semantic label for remember me checked"
-  },
-  "authLoginRememberMeOff": "Remember me: off",
-  "@authLoginRememberMeOff": {
-    "description": "Semantic label for remember me unchecked"
   },
   "authLoginGoogle": "Continue with Google",
   "@authLoginGoogle": {
@@ -8188,15 +8146,6 @@
   "@cookbooksEdit": {
     "description": "Menu item"
   },
-  "cookbooksOpen": "Open cookbook {name}",
-  "@cookbooksOpen": {
-    "description": "Semantic label on a cookbook card",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "cookbookAddRecipesSearchHint": "Search recipes",
   "@cookbookAddRecipesSearchHint": {
     "description": "Search field hint in the add-recipes picker"
@@ -10372,24 +10321,6 @@
   "commonOpen": "Open",
   "@commonOpen": {
     "description": "Action that opens the thing a toast is about"
-  },
-  "listPlanAddAnyway": "Add {item} anyway",
-  "@listPlanAddAnyway": {
-    "description": "Screen reader label of a Probably have toggle that is off",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
-  "listPlanLeaveOff": "Leave {item} off",
-  "@listPlanLeaveOff": {
-    "description": "Screen reader label of a Probably have toggle that is on",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
   },
   "recipePlanForDinner": "Plan for dinner",
   "@recipePlanForDinner": {

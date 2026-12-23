@@ -153,6 +153,7 @@ class _RollingFigureState extends State<RollingFigure>
     // painter draws over a transparent copy.
     return Stack(
       children: [
+        // Unseen, but still said: the painted digits say nothing.
         Opacity(opacity: 0, alwaysIncludeSemantics: true, child: still),
         Positioned.fill(
           child: RepaintBoundary(

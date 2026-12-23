@@ -1039,30 +1039,40 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(l10n.sheetGroupSettingsMembersLabel,
-                  style: textTheme.titleSmall),
-              const Spacer(),
-              Text(
-                '${_members.where((m) => m.isActive).length}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall
-                    ?.copyWith(color: textTheme.titleSmall?.color),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              AppButton(
-                size: AppButtonSize.sm,
-                variant: AppButtonVariant.ghost,
-                text: l10n.sheetGroupSettingsInvite,
-                icon: const AppIcon(name: 'userPlus'),
-                onPressed: () => InviteHouseholdSheet.show(
-                  context,
-                  groupId: widget.groupId,
+          // One line where it fits; with large text the button goes under.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(l10n.sheetGroupSettingsMembersLabel,
+                      style: textTheme.titleSmall),
                 ),
-              ),
-            ],
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(
+                    '${_members.where((m) => m.isActive).length}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall
+                        ?.copyWith(color: textTheme.titleSmall?.color),
+                  ),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  AppButton(
+                    size: AppButtonSize.sm,
+                    variant: AppButtonVariant.ghost,
+                    text: l10n.sheetGroupSettingsInvite,
+                    icon: const AppIcon(name: 'userPlus'),
+                    onPressed: () => InviteHouseholdSheet.show(
+                      context,
+                      groupId: widget.groupId,
+                    ),
+                  ),
+                ]),
+              ],
+            ),
           ),
           if (active.length > kHouseholdSizeNote) ...[
             const SizedBox(height: MitlistSpacing.xs),
@@ -1093,8 +1103,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ],
           if (former.isNotEmpty && !foldFormer) ...[
             const SizedBox(height: MitlistSpacing.md),
-            Text(l10n.sheetGroupSettingsFormerMembersLabel,
-                style: textTheme.titleSmall),
+            Semantics(
+              header: true,
+              child: Text(l10n.sheetGroupSettingsFormerMembersLabel,
+                  style: textTheme.titleSmall),
+            ),
             const SizedBox(height: MitlistSpacing.sm),
             const AppDivider(),
             ...former.map(_buildMemberTile),
@@ -1279,11 +1292,19 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       final child = AppButton(
         key: ValueKey('$key-${member.userId}'),
         text: text,
+        // Every row has one: say whose.
+        semanticLabel: tooltip ?? '$text, ${member.displayName}',
         size: AppButtonSize.sm,
         variant: AppButtonVariant.ghost,
         onPressed: onPressed,
       );
-      return tooltip == null ? child : Tooltip(message: tooltip, child: child);
+      return tooltip == null
+          ? child
+          : Tooltip(
+              message: tooltip,
+              excludeFromSemantics: true,
+              child: child,
+            );
     }
 
     // "That was me" (D-83): an open claim on this guest decides the row;

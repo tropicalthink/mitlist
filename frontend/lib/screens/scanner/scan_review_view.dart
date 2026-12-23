@@ -28,6 +28,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/app_dropdown.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
@@ -857,6 +858,7 @@ class _SuggestionRow extends StatelessWidget {
         children: suggestions
             .map((s) => Tooltip(
                   message: s.reason,
+                  excludeFromSemantics: true,
                   child: AppChip(
                     label: s.displayName,
                     leading: const AppIcon(name: 'plus', size: 14),
@@ -916,8 +918,11 @@ class _PredictionTile extends StatelessWidget {
     // read) when it wants a look.
     return Material(
       type: MaterialType.transparency,
-      child: InkWell(
+      child: AppTapAround(
+        ink: true,
         onTap: needsAction || allowReview ? () => _openEditor(context) : null,
+        onRemove: onRemove,
+        removeLabel: l10n.commonRemove,
         child: Container(
           decoration: BoxDecoration(
             border: Border(
@@ -946,27 +951,32 @@ class _PredictionTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            headline,
-                            style: textTheme.titleSmall,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (prediction.quantity > 1 ||
-                            prediction.unit.isNotEmpty)
-                          Text(
-                            _qtyLabel(),
-                            style: MitlistTypography.figure(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                    TapWords(
+                      hint: needsAction || allowReview
+                          ? l10n.scanReviewEditItem
+                          : null,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              headline,
+                              style: textTheme.titleSmall,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                      ],
+                          if (prediction.quantity > 1 ||
+                              prediction.unit.isNotEmpty)
+                            Text(
+                              _qtyLabel(),
+                              style: MitlistTypography.figure(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                     if (showGuess)
                       Text(

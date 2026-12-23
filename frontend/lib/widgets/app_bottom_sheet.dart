@@ -125,21 +125,31 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                       : (_) => _resetDrag(),
                   child: Column(
                     children: [
-                      const SizedBox(height: MitlistSpacing.sm),
-                      Center(
-                        child: Container(
-                          width: MitlistSpacing.space10,
-                          height: MitlistSpacing.space1,
-                          decoration: BoxDecoration(
-                            color: colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.3),
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(MitlistTheme.radiusFull),
+                      // The handle closes the sheet for a screen reader, which
+                      // cannot drag it or tap beside the sheet.
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: AppLocalizations.of(context)?.commonClose,
+                        onTap: () => Navigator.maybePop(context),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: MitlistSpacing.sm),
+                          child: Center(
+                            child: Container(
+                              width: MitlistSpacing.space10,
+                              height: MitlistSpacing.space1,
+                              decoration: BoxDecoration(
+                                color: colorScheme.onSurfaceVariant
+                                    .withValues(alpha: 0.3),
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(MitlistTheme.radiusFull),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: MitlistSpacing.sm),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: MitlistSpacing.lg,
@@ -147,11 +157,14 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                widget.titleIn
-                                        ?.call(AppLocalizations.of(context)!) ??
-                                    widget.title,
-                                style: textTheme.titleMedium,
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  widget.titleIn?.call(
+                                          AppLocalizations.of(context)!) ??
+                                      widget.title,
+                                  style: textTheme.titleMedium,
+                                ),
                               ),
                             ),
                           ],
@@ -264,8 +277,9 @@ Future<T?> showAppBottomSheet<T>({
     // the top inset.
     useSafeArea: true,
     // Guarded sheets handle dragging inside AppBottomSheet so an edited form
-    // can ask for confirmation before it is dismissed.
-    isDismissible: isDirtyListenable != null ? true : !isDirty,
+    // can ask for confirmation before it is dismissed. Escape and a tap
+    // beside the sheet ask the same.
+    isDismissible: true,
     enableDrag: !usesGuardedDrag,
     // With reduced motion the sheet is there at once and gone at once.
     sheetAnimationStyle: AnimationStyle(

@@ -17,6 +17,7 @@ import '../../moments/moment_director.dart';
 import '../../utils/month_spending.dart';
 import '../../widgets/app_divider.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/silent_failure.dart';
 
@@ -191,12 +192,15 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
                   onPressed: () => _moveMonth(-1),
                 ),
                 Expanded(
-                  child: Text(
-                    monthLabel,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      monthLabel,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -292,71 +296,68 @@ class _CategoryRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
+        AppTap(
+          ink: true,
           expanded: open,
-          child: InkWell(
-            onTap: category.expenses.isEmpty ? null : onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.md,
-                  vertical: MitlistSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: MitlistSpacing.lg,
-                      child: icon == null
-                          ? null
-                          : Icon(icon,
-                              size: 20, color: scheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(width: MitlistSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.titleSmall,
-                                ),
-                              ),
-                              Text(
-                                money(category.cents),
+          onTap: category.expenses.isEmpty ? null : onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: MitlistSpacing.md,
+                vertical: MitlistSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: MitlistSpacing.lg,
+                    child: icon == null
+                        ? null
+                        : Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label,
                                 maxLines: 1,
-                                style: MitlistTypography.money(
-                                    color: scheme.onSurface),
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: MitlistSpacing.xs),
-                          _Bar(
-                            value: largest == 0 ? 0 : category.cents / largest,
-                            previous: largest == 0
-                                ? 0
-                                : category.previousCents / largest,
-                          ),
-                          const SizedBox(height: MitlistSpacing.xs),
-                          Text(
-                            l10n.monthSpendingLastMonth(
-                                money(category.previousCents)),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
+                            ),
+                            Text(
+                              money(category.cents),
+                              maxLines: 1,
+                              style: MitlistTypography.money(
+                                  color: scheme.onSurface),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: MitlistSpacing.xs),
+                        _Bar(
+                          value: largest == 0 ? 0 : category.cents / largest,
+                          previous: largest == 0
+                              ? 0
+                              : category.previousCents / largest,
+                        ),
+                        const SizedBox(height: MitlistSpacing.xs),
+                        Text(
+                          l10n.monthSpendingLastMonth(
+                              money(category.previousCents)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

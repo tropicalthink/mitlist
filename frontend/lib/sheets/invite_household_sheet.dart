@@ -22,6 +22,7 @@ import '../widgets/app_button.dart';
 import '../widgets/app_toast.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 
 class InviteHouseholdSheet extends ConsumerStatefulWidget {
   const InviteHouseholdSheet({super.key, required this.groupId});
@@ -285,51 +286,46 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
           FadeTransition(
             opacity: _qrAnim,
             child: Center(
-              child: Semantics(
+              child: AppTap(
                 label: l10n.inviteQrTitle,
-                button: true,
-                child: GestureDetector(
-                  onTap: _copyCode,
-                  child: code.isEmpty
-                      ? SizedBox(
-                          width: InviteHouseholdSheet._qrSize,
-                          height: InviteHouseholdSheet._qrSize,
-                        )
-                      : Builder(
-                          builder: (context) {
-                            final qrFg =
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black;
-                            return QrImageView(
-                              data: buildWebInviteLink(
-                                code,
-                                base: ref
-                                    .watch(inviteLinkBaseProvider)
-                                    .valueOrNull,
-                              ),
-                              version: QrVersions.auto,
-                              size: InviteHouseholdSheet._qrSize,
-                              backgroundColor: Colors.transparent,
-                              eyeStyle: QrEyeStyle(color: qrFg),
-                              dataModuleStyle: QrDataModuleStyle(color: qrFg),
-                              errorCorrectionLevel: QrErrorCorrectLevel.M,
-                              semanticsLabel: l10n.inviteQrSemantic,
-                              errorStateBuilder: (context, _) => SizedBox(
-                                width: InviteHouseholdSheet._qrSize,
-                                height: InviteHouseholdSheet._qrSize,
-                                child: Center(
-                                  child: Text(
-                                    l10n.inviteQrUnavailable,
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
-                                  ),
+                onTap: _copyCode,
+                child: code.isEmpty
+                    ? SizedBox(
+                        width: InviteHouseholdSheet._qrSize,
+                        height: InviteHouseholdSheet._qrSize,
+                      )
+                    : Builder(
+                        builder: (context) {
+                          final qrFg =
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black;
+                          return QrImageView(
+                            data: buildWebInviteLink(
+                              code,
+                              base:
+                                  ref.watch(inviteLinkBaseProvider).valueOrNull,
+                            ),
+                            version: QrVersions.auto,
+                            size: InviteHouseholdSheet._qrSize,
+                            backgroundColor: Colors.transparent,
+                            eyeStyle: QrEyeStyle(color: qrFg),
+                            dataModuleStyle: QrDataModuleStyle(color: qrFg),
+                            errorCorrectionLevel: QrErrorCorrectLevel.M,
+                            semanticsLabel: l10n.inviteQrSemantic,
+                            errorStateBuilder: (context, _) => SizedBox(
+                              width: InviteHouseholdSheet._qrSize,
+                              height: InviteHouseholdSheet._qrSize,
+                              child: Center(
+                                child: Text(
+                                  l10n.inviteQrUnavailable,
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ),
           ),

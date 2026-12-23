@@ -20,6 +20,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -550,61 +551,66 @@ class _ToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final toggle = onChanged;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: saving || toggle == null ? null : () => toggle(!value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+    return AppTap(
+      ink: true,
+      onTap: saving || toggle == null ? null : () => toggle(!value),
+      toggled: value,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
                       Text(
-                        label,
-                        maxLines: 2,
+                        subtitle!,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle!,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ],
+                      ),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              if (saving)
+                Padding(
+                  padding: const EdgeInsets.all(MitlistSpacing.sm),
+                  child: SizedBox(
+                    width: MitlistSpacing.space4,
+                    height: MitlistSpacing.space4,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation(theme.colorScheme.primary),
+                    ),
+                  ),
+                )
+              else
+                // Part of the row, which works it.
+                ExcludeFocus(
+                  child: ExcludeSemantics(
+                    child: Switch.adaptive(
+                      value: value,
+                      onChanged: onChanged,
+                    ),
                   ),
                 ),
-                const SizedBox(width: MitlistSpacing.sm),
-                if (saving)
-                  Padding(
-                    padding: const EdgeInsets.all(MitlistSpacing.sm),
-                    child: SizedBox(
-                      width: MitlistSpacing.space4,
-                      height: MitlistSpacing.space4,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation(theme.colorScheme.primary),
-                      ),
-                    ),
-                  )
-                else
-                  Switch.adaptive(
-                    value: value,
-                    onChanged: onChanged,
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

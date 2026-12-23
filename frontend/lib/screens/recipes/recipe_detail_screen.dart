@@ -39,6 +39,7 @@ import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/item_icon.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
@@ -602,9 +603,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          recipe.title,
-          style: theme.textTheme.headlineSmall,
+        Semantics(
+          header: true,
+          child: Text(
+            recipe.title,
+            style: theme.textTheme.headlineSmall,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
         // Who sees it and who wrote it, as words under the title rather than
@@ -741,31 +745,29 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
             title: l10n.recipeDetailIngredients,
+            said: l10n.recipeDetailIngredientCount(_ingredients.length),
             count: _ingredients.length,
           ),
           const SizedBox(height: MitlistSpacing.xs),
           _PlainRows(
-            child: Semantics(
-              label: l10n.recipeDetailIngredientCount(_ingredients.length),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final group in groupIngredients(_ingredients)) ...[
-                    if (group.heading.isNotEmpty)
-                      RecipeIngredientGroupHeading(group.heading),
-                    for (final (idx, ing) in group.items.indexed) ...[
-                      _ingredientRow(ing, theme, colorScheme,
-                          scale: _scale, locale: l10n.localeName),
-                      if (idx < group.items.length - 1)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colorScheme.outlineVariant,
-                        ),
-                    ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final group in groupIngredients(_ingredients)) ...[
+                  if (group.heading.isNotEmpty)
+                    RecipeIngredientGroupHeading(group.heading),
+                  for (final (idx, ing) in group.items.indexed) ...[
+                    _ingredientRow(ing, theme, colorScheme,
+                        scale: _scale, locale: l10n.localeName),
+                    if (idx < group.items.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colorScheme.outlineVariant,
+                      ),
                   ],
                 ],
-              ),
+              ],
             ),
           ),
         ],
@@ -773,57 +775,55 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
             title: l10n.recipeDetailSteps,
+            said: l10n.recipeDetailStepCount(_steps.length),
             count: _steps.length,
           ),
           const SizedBox(height: MitlistSpacing.xs),
           _PlainRows(
-            child: Semantics(
-              label: l10n.recipeDetailStepCount(_steps.length),
-              child: Column(
-                children: _steps.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final step = entry.value;
-                  final desc = step.description.isNotEmpty
-                      ? step.description
-                      : step.name;
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: MitlistSpacing.lg,
-                              child: Text(
-                                '${idx + 1}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                desc,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ),
-                          ],
-                        ),
+            child: Column(
+              children: _steps.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final step = entry.value;
+                final desc =
+                    step.description.isNotEmpty ? step.description : step.name;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: MitlistSpacing.sm,
                       ),
-                      if (idx < _steps.length - 1)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colorScheme.outlineVariant,
-                        ),
-                    ],
-                  );
-                }).toList(),
-              ),
+                      child: MergeSemantics(
+                          child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: MitlistSpacing.lg,
+                            child: Text(
+                              '${idx + 1}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              desc,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      )),
+                    ),
+                    if (idx < _steps.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colorScheme.outlineVariant,
+                      ),
+                  ],
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -858,7 +858,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final amount = formatAmount(ing.quantity, ing.unit,
         quantityMax: ing.quantityMax, scale: scale, locale: locale);
     final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
-    return Padding(
+    // One thing to hear: "Red lentils, 250 g".
+    return MergeSemantics(
+        child: Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
         children: [
@@ -884,7 +886,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ],
         ],
       ),
-    );
+    ));
   }
 
   static List<String> _parseEquipment(String jsonStr) {
@@ -902,31 +904,38 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.count});
+  const _SectionHeader({required this.title, this.count, this.said});
 
   final String title;
+
+  /// Title and count as one, for a screen reader ("5 ingredients").
+  final String? said;
   final int? count;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(title, style: theme.textTheme.titleSmall),
-        if (count != null) ...[
-          const SizedBox(width: MitlistSpacing.xs),
-          Text(
-            count.toString(),
-            style: MitlistTypography.labelXSmall(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
-    );
+    return Semantics(
+        header: true,
+        label: said,
+        excludeSemantics: said != null,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(title, style: theme.textTheme.titleSmall),
+            if (count != null) ...[
+              const SizedBox(width: MitlistSpacing.xs),
+              Text(
+                count.toString(),
+                style: MitlistTypography.labelXSmall(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ));
   }
 }
 
@@ -996,31 +1005,29 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return AppTap(
       label: semanticLabel,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-          child: Row(
-            children: [
-              AppIcon(
-                  name: icon,
-                  size: 16,
-                  color: MitlistTones.of(context).primaryText),
-              const SizedBox(width: MitlistSpacing.xs),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: MitlistTones.of(context).primaryText,
-                      ),
-                  overflow: TextOverflow.ellipsis,
-                ),
+      onTap: onTap,
+      ink: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+        child: Row(
+          children: [
+            AppIcon(
+                name: icon,
+                size: 16,
+                color: MitlistTones.of(context).primaryText),
+            const SizedBox(width: MitlistSpacing.xs),
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: MitlistTones.of(context).primaryText,
+                    ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

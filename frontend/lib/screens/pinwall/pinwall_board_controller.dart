@@ -168,6 +168,7 @@ class PinwallBoardController extends ChangeNotifier {
         if (generation != null) _positionGenerations[p.id] = generation;
         _keys[p.id] = keyOf(was);
         if (_activeId == was) _activeId = p.id;
+        if (_nudgedId == was) _nudgedId = p.id;
         final order = _order[was];
         if (order != null) _order[p.id] = order;
         continue;
@@ -181,7 +182,10 @@ class PinwallBoardController extends ChangeNotifier {
         }
         added.add(p.id);
         addedPosts.add(p);
-      } else if (p.id != _activeId && p.posX != null && p.posY != null) {
+      } else if (p.id != _activeId &&
+          p.id != _nudgedId &&
+          p.posX != null &&
+          p.posY != null) {
         // Adopt a placement made on another device (or the server's confirmed
         // value), but never yank a card the user is actively dragging.
         final confirmed = clamp(Offset(p.posX!, p.posY!), noteWidth(p), cardH);
@@ -358,6 +362,37 @@ class PinwallBoardController extends ChangeNotifier {
     }
   }
 
+  /// The note arrow keys or a screen reader are moving, and when it is saved:
+  /// once, after the last step.
+  String? _nudgedId;
+  Timer? _nudgeTimer;
+  static const Duration _nudgeSaveDelay = Duration(milliseconds: 700);
+
+  /// Moves [id] without dragging it. Answers whether it had room to move.
+  bool nudge(String id, Offset by) {
+    if (_nudgedId != id) saveNudge();
+    final from = positions[id];
+    if (from == null) return false;
+    final to = clamp(from + by, noteWidthById(id), cardH);
+    if (to == from) return false;
+    positions[id] = to;
+    _nudgedId = id;
+    _nudgeTimer?.cancel();
+    _nudgeTimer = Timer(_nudgeSaveDelay, saveNudge);
+    notifyListeners();
+    return true;
+  }
+
+  /// Saves where the last nudged note stands now, if that is still owed.
+  void saveNudge() {
+    _nudgeTimer?.cancel();
+    final id = _nudgedId;
+    _nudgedId = null;
+    final pos = positions[id];
+    if (id == null || pos == null) return;
+    unawaited(_persist(id, pos, _persistedPositions[id] ?? pos));
+  }
+
   Future<void> _persist(String postId, Offset pos, Offset previous) async {
     final generation = (_positionGenerations[postId] ?? 0) + 1;
     _positionGenerations[postId] = generation;
@@ -377,6 +412,7 @@ class PinwallBoardController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _nudgeTimer?.cancel();
     _disposed = true;
     super.dispose();
   }

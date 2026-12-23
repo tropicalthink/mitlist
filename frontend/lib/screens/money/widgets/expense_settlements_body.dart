@@ -9,6 +9,7 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_tap.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/member_badge.dart';
 import '../expense_format.dart';
@@ -235,7 +236,10 @@ class _SectionTitle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(title, style: textTheme.titleMedium),
+          ),
           if (detail != null) ...[
             const SizedBox(height: MitlistSpacing.space1),
             Text(
@@ -626,44 +630,40 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
 
     return Column(
       children: [
-        Semantics(
-          button: true,
-          label: _expanded
-              ? l10n.expenseCollapseBalances
-              : l10n.expenseExpandBalances,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MitlistSpacing.md,
-                vertical: MitlistSpacing.sm,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.expenseBalances,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
+        AppTap(
+          onTap: () => setState(() => _expanded = !_expanded),
+          expanded: _expanded,
+          child: Container(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.expenseBalances,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium,
                   ),
-                  Text(
-                    l10n.expenseBalancesOpen(widget.openCount),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: disableAnimations
-                        ? Duration.zero
-                        : MitlistAnimations.fast,
-                    curve: MitlistAnimations.easeMove,
-                    child: AppIcon(name: 'chevronDown', size: 18),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  l10n.expenseBalancesOpen(widget.openCount),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(width: MitlistSpacing.sm),
+                AnimatedRotation(
+                  turns: _expanded ? 0.5 : 0,
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : MitlistAnimations.fast,
+                  curve: MitlistAnimations.easeMove,
+                  child: AppIcon(name: 'chevronDown', size: 18),
+                ),
+              ],
             ),
           ),
         ),

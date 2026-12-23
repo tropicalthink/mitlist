@@ -22,6 +22,7 @@ import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/google_logo.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
@@ -623,11 +624,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AppButton(
-                  variant: AppButtonVariant.ghost,
-                  color: AppButtonColor.primary,
-                  text: l10n.authSignupCreateAccount,
-                  onPressed: _goToSignup,
+                Flexible(
+                  child: AppButton(
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.primary,
+                    text: l10n.authSignupCreateAccount,
+                    onPressed: _goToSignup,
+                  ),
                 ),
               ],
             ),
@@ -638,11 +641,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AppButton(
-                    variant: AppButtonVariant.ghost,
-                    color: AppButtonColor.neutral,
-                    text: l10n.authLoginForgotPassword,
-                    onPressed: _showPasswordResetSheet,
+                  Flexible(
+                    child: AppButton(
+                      variant: AppButtonVariant.ghost,
+                      color: AppButtonColor.neutral,
+                      text: l10n.authLoginForgotPassword,
+                      onPressed: _showPasswordResetSheet,
+                    ),
                   ),
                 ],
               ),
@@ -661,19 +666,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Widget _buildRememberMe(AppLocalizations l10n, bool busy) {
-    return InkWell(
+    return AppTap(
+      button: false,
+      ink: true,
+      checked: _rememberMe,
       onTap: busy ? null : () => setState(() => _rememberMe = !_rememberMe),
-      borderRadius: BorderRadius.zero,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           children: [
-            AnimatedCheckToggle(
-              value: _rememberMe,
-              onChanged:
-                  busy ? null : (value) => setState(() => _rememberMe = value),
-              semanticLabelOn: l10n.authLoginRememberMeOn,
-              semanticLabelOff: l10n.authLoginRememberMeOff,
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: AnimatedCheckToggle(
+                  value: _rememberMe,
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() => _rememberMe = value),
+                ),
+              ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Flexible(child: Text(l10n.authLoginRememberMe)),

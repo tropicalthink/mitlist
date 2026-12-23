@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 
 /// A suggested item drawn as a faint line of the list itself: an icon where
 /// the checkbox would be, the name, and a quiet note on the right. Tapping it
@@ -18,10 +19,16 @@ class ListSuggestionLine extends StatelessWidget {
     this.semanticLabel,
     this.picture,
     this.highlighted = false,
+    this.onRemove,
+    this.removeLabel,
   });
 
   /// The arrow keys are on this line: Enter takes it.
   final bool highlighted;
+
+  /// What swiping the line away does, for the Delete key and screen readers.
+  final VoidCallback? onRemove;
+  final String? removeLabel;
 
   /// The item's picture between the icon and the name, as on a list line.
   final Widget? picture;
@@ -45,15 +52,14 @@ class ListSuggestionLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Semantics(
-      button: true,
-      selected: highlighted,
+    return AppTap(
       label: semanticLabel ?? spoken(name, detail),
+      selected: highlighted,
       onTap: onTap,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Ink(
+      onRemove: onRemove,
+      removeLabel: removeLabel,
+      ink: true,
+      child: Ink(
           color: highlighted ? scheme.surfaceContainerHighest : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
@@ -104,9 +110,7 @@ class ListSuggestionLine extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
+          )),
     );
   }
 }

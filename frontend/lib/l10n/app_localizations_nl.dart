@@ -675,9 +675,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get choreAllCaughtUp => 'Je bent helemaal bij';
-
-  @override
   String choreCarryingShare(num my, num total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -1093,11 +1090,6 @@ class AppLocalizationsNl extends AppLocalizations {
       one: 'Voor $servings persoon',
     );
     return '$_temp0';
-  }
-
-  @override
-  String recipeOpenRecipe(String title) {
-    return 'Recept $title openen';
   }
 
   @override
@@ -1955,12 +1947,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get expenseExpandBalances => 'Saldi uitklappen';
-
-  @override
-  String get expenseCollapseBalances => 'Saldi inklappen';
-
-  @override
   String get expenseNoBalances =>
       'Nog geen saldi. Voeg een uitgave toe die je verdeelt, dan begint het overzicht.';
 
@@ -2711,11 +2697,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mealPlanMoreServings => 'Meer porties';
 
   @override
-  String mealPlanOpenRecipe(String slot) {
-    return 'Recept voor $slot openen';
-  }
-
-  @override
   String get accountAppBarTitle => 'Profiel';
 
   @override
@@ -3404,19 +3385,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get expenseCreationNotesHint => 'Notities (optioneel)';
 
   @override
-  String get expenseCreationDateLabel => 'Uitgavedatum. Tik om te wijzigen.';
-
-  @override
   String expenseCreationStartsOn(String date) {
     return 'Vanaf $date';
   }
-
-  @override
-  String get expenseCreationNextDueLabel => 'Eerste keer. Tik om te wijzigen.';
-
-  @override
-  String get expenseCreationEditRepeatSemantic =>
-      'Herhaling. Tik om te wijzigen.';
 
   @override
   String get expenseCreationRepeatNever => 'Herhaalt niet';
@@ -3902,6 +3873,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listItemMoveDown => 'Omlaag';
 
   @override
+  String get pinwallMoveLeft => 'Naar links';
+
+  @override
+  String get pinwallMoveRight => 'Naar rechts';
+
+  @override
   String listEditDetailsFor(String name) {
     return 'Details van $name';
   }
@@ -4040,12 +4017,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authLoginRememberMe => 'Ingelogd blijven';
-
-  @override
-  String get authLoginRememberMeOn => 'Ingelogd blijven: aan';
-
-  @override
-  String get authLoginRememberMeOff => 'Ingelogd blijven: uit';
 
   @override
   String get authLoginGoogle => 'Doorgaan met Google';
@@ -6377,11 +6348,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookbooksEdit => 'Bewerken';
 
   @override
-  String cookbooksOpen(String name) {
-    return 'Kookboek $name openen';
-  }
-
-  @override
   String get cookbookAddRecipesSearchHint => 'Recepten zoeken';
 
   @override
@@ -8430,16 +8396,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get commonOpen => 'Openen';
-
-  @override
-  String listPlanAddAnyway(String item) {
-    return '$item toch toevoegen';
-  }
-
-  @override
-  String listPlanLeaveOff(String item) {
-    return '$item weglaten';
-  }
 
   @override
   String get recipePlanForDinner => 'Inplannen als avondeten';
