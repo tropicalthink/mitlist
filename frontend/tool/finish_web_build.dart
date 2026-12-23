@@ -37,7 +37,15 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   final root = web.path;
   File at(String path) => File('$root/$path');
 
-  // What finishing an earlier build here left behind.
+  // What finishing an earlier build here left behind. Flutter wrote this one
+  // through its links, into the folders they lead to.
+  for (final name in ['assets', 'canvaskit']) {
+    final link = Link('$root/$name');
+    if (!link.existsSync()) continue;
+    final files = Directory(link.resolveSymbolicLinksSync());
+    link.deleteSync();
+    files.renameSync('$root/$name');
+  }
   for (final name in ['js', 'a', 'ck']) {
     final dir = Directory('$root/$name');
     if (dir.existsSync()) dir.deleteSync(recursive: true);
