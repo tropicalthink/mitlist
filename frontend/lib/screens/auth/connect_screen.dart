@@ -10,12 +10,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/api_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/outbox_provider.dart' show serverProbeProvider;
+import '../../providers/outbox_provider.dart'
+    show outboxCoordinatorProvider, serverProbeProvider;
 import '../../theme/spacing.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
+import '../you/account_leaving.dart';
 import 'auth_page.dart';
 
 /// Asks before the app moves to the server a link or QR code names
@@ -62,9 +64,28 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       });
       return;
     }
+    if (ref.read(authStateProvider) && !await _nothingLeftUnsent()) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     await switchServer(container, _link.server);
     final invite = _link.invite;
     router.go(invite == null ? '/welcome' : '/join/$invite');
+  }
+
+  /// Sends what this phone still holds for the server it leaves: the next
+  /// person signing in here would wipe it. False keeps the server as it is.
+  Future<bool> _nothingLeftUnsent() async {
+    try {
+      final outbox = await ref.read(outboxCoordinatorProvider.future);
+      await outbox
+          .flushSession(reason: 'switching server')
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {
+      // What could not be sent is counted next.
+    }
+    if (!mounted) return false;
+    return outboxLetsAccountGo(context, ref, deleting: false);
   }
 
   void _leave() {

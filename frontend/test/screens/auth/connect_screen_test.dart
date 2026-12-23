@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mitlist/config/api_config.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/screens/auth/connect_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/utils/server_link.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -25,12 +29,18 @@ class _AuthService implements AuthService {
 
 void main() {
   late _AuthService auth;
+  late AppDatabase db;
   late String at;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     ApiConfig.setRuntimeBaseUrl('https://old.example.org');
     auth = _AuthService();
+    db = AppDatabase(DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
   });
   tearDown(() => ApiConfig.setRuntimeBaseUrl(null));
 
@@ -63,6 +73,9 @@ void main() {
         authStateProvider.overrideWith((ref) => signedIn),
         isGuestProvider.overrideWith((ref) => guest),
         serverProbeProvider.overrideWithValue((url) async => answers),
+        appDatabaseProvider.overrideWithValue(db),
+        outboxCoordinatorProvider
+            .overrideWith((ref) async => throw StateError('offline')),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -102,6 +115,18 @@ void main() {
     expect(
         prefs.getString(ApiConfig.serverUrlKey), 'https://lists.example.org');
     expect(at, '/join/ABCD-1234');
+  });
+
+  testWidgets('a change not sent yet keeps the old server', (tester) async {
+    await db.enqueueOutbox(id: 'op', type: 'createItem', payload: const {});
+    await show(tester, const ConnectScreen(link: link), signedIn: true);
+    await tester.tap(find.text('Connect'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('haven’t synced yet'), findsOneWidget);
+    expect(ApiConfig.baseUrl, 'https://old.example.org');
+    expect(auth.signedOut, 0);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
   testWidgets('not now changes nothing', (tester) async {
