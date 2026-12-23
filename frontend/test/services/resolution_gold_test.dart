@@ -279,13 +279,13 @@ const double kIntlMinTopSuggestionRate = 0.96; // measured 97% of 219
 
 /// Ceilings on the share of the second and third suggestions that have
 /// nothing to do with the words typed (see expectGold). They only go down.
-const double kGoldMaxUnrelatedRate = 0.17; // measured 61/365 (was 108/405)
-const double kIntlMaxUnrelatedRate = 0.10; // measured 28/297 (was 120/387)
+const double kGoldMaxUnrelatedRate = 0.05; // measured 15/302 (was 61/365)
+const double kIntlMaxUnrelatedRate = 0.05; // measured 13/285 (was 28/297)
 
 /// Ceiling on lines named in another language than the row's (a Dutch
 /// "havermelk" shown as Hafermilch, French "lait d'avoine" offering Hay
 /// Milk). Only goes down.
-const int kIntlMaxNamedElsewhere = 1; // measured 1/518 lines (was 37/545)
+const int kIntlMaxNamedElsewhere = 0; // of 506 lines (was 1/518)
 
 /// Whether two texts share a word stem: a word of one starts with the first
 /// four letters of a word of the other, accents folded ("lait d'avoine" and
