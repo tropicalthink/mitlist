@@ -2128,8 +2128,14 @@ class ListRepository {
     if (serverIds.isEmpty) return;
     final since = _db.moment;
     final asked = ++_asked;
-    final result = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.getShoppingTrip(serverIds, groupId: groupId));
+    final Map<String, dynamic> result;
+    try {
+      result = await ResponseCacheInterceptor.liveOnly(
+          () => _remote.getShoppingTrip(serverIds, groupId: groupId));
+    } catch (e) {
+      if (!_isNotFound(e)) _owedRefresh.addAll(serverIds);
+      rethrow;
+    }
     final rawLists = result['lists'];
     if (rawLists is! List) return;
     for (final raw in rawLists.whereType<Map>()) {
@@ -3657,6 +3663,9 @@ class ListRepository {
           await _adoptServerItemId(tempId, value,
               keepPosition: reordered.contains(value.listId));
         }
+        // Answered on a second try, with what the first one made of it: a
+        // housemate may have changed or deleted it since.
+        if (d.op.op.sent) _owedRefresh.add(value.listId);
         // (An item just made here is stored by that already.)
         if (tempId is! String || answers.containsKey(value.id)) {
           answers[value.id] = value;
@@ -3669,6 +3678,12 @@ class ListRepository {
           // The line it was added to was ticked or deleted by a housemate
           // meanwhile, so the server made a new one: read them both.
           _owedRefresh.add(value.listId);
+          if (await _itemRow(itemId) == null) {
+            // Deleted here since, the amount with it.
+            await _queueDeleteItem(value.listId, value.id);
+            _drainRequested = true;
+            continue;
+          }
           await _db.upsertListItemsRows([_toListItemsRow(value)]);
           // Until then the old one is not there beside it.
           await _db.deleteListItemsByIds([itemId]);

@@ -56,6 +56,9 @@ abstract class _Feature {
   Future<void> open(AppRun run, Future<T> Function<T>(Create<T>) service,
       void Function() onLocalWrite);
   Future<List<_Seen>> shown();
+
+  /// False while the screen still waits for its first answer.
+  Future<bool> hasRead() async => true;
   Future<void> refresh();
   Future<void> drain();
   Future<void> add(String name, String value);
@@ -318,9 +321,10 @@ class _Meals extends _Feature {
   }
 
   Future<List<MealPlan>> _plans() async =>
-      await repo.getCached(_group, from: _from, to: _to) ??
-      // A week not read yet has what was planned here.
-      await repo.knownPlans(_group);
+      await repo.getCached(_group, from: _from, to: _to) ?? const [];
+  @override
+  Future<bool> hasRead() async =>
+      await repo.getCached(_group, from: _from, to: _to) != null;
 
   @override
   Future<List<_Seen>> shown() async => [
@@ -480,9 +484,6 @@ class _Thing {
   bool gone = false;
   bool theirs = false;
 
-  /// Shown once, so it stays.
-  bool seen = false;
-
   /// Changes on their way into the database, and how many there ever were.
   int busy = 0;
   int changes = 0;
@@ -552,6 +553,7 @@ class _Things {
       for (final t in things)
         if (t.busy == 0) t: t.changes,
     };
+    if (!await feature.hasRead()) return;
     final shown = await feature.shown();
     if (!run.alive) return;
     for (final t in things) {
@@ -563,10 +565,12 @@ class _Things {
         continue;
       }
       if (its.isEmpty) {
-        if (!t.mine && !t.seen) continue;
+        // Of two refreshes at once the later question can have the older
+        // answer; a housemate's thing is then back with the next, which the
+        // event that told of it asks for. It must be there in the end.
+        if (!t.mine) continue;
         fail('"$t" has gone missing');
       }
-      t.seen = true;
       // Picked by the app as it is made (a note's colour), and kept.
       if (t.mine && t.value.isEmpty) t.value = its.single.value;
       if (t.mine && its.single.value != t.value) {

@@ -764,7 +764,8 @@ class _Lists {
     }
 
     // The device, as it stands, shows what the server has.
-    expectSame('without asking again');
+    // (Two lines at one place may stand either way round until it is read.)
+    expectSame('without asking again', inOrder: false);
     await repo.refreshLists(SyncServer.groupId);
     for (final list in api.openLists) {
       await repo.refreshItems(list['id'] as String);
@@ -772,7 +773,7 @@ class _Lists {
     expectSame('after a refresh');
   }
 
-  void expectSame(String when) {
+  void expectSame(String when, {bool inOrder = true}) {
     expect({
       for (final row in rowsOf('SELECT id FROM lists_table')) row['id']
     }, {
@@ -796,7 +797,8 @@ class _Lists {
           '${i['id']} ${i['name']} ${i['checked']} '
               '${i['quantity']} "${i['note']}"'
       ];
-      expect(here, there, reason: '"${list['name']}" $when');
+      expect(here, inOrder ? there : unorderedEquals(there),
+          reason: '"${list['name']}" $when');
     }
   }
 }

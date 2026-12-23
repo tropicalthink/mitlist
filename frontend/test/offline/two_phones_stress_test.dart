@@ -128,6 +128,8 @@ void main() {
         '${op.type} ${op.lastError}'
     ], isEmpty);
     expect(server.keyReusedWithOtherBody, isEmpty);
+    phone.repo.dispose();
+    await tester.pump(const Duration(seconds: 10));
   });
 
   for (final seed in [1, 2, 3, 4, 5, 6, 7, 8]) {
