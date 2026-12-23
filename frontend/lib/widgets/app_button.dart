@@ -352,11 +352,14 @@ class _AppButtonState extends State<AppButton> {
       // A keyboard focus ring drawn over the button, so focusing it never
       // changes its size.
       foregroundDecoration: _focused
-          ? BoxDecoration(
-              border: Border.all(
-                color: MitlistTones.of(context).primaryText,
-                width: 3,
-              ),
+          ? ShapeDecoration(
+              // A line of the page's colour inside it, or an orange ring is
+              // lost on an orange button.
+              shape: Border.all(color: colorScheme.surface, width: 2) +
+                  Border.all(
+                    color: MitlistTones.of(context).primaryText,
+                    width: 3,
+                  ),
             )
           : null,
       child: ConstrainedBox(
@@ -404,7 +407,9 @@ class _AppButtonState extends State<AppButton> {
       enabled: _isInteractive,
       label: isIconOnly ? effectiveTooltip : widget.semanticLabel,
       child: FocusableActionDetector(
-        enabled: _isInteractive,
+        // Still where the keyboard is while it works: the focus stays, or it
+        // would jump to some other control and not come back.
+        enabled: _isInteractive || widget.isLoading || widget.isSuccess,
         mouseCursor: _isInteractive
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
@@ -413,11 +418,11 @@ class _AppButtonState extends State<AppButton> {
         },
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => widget.onPressed?.call(),
+            onInvoke: (_) => _isInteractive ? widget.onPressed?.call() : null,
           ),
           // A browser sends Enter as this one, and Space as the one above.
           ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
-            onInvoke: (_) => widget.onPressed?.call(),
+            onInvoke: (_) => _isInteractive ? widget.onPressed?.call() : null,
           ),
         },
         child: Listener(

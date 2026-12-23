@@ -28,6 +28,31 @@ void main() {
     }
   });
 
+  // "Share this list" lost the keyboard to the line above it while it worked.
+  testWidgets('the keyboard stays on a button while it works', (tester) async {
+    var presses = 0;
+    Future<void> show({required bool loading}) => tester.pumpWidget(_host(
+          Column(children: [
+            const TextField(),
+            AppButton(
+                text: 'Share', isLoading: loading, onPressed: () => presses++),
+          ]),
+        ));
+    await show(loading: false);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final onButton = FocusManager.instance.primaryFocus;
+    await show(loading: true);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, onButton);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(presses, 0, reason: 'it is still working');
+    await show(loading: false);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(presses, 1);
+  });
+
   testWidgets('a screen reader hears a button, and whether it is enabled',
       (tester) async {
     final handle = tester.ensureSemantics();
