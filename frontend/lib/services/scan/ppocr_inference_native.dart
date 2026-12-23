@@ -296,12 +296,9 @@ class _OcrEngine {
       return _OcrEngine._(
         sessions,
         ScanEngine(
-          detector: (data, shape) =>
-              _detectorProbability(_run(detector, data, shape)),
-          listDetector: (data, shape) =>
-              _detectorProbability(_run(listDetector, data, shape)),
-          recognizer: (data, shape) =>
-              _recognitionLogits(_run(recognizer, data, shape)),
+          detector: (data, shape) => _run(detector, data, shape),
+          listDetector: (data, shape) => _run(listDetector, data, shape),
+          recognizer: (data, shape) => _run(recognizer, data, shape),
           characters: request.characters,
           processor: PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
         ),
@@ -326,16 +323,24 @@ class _OcrEngine {
           ? _reader.read(PagePhoto.decode(imageBytes), household, kind)
           : _reader.recognise(imageBytes, household, kind);
 
-  static Object? _run(OrtSession session, Float32List data, List<int> shape) {
+  /// Runs a graph and returns the last two sides of what it answers as rows.
+  static List<List<double>> _run(
+      OrtSession session, Float32List data, List<int> shape) {
     final input = OrtValueTensor.createTensorWithDataList(data, shape);
     final options = OrtRunOptions();
     List<OrtValue?>? outputs;
     try {
       outputs = session.run(options, {'x': input});
-      if (outputs.isEmpty || outputs.first == null) {
+      final output = outputs.isEmpty ? null : outputs.first;
+      if (output is! OrtValueTensor) {
         throw StateError('ONNX inference returned no output.');
       }
-      return outputs.first!.value;
+      final width = output.shape.last;
+      final all = output.floats;
+      return [
+        for (var at = 0; at < all.length; at += width)
+          Float32List.sublistView(all, at, at + width),
+      ];
     } finally {
       input.release();
       options.release();
@@ -345,26 +350,6 @@ class _OcrEngine {
         }
       }
     }
-  }
-
-  static List<List<double>> _detectorProbability(Object? output) {
-    final batch = output as List<dynamic>;
-    final channels = batch.single as List<dynamic>;
-    final rows = channels.single as List<dynamic>;
-    return rows
-        .map((row) => (row as List<dynamic>)
-            .map((value) => (value as num).toDouble())
-            .toList(growable: false))
-        .toList(growable: false);
-  }
-
-  static List<List<double>> _recognitionLogits(Object? output) {
-    final batch = output as List<dynamic>;
-    return (batch.single as List<dynamic>)
-        .map((timestep) => (timestep as List<dynamic>)
-            .map((value) => (value as num).toDouble())
-            .toList(growable: false))
-        .toList(growable: false);
   }
 
   void release() {
