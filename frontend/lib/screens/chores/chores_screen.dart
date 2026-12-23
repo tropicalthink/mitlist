@@ -1707,7 +1707,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // Adding the same chore's supplies twice must not double the list: a
       // supply still waiting to be bought is left alone, and one checked off
       // last time is put back.
-      final existing = await listRepo.getItemsByListOnce(selectedList);
+      final existing = await listRepo.getItemsToMergeWith(selectedList);
       final byName = <String, ListItem>{};
       for (final row in existing) {
         final key = normaliseText(row.name);

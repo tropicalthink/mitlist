@@ -349,7 +349,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       final listRepo = await ref.read(listRepositoryProvider.future);
       final scale = _scale;
       final open = [
-        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
+        for (final item in await listRepo.getItemsToMergeWith(_selectedListId!))
           if (!item.checked) GroceryLine.of(item),
       ];
       final plan = await _plan(
@@ -400,7 +400,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // added offline that the server has not seen yet.
       final listRepo = await ref.read(listRepositoryProvider.future);
       final open = [
-        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
+        for (final item in await listRepo.getItemsToMergeWith(_selectedListId!))
           if (!item.checked) GroceryLine.of(item),
       ];
       final plan = await _plan(

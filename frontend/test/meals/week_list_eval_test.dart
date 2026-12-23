@@ -242,7 +242,8 @@ void main() {
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
     ));
-    lists = ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    lists = ListRepository(
+        db: db, remote: OfflineItemsListService(), autoSync: false);
     meals = MealPlanRepository(
         db: db, remote: _OfflineMealPlans(), autoSync: false);
 
