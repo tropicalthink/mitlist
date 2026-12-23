@@ -1937,6 +1937,7 @@ class FinanceRepository {
         splitMode: json['split_mode'] as String? ?? 'payer_only',
         splitInputs:
             _recurringSplitInputs((json['split_inputs'] as List?) ?? const []),
+        anchorDay: (json['anchor_day'] as num?)?.toInt(),
       ),
       idempotencyKey: idempotencyKey,
     );

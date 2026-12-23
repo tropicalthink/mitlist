@@ -49,6 +49,14 @@ Below, `NEW` is the full commit being released and `OLD` the one that is live.
           test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       ```
 
+- [ ] In the same infra commit, `cloudflare/tunnels/mitlist-ha/routes.json` sends
+      app.mitlist.me to `http://backend:80` instead of `http://frontend:80`. The
+      live routes do not change with the commit and need not. But
+      `tunnel-sync.sh` leaves out a route whose service no stack defines, so with
+      the old line its next run, for whatever reason, takes the app off the air.
+      Do not run `tunnel-sync.sh mitlist-ha` before section 5 is done, nor while
+      any node runs `OLD`: its `backend` has nothing on port 80.
+
 Pick a quiet hour. The whole thing takes about 15 minutes.
 
 ## 2. Hold both nodes
@@ -175,7 +183,11 @@ not only another tag.
 - **After section 4, before section 5:** anansi still runs `OLD`. Start its
   connector, stop fuwuqier's, then set fuwuqier back.
 - **After section 5:** touch `.disabled` on both, revert the infra commit, and
-  go through sections 3 to 5 again without the migration.
+  go through sections 3 to 5 again without the migration. `OLD` needs both its
+  services: where those sections say `up -d --remove-orphans backend`, run
+  `docker compose up -d backend frontend`, and look at the page with
+  `docker compose exec frontend wget -qO- http://127.0.0.1/`. With `backend`
+  alone, app.mitlist.me answers 502 as soon as the connector is back.
 
 Always keep `RUN_MIGRATIONS_ON_STARTUP` at `"false"` with `OLD`: with it on, the
 old server finds a migration it does not know and does not start.
