@@ -225,9 +225,20 @@ type groupWalker struct {
 	groups  []ingredientGroup
 	// inLine counts the unmatched list items being read.
 	inLine int
+	// words is how many words the lines have, which is what comparing
+	// something on the page with them all costs, and left how many more may
+	// be read. No recipe comes near the end of it; a page made to have
+	// thousands of lines in thousands of places would keep the server busy
+	// for minutes.
+	words, left int
 }
 
+// maxWordsCompared is a second or two of work: a long page with fifty lines
+// needs under a tenth of it.
+const maxWordsCompared = 12_000_000
+
 func (w *groupWalker) match(tokens []string) (int, float64) {
+	w.left -= w.words
 	best, bestScore := -1, 0.0
 	for i, l := range w.lines {
 		if w.used[i] {
@@ -241,6 +252,9 @@ func (w *groupWalker) match(tokens []string) (int, float64) {
 }
 
 func (w *groupWalker) visit(n *html.Node) {
+	if w.left <= 0 {
+		return
+	}
 	switch n.Type {
 	case html.TextNode:
 		// Words between a heading and its lines that are not a line
@@ -285,7 +299,8 @@ func (w *groupWalker) visit(n *html.Node) {
 // as well as n does, so a wrapper around a heading and one line is not
 // read as that line. Inline parts of a line (its name) do not count.
 func (w *groupWalker) descendantMatches(n *html.Node, i int, score float64) bool {
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
+	for c := n.FirstChild; c != nil && w.left > 0; c = c.NextSibling {
+		w.left -= len(w.lines[i])
 		if c.Type != html.ElementNode || pageSkipTags[c.Data] {
 			continue
 		}
@@ -338,6 +353,7 @@ func (w *groupWalker) isGroupHeading(n *html.Node, text string) bool {
 // resemblesLine tells an ingredient line the page words differently
 // from its structured data ("Sel fin" for "sel") from a label.
 func (w *groupWalker) resemblesLine(tokens []string) bool {
+	w.left -= w.words
 	for _, l := range w.lines {
 		if lineOverlap(tokens, l) >= 0.5 {
 			return true
@@ -395,12 +411,16 @@ func (w *groupWalker) add(line string) {
 // ingredientGroupsAround reads the groups of a recipe's known ingredient
 // lines from the page that shows them (structured data has no groups).
 func ingredientGroupsAround(doc *goquery.Document, title string, lines []string) []ingredientGroup {
-	w := groupWalker{title: lineTokens(title), lines: make([][]string, len(lines)), used: make([]bool, len(lines))}
+	w := groupWalker{title: lineTokens(title), lines: make([][]string, len(lines)), used: make([]bool, len(lines)), left: maxWordsCompared}
 	for i, l := range lines {
 		w.lines[i] = lineTokens(l)
+		w.words += len(w.lines[i]) + 1
 	}
 	for _, n := range doc.Find("body").Nodes {
 		w.visit(n)
+	}
+	if w.left <= 0 {
+		return nil
 	}
 	// The recipe's own name over its lines heads the whole list, unless
 	// it is one group among others ("Hertenstoof", "Spruitjes").
