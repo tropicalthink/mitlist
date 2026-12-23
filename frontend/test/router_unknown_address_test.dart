@@ -32,4 +32,17 @@ void main() {
     expect(find.text('Diese Seite gibt es nicht'), findsOneWidget);
     expect(find.textContaining('GoException'), findsNothing);
   });
+
+  test('a page the app dropped but sent emails link to is no dead end', () {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(overrides: [
+      authBootstrapProvider.overrideWith((ref) async => false),
+    ]);
+    addTearDown(container.dispose);
+    final match = container
+        .read(routerProvider)
+        .configuration
+        .findMatch(Uri.parse('/you/shopping-locations'));
+    expect(match.isError, isFalse);
+  });
 }
