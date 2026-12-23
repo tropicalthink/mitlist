@@ -78,9 +78,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonDescription => 'Beschrijving';
 
   @override
-  String get commonPreview => 'Voorbeeld';
-
-  @override
   String get commonCopy => 'Kopiëren';
 
   @override
@@ -3368,10 +3365,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get shareTargetPreviewPlaceholder =>
-      'Plak hier nu tekst, of stuur inhoud vanuit de deel-extensie wanneer die integratie beschikbaar is.';
-
-  @override
   String get shareTargetDestLists => 'Lijsten';
 
   @override
@@ -6657,6 +6650,14 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get pushPromptDeniedHint =>
       'Meldingen voor mitlist staan uit. Je kunt ze inschakelen in de instellingen van je telefoon.';
+
+  @override
+  String get pushPromptDeniedHintBrowser =>
+      'Meldingen voor mitlist zijn geblokkeerd. Je kunt ze toestaan in de instellingen van je browser.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Deze browser kan geen meldingen tonen. Zet mitlist op een iPhone of iPad op je beginscherm (Deel, dan ‘Zet op beginscherm’) en open het vanaf daar.';
 
   @override
   String get notifPrefDeviceOffTitle => 'Meldingen staan uit op dit apparaat';

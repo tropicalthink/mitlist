@@ -2251,16 +2251,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 ),
               ),
             ),
-      body: Column(
-        children: [
-          if (_controller.groupId != null)
-            ListGroupBanner(groupId: _controller.groupId!),
-          if (_controller.groupId case final groupId?)
-            ShoppingNowLine(groupId: groupId, listId: _controller.listId),
-          Expanded(child: _buildBody()),
-          // The body ends at the keyboard, so this sits right on top of it.
-          if (_editingItem case final item?) _buildEditAccessory(item),
-        ],
+      body: LayoutBuilder(
+        builder: (context, room) => Column(
+          children: [
+            if (_controller.groupId != null)
+              ListGroupBanner(groupId: _controller.groupId!),
+            if (_controller.groupId case final groupId?)
+              ShoppingNowLine(groupId: groupId, listId: _controller.listId),
+            Expanded(child: _buildBody()),
+            // The body ends at the keyboard, so this sits right on top of it.
+            if (_editingItem case final item?)
+              if (_showsEditDetails(room.maxHeight)) _buildEditAccessory(item),
+          ],
+        ),
       ),
     );
   }
@@ -2478,7 +2481,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   // Out of the way of the suggestions with the first letter.
                   ValueListenableBuilder(
                     valueListenable: _typing,
-                    builder: (context, _, __) => _offerStaples
+                    builder: (context, _, __) => _offerStaples &&
+                            constraints.maxHeight >= kStapleChipsRoom
                         ? StapleChips(
                             onList: {
                               for (final i in _controller.items)
@@ -2733,6 +2737,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         .firstOrNull;
     return before == null ? null : listItemWithId(before, id);
   }
+
+  /// A phone on its side with the keyboard up leaves room for the add line
+  /// and one more: the line being edited, not its details over it. They are
+  /// back when the keyboard goes or the phone is turned. One being typed in
+  /// stays.
+  bool _showsEditDetails(double height) =>
+      height >= 160 ||
+      _editQuantityFocusNode.hasFocus ||
+      _editUnitFocusNode.hasFocus ||
+      _editPriceFocusNode.hasFocus;
 
   /// The amount, unit, price, note, photo and delete controls of the line
   /// being edited, pinned above the keyboard.

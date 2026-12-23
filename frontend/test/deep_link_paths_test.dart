@@ -31,6 +31,28 @@ void main() {
     expect(appleRoots, equals(androidPrefixes));
   });
 
+  // A link or a share into the open app started a second copy of it, in a
+  // task of its own and on the same database.
+  test('a link goes to the app that is already open', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final activities = {
+      for (final m in RegExp(
+              r'<activity\s+android:name="([^"]+)"(.*?)</activity>',
+              dotAll: true)
+          .allMatches(manifest))
+        m.group(1)!: m.group(2)!,
+    };
+    expect(activities['.MainActivity'], isNot(contains('.action.VIEW"')));
+    expect(activities['.DeepLinkActivity'],
+        contains('android:host="app.mitlist.me"'));
+
+    final forward = File('android/app/src/main/kotlin/me/mitlist/'
+            'DeepLinkActivity.kt')
+        .readAsStringSync();
+    expect(forward, contains('Intent.FLAG_ACTIVITY_NEW_TASK or'));
+  });
+
   test('onboarding email destinations are claimed', () {
     // Mirrors CTAPath and every Tip.Path in
     // backend/internal/onboarding/steps.go, folded to their first segment.

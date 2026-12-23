@@ -78,9 +78,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDescription => 'Description';
 
   @override
-  String get commonPreview => 'Preview';
-
-  @override
   String get commonCopy => 'Copy';
 
   @override
@@ -3328,10 +3325,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Paste text here now, or send content from the share extension when that integration is available.';
 
   @override
   String get shareTargetDestLists => 'Lists';
@@ -6587,6 +6580,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushPromptDeniedHint =>
       'Notifications are off for mitlist. You can turn them on in your phone\'s settings.';
+
+  @override
+  String get pushPromptDeniedHintBrowser =>
+      'Notifications are blocked for mitlist. You can allow them in your browser\'s settings.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'This browser can\'t show notifications. On an iPhone or iPad, add mitlist to your Home Screen (Share, then Add to Home Screen) and open it from there.';
 
   @override
   String get notifPrefDeviceOffTitle => 'Notifications are off on this device';

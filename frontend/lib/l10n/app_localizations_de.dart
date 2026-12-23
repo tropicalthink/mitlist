@@ -78,9 +78,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get commonDescription => 'Beschreibung';
 
   @override
-  String get commonPreview => 'Vorschau';
-
-  @override
   String get commonCopy => 'Kopieren';
 
   @override
@@ -3389,10 +3386,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get shareTargetPreviewPlaceholder =>
-      'Füge hier Text ein. Sobald es möglich ist, kannst du Inhalte auch direkt über „Teilen“ senden.';
-
-  @override
   String get shareTargetDestLists => 'Listen';
 
   @override
@@ -6692,6 +6685,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pushPromptDeniedHint =>
       'Benachrichtigungen für mitlist sind aus. Du kannst sie in den Einstellungen deines Handys einschalten.';
+
+  @override
+  String get pushPromptDeniedHintBrowser =>
+      'Benachrichtigungen für mitlist sind blockiert. Du kannst sie in den Einstellungen deines Browsers erlauben.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Dieser Browser kann keine Benachrichtigungen anzeigen. Lege mitlist auf dem iPhone oder iPad auf den Home-Bildschirm (Teilen, dann „Zum Home-Bildschirm“) und öffne es von dort.';
 
   @override
   String get notifPrefDeviceOffTitle =>

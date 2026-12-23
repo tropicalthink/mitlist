@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -522,7 +523,10 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final l10n = AppLocalizations.of(context)!;
     final outcome = await PushPermission.request(ref.read(dioProvider));
     if (outcome == PushPermissionOutcome.denied && mounted) {
-      AppToast.info(context, l10n.pushPromptDeniedHint);
+      AppToast.info(
+        context,
+        kIsWeb ? l10n.pushPromptDeniedHintBrowser : l10n.pushPromptDeniedHint,
+      );
     }
   }
 

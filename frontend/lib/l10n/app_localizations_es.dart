@@ -78,9 +78,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonDescription => 'Descripción';
 
   @override
-  String get commonPreview => 'Vista previa';
-
-  @override
   String get commonCopy => 'Copiar';
 
   @override
@@ -3353,10 +3350,6 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Pega texto aquí ahora, o envía contenido desde la extensión de compartir cuando esté disponible.';
 
   @override
   String get shareTargetDestLists => 'Listas';
@@ -6634,6 +6627,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get pushPromptDeniedHint =>
       'Las notificaciones de mitlist están desactivadas. Puedes activarlas en los ajustes de tu teléfono.';
+
+  @override
+  String get pushPromptDeniedHintBrowser =>
+      'Las notificaciones de mitlist están bloqueadas. Puedes permitirlas en los ajustes de tu navegador.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Este navegador no puede mostrar notificaciones. En un iPhone o iPad, añade mitlist a la pantalla de inicio (Compartir y luego «Añadir a pantalla de inicio») y ábrelo desde ahí.';
 
   @override
   String get notifPrefDeviceOffTitle =>

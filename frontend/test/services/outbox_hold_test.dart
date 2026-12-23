@@ -82,7 +82,7 @@ void main() {
   late SyncScheduler scheduler;
   late OutboxCoordinator coordinator;
 
-  void build() {
+  void build({bool browser = false}) {
     db = AppDatabase(
       drift.DatabaseConnection(
         NativeDatabase.memory(),
@@ -91,7 +91,7 @@ void main() {
     );
     connectivity = FakeConnectivityService(initiallyOnline: true);
     listRepo = _SpyListRepository(db);
-    scheduler = SyncScheduler();
+    scheduler = SyncScheduler(alwaysLive: browser);
     coordinator = OutboxCoordinator(
       db: db,
       connectivity: connectivity,
@@ -111,6 +111,26 @@ void main() {
     connectivity.dispose();
     await db.close();
   }
+
+  // A closed tab has no time to send what waited for the list to be left.
+  testWidgets('in a browser nothing waits, on a list or off it',
+      (tester) async {
+    build(browser: true);
+    coordinator.start();
+    await tester.pump();
+    final before = listRepo.drainCalls;
+
+    final hold = coordinator.hold('list');
+    scheduler.noteLocalWrite();
+    await tester.pump(kLiveSessionWindow);
+    expect(listRepo.drainCalls, before + 1);
+
+    hold.release();
+    scheduler.noteLocalWrite();
+    await tester.pump(kLiveSessionWindow);
+    expect(listRepo.drainCalls, before + 2);
+    await tearDownAll(tester);
+  });
 
   testWidgets('a held outbox ignores every automatic trigger', (tester) async {
     build();

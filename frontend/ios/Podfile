@@ -35,6 +35,10 @@ target 'Runner' do
   use_frameworks!
   use_modular_headers!
 
+  # The scanner's engine. Its own podspec, because the one on the CocoaPods
+  # trunk points at a host that no longer serves it (see the file).
+  pod 'onnxruntime-c', :podspec => '../third_party/onnxruntime/ios/onnxruntime-c/onnxruntime-c.podspec'
+
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do
     inherit! :search_paths
