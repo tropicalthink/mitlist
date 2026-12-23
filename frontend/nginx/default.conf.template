@@ -181,7 +181,8 @@ server {
     # The hashed files. One that is gone belonged to an older build: say so
     # (the app then loads the new one, lib/utils/app_update_web.dart) instead
     # of answering with a page where the browser expects code. The same for
-    # the addresses builds had before the hashes (assets, canvaskit).
+    # the addresses builds had before the hashes, which lead to this build's
+    # files (assets, canvaskit).
     location ~ ^/(js|a|ck|assets|canvaskit)/ {
         try_files $uri =404;
         add_header Cache-Control $mitlist_cache always;
