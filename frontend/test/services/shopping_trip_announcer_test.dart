@@ -162,6 +162,16 @@ void main() {
       expect(said, ['done']);
     });
 
+    testWidgets('and leaves nothing running once the app is closed',
+        (tester) async {
+      trip()
+        ..start()
+        ..stop();
+      owed.dispose();
+      await tester.pump();
+      expect(online.hasListener, isFalse);
+    });
+
     testWidgets('nor once the server forgot it by itself', (tester) async {
       trip()
         ..start()
