@@ -52,6 +52,16 @@ func TestSignupPolicy(t *testing.T) {
 			}
 		})
 	}
+	// The app shows the sign-up form by this: the person who has just
+	// installed an invite-only server must see it.
+	for _, mode := range []string{SignupInvite, SignupClosed} {
+		if got := NewSignupPolicy(mode, fakeSignupAccounts{false}, nil).ModeNow(ctx); got != SignupOpen {
+			t.Fatalf("before the first account %s says %s", mode, got)
+		}
+		if got := NewSignupPolicy(mode, fakeSignupAccounts{true}, nil).ModeNow(ctx); got != mode {
+			t.Fatalf("after the first account %s says %s", mode, got)
+		}
+	}
 	var nilPolicy *SignupPolicy
 	if nilPolicy.Mode() != SignupOpen || nilPolicy.Allow(ctx, "") != nil {
 		t.Fatal("a server without a policy is open")

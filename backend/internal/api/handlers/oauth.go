@@ -25,11 +25,12 @@ type OAuthHandler struct {
 	googleClient *oauthclient.GoogleClient
 	appleClient  *oauthclient.AppleClient
 	frontendURL  string
+	serverStatus bool
 	passwordAuth bool
 	guestAuth    bool
 	guestStart   bool
 	emailOn      bool
-	signupMode   string
+	signup       *services.SignupPolicy
 	// sessions keeps a web session that asked to be remembered (see
 	// respondSession); nil leaves every OAuth session ending with the browser.
 	sessions *jwtservice.Service
@@ -68,6 +69,16 @@ const (
 	oauthInviteCookieName = "oauth_invite"
 )
 
+// SetSignupPolicy gives the handler the server's own policy, which knows
+// whether anyone has an account yet (SignupPolicy.ModeNow).
+func (h *OAuthHandler) SetSignupPolicy(p *services.SignupPolicy) { h.signup = p }
+
+// apiLevel goes up by one with each release whose app needs something of the
+// server that an older server does not have. An app that knows a higher
+// level tells its user the server is behind; one that knows a lower level
+// says the app is (frontend/lib/config/api_level.dart holds the same number).
+const apiLevel = 1
+
 // NewOAuthHandler creates a new OAuthHandler.
 func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthHandler {
 	return &OAuthHandler{
@@ -75,11 +86,12 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 		googleClient: oauthclient.NewGoogleClient(cfg),
 		appleClient:  oauthclient.NewAppleClient(cfg),
 		frontendURL:  cfg.FrontendURL,
+		serverStatus: cfg.ServerStatus,
 		passwordAuth: cfg.PasswordAuthEnabled,
 		guestAuth:    cfg.GuestAuthEnabled,
 		guestStart:   cfg.GuestStartOn(),
 		emailOn:      cfg.EmailConfigured(),
-		signupMode:   services.NewSignupPolicy(cfg.SignupMode, nil, nil).Mode(),
+		signup:       services.NewSignupPolicy(cfg.SignupMode, nil, nil),
 	}
 }
 
@@ -178,13 +190,21 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.
-		"signup": h.signupMode,
+		// Before the first account "invite" and "closed" say open too.
+		"signup": h.signup.ModeNow(r.Context()),
+		// See apiLevel. A missing key is a server from before it.
+		"api_level": apiLevel,
 	}
 	// Where this server's web app is (FRONTEND_URL), so the links an app
 	// shares (household invites) open this server and not the hosted one.
 	// A missing key means the app falls back to its own idea of the address.
 	if h.frontendURL != "" {
 		body["web_app_url"] = h.frontendURL
+	}
+	// A self-host whose owner can see how the server is doing
+	// (GET /server/status); absent on the hosted service.
+	if h.serverStatus {
+		body["server_status"] = true
 	}
 	api.RespondJSON(w, http.StatusOK, body)
 }

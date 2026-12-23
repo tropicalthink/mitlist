@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../config/api_level.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_error_mapper.dart';
 import '../services/guest_check.dart';
@@ -28,6 +29,8 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
         error.cause?.response?.statusCode == 429) {
       return l10n.errorTooManyTries;
     }
+    final behind = _oneIsBehind(error.cause?.response, l10n);
+    if (behind != null) return behind;
     final server = error.serverMessage;
     if (server != null && server.isNotEmpty) {
       final known = signupRefusalMessage(server, l10n) ??
@@ -75,6 +78,9 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
       return l10n.commonCheckConnection;
     }
 
+    final behind = _oneIsBehind(response, l10n);
+    if (behind != null) return behind;
+
     if (statusCode != null) {
       if (statusCode >= 500) {
         return l10n.errorServerHiccup;
@@ -105,6 +111,25 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
   }
 
   return l10n.errorGenericRetry;
+}
+
+/// The server refused something it does not know (no such route, a field it
+/// cannot read) while the app and the server are not the same age: say which
+/// one to update. Null for every other refusal, and when their ages match.
+String? _oneIsBehind(Response<dynamic>? response, AppLocalizations l10n) {
+  if (response == null || ServerFit.current == ServerFit.match) return null;
+  final body = response.data;
+  final unknown = switch (response.statusCode) {
+    405 => true,
+    // Our own "not found" is JSON; a missing route's is plain text.
+    404 => body is! Map,
+    400 => body is Map && '${body['message']}' == 'invalid request body',
+    _ => false,
+  };
+  if (!unknown) return null;
+  return ServerFit.current == ServerFit.serverOlder
+      ? l10n.errorServerOlder
+      : l10n.errorAppOlder;
 }
 
 /// A failed sync's stored reason (`OutboxOp.lastError`: the server's words

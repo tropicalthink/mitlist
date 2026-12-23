@@ -359,10 +359,13 @@
     var android = /android/i.test(navigator.userAgent);
     if (android || /iphone|ipad|ipod/i.test(navigator.userAgent)) {
       var open = el('a', 'b ghost', words.openApp);
+      // Someone's own server: the app would look on the hosted service.
+      var path = '/join/' + code + (meta && meta.content ? '' :
+        '?server=' + encodeURIComponent(location.origin));
       open.href = android
-        ? 'intent:///join/' + code + '#Intent;scheme=mitlist;package=me.mitlist' +
+        ? 'intent://' + path + '#Intent;scheme=mitlist;package=me.mitlist' +
           ';S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end'
-        : 'mitlist:///join/' + code;
+        : 'mitlist://' + path;
       foot.appendChild(open);
     }
     page.appendChild(foot);

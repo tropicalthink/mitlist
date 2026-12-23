@@ -58,6 +58,24 @@ by hand (workflow_dispatch); it tags the current version.
 Tags are version markers only — they do **not** trigger a deploy on their own
 (see Step 5).
 
+On GitHub the same tag runs `.github/workflows/release-images.yml`: it
+publishes the self-host images and makes the GitHub release that
+`docs/SELF_HOSTING.md`'s one command downloads from. Check, signed out:
+
+```bash
+docker manifest inspect ghcr.io/tropicalthink/mitlist-backend:X.Y.Z >/dev/null && echo images OK
+curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | head -3
+```
+
+"denied" means the package is still private: make both public once, in the
+package settings on GitHub. Any other release there (scanner models, Home
+Assistant) needs `--latest=false`, or the install command breaks.
+
+When a server or app change means the older other side no longer works with it,
+raise `apiLevel` (`backend/internal/api/handlers/oauth.go`) and `kApiLevel`
+(`frontend/lib/config/api_level.dart`) together: the app then says which of the
+two needs an update.
+
 ### 4. Create a Gitea Release
 
 1. Navigate to **Releases → New Release** for the tag `vX.Y.Z`.

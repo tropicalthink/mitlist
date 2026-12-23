@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/api_config.dart';
+import '../../config/api_level.dart';
 import '../../config/feedback_config.dart';
 import '../../config/iap_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/billing_provider.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/oauth_provider.dart' show serverFitProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/app_version.dart';
+import '../../services/server_status_service.dart';
 import '../../sheets/feedback_sheet.dart';
 import '../../sheets/supporter_sheet.dart';
 import '../../theme/spacing.dart';
@@ -90,12 +93,14 @@ class AboutScreen extends ConsumerWidget {
                 label: l10n.accountVersion,
                 value: ref.watch(appVersionProvider).valueOrNull,
               ),
-              SettingsRow(
-                icon: const AppIcon(name: 'server'),
-                label: l10n.accountServerRow,
-                value:
-                    Uri.tryParse(ApiConfig.baseUrl)?.host ?? ApiConfig.baseUrl,
-              ),
+              // The way into the phone app for a server of one's own.
+              if (ApiConfig.servedByItsOwnServer)
+                SettingsRow(
+                  icon: const AppIcon(name: 'qrCode'),
+                  label: l10n.connectPhoneTitle,
+                  onTap: () => context.pushNamed('connect'),
+                ),
+              const _ServerRow(),
             ],
           ),
         ],
@@ -152,6 +157,30 @@ class AboutScreen extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ),
+    );
+  }
+}
+
+/// The server this app talks to; for the person who runs it, the way to how
+/// it is doing. Says so when the app and the server are not the same age.
+class _ServerRow extends ConsumerWidget {
+  const _ServerRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final mine = ref.watch(serverStatusProvider).valueOrNull != null;
+    return SettingsRow(
+      icon: const AppIcon(name: 'server'),
+      label: l10n.accountServerRow,
+      value: Uri.tryParse(ApiConfig.baseUrl)?.host ?? ApiConfig.baseUrl,
+      subtitle: switch (ref.watch(serverFitProvider)) {
+        ServerFit.serverOlder => l10n.serverOlderNote,
+        ServerFit.appOlder => l10n.serverAppOlderNote,
+        ServerFit.match => null,
+      },
+      subtitleLines: 3,
+      onTap: mine ? () => context.pushNamed('serverStatus') : null,
     );
   }
 }

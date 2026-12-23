@@ -11,7 +11,8 @@
 # Non-interactive variables: MITLIST_URL, HTTPS=caddy|proxy (https URLs only),
 # SIGNUP_MODE=open|invite|closed, and MITLIST_IMAGE + MITLIST_TAG to run
 # published images instead of building them here.
-# Full guide: docs/SELF_HOSTING.md
+# This is the way from a checkout, building the images here. The short way needs
+# no checkout: docs/SELF_HOSTING.md
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -134,8 +135,7 @@ if [ -z "$pg_pass" ] || [ "$pg_pass" = mitlist ]; then
   if docker volume inspect "${project}_postgres-data" >/dev/null 2>&1; then
     say ""
     say "warning: POSTGRES_PASSWORD is the dev default, but a database volume already"
-    say "exists and keeps the password it was created with. Left unchanged; see"
-    say "docs/SELF_HOSTING.md (Troubleshooting) to change it inside PostgreSQL."
+    say "exists and keeps the password it was created with. Left unchanged."
   else
     set_var POSTGRES_PASSWORD "$(openssl rand -hex 24)"
     generated="$generated POSTGRES_PASSWORD"
@@ -203,7 +203,7 @@ case "$mode" in
 esac
 if [ -z "$(get SMTP_HOST)" ] && [ -z "$(get AWS_SES_REGION)" ]; then
   say "Email is not configured: sign-up skips verification and password reset is off."
-  say "Add SMTP_* to $ENV_FILE to turn both on (docs/SELF_HOSTING.md#email)."
+  say "Add SMTP_* to $ENV_FILE to turn both on (docs/SELF_HOSTING.md#do-i-need-email)."
 fi
 say ""
 if [ -n "$image" ]; then

@@ -66,6 +66,11 @@ class ApiConfig {
 
   static String get baseUrl => _runtimeBaseUrl ?? defaultBaseUrl;
 
+  /// Whether this is the web app of a server someone runs themselves: built
+  /// without API_BASE_URL, so it calls the origin that served it.
+  static bool get servedByItsOwnServer =>
+      isWeb && _baseUrlOverride.isEmpty && _runtimeBaseUrl == null;
+
   /// The API path prefix.
   static const String apiPrefix = '/api/v1';
 

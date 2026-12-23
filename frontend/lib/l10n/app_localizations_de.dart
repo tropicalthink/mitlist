@@ -4158,17 +4158,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authServerSheetBody =>
-      'mitlist ist Open Source und kann selbst gehostet werden. Verbinde die App mit deinem eigenen Server oder lass das Feld leer, um den Standardserver zu nutzen.';
+      'Gib die Adresse ein, unter der du mitlist öffnest, oder scanne den Code aus der Web-App (mitlist auf deinem Handy). Leer lassen für den Standardserver.';
 
   @override
-  String get authServerUrlLabel => 'Server-URL';
+  String get authServerUrlLabel => 'Serveradresse';
 
   @override
-  String get authServerUrlHint => 'https://mitlist.example.com';
+  String get authServerUrlHint => 'mitlist.example.com';
 
   @override
   String get authServerUrlInvalid =>
-      'Gib eine vollständige URL ein, die mit http:// oder https:// beginnt.';
+      'Gib die Adresse ein, unter der du mitlist öffnest, zum Beispiel mitlist.example.com. Die Handy-App braucht https.';
 
   @override
   String get authServerUnreachable =>
@@ -9946,4 +9946,299 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get momentAwayBack => 'Deine Aufgaben gehören wieder dir.';
+
+  @override
+  String get errorServerOlder =>
+      'Dieser Server läuft mit einer älteren mitlist-Version als die App. Bitte die Person, die ihn betreibt, ihn zu aktualisieren.';
+
+  @override
+  String get errorAppOlder =>
+      'Dieser Server läuft mit einer neueren mitlist-Version als die App. Aktualisiere die App.';
+
+  @override
+  String get serverOlderNote =>
+      'Älter als diese App: Manches fehlt, bis er aktualisiert wird';
+
+  @override
+  String get serverAppOlderNote => 'Neuer als diese App: Aktualisiere die App';
+
+  @override
+  String connectTitle(String host) {
+    return '$host verwenden?';
+  }
+
+  @override
+  String get connectInvite => 'Du bist dort in einen Haushalt eingeladen.';
+
+  @override
+  String connectBody(String current) {
+    return 'Das ist ein mitlist-Server. Die App nutzt ihn dann statt $current.';
+  }
+
+  @override
+  String get connectBodyFirst =>
+      'Das ist ein mitlist-Server. Die App nutzt ihn dann.';
+
+  @override
+  String connectSignedIn(String current) {
+    return 'Du wirst auf diesem Handy von $current abgemeldet. Was du dort hast, bleibt dort.';
+  }
+
+  @override
+  String connectGuest(String current) {
+    return 'Du nutzt $current ohne Konto und kommst danach nicht mehr an deine Listen dort.';
+  }
+
+  @override
+  String connectNeedsHttps(String url) {
+    return 'Die Handy-App nutzt nur Adressen, die mit https:// beginnen. Öffne $url stattdessen im Browser deines Handys.';
+  }
+
+  @override
+  String get connectButton => 'Verbinden';
+
+  @override
+  String get connectPhoneTitle => 'mitlist auf deinem Handy';
+
+  @override
+  String get connectPhoneScan =>
+      'Hol dir die mitlist-App im App Store oder bei Google Play. Scanne dann das hier mit der Kamera deines Handys.';
+
+  @override
+  String get connectPhoneScanHttp =>
+      'Scanne das mit der Kamera deines Handys, um mitlist dort im Browser zu öffnen. Die Handy-App braucht eine Adresse, die mit https:// beginnt.';
+
+  @override
+  String get connectPhoneHere =>
+      'Hol dir die mitlist-App im App Store oder bei Google Play, komm dann hierher zurück und öffne sie. Sie nutzt dann diesen Server.';
+
+  @override
+  String get connectStayInBrowser => 'Im Browser weitermachen';
+
+  @override
+  String get serverScanButton => 'Code scannen';
+
+  @override
+  String get serverStatusTitle => 'Dein Server';
+
+  @override
+  String get serverStatusAllWell => 'Alles in Ordnung.';
+
+  @override
+  String serverStatusToLookAt(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dinge brauchen dich.',
+      one: 'Eine Sache braucht dich.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverStatusOnlyYou => 'Nur du siehst diese Seite.';
+
+  @override
+  String get serverStatusFailed => 'Der Server konnte nicht gefragt werden.';
+
+  @override
+  String get serverBackupNow => 'Jetzt sichern';
+
+  @override
+  String get serverBackupStarted => 'Sicherung gestartet.';
+
+  @override
+  String get serverBackupRefused =>
+      'Die Sicherung konnte nicht starten. ./mitlist backup auf dem Server sagt, warum.';
+
+  @override
+  String get serverCheckAddress => 'Adresse';
+
+  @override
+  String serverAddressOk(String url) {
+    return 'mitlist ist unter $url zu erreichen.';
+  }
+
+  @override
+  String serverAddressUnreachable(String url) {
+    return 'Der Server kann $url selbst nicht öffnen. Geht es auf einem Handy ohne WLAN, ist alles gut. Sonst prüfe MITLIST_URL.';
+  }
+
+  @override
+  String serverAddressOther(String url) {
+    return 'Unter $url antwortet etwas anderes. Prüfe MITLIST_URL und wohin die Adresse zeigt.';
+  }
+
+  @override
+  String get serverCheckHttps => 'HTTPS';
+
+  @override
+  String get serverHttpsNone =>
+      'Aus. Handy-App, Kamera und Mitteilungen brauchen es. Am schnellsten geht es mit Tailscale.';
+
+  @override
+  String get serverHttpsBad =>
+      'Das Zertifikat ist nicht gültig. Sieh beim Proxy oder Tunnel nach, der es erstellt.';
+
+  @override
+  String serverHttpsSoon(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Das Zertifikat endet in $days Tagen und wurde nicht erneuert. Sieh nach, was es erstellt.',
+      one:
+          'Das Zertifikat endet morgen und wurde nicht erneuert. Sieh nach, was es erstellt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverCheckLive => 'Live-Aktualisierung';
+
+  @override
+  String get serverLiveOk => 'Änderungen sind sofort auf den anderen Handys.';
+
+  @override
+  String get serverLiveBuffered =>
+      'Der Proxy davor hält Änderungen zurück. Schalte dort das Puffern der Antworten aus.';
+
+  @override
+  String get serverCheckDatabase => 'Datenbank';
+
+  @override
+  String serverDatabaseOk(String size) {
+    return 'Läuft, $size.';
+  }
+
+  @override
+  String get serverDatabaseDown =>
+      'Läuft nicht. Starte auf dem Server ./mitlist doctor.';
+
+  @override
+  String get serverCheckStorage => 'Fotos und Speicherplatz';
+
+  @override
+  String serverStorageOk(String size) {
+    return '$size frei.';
+  }
+
+  @override
+  String serverStorageLow(String size) {
+    return 'Nur noch $size frei. Schaffe Platz auf dem Server.';
+  }
+
+  @override
+  String get serverStorageS3 => 'In deinem S3-Speicher.';
+
+  @override
+  String get serverStorageOff =>
+      'Fotos lassen sich nicht speichern. Starte auf dem Server ./mitlist doctor.';
+
+  @override
+  String get serverCheckBackup => 'Sicherungen';
+
+  @override
+  String serverBackupOk(String when, String size) {
+    return 'Letzte $when, $size. Kopiere den Ordner backups ab und zu auf ein anderes Gerät.';
+  }
+
+  @override
+  String get serverBackupRunning => 'Wird gerade gemacht.';
+
+  @override
+  String get serverBackupNone =>
+      'Noch keine. Die erste wird heute Nacht gemacht.';
+
+  @override
+  String serverBackupOld(String when) {
+    return 'Die letzte ist vom $when. Mach jetzt eine, um zu sehen, woran es liegt.';
+  }
+
+  @override
+  String get serverBackupFailed =>
+      'Die letzte ist fehlgeschlagen. ./mitlist backup auf dem Server sagt, warum.';
+
+  @override
+  String get serverBackupOff =>
+      'Aus. Geht die Festplatte kaputt, ist alles weg.';
+
+  @override
+  String get serverCheckVersion => 'Version';
+
+  @override
+  String serverVersionCurrent(String version) {
+    return '$version, die neueste.';
+  }
+
+  @override
+  String serverVersionNewer(String version, String latest) {
+    return '$version. $latest ist da: Starte auf dem Server ./mitlist update.';
+  }
+
+  @override
+  String get serverCheckClock => 'Uhr';
+
+  @override
+  String serverClockWrong(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          '$minutes Minuten daneben, Anmeldungen und Erinnerungen gehen schief. Schalte auf dem Server die automatische Uhrzeit ein.',
+      one:
+          'Eine Minute daneben, Anmeldungen und Erinnerungen gehen schief. Schalte auf dem Server die automatische Uhrzeit ein.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get serverCheckMail => 'E-Mail';
+
+  @override
+  String get serverMailOff =>
+      'Aus. Ein vergessenes Passwort lässt sich nur auf dem Server zurücksetzen.';
+
+  @override
+  String get serverMailFailed =>
+      'Der Mailserver lehnt ab. Prüfe die SMTP-Zeilen in .env.';
+
+  @override
+  String get serverCheckPhonePush => 'Mitteilungen auf dem Handy';
+
+  @override
+  String get serverPhonePushOff =>
+      'Aus. PUSH_RELAY_URL in .env schaltet sie ein, die Anleitung sagt wie.';
+
+  @override
+  String get serverPhonePushDown =>
+      'Der Vermittler antwortet gerade nicht. Nur etwas tun, wenn es so bleibt.';
+
+  @override
+  String get serverCheckWebPush => 'Mitteilungen im Browser';
+
+  @override
+  String get serverNeedsHttps => 'Aus, solange HTTPS fehlt.';
+
+  @override
+  String get serverCheckSignup => 'Neue Konten';
+
+  @override
+  String get serverSignupOpen =>
+      'Wer die Adresse öffnen kann, kann eins anlegen.';
+
+  @override
+  String get serverSignupInvite => 'Nur für Eingeladene.';
+
+  @override
+  String get serverSignupClosed => 'Niemand Neues kann eins anlegen.';
+
+  @override
+  String get serverCheckOn => 'An.';
+
+  @override
+  String get serverCheckOff => 'Aus.';
+
+  @override
+  String get serverCheckUnknown => 'Ließ sich gerade nicht prüfen.';
 }

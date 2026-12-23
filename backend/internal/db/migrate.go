@@ -228,6 +228,33 @@ func dropInvalidIndexes(ctx context.Context, databaseURL string, names [][][]byt
 	return nil
 }
 
+// NewestMigration is the last migration this build knows.
+func NewestMigration() (int, error) {
+	src, err := resolveMigrationsSource()
+	if err != nil {
+		return 0, err
+	}
+	files, err := source.Open(src)
+	if err != nil {
+		return 0, fmt.Errorf("open migrations: %w", err)
+	}
+	defer files.Close()
+	version, err := files.First()
+	if err != nil {
+		return 0, fmt.Errorf("read migrations: %w", err)
+	}
+	for {
+		next, err := files.Next(version)
+		if errors.Is(err, os.ErrNotExist) {
+			return int(version), nil
+		}
+		if err != nil {
+			return 0, fmt.Errorf("read migrations: %w", err)
+		}
+		version = next
+	}
+}
+
 func resolveMigrationsSource() (string, error) {
 	if source := os.Getenv("MIGRATIONS_PATH"); source != "" {
 		if strings.Contains(source, "://") {

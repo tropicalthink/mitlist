@@ -3,19 +3,18 @@ import 'auth_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/api_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../providers/outbox_provider.dart' show serverProbeProvider;
-import '../../services/api_client.dart';
 import '../../services/api_error_mapper.dart';
 import '../../sheets/email_verification_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/oauth_flow.dart';
+import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/animated_check_toggle.dart';
@@ -28,6 +27,7 @@ import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
 import '../../router_redirect.dart';
 import 'auth_error_messages.dart';
+import 'link_scan_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -366,49 +366,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         builder: (context, setSheetState) {
           Future<void> apply(String? url) async {
             final navigator = Navigator.of(context);
-            final authService = await ref.read(authServiceProviderAsync.future);
-            await authService.clearLocalSession();
-            ref.read(authStateProvider.notifier).state = false;
-            final prefs = await SharedPreferences.getInstance();
-            if (url == null) {
-              await prefs.remove(ApiConfig.serverUrlKey);
-            } else {
-              await prefs.setString(ApiConfig.serverUrlKey, url);
-            }
-            ApiConfig.setRuntimeBaseUrl(url);
-            // New base URL → new Dio; auth service caches a Dio, oauth
-            // availability follows dioProvider by itself.
-            ref.invalidate(dioProvider);
-            ref.invalidate(authServiceProviderAsync);
+            await switchServer(
+                ProviderScope.containerOf(context, listen: false), url);
             if (mounted) navigator.pop();
           }
 
+          /// An invite of another server: its own page asks about it.
+          void open(ServerLink link) {
+            final router = GoRouter.of(this.context);
+            Navigator.of(context).pop();
+            router.go(link.path);
+          }
+
           Future<void> save() async {
-            final raw = urlController.text.trim().replaceAll(
-                  RegExp(r'/+$'),
-                  '',
-                );
-            if (raw.isEmpty) {
-              if (ApiConfig.defaultBaseUrl.isEmpty) {
-                setSheetState(() => error = l10n.authServerUrlInvalid);
-                return;
-              }
+            final typed = urlController.text;
+            if (typed.trim().isEmpty && ApiConfig.defaultBaseUrl.isNotEmpty) {
               await apply(null);
               return;
             }
-
-            final uri = Uri.tryParse(raw);
+            final link = readServerLink(typed);
+            if (link?.invite != null) return open(link!);
+            final url = serverAddress(typed);
+            final uri = url == null ? null : Uri.parse(url);
             if (uri == null ||
-                !(uri.scheme == 'http' || uri.scheme == 'https') ||
-                uri.host.isEmpty) {
-              setSheetState(() => error = l10n.authServerUrlInvalid);
-              return;
-            }
-            if (uri.scheme != 'https' &&
-                !(kDebugMode &&
-                    (uri.host == 'localhost' ||
-                        uri.host == '127.0.0.1' ||
-                        uri.host == '10.0.2.2'))) {
+                uri.scheme != 'https' &&
+                    !(kDebugMode &&
+                        const {'localhost', '127.0.0.1', '10.0.2.2'}
+                            .contains(uri.host))) {
               setSheetState(() => error = l10n.authServerUrlInvalid);
               return;
             }
@@ -420,16 +404,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             try {
               // The same question the app asks of its server everywhere:
               // a captive portal's page or any other website is not one.
-              if (!await ref.read(serverProbeProvider)(raw)) {
+              if (!await ref.read(serverProbeProvider)(url!)) {
                 throw StateError('no mitlist server at this address');
               }
-              await apply(raw);
+              await apply(url);
             } catch (_) {
               setSheetState(() {
                 isChecking = false;
                 error = l10n.authServerUnreachable;
               });
             }
+          }
+
+          Future<void> scan() async {
+            final text = await LinkScanScreen.show(context);
+            final link = text == null ? null : readServerLink(text);
+            if (!mounted || link == null) return;
+            if (link.invite != null) return open(link);
+            urlController.text = link.server ?? '';
+            await save();
           }
 
           return Column(
@@ -460,6 +453,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => save(),
               ),
+              if (canScanLinks) ...[
+                const SizedBox(height: MitlistSpacing.sm),
+                AppButton(
+                  text: l10n.serverScanButton,
+                  variant: AppButtonVariant.outline,
+                  color: AppButtonColor.neutral,
+                  onPressed: isChecking ? null : scan,
+                ),
+              ],
               const SizedBox(height: MitlistSpacing.lg),
               AppButton(
                 text: l10n.authServerSave,

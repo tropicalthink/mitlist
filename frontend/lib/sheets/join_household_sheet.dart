@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,13 +9,14 @@ import '../l10n/app_localizations.dart';
 import '../models/group_models.dart';
 import '../providers/group_provider.dart';
 import '../providers/oauth_provider.dart' show serverFeaturesProvider;
-import '../screens/scanner/invite_qr_scan_screen.dart';
+import '../screens/auth/link_scan_screen.dart';
 import '../services/product_events.dart';
 import '../theme/spacing.dart';
 import '../utils/friendly_error.dart';
 import '../utils/haptics.dart';
 import '../utils/invite_link.dart';
 import '../utils/open_joined_household.dart';
+import '../utils/server_link.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -151,13 +151,27 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     }
   }
 
+  /// A link of another mitlist server: its household is not on this one, so
+  /// the page that asks about that server takes over.
+  bool _openElsewhere(String text) {
+    final link = linkToAnotherServer(
+        ProviderScope.containerOf(context, listen: false), text);
+    if (link == null) return false;
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(router.push(link.path));
+    return true;
+  }
+
   /// Fills the code field from the clipboard: a bare code, a link, or the
   /// message the app shares.
   Future<void> _pasteCode() async {
     final l10n = AppLocalizations.of(context)!;
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted) return;
-    final code = data?.text == null ? null : extractInviteCode(data!.text!);
+    final text = data?.text;
+    if (text != null && _openElsewhere(text)) return;
+    final code = text == null ? null : extractInviteCode(text);
     if (code == null) {
       unawaited(Haptics.failure());
       AppToast.info(context, l10n.joinPasteNoCode);
@@ -176,15 +190,11 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     _schedulePreview();
   }
 
-  /// The in-app QR scanner only exists on the mobile platforms.
-  bool get _canScan =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
-
   Future<void> _scanCode() async {
-    final code = await InviteQrScanScreen.show(context);
-    if (!mounted || code == null) return;
+    final text = await LinkScanScreen.show(context);
+    if (!mounted || text == null || _openElsewhere(text)) return;
+    final code = extractInviteCode(text);
+    if (code == null) return;
     _setCode(code);
     await _onJoin();
   }
@@ -234,7 +244,7 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
               ),
               Wrap(
                 children: [
-                  if (_canScan)
+                  if (canScanLinks)
                     AppButton(
                       variant: AppButtonVariant.ghost,
                       color: AppButtonColor.primary,
