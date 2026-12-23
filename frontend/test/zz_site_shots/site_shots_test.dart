@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
@@ -1093,7 +1094,7 @@ void main() {
         // the app's own parser (scanReceiptToExpense without the camera).
         final reading =
             const ReceiptParser().parse(_receiptLines(), now: DateTime.now());
-        final photo = File('../samples/receipts/lidl_aurich_2019.jpg');
+        final photo = XFile('../samples/receipts/lidl_aurich_2019.jpg');
         unawaited(ExpenseCreationSheet.show(
           tester.element(find.byType(ExpensesScreen)),
           initialDescription: reading.store,

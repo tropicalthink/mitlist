@@ -1,6 +1,4 @@
-import 'dart:io';
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -10,6 +8,9 @@ import '../../utils/inline_camera_route.dart';
 import 'live_smart_capture_screen.dart';
 import 'smart_capture_screen.dart';
 
+/// Nothing to fetch on a phone.
+void prepareSmartCapture() {}
+
 Future<SmartCaptureResult?> pickSmartCapture(
   BuildContext context, {
   required ImageSource source,
@@ -17,7 +18,8 @@ Future<SmartCaptureResult?> pickSmartCapture(
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final resolvedTitle = title ?? l10n.smartCaptureLaunchTitle;
-  if (source == ImageSource.camera) {
+  // A browser opens the phone's own camera from the picker below.
+  if (source == ImageSource.camera && !kIsWeb) {
     return pushInlineCamera<SmartCaptureResult>(
       context,
       builder: (_) => LiveSmartCaptureScreen(title: resolvedTitle),
@@ -33,8 +35,7 @@ Future<SmartCaptureResult?> pickSmartCapture(
   );
   if (picked == null || !context.mounted) return null;
 
-  final originalBytes =
-      Uint8List.fromList(await File(picked.path).readAsBytes());
+  final originalBytes = await picked.readAsBytes();
   final processed = await preprocessCaptureInBackground(originalBytes);
   if (!context.mounted) return null;
 

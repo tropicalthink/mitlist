@@ -1029,7 +1029,7 @@
   },
   "recipeCreationTypeItInDesc": "Commence avec un titre et ajoute les ingrédients plus tard",
   "recipeCreationFromPhoto": "Lire une photo",
-  "recipeCreationFromPhotoDesc": "Photographie une fiche ou une page de livre de cuisine. Le texte est lu sur ce téléphone et n'est envoyé nulle part",
+  "recipeCreationFromPhotoDesc": "Photographie une fiche ou une page de livre de cuisine. Le texte est lu sur cet appareil et n'est envoyé nulle part",
   "recipePhotoTitle": "Photographier la recette",
   "recipePhotoReading": "Lecture de la recette…",
   "recipePhotoNothingFound": "Aucune recette trouvée sur la photo. Essaie de plus près, bien de face.",
@@ -2956,7 +2956,7 @@
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerListHint": "Prends en photo une liste de courses, manuscrite ou imprimée. Elle est lue sur ce téléphone.",
+  "scannerListHint": "Prends en photo une liste de courses, manuscrite ou imprimée. Elle est lue sur cet appareil.",
   "scannerAnalyzing": "Analyse en cours…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"

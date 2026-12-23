@@ -1635,7 +1635,6 @@ class ListDetailController extends ChangeNotifier {
       _record(ItemsClearedStep(
         items: cleared.items,
         onlyChecked: onlyChecked,
-        clearOpId: cleared.opId,
       ));
     }
     if (_disposed) return;
@@ -2479,18 +2478,14 @@ class ListDetailController extends ChangeNotifier {
         await repo.deleteItemOfflineFirst(listId, item.id);
         return (step: ItemDeletedStep(item: current), restored: 0);
 
-      case ItemsClearedStep(:final items, :final onlyChecked, :final clearOpId):
+      case ItemsClearedStep(:final items, :final onlyChecked):
         if (undo) {
           final missing = [
             for (final item in items)
               if (!byId.containsKey(item.id)) _onThisList(item),
           ];
           if (missing.isEmpty) return null;
-          await repo.restoreItemsOfflineFirst(
-            listId,
-            missing,
-            clearOpId: clearOpId,
-          );
+          await repo.restoreItemsOfflineFirst(listId, missing);
           return (
             step: ItemsClearedStep(items: missing, onlyChecked: onlyChecked),
             restored: missing.length,

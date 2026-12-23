@@ -1501,7 +1501,7 @@
   "@recipeCreationFromPhoto": {
     "description": "Recipe creation entry card: read a recipe from a photo"
   },
-  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere",
+  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this device, not sent anywhere",
   "@recipeCreationFromPhotoDesc": {
     "description": "Card subtitle: photo of a recipe card or cookbook page, read on-device"
   },
@@ -3872,7 +3872,7 @@
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this phone.",
+  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this device.",
   "@scannerListHint": {
     "description": "Scanner screen: what it reads and that it stays on the device"
   },

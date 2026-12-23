@@ -2,28 +2,26 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
-import 'package:image/image.dart' as img;
 import 'package:onnxruntime/onnxruntime.dart';
 
-import 'ocr_lexicon.dart';
+import '../../config/scan_config.dart';
+import 'page_photo.dart';
 import 'ppocr_processor.dart';
+import 'scan_engine.dart';
 import 'scan_models.dart';
 
-const _detectorAsset = 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
-const _recognizerAsset = 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
-const _charactersAsset = 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
-
-/// Slant below which a photo is read as it is.
-const double kMinDeskewDegrees = 2;
-
-/// Text boxes read from one page. A list rarely has more than a few dozen; a
-/// long receipt has a name box and a price box on every row.
-const int kMaxListRegions = 80;
-const int kMaxDocumentRegions = 240;
+const _detectorAsset = kOneScanner
+    ? 'assets/models/scan/detector.onnx'
+    : 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
+const _recognizerAsset = kOneScanner
+    ? 'assets/models/scan/recognizer.onnx'
+    : 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
+const _charactersAsset = kOneScanner
+    ? 'assets/models/scan/characters.json'
+    : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
 
 // Catalog names, for the decoder's unknown-word model and cold-start shortlist.
 const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
@@ -245,7 +243,7 @@ void _ocrWorkerMain(SendPort handshake) {
   handshake.send(commands.sendPort);
   _OcrEngine? engine;
 
-  commands.listen((message) {
+  commands.listen((message) async {
     switch (message) {
       case _InitRequest():
         try {
@@ -261,7 +259,7 @@ void _ocrWorkerMain(SendPort handshake) {
           return;
         }
         try {
-          message.reply.send(current.recognise(
+          message.reply.send(await current.recognise(
             message.image.materialize().asUint8List(),
             message.lexicon,
             message.kind,
@@ -278,27 +276,13 @@ void _ocrWorkerMain(SendPort handshake) {
   });
 }
 
-/// The worker-side OCR pipeline. Owns the ONNX environment and sessions.
+/// The worker's ONNX sessions, and the shared reader that uses them.
 class _OcrEngine {
-  _OcrEngine._(
-    this._processor,
-    this._detector,
-    this._recognizer,
-    this._characters,
-    this._allowedClasses,
-    this._unknownWords,
-    this._catalog,
-  ) : _positions =
-            PpOcrProcessor.positionsByCharacter(_characters, _allowedClasses);
+  _OcrEngine._(this._detector, this._recognizer, this._reader);
 
-  final PpOcrProcessor _processor;
   final OrtSession _detector;
   final OrtSession _recognizer;
-  final List<String> _characters;
-  final Int32List _allowedClasses;
-  final Map<String, int> _positions;
-  final CharacterBigramModel _unknownWords;
-  final CatalogShortlist _catalog;
+  final ScanEngine _reader;
 
   static _OcrEngine create(_InitRequest request) {
     OrtEnv.instance.init();
@@ -308,18 +292,22 @@ class _OcrEngine {
       ..setSessionGraphOptimizationLevel(GraphOptimizationLevel.ortEnableAll);
     OrtSession? detector;
     try {
-      detector = OrtSession.fromBuffer(
+      final det = detector = OrtSession.fromBuffer(
           request.detector.materialize().asUint8List(), options);
       final recognizer = OrtSession.fromBuffer(
           request.recognizer.materialize().asUint8List(), options);
       return _OcrEngine._(
-        PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
-        detector,
+        det,
         recognizer,
-        request.characters,
-        PpOcrProcessor.latinClasses(request.characters),
-        CharacterBigramModel.train(request.catalogNames),
-        CatalogShortlist(request.catalogNames),
+        ScanEngine(
+          detector: (data, shape) =>
+              _detectorProbability(_run(det, data, shape)),
+          recognizer: (data, shape) =>
+              _recognitionLogits(_run(recognizer, data, shape)),
+          characters: request.characters,
+          catalogNames: request.catalogNames,
+          processor: PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
+        ),
       );
     } catch (_) {
       detector?.release();
@@ -330,155 +318,16 @@ class _OcrEngine {
     }
   }
 
-  List<List<double>> _detect(img.Image source) {
-    final input = _processor.detectorTensor(source);
-    return _detectorProbability(_run(
-      _detector,
-      input.data,
-      [1, 3, input.height, input.width],
-    ));
-  }
-
-  List<OcrLine> recognise(
+  Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
     List<OcrLexiconEntry> lexicon,
     OcrPageKind kind,
-  ) {
-    final photo = _processor.decode(imageBytes);
-    // Thumbnails and screenshots are enlarged so handwriting reaches the
-    // recognizer at a readable height.
-    var source = _processor.normalizeScale(photo);
-    var geometry = PpOcrGeometry(
-      originalWidth: photo.width,
-      originalHeight: photo.height,
-      scale: source.width / photo.width,
-    );
-    var probability = _detect(source);
-    // A list photographed at an angle gives axis-aligned boxes that cut
-    // through neighbouring lines. Straighten it and detect again.
-    final skew = _processor.estimateSkewDegrees(probability);
-    if (skew.abs() >= kMinDeskewDegrees) {
-      source = _processor.rotate(source, -skew);
-      geometry = PpOcrGeometry(
-        originalWidth: photo.width,
-        originalHeight: photo.height,
-        scale: geometry.scale,
-        rotationDegrees: -skew,
-        rotatedWidth: source.width,
-        rotatedHeight: source.height,
-      );
-      probability = _detect(source);
-    }
-    final regions = _processor.detectorRegions(
-      probability,
-      originalWidth: source.width,
-      originalHeight: source.height,
-    );
+  ) =>
+      kOneScanner
+          ? _reader.read(PagePhoto.decode(imageBytes), lexicon, kind)
+          : _reader.recognise(imageBytes, lexicon, kind);
 
-    final recognized = <PpOcrRecognizedRegion>[];
-    final evidence = Map<PpOcrRecognizedRegion, PpOcrLineEvidence>.identity();
-    final maxRegions = switch (kind) {
-      OcrPageKind.list => kMaxListRegions,
-      OcrPageKind.document => kMaxDocumentRegions,
-    };
-    for (final region in regions.take(maxRegions)) {
-      final crop = _processor.crop(source, region);
-      final recognitionInput = _processor.recognitionTensor(crop);
-      final logits = _recognitionLogits(_run(
-        _recognizer,
-        recognitionInput.data,
-        [1, 3, recognitionInput.height, recognitionInput.width],
-      ));
-      final candidates = _processor.decodeCtcCandidates(
-        logits,
-        _characters,
-        allowedClasses: _allowedClasses,
-      );
-      final decoded = candidates.first;
-      if (decoded.text.isEmpty) continue;
-      final fragment = PpOcrRecognizedRegion(
-        region: region,
-        text: decoded.text,
-        confidence: decoded.confidence,
-        crossedOut: _processor.hasStrikethrough(crop),
-        alternatives: candidates.skip(1).toList(growable: false),
-      );
-      recognized.add(fragment);
-      evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
-    }
-
-    final decided = <PpOcrRecognizedRegion>[];
-    if (kind == OcrPageKind.document) {
-      // A receipt or a recipe says what it says: an item called
-      // "Apfelschorle" must not be read as the household's "Apfelsaft".
-      decided.addAll(recognized);
-    } else {
-      for (final group in _processor.lineGroups(recognized)) {
-        decided.addAll(_readAgainstVocabulary(group, evidence, lexicon));
-      }
-    }
-
-    return _processor.mergeLineFragments(decided).map((line) {
-      // Boxes are reported on the photo the caller sent.
-      final region = geometry.mapBack(line.region);
-      return OcrLine(
-        text: line.text,
-        confidence: line.confidence,
-        markStatus: line.crossedOut ? MarkStatus.crossedOut : MarkStatus.normal,
-        bbox: OcrBBox(
-          region.left.toDouble(),
-          region.top.toDouble(),
-          region.width.toDouble(),
-          region.height.toDouble(),
-        ),
-        alternatives: [
-          for (final candidate in line.alternatives)
-            OcrAlternative(
-              text: candidate.text,
-              relativeScore: candidate.confidence,
-            ),
-        ],
-      );
-    }).toList(growable: false);
-  }
-
-  /// Re-reads one visual line against the household's words and the closest
-  /// catalog names. The recognizer's own reading stays the first alternative
-  /// whenever a word replaces it.
-  List<PpOcrRecognizedRegion> _readAgainstVocabulary(
-    List<PpOcrRecognizedRegion> line,
-    Map<PpOcrRecognizedRegion, PpOcrLineEvidence> evidence,
-    List<OcrLexiconEntry> lexicon,
-  ) {
-    // A crossed-out line is not added to the list; re-reading it only risks
-    // changing how it is matched against the strike.
-    if (line.any((fragment) => fragment.crossedOut)) return line;
-    final raw = line.map((fragment) => fragment.text).join(' ');
-    final chosen = PpOcrProcessor.decodeLineWithLexicon(
-      [for (final fragment in line) evidence[fragment]!],
-      [for (final fragment in line) fragment.text],
-      [...lexicon, ..._catalog.near(raw)],
-      _positions,
-      rawLogPrior:
-          math.log(kUnknownWordMass) + _unknownWords.logProbability(raw),
-    );
-    if (chosen == null) return line;
-    return [
-      for (var i = 0; i < line.length; i++)
-        PpOcrRecognizedRegion(
-          region: line[i].region,
-          text: chosen[i],
-          confidence: line[i].confidence,
-          crossedOut: line[i].crossedOut,
-          alternatives: [
-            if (chosen[i] != line[i].text) PpOcrDecodedText(line[i].text, 1),
-            ...line[i].alternatives,
-          ],
-        ),
-    ];
-  }
-
-  Object? _run(OrtSession session, Float32List data, List<int> shape) {
+  static Object? _run(OrtSession session, Float32List data, List<int> shape) {
     final input = OrtValueTensor.createTensorWithDataList(data, shape);
     final options = OrtRunOptions();
     List<OrtValue?>? outputs;
@@ -499,7 +348,7 @@ class _OcrEngine {
     }
   }
 
-  List<List<double>> _detectorProbability(Object? output) {
+  static List<List<double>> _detectorProbability(Object? output) {
     final batch = output as List<dynamic>;
     final channels = batch.single as List<dynamic>;
     final rows = channels.single as List<dynamic>;
@@ -510,7 +359,7 @@ class _OcrEngine {
         .toList(growable: false);
   }
 
-  List<List<double>> _recognitionLogits(Object? output) {
+  static List<List<double>> _recognitionLogits(Object? output) {
     final batch = output as List<dynamic>;
     return (batch.single as List<dynamic>)
         .map((timestep) => (timestep as List<dynamic>)

@@ -86,9 +86,9 @@ class WidgetOpsRepository {
         case WidgetOpState.delivered:
           await _applyDelivered(op);
         case WidgetOpState.pending:
-          await _applyOptimistic(op);
-          // The op id doubles as the outbox id, so importing the same line
-          // twice (the app died before the ack) still queues it once.
+          // Queued before it is shown, so a refresh in between keeps it. The
+          // op id doubles as the outbox id, so importing the same line twice
+          // (the app died before the ack) still queues it once.
           await _db.enqueueOutbox(
             id: op.opId,
             type: outboxType,
@@ -102,6 +102,7 @@ class WidgetOpsRepository {
               _ => op.opId,
             },
           );
+          await _applyOptimistic(op);
           queued = true;
       }
       taken.add(op.opId);
@@ -180,13 +181,15 @@ class WidgetOpsRepository {
     if (_isDraining) return false;
     _isDraining = true;
     try {
-      OutboxOp? last;
-      for (final op in await _db.getOutboxOpsByType(outboxType)) {
-        if (op.entityType == 'chore' && op.entityId == choreId) last = op;
-      }
-      if (last == null || outboxOpMayHaveLanded(last)) return false;
-      await _db.deleteOutboxOp(last.id);
-      return true;
+      return await _db.transaction(() async {
+        OutboxOp? last;
+        for (final op in await _db.getOutboxOpsByType(outboxType)) {
+          if (op.entityType == 'chore' && op.entityId == choreId) last = op;
+        }
+        if (last == null || outboxOpMayHaveLanded(last)) return false;
+        await _db.deleteOutboxOp(last.id);
+        return true;
+      });
     } finally {
       _isDraining = false;
     }
@@ -265,15 +268,24 @@ class WidgetOpsRepository {
       return;
     }
 
-    await _db.deleteOutboxOp(op.id);
     final item = _serverItem(response.data);
-    switch (type) {
-      case WidgetOp.checkItem:
-        if (item != null) await _listRepo.applyServerItem(item);
-      case WidgetOp.addItem:
-        if (item != null) await _listRepo.applyServerItem(item, tempId: op.id);
-      case WidgetOp.completeChore:
-        await _bestEffort(() => _choreRepo.refreshCurrentChores(householdId));
+    // Off the queue and in the server's shape in one step, or a refresh in
+    // between finds a line that is neither queued nor on the server.
+    await _db.transaction(() async {
+      // Gone while the request was out (a sign-out): nothing here is this
+      // answer's to change any more.
+      if (await _db.getOutboxOpById(op.id) == null) return;
+      await _db.deleteOutboxOp(op.id);
+      if (item == null) return;
+      switch (type) {
+        case WidgetOp.checkItem:
+          await _listRepo.applyServerItem(item);
+        case WidgetOp.addItem:
+          await _listRepo.applyServerItem(item, tempId: op.id);
+      }
+    });
+    if (type == WidgetOp.completeChore) {
+      await _bestEffort(() => _choreRepo.refreshCurrentChores(householdId));
     }
     await _afterChoreDone(type, payload, refused: false);
   }

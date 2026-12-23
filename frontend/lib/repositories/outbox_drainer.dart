@@ -127,6 +127,10 @@ bool _isRefusal(String code) {
 /// failed for good, so it goes out first) and the caller queues the delete
 /// under the temp id, which the create's sync points at the server id.
 Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
+  // As it is now: a drain may have sent it since the caller read it.
+  final now = await db.getOutboxOpById(create.id);
+  if (now == null) return true;
+  create = now;
   if (!outboxOpMayHaveLanded(create)) {
     await db.deleteOutboxOp(create.id);
     return true;
@@ -215,16 +219,40 @@ class OutboxDrainer {
     final gatheredOps = <OutboxOp>[];
     Future<bool> send() async {
       if (gatheredOps.isEmpty) return true;
-      final ops = List.of(gatheredOps);
-      final requests = List.of(gathered);
+      final gatheredAs = {
+        for (final op in gatheredOps) op.id: op.payloadJson,
+      };
+      var requests = List.of(gathered);
       gatheredOps.clear();
       gathered.clear();
       // Sent from here on: the request may land even if no answer comes.
+      var ops = await _db.claimOutboxOps(gatheredAs.keys.toList());
+      if (ops.length != gatheredAs.length ||
+          ops.any((op) => op.payloadJson != gatheredAs[op.id])) {
+        // Changed or taken back while the request was being gathered: only
+        // what is queued now goes out, as it is now.
+        final claimed = ops;
+        ops = [];
+        requests = [];
+        for (final op in claimed) {
+          final request = batch!.take(
+              op,
+              (jsonDecode(op.payloadJson) as Map).cast<String, dynamic>(),
+              requests);
+          if (request == null) break;
+          ops.add(op);
+          requests.add(request);
+        }
+        await _db.setOutboxSent([
+          for (final op in claimed.skip(ops.length))
+            if (!op.sent) op.id
+        ], sent: false);
+        if (ops.isEmpty) return claimed.isEmpty;
+      }
       final unsent = [
         for (final op in ops)
           if (!op.sent) op.id
       ];
-      await _db.setOutboxSent(unsent, sent: true);
       final List<Object?> errors;
       try {
         errors = await batch!.send(requests);
@@ -275,12 +303,15 @@ class OutboxDrainer {
         }
       }
       // Sent from here on: the request may land even if no answer comes. A
-      // handler that holds the op back says so ([holdOutboxOp]).
-      if (!read.op.sent) await _db.setOutboxSent([read.op.id], sent: true);
+      // handler that holds the op back says so ([holdOutboxOp]). Read again
+      // in the same step: one taken back meanwhile must not go out.
+      final op = (await _db.claimOutboxOps([read.op.id])).firstOrNull;
+      if (op == null) continue;
       try {
-        await handler(read.op, read.payload);
+        await handler(
+            op, (jsonDecode(op.payloadJson) as Map).cast<String, dynamic>());
       } catch (e) {
-        if (!await _settle(read.op, e)) return false;
+        if (!await _settle(op, e)) return false;
       }
     }
     if (!await send()) return false;

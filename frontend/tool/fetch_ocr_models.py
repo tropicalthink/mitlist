@@ -9,6 +9,11 @@ bundles them. Run it once after cloning and again whenever MODELS change.
 
     cd frontend && python tool/fetch_ocr_models.py
 
+With --one-scanner it gets the one small scanner for phones and browsers
+instead (~7 MB, lib/config/scan_config.dart): its two models, from
+MITLIST_SCAN_MODELS_URL or made here from PaddlePaddle's published ones
+(tool/make_scan_models.py), and ONNX Runtime Web for the browser.
+
 Override the download location with MITLIST_OCR_MODELS_URL (a base URL that
 serves the file names listed below) or --base-url. Nothing else is needed:
 no auth, no extra dependencies.
@@ -45,6 +50,44 @@ MODELS = [
 ]
 
 
+SCAN_MODELS = [
+    (
+        "detector.onnx",
+        Path("assets/models/scan/detector.onnx"),
+        956799,
+        "fe59fe75cef324b6938164d8959076f4026bd7084b5d64d3fe96b16ecf8d24cc",
+    ),
+    (
+        "recognizer.onnx",
+        Path("assets/models/scan/recognizer.onnx"),
+        6231400,
+        "6f03e82646eec4ecf921aee660ff06df1baecf2975f287959e463cfd8677af99",
+    ),
+]
+
+ORT_WEB = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist"
+SCAN_RUNTIME = [
+    (
+        "ort.wasm.min.js",
+        Path("web/scan/ort.wasm.min.js"),
+        53796,
+        "b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443",
+    ),
+    (
+        "ort-wasm-simd-threaded.mjs",
+        Path("web/scan/ort-wasm-simd-threaded.mjs"),
+        24738,
+        "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3",
+    ),
+    (
+        "ort-wasm-simd-threaded.wasm",
+        Path("web/scan/ort-wasm-simd-threaded.wasm"),
+        14848852,
+        "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d",
+    ),
+]
+
+
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -73,16 +116,45 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--force", action="store_true", help="re-download even if the file verifies")
+    parser.add_argument("--one-scanner", action="store_true", help="the one small scanner's files instead")
     args = parser.parse_args()
 
+    if args.one_scanner:
+        return fetch_one_scanner(args.force)
+    return fetch_all(MODELS, args.base_url, args.force)
+
+
+def fetch_one_scanner(force: bool) -> int:
+    base = os.environ.get("MITLIST_SCAN_MODELS_URL")
+    if base:
+        failed = fetch_all(SCAN_MODELS, base, force)
+    else:
+        frontend_dir = Path(__file__).resolve().parent.parent
+        if force or any(
+            not (frontend_dir / rel).exists() or sha256_of(frontend_dir / rel) != digest
+            for _, rel, _, digest in SCAN_MODELS
+        ):
+            import subprocess
+
+            subprocess.run(
+                [sys.executable, str(frontend_dir / "tool/make_scan_models.py"),
+                 str(frontend_dir / "assets/models/scan")],
+                check=True,
+            )
+        # Checks what is there now; nothing is downloaded when it matches.
+        failed = fetch_all(SCAN_MODELS, "file:///nonexistent", False)
+    return fetch_all(SCAN_RUNTIME, ORT_WEB, force) or failed
+
+
+def fetch_all(models: list, base_url: str, force: bool) -> int:
     frontend_dir = Path(__file__).resolve().parent.parent
     failures = 0
-    for name, rel, size, digest in MODELS:
+    for name, rel, size, digest in models:
         dest = frontend_dir / rel
-        if dest.exists() and not args.force and dest.stat().st_size == size and sha256_of(dest) == digest:
+        if dest.exists() and not force and dest.stat().st_size == size and sha256_of(dest) == digest:
             print(f"ok       {rel}")
             continue
-        url = f"{args.base_url.rstrip('/')}/{name}"
+        url = f"{base_url.rstrip('/')}/{name}"
         print(f"fetching {rel}\n  from {url}")
         try:
             download(url, dest)

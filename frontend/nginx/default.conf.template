@@ -159,6 +159,22 @@ server {
         add_header Cache-Control $mitlist_cache;
     }
 
+    # The scanner's worker and its runtime, fetched when someone first scans
+    # (only in an image built with MITLIST_ONE_SCANNER=true). A missing file is
+    # a 404, never the app's page.
+    location = /scan_worker.dart.js {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache" always;
+    }
+    location /scan/ {
+        types {
+            application/javascript js mjs;
+            application/wasm wasm;
+        }
+        try_files $uri =404;
+        add_header Cache-Control "no-cache" always;
+    }
+
     # The hashed files. One that is gone belonged to an older build: say so
     # (the app then loads the new one, lib/utils/app_update_web.dart) instead
     # of answering with a page where the browser expects code. Their header has

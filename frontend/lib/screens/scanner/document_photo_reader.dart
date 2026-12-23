@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/scan_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/ocr_provider.dart';
 import '../../services/scan/scan_models.dart';
@@ -22,8 +22,8 @@ class DocumentPhoto<T> {
   final T result;
 }
 
-/// Whether this device can read photos (the OCR models are not on web).
-bool get canReadDocumentPhotos => !kIsWeb;
+/// Whether this device can read photos.
+bool get canReadDocumentPhotos => canScanPhotos;
 
 /// Takes or picks a photo of a printed page (a receipt, a recipe) and reads
 /// it on the device, as written: no household vocabulary, nothing sent off

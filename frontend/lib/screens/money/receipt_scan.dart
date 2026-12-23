@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -117,7 +116,7 @@ Future<bool?> scanReceiptToExpense(
           : deviceDecimalText(amount / 100, currencyDecimalDigits(currency)),
       initialDate: date,
       initialNotes: receiptNotes(reading, currency: currency),
-      receiptImage: File(photo.capture.originalPath),
+      receiptImage: XFile(photo.capture.originalPath),
       receiptPurchaseCount: purchases.length,
       rememberReceiptPurchases: remember,
       receiptListItemNames: [for (final item in listItems) item.name],
@@ -253,10 +252,16 @@ Future<(List<ReceiptPurchase>, List<ReceiptListItem>)> _householdMatches(
   required DateTime boughtBy,
 }) async {
   try {
+    final db = ref.read(appDatabaseProvider);
+    // A household that buys nothing yet has nothing to match, and need not
+    // wait for the catalog, whose first load holds a browser up for seconds.
+    if ((await db.getHouseholdCanonicalIds(groupId)).isEmpty) {
+      return (const <ReceiptPurchase>[], const <ReceiptListItem>[]);
+    }
     // The grocery catalog must be in place before anything can be linked.
     await ref.read(grocerySeedProvider.future);
     final matcher = ReceiptPurchaseMatcher(
-      ref.read(appDatabaseProvider),
+      db,
       ref.read(canonicalLinkServiceProvider),
     );
     final purchases = await matcher.match(reading, groupId);

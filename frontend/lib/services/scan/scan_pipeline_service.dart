@@ -57,8 +57,9 @@ class ScanPipelineService {
     CaptureCropHint? cropHint,
   }) async {
     // 1. Apply the optional live-boundary crop using portable Dart code.
-    final cropped =
-        await compute(_rectifyIsolate, _RectifyRequest(imageBytes, cropHint));
+    final cropped = cropHint == null || !kEnableBoundaryCrop
+        ? imageBytes
+        : await compute(_rectifyIsolate, _RectifyRequest(imageBytes, cropHint));
 
     // 2. PP-OCRv6 receives the natural color image and performs its own exact
     //    model normalization. Preview enhancement is deliberately separate.
