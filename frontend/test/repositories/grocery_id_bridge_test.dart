@@ -157,15 +157,22 @@ void main() {
       }));
     final repo = GroceryRepository(db: db, dio: dio);
 
-    expect(
-      await repo.uploadCorrection(
-          groupId: 'group-1', rawText: 'milch', canonicalItemId: 'milk'),
-      7,
-    );
-    await repo.uploadReject(groupId: 'group-1', rawText: 'mlk');
+    await repo.sendLesson({
+      'action': 'teach',
+      'id': 'l1',
+      'group_id': 'group-1',
+      'kind': 'alias',
+      'word': 'milch',
+      'canonical_item': {'id': apiCanonicalId('milk')},
+    }, idempotencyKey: 'k1');
+    await repo.sendLesson({
+      'action': 'teach',
+      'id': 'l2',
+      'group_id': 'group-1',
+      'kind': 'reject',
+      'word': 'mlk',
+    }, idempotencyKey: 'k2');
 
-    expect(keys, hasLength(2));
-    expect(keys, everyElement(isNotNull));
-    expect(keys.toSet(), hasLength(2), reason: 'each correction is its own');
+    expect(keys, ['k1', 'k2']);
   });
 }

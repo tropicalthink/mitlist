@@ -182,6 +182,25 @@ class GroceryPrediction {
     );
   }
 
+  /// This line without the grocery item it was taken for.
+  GroceryPrediction unlinked() => GroceryPrediction(
+        id: id,
+        rawText: rawText,
+        itemName: itemName,
+        displayName: displayName,
+        bbox: bbox,
+        quantity: quantity,
+        unit: unit,
+        priceCents: priceCents,
+        confidenceLevel: confidenceLevel,
+        confidenceScore: confidenceScore,
+        markStatus: markStatus,
+        alternatives: alternatives,
+        aisle: aisle,
+        aisleSortOrder: aisleSortOrder,
+        userConfirmed: userConfirmed,
+      );
+
   /// What was written on the list, without bullets or quantities.
   String get cleanName {
     final name = itemName?.trim();

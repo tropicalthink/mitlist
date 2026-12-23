@@ -133,6 +133,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   /// What the household taught about staples ([HouseholdStaples]), and the
   /// "Probably have" staples it buys after all, by id: these start ticked.
   Set<String> _lessons = const {};
+  late final _staples = HouseholdStaples(ref.read(learningServiceProvider));
   final Set<String> _learned = {};
 
   /// The household's grocery item each linked ingredient is, by id.
@@ -173,7 +174,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       if (groupId != null) {
         final prefs = await SharedPreferences.getInstance();
         lastUsed = prefs.getString(_lastListPref(groupId));
-        _lessons = await HouseholdStaples.read(groupId);
+        _lessons = await _staples.read(groupId);
       }
       List<ItemList> lists = [];
       if (groupId != null) {
@@ -481,7 +482,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         (name: ingredientListName(ing), canonicalItemId: _canonicalIds[ing.id]);
     final staples =
         _ingredients.where((i) => _probablyHave[i.id] is PantryStaple);
-    await HouseholdStaples.update(
+    await _staples.update(
       groupId,
       bought: [
         for (final ing in staples)

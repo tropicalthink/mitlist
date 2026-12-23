@@ -60,6 +60,14 @@ List<EverydayGrocery> everydayGroceries(
   ].take(limit).toList(growable: false);
 }
 
+/// The everyday word for a catalog item in [lang], or null for a rarer one.
+String? everydayName(String canonicalItemId, {required String lang}) {
+  for (final word in _wordsFor(lang)) {
+    if (word.id == canonicalItemId) return word.name;
+  }
+  return null;
+}
+
 /// Whether [typed] begins [word] but for one letter missing, extra, wrong or
 /// swapped with its neighbour. The first letter has to be right: people know
 /// how a word starts, and short words are all one letter from another.

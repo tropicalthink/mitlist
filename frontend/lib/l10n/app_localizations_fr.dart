@@ -5668,15 +5668,52 @@ class AppLocalizationsFr extends AppLocalizations {
   String get currencyHuf => 'HUF - Forint hongrois';
 
   @override
-  String runningLowDaysAgo(num days) {
-    return 'il y a $days j';
+  String restockEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Environ tous les $count jours',
+      one: 'Environ chaque jour',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get restockReasonDue => 'À racheter';
+  String restockEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Environ toutes les $count semaines',
+      one: 'Environ chaque semaine',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get restockReasonUsual => 'Achat habituel';
+  String restockEveryMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Environ tous les $count mois',
+      one: 'Environ chaque mois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restockReasonRhythm(String rhythm, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$rhythm, dernier achat il y a $days jours',
+      one: '$rhythm, dernier achat hier',
+      zero: '$rhythm, acheté aujourd’hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restockReasonLastYear => 'Acheté à la même période l’an dernier';
 
   @override
   String get restockReasonGoesWith => 'Va avec cette liste';
@@ -6624,6 +6661,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get outboxOpClearCheckedItems => 'Retirer les éléments cochés';
+
+  @override
+  String get outboxOpLearn => 'Retenir une correction';
 
   @override
   String get outboxOpRecordPurchase => 'Enregistrer l\'achat';

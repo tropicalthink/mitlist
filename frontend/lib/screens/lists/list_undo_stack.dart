@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../models/list_models.dart';
+import '../../services/learning_service.dart';
 
 /// The editable values of one list item, as a step saw them before or after
 /// a change. Data only: undo and redo compare these against the live row and
@@ -95,18 +96,21 @@ final class ItemFieldsChangedStep extends ListUndoStep {
     required this.itemId,
     required this.before,
     required this.after,
+    this.taught,
   });
 
   final String itemId;
   final ListItemFields before;
   final ListItemFields after;
+  final Taught? taught;
 
   @override
   Iterable<String> get itemIds => [itemId];
 
   @override
   ItemFieldsChangedStep remapItemId(String from, String to) => itemId == from
-      ? ItemFieldsChangedStep(itemId: to, before: before, after: after)
+      ? ItemFieldsChangedStep(
+          itemId: to, before: before, after: after, taught: taught)
       : this;
 }
 
@@ -117,18 +121,21 @@ final class QuantityMergedStep extends ListUndoStep {
     required this.itemId,
     required this.before,
     required this.after,
+    this.taught,
   });
 
   final String itemId;
   final ListItemFields before;
   final ListItemFields after;
+  final Taught? taught;
 
   @override
   Iterable<String> get itemIds => [itemId];
 
   @override
   QuantityMergedStep remapItemId(String from, String to) => itemId == from
-      ? QuantityMergedStep(itemId: to, before: before, after: after)
+      ? QuantityMergedStep(
+          itemId: to, before: before, after: after, taught: taught)
       : this;
 }
 
@@ -170,16 +177,20 @@ final class ItemsCheckedStep extends ListUndoStep {
 /// A new row. [item] is the row as the add left it, so redo can put it back
 /// exactly (same id, position, canonical link).
 final class ItemAddedStep extends ListUndoStep {
-  const ItemAddedStep({required this.item});
+  const ItemAddedStep({required this.item, this.taught});
 
   final ListItem item;
+
+  /// What the add taught the household, taken back with it.
+  final Taught? taught;
 
   @override
   Iterable<String> get itemIds => [item.id];
 
   @override
-  ItemAddedStep remapItemId(String from, String to) =>
-      item.id == from ? ItemAddedStep(item: listItemWithId(item, to)) : this;
+  ItemAddedStep remapItemId(String from, String to) => item.id == from
+      ? ItemAddedStep(item: listItemWithId(item, to), taught: taught)
+      : this;
 }
 
 /// One row removed (swipe, emptied name, remove button). [item] is the row

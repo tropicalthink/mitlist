@@ -13,6 +13,7 @@ import '../models/meal_plan_models.dart';
 import '../models/recipe_models.dart';
 import '../services/api_error_mapper.dart';
 import '../services/household_staples.dart';
+import '../services/learning_service.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
@@ -160,6 +161,8 @@ Future<void> writeListLines(
 /// does the same with [applyPendingToCalendar].
 class MealPlanRepository {
   final AppDatabase _db;
+  late final _staples =
+      HouseholdStaples(LearningService(_db, onLocalWrite: _onLocalWrite));
   final MealPlanService _remote;
   final Uuid _uuid;
   final bool _autoSync;
@@ -709,7 +712,7 @@ class MealPlanRepository {
           if (p.canonicalItemId case final id?)
             (canonicalItemId: id, at: p.purchasedAt),
       ],
-      buysStaples: await HouseholdStaples.read(groupId),
+      buysStaples: await _staples.read(groupId),
     );
     if (plan.isEmpty) {
       throw MealPlanShoppingListException(plan.skippedRecipes.isNotEmpty
@@ -760,7 +763,7 @@ class MealPlanRepository {
     }
     StapleLine staple(ListLine l) =>
         (name: l.name, canonicalItemId: l.canonicalItemId);
-    await HouseholdStaples.update(
+    await _staples.update(
       draft.groupId,
       bought: [
         for (final (i, p) in draft.plan.probablyHave.indexed)

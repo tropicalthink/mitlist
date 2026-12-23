@@ -7,15 +7,13 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
-import 'package:uuid/uuid.dart';
 
 import '../utils/uuid_validation.dart';
 import '../services/api_client.dart';
 import '../services/response_cache_interceptor.dart';
+import '../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
-
-const _uuid = Uuid();
 
 /// Syncs the grocery graph with the backend and handles SSE invalidation.
 ///
@@ -194,7 +192,7 @@ class GroceryRepository {
           id: j['id'] as String,
           groupId: j['group_id'] as String,
           canonicalItemId: mapId(j['canonical_item_id'] as String),
-          aliasText: j['alias_text'] as String,
+          aliasText: normaliseText(j['alias_text'] as String),
           lang: Value(j['lang'] as String? ?? 'de'),
           source: Value(j['source'] as String? ?? 'seed'),
           weight: Value(j['weight'] as int? ?? 1),
@@ -218,17 +216,19 @@ class GroceryRepository {
           kind: j['kind'] as String? ?? 'alias',
           userId: Value(j['user_id'] as String?),
           scope: Value(j['scope'] as String? ?? 'household'),
-          rawText: Value(j['raw_text'] as String? ?? ''),
+          rawText: Value(normaliseText(j['raw_text'] as String? ?? '')),
           resolvedCanonicalItemId: Value(
             j['resolved_canonical_item_id'] == null
                 ? null
                 : mapId(j['resolved_canonical_item_id'] as String),
           ),
-          correctedValueJson: Value(
-            j['corrected_value'] != null
-                ? jsonEncode(j['corrected_value'])
-                : null,
-          ),
+          correctedValueJson: Value(switch (j['corrected_value']) {
+            final Map<String, dynamic> value => jsonEncode({
+                ...value,
+                if (value['from'] case final String from) 'from': mapId(from),
+              }),
+            _ => null,
+          }),
           source: Value(j['source'] as String? ?? 'client'),
           version: Value(j['version'] as int? ?? 0),
           createdAt: createdAt,
@@ -236,6 +236,45 @@ class GroceryRepository {
         );
       }).toList();
       await _db.upsertCorrections(corrections);
+    }
+
+    // What a housemate corrected holds here at once: one alias per word, and
+    // the lines that say it follow.
+    final words = {
+      for (final j in [...rawCorrections, ...rawAliases])
+        if (j is Map &&
+            j['group_id'] == groupId &&
+            const {'alias', 'reject', null}.contains(j['kind']))
+          normaliseText((j['raw_text'] ?? j['alias_text']) as String? ?? ''),
+    }..remove('');
+    for (final j in rawCorrections.cast<Map<String, dynamic>>()) {
+      final value = j['corrected_value'];
+      final taught = j['resolved_canonical_item_id'];
+      if (j['kind'] != 'alias' ||
+          taught is! String ||
+          value is! Map ||
+          value['withdrawn'] != true) {
+        continue;
+      }
+      await _db.relinkLines(
+        groupId: groupId,
+        word: normaliseText(j['raw_text'] as String? ?? ''),
+        only: mapId(taught),
+        to: value['from'] is String ? mapId(value['from'] as String) : null,
+      );
+    }
+    for (final word in words) {
+      await _db.projectWord(groupId: groupId, word: word);
+      final lesson = await _db.newestWordLesson(groupId: groupId, word: word);
+      final item = lesson?.resolvedCanonicalItemId;
+      if (item == null) continue;
+      final means = lesson!.kind == 'alias';
+      await _db.relinkLines(
+        groupId: groupId,
+        word: word,
+        to: means ? item : null,
+        only: means ? null : item,
+      );
     }
 
     // Store aisles.
@@ -272,7 +311,10 @@ class GroceryRepository {
           canonicalItemId: Value(
             rawCanonicalId == null ? null : mapId(rawCanonicalId),
           ),
-          listItemId: Value(j['list_item_id'] as String?),
+          // The server does not know which line a purchase was ticked on. This
+          // device does for its own, and needs it: it is how a line ticked
+          // again counts once.
+          listItemId: Value.absentIfNull(j['list_item_id'] as String?),
           quantity: Value((j['quantity'] as num?)?.toDouble() ?? 1),
           unit: Value(j['unit'] as String? ?? ''),
           version: Value((j['version'] as num?)?.toInt() ?? 0),
@@ -303,128 +345,122 @@ class GroceryRepository {
   }
 
   // ---------------------------------------------------------------------------
-  // Aisle feedback upload (Phase 5)
+  // Lessons
   // ---------------------------------------------------------------------------
 
-  /// Persists aisle drag-to-reorder feedback from the review screen.
-  /// Writes locally first via [AppDatabase.upsertHouseholdStoreAisles], then
-  /// uploads to the server.
-  Future<void> updateAisleFeedback({
-    required String groupId,
-    required List<AisleFeedbackEntry> entries,
+  /// Whether the server takes a lesson's own id and takes one back; unknown
+  /// until it was asked. An older one refuses the fields.
+  bool? _takesLessonIds;
+
+  /// Sends what [LearningService] queued. A lesson the server refuses is
+  /// dropped: it holds on this device, and there is nothing a person could do
+  /// about it. Anything else throws, so the outbox tries again.
+  Future<void> sendLesson(
+    Map<String, dynamic> lesson, {
+    required String idempotencyKey,
   }) async {
-    if (entries.isEmpty) return;
-
-    final now = DateTime.now();
-    // Local write first — stays in sync even if upload fails.
-    final companions = entries.map((e) => StoreAislesTableCompanion.insert(
-          id: e.id,
-          groupId: groupId,
-          canonicalItemId: e.canonicalItemId,
-          storeId: Value(e.storeId),
-          aisle: Value(e.aisle),
-          sortOrder: Value(e.sortOrder),
-          confidence: const Value(1.0),
-          version: const Value(0),
-          createdAt: now,
-          updatedAt: now,
-        ));
-    await _db.upsertHouseholdStoreAisles(companions);
-
-    // Best-effort server upload.
+    final groupId = lesson['group_id'] as String;
     try {
-      await _dio.patch(
-        '/groups/$groupId/grocery/aisles',
-        data: {
-          'aisles': entries
-              .map((e) => {
-                    'canonical_item_id': apiCanonicalId(e.canonicalItemId),
-                    // A shipped layout's slug has no shopping location row, so
-                    // it travels as store_key.
-                    if (isApiUuid(e.storeId))
-                      'store_id': e.storeId
-                    else if (e.storeId != null)
-                      'store_key': e.storeId,
-                    'aisle': e.aisle,
-                    'sort_order': e.sortOrder,
-                  })
-              .toList(),
-        },
-      );
+      switch (lesson['action']) {
+        case 'aisles':
+          await _dio.patch(
+            '/groups/$groupId/grocery/aisles',
+            data: {'aisles': lesson['aisles']},
+          );
+        case 'teach':
+          await _teach(groupId, lesson, idempotencyKey);
+        case 'withdraw':
+          await _withdraw(groupId, lesson, idempotencyKey);
+      }
     } on DioException catch (e) {
-      _log.w('Aisle feedback upload failed: ${e.response?.statusCode}');
-    } catch (e) {
-      _log.w('Aisle feedback upload error: $e');
+      final status = e.response?.statusCode;
+      if (status == null || !const {400, 403, 404, 405, 422}.contains(status)) {
+        rethrow;
+      }
+      _log.w('Grocery lesson refused: $status');
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Correction upload
-  // ---------------------------------------------------------------------------
+  Future<void> _teach(
+    String groupId,
+    Map<String, dynamic> lesson,
+    String key,
+  ) async {
+    final stub = lesson['canonical_item'] as Map?;
+    // An older server keeps an item's row only with an alias, and answers a
+    // row that names one it does not hold with an error.
+    final body = {
+      'raw_text': lesson['word'],
+      'kind': lesson['kind'],
+      'scope': 'household',
+      if (stub != null) ...{
+        'canonical_item_id': stub['id'],
+        'canonical_item': stub,
+      },
+      'lang': 'und',
+    };
+    if (_takesLessonIds != false) {
+      try {
+        await _postCorrection(groupId, key, {
+          ...body,
+          'id': lesson['id'],
+          if (lesson['from'] != null) 'from': lesson['from'],
+          if (lesson['purchases'] != null) 'purchases': lesson['purchases'],
+        });
+        _takesLessonIds = true;
+        return;
+      } on DioException catch (e) {
+        if (e.response?.statusCode != 400 || _takesLessonIds == true) rethrow;
+        _takesLessonIds = false;
+      }
+    }
+    if (lesson['kind'] != 'alias') body.remove('canonical_item');
+    if (lesson['kind'] == 'reject') body.remove('canonical_item_id');
+    await _postCorrection(groupId, '$key:plain', body);
+  }
 
-  /// Upload a confirmed alias correction. Returns the new server version or 0
-  /// on failure (offline / error is silently swallowed — the local alias row
-  /// was already written by [CorrectionMemoryService]).
-  Future<int> uploadCorrection({
-    required String groupId,
-    required String rawText,
-    required String canonicalItemId,
-    String kind = 'alias',
-    String scope = 'household',
-    String lang = 'de',
-  }) async {
-    final apiId = apiCanonicalId(canonicalItemId);
-    final canonicalItem = await _db.getCanonicalItemById(canonicalItemId);
-    if (canonicalItem == null) return 0;
+  /// An older server cannot take a lesson back, so it is told what the word
+  /// meant before, or that it does not mean that.
+  Future<void> _withdraw(
+    String groupId,
+    Map<String, dynamic> lesson,
+    String key,
+  ) async {
+    if (_takesLessonIds != false) {
+      try {
+        await _dio.delete(
+          '/groups/$groupId/grocery/corrections/${lesson['id']}',
+          options: Options(headers: {'Idempotency-Key': key}),
+        );
+        return;
+      } on DioException catch (e) {
+        if (!const {404, 405}.contains(e.response?.statusCode)) rethrow;
+      }
+    }
+    if (lesson['kind'] != 'alias') return;
+    final from = lesson['from_item'] as Map?;
+    await _postCorrection(groupId, '$key:plain', {
+      'raw_text': lesson['word'],
+      'kind': from == null ? 'reject' : 'alias',
+      'scope': 'household',
+      'canonical_item_id': from?['id'] ?? lesson['canonical_item_id'],
+      if (from != null) 'canonical_item': from,
+      'lang': 'und',
+    });
+  }
 
-    try {
-      final r = await _dio.post(
+  Future<void> _postCorrection(
+    String groupId,
+    String key,
+    Map<String, dynamic> body,
+  ) =>
+      _dio.post(
         '/groups/$groupId/grocery/corrections',
-        options: _onceOnly(),
-        data: {
-          'raw_text': rawText,
-          'kind': kind,
-          'scope': scope,
-          'canonical_item_id': apiId,
-          'canonical_item': {
-            'id': apiId,
-            'name_de': canonicalItem.nameDe,
-            'name_en': canonicalItem.nameEn,
-            'category': canonicalItem.category,
-            'default_unit': canonicalItem.defaultUnit,
-          },
-          'lang': lang,
-        },
+        // A correction adds weight to an alias each time it lands, so a
+        // resent one must count once.
+        options: Options(headers: {'Idempotency-Key': key}),
+        data: body,
       );
-      return (r.data['version'] as num?)?.toInt() ?? 0;
-    } on DioException catch (e) {
-      _log.w('Correction upload failed: ${e.response?.statusCode}');
-      return 0;
-    } catch (e) {
-      _log.w('Correction upload error: $e');
-      return 0;
-    }
-  }
-
-  Future<int> uploadReject({
-    required String groupId,
-    required String rawText,
-  }) async {
-    try {
-      final r = await _dio.post(
-        '/groups/$groupId/grocery/corrections',
-        options: _onceOnly(),
-        data: {'raw_text': rawText, 'kind': 'reject', 'scope': 'household'},
-      );
-      return (r.data['version'] as num?)?.toInt() ?? 0;
-    } on DioException catch (e) {
-      _log.w('Reject upload failed: ${e.response?.statusCode}');
-      return 0;
-    } catch (e) {
-      _log.w('Reject upload error: $e');
-      return 0;
-    }
-  }
 
   /// Resolves the canonical grocery categories needed by the list facade in
   /// one local query. Unknown ids and uncategorised household items are left
@@ -445,15 +481,9 @@ class GroceryRepository {
   // Helpers
   // ---------------------------------------------------------------------------
 
-  /// A correction adds weight to an alias each time it lands, so a resent
-  /// request (the session refresh resends it) must count once: the server
-  /// answers a repeated key with the first answer.
   /// A delta is applied once, so a stored copy would never be read back.
   static Options _uncached() =>
       Options(extra: {ResponseCacheInterceptor.noCacheExtra: true});
-
-  static Options _onceOnly() =>
-      Options(headers: {'Idempotency-Key': 'correction:${_uuid.v4()}'});
 
   static DateTime? _parseDate(dynamic raw) {
     if (raw == null) return null;

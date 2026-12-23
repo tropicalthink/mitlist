@@ -5001,23 +5001,11 @@
   "@tonightRecipe": {
     "description": "Fallback recipe title for tonight card"
   },
-  "runningLowDaysAgo": "{days}d geleden",
-  "@runningLowDaysAgo": {
-    "description": "Per-chip cadence hint showing how many days since last purchase",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "restockReasonDue": "Weer nodig",
-  "@restockReasonDue": {
-    "description": "Reason shown when a household suggestion is due based on purchase cadence"
-  },
-  "restockReasonUsual": "Vaste aankoop",
-  "@restockReasonUsual": {
-    "description": "Reason shown when a household suggestion is a familiar recurring purchase"
-  },
+  "restockEveryDays": "{count, plural, =1{Ongeveer elke dag} other{Ongeveer elke {count} dagen}}",
+  "restockEveryWeeks": "{count, plural, =1{Ongeveer elke week} other{Ongeveer elke {count} weken}}",
+  "restockEveryMonths": "{count, plural, =1{Ongeveer elke maand} other{Ongeveer elke {count} maanden}}",
+  "restockReasonRhythm": "{days, plural, =0{{rhythm}, vandaag gekocht} =1{{rhythm}, laatst gisteren} other{{rhythm}, laatst {days} dagen geleden}}",
+  "restockReasonLastYear": "Vorig jaar rond deze tijd gekocht",
   "restockReasonGoesWith": "Past bij deze lijst",
   "@restockReasonGoesWith": {
     "description": "Reason shown when a household suggestion commonly occurs with current list items"
@@ -5331,6 +5319,7 @@
   "outboxOpAddItemAmount": "Hoeveelheid toevoegen",
   "outboxOpClearItems": "Lijst leegmaken",
   "outboxOpClearCheckedItems": "Afgevinkte items wissen",
+  "outboxOpLearn": "Correctie onthouden",
   "outboxOpRecordPurchase": "Aankoop vastleggen",
   "outboxOpCreateChore": "Klusje toevoegen",
   "outboxOpCreateSettlement": "Verrekening vastleggen",

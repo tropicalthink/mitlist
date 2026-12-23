@@ -62,13 +62,33 @@ class EnsembleResolver {
     List<String> listContext = const [],
   }) async {
     final query = normaliseText(rawText);
-    final candidates = await _generator.generate(rawText, groupId);
+    final scorer = await _ensureScorer();
+    // What the household said about these very words settles it.
+    final lesson = await _db.newestWordLesson(groupId: groupId, word: query);
+    if (lesson?.kind == 'alias') {
+      final items = await _db
+          .getCanonicalItemsByIds([lesson!.resolvedCanonicalItemId ?? '']);
+      if (items.firstOrNull case final item?) {
+        return ResolveResult(
+          canonicalItemId: item.id,
+          displayName: _preferredName(item),
+          score: 1,
+          autoThreshold: scorer.tauAuto,
+          reviewThreshold: scorer.tauReview,
+        );
+      }
+    }
+    final refused =
+        lesson?.kind == 'reject' ? lesson!.resolvedCanonicalItemId : null;
+    final candidates = [
+      for (final c in await _generator.generate(rawText, groupId))
+        if (c.canonicalItemId != refused) c,
+    ];
     if (candidates.isEmpty) {
       return ResolveResult(displayName: _titleCase(rawText), score: 0);
     }
 
     final ctx = context ?? await buildContext(groupId, listContext);
-    final scorer = await _ensureScorer();
 
     final scored = <_Scored>[];
     for (final c in candidates) {
@@ -86,15 +106,9 @@ class EnsembleResolver {
               displayName: _preferredName(s.c.item),
             ))
         .toList();
-    final rejects = await _db.getRejectCorrections(
-      groupId: groupId,
-      rawText: query,
-    );
     var p = best.p;
-    final rejectedThis = rejects.any((r) =>
-        r.resolvedCanonicalItemId == null ||
-        r.resolvedCanonicalItemId == best.c.canonicalItemId);
-    if (rejectedThis && p >= scorer.tauAuto) {
+    // Not a grocery at all, as far as the household is concerned.
+    if (lesson?.kind == 'reject' && refused == null && p >= scorer.tauAuto) {
       p = scorer.tauAuto - 0.01;
     }
     // Under four characters one edit is a third of the word, and the seed's

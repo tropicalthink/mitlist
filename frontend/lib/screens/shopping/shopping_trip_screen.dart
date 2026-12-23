@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -596,7 +597,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (listId == null) return;
     if (_leaving.contains(itemId)) return;
     final checked = !_checkedItemIds.contains(itemId);
-    final tickedAt = checked ? DateTime.now() : _tickedAt.remove(itemId);
+    final tickedAt = checked ? clock.now() : _tickedAt.remove(itemId);
     if (checked) _tickedAt[itemId] = tickedAt!;
     // Drawn in the person's hand like a tick on the list itself; its
     // haptic plays as the pen lifts (plan 072). An untick is a touch.
@@ -759,7 +760,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         note: ShopThreadNote(
           expenseId: expense.id,
           listName: listName ?? expense.description,
-          at: DateTime.now(),
+          at: clock.now(),
         ),
       );
     } catch (e, st) {

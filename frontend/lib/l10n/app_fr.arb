@@ -5001,23 +5001,11 @@
   "@tonightRecipe": {
     "description": "Fallback recipe title for tonight card"
   },
-  "runningLowDaysAgo": "il y a {days} j",
-  "@runningLowDaysAgo": {
-    "description": "Per-chip cadence hint showing how many days since last purchase",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "restockReasonDue": "À racheter",
-  "@restockReasonDue": {
-    "description": "Reason shown when a household suggestion is due based on purchase cadence"
-  },
-  "restockReasonUsual": "Achat habituel",
-  "@restockReasonUsual": {
-    "description": "Reason shown when a household suggestion is a familiar recurring purchase"
-  },
+  "restockEveryDays": "{count, plural, =1{Environ chaque jour} other{Environ tous les {count} jours}}",
+  "restockEveryWeeks": "{count, plural, =1{Environ chaque semaine} other{Environ toutes les {count} semaines}}",
+  "restockEveryMonths": "{count, plural, =1{Environ chaque mois} other{Environ tous les {count} mois}}",
+  "restockReasonRhythm": "{days, plural, =0{{rhythm}, acheté aujourd’hui} =1{{rhythm}, dernier achat hier} other{{rhythm}, dernier achat il y a {days} jours}}",
+  "restockReasonLastYear": "Acheté à la même période l’an dernier",
   "restockReasonGoesWith": "Va avec cette liste",
   "@restockReasonGoesWith": {
     "description": "Reason shown when a household suggestion commonly occurs with current list items"
@@ -5331,6 +5319,7 @@
   "outboxOpAddItemAmount": "Ajouter une quantité",
   "outboxOpClearItems": "Vider la liste",
   "outboxOpClearCheckedItems": "Retirer les éléments cochés",
+  "outboxOpLearn": "Retenir une correction",
   "outboxOpRecordPurchase": "Enregistrer l'achat",
   "outboxOpCreateChore": "Ajouter une tâche",
   "outboxOpCreateSettlement": "Enregistrer un règlement",

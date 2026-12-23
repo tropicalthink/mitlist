@@ -15,6 +15,7 @@ class ListSuggestionLine extends StatelessWidget {
     required this.onTap,
     this.icon = 'plus',
     this.detail,
+    this.reason,
     this.semanticLabel,
     this.picture,
   });
@@ -31,6 +32,9 @@ class ListSuggestionLine extends StatelessWidget {
 
   /// Quiet text at the end of the line: a category, "on the list", a reason.
   final String? detail;
+
+  /// Why it is offered, in words, under the name.
+  final String? reason;
   final String? semanticLabel;
 
   @override
@@ -61,14 +65,33 @@ class ListSuggestionLine extends StatelessWidget {
                 ),
                 if (picture != null) picture!,
                 Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.3,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.3,
+                        ),
+                      ),
+                      if (reason case final reason?)
+                        Padding(
+                          padding:
+                              const EdgeInsets.only(bottom: MitlistSpacing.xs),
+                          child: Text(
+                            reason,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 if (detail != null && detail!.isNotEmpty) ...[

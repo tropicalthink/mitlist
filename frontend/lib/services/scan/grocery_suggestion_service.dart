@@ -115,6 +115,7 @@ class GrocerySuggestionService {
       ),
       semanticFuture,
       priorContextFuture,
+      _db.newestWordLesson(groupId: groupId, word: q),
     ]);
 
     final exactAlias = results[0] as ItemAliasesTableData?;
@@ -123,6 +124,7 @@ class GrocerySuggestionService {
     final fuzzyAliases = results[3] as List<ItemAliasesTableData>;
     final semanticMatches = results[4] as List<EmbedMatch>;
     final priorContext = results[5] as HouseholdPriorContext?;
+    final lesson = results[6] as CorrectionsTableData?;
 
     var nextIndex = 0;
     final candidates = <String, _CandidateEvidence>{};
@@ -173,6 +175,18 @@ class GrocerySuggestionService {
       final evidence = candidate(match.itemId);
       final score = match.score.clamp(0.0, 1.0);
       if (score > evidence.lexSemantic) evidence.lexSemantic = score;
+    }
+
+    // What the household said about these very words comes first, or not at
+    // all.
+    final taught = lesson?.resolvedCanonicalItemId;
+    if (taught != null && lesson!.kind == 'alias') {
+      candidate(taught)
+        ..isExact = true
+        ..isTaught = true
+        ..matchedAliases.add(q);
+    } else if (taught != null) {
+      candidates.remove(taught);
     }
 
     if (candidates.isEmpty) return const [];
@@ -310,6 +324,9 @@ class GrocerySuggestionService {
     // own history decides first; without one, the item whose own name was
     // typed leads, then the closest name.
     exact.sort((a, b) {
+      if (a.evidence.isTaught != b.evidence.isTaught) {
+        return a.evidence.isTaught ? -1 : 1;
+      }
       final priorOrder = b.priorScore.compareTo(a.priorScore);
       if (priorOrder != 0) return priorOrder;
       if (a.evidence.isNameExact != b.evidence.isNameExact) {
@@ -464,6 +481,9 @@ class _CandidateEvidence {
   final String canonicalItemId;
   final int firstSeen;
   final Set<String> matchedAliases = {};
+
+  /// The household corrected these very words to this item.
+  bool isTaught = false;
   final Set<String> dutchNames = {};
   double lexPrefix = 0;
   double lexSim = 0;
