@@ -35,7 +35,6 @@ Future<void> loadWords(AppDatabase db, {AssetBundle? bundle}) =>
         words.list.keep(kept);
         words.model = WordModel.read(model);
         wordReference.readAisles(aisles);
-        words.warm().ignore();
       } catch (_) {
         _loading = null;
         rethrow;

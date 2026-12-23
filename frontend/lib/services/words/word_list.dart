@@ -245,6 +245,57 @@ class WordList {
         for (final one in _singularOf(folded)) ...?_exact[one],
       ]..sort((a, b) => a.thing.rank.compareTo(b.thing.rank)));
 
+  /// Which of [things] a till's line is ("ORANGE NET", "Traubendirektsaft"):
+  /// one of them named in full with at most two words more, none of which names
+  /// a thing itself, so tuna steaks are not the tuna.
+  WordThing? onReceipt(String text, Set<String> things, String lang) {
+    final words = [
+      for (final w in foldItemWords(text).split(' '))
+        if (w.isNotEmpty && !_how.contains(w) && int.tryParse(w) == null) w,
+    ];
+    for (var size = words.length; size > 0; size--) {
+      if (words.length - size > 2) return null;
+      for (var at = 0; at + size <= words.length; at++) {
+        final some = words.sublist(at, at + size).join(' ');
+        final found = [
+          ..._own(_whole(some), lang).map((w) => w.thing),
+          if (size == 1) ..._parted(some, things),
+        ];
+        if (found.isEmpty) continue;
+        final thing = found.where((t) => things.contains(t.id)).firstOrNull;
+        final rest = [...words.take(at), ...words.skip(at + size)];
+        return rest.any((w) => w.length > 2 && _whole(w).isNotEmpty)
+            ? null
+            : thing;
+      }
+    }
+    return null;
+  }
+
+  /// The one of [things] whose name [word] is with something put inside:
+  /// "Traubendirektsaft" is Traubensaft, "Apfelkirschsaft" no Apfelsaft.
+  Iterable<WordThing> _parted(String word, Set<String> things) sync* {
+    for (final name in _letter[word.codeUnitAt(0)] ?? const <_Word>[]) {
+      final whole = name.folded;
+      if (whole.length > word.length - 4 ||
+          whole.contains(' ') ||
+          !things.contains(name.thing.id)) {
+        continue;
+      }
+      var head = 0;
+      while (head < whole.length && whole[head] == word[head]) {
+        head++;
+      }
+      final tail = whole.length - head;
+      if (head < 4 || tail < 4 || !word.endsWith(whole.substring(head))) {
+        continue;
+      }
+      final inside = word.substring(head, word.length - tail);
+      final said = _letter[inside.codeUnitAt(0)] ?? const <_Word>[];
+      if (!said.any((w) => w.folded.startsWith(inside))) yield name.thing;
+    }
+  }
+
   /// The thing whose name [text] is but for a slip of the finger, two from
   /// nine letters on: the nearest, and of those as near the commonest.
   WordThing? slipped(String text) {
@@ -343,8 +394,10 @@ class WordList {
         (kind == null || w.brand || w.thing.category == kind ? 0 : 10000);
     // ("Müsli" is not the start of a Spanish drumstick, but "pomme" can well be
     // that of the potatoes everybody buys.)
-    bool strange(_Word w) =>
-        at(w) >= 10000 && w.lang != lang && w.thing.rank >= 20;
+    // Nor is somebody typing "milk" after a Milka.
+    bool strange(_Word w) => w.brand
+        ? kind != null && w.thing.category != kind
+        : at(w) >= 10000 && w.lang != lang && w.thing.rank >= 20;
     starts
       ..removeWhere(strange)
       ..sort((a, b) => at(a).compareTo(at(b)));

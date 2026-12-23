@@ -564,7 +564,7 @@ class ListDetailController extends ChangeNotifier {
     // those first (deep link, hub shortcut) would otherwise never seed it and
     // suggestions would silently stay empty forever. Idempotent + no-op once
     // seeded, so firing it unconditionally here is cheap.
-    unawaited(ref.read(grocerySeedProvider.future));
+    unawaited(ref.read(grocerySeedProvider.future).catchError((Object _) {}));
 
     try {
       final service = await ref.read(listServiceProviderAsync.future);

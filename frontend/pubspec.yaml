@@ -155,6 +155,9 @@ flutter:
     # database out of the web build. seed.json and off_aliases.json are what
     # both are made from and ship nowhere.
     # test/assets_manifest_test.dart fails if a file here is not listed.
+    # The names and the small model behind every word on a list
+    # (lib/services/words/, made by intelligence/words/build.sh).
+    - assets/words/
     - assets/grocery/autocomplete.json
     - assets/grocery/catalog_vectors.json
     - assets/grocery/embedder_golden.json
