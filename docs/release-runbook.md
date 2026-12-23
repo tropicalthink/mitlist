@@ -5,6 +5,10 @@ one Cloudflare tunnel), with a check after each step and the way back. It was
 rehearsed with `scripts/rehearsal` for the release after `b50f0517a`
 (migration 137 to 138).
 
+That release is also the one that turns production's two images into one
+(`mitlist-backend` and `mitlist-frontend` into `mitlist`). Its container keeps the
+service name `backend` and answers as `frontend` too, so the tunnel's routes stay.
+
 Order: server and web first, store apps after. New apps send fields an older
 server refuses.
 
@@ -15,19 +19,35 @@ Below, `NEW` is the full commit being released and `OLD` the one that is live.
 - [ ] `scripts/rehearsal/run.sh` passes on `NEW`.
 - [ ] Write `OLD` down: the image tag in the infra repo's
       `hosts/<node>/stacks/mitlist/compose.yml` (`origin/main`, not a local copy).
-- [ ] The `prod` branch is at `NEW`, `build-prod` is green, and both images exist
-      with that tag.
+- [ ] The `prod` branch is at `NEW`, `build-prod` is green, and the image
+      `git.tropicalthink.com/tropicalthink/mitlist` exists with that tag.
 - [ ] A database backup finished today, and none is running or about to start: a
       long read holds the migration back.
 - [ ] Both databases are up and the standby is synchronous.
-- [ ] Each node has at least 5 GB free (`df -h /`). The images need about 200 MB.
+- [ ] Each node has at least 5 GB free (`df -h /`). The image needs about 200 MB.
 - [ ] Secrets are in each node's `secrets.sops.env`. A value typed into `.env` on
       the host is overwritten within two minutes. For this release check
       `YOUTUBE_API_KEY`: it was in neither file on 21 December.
-- [ ] Prepare one infra commit, not pushed yet, for both nodes: both images at
-      `NEW`, `RUN_MIGRATIONS_ON_STARTUP` left at `"false"`, and
-      `stop_grace_period: 40s` on `backend` (without it Docker cuts requests off
-      after 10 seconds).
+- [ ] Prepare one infra commit, not pushed yet, for both nodes: the image at `NEW`
+      and `RUN_MIGRATIONS_ON_STARTUP` left at `"false"`. For this release the
+      `frontend` service goes and `backend` becomes this (what is not shown stays):
+
+      ```yaml
+      backend:
+        image: git.tropicalthink.com/tropicalthink/mitlist:NEW
+        environment:
+          # The web server in the same container, and the Docker networks.
+          TRUSTED_PROXIES: 127.0.0.0/8,172.16.0.0/12
+        networks:
+          default: {}
+          edge:
+            aliases: [frontend] # app.mitlist.me goes to frontend:80
+        # Without it Docker cuts requests off after 10 seconds.
+        stop_grace_period: 40s
+        healthcheck:
+          # Through the web server to the API, so it covers both.
+          test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      ```
 
 Pick a quiet hour. The whole thing takes about 15 minutes.
 
@@ -77,14 +97,14 @@ backup or a long query.
 Start the new version and look at it before anyone else does:
 
 ```bash
-docker compose up -d backend frontend
+docker compose up -d --remove-orphans backend     # takes the old frontend away
 docker compose ps
 docker compose exec backend wget -qO- http://localhost:8000/readyz && echo ready
 docker compose exec backend wget -qO- http://localhost:8000/api/v1/oauth/providers
-docker compose exec frontend wget -qO- http://127.0.0.1/ | grep -c '/js/'
+docker compose exec backend wget -qO- http://127.0.0.1/ | grep -c '/js/'
 ```
 
-- [ ] Backend and frontend are healthy, `providers` lists the sign-in methods it
+- [ ] Backend is healthy, `frontend` is gone, `providers` lists the sign-in methods it
       lists today, and the last command prints a number above 0.
 - [ ] `docker compose logs --since 5m backend` has no errors.
 
@@ -117,7 +137,7 @@ This is the point to stop and think. Going back is still one step (section 7).
 Its connector is stopped. No migration this time.
 
 ```bash
-docker compose up -d backend frontend
+docker compose up -d --remove-orphans backend
 ```
 
 - [ ] The same checks as the first node, then `docker compose up -d connector`.
@@ -129,8 +149,8 @@ Then the store builds can go out.
 
 ## 6. Self-hosts and the website
 
-Self-hosts run one image, `ghcr.io/tropicalthink/mitlist`, made from the same two
-images as production. Pushing the tag `vX.Y.Z` to the GitHub mirror builds it.
+Self-hosts run `ghcr.io/tropicalthink/mitlist`, the same image as production with
+other web settings. Pushing the tag `vX.Y.Z` to the GitHub mirror builds it.
 
 - [ ] The workflow is green, and the release has `install.sh`, `compose.yaml` and
       `mitlist` attached.
@@ -145,11 +165,16 @@ images as production. Pushing the tag `vX.Y.Z` to the GitHub mirror builds it.
 
 The database stays as it is: `OLD` runs on it. Do not migrate down.
 
-- **Before section 4:** nothing reached anyone. On the first node set the images
-  back to `OLD`, `docker compose up -d backend frontend`, start its connector.
+`OLD` is two images for this release, so going back means the whole old
+`compose.yml` (revert the infra commit; on a held node, `git show` it into place),
+not only another tag.
+
+- **Before section 4:** nothing reached anyone. On the first node put
+  the old `compose.yml` back, `docker compose up -d backend frontend`, start its
+  connector.
 - **After section 4, before section 5:** anansi still runs `OLD`. Start its
   connector, stop fuwuqier's, then set fuwuqier back.
-- **After section 5:** touch `.disabled` on both, put `OLD` in the infra repo, and
+- **After section 5:** touch `.disabled` on both, revert the infra commit, and
   go through sections 3 to 5 again without the migration.
 
 Always keep `RUN_MIGRATIONS_ON_STARTUP` at `"false"` with `OLD`: with it on, the

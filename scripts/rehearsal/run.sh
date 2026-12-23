@@ -33,10 +33,12 @@ ship() {
   git diff --quiet HEAD || echo "note: uncommitted changes are not in the rehearsal"
   ssh "$HOST" "mkdir -p $AT/out && rm -rf $AT/server $AT/live $AT/phones" || return 1
   tar -c server apps_test.dart | ssh "$HOST" "tar -x -C $AT" || return 1
-  local pair name ref
+  local pair name ref one
   for pair in "old:$LIVE" "new:$NEW" "store:$STORE" "self:$SELF"; do
     name=${pair%%:*} ref=${pair#*:}
-    git -C ../.. archive "$ref" backend frontend contracts \
+    one=
+    git -C ../.. cat-file -e "$ref:selfhost/Dockerfile" 2>/dev/null && one=selfhost
+    git -C ../.. archive "$ref" backend frontend contracts $one \
       | ssh "$HOST" "rm -rf $AT/$name && mkdir -p $AT/$name && tar -x -C $AT/$name" || return 1
     git -C ../.. rev-parse "$ref" | ssh "$HOST" "tee $AT/$name.sha" | sed "s/^/$name: /"
   done
@@ -47,6 +49,8 @@ images() {
     server '' "image.sh old $part" || rc=1
     server '' "image.sh new $part" || rc=1
   done
+  server '' 'image.sh old one' || rc=1
+  server '' 'image.sh new one' || rc=1
   server '' 'image.sh self backend' || rc=1
   return $rc
 }

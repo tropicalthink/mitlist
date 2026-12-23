@@ -22,11 +22,14 @@ PASSWORD_AUTH_ENABLED=true
 STORAGE_LOCAL_PATH=/app/data/uploads
 GUEST_CREATE_IP_HOURLY_LIMIT=0
 GUEST_CREATE_IP_HOURLY_LIMIT_WITH_INSTALL=0
-TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+TRUSTED_PROXIES=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 E
+one() { docker image inspect "$P-one:$1" >/dev/null 2>&1; }
 backend() {
+  local image=$P-backend:$1 also=()
+  if one "$1"; then image=$P-one:$1 also=(--network-alias "$P-$1-frontend"); fi
   docker rm -f "$P-$1-backend" >/dev/null 2>&1
-  docker run -d --name "$P-$1-backend" "${CAPS[@]}" --memory 512m --env-file "$R/node.env" "${@:3}" -e "RUN_MIGRATIONS_ON_STARTUP=$2" "$P-backend:$1" >/dev/null
+  docker run -d --name "$P-$1-backend" "${CAPS[@]}" "${also[@]}" --memory 512m --env-file "$R/node.env" "${@:3}" -e "RUN_MIGRATIONS_ON_STARTUP=$2" "$image" >/dev/null
   for i in $(seq 120); do
     docker exec "$P-$1-backend" wget -qO- http://localhost:8000/healthz >/dev/null 2>&1 && { echo "ok the $1 server is up after ${i}s"; return; }
     sleep 1
@@ -35,7 +38,7 @@ backend() {
 }
 backend old true
 backend old false
-for v in old new; do docker run -d --name "$P-$v-frontend" "${CAPS[@]}" --memory 128m "$P-frontend:$v" >/dev/null; done
+for v in old new; do one $v || docker run -d --name "$P-$v-frontend" "${CAPS[@]}" --memory 128m "$P-frontend:$v" >/dev/null; done
 backend new true
 # A self-host that never updated has its own database.
 backend self true -e "$(sed -n 's#/live?#/self?#p' "$R/node.env")"

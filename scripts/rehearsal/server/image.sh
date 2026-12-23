@@ -1,9 +1,18 @@
 #!/bin/bash
-# image.sh <old|new|self> <backend|frontend>: the production Dockerfile, built in an
+# image.sh <old|new|self> <backend|frontend|one>: the production Dockerfile, built in an
 # unprivileged container (kaniko), loaded as mitlist-build-reh-<part>:<version>.
+# "one" puts the two together (selfhost/Dockerfile), for a version that has it.
 . "$(dirname "$0")/common.sh"
 which=$1 part=$2 log=$R/out/$1-$2.log
 slot
+if [ "$part" = one ]; then
+  docker rmi "$P-one:$which" >/dev/null 2>&1
+  [ -f "$R/$which/selfhost/Dockerfile" ] || { echo "ok the $which version is still two images"; exit 0; }
+  docker buildx build --load --build-context "api=docker-image://$P-backend:$which" --build-context "web=docker-image://$P-frontend:$which" \
+    -t "$P-one:$which" "$R/$which/selfhost" >"$log" 2>&1 || { tail -30 "$log"; echo "FAIL image $which $part"; exit 1; }
+  echo "ok image $which $part"
+  exit 0
+fi
 if [ "$part" = frontend ]; then
   # As .forgejo/workflows/build-prod.yml does.
   sed -i 's/__APPLE_TEAM_ID__/TEAMID1234/g' "$R/$which/frontend/web/.well-known/apple-app-site-association"

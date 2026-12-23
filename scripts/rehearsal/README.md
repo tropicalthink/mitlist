@@ -17,7 +17,7 @@ failed. Full logs stay on the server in `~/mitlist-build/reh/out`.
 | Step | What it shows |
 |------|---------------|
 | `ship` | Sends the sources of the four versions (`LIVE`, `NEW`, `STORE`, `SELF`) and these scripts |
-| `images` | Both `Dockerfile.prod` files build, for the live and the new version |
+| `images` | Both `Dockerfile.prod` files build, for the live and the new version, and go together into the one image production runs |
 | `pair` | A Postgres 17 primary with a synchronous standby, like production's |
 | `release` | People use the app while old and new servers share the database, forward and back: nothing lost, doubled or refused, nobody signed out |
 | `migrate` | The new migrations on a big household database under load (`REHEARSAL_PEOPLE`, default 4000). The heaviest step |

@@ -6,7 +6,12 @@ NET=$P-net
 PG1=$P-pg1
 PG2=$P-pg2
 CAPS=(--label mitlist-build=1 --cpu-shares 64 --network $NET)
-address() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$P-$1"; }
+# A version that is one image has no container for the web part.
+address() {
+  local name=$P-$1
+  docker inspect "$name" >/dev/null 2>&1 || name=$P-${1%-frontend}-backend
+  docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name"
+}
 
 # One of mitlist's five slots on that machine, and only with memory to spare.
 slot() {
