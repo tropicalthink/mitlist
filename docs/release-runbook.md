@@ -57,7 +57,9 @@ Below, `NEW` is the full commit being released and `OLD` the one that is live.
       Do not run `tunnel-sync.sh mitlist-ha` before section 5 is done, nor while
       any node runs `OLD`: its `backend` has nothing on port 80.
 
-Pick a quiet hour. The whole thing takes about 15 minutes.
+Pick a quiet hour, and not a Monday before noon: a server that starts then sends
+the weekly summary to households that missed it at nine, and to those where
+everyone has already dismissed theirs. The whole thing takes about 15 minutes.
 
 ## 2. Hold both nodes
 
