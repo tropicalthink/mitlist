@@ -17,6 +17,7 @@ import '../utils/chore_next_due.dart';
 import '../utils/coalesced_refresh.dart';
 import 'list_repository.dart';
 import 'outbox_drainer.dart';
+import 'server_answers.dart';
 import 'outbox_error_classifier.dart';
 import '../utils/silent_failure.dart';
 
@@ -89,6 +90,8 @@ class ChoreRepository {
 
   static bool _isLocalId(String id) => id.startsWith('local-');
 
+  late final _answers = ServerAnswers(_db);
+
   /// Temp id → server id for creates that synced during this run.
   ///
   /// Screens hold on to the id they rendered, so a tap on a chore or subtask
@@ -99,7 +102,7 @@ class ChoreRepository {
 
   /// The server id [id] ended up with if it was a local id that has synced,
   /// otherwise [id] itself.
-  String resolveId(String id) => _idRemap[id] ?? id;
+  String resolveId(String id) => _idRemap[id] ?? _db.syncedIds[id] ?? id;
 
   // ---------------------------------------------------------------------------
   // Reads
@@ -122,9 +125,9 @@ class ChoreRepository {
   /// both work offline and show an edit made offline instead of the server's
   /// older copy.
   Future<CurrentChore?> getCachedChore(String groupId, String choreId) async {
-    final id = resolveId(choreId);
     for (final c in await getCurrentChoresOnce(groupId)) {
-      if (c.chore.id == id) return c;
+      // Its create may have been answered while the cache was read.
+      if (resolveId(c.chore.id) == resolveId(choreId)) return c;
     }
     return null;
   }
@@ -135,13 +138,48 @@ class ChoreRepository {
   /// response cache, whose older body would overwrite the cache (see
   /// [ResponseCacheInterceptor.liveOnly]). Callers keep showing the cache.
   Future<void> refreshCurrentChores(String groupId) async {
-    final remote = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listCurrentChores(groupId));
-    final entries = remote.map((c) => _encodeCurrentChore(c)).toList();
-    await _db.upsertCurrentChores(
-      groupId: groupId,
-      choresJson: jsonEncode(await _withPendingOps(groupId, entries)),
+    await _answers.save(
+      const [..._choreOpTypes, _widgetOpType],
+      () => ResponseCacheInterceptor.liveOnly(
+          () => _remote.listCurrentChores(groupId)),
+      (answer, asked) async {
+        if (!_answers.takes('chores:$groupId', asked)) return;
+        final entries = answer.map((c) => _encodeCurrentChore(c)).toList();
+        await _db.upsertCurrentChores(
+          groupId: groupId,
+          choresJson: jsonEncode(await _withPendingOps(groupId, entries)),
+        );
+      },
     );
+  }
+
+  /// Takes out of [serverEntries] what the creates among [ops] made there
+  /// although their answer was lost: listed beside the one shown here, each
+  /// would be on screen twice until the create is answered. A twin has the
+  /// same [name] and is not among the [cached] entries yet.
+  static void _hideTwins(
+    List<dynamic> serverEntries,
+    List<dynamic> cached,
+    Iterable<OutboxOp> ops, {
+    required String? Function(Map<String, dynamic> payload) nameOf,
+    required Map? Function(dynamic entry) thing,
+    required String nameKey,
+  }) {
+    final unanswered = [
+      for (final op in ops)
+        if (outboxOpMayHaveLanded(op))
+          if (_decodePayload(op.payloadJson) case final payload?)
+            if (nameOf(payload) case final name?) name,
+    ];
+    if (unanswered.isEmpty) return;
+    final known = {for (final e in cached) thing(e)?['id']};
+    for (final name in unanswered) {
+      final twin = serverEntries.indexWhere((e) {
+        final t = thing(e);
+        return t != null && t[nameKey] == name && !known.contains(t['id']);
+      });
+      if (twin >= 0) serverEntries.removeAt(twin);
+    }
   }
 
   /// Replays every still-queued chore op onto a server snapshot.
@@ -159,6 +197,16 @@ class ChoreRepository {
     List<dynamic> serverEntries,
   ) async {
     final ops = await _pendingOps([..._choreOpTypes, _widgetOpType]);
+    _hideTwins(
+      serverEntries,
+      _decodeList((await _db.getCurrentChoresOnce(groupId))?.choresJson),
+      ops.where((op) => op.type == 'createChore'),
+      nameOf: (p) => p['groupId'] == groupId && p['request'] is Map
+          ? (p['request'] as Map)['name'] as String?
+          : null,
+      thing: (e) => e is Map && e['chore'] is Map ? e['chore'] as Map : null,
+      nameKey: 'name',
+    );
     for (final op in ops) {
       final payload = _decodePayload(op.payloadJson);
       if (payload == null) continue;
@@ -368,32 +416,32 @@ class ChoreRepository {
   /// queued behind it under the local id.
   Future<void> deleteOfflineFirst(String choreId,
       {required String groupId, String? name}) async {
-    final id = resolveId(choreId);
-    if (_isLocalId(id)) {
-      final queued = await _pendingOps([..._choreOpTypes, ..._subtaskOpTypes]);
+    final dropped = await _db.transaction(() async {
+      final id = resolveId(choreId);
+      if (!_isLocalId(id)) return false;
       var sent = false;
-      await _db.transaction(() async {
-        for (final op in queued) {
-          final payload = _decodePayload(op.payloadJson);
-          if (op.entityId != id && payload?['choreId'] != id) continue;
-          if (op.type == 'createChore') {
-            if (!await dropCreateIfUnsent(_db, op)) sent = true;
-            continue;
-          }
-          await _db.deleteOutboxOp(op.id);
+      for (final op
+          in await _pendingOps([..._choreOpTypes, ..._subtaskOpTypes])) {
+        final payload = _decodePayload(op.payloadJson);
+        if (op.entityId != id && payload?['choreId'] != id) continue;
+        if (op.type == 'createChore') {
+          if (!await dropCreateIfUnsent(_db, op)) sent = true;
+          continue;
         }
-        if (!sent) await _patchCache(groupId, (e) => _removeChore(e, id));
-      });
-      if (!sent) return;
-    }
+        await _db.deleteOutboxOp(op.id);
+      }
+      if (!sent) await _patchCache(groupId, (e) => _removeChore(e, id));
+      return !sent;
+    });
+    if (dropped) return;
     await _queueChoreOp(
       type: 'deleteChore',
-      choreId: id,
+      choreId: choreId,
       groupId: groupId,
       payload: {'groupId': groupId, if (name != null) 'name': name},
       // One delete per chore: a retry after a lost response must replay, not
       // turn into a 404.
-      idempotencyKey: 'deleteChore:$id',
+      keyPerChore: true,
     );
   }
 
@@ -636,18 +684,22 @@ class ChoreRepository {
     required String choreId,
     String? groupId,
     Map<String, dynamic> payload = const {},
-    String? idempotencyKey,
+    bool keyPerChore = false,
     bool namesTurn = false,
   }) async {
-    final id = resolveId(choreId);
     final opId = _uuid.v4();
-    // The group lets a discarded op refetch what it changed.
-    final full = <String, dynamic>{
-      ...payload,
-      'choreId': id,
-      if (groupId != null) 'groupId': groupId,
-    };
+    late final String id;
+    late final Map<String, dynamic> full;
     await _db.transaction(() async {
+      // The id it has as the op is written: a create that syncs meanwhile
+      // retargets only the ops already queued.
+      id = resolveId(choreId);
+      // The group lets a discarded op refetch what it changed.
+      full = {
+        ...payload,
+        'choreId': id,
+        if (groupId != null) 'groupId': groupId,
+      };
       if (groupId != null) {
         await _patchCache(groupId, (e) {
           if (namesTurn) {
@@ -661,7 +713,7 @@ class ChoreRepository {
         id: opId,
         type: type,
         payload: full,
-        idempotencyKey: idempotencyKey ?? '$type:$id:$opId',
+        idempotencyKey: keyPerChore ? '$type:$id' : '$type:$id:$opId',
         entityType: 'chore',
         entityId: id,
       );
@@ -686,6 +738,12 @@ class ChoreRepository {
   /// avoid round-tripping through the models (and so it tolerates partial
   /// entries). Best-effort: the drain + refresh reconciles.
   Future<void> _patchCache(
+    String groupId,
+    bool Function(List<dynamic> entries) patch,
+  ) =>
+      _db.transaction(() => _patchCachedEntries(groupId, patch));
+
+  Future<void> _patchCachedEntries(
     String groupId,
     bool Function(List<dynamic> entries) patch,
   ) async {
@@ -740,6 +798,7 @@ class ChoreRepository {
         _applyChoreEdit(chore, request);
         return true;
       case 'completeChore':
+        if (_turnIsOver(entry, payload)) return false;
         // Done on a turn skipped here: the row shows the next person's turn,
         // and that is the turn the server will complete.
         // Its day is already that turn's (see skipChore).
@@ -753,6 +812,7 @@ class ChoreRepository {
         }
         return _setAssignmentStatus(entry, choreId, 'completed');
       case 'skipChore':
+        if (_turnIsOver(entry, payload)) return false;
         // The turn now shown is the one the server makes for the skip (the
         // next person's, on the chore's next occasion after the skipped
         // day), so the row, Move to tomorrow and a Done after it work on
@@ -848,6 +908,19 @@ class ChoreRepository {
     return id;
   }
 
+  /// Whether the server has moved past the turn a Done or Skip names: it
+  /// took the tap although its answer was lost, or a housemate was first. The
+  /// turn shown is the next one then, which nobody has touched.
+  static bool _turnIsOver(Map entry, Map<String, dynamic> payload) {
+    final named = payload['assignmentId'];
+    final pending = entry['pending_assignment'];
+    final shown = pending is Map ? pending['id'] : null;
+    return named is String &&
+        shown is String &&
+        !shown.startsWith(_localAssignmentPrefix) &&
+        shown != named;
+  }
+
   /// Sets the pending assignment's status. A chore the server has not
   /// assigned yet (created offline) gets a placeholder assignment so it
   /// settles out of the queue like any other; undoing removes it again.
@@ -941,15 +1014,18 @@ class ChoreRepository {
       try {
         // Live only: offline the HTTP response cache would answer with an
         // older body and erase edits that already synced.
-        final remote = await ResponseCacheInterceptor.liveOnly(
-            () => _remote.listSubtasks(id));
-        await _storeSubtasks(id, remote);
+        await _answers.save(
+            _subtaskOpTypes,
+            () => ResponseCacheInterceptor.liveOnly(
+                () => _remote.listSubtasks(id)),
+            (answer, asked) => _storeSubtasks(id, answer, asked));
       } catch (_) {
         // Offline. Seed from the HTTP response cache only when this chore
         // has no stored copy yet (first open since this cache existed).
         if (await _db.getResponseCache(_subtasksKey(id)) == null) {
           try {
-            await _storeSubtasks(id, await _remote.listSubtasks(id));
+            final asked = _answers.ask();
+            await _storeSubtasks(id, await _remote.listSubtasks(id), asked);
           } catch (_) {
             // Warm-up only: the live subtask read shows the list when online.
           }
@@ -959,9 +1035,26 @@ class ChoreRepository {
     return getCachedSubtasks(id);
   }
 
-  Future<void> _storeSubtasks(String choreId, List<ChoreSubtask> server) async {
+  Future<void> _storeSubtasks(
+          String choreId, List<ChoreSubtask> server, Asked asked) =>
+      _db.transaction(() async {
+        if (!_answers.takes(_subtasksKey(choreId), asked)) return;
+        await _writeServerSubtasks(choreId, server);
+      });
+
+  Future<void> _writeServerSubtasks(
+      String choreId, List<ChoreSubtask> server) async {
     final entries = <dynamic>[for (final s in server) _encodeSubtask(s)];
     final ops = await _pendingOps(_subtaskOpTypes);
+    _hideTwins(
+      entries,
+      _decodeList(
+          (await _db.getResponseCache(_subtasksKey(choreId)))?.bodyJson),
+      ops.where((op) => op.type == 'createChoreSubtask'),
+      nameOf: (p) => p['choreId'] == choreId ? p['title'] as String? : null,
+      thing: (e) => e is Map ? e : null,
+      nameKey: 'title',
+    );
     for (final op in ops) {
       final payload = _decodePayload(op.payloadJson);
       if (payload == null || payload['choreId'] != choreId) continue;
@@ -982,10 +1075,11 @@ class ChoreRepository {
   /// id are retargeted.
   Future<ChoreSubtask> addSubtaskOfflineFirst(
       String choreId, String title) async {
-    final cid = resolveId(choreId);
     final localId = 'local-${_uuid.v4()}';
-    final payload = {'choreId': cid, 'localId': localId, 'title': title};
+    late final String cid;
     await _db.transaction(() async {
+      cid = resolveId(choreId);
+      final payload = {'choreId': cid, 'localId': localId, 'title': title};
       await _patchSubtasks(
           cid, (e) => _applySubtaskOp(e, 'createChoreSubtask', payload));
       await _db.enqueueOutbox(
@@ -1010,11 +1104,15 @@ class ChoreRepository {
 
   Future<void> toggleSubtaskOfflineFirst(
       String choreId, String subtaskId, bool completed) async {
-    final cid = resolveId(choreId);
-    final sid = resolveId(subtaskId);
     final opId = _uuid.v4();
-    final payload = {'choreId': cid, 'subtaskId': sid, 'completed': completed};
     await _db.transaction(() async {
+      final cid = resolveId(choreId);
+      final sid = resolveId(subtaskId);
+      final payload = {
+        'choreId': cid,
+        'subtaskId': sid,
+        'completed': completed,
+      };
       // Each toggle sends the absolute state, so only the newest one queued
       // for this subtask needs to reach the server.
       await _db.deleteOutboxOpsByTypeAndEntity('updateChoreSubtask', sid);
@@ -1034,14 +1132,17 @@ class ChoreRepository {
 
   Future<void> deleteSubtaskOfflineFirst(
       String choreId, String subtaskId) async {
-    final cid = resolveId(choreId);
-    final sid = resolveId(subtaskId);
-    final payload = {'choreId': cid, 'subtaskId': sid};
-    if (_isLocalId(sid)) {
-      // The server cannot have it: dropping its queued ops is the delete. A
-      // create that went out unanswered stays, and the delete follows it.
-      var sent = false;
-      await _db.transaction(() async {
+    var queued = false;
+    await _db.transaction(() async {
+      final cid = resolveId(choreId);
+      final sid = resolveId(subtaskId);
+      final payload = {'choreId': cid, 'subtaskId': sid};
+      await _patchSubtasks(
+          cid, (e) => _applySubtaskOp(e, 'deleteChoreSubtask', payload));
+      if (_isLocalId(sid)) {
+        // The server cannot have it: dropping its queued ops is the delete. A
+        // create that went out unanswered stays, and the delete follows it.
+        var sent = false;
         for (final create
             in await _db.getOutboxOpsByType('createChoreSubtask')) {
           if (create.entityId == sid &&
@@ -1050,16 +1151,9 @@ class ChoreRepository {
           }
         }
         await _db.deleteOutboxOpsByTypeAndEntity('updateChoreSubtask', sid);
-        if (!sent) {
-          await _patchSubtasks(
-              cid, (e) => _applySubtaskOp(e, 'deleteChoreSubtask', payload));
-        }
-      });
-      if (!sent) return;
-    }
-    await _db.transaction(() async {
-      await _patchSubtasks(
-          cid, (e) => _applySubtaskOp(e, 'deleteChoreSubtask', payload));
+        if (!sent) return;
+      }
+      queued = true;
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'deleteChoreSubtask',
@@ -1069,6 +1163,7 @@ class ChoreRepository {
         entityId: sid,
       );
     });
+    if (!queued) return;
     _afterLocalWrite();
   }
 
@@ -1096,6 +1191,12 @@ class ChoreRepository {
   }
 
   Future<void> _patchSubtasks(
+    String choreId,
+    bool Function(List<dynamic> entries) patch,
+  ) =>
+      _db.transaction(() => _patchStoredSubtasks(choreId, patch));
+
+  Future<void> _patchStoredSubtasks(
     String choreId,
     bool Function(List<dynamic> entries) patch,
   ) async {
@@ -1232,7 +1333,7 @@ class ChoreRepository {
   /// (the op is dropped; there is nothing on the server to change).
   Future<String?> _targetId(OutboxOp op, String id, String createType) async {
     if (!_isLocalId(id)) return id;
-    final mapped = _idRemap[id];
+    final mapped = _idRemap[id] ?? _db.syncedIds[id];
     if (mapped != null) return mapped;
     final creates = await _db.getOutboxOpsByType(createType);
     if (creates.any((c) => c.entityId == id)) {
@@ -1358,37 +1459,35 @@ class ChoreRepository {
             rethrow;
           }
           final groupId = payload['groupId'] as String?;
-          _idRemap[localId] = created.id;
-          await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
-          // Supply lines for this chore now name it (plans/072 threads).
-          await ListRepository.adoptLinkTarget(_db,
-              oldId: localId, newId: created.id);
-          // Deleted on this device while the request was in flight: the
-          // delete dropped the op, so the server copy is the only one left.
-          final deletedMeanwhile = await _db.getOutboxOpById(op.id) == null;
-          await _db.deleteOutboxOp(op.id);
-          if (deletedMeanwhile) {
-            await _db.enqueueOutbox(
-              id: _uuid.v4(),
-              type: 'deleteChore',
-              payload: {'choreId': created.id, 'groupId': groupId},
-              idempotencyKey: 'deleteChore:${created.id}',
-              entityType: 'chore',
-              entityId: created.id,
-            );
-            return;
-          }
-          if (groupId != null) {
-            // Swap the id in place, so a tap between now and the next
-            // refresh already targets the server chore.
-            await _patchCache(groupId, (entries) {
-              final entry = _entryFor(entries, localId);
-              if (entry == null) return false;
-              (entry['chore'] as Map)['id'] = created.id;
-              return true;
-            });
-          }
-          await _moveSubtasks(localId, created.id);
+          await _db.transaction(() async {
+            _idRemap[localId] = created.id;
+            _db.noteSyncedId(localId, created.id);
+            // Gone while the request was out: another tab synced it, or the
+            // person signed out. Nothing here is left to change. (A delete
+            // made meanwhile is queued behind this op.)
+            if (await _db.getOutboxOpById(op.id) == null) return;
+            await _db.rewriteOutboxPayloadIds(
+                oldId: localId, newId: created.id);
+            // Changes made next wait for these in their turn.
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
+            // Supply lines for this chore now name it (plans/072 threads).
+            await ListRepository.adoptLinkTarget(_db,
+                oldId: localId, newId: created.id);
+            await _db.deleteOutboxOp(op.id);
+            if (groupId != null) {
+              // Swap the id in place, so a tap between now and the next
+              // refresh already targets the server chore. A refresh may have
+              // brought the server's own already.
+              await _patchCache(groupId, (entries) {
+                final entry = _entryFor(entries, localId);
+                if (entry == null) return false;
+                _removeChore(entries, created.id);
+                (entry['chore'] as Map)['id'] = created.id;
+                return true;
+              });
+            }
+            await _moveSubtasks(localId, created.id);
+          });
           if (_awaitingSync.contains(localId)) {
             _syncedCreates[localId] = created.id;
           }
@@ -1489,30 +1588,26 @@ class ChoreRepository {
           if (choreId == null) return;
           final created = await _remote.createSubtask(choreId, title,
               idempotencyKey: op.idempotencyKey);
-          _idRemap[localId] = created.id;
-          await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
-          final deletedMeanwhile = await _db.getOutboxOpById(op.id) == null;
-          await _db.deleteOutboxOp(op.id);
-          if (deletedMeanwhile) {
-            await _db.enqueueOutbox(
-              id: _uuid.v4(),
-              type: 'deleteChoreSubtask',
-              payload: {'choreId': choreId, 'subtaskId': created.id},
-              idempotencyKey: 'deleteChoreSubtask:${created.id}',
-              entityType: 'choreSubtask',
-              entityId: created.id,
-            );
-            return;
-          }
-          await _patchSubtasks(choreId, (entries) {
-            var changed = false;
-            for (final e in entries) {
-              if (e is Map && e['id'] == localId) {
-                e['id'] = created.id;
-                changed = true;
+          await _db.transaction(() async {
+            _idRemap[localId] = created.id;
+            _db.noteSyncedId(localId, created.id);
+            // As for a chore's create.
+            if (await _db.getOutboxOpById(op.id) == null) return;
+            await _db.rewriteOutboxPayloadIds(
+                oldId: localId, newId: created.id);
+            // Changes made next wait for these in their turn.
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
+            await _db.deleteOutboxOp(op.id);
+            await _patchSubtasks(choreId, (entries) {
+              if (!entries.any((e) => e is Map && e['id'] == localId)) {
+                return false;
               }
-            }
-            return changed;
+              entries.removeWhere((e) => e is Map && e['id'] == created.id);
+              for (final e in entries) {
+                if (e is Map && e['id'] == localId) e['id'] = created.id;
+              }
+              return true;
+            });
           });
         },
         'updateChoreSubtask': (op, payload) async {
@@ -1524,9 +1619,11 @@ class ChoreRepository {
               () => _remote.updateSubtask(id,
                   completed: payload['completed'] == true,
                   idempotencyKey: op.idempotencyKey));
-          // A tick queued since goes on showing until it lands itself.
-          if (await _subtaskChangeQueued(payload['subtaskId'], id)) return;
-          await _showLandedSubtaskChange(op, payload, id);
+          await _db.transaction(() async {
+            // A tick queued since goes on showing until it lands itself.
+            if (await _subtaskChangeQueued(payload['subtaskId'], id)) return;
+            await _showLandedSubtaskChange(op, payload, id);
+          });
         },
         'deleteChoreSubtask': (op, payload) async {
           final id = await _targetId(
@@ -1611,6 +1708,15 @@ class ChoreRepository {
       case 'chore:rescheduled':
       case SseEvent.resyncType:
         _sseRefreshes.schedule(event.groupId);
+    }
+  }
+
+  static List<dynamic> _decodeList(String? raw) {
+    try {
+      final decoded = raw == null || raw.isEmpty ? null : jsonDecode(raw);
+      return decoded is List ? decoded : const [];
+    } catch (_) {
+      return const [];
     }
   }
 

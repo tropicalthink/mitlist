@@ -128,6 +128,8 @@ void main() {
         '${op.type} ${op.lastError}'
     ], isEmpty);
     expect(server.keyReusedWithOtherBody, isEmpty);
+    phone.repo.dispose();
+    await tester.pump(const Duration(seconds: 10));
   });
 
   for (final seed in [1, 2, 3, 4, 5, 6, 7, 8]) {
@@ -232,6 +234,10 @@ void main() {
         };
         expect(have, want, reason: 'phone ${phone.name} shows the server');
       }
+      for (final phone in phones) {
+        phone.repo.dispose();
+      }
+      await tester.pump(const Duration(seconds: 10));
       // ignore: avoid_print
       print('STRESS seed $seed: ${added.length} adds, ${ticked.length} '
           'ticks, ${server.replays} replays, '

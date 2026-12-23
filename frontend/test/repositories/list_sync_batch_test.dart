@@ -397,7 +397,7 @@ void main() {
     await f.dispose();
   });
 
-  test('clearing checked items drops the ones a housemate checked unseen',
+  test('clearing checked items leaves one a housemate checked unseen',
       () async {
     final f = await _open(_Server());
     await f.repo.updateItemOfflineFirst(
@@ -410,9 +410,9 @@ void main() {
 
     final left = (await f.repo.getItemsByListOnce(_listId)).map((i) => i.id);
     expect(left, isNot(contains('old-0')));
-    expect(left, isNot(contains('old-1')),
-        reason: 'the server cleared it; this device skips its own echo');
-    expect(left, hasLength(10));
+    expect(left, contains('old-1'),
+        reason: 'the person has not seen it ticked, and cannot undo it');
+    expect(left, hasLength(11));
     await f.dispose();
   });
 

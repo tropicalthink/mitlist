@@ -104,24 +104,28 @@ void main() {
     await db.close();
   });
 
-  test('a tick redraws the list but leaves the lists overview alone', () async {
+  test('a tick below the card\'s lines leaves the lists overview alone',
+      () async {
     final db = await _seed();
     final repo =
         ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    // The card's lines are written with the first change, as a synced list's are.
+    await repo.updateItemOfflineFirst(
+        _listId, 'item-30', const UpdateListItemRequest(checked: true));
     final listScreen = _Redraws(repo.watchItemsByList(_listId));
     final overview = _Redraws(repo.watchListsByGroup(_groupId));
     await listScreen.settle();
     await overview.settle();
 
     await repo.updateItemOfflineFirst(
-        _listId, 'item-3', const UpdateListItemRequest(checked: true));
+        _listId, 'item-7', const UpdateListItemRequest(checked: true));
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(listScreen.count, 1);
     expect(overview.count, 0);
     expect(
         (await repo.getItemsByListOnce(_listId))
-            .firstWhere((i) => i.id == 'item-3')
+            .firstWhere((i) => i.id == 'item-7')
             .checked,
         isTrue);
 
@@ -138,11 +142,36 @@ void main() {
     await db.close();
   });
 
+  test('the card shows what is still open, ticked lines only when all are',
+      () async {
+    final db = await _seed(items: 6);
+    final repo =
+        ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    Future<List<String>> card() async =>
+        (await repo.getListsByGroupOnce(_groupId))
+            .firstWhere((l) => l.id == _listId)
+            .itemPreview;
+    Future<void> tick(int i, bool checked) => repo.updateItemOfflineFirst(
+        _listId, 'item-$i', UpdateListItemRequest(checked: checked));
+
+    await tick(1, true);
+    expect(await card(), ['thing 0', 'thing 2', 'thing 3', 'thing 4']);
+    await tick(1, false);
+    expect(await card(), ['thing 0', 'thing 1', 'thing 2', 'thing 3']);
+    for (var i = 0; i < 5; i++) {
+      await tick(i, true);
+    }
+    expect(await card(), ['thing 5']);
+    await tick(5, true);
+    expect(await card(), ['thing 0', 'thing 1', 'thing 2', 'thing 3']);
+    await db.close();
+  });
+
   test('an item ticked on another list is refused', () async {
     final db = await _seed();
     final repo =
         ListRepository(db: db, remote: FakeListService(), autoSync: false);
-    expect(
+    await expectLater(
       () => repo.updateItemOfflineFirst(
           'list-2', 'item-3', const UpdateListItemRequest(checked: true)),
       throwsStateError,
