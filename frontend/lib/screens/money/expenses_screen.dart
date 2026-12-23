@@ -914,7 +914,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     // add things to read around the one thing to do: add an expense. A
     // failed load has no balance to show: the error and Retry are the
     // screen, never a made-up "All square" (plans/051).
+    // Nor without a household: someone who left with money open owes it there.
     final showBalance = _controller.errorMessage == null &&
+        (_controller.isLoading || _controller.hasHousehold) &&
         (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
     // "Settle up" records the largest suggested payment the current user is

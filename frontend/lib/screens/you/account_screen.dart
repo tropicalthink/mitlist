@@ -1010,6 +1010,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     ref.listen<bool>(isGuestProvider, (previous, next) {
       if (previous != null && previous != next) _loadData();
     });
+    // Left, renamed or joined from here or elsewhere while this page is open.
+    ref.listen(cachedGroupsProvider, (_, next) {
+      final households = next.valueOrNull;
+      if (households != null) setState(() => _households = households);
+    });
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: MitlistAppBar.titleText(
