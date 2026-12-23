@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- In a browser the app opens without a connection after one visit, on the page
+  of its address, with the saved lists, money, chores and meals, and takes
+  changes that go out later. With a connection the newest version still comes
+  on the next load. It needs https; `MITLIST_WEB_OFFLINE=off` turns it off.
+
 - Running your own mitlist takes one command and one answer. `install.sh` (or
   `selfhost/compose.yaml` and `MITLIST_URL` alone) runs one published image,
   the app and its server together; the server makes its own keys. `./mitlist update` backs up first, checks the new

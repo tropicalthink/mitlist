@@ -3,7 +3,7 @@
 //
 //   node tool/first_visit_journey.mjs --base http://localhost:8080 \
 //     [--shots /tmp/dir] [--json out.json] [--dark 1] [--width 360] [--slow 1] \
-//     [--engine webkit|firefox]
+//     [--engine webkit|firefox] [--offline 1]
 //
 // --engine runs it in Safari's engine or in Firefox, both as Playwright builds
 // them (its WebKit is not an iPhone: no keyboard, no notch, no share sheet).
@@ -20,6 +20,10 @@
 // link on another phone, joins and adds something. Both shop at once, one
 // line has a price, the trip becomes an expense and both see the same half.
 //
+// --offline 1 is another walk, for each release: the app after one visit, on a
+// second one, without a connection, on a line that hangs, and back. It puts a
+// proxy of its own before --base, which is the line that goes.
+//
 // Prints each step with its wait and the taps so far. "wait" is what the
 // person waits after their last tap or key until the step is on the screen;
 // "stall" the longest gap between two frames meanwhile (headless software
@@ -29,6 +33,8 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -36,7 +42,7 @@ const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
   args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 }
-const base = (args.base ?? 'http://localhost:8080').replace(/\/$/, '');
+let base = (args.base ?? 'http://localhost:8080').replace(/\/$/, '');
 if (/(^|\.)mitlist\.me$/.test(new URL(base).hostname)) {
   console.error('Not against production: this makes guests and a household.');
   process.exit(2);
@@ -97,6 +103,39 @@ const probe = () => {
     return o;
   };
 };
+
+/// The line of --offline: passes everything on to [to], and can go away or
+/// fall silent.
+async function startLine(to) {
+  const { host, protocol } = new URL(to);
+  const sockets = new Set();
+  const line = { hangs: false, bytes: 0, sent: '' };
+  const server = http.createServer((asked, answer) => {
+    if (line.hangs) return;
+    const headers = { ...asked.headers, host };
+    // The server knows itself by its own address.
+    if (headers.origin === base) headers.origin = to;
+    const on = (protocol === 'https:' ? https : http).request(to + asked.url,
+      { method: asked.method, headers, rejectUnauthorized: false }, (got) => {
+        answer.writeHead(got.statusCode, got.headers);
+        got.on('data', (d) => (line.bytes += d.length));
+        got.pipe(answer);
+      });
+    on.on('error', () => answer.destroy());
+    answer.on('close', () => on.destroy());
+    if (asked.method !== 'GET') asked.on('data', (d) => (line.sent += d));
+    asked.pipe(on);
+  });
+  server.on('connection', (s) => sockets.add(s) && s.on('close', () => sockets.delete(s)));
+  const drop = () => { for (const s of sockets) s.destroy(); };
+  await new Promise((r) => server.listen(0, 'localhost', r));
+  const { port } = server.address();
+  base = 'http://localhost:' + port;
+  line.gone = () => new Promise((r) => { server.close(r); drop(); });
+  line.back = () => new Promise((r) => { line.hangs = false; server.listen(port, 'localhost', r); });
+  line.hang = () => { line.hangs = true; drop(); };
+  return line;
+}
 
 const phones = new Map();
 let send, stop;
@@ -329,9 +368,90 @@ async function step(what, phone, body, { from = phone } = {}) {
   await phone.shot(String(steps.length).padStart(2, '0') + '-' + phone.name.toLowerCase());
 }
 
+/// What --offline walks through.
+async function withoutConnection(line) {
+  const alex = await newPhone('Alex');
+  const milk = () => alex.see(/^Milk/, { kind: 'button', ms: 30000 });
+  const mb = () => (line.bytes / 1e6).toFixed(1) + ' MB so far';
+  await step('opens the app for the first time', alex, async () => {
+    await alex.open(base + '/');
+    await alex.see('What do you need?', { kind: 'field' });
+  });
+  await step('puts milk on the list', alex, async () => {
+    await alex.tap('What do you need?', { kind: 'field' });
+    await alex.type('Milk', { enter: true });
+    await milk();
+    await alex.touch(width / 2, height - 60);
+    await alex.see('Share this list', { kind: 'button' });
+  });
+  await step('the app is saved', alex, async () => {
+    if (!(await alex.js('!!navigator.serviceWorker'))) throw new Error('This browser has no service workers here: nothing to walk through');
+    for (let i = 0; ; i++) {
+      if (await alex.js("caches.match('/index.html').then((page) => !!page)")) break;
+      if (i > 300) throw new Error('The app was not saved within a minute');
+      await sleep(200);
+    }
+  });
+  const list = await alex.js('location.pathname');
+  const kept = await alex.js('navigator.storage.estimate().then((e) => e.usage)');
+  console.log('         ' + mb() + ', ' + (kept / 1e6).toFixed(1) + ' MB on the device');
+  await step('opens the list again', alex, async () => {
+    await alex.open(base + list);
+    await milk();
+  });
+  console.log('         ' + mb());
+
+  await line.gone();
+  await step('opens the list without a connection', alex, async () => {
+    await alex.open(base + list);
+    await milk();
+  });
+  for (const [page, button] of [['/money', 'Money'], ['/chores', 'Chores'], ['/recipes', 'Kitchen']]) {
+    await step('opens ' + button + ' without a connection', alex, async () => {
+      await alex.open(base + page);
+      await alex.see(new RegExp('^' + button), { kind: 'button' });
+    });
+  }
+  await step('adds bread, and it is there after a reload', alex, async () => {
+    await alex.open(base + list);
+    await milk();
+    await alex.tap(/^(Add item|What do you need\?)/, { kind: 'field' });
+    await alex.type('Bread', { enter: true });
+    await alex.see(/^Bread/, { kind: 'button' });
+    await sleep(1000);
+    await alex.open(base + list);
+    alex.since = Date.now();
+    await alex.see(/^Bread/, { kind: 'button' });
+  });
+  line.sent = '';
+  await line.back();
+  await step('the line is back: the server gets the bread', alex, async () => {
+    for (let i = 0; !line.sent.includes('Bread'); i++) {
+      if (i > 300) throw new Error('The bread never went out');
+      await sleep(200);
+    }
+  });
+  line.hang();
+  await step('opens the list on a line that hangs', alex, async () => {
+    await alex.open(base + list);
+    await milk();
+  });
+  line.hangs = false;
+}
+
 let failed;
+console.log(' # who   step                                                wait     stall   taps so far');
 try {
-  console.log(' # who   step                                                wait     stall   taps so far');
+  if (args.offline) {
+    await withoutConnection(await startLine(base));
+  } else {
+    await aSharedList();
+  }
+} catch (e) {
+  failed = e;
+}
+
+async function aSharedList() {
   const alex = await newPhone('Alex');
   const sam = await newPhone('Sam');
 
@@ -427,8 +547,6 @@ try {
       await who.see(line, { ms: 30000 });
     });
   }
-} catch (e) {
-  failed = e;
 }
 for (const p of problems) console.log('problem  ' + p);
 if (failed) console.log('FAILED   ' + failed.message);
