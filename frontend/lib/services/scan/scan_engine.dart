@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 
 import '../words/word_list.dart';
 import 'line_decoder.dart';
+import 'name_spotter.dart';
 import 'ocr_lexicon.dart';
 import 'page_layout.dart';
 import 'page_photo.dart';
@@ -35,13 +36,17 @@ typedef RunGraph = FutureOr<List<List<double>>> Function(
 /// saw at every step.
 class PageStrips {
   const PageStrips(
-      this.strips, this.evidence, this.again, this.place, this.kind);
+      this.strips, this.evidence, this.again, this.place, this.kind,
+      {this.bands = const []});
 
   final List<PpOcrRecognizedRegion> strips;
   final Map<PpOcrRecognizedRegion, LineEvidence> evidence;
 
   /// Second looks at the strips that did not read well, cut out differently.
   final Map<PpOcrRecognizedRegion, List<LineEvidence>> again;
+
+  /// Every row of a list once more, over the whole width of the writing.
+  final List<RowBand> bands;
 
   /// From the straightened page to the photo.
   final PpOcrRegion Function(PpOcrRegion region) place;
@@ -261,8 +266,170 @@ class ScanEngine {
           ? layout.onPhoto(region, page.width, page.height)
           : region,
       kind,
+      bands: list ? await _bandsOf(page, layout, recognized) : const [],
     );
   }
+
+  /// The rows the found boxes stand on, those missing from their rhythm, and
+  /// one above and below, each read over the whole width of the writing.
+  Future<List<RowBand>> _bandsOf(PagePhoto page, PageLayout layout,
+      List<PpOcrRecognizedRegion> found) async {
+    double median(Iterable<num> values) {
+      final sorted = [for (final v in values) v.toDouble()]..sort();
+      return sorted[sorted.length ~/ 2];
+    }
+
+    double middle(List<PpOcrRegion> row) =>
+        row.fold(0.0, (sum, r) => sum + r.centerY) / row.length;
+
+    if (found.isEmpty) return const [];
+    final tall = median(found.map((f) => f.region.height));
+    final boxes = [
+      for (final f in found)
+        if (f.region.height > 0.4 * tall && f.region.height < 2.5 * tall)
+          f.region,
+    ]..sort((a, b) => a.centerY.compareTo(b.centerY));
+    final rows = <List<PpOcrRegion>>[];
+    for (final box in boxes) {
+      if (rows.isNotEmpty && box.centerY - middle(rows.last) < 0.45 * tall) {
+        rows.last.add(box);
+      } else {
+        rows.add([box]);
+      }
+    }
+    if (rows.length < 2) return const [];
+    final at = [for (final row in rows) middle(row)];
+    final steps = [for (var i = 1; i < at.length; i++) at[i] - at[i - 1]];
+    final pitch = math.max(median(steps), 0.9 * tall);
+    final wanted = [
+      for (final (i, row) in rows.indexed)
+        (at[i], median(row.map((r) => r.height))),
+      for (final (i, step) in steps.indexed)
+        if (step > 1.55 * pitch)
+          for (var k = 1, n = math.min(4, (step / pitch).round()); k < n; k++)
+            (at[i] + step * k / n, tall),
+      (at.first - pitch, tall),
+      (at.last + pitch, tall),
+    ];
+    final left = found.map((f) => f.region.left).reduce(math.min) - 1.5 * tall;
+    final right =
+        found.map((f) => f.region.right).reduce(math.max) + 1.5 * tall;
+    final ca = math.cos(layout.skew), sa = math.sin(layout.skew);
+    final dx = (left + right - page.width) / 2;
+    final bands = <RowBand>[];
+    for (final (y, height) in wanted.take(kMaxBands)) {
+      final dy = y - page.height / 2;
+      final strip = TextStrip(
+        cx: page.width / 2 + dx * ca - dy * sa,
+        cy: page.height / 2 + dx * sa + dy * ca,
+        width: right - left,
+        height: height,
+        radians: layout.skew,
+        score: 1,
+      );
+      if (strip.cy < 0 || strip.cy > page.height) continue;
+      final rows = await _readStrip(page, strip);
+      // A step is eight of the 48 pixels a strip is high.
+      final step = _padded(strip).$2 * 8 / 48;
+      bands.add(RowBand(
+        LineEvidence.fromRows(rows, _symbols),
+        left: (left + right - step * rows.length) / 2,
+        step: step,
+        middle: y,
+        height: height,
+      ));
+    }
+    return bands;
+  }
+
+  static const int kMaxBands = 60;
+
+  /// How much of [of] lies under [region], where both stand on one row.
+  static double _under(PpOcrRegion region, PpOcrRegion of) {
+    final apart = (region.centerY - of.centerY).abs();
+    if (apart > 0.6 * math.min(region.height, of.height)) return 0;
+    final both =
+        math.min(region.right, of.right) - math.max(region.left, of.left);
+    return math.max(0, both) / math.max(1, of.width);
+  }
+
+  /// [lines] with what the household writes and no line says: names under a
+  /// box that was cut short, that held two entries, or that was never found.
+  static List<PpOcrRecognizedRegion> _withBought(
+    List<PpOcrRecognizedRegion> lines,
+    List<RowBand> bands,
+    Iterable<String> household,
+  ) {
+    String key(String text) => String.fromCharCodes(
+        Symbols.fold(text).where((s) => Symbols.isWritten(s)));
+    final spotted = <(PpOcrRegion, String)>[];
+    for (final name in NameSpotter(household).find(bands)) {
+      final region = PpOcrRegion(
+        left: name.left.round(),
+        top: (name.band.middle - name.band.height / 2).round(),
+        right: name.right.round(),
+        bottom: (name.band.middle + name.band.height / 2).round(),
+        score: 1,
+      );
+      // Rows close together see the same writing.
+      if (spotted.every((s) => _under(s.$1, region) <= 0.3)) {
+        spotted.add((region, name.name));
+      }
+    }
+    if (spotted.isEmpty) return lines;
+    final bought = {for (final name in household) key(name)};
+    final out = <PpOcrRecognizedRegion>[];
+    final placed = <String>{};
+    for (final line in lines) {
+      final said = key(line.text);
+      final parts = [
+        for (final s in spotted)
+          if (_under(line.region, s.$1) > 0.7) s,
+      ]..sort((a, b) => a.$1.left.compareTo(b.$1.left));
+      final heard = parts.fold(0, (sum, p) => sum + key(p.$2).length);
+      if (parts.length > 1 &&
+          !line.crossedOut &&
+          !bought.contains(said) &&
+          !said.contains(RegExp(r'\d')) &&
+          heard > 0.85 * said.length) {
+        for (final (region, name) in parts) {
+          placed.add(key(name));
+          out.add(PpOcrRecognizedRegion(
+              region: region, text: name, confidence: line.confidence));
+        }
+      } else {
+        out.add(line);
+      }
+    }
+    for (final (region, name) in spotted) {
+      final k = key(name);
+      if (placed.contains(k) || out.any((l) => key(l.text).contains(k))) {
+        continue;
+      }
+      final here = [
+        for (final line in out)
+          if (_under(line.region, region) > 0.3) line,
+      ];
+      if (here.any((l) => l.crossedOut || l.confidence >= kSureReading)) {
+        continue;
+      }
+      out
+        ..removeWhere((l) => here.contains(l) && _under(region, l.region) > 0.6)
+        ..add(PpOcrRecognizedRegion(
+          region: region,
+          text: name,
+          confidence: kSpotted,
+          alternatives: [
+            for (final line in here) PpOcrDecodedText(line.text, 0),
+          ],
+        ));
+      placed.add(k);
+    }
+    return out;
+  }
+
+  /// A name found this way is likely, and still to be looked at.
+  static const double kSpotted = 0.6;
 
   /// A line read below this on its own is cut out again, a little closer and
   /// a little wider, and the three readings weighed together.
@@ -328,7 +495,7 @@ class ScanEngine {
             : WordList.shipped.weights(household: household),
         words: _words,
         wordShare: weights.words);
-    final lines = <PpOcrRecognizedRegion>[];
+    var lines = <PpOcrRecognizedRegion>[];
     void add(List<PpOcrRecognizedRegion> group, {bool one = false}) {
       List<LineReading> read(LineEvidence Function(PpOcrRecognizedRegion) of) =>
           _decoder.read(
@@ -380,7 +547,8 @@ class ScanEngine {
     }
 
     _processor.listRows(page.strips).forEach(add);
-    lines.sort((a, b) => a.region.centerY.compareTo(b.region.centerY));
+    lines = _withBought(lines, page.bands, household.keys)
+      ..sort((a, b) => a.region.centerY.compareTo(b.region.centerY));
     return _placed([
       for (final line in lines)
         for (final text in entriesIn(line.text, names))
