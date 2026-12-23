@@ -544,6 +544,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _liveHandle?.release();
       _liveHandle = null;
     } else {
+      // Left without a tap here (the browser's back, a notification): the
+      // line being edited is saved like by any other way out.
+      if (mounted && _editingItemId != null) unawaited(_commitEdit());
       _releaseOutboxHold();
     }
   }

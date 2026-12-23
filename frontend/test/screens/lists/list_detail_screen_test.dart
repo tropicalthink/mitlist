@@ -1809,6 +1809,23 @@ void main() {
     });
   });
 
+  testWidgets('leaving by the address (the browser\'s back) saves the edit',
+      (tester) async {
+    final router = await _openRouted(tester, SyncScheduler());
+    router.go('/lists/$_lid');
+    await _settle(tester);
+    final db =
+        ProviderScope.containerOf(tester.element(find.byType(ListDetailScreen)))
+            .read(appDatabaseProvider);
+    await _startEditing(tester, 'Milk');
+    await tester.enterText(_key('item-line-edit-a'), 'Oat milk');
+    router.go('/home');
+    await _settle(tester);
+    expect(find.byType(ListDetailScreen), findsNothing);
+    final rows = await db.select(db.listItemsTable).get();
+    expect(rows.map((r) => r.name), ['Oat milk']);
+  });
+
   group('several items at once', () {
     testWidgets('a pasted list adds one item per line', (tester) async {
       final repo = await _open(tester, [_item('a', 'Bread', 0)]);
