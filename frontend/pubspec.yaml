@@ -168,7 +168,7 @@ flutter:
     - path: assets/grocery/grocery_ref.sqlite.gz
       platforms: [android, ios, linux, macos, windows]
     # The one scanner's small models, for phones and browsers alike
-    # (tool/fetch_ocr_models.py --one-scanner; lib/config/scan_config.dart).
+    # (lib/config/scan_config.dart).
     - assets/models/scan/
     # The grocery classifier (tflite) and the first scanner's OCR graphs run
     # only in native builds, so the web build leaves them out.

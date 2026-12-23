@@ -1,49 +1,44 @@
 # Training the scanner's reader
 
-A kit for one rented Linux machine with an NVIDIA card. It takes the published
-PP-OCRv6 small reader (Apache 2.0), keeps the 539 characters the app reads, and
-teaches it handwriting and shopping words. The app is not needed there, and
-nothing of ours goes there: no photos of ours, no keys, no names.
+Takes the published PP-OCRv6 small reader (Apache 2.0) with the letters the app
+reads and teaches it handwriting, without letting it forget print. Nothing of
+ours goes in: no photos, no names of people, no lists.
 
 ```bash
-./pack.sh /tmp/kit.tar.gz            # here: this folder, plus the public tune answers
-# on the machine:
-tar xzf kit.tar.gz && cd kit
-./train.sh /workspace/run            # the same line again picks up where it stopped
-# copy back /workspace/run/result.tar.gz (reader.onnx, reader.int8.onnx, log)
+python -I pack.py WORK                       # the handwriting, from WORK/raw
+python train.py WORK NAME --hours 4          # the same line again goes on
+python export.py WORK WORK/runs/NAME/best.pt reader.onnx
+cd ../.. && python tool/make_scan_models.py assets/models/scan --recognizer reader.onnx
 ```
 
-`./train.sh WORK --tiny` runs every step on 400 drawn lines on the processor.
+`WORK/raw` holds the downloads below, `WORK/fonts/{hand,till}` the fonts of
+`fonts.txt`, `WORK/names.json` the names of the app's word list. Needs PyTorch
+(on a GTX 10xx: a cu126 build), transformers, safetensors, pyarrow and Pillow.
+Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` on a small card.
 
 ## What it trains on
 
-| Lines | How many | Licence |
-|---|---|---|
-| GNHK, training split (English, phone photos) | about 9,000 | CC BY 4.0 |
-| ScaDS.AI German, without the 38 writers the bar measures | about 5,200 | CC BY 4.0 |
-| Drawn: list words and receipt rows in en, de, fr, es, nl | 300,000 | made here, fonts OFL and Apache |
-| Optional: Open Prices receipts labelled by PaddleOCR-VL 1.8 | what passes | CC BY-SA 4.0, see below |
+| Lines | Licence |
+|---|---|
+| [GNHK](https://github.com/GoodNotes/GNHK-dataset), the authors' training split: phone photos | CC BY 4.0 |
+| [ScaDS.AI German handwriting](https://doi.org/10.5281/zenodo.18301532), without the 38 writers the bar measures (`measured_writers.json`) | CC BY 4.0 |
+| `caveman273/aida-handwritten`: letters from Finnish business archives | MIT |
+| `wahlinski/handwritten_cross-outs`: words, some crossed out | CC BY 4.0 |
+| Drawn list lines and till lines | made here, fonts OFL and Apache |
 
-There is no real French, Spanish or Dutch handwriting with a free licence, so a
-gain in those languages cannot be shown, only hoped for.
+Not used: RIMES, IAM and CVL (non-commercial), Open Prices photos (share-alike)
+and the photographed lists of the bar.
 
-## The optional receipts
+## What was learnt on the way
 
-`--with-receipts` is off by default, because two things need a person's yes: the
-photos are share-alike (CC BY-SA), and people photograph their own receipts, so
-one can show a name. Lines that look private are dropped, which is not a promise.
-PaddleOCR-VL 1.8 writes the lines; `receipts.py` first checks it against receipts
-whose answers were written by eye and refuses to go on below 98% of prices or 90%
-of names. After that a photo counts only when its lines add up to its total. Set
-`SECOND_LOOK=http://127.0.0.1:8000` with `flide serve --model
-davanstrien/ocr-decision-0.8b --port 8000` running to drop pages with invented
-text or loops as well; its limit is set on the same trusted receipts.
-`RECEIPT_COUNT` (3000) says how many photos to look at, one request a second.
-
-## Judging the result
-
-The numbers in the log are for lines of the same kind as the training lines. What
-counts is the bar (`test/fixtures/scan_bar/README.md`), measured here: put
-`reader.onnx` through `tool/compact_ocr_models.py convert`, run `read.dart` and
-`score.dart` on tune, and on holdout once, at the end. It ships only if receipts
-do not get worse while handwriting gets better.
+- A GTX 1060 (3 GB) does 45 to 55 lines a second in 1.7 GB, so an hour is about
+  180,000 lines. Keep every batch to shapes the card has seen: each new one costs
+  it most of a second.
+- BatchNorm stays as published: batches this small cannot measure their own.
+- `--anchor`: on till lines the reader is also held to what the published one
+  answers. Without it an hour of handwriting cost it receipts (tune: 92.9% of
+  lines down to 91.1%, 76 of 81 totals down to 67), though the drawn till lines
+  in the log had got *better*: trust the bar, not the log.
+- The log's numbers are for lines like the training lines. What counts is the
+  bar (`test/fixtures/scan_bar/README.md`): lists with `items.dart`, receipts with
+  `read.dart` and `score.dart`.
