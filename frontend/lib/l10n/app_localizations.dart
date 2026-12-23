@@ -1112,12 +1112,6 @@ abstract class AppLocalizations {
   /// **'Mark {title} as done'**
   String choreMarkDone(String title);
 
-  /// Semantics when no chores pending
-  ///
-  /// In en, this message translates to:
-  /// **'You are all caught up'**
-  String get choreAllCaughtUp;
-
   /// Share of open chores
   ///
   /// In en, this message translates to:
@@ -1747,12 +1741,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Serves {servings}'**
   String recipeServesLabel(num servings);
-
-  /// Semantics: open recipe
-  ///
-  /// In en, this message translates to:
-  /// **'Open recipe {title}'**
-  String recipeOpenRecipe(String title);
 
   /// Icon button tooltip: add ingredients to list
   ///
@@ -3032,18 +3020,6 @@ abstract class AppLocalizations {
   /// **'{count} open'**
   String expenseBalancesOpen(num count);
 
-  /// Semantics: expand balances
-  ///
-  /// In en, this message translates to:
-  /// **'Expand balances'**
-  String get expenseExpandBalances;
-
-  /// Semantics: collapse balances
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse balances'**
-  String get expenseCollapseBalances;
-
   /// Empty state when no balances exist
   ///
   /// In en, this message translates to:
@@ -4237,12 +4213,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More servings'**
   String get mealPlanMoreServings;
-
-  /// Semantics: open planned recipe
-  ///
-  /// In en, this message translates to:
-  /// **'Open recipe for {slot}'**
-  String mealPlanOpenRecipe(String slot);
 
   /// AppBar title for account/profile screen
   ///
@@ -5480,29 +5450,11 @@ abstract class AppLocalizations {
   /// **'Notes (optional)'**
   String get expenseCreationNotesHint;
 
-  /// Semantics label for date picker
-  ///
-  /// In en, this message translates to:
-  /// **'Expense date. Tap to change.'**
-  String get expenseCreationDateLabel;
-
   /// Date button label for a recurring expense's first occurrence
   ///
   /// In en, this message translates to:
   /// **'Starts {date}'**
   String expenseCreationStartsOn(String date);
-
-  /// Semantics label for the recurring start date picker
-  ///
-  /// In en, this message translates to:
-  /// **'First occurrence. Tap to change.'**
-  String get expenseCreationNextDueLabel;
-
-  /// Semantics label for the repeat summary line
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat schedule. Tap to change.'**
-  String get expenseCreationEditRepeatSemantic;
 
   /// Repeat summary line for a one-off expense
   ///
@@ -6296,6 +6248,18 @@ abstract class AppLocalizations {
   /// **'Move down'**
   String get listItemMoveDown;
 
+  /// Screen reader action: moves a note on the pinwall board a step to the left
+  ///
+  /// In en, this message translates to:
+  /// **'Move left'**
+  String get pinwallMoveLeft;
+
+  /// Screen reader action: moves a note on the pinwall board a step to the right
+  ///
+  /// In en, this message translates to:
+  /// **'Move right'**
+  String get pinwallMoveRight;
+
   /// Screen-reader label of the row of controls pinned above the keyboard while a list line is edited
   ///
   /// In en, this message translates to:
@@ -6553,18 +6517,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remember me'**
   String get authLoginRememberMe;
-
-  /// Semantic label for remember me checked
-  ///
-  /// In en, this message translates to:
-  /// **'Remember me: on'**
-  String get authLoginRememberMeOn;
-
-  /// Semantic label for remember me unchecked
-  ///
-  /// In en, this message translates to:
-  /// **'Remember me: off'**
-  String get authLoginRememberMeOff;
 
   /// OAuth button: Google
   ///
@@ -10270,12 +10222,6 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get cookbooksEdit;
 
-  /// Semantic label on a cookbook card
-  ///
-  /// In en, this message translates to:
-  /// **'Open cookbook {name}'**
-  String cookbooksOpen(String name);
-
   /// Search field hint in the add-recipes picker
   ///
   /// In en, this message translates to:
@@ -13395,18 +13341,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get commonOpen;
-
-  /// Screen reader label of a Probably have toggle that is off
-  ///
-  /// In en, this message translates to:
-  /// **'Add {item} anyway'**
-  String listPlanAddAnyway(String item);
-
-  /// Screen reader label of a Probably have toggle that is on
-  ///
-  /// In en, this message translates to:
-  /// **'Leave {item} off'**
-  String listPlanLeaveOff(String item);
 
   /// Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title
   ///

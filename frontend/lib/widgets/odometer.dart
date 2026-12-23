@@ -34,17 +34,20 @@ class MitlistOdometer extends StatelessWidget {
     final painter = TextPainter(
       text: TextSpan(text: '0', style: textStyle),
       textDirection: TextDirection.ltr,
+      // The digits are drawn at the reader's text size; a wheel measured
+      // without it cut them off.
+      textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     final digitWidth = painter.width;
     final digitHeight = painter.height;
 
     final digits = value.abs().toString().split('');
 
-    // Read as its number: every wheel holds all ten digits.
+    // Each wheel holds all ten digits: a screen reader is told the number.
     return Semantics(
       label: '$value',
-      child: ExcludeSemantics(
-          child: MotionSize(
+      excludeSemantics: true,
+      child: MotionSize(
         duration: duration,
         curve: curve,
         alignment: Alignment.centerRight,
@@ -63,7 +66,7 @@ class MitlistOdometer extends StatelessWidget {
               ),
           ],
         ),
-      )),
+      ),
     );
   }
 }

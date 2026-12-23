@@ -26,6 +26,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../services/calendar_tour.dart'
@@ -1180,58 +1181,55 @@ class _CalendarShares extends StatelessWidget {
       key: ValueKey('calendar-shares-${calendar.id}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          button: true,
+        AppTap(
           expanded: expanded,
           label: '$name. $summary',
           hint: expanded
               ? l10n.sharedCalendarsHideChoices
               : l10n.sharedCalendarsShowChoices,
-          excludeSemantics: true,
-          child: InkWell(
-            key: ValueKey('calendar-toggle-${calendar.id}'),
-            onTap: onToggle,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-                child: Row(
-                  children: [
-                    AppIcon(
-                        name: 'calendarDays',
-                        size: 16,
-                        color: cs.onSurfaceVariant),
-                    const SizedBox(width: MitlistSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          // Wraps rather than cutting a household's setting.
-                          Text(
-                            summary,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: cs.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
+          key: ValueKey('calendar-toggle-${calendar.id}'),
+          onTap: onToggle,
+          ink: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+              child: Row(
+                children: [
+                  AppIcon(
+                      name: 'calendarDays',
+                      size: 16,
+                      color: cs.onSurfaceVariant),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        // Wraps rather than cutting a household's setting.
+                        Text(
+                          summary,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: cs.onSurfaceVariant),
+                        ),
+                      ],
                     ),
-                    Tooltip(
-                      message: expanded
-                          ? l10n.sharedCalendarsHideChoices
-                          : l10n.sharedCalendarsShowChoices,
-                      child: AppIcon(
-                          name: expanded ? 'chevronUp' : 'chevronDown',
-                          color: cs.onSurface),
-                    ),
-                  ],
-                ),
+                  ),
+                  Tooltip(
+                    excludeFromSemantics: true,
+                    message: expanded
+                        ? l10n.sharedCalendarsHideChoices
+                        : l10n.sharedCalendarsShowChoices,
+                    child: AppIcon(
+                        name: expanded ? 'chevronUp' : 'chevronDown',
+                        color: cs.onSurface),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1346,34 +1344,32 @@ class ShareSegmentedChoice extends StatelessWidget {
               if (i > 0)
                 VerticalDivider(width: 1, thickness: 1, color: cs.outline),
               Expanded(
-                child: Semantics(
-                  button: true,
-                  inMutuallyExclusiveGroup: true,
+                child: AppTap(
                   selected: value == choice,
                   label: '$household: ${shareChoiceLabel(choice, l10n)}',
-                  excludeSemantics: true,
-                  child: InkWell(
-                    key: ValueKey('$keyPrefix-${choice.name}'),
-                    onTap: enabled && value != choice
-                        ? () => onChanged(choice)
-                        : null,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.xs,
-                        vertical: MitlistSpacing.xs,
-                      ),
-                      color: value == choice ? cs.onSurface : null,
-                      child: Text(
-                        shareChoiceLabel(choice, l10n),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: value == choice ? cs.surface : cs.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  key: ValueKey('$keyPrefix-${choice.name}'),
+                  onTap: enabled
+                      ? () {
+                          if (value != choice) onChanged(choice);
+                        }
+                      : null,
+                  ink: true,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: MitlistSpacing.xs,
+                      vertical: MitlistSpacing.xs,
+                    ),
+                    color: value == choice ? cs.onSurface : null,
+                    child: Text(
+                      shareChoiceLabel(choice, l10n),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: value == choice ? cs.surface : cs.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1412,11 +1408,14 @@ class _AddCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.sharedCalendarsAdd,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.sharedCalendarsAdd,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
+            ),
           ),
           if (showPhone) ...[
             const SizedBox(height: MitlistSpacing.md),
@@ -1483,11 +1482,14 @@ class _UpcomingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.sharedCalendarsUpcomingTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleMedium,
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.sharedCalendarsUpcomingTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
         Text(l10n.sharedCalendarsUpcomingIntro, style: muted),
@@ -1620,8 +1622,7 @@ class _UpcomingRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Semantics(
-            button: true,
+          child: AppTap(
             label: [
               title,
               when,
@@ -1629,70 +1630,67 @@ class _UpcomingRow extends StatelessWidget {
               sees,
               l10n.sharedCalendarsEventChoice(choice),
             ].join('. '),
-            excludeSemantics: true,
-            child: InkWell(
-              key: ValueKey(
-                  'upcoming-${event.calendar.id}-${event.uid}-${event.start.millisecondsSinceEpoch}'),
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppIcon(
-                        name: seeLines.isEmpty ? 'eyeSlash' : 'eye',
-                        size: 18,
-                        color: seeLines.isEmpty
-                            ? cs.onSurfaceVariant
-                            : cs.onSurface,
+            key: ValueKey(
+                'upcoming-${event.calendar.id}-${event.uid}-${event.start.millisecondsSinceEpoch}'),
+            onTap: onTap,
+            ink: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppIcon(
+                      name: seeLines.isEmpty ? 'eyeSlash' : 'eye',
+                      size: 18,
+                      color:
+                          seeLines.isEmpty ? cs.onSurfaceVariant : cs.onSurface,
+                    ),
+                    const SizedBox(width: MitlistSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            '$when · ${event.calendar.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
+                          // Never cut: the reason something is busy.
+                          for (final n in notes)
+                            Text(n,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurface,
+                                    fontStyle: FontStyle.italic)),
+                          Text(
+                            sees,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: seeLines.isEmpty
+                                  ? cs.onSurfaceVariant
+                                  : cs.onSurface,
+                            ),
+                          ),
+                          Text(
+                            l10n.sharedCalendarsEventChoice(choice),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                                color: MitlistTones.of(context).primaryText),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              '$when · ${event.calendar.name}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: muted,
-                            ),
-                            // Never cut: the reason something is busy.
-                            for (final n in notes)
-                              Text(n,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                      color: cs.onSurface,
-                                      fontStyle: FontStyle.italic)),
-                            Text(
-                              sees,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: seeLines.isEmpty
-                                    ? cs.onSurfaceVariant
-                                    : cs.onSurface,
-                              ),
-                            ),
-                            Text(
-                              l10n.sharedCalendarsEventChoice(choice),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                  color: MitlistTones.of(context).primaryText),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1755,49 +1753,46 @@ class _OverridePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (value, label, desc) in options)
-          Semantics(
-            button: true,
+          AppTap(
             selected: value == current,
             label: '$label. $desc',
-            excludeSemantics: true,
-            child: InkWell(
-              key: ValueKey('override-${value?.name ?? 'calendar'}'),
-              onTap: () => onPick(value),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        child: value == current
-                            ? AppIcon(
-                                name: 'check',
-                                color: MitlistTones.of(context).primaryText,
-                              )
-                            : null,
+            key: ValueKey('override-${value?.name ?? 'calendar'}'),
+            onTap: () => onPick(value),
+            ink: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 20,
+                      child: value == current
+                          ? AppIcon(
+                              name: 'check',
+                              color: MitlistTones.of(context).primaryText,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: MitlistSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium),
+                          Text(
+                            desc,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: MitlistSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium),
-                            Text(
-                              desc,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

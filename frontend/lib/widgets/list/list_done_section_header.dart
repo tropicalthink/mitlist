@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 import '../odometer.dart';
 
 /// Collapsible "Checked off" section header with a live count odometer.
@@ -32,8 +33,10 @@ class ListDoneSectionHeader extends StatelessWidget {
     // part of the list should read as finished, not as another heading.
     return Material(
       color: Colors.transparent,
-      child: InkWell(
+      child: AppTap(
+        ink: true,
         onTap: onToggle,
+        expanded: expanded,
         child: Container(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
@@ -44,7 +47,14 @@ class ListDoneSectionHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Text(l10n.listDetailCheckedOff, style: quietStyle),
+              Flexible(
+                child: Text(
+                  l10n.listDetailCheckedOff,
+                  style: quietStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               const SizedBox(width: MitlistSpacing.sm),
               MitlistOdometer(value: doneCount, textStyle: quietStyle),
               const Spacer(),

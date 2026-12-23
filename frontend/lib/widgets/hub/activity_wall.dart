@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../app_tap.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -49,9 +50,12 @@ class ActivityWall extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(
-                l10n.hubActivityTitle,
-                style: textTheme.titleMedium,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  l10n.hubActivityTitle,
+                  style: textTheme.titleMedium,
+                ),
               ),
             ),
             if (onSeeAll != null && activities.isNotEmpty)
@@ -152,9 +156,10 @@ class ActivityRow extends StatelessWidget {
         formatActivityLine(item, l10n, currentUserId: currentUserId);
     final tappable = isNavigableAction(item.entityType);
 
-    return InkWell(
-      onTap: tappable ? () => _onTap(context) : null,
-      child: Padding(
+    return _line(
+      context,
+      tappable,
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,4 +202,8 @@ class ActivityRow extends StatelessWidget {
       ),
     );
   }
+
+  Widget _line(BuildContext context, bool tappable, Widget child) => tappable
+      ? AppTap(ink: true, onTap: () => _onTap(context), child: child)
+      : MergeSemantics(child: child);
 }

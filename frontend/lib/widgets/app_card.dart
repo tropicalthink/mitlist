@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
+import 'app_tap.dart';
 
 enum AppCardVariant { elevated, outlined, filled, soft }
 
@@ -24,6 +25,8 @@ class AppCard extends StatefulWidget {
     this.semanticLabel,
     this.selected,
     this.highlight = false,
+    this.holdsControls = false,
+    this.longPressHint,
   });
 
   final AppCardVariant variant;
@@ -38,7 +41,17 @@ class AppCard extends StatefulWidget {
   /// pastel) while keeping the border, shadow and press physics.
   final Color? backgroundColor;
   final Widget? child;
+
+  /// Says what the card is instead of its own words, which are otherwise read
+  /// out as its name.
   final String? semanticLabel;
+
+  /// The card holds buttons of its own: its words go in a [TapWords], which
+  /// is what a screen reader presses.
+  final bool holdsControls;
+
+  /// What a long press does, for screen readers.
+  final String? longPressHint;
 
   /// An interactive card that is one of a set of choices: whether it is the
   /// chosen one, which screen readers say in the reader's language.
@@ -170,23 +183,32 @@ class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
     );
 
     if (widget.interactive) {
-      card = Semantics(
-        button: true,
-        selected: widget.selected,
-        label: widget.semanticLabel,
-        child: MouseRegion(
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          child: GestureDetector(
-            onTapDown: (_) => setState(() => _pressed = true),
-            onTapUp: (_) => setState(() => _pressed = false),
-            onTapCancel: () => setState(() => _pressed = false),
-            onTap: widget.onTap,
-            onLongPress: widget.onLongPress,
-            child: card,
-          ),
-        ),
-      );
+      void hover(bool on) => setState(() => _hovered = on);
+      void down(TapDownDetails _) => setState(() => _pressed = true);
+      void up() => setState(() => _pressed = false);
+      card = widget.holdsControls
+          ? AppTapAround(
+              onTap: widget.onTap,
+              onLongPress: widget.onLongPress,
+              longPressHint: widget.longPressHint,
+              onHover: hover,
+              onTapDown: down,
+              onTapUp: (_) => up(),
+              onTapCancel: up,
+              child: card,
+            )
+          : AppTap(
+              selected: widget.selected,
+              label: widget.semanticLabel,
+              onTap: widget.onTap,
+              onLongPress: widget.onLongPress,
+              longPressHint: widget.longPressHint,
+              onHover: hover,
+              onTapDown: down,
+              onTapUp: (_) => up(),
+              onTapCancel: up,
+              child: card,
+            );
     }
 
     if (widget.animated && _controller != null) {

@@ -28,6 +28,7 @@ import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
 import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/learning_service.dart';
+import '../../services/scan/dutch_item_names.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
@@ -192,6 +193,14 @@ class ListDetailController extends ChangeNotifier {
   String _listName;
   final List<ListItem> _items = [];
   final Map<String, ListItem> _pendingCreates = {};
+
+  /// The adds not stored yet, by the id their line is shown under. Storing can
+  /// take many seconds (a browser still unpacking the catalog).
+  final Map<String, Completer<ListUndoStep?>> _storing = {};
+
+  /// Lines whose add is being undone: gone from the screen, not yet from the
+  /// device.
+  final Set<String> _takenBack = {};
 
   /// The id a row was first shown under, for rows whose id has since moved
   /// (a pending add saved locally, a local create synced to the server id).
@@ -714,16 +723,21 @@ class ListDetailController extends ChangeNotifier {
       // Match on content + creation time because the repository owns the
       // durable temp id. Drift keeps whole seconds, so the stored row can
       // read as up to a second older than the pending one it replaces.
+      _items.removeWhere((item) => _takenBack.contains(item.id));
       for (final pending in _pendingCreates.values) {
         final since = pending.createdAt.subtract(Duration(
             microseconds: pending.createdAt.microsecondsSinceEpoch %
                 Duration.microsecondsPerSecond));
-        final landed = items.any((item) =>
+        bool isIt(ListItem item) =>
             !item.createdAt.isBefore(since) &&
             item.name == pending.name &&
             item.quantity == pending.quantity &&
-            item.unit == pending.unit);
-        if (!landed) _items.add(pending);
+            item.unit == pending.unit;
+        if (_takenBack.contains(pending.id)) {
+          _items.removeWhere(isIt);
+        } else if (!items.any(isIt)) {
+          _items.add(pending);
+        }
       }
       _notify();
       unawaited(_loadPhotosForItems(repo, items));
@@ -1322,7 +1336,7 @@ class ListDetailController extends ChangeNotifier {
     // No wait for the list's load: an add is written on the device first, so
     // a line typed on the first frame (the cold start handing over, a quick
     // add from a widget) lands like any other.
-    final parsed = parseComposerItem(text);
+    final parsed = parseAddLine(text);
     final bareAdd = parsed.quantity == 1 && parsed.unit.isEmpty;
     final match = matchingLineFor(parsed);
     if (bareAdd && match != null) {
@@ -1337,6 +1351,7 @@ class ListDetailController extends ChangeNotifier {
       name: parsed.name,
       quantity: parsed.quantity,
       unit: parsed.unit,
+      note: parsed.note,
       checked: false,
       position: _items.fold(
               -1, (max, item) => item.position > max ? item.position : max) +
@@ -1350,6 +1365,16 @@ class ListDetailController extends ChangeNotifier {
     _items.add(pending);
     _sectionsDirty = true;
     _dirty = true;
+    final stored = _storing[pending.id] = Completer<ListUndoStep?>();
+    var added = false;
+    // Learned once the add is on the device, and never from one that failed.
+    final taught = canonicalItemId != null && pickedFromQuery != null
+        ? Taught(stored.future.then((_) => added
+            ? _learnFromPick(pickedFromQuery, canonicalItemId, parsed.name)
+            : null))
+        : null;
+    // On screen is when it can be taken back, however long storing it takes.
+    _record(ItemAddedStep(item: pending, taught: taught));
     _notify();
 
     try {
@@ -1362,6 +1387,7 @@ class ListDetailController extends ChangeNotifier {
           listId,
           CreateListItemRequest(
             name: parsed.name,
+            note: parsed.note,
             canonicalItemId: canonicalItemId,
           ),
           deferImmediateSync: shouldResolve,
@@ -1374,21 +1400,30 @@ class ListDetailController extends ChangeNotifier {
           name: match?.name ?? parsed.name,
           amount: parsed.quantity,
           unit: parsed.unit,
+          note: parsed.note,
           canonicalItemId: canonicalItemId,
           deferImmediateSync: shouldResolve,
           addedBy: author,
         );
       }
       _itemsAddedThisSession = true;
+      // What the repository did: topped up the matched line, or made one.
+      final merged = match != null && created.id == match.id ? match : null;
+      added = true;
+      stored.complete(
+          _showStored(pending, created, merged: merged, taught: taught));
       if (shouldResolve) {
         try {
           final resolvedId = await _resolveHighConfidence(parsed.name);
           if (resolvedId != null) {
+            // Recognising it can outlast its sync: the line may have the
+            // server's id by now. Undone meanwhile, there is no line.
             created = await repo.setCanonicalItemIdLocal(
               listId,
               currentItemId(created.id),
               resolvedId,
             );
+            _showRecognised(created, merged: merged != null);
           }
         } catch (_) {
           // Enrichment is fail-soft; the durable list write still succeeds.
@@ -1396,68 +1431,85 @@ class ListDetailController extends ChangeNotifier {
           repo.triggerAutoSync();
         }
       }
-      // Recognising it can outlast its sync (a browser still unpacking the
-      // catalog while the list is shared): the line has the server's id by
-      // then, and under the old one it would be on screen twice.
-      final madeAs = created.id;
-      final idNow = currentItemId(madeAs);
-      if (idNow != madeAs) {
-        for (final item in _items) {
-          if (item.id == idNow) created = item;
-        }
-      }
-      // What the repository did: topped up the matched line, or made one.
-      final merged = match != null && created.id == match.id ? match : null;
-      final taught = canonicalItemId != null && pickedFromQuery != null
-          ? Taught(_learnFromPick(pickedFromQuery, canonicalItemId))
-          : null;
-      _record(merged != null
-          ? QuantityMergedStep(
-              itemId: created.id,
-              before: ListItemFields.of(merged),
-              after: ListItemFields.of(created),
-              taught: taught,
-            )
-          : ItemAddedStep(item: created, taught: taught));
-      if (created.id != idNow) undoStack.remapItemId(created.id, idNow);
       final outcome = merged == null
           ? AddItemOutcome.created
           : (merged.checked
               ? AddItemOutcome.restored
               : AddItemOutcome.increased);
-      if (_disposed) return outcome;
-      _pendingCreates.remove(pending.id);
-      if (created.id != pending.id && match == null) {
-        _rowKeys[created.id] = pending.id;
-      }
-      _items.removeWhere((item) => item.id == pending.id);
-      final idx = _items.indexWhere((item) => item.id == created.id);
-      if (idx >= 0) {
-        _items[idx] = created;
-      } else if (created.id == idNow) {
-        _items.add(created);
-      }
-      _sectionsDirty = true;
-      _notify();
       return outcome;
     } catch (_) {
-      _pendingCreates.remove(pending.id);
-      _items.removeWhere((item) => item.id == pending.id);
-      _sectionsDirty = true;
-      _notify();
+      if (!stored.isCompleted) {
+        _pendingCreates.remove(pending.id);
+        _items.removeWhere((item) => item.id == pending.id);
+        if (!_disposed) undoStack.settleAdded(pending.id, null);
+        _sectionsDirty = true;
+        _notify();
+        stored.complete(null);
+      }
       rethrow;
+    } finally {
+      _storing.remove(pending.id);
     }
+  }
+
+  /// [pending]'s add is on the device as [created]: the line and its undo step
+  /// move over to it. [merged] is the line it topped up, if it did.
+  ListUndoStep? _showStored(ListItem pending, ListItem created,
+      {ListItem? merged, Taught? taught}) {
+    _pendingCreates.remove(pending.id);
+    if (_disposed) return null;
+    // It may have the server's id already.
+    final id = currentItemId(created.id);
+    final row = id == created.id ? created : listItemWithId(created, id);
+    final step = merged != null
+        ? QuantityMergedStep(
+            itemId: id,
+            before: ListItemFields.of(merged),
+            after: ListItemFields.of(created),
+            taught: taught,
+          )
+        : ItemAddedStep(item: row, taught: taught);
+    undoStack.settleAdded(pending.id, step);
+    // A tick or a drag made on it meanwhile.
+    undoStack.remapItemId(pending.id, id);
+    _items.removeWhere((item) => item.id == pending.id);
+    if (merged == null) _rowKeys[id] = pending.id;
+    if (_takenBack.contains(pending.id)) {
+      if (merged == null) {
+        _takenBack.add(id);
+        _items.removeWhere((item) => item.id == id);
+      }
+      return step;
+    }
+    final at = _items.indexWhere((item) => item.id == id);
+    at >= 0 ? _items[at] = row : _items.add(row);
+    _sectionsDirty = true;
+    _notify();
+    return step;
+  }
+
+  /// The catalog knows [item]: redoing its add brings that back too.
+  void _showRecognised(ListItem item, {required bool merged}) {
+    if (_disposed) return;
+    if (!merged) undoStack.settleAdded(item.id, ItemAddedStep(item: item));
+    final at = _items.indexWhere((it) => it.id == item.id);
+    if (at < 0) return;
+    _items[at] = item;
+    _sectionsDirty = true;
+    _notify();
   }
 
   /// The line an add of [parsed] lands on, as [addItem] and the repository
   /// match it: a bare name finds its line in any unit, open before ticked (a
   /// ticked one comes back); an amount finds only an open line of its unit,
-  /// since a bought line never takes an amount.
+  /// since a bought line never takes an amount. On a shopping list "tomato"
+  /// is the line "Tomatoes"; on a to-do list only the same words are.
   ListItem? matchingLineFor(ParsedComposerItem parsed) {
+    final matching = _isShoppingList ? matchingThing : matchingLine;
     if (parsed.quantity == 1 && parsed.unit.isEmpty) {
-      return matchingLine(_items, parsed.name);
+      return matching(_items, parsed.name);
     }
-    return matchingLine(
+    return matching(
       _items.where((item) => !item.checked),
       parsed.name,
       unit: parsed.unit,
@@ -1470,9 +1522,10 @@ class ListDetailController extends ChangeNotifier {
   ///
   /// Only words the catalog could not have matched by spelling are learned. A
   /// fragment ("mi" before tapping Milk) or a near-spelling of the item's own
-  /// name would teach a misleading household alias.
+  /// name, or of [pickedName] (Dutch and everyday words the catalog does not
+  /// have), would teach a misleading household alias.
   Future<Lesson?> _learnFromPick(
-      String typedQuery, String canonicalItemId) async {
+      String typedQuery, String canonicalItemId, String pickedName) async {
     final groupId = _groupId;
     final typed = normaliseText(parseComposerItem(typedQuery).name);
     if (groupId == null || typed.isEmpty) return null;
@@ -1480,8 +1533,12 @@ class ListDetailController extends ChangeNotifier {
     final item =
         (await db.getCanonicalItemsByIds([canonicalItemId])).firstOrNull;
     if (item == null ||
-        !LearningService.isLearnablePick(
-            typed, [item.nameEn, item.nameDe, item.nameFr, item.nameEs])) {
+        !LearningService.isLearnablePick(typed, [
+          item.nameEn, item.nameDe, item.nameFr, item.nameEs, //
+          everydayName(item.id, 'nl') ?? '',
+          kDutchItemNames[item.id] ?? '',
+          pickedName,
+        ])) {
       return null;
     }
     return ref.read(learningServiceProvider).wordMeans(
@@ -1546,7 +1603,7 @@ class ListDetailController extends ChangeNotifier {
   /// row is exactly the case this has to avoid duplicating.
   Future<AddItemOutcome> addRestockSuggestion(
       RestockSuggestion suggestion) async {
-    final match = matchingLine(_items, suggestion.name);
+    final match = matchingThing(_items, suggestion.name);
     if (match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);
@@ -2233,10 +2290,35 @@ class ListDetailController extends ChangeNotifier {
   Future<ListUndoResult> redo() => _replay(undo: false);
 
   Future<ListUndoResult> _replay({required bool undo}) async {
-    if (_replaying || _service == null) return ListUndoResult.nothing;
-    final step = undo ? undoStack.takeUndo() : undoStack.takeRedo();
-    if (step == null) return ListUndoResult.nothing;
+    if (_replaying) return ListUndoResult.nothing;
     _replaying = true;
+    try {
+      final step = undo ? undoStack.takeUndo() : undoStack.takeRedo();
+      return await _replayStep(
+          step is ItemAddedStep && undo ? await _addStored(step) : step,
+          undo: undo);
+    } finally {
+      _takenBack.clear();
+      _replaying = false;
+    }
+  }
+
+  /// [step] once its add is on the device: its line leaves the screen now, and
+  /// the add is taken back when there is one. Null when it came to nothing.
+  Future<ListUndoStep?> _addStored(ItemAddedStep step) async {
+    final id = step.item.id;
+    final storing = _storing[id];
+    if (storing == null || storing.isCompleted) return step;
+    _takenBack.add(id);
+    _items.removeWhere((item) => item.id == id);
+    _sectionsDirty = true;
+    _notify();
+    return storing.future;
+  }
+
+  Future<ListUndoResult> _replayStep(ListUndoStep? step,
+      {required bool undo}) async {
+    if (step == null) return ListUndoResult.nothing;
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       final applied = await _applyStep(repo, step, undo: undo);
@@ -2266,8 +2348,6 @@ class ListDetailController extends ChangeNotifier {
         undoStack.returnRedo(step);
       }
       rethrow;
-    } finally {
-      _replaying = false;
     }
   }
 
@@ -2642,14 +2722,36 @@ class ListDetailController extends ChangeNotifier {
     if (_isShoppingList) {
       _suggestionEngine
           .setEveryday(everydayGroceries(q, lang: groceryDisplayLang));
+      final repertoire = _repertoire;
+      if (repertoire != null) {
+        _suggestionEngine.setHousehold(repertoire.matching(q));
+      }
     }
     _bumpSuggestions();
+  }
+
+  /// What this household buys, read between two adds so that it is there with
+  /// the first letter of the next.
+  HouseholdRepertoire? _repertoire;
+
+  Future<void> _readRepertoire(String groupId) async {
+    try {
+      final read = await ref
+          .read(grocerySuggestionServiceProvider)
+          .repertoire(groupId, listContextIds: _openCanonicalContextIds);
+      if (!_disposed && groupId == _groupId) _repertoire = read;
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _refreshSuggestions(String? query, int generation) async {
     if (_disposed || _suggestGeneration != generation) return;
     // "2 mil" asks for "mil".
     final q = composerQuery(query ?? '');
+    if (_isShoppingList && (q.isEmpty || _repertoire == null)) {
+      if (_groupId case final groupId?) unawaited(_readRepertoire(groupId));
+    }
     final gen = generation;
 
     _answerAtOnce(q);
@@ -2808,24 +2910,10 @@ class ListDetailController extends ChangeNotifier {
   /// Checked rows come first — an open row is already visible above the
   /// composer, so its card only exists to head off the duplicate.
   void _setListItemSuggestions(String query) {
-    final q = normaliseText(query);
-    if (q.isEmpty) {
-      _suggestionEngine.setListItemSuggestions(const []);
-      return;
-    }
-    final matches = <ListItem>[];
-    for (final item in _items) {
-      if (normaliseText(item.name).contains(q)) matches.add(item);
-    }
-    matches.sort((a, b) {
-      if (a.checked != b.checked) return a.checked ? -1 : 1;
-      final aPrefix = normaliseText(a.name).startsWith(q);
-      final bPrefix = normaliseText(b.name).startsWith(q);
-      if (aPrefix != bPrefix) return aPrefix ? -1 : 1;
-      return a.position.compareTo(b.position);
-    });
     _suggestionEngine.setListItemSuggestions(
-      matches.take(_listItemSuggestionLimit).toList(growable: false),
+      linesLike(_items, query)
+          .take(_listItemSuggestionLimit)
+          .toList(growable: false),
     );
   }
 

@@ -9,11 +9,10 @@ import '../services/scan/bundled_grocery_suggestion_service.dart';
 import '../services/scan/canonical_link_service.dart';
 import '../services/scan/canonical_resolver_service.dart';
 import '../services/scan/grocery_suggestion_service.dart';
-import '../services/scan/scan_pipeline_service.dart';
 import '../services/scan/static_embedding_service.dart';
 export 'outbox_provider.dart' show connectivityServiceProvider;
+export 'scan_pipeline_provider.dart';
 import 'list_provider.dart';
-import 'ocr_provider.dart';
 
 /// On-device static semantic embedder (pure Dart, no ML runtime).
 ///
@@ -75,15 +74,6 @@ final restockServiceProvider = Provider<RestockService>((ref) {
     ref.watch(appDatabaseProvider),
     prior: ref.watch(householdPriorServiceProvider),
     learning: ref.watch(learningServiceProvider),
-  );
-});
-
-final scanPipelineProvider = FutureProvider<ScanPipelineService>((ref) async {
-  final db = ref.watch(appDatabaseProvider);
-  return ScanPipelineService(
-    db: db,
-    resolver: ref.watch(canonicalResolverServiceProvider),
-    ocr: ref.watch(ocrServiceProvider),
   );
 });
 

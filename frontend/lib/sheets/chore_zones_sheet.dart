@@ -203,7 +203,11 @@ class _ChoreZonesSheetState extends ConsumerState<ChoreZonesSheet> {
             runSpacing: MitlistSpacing.sm,
             children: [
               for (final zone in _zones)
-                AppChip(label: zone, onSelected: (_) => _removeZone(zone)),
+                AppChip(
+                  label: zone,
+                  semanticLabel: '${l10n.commonRemove} $zone',
+                  onSelected: (_) => _removeZone(zone),
+                ),
             ],
           ),
         ],
@@ -216,7 +220,7 @@ class _ChoreZonesSheetState extends ConsumerState<ChoreZonesSheet> {
               child: AppInput(
                 hint: l10n.sheetGroupSettingsZoneHint,
                 controller: _zoneInputController,
-                textInputAction: TextInputAction.done,
+                keepsFocus: true,
                 onSubmitted: (_) => _addZone(),
               ),
             ),

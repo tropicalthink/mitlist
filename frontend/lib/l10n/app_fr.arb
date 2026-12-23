@@ -550,10 +550,6 @@
       }
     }
   },
-  "choreAllCaughtUp": "Tu es à jour",
-  "@choreAllCaughtUp": {
-    "description": "Semantics when no chores pending"
-  },
   "choreCarryingShare": "{my, plural, =0{{total, plural, =1{La seule tâche en cours n'est pas pour toi} other{Aucune des {total} tâches en cours n'est pour toi}}} =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
@@ -965,15 +961,6 @@
     "placeholders": {
       "servings": {
         "type": "num"
-      }
-    }
-  },
-  "recipeOpenRecipe": "Ouvrir la recette {title}",
-  "@recipeOpenRecipe": {
-    "description": "Semantics: open recipe",
-    "placeholders": {
-      "title": {
-        "type": "String"
       }
     }
   },
@@ -1795,14 +1782,6 @@
       }
     }
   },
-  "expenseExpandBalances": "Afficher les soldes",
-  "@expenseExpandBalances": {
-    "description": "Semantics: expand balances"
-  },
-  "expenseCollapseBalances": "Masquer les soldes",
-  "@expenseCollapseBalances": {
-    "description": "Semantics: collapse balances"
-  },
   "expenseNoBalances": "Pas encore de soldes. Ajoute une dépense partagée pour commencer les comptes.",
   "@expenseNoBalances": {
     "description": "Empty state when no balances exist"
@@ -2561,15 +2540,6 @@
   "@mealPlanMoreServings": {
     "description": "Tooltip to increase servings"
   },
-  "mealPlanOpenRecipe": "Ouvrir la recette pour {slot}",
-  "@mealPlanOpenRecipe": {
-    "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
   "accountAppBarTitle": "Moi",
   "@accountAppBarTitle": {
     "description": "AppBar title for account/profile screen"
@@ -3280,10 +3250,7 @@
   "@expenseCreationNotesHint": {
     "description": "Placeholder for optional notes"
   },
-  "expenseCreationDateLabel": "Date de la dépense. Appuie pour changer.",
   "expenseCreationStartsOn": "À partir du {date}",
-  "expenseCreationNextDueLabel": "Première échéance. Appuie pour changer.",
-  "expenseCreationEditRepeatSemantic": "Récurrence. Appuie pour changer.",
   "expenseCreationRepeatNever": "Ne se répète pas",
   "expenseCreationRepeatNeverOption": "Jamais",
   "expenseCreationRepeatDaily": "Se répète chaque jour",
@@ -3298,9 +3265,6 @@
   "expenseCreationRecurringAdded": "Dépense récurrente ajoutée",
   "expenseCreationRecurringSaved": "Dépense récurrente mise à jour",
   "recurringEditTooltip": "Modifier",
-  "@expenseCreationDateLabel": {
-    "description": "Semantics label for date picker"
-  },
   "expenseCreationSplitMode": "Mode de partage",
   "@expenseCreationSplitMode": {
     "description": "Section label for split mode"
@@ -3531,6 +3495,8 @@
   "listItemUnit": "Unité",
   "listItemMoveUp": "Monter",
   "listItemMoveDown": "Descendre",
+  "pinwallMoveLeft": "Déplacer à gauche",
+  "pinwallMoveRight": "Déplacer à droite",
   "listEditDetailsFor": "Détails de {name}",
   "listEditUnitAdd": "Ajouter une unité",
   "listEditUnitValue": "Unité : {unit}",
@@ -3815,14 +3781,6 @@
   "authLoginRememberMe": "Se souvenir de moi",
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
-  },
-  "authLoginRememberMeOff": "Se souvenir de moi : désactivé",
-  "@authLoginRememberMeOff": {
-    "description": "Semantic label for remember me unchecked"
-  },
-  "authLoginRememberMeOn": "Se souvenir de moi : activé",
-  "@authLoginRememberMeOn": {
-    "description": "Semantic label for remember me checked"
   },
   "authLoginResetCodeHint": "Colle le code de ton e-mail",
   "@authLoginResetCodeHint": {
@@ -5182,7 +5140,6 @@
   "cookbooksPersonalDesc": "Visible uniquement par toi.",
   "cookbooksEditSheetTitle": "Modifier le livre",
   "cookbooksEdit": "Modifier",
-  "cookbooksOpen": "Ouvrir le livre {name}",
   "cookbookAddRecipesSearchHint": "Rechercher des recettes",
   "cookbookAddRecipesSubmit": "{count, plural, =0{Sélectionne des recettes} =1{Ajouter {count} recette} other{Ajouter {count} recettes}}",
   "cookbookAddRecipesNoMatch": "Aucune recette ne correspond",
@@ -5907,8 +5864,6 @@
   "listPlanAddedAlready": "{count, plural, =1{1 ajouté à {list}, {already} déjà dedans} other{{count} ajoutés à {list}, {already} déjà dedans}}",
   "listPlanAllThere": "Tout est déjà dans {list}",
   "commonOpen": "Ouvrir",
-  "listPlanAddAnyway": "Ajouter {item} quand même",
-  "listPlanLeaveOff": "Laisser {item} de côté",
   "recipePlanForDinner": "Prévoir pour le dîner",
   "recipePlanOn": "Prévoir pour {day}",
   "recipePlanDinnerPlanned": "Dîner prévu",

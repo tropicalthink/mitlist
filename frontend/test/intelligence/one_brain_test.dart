@@ -13,7 +13,9 @@ import 'package:mitlist/services/learning_service.dart';
 import 'package:mitlist/services/restock_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
+import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
+import 'package:mitlist/services/scan/household_suggestion_engine.dart';
 import 'package:mitlist/services/scan/receipt_parser.dart';
 import 'package:mitlist/services/scan/receipt_purchase_matcher.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -256,6 +258,23 @@ void main() {
       final offers = await mine.suggestions.suggest(word, _home,
           suggestionContext: GrocerySuggestionContext.shoppingList);
       expect(offers.first.canonicalItemId, oats);
+    });
+
+    test('leads the add line in the frame of its last letter', () async {
+      await mine.teach('butter', oats);
+      final household = await mine.suggestions.repertoire(_home);
+      final engine = HouseholdSuggestionEngine()
+        ..beginQuery('butter')
+        ..setEveryday(everydayGroceries('butter', lang: 'en'))
+        ..setHousehold(household.matching('butter'));
+      expect(engine.suggestions.first.canonicalItemId, oats);
+      expect(engine.suggestions.map((s) => s.name), contains('Butter'));
+    });
+
+    test('holds for a thing the catalog is known not to have', () async {
+      expect(await mine.means('Rosinen'), isNull);
+      await mine.teach('Rosinen', oats);
+      expect(await mine.means('Rosinen'), oats);
     });
 
     test('is read from a receipt that way', () async {

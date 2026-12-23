@@ -1,0 +1,353 @@
+{"lang":"en","split":"tune","class":"before","text":"2 milk","want":[{"q":2,"unit":"","name":"milk"}]}
+{"lang":"en","split":"tune","class":"before","text":"500g flour","want":[{"q":500,"unit":"g","name":"flour"}]}
+{"lang":"en","split":"tune","class":"before","text":"2x eggs","want":[{"q":2,"unit":"","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"before","text":"1.5l milk","want":[{"q":1.5,"unit":"l","name":"milk"}]}
+{"lang":"en","split":"tune","class":"before","text":"2kg potatoes","want":[{"q":2,"unit":"kg","name":"potatoes"}]}
+{"lang":"en","split":"tune","class":"before","text":"3x cans tuna","want":[{"q":3,"unit":"cans","name":"tuna"}]}
+{"lang":"en","split":"tune","class":"after","text":"eggs 12","want":[{"q":12,"unit":"","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"after","text":"tomatoes 2 cans","want":[{"q":2,"unit":"cans","name":"tomatoes"}]}
+{"lang":"en","split":"tune","class":"after","text":"milk (2)","want":[{"q":2,"unit":"","name":"milk"}]}
+{"lang":"en","split":"tune","class":"after","text":"eggs - 6","want":[{"q":6,"unit":"","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"after","text":"butter 250g","want":[{"q":250,"unit":"g","name":"butter"}]}
+{"lang":"en","split":"tune","class":"after","text":"bananas x 5","want":[{"q":5,"unit":"","name":"bananas"}]}
+{"lang":"en","split":"tune","class":"after","text":"crisps 3 bags","want":[{"q":3,"unit":"bags","name":"crisps"}]}
+{"lang":"en","split":"tune","class":"after","text":"water 6x","want":[{"q":6,"unit":"","name":"water"}]}
+{"lang":"en","split":"tune","class":"after","text":"flour (1 kg)","want":[{"q":1,"unit":"kg","name":"flour"}]}
+{"lang":"en","split":"tune","class":"words","text":"a dozen eggs","want":[{"q":1,"unit":"dozen","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"words","text":"two avocados","want":[{"q":2,"unit":"","name":"avocados"}]}
+{"lang":"en","split":"tune","class":"words","text":"half a kilo of mince","want":[{"q":0.5,"unit":"kilo","name":"mince"}]}
+{"lang":"en","split":"tune","class":"words","text":"a loaf of bread","want":[{"q":1,"unit":"loaf","name":"bread"}]}
+{"lang":"en","split":"tune","class":"words","text":"couple of lemons","want":[{"q":2,"unit":"","name":"lemons"}]}
+{"lang":"en","split":"tune","class":"pack","text":"6 x 330ml beer","want":[{"q":6,"unit":"× 330 ml","name":"beer"}]}
+{"lang":"en","split":"tune","class":"pack","text":"6 pack beer","want":[{"q":6,"unit":"","name":"beer"}]}
+{"lang":"en","split":"tune","class":"pack","text":"2 x 400g chopped tomatoes","want":[{"q":2,"unit":"× 400 g","name":"chopped tomatoes"}]}
+{"lang":"en","split":"tune","class":"name","text":"7up","want":[{"q":1,"unit":"","name":"7up"}]}
+{"lang":"en","split":"tune","class":"name","text":"7 up","want":[{"q":1,"unit":"","name":"7 up"}]}
+{"lang":"en","split":"tune","class":"name","text":"2% milk","want":[{"q":1,"unit":"","name":"2% milk"}]}
+{"lang":"en","split":"tune","class":"name","text":"milk 2%","want":[{"q":1,"unit":"","name":"milk 2%"}]}
+{"lang":"en","split":"tune","class":"name","text":"nappies size 4","want":[{"q":1,"unit":"","name":"nappies size 4"}]}
+{"lang":"en","split":"tune","class":"name","text":"5 spice","want":[{"q":1,"unit":"","name":"5 spice"}]}
+{"lang":"en","split":"tune","class":"name","text":"a1 paper","want":[{"q":1,"unit":"","name":"a1 paper"}]}
+{"lang":"en","split":"tune","class":"split","text":"milk, eggs, bread","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"eggs"},{"q":1,"unit":"","name":"bread"}]}
+{"lang":"en","split":"tune","class":"split","text":"milk eggs bread","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"eggs"},{"q":1,"unit":"","name":"bread"}]}
+{"lang":"en","split":"tune","class":"split","text":"milk and eggs","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"split","text":"2 milk, 6 eggs, bread","want":[{"q":2,"unit":"","name":"milk"},{"q":6,"unit":"","name":"eggs"},{"q":1,"unit":"","name":"bread"}]}
+{"lang":"en","split":"tune","class":"split","text":"milk + butter + 500g pasta","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"butter"},{"q":500,"unit":"g","name":"pasta"}]}
+{"lang":"en","split":"tune","class":"split","text":"milk; bread; cheese","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"bread"},{"q":1,"unit":"","name":"cheese"}]}
+{"lang":"en","split":"tune","class":"split","text":"bread and butter and jam","want":[{"q":1,"unit":"","name":"bread"},{"q":1,"unit":"","name":"butter"},{"q":1,"unit":"","name":"jam"}]}
+{"lang":"en","split":"tune","class":"whole","text":"mac and cheese","want":[{"q":1,"unit":"","name":"mac and cheese"}]}
+{"lang":"en","split":"tune","class":"whole","text":"salt and vinegar crisps","want":[{"q":1,"unit":"","name":"salt and vinegar crisps"}]}
+{"lang":"en","split":"tune","class":"whole","text":"chocolate milk","want":[{"q":1,"unit":"","name":"chocolate milk"}]}
+{"lang":"en","split":"tune","class":"whole","text":"peanut butter","want":[{"q":1,"unit":"","name":"peanut butter"}]}
+{"lang":"en","split":"tune","class":"whole","text":"milk chocolate cookies","want":[{"q":1,"unit":"","name":"milk chocolate cookies"}]}
+{"lang":"en","split":"tune","class":"whole","text":"half and half","want":[{"q":1,"unit":"","name":"half and half"}]}
+{"lang":"en","split":"tune","class":"paste","text":"Shopping list:\n- [ ] milk\n- [ ] eggs\n- 2 kg potatoes","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"eggs"},{"q":2,"unit":"kg","name":"potatoes"}]}
+{"lang":"en","split":"tune","class":"paste","text":"1.5 kg potatoes\n2.5 l water\nbread","want":[{"q":1.5,"unit":"kg","name":"potatoes"},{"q":2.5,"unit":"l","name":"water"},{"q":1,"unit":"","name":"bread"}]}
+{"lang":"en","split":"tune","class":"paste","text":"1. milk\n2. bread\n3. eggs","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"bread"},{"q":1,"unit":"","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"paste","text":"[18:03, 22/12/2026] Sam: milk\n[18:04, 22/12/2026] Sam: bread and eggs","want":[{"q":1,"unit":"","name":"milk"},{"q":1,"unit":"","name":"bread"},{"q":1,"unit":"","name":"eggs"}]}
+{"lang":"en","split":"tune","class":"recipe","text":"1 onion, finely chopped\n2 cloves garlic, minced\n200 g flour, sifted","want":[{"q":1,"unit":"","name":"onion","note":"finely chopped"},{"q":2,"unit":"cloves","name":"garlic","note":"minced"},{"q":200,"unit":"g","name":"flour","note":"sifted"}]}
+{"lang":"en","split":"tune","class":"recipe","text":"2-3 lemons","want":[{"q":3,"unit":"","name":"lemons"}]}
+{"lang":"en","split":"tune","class":"recipe","text":"salt and pepper to taste","want":[{"q":1,"unit":"","name":"salt"},{"q":1,"unit":"","name":"pepper"}]}
+{"lang":"en","split":"tune","class":"recipe","text":"1 (400 g) tin tomatoes","want":[{"q":1,"unit":"tin","name":"tomatoes","note":"400 g"}]}
+{"lang":"en","split":"tune","class":"recipe","text":"250 g butter, softened","want":[{"q":250,"unit":"g","name":"butter","note":"softened"}]}
+{"lang":"en","split":"holdout","class":"before","text":"750ml cream","want":[{"q":750,"unit":"ml","name":"cream"}]}
+{"lang":"en","split":"holdout","class":"before","text":"4x yoghurt","want":[{"q":4,"unit":"","name":"yoghurt"}]}
+{"lang":"en","split":"holdout","class":"before","text":"10 lemons","want":[{"q":10,"unit":"","name":"lemons"}]}
+{"lang":"en","split":"holdout","class":"before","text":"2lb carrots","want":[{"q":2,"unit":"lb","name":"carrots"}]}
+{"lang":"en","split":"holdout","class":"after","text":"rice 2 kg","want":[{"q":2,"unit":"kg","name":"rice"}]}
+{"lang":"en","split":"holdout","class":"after","text":"apples 6","want":[{"q":6,"unit":"","name":"apples"}]}
+{"lang":"en","split":"holdout","class":"after","text":"coke 4 bottles","want":[{"q":4,"unit":"bottles","name":"coke"}]}
+{"lang":"en","split":"holdout","class":"after","text":"cheese: 200g","want":[{"q":200,"unit":"g","name":"cheese"}]}
+{"lang":"en","split":"holdout","class":"after","text":"onions (3)","want":[{"q":3,"unit":"","name":"onions"}]}
+{"lang":"en","split":"holdout","class":"after","text":"bread 2x","want":[{"q":2,"unit":"","name":"bread"}]}
+{"lang":"en","split":"holdout","class":"words","text":"three cucumbers","want":[{"q":3,"unit":"","name":"cucumbers"}]}
+{"lang":"en","split":"holdout","class":"words","text":"an onion","want":[{"q":1,"unit":"","name":"onion"}]}
+{"lang":"en","split":"holdout","class":"words","text":"a bag of rice","want":[{"q":1,"unit":"bag","name":"rice"}]}
+{"lang":"en","split":"holdout","class":"words","text":"half a dozen eggs","want":[{"q":0.5,"unit":"dozen","name":"eggs"}]}
+{"lang":"en","split":"holdout","class":"pack","text":"4 x 125g yoghurt","want":[{"q":4,"unit":"× 125 g","name":"yoghurt"}]}
+{"lang":"en","split":"holdout","class":"pack","text":"12 pack coke","want":[{"q":12,"unit":"","name":"coke"}]}
+{"lang":"en","split":"holdout","class":"name","text":"v8 juice","want":[{"q":1,"unit":"","name":"v8 juice"}]}
+{"lang":"en","split":"holdout","class":"name","text":"100% apple juice","want":[{"q":1,"unit":"","name":"100% apple juice"}]}
+{"lang":"en","split":"holdout","class":"name","text":"aa batteries","want":[{"q":1,"unit":"","name":"aa batteries"}]}
+{"lang":"en","split":"holdout","class":"name","text":"vitamin b12","want":[{"q":1,"unit":"","name":"vitamin b12"}]}
+{"lang":"en","split":"holdout","class":"split","text":"apples, pears and grapes","want":[{"q":1,"unit":"","name":"apples"},{"q":1,"unit":"","name":"pears"},{"q":1,"unit":"","name":"grapes"}]}
+{"lang":"en","split":"holdout","class":"split","text":"rice pasta tuna","want":[{"q":1,"unit":"","name":"rice"},{"q":1,"unit":"","name":"pasta"},{"q":1,"unit":"","name":"tuna"}]}
+{"lang":"en","split":"holdout","class":"split","text":"ham and cheese","want":[{"q":1,"unit":"","name":"ham"},{"q":1,"unit":"","name":"cheese"}]}
+{"lang":"en","split":"holdout","class":"split","text":"3 onions, garlic, 1kg carrots","want":[{"q":3,"unit":"","name":"onions"},{"q":1,"unit":"","name":"garlic"},{"q":1,"unit":"kg","name":"carrots"}]}
+{"lang":"en","split":"holdout","class":"whole","text":"fish and chips","want":[{"q":1,"unit":"","name":"fish and chips"}]}
+{"lang":"en","split":"holdout","class":"whole","text":"butter chicken","want":[{"q":1,"unit":"","name":"butter chicken"}]}
+{"lang":"en","split":"holdout","class":"whole","text":"rice pudding","want":[{"q":1,"unit":"","name":"rice pudding"}]}
+{"lang":"en","split":"holdout","class":"whole","text":"cheese and onion crisps","want":[{"q":1,"unit":"","name":"cheese and onion crisps"}]}
+{"lang":"en","split":"holdout","class":"whole","text":"chicken noodle soup","want":[{"q":1,"unit":"","name":"chicken noodle soup"}]}
+{"lang":"en","split":"holdout","class":"paste","text":"Groceries:\n* 2 avocados\n* 1.25 l cola\n* salt","want":[{"q":2,"unit":"","name":"avocados"},{"q":1.25,"unit":"l","name":"cola"},{"q":1,"unit":"","name":"salt"}]}
+{"lang":"en","split":"holdout","class":"paste","text":"☐ rice\n☐ beans\n☐ 3 limes","want":[{"q":1,"unit":"","name":"rice"},{"q":1,"unit":"","name":"beans"},{"q":3,"unit":"","name":"limes"}]}
+{"lang":"en","split":"holdout","class":"recipe","text":"3 carrots, peeled and diced\n1 tbsp olive oil","want":[{"q":3,"unit":"","name":"carrots","note":"peeled and diced"},{"q":1,"unit":"tbsp","name":"olive oil"}]}
+{"lang":"en","split":"holdout","class":"recipe","text":"1-2 chillies","want":[{"q":2,"unit":"","name":"chillies"}]}
+{"lang":"en","split":"holdout","class":"recipe","text":"150 g cheddar, grated","want":[{"q":150,"unit":"g","name":"cheddar","note":"grated"}]}
+{"lang":"de","split":"tune","class":"before","text":"500g mehl","want":[{"q":500,"unit":"g","name":"mehl"}]}
+{"lang":"de","split":"tune","class":"before","text":"2x milch","want":[{"q":2,"unit":"","name":"milch"}]}
+{"lang":"de","split":"tune","class":"before","text":"1,5l wasser","want":[{"q":1.5,"unit":"l","name":"wasser"}]}
+{"lang":"de","split":"tune","class":"before","text":"10er eier","want":[{"q":10,"unit":"","name":"eier"}]}
+{"lang":"de","split":"tune","class":"before","text":"2kg kartoffeln","want":[{"q":2,"unit":"kg","name":"kartoffeln"}]}
+{"lang":"de","split":"tune","class":"before","text":"3 pck hefe","want":[{"q":3,"unit":"pck","name":"hefe"}]}
+{"lang":"de","split":"tune","class":"after","text":"eier 10","want":[{"q":10,"unit":"","name":"eier"}]}
+{"lang":"de","split":"tune","class":"after","text":"tomaten 2 dosen","want":[{"q":2,"unit":"dosen","name":"tomaten"}]}
+{"lang":"de","split":"tune","class":"after","text":"wasser 6 flaschen","want":[{"q":6,"unit":"flaschen","name":"wasser"}]}
+{"lang":"de","split":"tune","class":"after","text":"milch (2)","want":[{"q":2,"unit":"","name":"milch"}]}
+{"lang":"de","split":"tune","class":"after","text":"hackfleisch 500g","want":[{"q":500,"unit":"g","name":"hackfleisch"}]}
+{"lang":"de","split":"tune","class":"after","text":"joghurt 4 stück","want":[{"q":4,"unit":"stück","name":"joghurt"}]}
+{"lang":"de","split":"tune","class":"after","text":"butter: 2","want":[{"q":2,"unit":"","name":"butter"}]}
+{"lang":"de","split":"tune","class":"after","text":"bananen - 6","want":[{"q":6,"unit":"","name":"bananen"}]}
+{"lang":"de","split":"tune","class":"words","text":"zwei milch","want":[{"q":2,"unit":"","name":"milch"}]}
+{"lang":"de","split":"tune","class":"words","text":"ein brot","want":[{"q":1,"unit":"","name":"brot"}]}
+{"lang":"de","split":"tune","class":"words","text":"ein halbes kilo hackfleisch","want":[{"q":0.5,"unit":"kilo","name":"hackfleisch"}]}
+{"lang":"de","split":"tune","class":"words","text":"eine packung nudeln","want":[{"q":1,"unit":"packung","name":"nudeln"}]}
+{"lang":"de","split":"tune","class":"words","text":"drei zwiebeln","want":[{"q":3,"unit":"","name":"zwiebeln"}]}
+{"lang":"de","split":"tune","class":"words","text":"ein paar äpfel","want":[{"q":1,"unit":"","name":"äpfel"}]}
+{"lang":"de","split":"tune","class":"pack","text":"6 x 1,5 l wasser","want":[{"q":6,"unit":"× 1.5 l","name":"wasser"}]}
+{"lang":"de","split":"tune","class":"pack","text":"6er pack bier","want":[{"q":6,"unit":"","name":"bier"}]}
+{"lang":"de","split":"tune","class":"pack","text":"2x500g nudeln","want":[{"q":2,"unit":"× 500 g","name":"nudeln"}]}
+{"lang":"de","split":"tune","class":"name","text":"windeln größe 4","want":[{"q":1,"unit":"","name":"windeln größe 4"}]}
+{"lang":"de","split":"tune","class":"name","text":"7up","want":[{"q":1,"unit":"","name":"7up"}]}
+{"lang":"de","split":"tune","class":"name","text":"milch 3,5%","want":[{"q":1,"unit":"","name":"milch 3,5%"}]}
+{"lang":"de","split":"tune","class":"name","text":"1,5% milch","want":[{"q":1,"unit":"","name":"1,5% milch"}]}
+{"lang":"de","split":"tune","class":"name","text":"weizenmehl type 405","want":[{"q":1,"unit":"","name":"weizenmehl type 405"}]}
+{"lang":"de","split":"tune","class":"split","text":"milch, eier, brot","want":[{"q":1,"unit":"","name":"milch"},{"q":1,"unit":"","name":"eier"},{"q":1,"unit":"","name":"brot"}]}
+{"lang":"de","split":"tune","class":"split","text":"milch eier brot","want":[{"q":1,"unit":"","name":"milch"},{"q":1,"unit":"","name":"eier"},{"q":1,"unit":"","name":"brot"}]}
+{"lang":"de","split":"tune","class":"split","text":"milch und eier","want":[{"q":1,"unit":"","name":"milch"},{"q":1,"unit":"","name":"eier"}]}
+{"lang":"de","split":"tune","class":"split","text":"brot, 2 butter und käse","want":[{"q":1,"unit":"","name":"brot"},{"q":2,"unit":"","name":"butter"},{"q":1,"unit":"","name":"käse"}]}
+{"lang":"de","split":"tune","class":"split","text":"salz + pfeffer","want":[{"q":1,"unit":"","name":"salz"},{"q":1,"unit":"","name":"pfeffer"}]}
+{"lang":"de","split":"tune","class":"split","text":"2 milch 10 eier 1 brot","want":[{"q":2,"unit":"","name":"milch"},{"q":10,"unit":"","name":"eier"},{"q":1,"unit":"","name":"brot"}]}
+{"lang":"de","split":"tune","class":"whole","text":"rote grütze","want":[{"q":1,"unit":"","name":"rote grütze"}]}
+{"lang":"de","split":"tune","class":"whole","text":"kaffee sahne","want":[{"q":1,"unit":"","name":"kaffee sahne"}]}
+{"lang":"de","split":"tune","class":"whole","text":"butter milch","want":[{"q":1,"unit":"","name":"butter milch"}]}
+{"lang":"de","split":"tune","class":"whole","text":"pasta sauce","want":[{"q":1,"unit":"","name":"pasta sauce"}]}
+{"lang":"de","split":"tune","class":"whole","text":"deo roller","want":[{"q":1,"unit":"","name":"deo roller"}]}
+{"lang":"de","split":"tune","class":"paste","text":"Einkaufsliste:\n- 1,5 kg Kartoffeln\n- 2.5 l Milch\n- Brot","want":[{"q":1.5,"unit":"kg","name":"Kartoffeln"},{"q":2.5,"unit":"l","name":"Milch"},{"q":1,"unit":"","name":"Brot"}]}
+{"lang":"de","split":"tune","class":"paste","text":"[22.12.26, 18:03:12] Sam: Milch\n[22.12.26, 18:03:20] Sam: Klopapier","want":[{"q":1,"unit":"","name":"Milch"},{"q":1,"unit":"","name":"Klopapier"}]}
+{"lang":"de","split":"tune","class":"paste","text":"Obst:\nÄpfel\nBirnen\n\nKühlregal:\nButter","want":[{"q":1,"unit":"","name":"Äpfel"},{"q":1,"unit":"","name":"Birnen"},{"q":1,"unit":"","name":"Butter"}]}
+{"lang":"de","split":"tune","class":"recipe","text":"1 Zwiebel, fein gehackt\n2 Knoblauchzehen, gepresst\n200 g Mehl","want":[{"q":1,"unit":"","name":"Zwiebel","note":"fein gehackt"},{"q":2,"unit":"","name":"Knoblauchzehen","note":"gepresst"},{"q":200,"unit":"g","name":"Mehl"}]}
+{"lang":"de","split":"tune","class":"recipe","text":"2-3 Zwiebeln","want":[{"q":3,"unit":"","name":"Zwiebeln"}]}
+{"lang":"de","split":"tune","class":"recipe","text":"ca. 500 g Hackfleisch","want":[{"q":500,"unit":"g","name":"Hackfleisch"}]}
+{"lang":"de","split":"tune","class":"recipe","text":"100 g Butter (weich)","want":[{"q":100,"unit":"g","name":"Butter","note":"weich"}]}
+{"lang":"de","split":"holdout","class":"before","text":"250g quark","want":[{"q":250,"unit":"g","name":"quark"}]}
+{"lang":"de","split":"holdout","class":"before","text":"6x bier","want":[{"q":6,"unit":"","name":"bier"}]}
+{"lang":"de","split":"holdout","class":"before","text":"4 zitronen","want":[{"q":4,"unit":"","name":"zitronen"}]}
+{"lang":"de","split":"holdout","class":"before","text":"1kg reis","want":[{"q":1,"unit":"kg","name":"reis"}]}
+{"lang":"de","split":"holdout","class":"after","text":"nudeln 500 g","want":[{"q":500,"unit":"g","name":"nudeln"}]}
+{"lang":"de","split":"holdout","class":"after","text":"zwiebeln 3","want":[{"q":3,"unit":"","name":"zwiebeln"}]}
+{"lang":"de","split":"holdout","class":"after","text":"mais 3 dosen","want":[{"q":3,"unit":"dosen","name":"mais"}]}
+{"lang":"de","split":"holdout","class":"after","text":"gurke (2)","want":[{"q":2,"unit":"","name":"gurke"}]}
+{"lang":"de","split":"holdout","class":"after","text":"sahne 2 becher","want":[{"q":2,"unit":"becher","name":"sahne"}]}
+{"lang":"de","split":"holdout","class":"after","text":"brötchen 8 stück","want":[{"q":8,"unit":"stück","name":"brötchen"}]}
+{"lang":"de","split":"holdout","class":"words","text":"vier paprika","want":[{"q":4,"unit":"","name":"paprika"}]}
+{"lang":"de","split":"holdout","class":"words","text":"eine gurke","want":[{"q":1,"unit":"","name":"gurke"}]}
+{"lang":"de","split":"holdout","class":"words","text":"ein bund petersilie","want":[{"q":1,"unit":"bund","name":"petersilie"}]}
+{"lang":"de","split":"holdout","class":"words","text":"halbes kilo kirschen","want":[{"q":0.5,"unit":"kilo","name":"kirschen"}]}
+{"lang":"de","split":"holdout","class":"pack","text":"4 x 100g schokolade","want":[{"q":4,"unit":"× 100 g","name":"schokolade"}]}
+{"lang":"de","split":"holdout","class":"pack","text":"10er pack eier","want":[{"q":10,"unit":"","name":"eier"}]}
+{"lang":"de","split":"holdout","class":"name","text":"vitamin b12","want":[{"q":1,"unit":"","name":"vitamin b12"}]}
+{"lang":"de","split":"holdout","class":"name","text":"100% apfelsaft","want":[{"q":1,"unit":"","name":"100% apfelsaft"}]}
+{"lang":"de","split":"holdout","class":"name","text":"kerzen 8 cm","want":[{"q":1,"unit":"","name":"kerzen 8 cm"}]}
+{"lang":"de","split":"holdout","class":"split","text":"äpfel, birnen und trauben","want":[{"q":1,"unit":"","name":"äpfel"},{"q":1,"unit":"","name":"birnen"},{"q":1,"unit":"","name":"trauben"}]}
+{"lang":"de","split":"holdout","class":"split","text":"reis nudeln thunfisch","want":[{"q":1,"unit":"","name":"reis"},{"q":1,"unit":"","name":"nudeln"},{"q":1,"unit":"","name":"thunfisch"}]}
+{"lang":"de","split":"holdout","class":"split","text":"schinken und käse","want":[{"q":1,"unit":"","name":"schinken"},{"q":1,"unit":"","name":"käse"}]}
+{"lang":"de","split":"holdout","class":"split","text":"3 gurken, knoblauch, 1kg möhren","want":[{"q":3,"unit":"","name":"gurken"},{"q":1,"unit":"","name":"knoblauch"},{"q":1,"unit":"kg","name":"möhren"}]}
+{"lang":"de","split":"holdout","class":"whole","text":"tomaten mark","want":[{"q":1,"unit":"","name":"tomaten mark"}]}
+{"lang":"de","split":"holdout","class":"whole","text":"reis waffeln","want":[{"q":1,"unit":"","name":"reis waffeln"}]}
+{"lang":"de","split":"holdout","class":"whole","text":"vanille eis","want":[{"q":1,"unit":"","name":"vanille eis"}]}
+{"lang":"de","split":"holdout","class":"whole","text":"kartoffel salat","want":[{"q":1,"unit":"","name":"kartoffel salat"}]}
+{"lang":"de","split":"holdout","class":"paste","text":"* 2 Avocados\n* 1.25 l Cola\n* Salz","want":[{"q":2,"unit":"","name":"Avocados"},{"q":1.25,"unit":"l","name":"Cola"},{"q":1,"unit":"","name":"Salz"}]}
+{"lang":"de","split":"holdout","class":"paste","text":"Rewe:\nReis\n3 Limetten","want":[{"q":1,"unit":"","name":"Reis"},{"q":3,"unit":"","name":"Limetten"}]}
+{"lang":"de","split":"holdout","class":"recipe","text":"3 Karotten, geschält und gewürfelt\n1 EL Olivenöl","want":[{"q":3,"unit":"","name":"Karotten","note":"geschält und gewürfelt"},{"q":1,"unit":"EL","name":"Olivenöl"}]}
+{"lang":"de","split":"holdout","class":"recipe","text":"1-2 Chilischoten","want":[{"q":2,"unit":"","name":"Chilischoten"}]}
+{"lang":"de","split":"holdout","class":"recipe","text":"150 g Gouda, gerieben","want":[{"q":150,"unit":"g","name":"Gouda","note":"gerieben"}]}
+{"lang":"fr","split":"tune","class":"before","text":"500g farine","want":[{"q":500,"unit":"g","name":"farine"}]}
+{"lang":"fr","split":"tune","class":"before","text":"2x lait","want":[{"q":2,"unit":"","name":"lait"}]}
+{"lang":"fr","split":"tune","class":"before","text":"1,5l d'eau","want":[{"q":1.5,"unit":"l","name":"eau"}]}
+{"lang":"fr","split":"tune","class":"before","text":"1kg de pommes de terre","want":[{"q":1,"unit":"kg","name":"pommes de terre"}]}
+{"lang":"fr","split":"tune","class":"before","text":"2 paquets de pâtes","want":[{"q":2,"unit":"paquets","name":"pâtes"}]}
+{"lang":"fr","split":"tune","class":"after","text":"oeufs 12","want":[{"q":12,"unit":"","name":"oeufs"}]}
+{"lang":"fr","split":"tune","class":"after","text":"tomates 2 boîtes","want":[{"q":2,"unit":"boîtes","name":"tomates"}]}
+{"lang":"fr","split":"tune","class":"after","text":"lait (2)","want":[{"q":2,"unit":"","name":"lait"}]}
+{"lang":"fr","split":"tune","class":"after","text":"eau 6 bouteilles","want":[{"q":6,"unit":"bouteilles","name":"eau"}]}
+{"lang":"fr","split":"tune","class":"after","text":"beurre 250g","want":[{"q":250,"unit":"g","name":"beurre"}]}
+{"lang":"fr","split":"tune","class":"after","text":"yaourts x8","want":[{"q":8,"unit":"","name":"yaourts"}]}
+{"lang":"fr","split":"tune","class":"words","text":"deux baguettes","want":[{"q":2,"unit":"","name":"baguettes"}]}
+{"lang":"fr","split":"tune","class":"words","text":"une baguette","want":[{"q":1,"unit":"","name":"baguette"}]}
+{"lang":"fr","split":"tune","class":"words","text":"un kilo de tomates","want":[{"q":1,"unit":"kilo","name":"tomates"}]}
+{"lang":"fr","split":"tune","class":"words","text":"une douzaine d'oeufs","want":[{"q":1,"unit":"douzaine","name":"oeufs"}]}
+{"lang":"fr","split":"tune","class":"words","text":"trois oignons","want":[{"q":3,"unit":"","name":"oignons"}]}
+{"lang":"fr","split":"tune","class":"words","text":"un demi melon","want":[{"q":0.5,"unit":"","name":"melon"}]}
+{"lang":"fr","split":"tune","class":"words","text":"du pain","want":[{"q":1,"unit":"","name":"pain"}]}
+{"lang":"fr","split":"tune","class":"words","text":"des tomates","want":[{"q":1,"unit":"","name":"tomates"}]}
+{"lang":"fr","split":"tune","class":"pack","text":"6 x 1,5l d'eau","want":[{"q":6,"unit":"× 1.5 l","name":"eau"}]}
+{"lang":"fr","split":"tune","class":"pack","text":"pack de 6 bières","want":[{"q":6,"unit":"","name":"bières"}]}
+{"lang":"fr","split":"tune","class":"name","text":"couches taille 4","want":[{"q":1,"unit":"","name":"couches taille 4"}]}
+{"lang":"fr","split":"tune","class":"name","text":"7up","want":[{"q":1,"unit":"","name":"7up"}]}
+{"lang":"fr","split":"tune","class":"name","text":"lait 2%","want":[{"q":1,"unit":"","name":"lait 2%"}]}
+{"lang":"fr","split":"tune","class":"split","text":"lait, oeufs, pain","want":[{"q":1,"unit":"","name":"lait"},{"q":1,"unit":"","name":"oeufs"},{"q":1,"unit":"","name":"pain"}]}
+{"lang":"fr","split":"tune","class":"split","text":"lait oeufs pain","want":[{"q":1,"unit":"","name":"lait"},{"q":1,"unit":"","name":"oeufs"},{"q":1,"unit":"","name":"pain"}]}
+{"lang":"fr","split":"tune","class":"split","text":"pain et beurre","want":[{"q":1,"unit":"","name":"pain"},{"q":1,"unit":"","name":"beurre"}]}
+{"lang":"fr","split":"tune","class":"split","text":"2 laits, 6 oeufs et du pain","want":[{"q":2,"unit":"","name":"laits"},{"q":6,"unit":"","name":"oeufs"},{"q":1,"unit":"","name":"pain"}]}
+{"lang":"fr","split":"tune","class":"whole","text":"pommes de terre","want":[{"q":1,"unit":"","name":"pommes de terre"}]}
+{"lang":"fr","split":"tune","class":"whole","text":"jus d'orange","want":[{"q":1,"unit":"","name":"jus d'orange"}]}
+{"lang":"fr","split":"tune","class":"whole","text":"chocolat au lait","want":[{"q":1,"unit":"","name":"chocolat au lait"}]}
+{"lang":"fr","split":"tune","class":"whole","text":"pain au chocolat","want":[{"q":1,"unit":"","name":"pain au chocolat"}]}
+{"lang":"fr","split":"tune","class":"whole","text":"sauce tomate basilic","want":[{"q":1,"unit":"","name":"sauce tomate basilic"}]}
+{"lang":"fr","split":"tune","class":"paste","text":"Courses :\n- lait\n- 1,5 kg de pommes\n- 2.5 l de jus","want":[{"q":1,"unit":"","name":"lait"},{"q":1.5,"unit":"kg","name":"pommes"},{"q":2.5,"unit":"l","name":"jus"}]}
+{"lang":"fr","split":"tune","class":"recipe","text":"1 oignon, émincé\n2 gousses d'ail, hachées\n200 g de farine","want":[{"q":1,"unit":"","name":"oignon","note":"émincé"},{"q":2,"unit":"gousses","name":"ail","note":"hachées"},{"q":200,"unit":"g","name":"farine"}]}
+{"lang":"fr","split":"tune","class":"recipe","text":"2 à 3 carottes","want":[{"q":3,"unit":"","name":"carottes"}]}
+{"lang":"fr","split":"tune","class":"recipe","text":"2-3 citrons","want":[{"q":3,"unit":"","name":"citrons"}]}
+{"lang":"fr","split":"tune","class":"recipe","text":"env. 300 g de riz","want":[{"q":300,"unit":"g","name":"riz"}]}
+{"lang":"fr","split":"holdout","class":"before","text":"250g de beurre","want":[{"q":250,"unit":"g","name":"beurre"}]}
+{"lang":"fr","split":"holdout","class":"before","text":"6x bières","want":[{"q":6,"unit":"","name":"bières"}]}
+{"lang":"fr","split":"holdout","class":"before","text":"4 citrons","want":[{"q":4,"unit":"","name":"citrons"}]}
+{"lang":"fr","split":"holdout","class":"before","text":"50cl de crème","want":[{"q":50,"unit":"cl","name":"crème"}]}
+{"lang":"fr","split":"holdout","class":"after","text":"pâtes 500 g","want":[{"q":500,"unit":"g","name":"pâtes"}]}
+{"lang":"fr","split":"holdout","class":"after","text":"oignons 3","want":[{"q":3,"unit":"","name":"oignons"}]}
+{"lang":"fr","split":"holdout","class":"after","text":"thon 3 boîtes","want":[{"q":3,"unit":"boîtes","name":"thon"}]}
+{"lang":"fr","split":"holdout","class":"after","text":"concombre (2)","want":[{"q":2,"unit":"","name":"concombre"}]}
+{"lang":"fr","split":"holdout","class":"after","text":"riz 2 paquets","want":[{"q":2,"unit":"paquets","name":"riz"}]}
+{"lang":"fr","split":"holdout","class":"words","text":"quatre poivrons","want":[{"q":4,"unit":"","name":"poivrons"}]}
+{"lang":"fr","split":"holdout","class":"words","text":"un concombre","want":[{"q":1,"unit":"","name":"concombre"}]}
+{"lang":"fr","split":"holdout","class":"words","text":"une botte de persil","want":[{"q":1,"unit":"botte","name":"persil"}]}
+{"lang":"fr","split":"holdout","class":"words","text":"de la crème","want":[{"q":1,"unit":"","name":"crème"}]}
+{"lang":"fr","split":"holdout","class":"pack","text":"4 x 125g de yaourt","want":[{"q":4,"unit":"× 125 g","name":"yaourt"}]}
+{"lang":"fr","split":"holdout","class":"pack","text":"pack de 12 oeufs","want":[{"q":12,"unit":"","name":"oeufs"}]}
+{"lang":"fr","split":"holdout","class":"name","text":"vitamine b12","want":[{"q":1,"unit":"","name":"vitamine b12"}]}
+{"lang":"fr","split":"holdout","class":"name","text":"jus 100% pomme","want":[{"q":1,"unit":"","name":"jus 100% pomme"}]}
+{"lang":"fr","split":"holdout","class":"split","text":"pommes, poires et raisin","want":[{"q":1,"unit":"","name":"pommes"},{"q":1,"unit":"","name":"poires"},{"q":1,"unit":"","name":"raisin"}]}
+{"lang":"fr","split":"holdout","class":"split","text":"riz pâtes thon","want":[{"q":1,"unit":"","name":"riz"},{"q":1,"unit":"","name":"pâtes"},{"q":1,"unit":"","name":"thon"}]}
+{"lang":"fr","split":"holdout","class":"split","text":"jambon et fromage","want":[{"q":1,"unit":"","name":"jambon"},{"q":1,"unit":"","name":"fromage"}]}
+{"lang":"fr","split":"holdout","class":"split","text":"3 concombres, ail, 1kg de carottes","want":[{"q":3,"unit":"","name":"concombres"},{"q":1,"unit":"","name":"ail"},{"q":1,"unit":"kg","name":"carottes"}]}
+{"lang":"fr","split":"holdout","class":"whole","text":"gâteau au chocolat","want":[{"q":1,"unit":"","name":"gâteau au chocolat"}]}
+{"lang":"fr","split":"holdout","class":"whole","text":"riz au lait","want":[{"q":1,"unit":"","name":"riz au lait"}]}
+{"lang":"fr","split":"holdout","class":"whole","text":"salade de pommes de terre","want":[{"q":1,"unit":"","name":"salade de pommes de terre"}]}
+{"lang":"fr","split":"holdout","class":"paste","text":"* 2 avocats\n* 1.25 l de coca\n* sel","want":[{"q":2,"unit":"","name":"avocats"},{"q":1.25,"unit":"l","name":"coca"},{"q":1,"unit":"","name":"sel"}]}
+{"lang":"fr","split":"holdout","class":"recipe","text":"3 carottes, épluchées et coupées en dés\n1 c. à soupe d'huile","want":[{"q":3,"unit":"","name":"carottes","note":"épluchées et coupées en dés"},{"q":1,"unit":"c. à soupe","name":"huile"}]}
+{"lang":"fr","split":"holdout","class":"recipe","text":"150 g de gruyère, râpé","want":[{"q":150,"unit":"g","name":"gruyère","note":"râpé"}]}
+{"lang":"es","split":"tune","class":"before","text":"500g harina","want":[{"q":500,"unit":"g","name":"harina"}]}
+{"lang":"es","split":"tune","class":"before","text":"2x leche","want":[{"q":2,"unit":"","name":"leche"}]}
+{"lang":"es","split":"tune","class":"before","text":"1,5l de agua","want":[{"q":1.5,"unit":"l","name":"agua"}]}
+{"lang":"es","split":"tune","class":"before","text":"1kg de patatas","want":[{"q":1,"unit":"kg","name":"patatas"}]}
+{"lang":"es","split":"tune","class":"before","text":"2 paquetes de pasta","want":[{"q":2,"unit":"paquetes","name":"pasta"}]}
+{"lang":"es","split":"tune","class":"after","text":"huevos 12","want":[{"q":12,"unit":"","name":"huevos"}]}
+{"lang":"es","split":"tune","class":"after","text":"tomate 2 latas","want":[{"q":2,"unit":"latas","name":"tomate"}]}
+{"lang":"es","split":"tune","class":"after","text":"leche (2)","want":[{"q":2,"unit":"","name":"leche"}]}
+{"lang":"es","split":"tune","class":"after","text":"agua 6 botellas","want":[{"q":6,"unit":"botellas","name":"agua"}]}
+{"lang":"es","split":"tune","class":"after","text":"mantequilla 250g","want":[{"q":250,"unit":"g","name":"mantequilla"}]}
+{"lang":"es","split":"tune","class":"after","text":"yogures x8","want":[{"q":8,"unit":"","name":"yogures"}]}
+{"lang":"es","split":"tune","class":"words","text":"dos barras de pan","want":[{"q":2,"unit":"barras","name":"pan"}]}
+{"lang":"es","split":"tune","class":"words","text":"una lechuga","want":[{"q":1,"unit":"","name":"lechuga"}]}
+{"lang":"es","split":"tune","class":"words","text":"un kilo de tomates","want":[{"q":1,"unit":"kilo","name":"tomates"}]}
+{"lang":"es","split":"tune","class":"words","text":"una docena de huevos","want":[{"q":1,"unit":"docena","name":"huevos"}]}
+{"lang":"es","split":"tune","class":"words","text":"tres cebollas","want":[{"q":3,"unit":"","name":"cebollas"}]}
+{"lang":"es","split":"tune","class":"words","text":"medio kilo de carne picada","want":[{"q":0.5,"unit":"kilo","name":"carne picada"}]}
+{"lang":"es","split":"tune","class":"pack","text":"6 x 1,5l agua","want":[{"q":6,"unit":"× 1.5 l","name":"agua"}]}
+{"lang":"es","split":"tune","class":"pack","text":"pack de 6 cervezas","want":[{"q":6,"unit":"","name":"cervezas"}]}
+{"lang":"es","split":"tune","class":"name","text":"pañales talla 4","want":[{"q":1,"unit":"","name":"pañales talla 4"}]}
+{"lang":"es","split":"tune","class":"name","text":"7up","want":[{"q":1,"unit":"","name":"7up"}]}
+{"lang":"es","split":"tune","class":"name","text":"leche 0%","want":[{"q":1,"unit":"","name":"leche 0%"}]}
+{"lang":"es","split":"tune","class":"split","text":"leche, huevos, pan","want":[{"q":1,"unit":"","name":"leche"},{"q":1,"unit":"","name":"huevos"},{"q":1,"unit":"","name":"pan"}]}
+{"lang":"es","split":"tune","class":"split","text":"leche huevos pan","want":[{"q":1,"unit":"","name":"leche"},{"q":1,"unit":"","name":"huevos"},{"q":1,"unit":"","name":"pan"}]}
+{"lang":"es","split":"tune","class":"split","text":"pan y mantequilla","want":[{"q":1,"unit":"","name":"pan"},{"q":1,"unit":"","name":"mantequilla"}]}
+{"lang":"es","split":"tune","class":"split","text":"2 leches, 6 huevos y pan","want":[{"q":2,"unit":"","name":"leches"},{"q":6,"unit":"","name":"huevos"},{"q":1,"unit":"","name":"pan"}]}
+{"lang":"es","split":"tune","class":"split","text":"sal y pimienta","want":[{"q":1,"unit":"","name":"sal"},{"q":1,"unit":"","name":"pimienta"}]}
+{"lang":"es","split":"tune","class":"whole","text":"arroz con leche","want":[{"q":1,"unit":"","name":"arroz con leche"}]}
+{"lang":"es","split":"tune","class":"whole","text":"pan de molde","want":[{"q":1,"unit":"","name":"pan de molde"}]}
+{"lang":"es","split":"tune","class":"whole","text":"salsa de tomate","want":[{"q":1,"unit":"","name":"salsa de tomate"}]}
+{"lang":"es","split":"tune","class":"whole","text":"chocolate con leche","want":[{"q":1,"unit":"","name":"chocolate con leche"}]}
+{"lang":"es","split":"tune","class":"paste","text":"Lista de la compra:\n- leche\n- 1,5 kg de manzanas\n- 2.5 l de zumo","want":[{"q":1,"unit":"","name":"leche"},{"q":1.5,"unit":"kg","name":"manzanas"},{"q":2.5,"unit":"l","name":"zumo"}]}
+{"lang":"es","split":"tune","class":"recipe","text":"1 cebolla, picada\n2 dientes de ajo, picados\n200 g de harina","want":[{"q":1,"unit":"","name":"cebolla","note":"picada"},{"q":2,"unit":"dientes","name":"ajo","note":"picados"},{"q":200,"unit":"g","name":"harina"}]}
+{"lang":"es","split":"tune","class":"recipe","text":"2-3 limones","want":[{"q":3,"unit":"","name":"limones"}]}
+{"lang":"es","split":"tune","class":"recipe","text":"2 o 3 zanahorias","want":[{"q":3,"unit":"","name":"zanahorias"}]}
+{"lang":"es","split":"holdout","class":"before","text":"250g de mantequilla","want":[{"q":250,"unit":"g","name":"mantequilla"}]}
+{"lang":"es","split":"holdout","class":"before","text":"6x cervezas","want":[{"q":6,"unit":"","name":"cervezas"}]}
+{"lang":"es","split":"holdout","class":"before","text":"4 limones","want":[{"q":4,"unit":"","name":"limones"}]}
+{"lang":"es","split":"holdout","class":"before","text":"200ml nata","want":[{"q":200,"unit":"ml","name":"nata"}]}
+{"lang":"es","split":"holdout","class":"after","text":"pasta 500 g","want":[{"q":500,"unit":"g","name":"pasta"}]}
+{"lang":"es","split":"holdout","class":"after","text":"cebollas 3","want":[{"q":3,"unit":"","name":"cebollas"}]}
+{"lang":"es","split":"holdout","class":"after","text":"atún 3 latas","want":[{"q":3,"unit":"latas","name":"atún"}]}
+{"lang":"es","split":"holdout","class":"after","text":"pepino (2)","want":[{"q":2,"unit":"","name":"pepino"}]}
+{"lang":"es","split":"holdout","class":"after","text":"arroz 2 paquetes","want":[{"q":2,"unit":"paquetes","name":"arroz"}]}
+{"lang":"es","split":"holdout","class":"words","text":"cuatro pimientos","want":[{"q":4,"unit":"","name":"pimientos"}]}
+{"lang":"es","split":"holdout","class":"words","text":"un pepino","want":[{"q":1,"unit":"","name":"pepino"}]}
+{"lang":"es","split":"holdout","class":"words","text":"un manojo de perejil","want":[{"q":1,"unit":"manojo","name":"perejil"}]}
+{"lang":"es","split":"holdout","class":"words","text":"media docena de huevos","want":[{"q":0.5,"unit":"docena","name":"huevos"}]}
+{"lang":"es","split":"holdout","class":"pack","text":"4 x 125g yogur","want":[{"q":4,"unit":"× 125 g","name":"yogur"}]}
+{"lang":"es","split":"holdout","class":"pack","text":"pack de 12 huevos","want":[{"q":12,"unit":"","name":"huevos"}]}
+{"lang":"es","split":"holdout","class":"name","text":"vitamina b12","want":[{"q":1,"unit":"","name":"vitamina b12"}]}
+{"lang":"es","split":"holdout","class":"name","text":"zumo 100% manzana","want":[{"q":1,"unit":"","name":"zumo 100% manzana"}]}
+{"lang":"es","split":"holdout","class":"split","text":"manzanas, peras y uvas","want":[{"q":1,"unit":"","name":"manzanas"},{"q":1,"unit":"","name":"peras"},{"q":1,"unit":"","name":"uvas"}]}
+{"lang":"es","split":"holdout","class":"split","text":"arroz pasta atún","want":[{"q":1,"unit":"","name":"arroz"},{"q":1,"unit":"","name":"pasta"},{"q":1,"unit":"","name":"atún"}]}
+{"lang":"es","split":"holdout","class":"split","text":"jamón y queso","want":[{"q":1,"unit":"","name":"jamón"},{"q":1,"unit":"","name":"queso"}]}
+{"lang":"es","split":"holdout","class":"split","text":"3 pepinos, ajo, 1kg de zanahorias","want":[{"q":3,"unit":"","name":"pepinos"},{"q":1,"unit":"","name":"ajo"},{"q":1,"unit":"kg","name":"zanahorias"}]}
+{"lang":"es","split":"holdout","class":"whole","text":"café con leche","want":[{"q":1,"unit":"","name":"café con leche"}]}
+{"lang":"es","split":"holdout","class":"whole","text":"tarta de queso","want":[{"q":1,"unit":"","name":"tarta de queso"}]}
+{"lang":"es","split":"holdout","class":"whole","text":"ensalada de patata","want":[{"q":1,"unit":"","name":"ensalada de patata"}]}
+{"lang":"es","split":"holdout","class":"paste","text":"* 2 aguacates\n* 1.25 l de cola\n* sal","want":[{"q":2,"unit":"","name":"aguacates"},{"q":1.25,"unit":"l","name":"cola"},{"q":1,"unit":"","name":"sal"}]}
+{"lang":"es","split":"holdout","class":"recipe","text":"3 zanahorias, peladas y cortadas\n1 cda de aceite","want":[{"q":3,"unit":"","name":"zanahorias","note":"peladas y cortadas"},{"q":1,"unit":"cda","name":"aceite"}]}
+{"lang":"es","split":"holdout","class":"recipe","text":"150 g de queso, rallado","want":[{"q":150,"unit":"g","name":"queso","note":"rallado"}]}
+{"lang":"nl","split":"tune","class":"before","text":"500g bloem","want":[{"q":500,"unit":"g","name":"bloem"}]}
+{"lang":"nl","split":"tune","class":"before","text":"2x melk","want":[{"q":2,"unit":"","name":"melk"}]}
+{"lang":"nl","split":"tune","class":"before","text":"1,5l water","want":[{"q":1.5,"unit":"l","name":"water"}]}
+{"lang":"nl","split":"tune","class":"before","text":"1kg aardappelen","want":[{"q":1,"unit":"kg","name":"aardappelen"}]}
+{"lang":"nl","split":"tune","class":"before","text":"2 pakken pasta","want":[{"q":2,"unit":"pakken","name":"pasta"}]}
+{"lang":"nl","split":"tune","class":"after","text":"eieren 10","want":[{"q":10,"unit":"","name":"eieren"}]}
+{"lang":"nl","split":"tune","class":"after","text":"tomaten 2 blikken","want":[{"q":2,"unit":"blikken","name":"tomaten"}]}
+{"lang":"nl","split":"tune","class":"after","text":"melk (2)","want":[{"q":2,"unit":"","name":"melk"}]}
+{"lang":"nl","split":"tune","class":"after","text":"water 6 flessen","want":[{"q":6,"unit":"flessen","name":"water"}]}
+{"lang":"nl","split":"tune","class":"after","text":"boter 250g","want":[{"q":250,"unit":"g","name":"boter"}]}
+{"lang":"nl","split":"tune","class":"after","text":"bananen x5","want":[{"q":5,"unit":"","name":"bananen"}]}
+{"lang":"nl","split":"tune","class":"after","text":"kipfilet 2 stuks","want":[{"q":2,"unit":"stuks","name":"kipfilet"}]}
+{"lang":"nl","split":"tune","class":"words","text":"twee broden","want":[{"q":2,"unit":"","name":"broden"}]}
+{"lang":"nl","split":"tune","class":"words","text":"een komkommer","want":[{"q":1,"unit":"","name":"komkommer"}]}
+{"lang":"nl","split":"tune","class":"words","text":"een pak melk","want":[{"q":1,"unit":"pak","name":"melk"}]}
+{"lang":"nl","split":"tune","class":"words","text":"drie uien","want":[{"q":3,"unit":"","name":"uien"}]}
+{"lang":"nl","split":"tune","class":"words","text":"halve kilo gehakt","want":[{"q":0.5,"unit":"kilo","name":"gehakt"}]}
+{"lang":"nl","split":"tune","class":"words","text":"half kilo kaas","want":[{"q":0.5,"unit":"kilo","name":"kaas"}]}
+{"lang":"nl","split":"tune","class":"pack","text":"6 x 1,5l water","want":[{"q":6,"unit":"× 1.5 l","name":"water"}]}
+{"lang":"nl","split":"tune","class":"pack","text":"6-pack bier","want":[{"q":6,"unit":"","name":"bier"}]}
+{"lang":"nl","split":"tune","class":"name","text":"luiers maat 4","want":[{"q":1,"unit":"","name":"luiers maat 4"}]}
+{"lang":"nl","split":"tune","class":"name","text":"7up","want":[{"q":1,"unit":"","name":"7up"}]}
+{"lang":"nl","split":"tune","class":"name","text":"melk 1,5%","want":[{"q":1,"unit":"","name":"melk 1,5%"}]}
+{"lang":"nl","split":"tune","class":"name","text":"48+ kaas","want":[{"q":1,"unit":"","name":"48+ kaas"}]}
+{"lang":"nl","split":"tune","class":"split","text":"melk, eieren, brood","want":[{"q":1,"unit":"","name":"melk"},{"q":1,"unit":"","name":"eieren"},{"q":1,"unit":"","name":"brood"}]}
+{"lang":"nl","split":"tune","class":"split","text":"melk eieren brood","want":[{"q":1,"unit":"","name":"melk"},{"q":1,"unit":"","name":"eieren"},{"q":1,"unit":"","name":"brood"}]}
+{"lang":"nl","split":"tune","class":"split","text":"brood en boter","want":[{"q":1,"unit":"","name":"brood"},{"q":1,"unit":"","name":"boter"}]}
+{"lang":"nl","split":"tune","class":"split","text":"2 melk, 6 eieren en kaas","want":[{"q":2,"unit":"","name":"melk"},{"q":6,"unit":"","name":"eieren"},{"q":1,"unit":"","name":"kaas"}]}
+{"lang":"nl","split":"tune","class":"whole","text":"pasta saus","want":[{"q":1,"unit":"","name":"pasta saus"}]}
+{"lang":"nl","split":"tune","class":"whole","text":"rijst wafels","want":[{"q":1,"unit":"","name":"rijst wafels"}]}
+{"lang":"nl","split":"tune","class":"whole","text":"peper en zout chips","want":[{"q":1,"unit":"","name":"peper en zout chips"}]}
+{"lang":"nl","split":"tune","class":"paste","text":"Boodschappen:\n- melk\n- 1,5 kg appels\n- 2.5 l sap","want":[{"q":1,"unit":"","name":"melk"},{"q":1.5,"unit":"kg","name":"appels"},{"q":2.5,"unit":"l","name":"sap"}]}
+{"lang":"nl","split":"tune","class":"recipe","text":"1 ui, gesnipperd\n2 teentjes knoflook, geperst\n200 g bloem","want":[{"q":1,"unit":"","name":"ui","note":"gesnipperd"},{"q":2,"unit":"teentjes","name":"knoflook","note":"geperst"},{"q":200,"unit":"g","name":"bloem"}]}
+{"lang":"nl","split":"tune","class":"recipe","text":"2-3 citroenen","want":[{"q":3,"unit":"","name":"citroenen"}]}
+{"lang":"nl","split":"tune","class":"recipe","text":"2 à 3 wortels","want":[{"q":3,"unit":"","name":"wortels"}]}
+{"lang":"nl","split":"holdout","class":"before","text":"250g boter","want":[{"q":250,"unit":"g","name":"boter"}]}
+{"lang":"nl","split":"holdout","class":"before","text":"6x bier","want":[{"q":6,"unit":"","name":"bier"}]}
+{"lang":"nl","split":"holdout","class":"before","text":"4 citroenen","want":[{"q":4,"unit":"","name":"citroenen"}]}
+{"lang":"nl","split":"holdout","class":"before","text":"200ml slagroom","want":[{"q":200,"unit":"ml","name":"slagroom"}]}
+{"lang":"nl","split":"holdout","class":"after","text":"pasta 500 g","want":[{"q":500,"unit":"g","name":"pasta"}]}
+{"lang":"nl","split":"holdout","class":"after","text":"uien 3","want":[{"q":3,"unit":"","name":"uien"}]}
+{"lang":"nl","split":"holdout","class":"after","text":"tonijn 3 blikjes","want":[{"q":3,"unit":"blikjes","name":"tonijn"}]}
+{"lang":"nl","split":"holdout","class":"after","text":"komkommer (2)","want":[{"q":2,"unit":"","name":"komkommer"}]}
+{"lang":"nl","split":"holdout","class":"after","text":"rijst 2 pakken","want":[{"q":2,"unit":"pakken","name":"rijst"}]}
+{"lang":"nl","split":"holdout","class":"words","text":"vier paprika's","want":[{"q":4,"unit":"","name":"paprika's"}]}
+{"lang":"nl","split":"holdout","class":"words","text":"een ui","want":[{"q":1,"unit":"","name":"ui"}]}
+{"lang":"nl","split":"holdout","class":"words","text":"een bosje peterselie","want":[{"q":1,"unit":"bosje","name":"peterselie"}]}
+{"lang":"nl","split":"holdout","class":"words","text":"een zak aardappelen","want":[{"q":1,"unit":"zak","name":"aardappelen"}]}
+{"lang":"nl","split":"holdout","class":"pack","text":"4 x 125g yoghurt","want":[{"q":4,"unit":"× 125 g","name":"yoghurt"}]}
+{"lang":"nl","split":"holdout","class":"pack","text":"12-pack cola","want":[{"q":12,"unit":"","name":"cola"}]}
+{"lang":"nl","split":"holdout","class":"name","text":"vitamine b12","want":[{"q":1,"unit":"","name":"vitamine b12"}]}
+{"lang":"nl","split":"holdout","class":"name","text":"100% appelsap","want":[{"q":1,"unit":"","name":"100% appelsap"}]}
+{"lang":"nl","split":"holdout","class":"split","text":"appels, peren en druiven","want":[{"q":1,"unit":"","name":"appels"},{"q":1,"unit":"","name":"peren"},{"q":1,"unit":"","name":"druiven"}]}
+{"lang":"nl","split":"holdout","class":"split","text":"rijst pasta tonijn","want":[{"q":1,"unit":"","name":"rijst"},{"q":1,"unit":"","name":"pasta"},{"q":1,"unit":"","name":"tonijn"}]}
+{"lang":"nl","split":"holdout","class":"split","text":"ham en kaas","want":[{"q":1,"unit":"","name":"ham"},{"q":1,"unit":"","name":"kaas"}]}
+{"lang":"nl","split":"holdout","class":"split","text":"3 komkommers, knoflook, 1kg wortels","want":[{"q":3,"unit":"","name":"komkommers"},{"q":1,"unit":"","name":"knoflook"},{"q":1,"unit":"kg","name":"wortels"}]}
+{"lang":"nl","split":"holdout","class":"whole","text":"kaas fondue","want":[{"q":1,"unit":"","name":"kaas fondue"}]}
+{"lang":"nl","split":"holdout","class":"whole","text":"aardappel salade","want":[{"q":1,"unit":"","name":"aardappel salade"}]}
+{"lang":"nl","split":"holdout","class":"whole","text":"kaas en ui chips","want":[{"q":1,"unit":"","name":"kaas en ui chips"}]}
+{"lang":"nl","split":"holdout","class":"paste","text":"* 2 avocado's\n* 1.25 l cola\n* zout","want":[{"q":2,"unit":"","name":"avocado's"},{"q":1.25,"unit":"l","name":"cola"},{"q":1,"unit":"","name":"zout"}]}
+{"lang":"nl","split":"holdout","class":"recipe","text":"3 wortels, geschild en in blokjes\n1 el olijfolie","want":[{"q":3,"unit":"","name":"wortels","note":"geschild en in blokjes"},{"q":1,"unit":"el","name":"olijfolie"}]}
+{"lang":"nl","split":"holdout","class":"recipe","text":"150 g kaas, geraspt","want":[{"q":150,"unit":"g","name":"kaas","note":"geraspt"}]}

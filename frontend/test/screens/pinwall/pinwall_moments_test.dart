@@ -470,4 +470,62 @@ void main() {
       });
     });
   }
+
+  group('without a pointer', () {
+    const wide = Size(1200, 900);
+    final placed = note(
+        '55555555-5555-5555-5555-555555555555', meId, 'Boiler man on Friday',
+        x: 400, y: 700);
+
+    Future<void> reach(WidgetTester tester, String text) async {
+      for (var i = 0; i < 40; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused != null &&
+            find
+                .descendant(
+                    of: find.byElementPredicate((e) => e == focused),
+                    matching: find.text(text))
+                .evaluate()
+                .isNotEmpty) {
+          return;
+        }
+      }
+      fail('Tab never reached "$text"');
+    }
+
+    testWidgets('Tab reaches a note, the arrow keys move it, saved once',
+        (tester) async {
+      final b = await board(tester);
+      await b.open(tester,
+          first: [placed, fridge], all: [placed, fridge], size: wide);
+      await reach(tester, 'Boiler man on Friday');
+      await rest(tester);
+      final before = tester.getTopLeft(find.text('Boiler man on Friday'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await rest(tester);
+      final after = tester.getTopLeft(find.text('Boiler man on Friday'));
+      expect(after.dx, greaterThan(before.dx));
+      expect(after.dy, greaterThan(before.dy));
+      expect(b.repo.saved, hasLength(1));
+      expect((b.repo.saved.single.x, b.repo.saved.single.y), (448, 724));
+    });
+
+    testWidgets('a screen reader hears the notes as a column, newest first',
+        (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final b = await board(tester);
+      await b.open(tester,
+          first: [placed, fridge], all: [placed, fridge], size: wide);
+      expect(find.byType(InteractiveViewer), findsNothing);
+      expect(find.text('Boiler man on Friday'), findsOneWidget);
+      expect(find.text('Wifi code is on the fridge'), findsOneWidget);
+    });
+  });
 }

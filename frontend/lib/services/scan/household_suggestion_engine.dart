@@ -12,6 +12,10 @@ enum HouseholdSuggestionSource {
   listItem,
   restock,
 
+  /// What the household buys ([HouseholdRepertoire]), there in the frame of
+  /// the keystroke like the everyday words.
+  household,
+
   /// The words people write most ([everydayGroceries]): there in the frame of
   /// the keystroke, above the catalog's thousands of rarer things.
   everyday,
@@ -28,7 +32,11 @@ class HouseholdSuggestion {
     this.category = '',
     this.unit = '',
     this.onListChecked = false,
+    this.brand = false,
   });
+
+  /// A brand, which shares [canonicalItemId] with the thing it is.
+  final bool brand;
 
   final String? canonicalItemId;
   final String name;
@@ -70,7 +78,9 @@ class HouseholdSuggestionEngine {
     for (final source in _sources.keys.toList()) {
       _sources[source] = [
         for (final s in _sources[source]!)
-          if (' ${foldItemWords(s.name)}'.contains(' $words')) s,
+          if (' ${foldItemWords(s.name)}'.contains(' $words') ||
+              ' ${foldItemWords(s.matched)}'.contains(' $words'))
+            s,
       ];
     }
   }
@@ -84,9 +94,17 @@ class HouseholdSuggestionEngine {
           sourceIndex: i,
           canonicalItemId: word.canonicalItemId,
           name: word.name,
+          brand: word.brand,
         ),
     ];
   }
+
+  /// The household's own things that match the query, likeliest first. Once
+  /// this is set the catalog only adds lines under the ones already there: it
+  /// answers after the keystroke, and a line must not move from under a
+  /// finger or a glance.
+  void setHousehold(List<GrocerySuggestion> suggestions) =>
+      setGrocerySuggestions(HouseholdSuggestionSource.household, suggestions);
 
   void setGrocerySuggestions(
     HouseholdSuggestionSource source,
@@ -103,6 +121,8 @@ class HouseholdSuggestionEngine {
           category: suggestions[i].category,
           unit: suggestions[i].unit,
           household: suggestions[i].household,
+          matched: suggestions[i].matched,
+          taught: suggestions[i].taught,
         ),
     ];
   }
@@ -156,6 +176,7 @@ class HouseholdSuggestionEngine {
     for (final source in const [
       HouseholdSuggestionSource.listItem,
       HouseholdSuggestionSource.restock,
+      HouseholdSuggestionSource.household,
       HouseholdSuggestionSource.everyday,
       HouseholdSuggestionSource.catalog,
       HouseholdSuggestionSource.bundled,
@@ -164,10 +185,22 @@ class HouseholdSuggestionEngine {
       for (final suggestion in _sources[source] ?? const []) {
         final normalizedName = normaliseText(suggestion.name);
         if (normalizedName.isEmpty) continue;
-        var candidate = suggestion.canonicalItemId == null
+        var candidate = suggestion.canonicalItemId == null || suggestion.brand
             ? null
             : byCanonicalId[suggestion.canonicalItemId!];
         candidate ??= byName[normalizedName];
+        // "Œuf" and "Œufs": the catalog has some things twice.
+        if (candidate == null &&
+            (source == HouseholdSuggestionSource.catalog ||
+                source == HouseholdSuggestionSource.bundled)) {
+          candidate = merged
+              .where((m) =>
+                  !m.brand &&
+                  (m.indexes.containsKey(HouseholdSuggestionSource.everyday) ||
+                      m.name[0] == suggestion.name[0]) &&
+                  sameEverydayThing(m.name, suggestion.name))
+              .firstOrNull;
+        }
         if (candidate == null) {
           candidate = _MergedSuggestion.fromSource(suggestion);
           merged.add(candidate);
@@ -176,7 +209,9 @@ class HouseholdSuggestionEngine {
         }
         byName[normalizedName] = candidate;
         final canonicalId = candidate.canonicalItemId;
-        if (canonicalId != null) byCanonicalId[canonicalId] = candidate;
+        if (canonicalId != null && !suggestion.brand) {
+          byCanonicalId[canonicalId] = candidate;
+        }
       }
     }
 
@@ -198,6 +233,7 @@ class HouseholdSuggestionEngine {
               category: candidate.category,
               unit: candidate.unit,
               onListChecked: candidate.onListChecked,
+              brand: candidate.brand,
               sources: Set.unmodifiable(candidate.sources),
             ))
         .toList(growable: false);
@@ -207,25 +243,41 @@ class HouseholdSuggestionEngine {
   /// order of the source that put it there).
   (int, int) _rank(_MergedSuggestion candidate, String typed) {
     final at = candidate.indexes;
-    // A row already on the list outranks everything: it is the one candidate
-    // whose add is guaranteed not to duplicate what the user is looking at.
-    if (at[HouseholdSuggestionSource.listItem] case final i?) return (0, i);
+    // A ticked row comes back with a tap: the likeliest thing of all. An open
+    // one is worth a line once the words say which it is ("mil", not "m").
+    final row = at[HouseholdSuggestionSource.listItem];
+    if (row != null &&
+        (candidate.onListChecked ||
+            typed.length >= 3 ||
+            foldItemWords(candidate.name) == typed)) {
+      return (0, row);
+    }
+    if (row != null) return (6, row);
     if (at[HouseholdSuggestionSource.restock] case final i? when _emptyQuery) {
       return (1, i);
     }
+    final household = at[HouseholdSuggestionSource.household];
     final everyday = at[HouseholdSuggestionSource.everyday];
     final catalog = at[HouseholdSuggestionSource.catalog];
     final named = typed.isNotEmpty && foldItemWords(candidate.name) == typed;
-    // The word typed in full, then what this household buys, then what
-    // everyone buys, then the rest of the catalog.
-    if (named && everyday != null) return (2, everyday);
+    // What the household said the word means, the word typed in full, then
+    // what this household buys, then what everyone buys, then the rest of the
+    // catalog.
+    if (candidate.taught && household != null) return (2, -1);
+    if (named && household != null) return (2, household);
+    if (named && everyday != null) return (2, 100 + everyday);
     if (named && catalog != null) return (3, catalog);
-    if (candidate.household && catalog != null) return (4, catalog);
+    if (household != null) return (4, household);
+    if (candidate.household &&
+        catalog != null &&
+        !_sources.containsKey(HouseholdSuggestionSource.household)) {
+      return (4, 100 + catalog);
+    }
     if (everyday != null) return (5, everyday);
-    if (catalog != null) return (6, catalog);
-    if (at[HouseholdSuggestionSource.bundled] case final i?) return (7, i);
-    if (at[HouseholdSuggestionSource.product] case final i?) return (8, i);
-    return (9, 0);
+    if (catalog != null) return (7, catalog);
+    if (at[HouseholdSuggestionSource.bundled] case final i?) return (8, i);
+    if (at[HouseholdSuggestionSource.product] case final i?) return (9, i);
+    return (10, 0);
   }
 }
 
@@ -239,8 +291,18 @@ class _SourceSuggestion {
     this.unit = '',
     this.checked = false,
     this.household = false,
+    this.brand = false,
+    this.matched = '',
+    this.taught = false,
   });
 
+  final bool brand;
+
+  /// [GrocerySuggestion.taught].
+  final bool taught;
+
+  /// [GrocerySuggestion.matched].
+  final String matched;
   final HouseholdSuggestionSource source;
   final int sourceIndex;
   final String? canonicalItemId;
@@ -260,6 +322,8 @@ class _MergedSuggestion {
         sources = {source.source},
         onListChecked = source.checked,
         household = source.household,
+        brand = source.brand,
+        taught = source.taught,
         indexes = {source.source: source.sourceIndex};
 
   String? canonicalItemId;
@@ -270,6 +334,8 @@ class _MergedSuggestion {
 
   /// The household has bought it.
   bool household;
+  final bool brand;
+  bool taught;
   final Set<HouseholdSuggestionSource> sources;
 
   /// Its best place in each source that has it.
@@ -283,6 +349,7 @@ class _MergedSuggestion {
     if (unit.isEmpty && source.unit.isNotEmpty) unit = source.unit;
     onListChecked = onListChecked || source.checked;
     household = household || source.household;
+    taught = taught || source.taught;
     sources.add(source.source);
     indexes.update(
       source.source,

@@ -48,6 +48,7 @@ void main() {
         id: 'milk',
         groupId: '__global__',
         nameEn: const drift.Value('Milk'),
+        nameDe: const drift.Value('Milch'),
         defaultUnit: const drift.Value('l'),
         isGlobal: const drift.Value(true),
         createdAt: now,
@@ -104,5 +105,13 @@ void main() {
     expect(selected?.canonicalItemId, 'milk');
     expect(selected?.unit, 'l');
     expect(suggestions.context, GrocerySuggestionContext.shoppingList);
+
+    // Another language's word becomes the one the app shows.
+    await tester.enterText(find.byType(TextField), 'milch');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Milk'));
+    await tester.pump();
+    expect(controller.text, 'Milk');
   });
 }

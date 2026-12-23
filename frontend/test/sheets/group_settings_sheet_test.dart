@@ -574,7 +574,7 @@ void main() {
     await _openSheetAsAdmin(tester, groups);
 
     final header = find
-        .ancestor(of: find.text('Members'), matching: find.byType(Row))
+        .ancestor(of: find.text('Members'), matching: find.byType(Wrap))
         .first;
     expect(
         find.descendant(of: header, matching: find.text('1')), findsOneWidget);

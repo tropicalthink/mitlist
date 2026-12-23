@@ -75,6 +75,7 @@ class EnsembleResolver {
           score: 1,
           autoThreshold: scorer.tauAuto,
           reviewThreshold: scorer.tauReview,
+          taught: true,
         );
       }
     }

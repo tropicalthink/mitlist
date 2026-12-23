@@ -10,6 +10,7 @@ import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 import 'supporter_sheet.dart';
 
 /// Opens the accent colour picker. Accents beyond the default are part of the
@@ -128,55 +129,52 @@ class _Swatch extends StatelessWidget {
     final semanticsLabel = locked
         ? '$label, ${AppLocalizations.of(context)!.accentUnlock}'
         : label;
-    return Semantics(
-      button: true,
+    return AppTap(
+      ink: true,
       selected: selected,
       label: semanticsLabel,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.zero,
-        child: SizedBox(
-          width: 72,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: color,
-                  border: Border.all(
-                    color: selected
-                        ? theme.colorScheme.onSurface
-                        : theme.colorScheme.outlineVariant,
-                    width: selected ? 3 : 2,
-                  ),
+      onTap: onTap,
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color,
+                border: Border.all(
+                  color: selected
+                      ? theme.colorScheme.onSurface
+                      : theme.colorScheme.outlineVariant,
+                  width: selected ? 3 : 2,
                 ),
-                alignment: Alignment.center,
-                child: locked
-                    ? AppIcon(
-                        name: 'lockClosed',
-                        size: 18,
-                        color: theme.colorScheme.onSurface,
-                      )
-                    : selected
-                        ? AppIcon(
-                            name: 'check',
-                            size: 22,
-                            color: theme.colorScheme.onSurface,
-                          )
-                        : null,
               ),
-              const SizedBox(height: MitlistSpacing.xs),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+              alignment: Alignment.center,
+              child: locked
+                  ? AppIcon(
+                      name: 'lockClosed',
+                      size: 18,
+                      color: theme.colorScheme.onSurface,
+                    )
+                  : selected
+                      ? AppIcon(
+                          name: 'check',
+                          size: 22,
+                          color: theme.colorScheme.onSurface,
+                        )
+                      : null,
+            ),
+            const SizedBox(height: MitlistSpacing.xs),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );

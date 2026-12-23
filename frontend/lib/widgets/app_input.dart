@@ -5,6 +5,8 @@ import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import '../theme/typography.dart';
+import '../utils/keeps_typing.dart';
+import 'app_tap.dart';
 
 enum AppInputVariant { default$, soft, ghost }
 
@@ -16,8 +18,9 @@ class AppInput extends StatefulWidget {
   final String? label;
   final String? hint;
 
-  /// The field's name for a screen reader when it has no [label]; without
-  /// one, the [hint] stays its name once something is typed.
+  /// The field's name for a screen reader where no [label] stands over it
+  /// and [hint] is an example. Without either, [hint] names it, also once
+  /// something is typed over it.
   final String? semanticLabel;
   final String? helperText;
   final String? errorText;
@@ -43,6 +46,9 @@ class AppInput extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final int? minLines;
   final int? maxLines;
+
+  /// Return keeps the focus here, for typing one thing after another.
+  final bool keepsFocus;
 
   const AppInput({
     super.key,
@@ -73,6 +79,7 @@ class AppInput extends StatefulWidget {
     this.autofillHints,
     this.minLines,
     this.maxLines,
+    this.keepsFocus = false,
   });
 
   @override
@@ -226,11 +233,16 @@ class _AppInputState extends State<AppInput>
   }
 
   double get _height {
-    return switch (widget.size) {
+    final height = switch (widget.size) {
       AppInputSize.sm => MitlistSpacing.space9,
       AppInputSize.md => MitlistSpacing.space11,
       AppInputSize.lg => MitlistSpacing.space12 + MitlistSpacing.space1,
     };
+    // Larger text needs a taller box, or its letters are cut off.
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final line = (style?.fontSize ?? 14) * (style?.height ?? 1.4);
+    final grown = MediaQuery.textScalerOf(context).scale(line) - line;
+    return grown > 0 ? height + grown : height;
   }
 
   EdgeInsets get _contentPadding {
@@ -269,6 +281,7 @@ class _AppInputState extends State<AppInput>
       suffixes.add(
         _SuffixAction(
           onTap: _clear,
+          tooltip: AppLocalizations.of(context)?.commonClear,
           child: Icon(
             Icons.close,
             size: _iconSize,
@@ -408,15 +421,10 @@ class _AppInputState extends State<AppInput>
                   ? double.infinity
                   : _height,
             ),
-            child: ListenableBuilder(
-              listenable: _controller,
-              builder: (context, field) => Semantics(
-                // The hint names the field only while it is empty.
-                label: widget.label ??
-                    widget.semanticLabel ??
-                    (_controller.text.isEmpty ? null : widget.hint),
-                child: field,
-              ),
+            child: FieldName(
+              name: widget.semanticLabel ?? widget.label,
+              hint: widget.hint,
+              controller: _controller,
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,
@@ -425,7 +433,10 @@ class _AppInputState extends State<AppInput>
                 enableSuggestions: widget.autocorrect,
                 enabled: widget.enabled,
                 keyboardType: widget.keyboardType,
-                textInputAction: widget.textInputAction,
+                textInputAction: widget.keepsFocus
+                    ? keepsTyping(
+                        widget.textInputAction ?? TextInputAction.done)
+                    : widget.textInputAction,
                 maxLength: widget.maxLength,
                 inputFormatters: widget.inputFormatters,
                 minLines: widget.minLines,
@@ -434,7 +445,8 @@ class _AppInputState extends State<AppInput>
                     : 1,
                 onChanged: widget.onChanged,
                 onSubmitted: widget.onSubmitted,
-                onEditingComplete: widget.onEditingComplete,
+                onEditingComplete: widget.onEditingComplete ??
+                    (widget.keepsFocus ? () {} : null),
                 autofillHints: widget.autofillHints,
                 style: textTheme.bodyMedium?.copyWith(
                   color: textColor,
@@ -542,13 +554,18 @@ class _AppInputState extends State<AppInput>
               children: [
                 Expanded(
                   child: widget.errorText != null || widget.helperText != null
-                      ? Text(
-                          widget.errorText ?? widget.helperText ?? '',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: _hasError
-                                ? colorScheme.error
-                                : colorScheme.onSurfaceVariant,
-                            fontWeight: _hasError ? FontWeight.w700 : null,
+                      // What is wrong is said when it shows.
+                      ? Semantics(
+                          container: true,
+                          liveRegion: _hasError,
+                          child: Text(
+                            widget.errorText ?? widget.helperText ?? '',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: _hasError
+                                  ? colorScheme.error
+                                  : colorScheme.onSurfaceVariant,
+                              fontWeight: _hasError ? FontWeight.w700 : null,
+                            ),
                           ),
                         )
                       : const SizedBox.shrink(),
@@ -572,14 +589,42 @@ class _SuffixAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final action = InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Center(child: child),
-      ),
+    final box = SizedBox(
+      width: 44,
+      height: 44,
+      child: Center(child: child),
     );
-    return tooltip == null ? action : Tooltip(message: tooltip, child: action);
+    if (onTap == null) return box;
+    return AppTap(onTap: onTap, label: tooltip, tooltip: tooltip, child: box);
   }
+}
+
+/// Names a [TextField] for a screen reader, once: by [name], else by its
+/// [hint], which the field says itself only while it is empty.
+class FieldName extends StatelessWidget {
+  const FieldName({
+    super.key,
+    this.name,
+    this.hint,
+    required this.controller,
+    required this.child,
+  });
+
+  final String? name;
+  final String? hint;
+  final TextEditingController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, child) => Semantics(
+          // Empty words, never none: with none this is no node of its own, and
+          // the first letter would swap the field's node for another. In a
+          // browser with a screen reader on that is a new, empty text field.
+          label: name ?? (controller.text.isEmpty ? '' : hint),
+          child: child,
+        ),
+        child: child,
+      );
 }

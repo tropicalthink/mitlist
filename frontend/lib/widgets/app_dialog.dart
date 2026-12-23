@@ -20,6 +20,8 @@ class AppDialog extends StatelessWidget {
   final Widget body;
   final List<Widget>? actions;
 
+  static const double _maxWidth = 520;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -38,6 +40,8 @@ class AppDialog extends StatelessWidget {
         vertical: MitlistSpacing.lg,
       ),
       child: Container(
+        // On a wide window a line of text stays short enough to read.
+        constraints: const BoxConstraints(maxWidth: _maxWidth),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.all(
@@ -90,9 +94,12 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: textTheme.titleLarge,
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: textTheme.titleLarge,
+              ),
             ),
           ),
           IconButton(

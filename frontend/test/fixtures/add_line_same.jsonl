@@ -1,0 +1,89 @@
+{"lang":"en","split":"tune","on":"Tomatoes","typed":"tomato","same":true}
+{"lang":"en","split":"tune","on":"Eggs","typed":"egg","same":true}
+{"lang":"en","split":"tune","on":"Milk","typed":"milk","same":true}
+{"lang":"en","split":"tune","on":"Milk","typed":"oat milk","same":false}
+{"lang":"en","split":"tune","on":"Peppers","typed":"pepper","same":false}
+{"lang":"en","split":"tune","on":"Avocados","typed":"avocado","same":true}
+{"lang":"en","split":"tune","on":"Bread","typed":"breadcrumbs","same":false}
+{"lang":"en","split":"tune","on":"Yogurt","typed":"yoghurt","same":true}
+{"lang":"en","split":"tune","on":"Butter","typed":"peanut butter","same":false}
+{"lang":"en","split":"tune","on":"Toilet paper","typed":"toilet roll","same":true}
+{"lang":"en","split":"tune","on":"Crisps","typed":"chips","same":true}
+{"lang":"en","split":"tune","on":"Milk","typed":"Milch","same":true}
+{"lang":"en","split":"tune","on":"Beans","typed":"kidney beans","same":false}
+{"lang":"en","split":"tune","on":"Berries","typed":"frozen berries","same":false}
+{"lang":"en","split":"tune","on":"Cookies","typed":"cookie","same":true}
+{"lang":"en","split":"holdout","on":"Lemons","typed":"lemon","same":true}
+{"lang":"en","split":"holdout","on":"Potatoes","typed":"potato","same":true}
+{"lang":"en","split":"holdout","on":"Strawberries","typed":"strawberry","same":true}
+{"lang":"en","split":"holdout","on":"Orange juice","typed":"oranges","same":false}
+{"lang":"en","split":"holdout","on":"Rice","typed":"rice cakes","same":false}
+{"lang":"en","split":"holdout","on":"Carrot","typed":"carrots","same":true}
+{"lang":"en","split":"holdout","on":"Courgettes","typed":"zucchini","same":true}
+{"lang":"en","split":"holdout","on":"Cheese","typed":"cream cheese","same":false}
+{"lang":"en","split":"holdout","on":"Bread","typed":"Brot","same":true}
+{"lang":"en","split":"holdout","on":"Apples","typed":"apple juice","same":false}
+{"lang":"en","split":"holdout","on":"Knives","typed":"knife","same":true}
+{"lang":"de","split":"tune","on":"Tomaten","typed":"tomate","same":true}
+{"lang":"de","split":"tune","on":"Eier","typed":"ei","same":true}
+{"lang":"de","split":"tune","on":"Äpfel","typed":"apfel","same":true}
+{"lang":"de","split":"tune","on":"Milch","typed":"hafermilch","same":false}
+{"lang":"de","split":"tune","on":"Klopapier","typed":"toilettenpapier","same":true}
+{"lang":"de","split":"tune","on":"Käse","typed":"frischkäse","same":false}
+{"lang":"de","split":"tune","on":"Zwiebeln","typed":"zwiebel","same":true}
+{"lang":"de","split":"tune","on":"Kartoffeln","typed":"süßkartoffeln","same":false}
+{"lang":"de","split":"tune","on":"Karotten","typed":"möhren","same":true}
+{"lang":"de","split":"tune","on":"Milch","typed":"milk","same":true}
+{"lang":"de","split":"tune","on":"Pommes","typed":"äpfel","same":false}
+{"lang":"de","split":"tune","on":"Bohnen","typed":"grüne bohnen","same":false}
+{"lang":"de","split":"holdout","on":"Zitronen","typed":"zitrone","same":true}
+{"lang":"de","split":"holdout","on":"Gurke","typed":"gurken","same":true}
+{"lang":"de","split":"holdout","on":"Bananen","typed":"banane","same":true}
+{"lang":"de","split":"holdout","on":"Butter","typed":"erdnussbutter","same":false}
+{"lang":"de","split":"holdout","on":"Pilze","typed":"champignons","same":true}
+{"lang":"de","split":"holdout","on":"Brot","typed":"bread","same":true}
+{"lang":"de","split":"holdout","on":"Reis","typed":"reiswaffeln","same":false}
+{"lang":"de","split":"holdout","on":"Wasser","typed":"wassermelone","same":false}
+{"lang":"fr","split":"tune","on":"Tomates","typed":"tomate","same":true}
+{"lang":"fr","split":"tune","on":"Œufs","typed":"oeuf","same":true}
+{"lang":"fr","split":"tune","on":"Pommes","typed":"pommes de terre","same":false}
+{"lang":"fr","split":"tune","on":"Lait","typed":"lait de coco","same":false}
+{"lang":"fr","split":"tune","on":"Oignons","typed":"oignon","same":true}
+{"lang":"fr","split":"tune","on":"Poireaux","typed":"poireau","same":true}
+{"lang":"fr","split":"tune","on":"Lait","typed":"milk","same":true}
+{"lang":"fr","split":"tune","on":"Citrons","typed":"citrons verts","same":false}
+{"lang":"fr","split":"holdout","on":"Carottes","typed":"carotte","same":true}
+{"lang":"fr","split":"holdout","on":"Bananes","typed":"banane","same":true}
+{"lang":"fr","split":"holdout","on":"Pain","typed":"pain de mie","same":false}
+{"lang":"fr","split":"holdout","on":"Fromage","typed":"cheese","same":true}
+{"lang":"fr","split":"holdout","on":"Beurre","typed":"beurre de cacahuète","same":false}
+{"lang":"fr","split":"holdout","on":"Fraises","typed":"fraise","same":true}
+{"lang":"es","split":"tune","on":"Tomates","typed":"tomate","same":true}
+{"lang":"es","split":"tune","on":"Huevos","typed":"huevo","same":true}
+{"lang":"es","split":"tune","on":"Limones","typed":"limón","same":true}
+{"lang":"es","split":"tune","on":"Leche","typed":"leche de coco","same":false}
+{"lang":"es","split":"tune","on":"Cebollas","typed":"cebolla","same":true}
+{"lang":"es","split":"tune","on":"Patatas","typed":"papas","same":true}
+{"lang":"es","split":"tune","on":"Leche","typed":"milk","same":true}
+{"lang":"es","split":"tune","on":"Patatas","typed":"patatas fritas","same":false}
+{"lang":"es","split":"holdout","on":"Zanahorias","typed":"zanahoria","same":true}
+{"lang":"es","split":"holdout","on":"Plátanos","typed":"plátano","same":true}
+{"lang":"es","split":"holdout","on":"Pan","typed":"pan rallado","same":false}
+{"lang":"es","split":"holdout","on":"Queso","typed":"cheese","same":true}
+{"lang":"es","split":"holdout","on":"Mantequilla","typed":"mantequilla de cacahuete","same":false}
+{"lang":"es","split":"holdout","on":"Melones","typed":"melón","same":true}
+{"lang":"nl","split":"tune","on":"Tomaten","typed":"tomaat","same":true}
+{"lang":"nl","split":"tune","on":"Eieren","typed":"ei","same":true}
+{"lang":"nl","split":"tune","on":"Uien","typed":"ui","same":true}
+{"lang":"nl","split":"tune","on":"Melk","typed":"havermelk","same":false}
+{"lang":"nl","split":"tune","on":"Bananen","typed":"banaan","same":true}
+{"lang":"nl","split":"tune","on":"Kaas","typed":"roomkaas","same":false}
+{"lang":"nl","split":"tune","on":"Melk","typed":"milk","same":true}
+{"lang":"nl","split":"tune","on":"Aardappelen","typed":"zoete aardappelen","same":false}
+{"lang":"nl","split":"holdout","on":"Citroenen","typed":"citroen","same":true}
+{"lang":"nl","split":"holdout","on":"Appels","typed":"appel","same":true}
+{"lang":"nl","split":"holdout","on":"Brood","typed":"toastbrood","same":false}
+{"lang":"nl","split":"holdout","on":"Kaas","typed":"cheese","same":true}
+{"lang":"nl","split":"holdout","on":"Boter","typed":"butter","same":true}
+{"lang":"nl","split":"holdout","on":"Peren","typed":"peer","same":true}
+{"lang":"nl","split":"holdout","on":"Druiven","typed":"druif","same":true}

@@ -204,7 +204,7 @@ class RestockService {
       {
         for (final item in items)
           item.id: _capitalize(written[item.id] ??
-              everydayName(item.id, lang: groceryDisplayLang) ??
+              everydayName(item.id, groceryDisplayLang) ??
               canonicalDisplayName(item)),
       },
     );

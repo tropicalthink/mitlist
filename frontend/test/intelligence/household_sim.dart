@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:mitlist/services/scan/everyday_groceries.dart';
+import 'sim_words.dart';
 
 /// A year of made-up households that shop: what they truly run out of, and
 /// the messy trail their shopping leaves in the app.
@@ -348,7 +348,7 @@ class _Cupboard {
     if (_seasonalNames[id] ?? _babyNames[id] case final names?) {
       return names[at];
     }
-    for (final row in kEverydayGroceries) {
+    for (final row in kSimWords) {
       if (row.$1 != id) continue;
       final words = [row.$2, row.$3, row.$4, row.$5, row.$6][at].split('/');
       return words[r.nextInt(words.length)];
@@ -512,7 +512,7 @@ class _Cupboard {
     // On a whim: anything everyday, once.
     for (var n = 0; n < 4; n++) {
       if (r.nextDouble() > 0.45) continue;
-      final row = kEverydayGroceries[r.nextInt(kEverydayGroceries.length)];
+      final row = kSimWords[r.nextInt(kSimWords.length)];
       if (row.$1.isEmpty || h.paces.containsKey(row.$1)) continue;
       _write(trip, row.$1, 1, whim: true);
     }
@@ -537,7 +537,7 @@ class _Cupboard {
     }
     if (r.nextDouble() < 0.03) {
       // First written as something else, then put right.
-      final other = kEverydayGroceries[r.nextInt(40)];
+      final other = kSimWords[r.nextInt(40)];
       trip.lines.add(SimLine(id, nameOf(other.$1, p.lang), packs, whim: whim)
         ..renamedTo = line.name
         ..list = line.list

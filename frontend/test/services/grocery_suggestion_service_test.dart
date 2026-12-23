@@ -215,8 +215,7 @@ void main() {
         reason: 'fuzzy retrieval and continuous prior ranking must cross');
   });
 
-  test('with equal prior a clean prefix stays ahead of a fuzzy candidate',
-      () async {
+  test('with a clean prefix a fuzzy candidate is left out', () async {
     item('prefix-equal', 'Tomato sauce', 'Tomato sauce', ['tomato sauce']);
     item('fuzzy-equal', 'Pantry item', 'Pantry item', ['toom']);
 
@@ -224,8 +223,8 @@ void main() {
       'tom',
       context: GrocerySuggestionContext.nonShoppingList,
     );
-    expect(result.indexOf('prefix-equal'),
-        lessThan(result.indexOf('fuzzy-equal')));
+    expect(result, contains('prefix-equal'));
+    expect(result, isNot(contains('fuzzy-equal')));
   });
 
   test('prefix and semantic evidence are retained when candidates merge',
