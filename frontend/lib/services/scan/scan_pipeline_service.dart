@@ -4,25 +4,22 @@ import 'package:uuid/uuid.dart';
 
 import '../../config/scan_config.dart';
 import '../../storage/app_database.dart';
+import '../canonical_display.dart' show groceryDisplayLang;
+import '../words/words.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
 import 'document_rectifier_service.dart';
 import 'extraction_service.dart';
 import 'ocr_service.dart';
 import 'resolution/string_sim.dart';
-import 'static_embedding_service.dart';
 import 'scan_line_filter.dart';
 import 'scan_models.dart';
 
 const _uuid = Uuid();
 
-/// Below this recognizer confidence a line is never auto-accepted.
+/// Below this recognizer confidence a line is never auto-accepted by the
+/// first scanner. The one scanner asks for [kSureReading].
 const double kMinOcrConfidenceForAutoAccept = 0.7;
-
-/// Below this the reading is as good as a guess. The one scanner's confidence
-/// is how likely the name is right: of the lines it gave less than this, one
-/// in five was (tool/scan_bar/items.dart).
-const double kGuessedOcrConfidence = 0.35;
 
 /// Single entry point for the grocery scan pipeline.
 ///
@@ -43,17 +40,7 @@ class ScanPipelineService {
   })  : _db = db,
         _ocr = ocr ?? OcrService(),
         _extraction = ExtractionService(),
-        _resolver = resolver ??
-            CanonicalResolverService(
-              db,
-              // Same configuration as canonicalResolverServiceProvider.
-              embedder: StaticEmbeddingService(),
-              // Plan 037: the calibrated ensemble (candidate-union + household
-              // prior + canonicalNameSim) — on the eval it lifts precision@auto
-              // 73%→100% with no confident-wrong auto-accepts. Eager model voting
-              // costs a bit more per line; both models are fast.
-              useEnsemble: true,
-            ),
+        _resolver = resolver ?? CanonicalResolverService(db),
         _confidence = ConfidenceService(),
         _readsWithNames = readsWithNames;
 
@@ -61,7 +48,6 @@ class ScanPipelineService {
     required Uint8List imageBytes,
     required String groupId,
     String? storeId,
-    List<String> listContextCanonicalIds = const [],
     bool isOnline = true,
     CaptureCropHint? cropHint,
   }) async {
@@ -101,18 +87,13 @@ class ScanPipelineService {
     final aisleByCanonicalId = <String, StoreAislesTableData?>{};
     final canonicalById = <String, CanonicalItemsTableData?>{};
 
-    // Build the household resolution context once per scan (purchase history +
-    // co-occurrence) so it is not redundantly rebuilt for every scanned line.
-    final resolutionContext = await _resolver.prepareContext(
-      groupId,
-      listContext: listContextCanonicalIds,
-    );
+    // What the household buys, read once for all the lines.
+    final resolutionContext = await _resolver.prepareContext(groupId);
 
     for (final item in parsed) {
       var resolved = await _resolver.resolve(
         item.itemName,
         groupId,
-        listContext: listContextCanonicalIds,
         context: resolutionContext,
       );
       final primaryAutoThreshold = resolved.autoThreshold ?? 0.85;
@@ -125,7 +106,6 @@ class ScanPipelineService {
           final candidate = await _resolver.resolve(
             alternative.text,
             groupId,
-            listContext: listContextCanonicalIds,
             context: resolutionContext,
           );
           final candidateAutoThreshold = candidate.autoThreshold ?? 0.85;
@@ -171,6 +151,12 @@ class ScanPipelineService {
           aisle = canonical?.category;
         }
       }
+      if (resolved.canonicalItemId == null ||
+          resolved.score < CanonicalResolverService.links) {
+        final kind =
+            Words.shipped.kindOf(item.itemName, lang: groceryDisplayLang);
+        if (kind.isNotEmpty) aisle = kind;
+      }
 
       var prediction = _confidence.applyTo(
         GroceryPrediction(
@@ -198,7 +184,10 @@ class ScanPipelineService {
       // only sees the text, so the recognizer's doubt caps it at review.
       final ocrConfidence = item.ocrConfidence;
       if (ocrConfidence != null &&
-          ocrConfidence < kMinOcrConfidenceForAutoAccept &&
+          ocrConfidence <
+              (_readsWithNames
+                  ? kSureReading
+                  : kMinOcrConfidenceForAutoAccept) &&
           prediction.confidenceLevel == ConfidenceLevel.autoAccept) {
         prediction =
             prediction.copyWith(confidenceLevel: ConfidenceLevel.review);
@@ -240,7 +229,7 @@ class ScanPipelineService {
     ParsedItem item,
   ) {
     final share = item.ocrConfidence ?? 0;
-    final sure = share >= kMinOcrConfidenceForAutoAccept;
+    final sure = share >= kSureReading;
     final linked = prediction.confidenceLevel == ConfidenceLevel.autoAccept;
     final seen = {
       normaliseText(item.itemName),
@@ -261,7 +250,7 @@ class ScanPipelineService {
           confidenceScore: share,
           confidenceLevel: sure
               ? ConfidenceLevel.autoAccept
-              : share >= kGuessedOcrConfidence
+              : share >= kGuessedReading
                   ? ConfidenceLevel.review
                   : ConfidenceLevel.ask,
         );

@@ -21,6 +21,7 @@ import '../../providers/list_provider.dart';
 import '../../providers/outbox_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
+import '../../services/api_error_mapper.dart' show isGoneError;
 import '../../services/background_uploads.dart';
 import '../../services/group_service.dart';
 import '../../services/list_service.dart';
@@ -28,10 +29,10 @@ import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
 import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/learning_service.dart';
-import '../../services/scan/dutch_item_names.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
+import '../../services/words/words.dart';
 import '../../theme/animations.dart';
 import '../../moments/ink_makers.dart';
 import '../../moments/moment.dart';
@@ -145,6 +146,7 @@ class ListDetailController extends ChangeNotifier {
   String get listId => _listId;
   String _listId;
   StreamSubscription<ListIdChange>? _listIdSub;
+  StreamSubscription<String>? _deletedSub;
 
   /// Undo / redo history of this visit (the app bar arrows). Dropped with the
   /// controller when the person leaves the list.
@@ -188,6 +190,7 @@ class ListDetailController extends ChangeNotifier {
 
   bool _isLoading = true;
   bool _hasError = false;
+  bool _gone = false;
   bool _hasLocalSnapshot = false;
   bool _refreshFailed = false;
   String _listName;
@@ -390,6 +393,9 @@ class ListDetailController extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get hasError => _hasError;
+
+  /// The server has no such list (any more): deleted, or not this person's.
+  bool get isGone => _gone;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
   bool get dirty => _dirty;
@@ -412,9 +418,12 @@ class ListDetailController extends ChangeNotifier {
       userId == null ? null : _memberNames[userId];
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
 
-  /// The catalog category of [item]'s linked canonical, '' until known.
-  String categoryFor(ListItem item) =>
-      _categoryByCanonicalId[item.canonicalItemId] ?? '';
+  /// The category of [item]: its linked thing's, else what its words say; ''
+  /// until known.
+  String categoryFor(ListItem item) => _listType != 'shopping'
+      ? ''
+      : _categoryByCanonicalId[item.canonicalItemId] ??
+          Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
 
@@ -507,6 +516,7 @@ class ListDetailController extends ChangeNotifier {
       unawaited(_service?.flushListNotifications(listId));
     }
     unawaited(_listIdSub?.cancel());
+    unawaited(_deletedSub?.cancel());
     unawaited(_itemIdSub?.cancel());
     _uploads?.removeListener(_notify);
     undoStack.dispose();
@@ -551,6 +561,7 @@ class ListDetailController extends ChangeNotifier {
     // indicator already communicates activity when content is on screen.
     _isLoading = !_hasLocalSnapshot && _items.isEmpty;
     _hasError = false;
+    _gone = false;
     _refreshFailed = false;
     _notify();
 
@@ -560,7 +571,7 @@ class ListDetailController extends ChangeNotifier {
     // those first (deep link, hub shortcut) would otherwise never seed it and
     // suggestions would silently stay empty forever. Idempotent + no-op once
     // seeded, so firing it unconditionally here is cheap.
-    unawaited(ref.read(grocerySeedProvider.future));
+    unawaited(ref.read(grocerySeedProvider.future).catchError((Object _) {}));
 
     try {
       final service = await ref.read(listServiceProviderAsync.future);
@@ -607,7 +618,10 @@ class ListDetailController extends ChangeNotifier {
         // Created on this device and not on the server yet: the cache is the
         // whole list, and there is nothing to fetch until its create syncs.
         _isLoading = false;
-        _hasLocalSnapshot = true;
+        // An address from another phone, or from before a sign-out: nothing
+        // here has such a list, and nothing written on it could be kept.
+        _gone = cachedList == null && !shownBefore;
+        _hasLocalSnapshot = !_gone;
         _notify();
         final groupId = _groupId;
         if (groupId != null) await _loadHouseholdContext(repo, groupId);
@@ -620,6 +634,7 @@ class ListDetailController extends ChangeNotifier {
         await repo.refreshListDetail(listId);
         list = await service.getList(listId);
       } catch (e) {
+        _gone = isGoneError(e);
         // Offline with the list cached: keep showing the cache, quietly.
         // Anything else (or offline with nothing to show) is a real failure.
         if (!isConnectionTrouble(e) ||
@@ -673,8 +688,14 @@ class ListDetailController extends ChangeNotifier {
       _listIdSub = repo.listIdChanges.listen((change) {
         if (_disposed || change.from != _listId) return;
         _listId = change.to;
+        _gone = false;
         onListIdAdopted?.call(change.to);
         unawaited(_watchItems(repo));
+        _notify();
+      });
+      _deletedSub = repo.listsDeletedElsewhere.listen((id) {
+        if (_disposed || id != _listId) return;
+        _gone = true;
         _notify();
       });
     } catch (e, st) {
@@ -910,10 +931,13 @@ class ListDetailController extends ChangeNotifier {
 
   Future<void> _ensureGroceryCategories() async {
     if (_disposed || _listType != 'shopping') return;
-    if (!_items.any((item) => item.canonicalItemId != null)) return;
+    if (_items.isEmpty) return;
     try {
+      final unread = Words.shipped.model == null;
       await ref.read(grocerySeedProvider.future);
       if (_disposed) return;
+      if (unread && Words.shipped.model != null) _notify();
+      if (!_items.any((item) => item.canonicalItemId != null)) return;
       _groceryRepo ??= await ref.read(groceryRepositoryProvider.future);
       if (_disposed) return;
       await _loadGroceryCategories(_items);
@@ -1520,10 +1544,9 @@ class ListDetailController extends ChangeNotifier {
   /// ("nutella" → chocolate hazelnut spread), so the next time it is typed and
   /// submitted without tapping the suggestion it still links.
   ///
-  /// Only words the catalog could not have matched by spelling are learned. A
-  /// fragment ("mi" before tapping Milk) or a near-spelling of the item's own
-  /// name, or of [pickedName] (Dutch and everyday words the catalog does not
-  /// have), would teach a misleading household alias.
+  /// Only words that do not say it already are learned. A fragment ("mi"
+  /// before tapping Milk) or a near-spelling of one of its names, or of
+  /// [pickedName], would teach a misleading household alias.
   Future<Lesson?> _learnFromPick(
       String typedQuery, String canonicalItemId, String pickedName) async {
     final groupId = _groupId;
@@ -1536,7 +1559,6 @@ class ListDetailController extends ChangeNotifier {
         !LearningService.isLearnablePick(typed, [
           item.nameEn, item.nameDe, item.nameFr, item.nameEs, //
           everydayName(item.id, 'nl') ?? '',
-          kDutchItemNames[item.id] ?? '',
           pickedName,
         ])) {
       return null;
@@ -1755,27 +1777,13 @@ class ListDetailController extends ChangeNotifier {
     repo.triggerAutoSync();
   }
 
-  Future<String?> _resolveHighConfidence(
-    String name, {
-    List<String>? listContext,
-  }) async {
+  Future<String?> _resolveHighConfidence(String name) async {
     final groupId = _groupId;
     if (groupId == null || name.trim().isEmpty) return null;
-    // Ensure the global grocery reference DB is installed+attached before
-    // resolving. This is now a fast, version-gated file copy (not the old
-    // ~280k-row runtime seed), so awaiting it no longer stalls the add.
     await ref.read(grocerySeedProvider.future);
-    final context = listContext ??
-        _items
-            .map((item) => item.canonicalItemId)
-            .whereType<String>()
-            .toSet()
-            .toList(growable: false);
-    return ref.read(canonicalLinkServiceProvider).resolveHighConfidence(
-          name,
-          groupId,
-          listContext: context,
-        );
+    return ref
+        .read(canonicalLinkServiceProvider)
+        .resolveHighConfidence(name, groupId);
   }
 
   /// Opportunistically enriches only the currently-open list and caps work so
@@ -1789,11 +1797,6 @@ class ListDetailController extends ChangeNotifier {
     try {
       await ref.read(grocerySeedProvider.future);
       final snapshot = await repo.getItemsByListOnce(listId);
-      final context = snapshot
-          .map((item) => item.canonicalItemId)
-          .whereType<String>()
-          .toSet()
-          .toList();
       final unlinked = snapshot
           .where((item) => item.canonicalItemId == null)
           .take(_canonicalBackfillLimit);
@@ -1802,14 +1805,9 @@ class ListDetailController extends ChangeNotifier {
         try {
           final canonicalId = await ref
               .read(canonicalLinkServiceProvider)
-              .resolveHighConfidence(
-                item.name,
-                groupId,
-                listContext: context,
-              );
+              .resolveHighConfidence(item.name, groupId);
           if (canonicalId == null) continue;
           await repo.setCanonicalItemIdLocal(listId, item.id, canonicalId);
-          context.add(canonicalId);
         } catch (_) {
           // One malformed/ambiguous row must not stop the bounded backfill.
         }
@@ -2699,8 +2697,8 @@ class ListDetailController extends ChangeNotifier {
         () => _refreshSuggestions(query, generation));
   }
 
-  /// Refreshes both suggestion sources for the given composer text: the offline
-  /// canonical grocery seed (alias-powered) and the backend product history. A
+  /// Refreshes both suggestion sources for the given composer text: the
+  /// household's things with the word list, and the backend product history. A
   /// generation counter ensures stale results from a prior keystroke are
   /// silently discarded if a newer query has already started.
   Future<void> refreshSuggestions([String? query]) async {
@@ -2752,16 +2750,10 @@ class ListDetailController extends ChangeNotifier {
     _answerAtOnce(q);
 
     // These sources are independent. In particular, product history and
-    // restock predictions must not wait for the large one-time grocery seed to
-    // finish before they can appear in the composer.
-    final bundled = _refreshBundledGrocerySuggestions(q, gen);
+    // restock predictions must not wait for the word files.
     final groupId = _groupId;
-    if (groupId == null) {
-      await bundled;
-      return;
-    }
+    if (groupId == null) return;
     await Future.wait([
-      bundled,
       _refreshGrocerySuggestions(q, groupId, gen),
       _refreshProductSuggestions(q, groupId, gen),
       if (q.isEmpty && _isShoppingList)
@@ -2771,34 +2763,13 @@ class ListDetailController extends ChangeNotifier {
     ]);
   }
 
-  Future<void> _refreshBundledGrocerySuggestions(
-    String query,
-    int generation,
-  ) async {
-    try {
-      final suggestions = await ref
-          .read(bundledGrocerySuggestionServiceProvider)
-          .suggest(query);
-      if (_disposed || _suggestGeneration != generation) return;
-      _suggestionEngine.setGrocerySuggestions(
-        HouseholdSuggestionSource.bundled,
-        suggestions,
-      );
-      _bumpSuggestions();
-    } catch (e, st) {
-      reportSilentFailure(e, st);
-    }
-  }
-
   Future<void> _refreshGrocerySuggestions(
     String query,
     String groupId,
     int generation,
   ) async {
-    // Query the currently available aliases first so autocomplete can appear
-    // while the one-time seed is still loading, then query once more after the
-    // seed completes for the full result set. Once the seed is done (every
-    // keystroke after the first launch) the first query is the full result.
+    // What is known already answers first; the rarer names join in once they
+    // are read, in the first moments after a launch.
     final seedDone = !ref.read(grocerySeedProvider).isLoading;
     await _queryGrocerySuggestions(query, groupId, generation);
     if (seedDone || _disposed || _suggestGeneration != generation) return;

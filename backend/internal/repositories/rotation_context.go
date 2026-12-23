@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
+
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 )
 
 // LoadRotationContext reads what a fair pick in a household needs (see
@@ -20,7 +22,7 @@ import (
 func LoadRotationContext(ctx context.Context, db DBTX, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
 	ledger := choreschedule.NewLedger(today)
 	first := ledger.First
-	windowStart := time.Date(first.Year(), first.Month(), first.Day(), 0, 0, 0, 0, today.Location())
+	windowStart := householdtime.Date(first.Year(), first.Month(), first.Day(), 0, 0, 0, 0, today.Location())
 
 	rows, err := db.Query(ctx, `
 		SELECT user_id, joined_at, leaves_on FROM group_memberships

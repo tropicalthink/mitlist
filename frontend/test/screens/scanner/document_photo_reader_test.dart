@@ -12,8 +12,6 @@ import 'package:mitlist/screens/scanner/document_photo_reader.dart';
 import 'package:mitlist/screens/scanner/smart_capture_screen.dart';
 import 'package:mitlist/services/scan/capture_quality_service.dart';
 import 'package:mitlist/services/scan/ocr_service.dart';
-import 'package:mitlist/services/scan/ppocr_processor.dart'
-    show OcrLexiconEntry;
 import 'package:mitlist/services/scan/scan_models.dart';
 
 /// Money is a tab: its page lives in a shell branch's navigator, while the

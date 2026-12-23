@@ -5,7 +5,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/ocr_service.dart';
-import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/services/scan/scan_pipeline_service.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -28,17 +27,13 @@ class _Resolver extends CanonicalResolverService {
   _Resolver(super.db);
 
   @override
-  Future<ResolutionContext?> prepareContext(
-    String groupId, {
-    List<String> listContext = const [],
-  }) async =>
-      null;
+  Future<ResolutionContext> prepareContext(String groupId) async =>
+      const ResolutionContext();
 
   @override
   Future<ResolveResult> resolve(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     ResolutionContext? context,
   }) async =>
       itemName == 'Milk'

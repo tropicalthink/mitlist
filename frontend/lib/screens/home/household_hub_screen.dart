@@ -56,6 +56,7 @@ import '../../sheets/join_household_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/live_events.dart';
+import '../../utils/member_names.dart';
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
@@ -622,10 +623,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                     final accent = ListTileAccent.fromSeed(
                         h.id, Theme.of(context).brightness);
                     final isActive = h.id == _resolvedGroupId;
-                    final trimmed = h.name.trim();
-                    final initial = trimmed.isEmpty
-                        ? '?'
-                        : trimmed.substring(0, 1).toUpperCase();
+                    final initial = firstLetter(h.name);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
                       child: Material(

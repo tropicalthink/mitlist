@@ -2165,6 +2165,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listDetailCheckedOff => 'Afgevinkt';
 
   @override
+  String get listDetailGone => 'Deze lijst is er niet meer';
+
+  @override
+  String get listDetailGoneDesc => 'Hij is verwijderd of niet met je gedeeld.';
+
+  @override
   String get listDetailCouldNotLoad => 'Deze lijst kon niet worden geladen';
 
   @override
@@ -2853,7 +2859,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountOpenDataBody =>
-      'Sommige merknamen van levensmiddelen komen van Open Food Facts (openfoodfacts.org), gebruikt onder de Open Database License (ODbL) v1.0. De afgeleide merkenlijst wordt gescheiden gehouden van de eigen gegevens van mitlist.';
+      'mitlist herkent boodschappenwoorden op je toestel. Het leerde ze van Wikidata (wikidata.org), dat voor iedereen vrij is (CC0), en van de voedingslijst van het Amerikaanse ministerie van Landbouw (USDA FoodData Central), die in het publieke domein is.';
 
   @override
   String get accountGuestTitle => 'Je gebruikt een gastaccount';

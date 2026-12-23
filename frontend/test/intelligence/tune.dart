@@ -1,8 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:mitlist/services/restock_model.dart';
+import 'package:mitlist/services/words/word_list.dart';
+import 'package:mitlist/services/words/word_names.dart';
 
 import 'fast_replay.dart';
 import 'household_sim.dart';
@@ -15,12 +16,9 @@ import 'household_sim.dart';
 /// nothing is ever chosen by.
 void main(List<String> args) {
   final rounds = args.isEmpty ? 0 : int.parse(args.first);
-  final shelfOf = {
-    for (final item
-        in (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-            as Map<String, dynamic>)['items'] as List)
-      (item as Map)['id'] as String: item['category'] as String,
-  };
+  final words = WordList.parse(kWordNames)
+    ..keep(File('assets/words/kept.tsv').readAsStringSync());
+  final shelfOf = {for (final t in words.all) t.id: t.category};
   List<SimHousehold> make(Iterable<int> seeds) => [
         for (final p in simProfiles)
           for (final s in seeds) SimHousehold.make(p, s),

@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 /// The name to show for a person inside one household: the first name, as
 /// housemates call each other, with the last name's initial added when two
 /// members share a first name ("Alex B." and "Alex K.").
@@ -26,5 +28,13 @@ String _first(String name) {
 String _withInitial(String name) {
   final parts = name.trim().split(RegExp(r'\s+'));
   if (parts.length < 2) return name.trim();
-  return '${parts.first} ${String.fromCharCode(parts.last.runes.first)}.';
+  return '${parts.first} ${firstLetter(parts.last)}.';
+}
+
+/// The first letter of [text] as a badge shows it, a whole emoji or accented
+/// letter included: half of one ("🦊"[0]) is not text and cannot be drawn.
+/// "?" for no text.
+String firstLetter(String text) {
+  final trimmed = text.trim();
+  return trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase();
 }

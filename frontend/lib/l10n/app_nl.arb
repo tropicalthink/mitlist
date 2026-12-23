@@ -2069,6 +2069,8 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
+  "listDetailGone": "Deze lijst is er niet meer",
+  "listDetailGoneDesc": "Hij is verwijderd of niet met je gedeeld.",
   "listDetailCouldNotLoad": "Deze lijst kon niet worden geladen",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
@@ -2692,7 +2694,7 @@
   },
   "accountOpenDataRow": "Open data",
   "accountOpenDataTitle": "Open data-bronvermelding",
-  "accountOpenDataBody": "Sommige merknamen van levensmiddelen komen van Open Food Facts (openfoodfacts.org), gebruikt onder de Open Database License (ODbL) v1.0. De afgeleide merkenlijst wordt gescheiden gehouden van de eigen gegevens van mitlist.",
+  "accountOpenDataBody": "mitlist herkent boodschappenwoorden op je toestel. Het leerde ze van Wikidata (wikidata.org), dat voor iedereen vrij is (CC0), en van de voedingslijst van het Amerikaanse ministerie van Landbouw (USDA FoodData Central), die in het publieke domein is.",
   "accountTermsRow": "Gebruiksvoorwaarden",
   "@accountTermsRow": {
     "description": "Menu row: terms of service"

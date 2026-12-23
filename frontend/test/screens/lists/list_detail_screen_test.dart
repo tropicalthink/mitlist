@@ -22,7 +22,8 @@ import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/presence_provider.dart'
     show onlineMemberIdsProvider;
 import 'package:mitlist/providers/section_provider.dart';
-import 'package:dio/dio.dart' show Dio;
+import 'package:dio/dio.dart'
+    show Dio, DioException, DioExceptionType, RequestOptions, Response;
 import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -31,8 +32,8 @@ import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/restock_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
+import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -128,6 +129,12 @@ class _Repo implements ListRepository {
   @override
   Stream<({String from, String to})> get listIdChanges => const Stream.empty();
 
+  /// Says a housemate deleted a list.
+  final deletedElsewhere = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get listsDeletedElsewhere => deletedElsewhere.stream;
+
   @override
   void triggerAutoSync() {}
 
@@ -204,8 +211,10 @@ ListItem _item(
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
-class _Bundled extends BundledGrocerySuggestionService {
-  _Bundled({this.gate, this.delay = Duration.zero});
+/// The word list's answer, when a test says when it comes.
+class _Words extends GrocerySuggestionService {
+  _Words(super.db, {this.gate, this.delay = Duration.zero})
+      : super(prior: HouseholdPriorService(db));
 
   /// Typed answers wait for this, like a catalog query still running.
   final Future<void>? gate;
@@ -214,7 +223,13 @@ class _Bundled extends BundledGrocerySuggestionService {
   final Duration delay;
 
   @override
-  Future<List<GrocerySuggestion>> suggest(String query, {int limit = 8}) async {
+  Future<List<GrocerySuggestion>> suggest(
+    String query,
+    String groupId, {
+    required GrocerySuggestionContext suggestionContext,
+    List<String> listContextIds = const [],
+    int limit = 8,
+  }) async {
     if (query.trim().isEmpty) return const [];
     if (gate != null) await gate;
     if (delay > Duration.zero) await Future<void>.delayed(delay);
@@ -245,10 +260,12 @@ Future<_Repo> _open(
   bool largeTextGerman = false,
   _Repo? repository,
   _Service? service,
-  _Bundled? bundled,
+  Future<void>? wordsGate,
+  Duration wordsDelay = Duration.zero,
   DateTime? remindAt,
   List<Override> extra = const [],
   List<Group> groups = const [],
+  String listId = _lid,
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -273,8 +290,8 @@ Future<_Repo> _open(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => groups),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
-      bundledGrocerySuggestionServiceProvider
-          .overrideWithValue(bundled ?? _Bundled()),
+      grocerySuggestionServiceProvider
+          .overrideWithValue(_Words(db, gate: wordsGate, delay: wordsDelay)),
       ...extra,
     ],
     child: MaterialApp(
@@ -288,7 +305,7 @@ Future<_Repo> _open(
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const ListDetailScreen(listId: _lid, initialListName: 'Groceries'),
+      home: ListDetailScreen(listId: listId, initialListName: 'Groceries'),
     ),
   ));
   await _settle(tester);
@@ -343,6 +360,56 @@ void main() {
   // A big household (plans/067, D-59): a list's digests reach only the people
   // who follow it, so the list says whether the reader does and lets them
   // change it.
+  testWidgets(
+      'a housemate deletes the list while it is open: the page says so and '
+      'takes no more lines', (tester) async {
+    final repo = await _open(tester, [_item('i1', 'Milk', 0)]);
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add('another-list');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add(_lid);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets(
+      'an address from before a list reached the server, opened on another '
+      'phone: gone, not a nameless list that keeps nothing', (tester) async {
+    await _open(tester, const [],
+        repository: _UnknownListRepo(), listId: 'local-made-elsewhere');
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  for (final refuses in [404, 403]) {
+    testWidgets(
+        'a list the server answers $refuses for is gone, though a copy of it '
+        'is on the phone', (tester) async {
+      final request = RequestOptions(path: '/lists/$_lid');
+      await _open(tester, const [],
+          repository: _SlowRefreshRepo(
+              [_item('i1', 'Milk', 0)],
+              Future.error(DioException(
+                requestOptions: request,
+                type: DioExceptionType.badResponse,
+                response:
+                    Response(requestOptions: request, statusCode: refuses),
+              ))
+                ..ignore()));
+      expect(find.text('This list is gone'), findsOneWidget);
+      expect(find.text('Milk'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
   testWidgets('in a big household the list menu offers Notify me',
       (tester) async {
     final service =
@@ -1108,7 +1175,7 @@ void main() {
       await tester.tap(addLine);
       await tester.enterText(addLine, 'saff');
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('suggestion-Saffron')));
+      await tester.tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1813,7 +1880,7 @@ void main() {
             updatedAt: DateTime.utc(2026, 1, 1),
           ),
         ]),
-        bundled: _Bundled(gate: catalog.future),
+        wordsGate: catalog.future,
       );
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);
@@ -1840,7 +1907,7 @@ void main() {
         tester,
         repo.items,
         repository: repo,
-        bundled: _Bundled(delay: const Duration(milliseconds: 40)),
+        wordsDelay: const Duration(milliseconds: 40),
       );
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);
@@ -2025,6 +2092,16 @@ class _SlowRefreshRepo extends _Repo {
   Future<void> refreshListDetail(String listId) => refreshed;
 }
 
+/// A device that has never had the list.
+class _UnknownListRepo extends _Repo {
+  _UnknownListRepo() : super(const []);
+
+  @override
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (list: null, items: const <ListItem>[]);
+}
+
 class _NoLinks implements CanonicalLinkService {
   @override
   Future<String?> resolveHighConfidence(
@@ -2105,7 +2182,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => const []),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      grocerySuggestionServiceProvider.overrideWithValue(_Words(db)),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
       ...extra,
@@ -2227,7 +2304,7 @@ Future<GoRouter> _openRouted(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => const []),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      grocerySuggestionServiceProvider.overrideWithValue(_Words(db)),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       syncSchedulerProvider.overrideWithValue(scheduler),
     ],

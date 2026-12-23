@@ -352,7 +352,9 @@ class MealPlanRepository {
     Duration maxAge = const Duration(seconds: 30),
   }) async {
     final row = await _db.getMealPlanRange(groupId, rangeKey(from, to));
-    if (row == null || DateTime.now().difference(row.updatedAt) > maxAge) {
+    // Either way: a copy saved while the clock ran ahead is not a fresh one.
+    if (row == null ||
+        DateTime.now().difference(row.updatedAt).abs() > maxAge) {
       return null;
     }
     return getCached(groupId, from: from, to: to);

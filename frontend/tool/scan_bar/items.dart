@@ -59,7 +59,12 @@ String fold(String text) => [
 
 class Tally {
   int wanted = 0, right = 0, named = 0, found = 0, sure = 0, sureWrong = 0;
+
+  /// From which confidence the app takes a line as settled.
+  static double settled = kSureReading;
+
   int extra = 0, crossed = 0, crossedFound = 0, fresh = 0, bent = 0;
+  int extraSure = 0, freshRight = 0;
   int bentSure = 0;
 
   static String of(int a, int b) {
@@ -69,9 +74,10 @@ class Tally {
 
   String get line => 'right ${of(right, wanted)}, name ${of(named, wanted)}, '
       'found ${of(found, wanted)}, sure ${of(sure, wanted)}, '
-      'sure but wrong $sureWrong, extra $extra, '
+      'sure but wrong $sureWrong, extra $extra ($extraSure sure), '
       'crossed out ${of(crossedFound, crossed)}, '
-      'new words bent ${of(bent, fresh)}, surely $bentSure';
+      'new words as written ${of(freshRight, fresh)}, '
+      'bent ${of(bent, fresh)}, surely $bentSure';
 }
 
 Future<void> main(List<String> arguments) async {
@@ -146,6 +152,7 @@ Future<void> main(List<String> arguments) async {
       },
   ];
   final today = args['path'] == 'today';
+  if (today) Tally.settled = 0.7;
   final dump = <Map<String, Object?>>[];
   final totals = [
     for (final _ in settings) {'new': Tally(), 'months': Tally()},
@@ -256,7 +263,7 @@ Future<void> main(List<String> arguments) async {
               same(i, got.item) &&
               i.quantity == got.item.quantity &&
               i.unit.toLowerCase() == got.item.unit.toLowerCase());
-          final sure = (got.line.confidence ?? 0) >= 0.7;
+          final sure = (got.line.confidence ?? 0) >= Tally.settled;
           shares.add([got.line.confidence ?? 0, named ? 1 : 0]);
           tally
             ..found += 1
@@ -267,6 +274,7 @@ Future<void> main(List<String> arguments) async {
           final fresh = !w.items.any((i) => isKnown(fold(i.itemName)));
           final bent = fresh && !named && isKnown(fold(got.item.itemName));
           tally
+            ..freshRight += fresh && named ? 1 : 0
             ..bent += bent ? 1 : 0
             ..bentSure += bent && sure ? 1 : 0;
           if (!right) {
@@ -285,7 +293,13 @@ Future<void> main(List<String> arguments) async {
               .where((w) => !w.items.any((i) => isKnown(fold(i.itemName))))
               .length
           ..crossed += wanted.where((w) => w.crossed && !w.skip).length
-          ..extra += free.where((i) => !i.aside && !i.crossed).length;
+          ..extra += free.where((i) => !i.aside && !i.crossed).length
+          ..extraSure += free
+              .where((i) =>
+                  !i.aside &&
+                  !i.crossed &&
+                  (i.line.confidence ?? 0) >= Tally.settled)
+              .length;
         if (which == 0 && args['dump'] != null) {
           dump.add({
             'photo': path.split('/').last,
@@ -298,7 +312,8 @@ Future<void> main(List<String> arguments) async {
             ],
             'extra': [
               for (final i in free)
-                if (!i.aside && !i.crossed) i.line.text,
+                if (!i.aside && !i.crossed)
+                  [i.line.text, i.line.confidence ?? 0],
             ],
           });
         }

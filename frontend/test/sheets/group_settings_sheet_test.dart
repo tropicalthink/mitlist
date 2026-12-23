@@ -27,7 +27,7 @@ import 'package:mitlist/widgets/app_input.dart';
 import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _adminId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';

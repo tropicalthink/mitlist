@@ -27,7 +27,6 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/restock_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
@@ -39,7 +38,7 @@ import 'package:drift/native.dart';
 
 import '../../support/fakes.dart';
 import '../../support/frame_clock.dart';
-import '../../support/grocery_seed_test_helper.dart';
+import '../../support/memory_db.dart';
 
 class _CapturingGrocerySuggestions extends GrocerySuggestionService {
   _CapturingGrocerySuggestions(super.db)
@@ -82,29 +81,17 @@ class _CapturingRestock extends RestockService {
   }
 }
 
-class _FakeBundledSuggestions extends BundledGrocerySuggestionService {
-  @override
-  Future<List<GrocerySuggestion>> suggest(
-    String query, {
-    int limit = 8,
-  }) async {
-    return const [
-      GrocerySuggestion(
-        canonicalItemId: 'milk',
-        name: 'Milk',
-        category: 'dairy',
-        unit: 'l',
-      ),
-    ];
-  }
-}
+class _ControlledSuggestions extends GrocerySuggestionService {
+  _ControlledSuggestions(super.db) : super(prior: HouseholdPriorService(db));
 
-class _ControlledBundledSuggestions extends BundledGrocerySuggestionService {
   final Completer<List<GrocerySuggestion>> completer = Completer();
 
   @override
   Future<List<GrocerySuggestion>> suggest(
-    String query, {
+    String query,
+    String groupId, {
+    required GrocerySuggestionContext suggestionContext,
+    List<String> listContextIds = const [],
     int limit = 8,
   }) =>
       completer.future;
@@ -309,7 +296,7 @@ ListItem _item(
 Future<ListDetailController> _loadedController(
   WidgetTester tester,
   _ControlledListRepository repo, {
-  BundledGrocerySuggestionService? bundled,
+  GrocerySuggestionService? suggestions,
 }) async {
   ListDetailController? controller;
   await tester.pumpWidget(ProviderScope(
@@ -319,8 +306,8 @@ Future<ListDetailController> _loadedController(
           .overrideWith((ref) async => _UnusedListService()),
       listRepositoryProvider.overrideWith((ref) async => repo),
       authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
-      if (bundled != null)
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(bundled),
+      if (suggestions != null)
+        grocerySuggestionServiceProvider.overrideWithValue(suggestions),
     ],
     child: MaterialApp(
       home: Consumer(builder: (context, ref, _) {
@@ -343,7 +330,6 @@ class _SlowLinks extends _NoLinks {
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     Object? context,
   }) {
     if (!asked.isCompleted) asked.complete();
@@ -356,7 +342,6 @@ class _NoLinks implements CanonicalLinkService {
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     Object? context,
   }) async =>
       null;
@@ -375,17 +360,9 @@ class _Links extends _NoLinks {
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     Object? context,
   }) async =>
       known[itemName];
-}
-
-class _NoBundledSuggestions extends BundledGrocerySuggestionService {
-  @override
-  Future<List<GrocerySuggestion>> suggest(String query,
-          {int limit = 8}) async =>
-      const [];
 }
 
 /// [FakeListService] counting every photo request the list screen makes.
@@ -628,8 +605,6 @@ Future<ListDetailController> _openedController(
       authServiceProviderAsync.overrideWith((ref) async => _SlowAuth()),
       groupServiceProviderAsync.overrideWith((ref) async => _SlowGroups()),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
-      bundledGrocerySuggestionServiceProvider
-          .overrideWithValue(_NoBundledSuggestions()),
     ],
     child: MaterialApp(
       home: Consumer(builder: (context, ref, _) {
@@ -790,81 +765,34 @@ void main() {
     });
   });
 
-  testWidgets('bundled suggestions do not require resolved group metadata',
-      (tester) async {
-    ListDetailController? controller;
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          bundledGrocerySuggestionServiceProvider.overrideWithValue(
-            _FakeBundledSuggestions(),
-          ),
-        ],
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              controller ??= ListDetailController(
-                ref: ref,
-                listId: 'list-1',
-                initialListName: 'Groceries',
-              );
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      ),
-    );
-    addTearDown(() => controller?.dispose());
-
-    expect(controller!.groupId, isNull);
-
-    await controller!.refreshSuggestions('mil');
-
-    expect(controller!.suggestions, hasLength(1));
-    expect(controller!.suggestions.single.canonicalItemId, 'milk');
-  });
-
   testWidgets('text changes invalidate an older query before debounce fires',
       (tester) async {
-    final service = _ControlledBundledSuggestions();
-    ListDetailController? controller;
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          bundledGrocerySuggestionServiceProvider.overrideWithValue(service),
-        ],
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              controller ??= ListDetailController(
-                ref: ref,
-                listId: 'list-1',
-                initialListName: 'Groceries',
-              );
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
+    final db = memoryDb();
+    addTearDown(db.close);
+    final service = _ControlledSuggestions(db);
+    final controller = await _loadedController(
+      tester,
+      _ControlledListRepository(
+        cachedItems: const [],
+        cachedGroupId: 'group-1',
+        refreshError: StateError('offline'),
       ),
+      suggestions: service,
     );
-    final oldQuery = controller!.refreshSuggestions('mi');
-    controller!.refreshSuggestionsDebounced('mil');
+    final oldQuery = controller.refreshSuggestions('zq');
+    controller.refreshSuggestionsDebounced('zqv');
     service.completer.complete(const [
       GrocerySuggestion(
         canonicalItemId: 'stale',
-        name: 'Stale result',
+        name: 'Zq stale result',
         category: '',
         unit: '',
       ),
     ]);
     await oldQuery;
 
-    final suggestions = controller!.suggestions;
-    controller!.dispose();
-    controller = null;
-    expect(suggestions, isEmpty);
+    expect(controller.suggestions, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('a list this device has not read yet is loading, not empty',
@@ -1133,9 +1061,6 @@ void main() {
         ),
         grocerySuggestionServiceProvider.overrideWithValue(grocery),
         restockServiceProvider.overrideWithValue(restock),
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(
-          _FakeBundledSuggestions(),
-        ),
       ],
       child: MaterialApp(
         home: Consumer(builder: (context, ref, _) {
@@ -1179,9 +1104,6 @@ void main() {
         authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
         grocerySuggestionServiceProvider.overrideWithValue(grocery),
         restockServiceProvider.overrideWithValue(restock),
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(
-          _FakeBundledSuggestions(),
-        ),
       ],
       child: MaterialApp(
         home: Consumer(builder: (context, ref, _) {
@@ -1303,7 +1225,6 @@ void main() {
     final controller = await _loadedController(
       tester,
       repo,
-      bundled: _NoBundledSuggestions(),
     );
 
     await controller.refreshSuggestions('mil');
@@ -1381,8 +1302,6 @@ void main() {
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
-          bundledGrocerySuggestionServiceProvider
-              .overrideWithValue(_NoBundledSuggestions()),
           canonicalLinkServiceProvider.overrideWithValue(links ?? _NoLinks()),
         ],
         child: MaterialApp(
@@ -2141,8 +2060,6 @@ void main() {
         authServiceProviderAsync.overrideWith((ref) => throw StateError('')),
         groupServiceProviderAsync.overrideWith((ref) => throw StateError('')),
         canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
-        bundledGrocerySuggestionServiceProvider
-            .overrideWithValue(_NoBundledSuggestions()),
       ],
       child: MaterialApp(
         home: Consumer(builder: (context, ref, _) {
@@ -2231,8 +2148,6 @@ void main() {
           authServiceProviderAsync.overrideWith((ref) => throw StateError('')),
           groupServiceProviderAsync.overrideWith((ref) => throw StateError('')),
           canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
-          bundledGrocerySuggestionServiceProvider
-              .overrideWithValue(_NoBundledSuggestions()),
         ],
         child: MaterialApp(
           home: Consumer(builder: (context, ref, _) {

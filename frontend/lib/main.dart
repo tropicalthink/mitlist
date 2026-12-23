@@ -18,6 +18,7 @@ import 'services/fcm_service.dart';
 import 'services/server_language_sync.dart' show effectiveLanguageCode;
 import 'utils/app_update.dart';
 import 'utils/loaded_prefs.dart';
+import 'utils/other_tabs.dart';
 import 'utils/url_strategy.dart';
 import 'widgets/item_icon.dart';
 
@@ -53,6 +54,7 @@ Future<void> main() async {
   // Apply a self-hoster's server choice before anything touches the network.
   final prefs = loadedPrefs = await SharedPreferences.getInstance();
   ApiConfig.setRuntimeBaseUrl(prefs.getString(ApiConfig.serverUrlKey));
+  followSessionInOtherTabs();
 
   // A browser holds only the reader's language; the first frame needs it.
   if (kIsWeb) {

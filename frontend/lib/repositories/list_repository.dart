@@ -199,6 +199,13 @@ class ListRepository {
   /// from the temporary id to the server's.
   Stream<ListIdChange> get listIdChanges => _listIdChanges.stream;
 
+  final StreamController<String> _listsDeletedElsewhere =
+      StreamController<String>.broadcast();
+
+  /// Emits the id of a list someone deleted, so the page it is open on can
+  /// say so instead of taking more lines for it.
+  Stream<String> get listsDeletedElsewhere => _listsDeletedElsewhere.stream;
+
   /// Synchronous, so a listener (the list screen following the line being
   /// edited) hears of the new id before the watch stream can publish the
   /// rows without the old one.
@@ -3967,6 +3974,7 @@ class ListRepository {
   /// Releases the repository's own resources (the [listIdChanges] stream).
   void dispose() {
     unawaited(_listIdChanges.close());
+    unawaited(_listsDeletedElsewhere.close());
     unawaited(_itemIdChanges.close());
     _sseRefreshes.cancel();
     _sseListRefreshes.cancel();
@@ -4014,6 +4022,9 @@ class ListRepository {
         _deletedElsewhere[listId] = _asked;
         await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
             .go();
+        if (!_listsDeletedElsewhere.isClosed) {
+          _listsDeletedElsewhere.add(listId);
+        }
         _sseListRefreshes.schedule(event.groupId);
       case 'list:item_created':
       case 'list:item_updated':

@@ -1,0 +1,356 @@
+# produce
+butternut_squash|Butternut squash|Butternutkürbis/Butternut|Courge butternut/Butternut|Calabaza cacahuete/Calabaza butternut|Flespompoen/Butternutpompoen
+hokkaido_squash|Red kuri squash|Hokkaidokürbis/Hokkaido|Potimarron|Calabaza hokkaido|Oranje pompoen/Hokkaido pompoen
+spaghetti_squash|Spaghetti squash|Spaghettikürbis|Courge spaghetti|Calabaza espagueti|Spaghettipompoen
+rutabaga|Swede/Rutabaga|Steckrübe/Kohlrübe|Rutabaga|Colinabo/Nabo sueco|Koolraap
+turnip|Turnips|Mairüben/Weiße Rüben|Navets|Nabos|Raapjes/Meiraapjes
+parsnip|Parsnips|Pastinaken|Panais|Chirivías|Pastinaken
+celeriac|Celeriac/Celery root|Knollensellerie/Sellerieknolle|Céleri-rave|Apionabo|Knolselderij
+kohlrabi|Kohlrabi|Kohlrabi|Chou-rave|Colirrábano|Koolrabi
+watercress|Watercress|Brunnenkresse|Cresson|Berros|Waterkers
+cress|Cress|Kresse|Cresson alénois|Mastuerzo|Tuinkers
+pak_choi|Pak choi/Bok choy|Pak Choi|Pak-choï/Bok choy|Pak choi|Paksoi
+chinese_cabbage|Napa cabbage/Chinese cabbage|Chinakohl|Chou chinois|Col china|Chinese kool
+savoy_cabbage|Savoy cabbage|Wirsing|Chou frisé/Chou de Savoie|Col rizada de Saboya|Savooiekool/Groene kool
+pointed_cabbage|Pointed cabbage/Hispi cabbage|Spitzkohl|Chou pointu|Col picuda|Spitskool
+spring_greens|Spring greens/Collard greens|Blattkohl|Chou cavalier|Berza|Bladkool
+chard|Chard/Swiss chard|Mangold|Blettes/Bettes|Acelgas|Snijbiet
+romaine_lettuce|Romaine lettuce/Cos lettuce|Romanasalat/Römersalat|Laitue romaine/Romaine|Lechuga romana|Romaine sla/Bindsla
+iceberg_lettuce|Iceberg lettuce|Eisbergsalat|Laitue iceberg|Lechuga iceberg|IJsbergsla
+little_gem_lettuce|Little gem lettuce|Salatherzen/Mini-Romana|Sucrine|Cogollos/Cogollos de lechuga|Little gem/Krop sla
+lollo_rosso|Lollo rosso|Lollo rosso|Lollo rossa|Lollo rosso|Lollo rosso
+radicchio|Radicchio|Radicchio|Trévise/Radicchio|Radicchio|Radicchio/Roodlof
+baby_spinach|Baby spinach|Babyspinat|Jeunes pousses d'épinards|Brotes de espinaca|Babyspinazie
+stir_fry_vegetables|Stir-fry vegetables|Wokgemüse/Pfannengemüse|Légumes pour wok/Poêlée de légumes|Verduras para saltear|Wokgroenten/Roerbakgroenten
+soup_vegetables|Soup vegetables|Suppengrün/Suppengemüse|Légumes pour soupe|Verduras para sopa/Verduras para caldo|Soepgroenten
+snow_peas|Snow peas|Kaiserschoten|Pois mange-tout|Tirabeques|Peultjes
+fava_beans|Broad beans/Fava beans|Dicke Bohnen/Ackerbohnen|Fèves|Habas|Tuinbonen
+runner_beans|Runner beans|Stangenbohnen|Haricots d'Espagne|Judías verdes planas|Snijbonen
+edamame|Edamame|Edamame|Edamame|Edamame|Edamame/Sojabonen
+okra|Okra|Okra|Gombo/Okra|Okra/Quimbombó|Okra
+cassava|Cassava/Yuca|Maniok/Yuca|Manioc|Yuca/Mandioca|Cassave/Maniok
+plantain|Plantains|Kochbananen|Bananes plantains|Plátano macho|Bakbananen
+yam|Yams|Yamswurzel|Igname|Ñame|Yam
+taro|Taro|Taro|Taro|Taro/Malanga|Taro
+jerusalem_artichoke|Jerusalem artichokes|Topinambur|Topinambours|Tupinambo/Aguaturma|Aardpeer
+salsify|Salsify|Schwarzwurzeln|Salsifis|Salsifí|Schorseneren
+horseradish|Horseradish|Meerrettich|Raifort|Rábano picante|Mierikswortel
+daikon|Daikon/White radish|Rettich|Radis blanc/Daikon|Rábano blanco/Daikon|Rettich/Daikon
+baby_potatoes|Baby potatoes/New potatoes|Drillinge/Frühkartoffeln|Pommes de terre grenaille/Pommes de terre nouvelles|Patatas baby/Patatas nuevas|Krieltjes/Nieuwe aardappelen
+waxy_potatoes|Waxy potatoes|Festkochende Kartoffeln|Pommes de terre à chair ferme|Patatas para cocer|Vastkokende aardappelen
+floury_potatoes|Baking potatoes/Floury potatoes|Mehligkochende Kartoffeln/Backkartoffeln|Pommes de terre à purée|Patatas para asar|Kruimige aardappelen
+vine_tomatoes|Vine tomatoes|Strauchtomaten/Rispentomaten|Tomates grappe|Tomates en rama|Trostomaten
+beef_tomatoes|Beef tomatoes|Fleischtomaten|Tomates cœur de bœuf|Tomates corazón de buey|Vleestomaten
+plum_tomatoes|Plum tomatoes|Eiertomaten/Romatomaten|Tomates roma/Tomates olivettes|Tomates pera|Pruimtomaten/Romatomaten
+mini_cucumbers|Mini cucumbers|Minigurken/Snackgurken|Mini concombres|Pepinos mini/Pepinillos frescos|Snackkomkommers
+red_bell_pepper|Red bell pepper/Red pepper|Rote Paprika|Poivron rouge|Pimiento rojo|Rode paprika
+green_bell_pepper|Green bell pepper/Green pepper|Grüne Paprika|Poivron vert|Pimiento verde|Groene paprika
+yellow_bell_pepper|Yellow bell pepper/Yellow pepper|Gelbe Paprika|Poivron jaune|Pimiento amarillo|Gele paprika
+pointed_pepper|Pointed peppers/Romano peppers|Spitzpaprika|Poivrons pointus|Pimientos puntiagudos/Pimientos italianos|Puntpaprika
+padron_peppers|Padrón peppers|Pimientos de Padrón|Piments de Padrón|Pimientos de Padrón|Padrónpepers
+jalapeno|Jalapeños|Jalapeños|Jalapeños|Jalapeños|Jalapeño's
+white_onions|White onions|Weiße Zwiebeln|Oignons blancs|Cebollas blancas|Witte uien
+yellow_onions|Yellow onions/Brown onions|Gelbe Zwiebeln|Oignons jaunes|Cebollas amarillas|Gele uien
+shallot|Shallot|Schalotte|Échalote|Chalota|Sjalot
+silverskin_onions|Pearl onions/Pickled onions|Silberzwiebeln/Perlzwiebeln|Petits oignons/Oignons grelots|Cebollitas/Cebolletas en vinagre|Zilveruitjes
+wild_garlic|Wild garlic|Bärlauch|Ail des ours|Ajo de oso|Daslook
+chestnut_mushrooms|Chestnut mushrooms/Cremini mushrooms|Braune Champignons|Champignons bruns|Champiñones portobellini/Champiñones marrones|Kastanjechampignons
+portobello_mushrooms|Portobello mushrooms|Portobello/Riesenchampignons|Portobello|Portobello|Portobello's
+oyster_mushrooms|Oyster mushrooms|Austernpilze/Austernseitlinge|Pleurotes|Setas ostra/Setas de ostra|Oesterzwammen
+shiitake_mushrooms|Shiitake mushrooms|Shiitake|Shiitakés|Shiitake|Shiitake
+king_oyster_mushrooms|King oyster mushrooms|Kräuterseitlinge|Pleurotes du panicaut|Seta de cardo|Koningsoesterzwam
+chanterelles|Chanterelles/Girolles|Pfifferlinge|Girolles/Chanterelles|Rebozuelos|Cantharellen
+porcini|Porcini/Ceps|Steinpilze|Cèpes|Boletus|Eekhoorntjesbrood/Porcini
+truffle|Truffles|Trüffel|Truffe|Trufa|Truffel
+alfalfa_sprouts|Alfalfa sprouts|Alfalfasprossen|Graines germées/Alfalfa|Brotes de alfalfa|Alfalfa/Kiemgroenten
+corn_on_the_cob|Corn on the cob|Maiskolben|Épis de maïs|Mazorcas de maíz|Maiskolven
+baby_corn|Baby corn|Babymais/Minimais|Mini maïs|Mazorquitas/Maíz baby|Babymais/Mini-maïs
+green_asparagus|Green asparagus|Grüner Spargel|Asperges vertes|Espárragos trigueros/Espárragos verdes|Groene asperges
+white_asparagus|White asparagus|Weißer Spargel|Asperges blanches|Espárragos blancos|Witte asperges
+rhubarb|Rhubarb|Rhabarber|Rhubarbe|Ruibarbo|Rabarber
+vegetable_box|Vegetable box|Gemüsekiste|Panier de légumes|Caja de verduras|Groentepakket
+crudites|Vegetable sticks|Gemüsesticks|Bâtonnets de légumes|Bastones de verdura|Snackgroenten
+tangerine|Tangerines|Tangerinen|Tangerines|Tangerinas|Tangerines
+blood_orange|Blood oranges|Blutorangen|Oranges sanguines|Naranjas sanguinas|Bloedsinaasappels
+juicing_oranges|Juicing oranges|Saftorangen|Oranges à jus|Naranjas de zumo|Perssinaasappels
+grapefruit|Pink grapefruit|Pink Grapefruit/Grapefruit|Pamplemousse rose|Pomelo rosa|Roze grapefruit
+red_grapes|Red grapes|Rote Trauben|Raisin noir/Raisin rouge|Uvas rojas/Uvas negras|Rode druiven/Blauwe druiven
+green_grapes|Green grapes/White grapes|Helle Trauben/Weiße Trauben|Raisin blanc|Uvas blancas/Uvas verdes|Witte druiven
+green_apples|Green apples/Granny Smith|Grüne Äpfel/Granny Smith|Pommes vertes/Granny Smith|Manzanas verdes/Granny Smith|Groene appels/Granny Smith
+cooking_apples|Cooking apples|Kochäpfel/Boskoop|Pommes à cuire|Manzanas reineta/Manzanas para asar|Moesappels/Goudreinetten
+red_currant|Redcurrants|Johannisbeeren/Rote Johannisbeeren|Groseilles|Grosellas rojas/Grosellas|Rode bessen/Aalbessen
+blackcurrant|Blackcurrants|Schwarze Johannisbeeren|Cassis|Grosellas negras/Casis|Zwarte bessen
+gooseberry|Gooseberries|Stachelbeeren|Groseilles à maquereau|Grosellas espinosas/Uvas espinas|Kruisbessen
+cranberry|Cranberries|Cranberrys/Moosbeeren|Canneberges/Cranberries|Arándanos rojos|Cranberry's/Veenbessen
+lingonberry|Lingonberries|Preiselbeeren|Airelles rouges|Arándanos rojos silvestres|Rode bosbessen/Vossenbessen
+elderberry|Elderberries|Holunderbeeren|Baies de sureau|Bayas de saúco|Vlierbessen
+mixed_berries|Mixed berries|Beerenmix/Beeren|Fruits rouges|Frutos rojos|Rood fruit/Bosvruchten
+passion_fruit|Passion fruit|Maracuja/Passionsfrucht|Fruits de la passion|Maracuyá|Passievruchten
+papaya|Papaya|Papaya|Papaye|Papaya|Papaja
+persimmon|Persimmon/Sharon fruit|Kaki/Sharonfrucht|Kaki|Caqui|Kaki
+lychee|Lychees|Litschis|Litchis|Lichis|Lychees
+dragon_fruit|Dragon fruit|Drachenfrucht|Pitaya/Fruit du dragon|Pitahaya/Fruta del dragón|Drakenfruit
+quince|Quinces|Quitten|Coings|Membrillos|Kweeperen
+physalis|Physalis/Cape gooseberries|Physalis|Physalis|Physalis/Uchuva|Physalis
+starfruit|Star fruit|Sternfrucht/Karambole|Carambole|Carambola|Carambola/Stervrucht
+kumquat|Kumquats|Kumquats|Kumquats|Kumquats|Kumquats
+guava|Guava|Guave|Goyave|Guayaba|Guave
+sour_cherry|Sour cherries|Sauerkirschen|Griottes|Guindas|Zure kersen/Krieken
+mirabelle_plum|Mirabelles|Mirabellen|Mirabelles|Ciruelas mirabel|Mirabellen
+prune_plum|Damsons|Zwetschgen/Zwetschken|Quetsches|Ciruelas damascenas|Kwetsen
+cantaloupe|Cantaloupe/Charentais melon|Cantaloupe-Melone|Melon charentais|Melón cantalupo|Cantaloupe meloen
+galia_melon|Galia melon|Galiamelone|Melon Galia|Melón Galia|Galiameloen
+fruit_salad|Fruit salad|Obstsalat|Salade de fruits|Macedonia/Ensalada de frutas|Fruitsalade
+tarragon|Tarragon|Estragon|Estragon|Estragón|Dragon
+sage|Sage|Salbei|Sauge|Salvia|Salie
+marjoram|Marjoram|Majoran|Marjolaine|Mejorana|Marjolein
+chervil|Chervil|Kerbel|Cerfeuil|Perifollo|Kervel
+lovage|Lovage|Liebstöckel/Maggikraut|Livèche|Levístico|Lavas/Maggiplant
+sorrel|Sorrel|Sauerampfer|Oseille|Acedera|Zuring
+lemon_balm|Lemon balm|Zitronenmelisse|Mélisse|Melisa|Citroenmelisse
+savory|Savory|Bohnenkraut|Sarriette|Ajedrea|Bonenkruid
+lemongrass|Lemongrass|Zitronengras|Citronnelle|Hierba limón/Citronela|Citroengras/Sereh
+curry_leaves|Curry leaves|Curryblätter|Feuilles de curry|Hojas de curry|Kerrieblaadjes
+thai_basil|Thai basil|Thai-Basilikum|Basilic thaï|Albahaca tailandesa|Thaise basilicum
+kaffir_lime_leaves|Lime leaves/Kaffir lime leaves|Limettenblätter/Kaffirlimettenblätter|Feuilles de combava|Hojas de lima kaffir|Limoenblaadjes
+galangal_root|Galangal|Galgant|Galanga|Galanga|Laos/Galangawortel
+mixed_herbs_fresh|Fresh herbs|Frische Kräuter|Herbes fraîches|Hierbas frescas|Verse kruiden
+bouquet_garni|Bouquet garni|Bouquet garni/Kräuterstrauß|Bouquet garni|Ramillete de hierbas|Bouquet garni
+chestnuts|Chestnuts|Maronen/Esskastanien|Châtaignes/Marrons|Castañas|Kastanjes
+aloe_vera|Aloe vera|Aloe vera|Aloe vera|Aloe vera|Aloë vera
+seaweed|Seaweed/Samphire|Queller/Algen|Algues/Salicorne|Algas/Salicornia|Zeewier/Zeekraal
+# dairy
+whole_milk|Whole milk|Vollmilch|Lait entier|Leche entera|Volle melk
+semi_skimmed_milk|Semi-skimmed milk|Fettarme Milch|Lait demi-écrémé|Leche semidesnatada|Halfvolle melk
+skimmed_milk|Skimmed milk/Skim milk|Magermilch|Lait écrémé|Leche desnatada|Magere melk
+uht_milk|Long-life milk/UHT milk|H-Milch/Haltbare Milch|Lait UHT|Leche UHT|Houdbare melk
+powdered_milk|Milk powder/Powdered milk|Milchpulver|Lait en poudre|Leche en polvo|Melkpoeder
+evaporated_milk|Evaporated milk|Kondensmilch ungezuckert|Lait évaporé|Leche evaporada|Geëvaporeerde melk
+goat_milk|Goat's milk|Ziegenmilch|Lait de chèvre|Leche de cabra|Geitenmelk
+kefir|Kefir|Kefir|Kéfir|Kéfir|Kefir
+plant_milk|Plant milk|Pflanzenmilch/Pflanzendrink|Boisson végétale/Lait végétal|Bebida vegetal|Plantaardige melk
+rice_milk|Rice milk/Rice drink|Reismilch/Reisdrink|Lait de riz|Bebida de arroz/Leche de arroz|Rijstmelk
+coconut_drink|Coconut drink|Kokosdrink|Boisson coco|Bebida de coco|Kokosdrink
+hazelnut_milk|Hazelnut milk|Haselnussdrink|Lait de noisette|Bebida de avellana|Hazelnootmelk
+double_cream|Double cream|Crème double|Crème épaisse/Crème double|Nata para montar 35%|Dubbele room
+cooking_cream|Cooking cream|Kochsahne|Crème de cuisson/Crème liquide|Nata para cocinar|Kookroom
+single_cream_15|Single cream|Kaffeesahne|Crème fleurette|Nata líquida|Koffieroom
+clotted_cream_50|Clotted cream|Clotted Cream|Clotted cream|Crema cuajada|Clotted cream
+whipped_cream_spray|Squirty cream/Spray cream|Sprühsahne|Chantilly/Crème chantilly|Nata en spray|Spuitslagroom/Slagroom spuitbus
+oat_cream|Oat cream|Hafersahne/Hafer Cuisine|Crème d'avoine|Nata de avena/Crema de avena|Haverroom
+soy_cream|Soy cream|Sojasahne|Crème de soja|Nata de soja|Sojaroom
+sour_cream_schmand|Smetana|Schmand|Schmand|Nata agria|Smetana
+unsalted_butter|Unsalted butter|Süßrahmbutter/Ungesalzene Butter|Beurre doux|Mantequilla sin sal|Ongezouten boter
+salted_butter|Salted butter|Gesalzene Butter/Salzbutter|Beurre demi-sel|Mantequilla con sal|Gezouten boter
+clarified_butter|Clarified butter|Butterschmalz|Beurre clarifié|Mantequilla clarificada|Geklaarde boter
+ghee|Ghee|Ghee|Ghee|Ghee|Ghee
+herb_butter|Herb butter|Kräuterbutter|Beurre aux herbes|Mantequilla de hierbas|Kruidenboter
+margarine|Margarine|Margarine|Margarine|Margarina|Margarine
+vegan_butter_spread|Vegan butter|Vegane Butter|Beurre végétal|Mantequilla vegana|Plantaardige boter/Vegan boter
+soy_yogurt|Soy yogurt|Sojajoghurt|Yaourt au soja|Yogur de soja|Sojayoghurt
+coconut_yogurt|Coconut yogurt|Kokosjoghurt|Yaourt coco|Yogur de coco|Kokosyoghurt
+fruit_yogurt|Fruit yogurt|Fruchtjoghurt|Yaourt aux fruits|Yogur de frutas|Vruchtenyoghurt
+vanilla_yogurt|Vanilla yogurt|Vanillejoghurt|Yaourt à la vanille|Yogur de vainilla|Vanilleyoghurt
+strawberry_yogurt|Strawberry yogurt|Erdbeerjoghurt|Yaourt à la fraise|Yogur de fresa|Aardbeienyoghurt
+low_fat_yogurt|Low-fat yogurt|Magerjoghurt/Fettarmer Joghurt|Yaourt allégé|Yogur desnatado|Magere yoghurt
+drinking_yogurt|Drinking yogurt|Trinkjoghurt|Yaourt à boire|Yogur líquido|Drinkyoghurt
+probiotic_drink|Probiotic drink/Yakult|Actimel/Yakult|Boisson lactée fermentée/Yakult|Yogur líquido probiótico/Actimel|Yakult
+lassi|Lassi|Lassi|Lassi|Lassi|Lassi
+ayran|Ayran|Ayran|Ayran|Ayran|Ayran
+fromage_blanc|Fromage frais|Frischkäsezubereitung|Fromage blanc/Petit-suisse|Queso batido|Verse kaas
+low_fat_quark|Low-fat quark|Magerquark|Fromage blanc maigre|Queso quark desnatado|Magere kwark
+herb_quark|Herb quark|Kräuterquark|Fromage blanc aux herbes|Quark con hierbas|Kruidenkwark
+fruit_quark|Fruit quark|Fruchtquark|Fromage blanc aux fruits|Quark de frutas|Vruchtenkwark
+vanilla_custard|Custard|Vanillepudding|Crème anglaise|Natillas|Vla/Vanillevla
+flan|Crème caramel/Flan|Karamellpudding|Flan/Crème caramel|Flan|Flan/Crème caramel
+chocolate_pudding|Chocolate pudding|Schokopudding|Crème dessert au chocolat|Natillas de chocolate|Chocoladevla/Chocoladepudding
+chocolate_mousse|Chocolate mousse|Mousse au Chocolat|Mousse au chocolat|Mousse de chocolate|Chocolademousse
+tiramisu|Tiramisu|Tiramisu|Tiramisu|Tiramisú|Tiramisu
+panna_cotta|Panna cotta|Panna cotta|Panna cotta|Panna cotta|Panna cotta
+chocolate_milk|Chocolate milk|Schokomilch/Kakao|Lait chocolaté|Batido de chocolate|Chocolademelk
+milkshake|Milkshake|Milchshake|Milk-shake|Batido|Milkshake
+gruyere|Gruyère|Gruyère/Greyerzer|Gruyère|Gruyer|Gruyère
+raclette_cheese|Raclette cheese|Raclettekäse|Fromage à raclette|Queso raclette|Raclettekaas
+fondue_cheese_mix|Cheese fondue|Käsefondue|Fondue savoyarde/Mélange à fondue|Fondue de queso|Kaasfondue
+blue_cheese|Blue cheese|Blauschimmelkäse|Fromage bleu/Bleu|Queso azul|Blauwe kaas/Blauwschimmelkaas
+gorgonzola|Gorgonzola|Gorgonzola|Gorgonzola|Gorgonzola|Gorgonzola
+roquefort|Roquefort|Roquefort|Roquefort|Roquefort|Roquefort
+stilton|Stilton|Stilton|Stilton|Stilton|Stilton
+pecorino|Pecorino|Pecorino|Pecorino|Pecorino|Pecorino
+grana_padano|Grana Padano|Grana Padano|Grana Padano|Grana Padano|Grana Padano
+provolone|Provolone|Provolone|Provolone|Provolone|Provolone
+buffalo_mozzarella|Buffalo mozzarella|Büffelmozzarella|Mozzarella di bufala|Mozzarella de búfala|Buffelmozzarella
+burrata|Burrata|Burrata|Burrata|Burrata|Burrata
+shredded_mozzarella|Grated mozzarella/Shredded mozzarella|Geriebener Mozzarella|Mozzarella râpée|Mozzarella rallada|Geraspte mozzarella
+cheese_slices|Cheese slices/Sliced cheese|Käsescheiben/Scheibenkäse|Fromage en tranches|Queso en lonchas|Plakken kaas/Kaasplakken
+processed_cheese|Processed cheese|Schmelzkäse|Fromage fondu/La vache qui rit|Queso fundido/Quesitos|Smeltkaas/Smeerkaas
+herb_cream_cheese|Herb cream cheese|Kräuterfrischkäse|Fromage ail et fines herbes|Queso crema con hierbas|Kruidenroomkaas
+edam|Edam|Edamer|Edam|Edam|Edammer
+maasdam|Maasdam|Maasdamer|Maasdam|Maasdam|Maasdammer
+tilsit|Tilsit|Tilsiter|Tilsit|Tilsit|Tilsiter
+mountain_cheese|Mountain cheese|Bergkäse|Fromage de montagne|Queso de montaña|Bergkaas
+harzer_cheese|Harz cheese|Harzer Käse/Handkäse|Fromage du Harz|Queso Harz|Harzerkaas
+munster_cheese|Munster cheese|Münsterkäse|Munster|Queso munster|Munsterkaas
+sheep_cheese|Sheep's cheese|Schafskäse/Hirtenkäse|Fromage de brebis|Queso de oveja|Schapenkaas
+young_gouda|Young cheese|Junger Gouda|Gouda jeune|Queso tierno|Jonge kaas
+gouda_medium_aged|Mature gouda|Mittelalter Gouda|Gouda mi-vieux|Queso semicurado|Belegen kaas/Jong belegen kaas
+hard_cheese|Aged cheese|Hartkäse/Alter Käse|Fromage affiné/Fromage à pâte dure|Queso curado|Oude kaas
+queso_fresco|Fresh cheese|Queso fresco|Fromage frais|Queso fresco/Queso de Burgos|Verse witte kaas
+paneer|Paneer|Paneer|Paneer|Paneer|Paneer
+vegan_cheese|Vegan cheese|Veganer Käse|Fromage végétal/Fauxmage|Queso vegano|Vegan kaas
+babybel|Mini cheeses|Mini-Käse|Mini fromages|Mini quesos|Minikaasjes
+quail_egg|Quail eggs|Wachteleier|Œufs de caille|Huevos de codorniz|Kwarteleitjes
+egg_yolk|Egg yolks|Eigelb|Jaunes d'œufs|Yemas de huevo|Eigeel/Eidooiers
+hard_boiled_egg|Boiled eggs|Gekochte Eier|Œufs durs|Huevos cocidos|Gekookte eieren
+egg_salad|Egg salad|Eiersalat|Salade d'œufs|Ensalada de huevo|Eiersalade
+# meat
+chicken_drumstick|Chicken drumsticks|Hähnchenkeulen/Hähnchenunterschenkel|Pilons de poulet|Muslitos de pollo|Kippenpoten/Drumsticks
+chicken_leg|Chicken legs|Hähnchenschlegel/Ganze Hähnchenschenkel|Cuisses de poulet entières|Cuartos traseros de pollo|Kippenbouten
+whole_chicken|Whole chicken|Ganzes Hähnchen/Brathähnchen|Poulet entier|Pollo entero|Hele kip
+roast_chicken|Roast chicken/Rotisserie chicken|Grillhähnchen|Poulet rôti|Pollo asado|Gebraden kip/Kip aan het spit
+ground_chicken|Chicken mince/Ground chicken|Hähnchenhackfleisch|Poulet haché|Carne picada de pollo|Kipgehakt
+ground_turkey|Turkey mince/Ground turkey|Putenhackfleisch|Dinde hachée|Carne picada de pavo|Kalkoengehakt
+chicken_strips|Chicken strips|Hähnchengeschnetzeltes|Émincé de poulet/Aiguillettes de poulet|Tiras de pollo|Kipreepjes
+chicken_nuggets|Chicken nuggets|Chicken Nuggets|Nuggets de poulet|Nuggets de pollo|Kipnuggets
+chicken_schnitzel|Breaded chicken|Hähnchenschnitzel|Poulet pané/Cordon bleu|Pollo empanado|Kipschnitzel
+chicken_liver|Chicken livers|Hähnchenleber|Foies de volaille|Hígado de pollo|Kippenlevers
+turkey_breast|Turkey breast|Putenbrust/Truthahnbrust|Blanc de dinde/Escalope de dinde|Pechuga de pavo|Kalkoenfilet
+turkey_schnitzel|Turkey escalopes|Putenschnitzel|Escalopes de dinde|Filetes de pavo|Kalkoenschnitzel
+duck|Duck|Ente|Canard|Pato|Eend
+duck_breast|Duck breast|Entenbrust|Magret de canard|Pechuga de pato/Magret de pato|Eendenborst
+duck_leg|Duck legs/Confit duck|Entenkeule|Cuisse de canard/Confit de canard|Muslo de pato/Confit de pato|Eendenbout
+goose|Goose|Gans|Oie|Ganso|Gans
+rabbit|Rabbit|Kaninchen|Lapin|Conejo|Konijn
+venison|Venison/Game|Hirschfleisch/Wild|Gibier/Cerf|Carne de caza/Venado|Hertenvlees/Wild
+wild_boar|Wild boar|Wildschwein|Sanglier|Jabalí|Wild zwijn
+pheasant|Pheasant|Fasan|Faisan|Faisán|Fazant
+veal|Veal|Kalbfleisch|Veau|Ternera blanca|Kalfsvlees
+veal_cutlet|Veal cutlets|Kalbsschnitzel|Escalopes de veau|Escalopes de ternera|Kalfsschnitzel
+veal_shank|Osso buco|Kalbshaxe/Ossobuco|Osso buco/Jarret de veau|Osobuco|Ossobuco/Kalfsschenkel
+mixed_minced_meat|Mixed mince|Gemischtes Hackfleisch|Viande hachée mélangée|Carne picada mixta|Half-om-half gehakt
+ground_beef|Lean minced beef|Rinderhackfleisch/Rinderhack|Bœuf haché|Carne picada de ternera|Rundergehakt
+pork_mince|Minced pork/Ground pork|Schweinehackfleisch|Porc haché|Carne picada de cerdo|Varkensgehakt
+minced_lamb|Minced lamb/Ground lamb|Lammhackfleisch|Agneau haché|Carne picada de cordero|Lamsgehakt
+beef_goulash|Stewing beef/Beef stew meat|Rindergulasch/Gulasch|Bœuf bourguignon/Bœuf à braiser|Carne para guisar/Ternera para guisar|Stoofvlees/Runderlappen
+beef_soup_meat|Soup meat|Suppenfleisch|Pot-au-feu|Carne para caldo|Soepvlees
+beef_roast|Roasting beef/Beef joint|Rinderbraten|Rôti de bœuf|Asado de ternera/Redondo de ternera|Runderbraadstuk
+beef_brisket|Beef brisket|Rinderbrust|Poitrine de bœuf|Pecho de ternera|Runderborst/Brisket
+beef_fillet|Beef fillet/Tenderloin|Rinderfilet|Filet de bœuf|Solomillo de ternera|Ossenhaas/Runderhaas
+rump_steak|Rump steak|Rumpsteak|Rumsteck/Steak de bœuf|Filete de cadera|Rumpsteak
+rib_eye_steak|Rib-eye steak|Rib-Eye-Steak|Entrecôte|Entrecot|Ribeye/Entrecote
+beef_ribs|Beef ribs/Short ribs|Rinderrippen|Plat de côtes|Costillas de ternera|Runderribben
+beef_strips|Beef strips|Rindergeschnetzeltes|Émincé de bœuf|Tiras de ternera|Biefreepjes/Biefstukreepjes
+beef_roulade|Beef roulades|Rouladen/Rinderrouladen|Paupiettes de bœuf|Rollitos de ternera|Blinde vinken/Runderrollade
+oxtail|Oxtail|Ochsenschwanz|Queue de bœuf|Rabo de toro|Ossenstaart
+beef_bones|Bones for stock/Marrow bones|Suppenknochen/Markknochen|Os à moelle|Huesos para caldo/Huesos de tuétano|Mergpijpjes/Soepbotten
+beef_liver|Beef liver|Rinderleber|Foie de bœuf|Hígado de ternera|Runderlever
+beef_tongue|Beef tongue|Rinderzunge|Langue de bœuf|Lengua de ternera|Rundertong
+burger_patty|Burger patties/Burgers|Burger-Patties/Frikadellen für Burger|Steaks hachés pour burger|Hamburguesas|Hamburgers
+beef_tartare|Steak tartare|Tatar/Rindertatar|Steak tartare/Tartare de bœuf|Steak tartar|Tartaar/Filet americain
+beef_carpaccio|Beef carpaccio|Rindercarpaccio|Carpaccio de bœuf|Carpaccio de ternera|Carpaccio
+pork_chop|Pork chops|Schweinekoteletts/Koteletts|Côtes de porc|Chuletas de cerdo|Karbonades/Varkenskoteletten
+pork_tenderloin|Pork tenderloin/Pork fillet|Schweinefilet|Filet mignon de porc|Solomillo de cerdo|Varkenshaas
+pork_schnitzel|Pork schnitzel/Pork escalopes|Schweineschnitzel/Schnitzel|Escalopes de porc|Filetes de cerdo|Varkensschnitzel/Schnitzel
+pork_belly|Pork belly|Schweinebauch|Poitrine de porc|Panceta de cerdo/Panceta|Buikspek/Speklappen
+pork_shoulder|Pork shoulder/Pulled pork|Schweineschulter/Pulled Pork|Épaule de porc/Pulled pork|Paletilla de cerdo/Pulled pork|Varkensschouder/Procureur
+pork_roast|Pork roast/Pork joint|Schweinebraten|Rôti de porc|Lomo asado/Asado de cerdo|Varkensrollade/Fricandeau
+pork_loin|Pork loin|Schweinelachs/Lachsbraten|Longe de porc|Lomo de cerdo|Varkensfilet/Varkenslende
+pork_ribs|Spare ribs/Pork ribs|Spareribs/Schälrippchen|Travers de porc|Costillas de cerdo|Spareribs/Varkensribben
+pork_neck|Pork neck|Schweinenacken/Nackensteak|Échine de porc|Aguja de cerdo|Varkensnek/Halskarbonade
+pork_strips|Pork strips|Geschnetzeltes|Émincé de porc|Tiras de cerdo|Varkensreepjes/Shoarmavlees
+pork_knuckle|Pork knuckle|Schweinshaxe/Eisbein|Jarret de porc|Codillo|Varkensschenkel
+pork_liver|Pork liver|Schweineleber|Foie de porc|Hígado de cerdo|Varkenslever
+lamb_chops|Lamb chops|Lammkoteletts|Côtelettes d'agneau|Chuletas de cordero|Lamskoteletten
+lamb_leg|Leg of lamb|Lammkeule|Gigot d'agneau|Pierna de cordero|Lamsbout
+lamb_shoulder|Lamb shoulder|Lammschulter|Épaule d'agneau|Paletilla de cordero|Lamsschouder
+lamb_shank|Lamb shanks|Lammhaxe|Souris d'agneau|Jarrete de cordero|Lamsschenkel
+lamb_fillet|Lamb fillet|Lammfilet|Filet d'agneau|Solomillo de cordero|Lamsfilet
+bacon_bits|Bacon bits/Lardons|Speckwürfel/Schinkenwürfel|Lardons|Taquitos de bacon/Taquitos de jamón|Spekblokjes/Spekreepjes
+pancetta|Pancetta|Pancetta|Pancetta|Panceta italiana|Pancetta
+guanciale|Guanciale|Guanciale|Guanciale|Guanciale|Guanciale
+smoked_ham|Smoked ham|Schwarzwälder Schinken/Räucherschinken|Jambon fumé|Jamón ahumado|Rookvlees/Gerookte ham
+iberico_ham|Iberian ham|Ibérico-Schinken|Jambon ibérique|Jamón ibérico|Ibericoham
+turkey_ham|Turkey slices|Putenbrustaufschnitt|Blanc de dinde en tranches/Jambon de dinde|Fiambre de pavo/Pavo en lonchas|Kalkoenfilet beleg
+sliced_chicken_breast|Sliced chicken|Hähnchenbrustaufschnitt|Blanc de poulet en tranches|Pechuga de pollo en lonchas|Kipfilet beleg
+roast_beef|Sliced roast beef|Roastbeef|Rosbif|Rosbif|Rosbief
+corned_beef|Corned beef|Corned Beef|Corned-beef|Carne en conserva|Corned beef
+pastrami|Pastrami|Pastrami|Pastrami|Pastrami|Pastrami
+bresaola|Bresaola|Bresaola/Bündnerfleisch|Viande des Grisons/Bresaola|Cecina/Bresaola|Bresaola
+mortadella|Mortadella|Mortadella|Mortadelle|Mortadela|Mortadella
+bologna_sausage|Bologna|Fleischwurst/Lyoner|Saucisson à l'ail/Cervelas|Chóped/Mortadela lisa|Boterhamworst
+pepperoni|Pepperoni|Peperoniwurst|Pepperoni|Pepperoni|Pepperoni
+fuet|Fuet|Fuet|Fuet|Fuet/Longaniza|Fuet
+dry_sausage|Dry sausage|Dauerwurst/Cabanossi|Saucisson/Saucisson sec|Salchichón|Droge worst/Metworst
+mettwurst|Mettwurst|Mettwurst|Mettwurst|Embutido para untar|Metworst
+ground_pork_raw|Raw minced pork|Mett|Chair à saucisse crue|Carne de cerdo cruda picada|Varkensgehakt rauw
+bratwurst|Bratwurst|Bratwurst|Saucisses à griller|Bratwurst/Salchichas para asar|Braadworst
+vienna_sausages|Frankfurters/Hot dogs|Wiener Würstchen/Bockwurst|Saucisses de Francfort/Knacks|Salchichas de Frankfurt/Salchichas|Knakworst/Frankfurters
+weiwurst|White sausage|Weißwurst|Boudin blanc|Salchicha blanca|Witte worst
+merguez|Merguez|Merguez|Merguez|Merguez|Merguez
+nduja|Nduja|Nduja|Nduja|Nduja|Nduja
+sobrasada|Sobrasada|Sobrasada|Soubressade|Sobrasada|Sobrasada
+sausage_meat|Sausage meat|Wurstbrät|Chair à saucisse|Carne de salchicha|Worstvlees
+frikadelle|Rissoles|Frikadellen/Buletten|Fricadelles|Filetes rusos|Frikandellen/Gehaktballen
+kebab_meat|Kebab meat/Gyros|Dönerfleisch/Gyros|Viande à kebab|Carne de kebab|Kebabvlees/Gyrosvlees
+pate|Pâté|Pastete/Leberpastete|Pâté/Terrine|Paté|Paté/Leverpastei
+foie_gras|Foie gras|Foie gras|Foie gras|Foie gras|Foie gras
+meat_salad|Meat salad|Fleischsalat|Salade de viande|Ensalada de carne|Vleessalade
+chicken_salad|Chicken salad|Geflügelsalat|Salade de poulet|Ensalada de pollo|Kipsalade
+lard|Lard|Schmalz/Schweineschmalz|Saindoux|Manteca de cerdo|Reuzel
+goose_fat|Goose fat/Duck fat|Gänseschmalz|Graisse de canard/Graisse d'oie|Grasa de pato|Ganzenvet/Eendenvet
+beef_tripe|Tripe|Kutteln|Tripes|Callos|Pens
+kidneys|Kidneys|Nieren|Rognons|Riñones|Niertjes
+veggie_burger|Veggie burgers|Veggie-Burger/Gemüseburger|Steaks végétaux/Burgers végétariens|Hamburguesas vegetales|Vegaburgers/Vegetarische burgers
+veggie_mince|Veggie mince/Plant-based mince|Veganes Hack/Sojahack|Haché végétal|Carne picada vegetal|Vegetarisch gehakt
+veggie_sausages|Veggie sausages|Vegane Würstchen|Saucisses végétales|Salchichas vegetales|Vegetarische worstjes
+meat_substitute|Meat substitute/Seitan|Fleischersatz/Seitan|Substitut de viande/Seitan|Seitán/Sustituto de carne|Vleesvervanger/Seitan
+# fish
+salmon_fillet|Salmon fillets|Lachsfilet|Filet de saumon/Pavé de saumon|Filetes de salmón|Zalmfilet/Zalmmoot
+smoked_salmon|Smoked salmon|Räucherlachs|Saumon fumé|Salmón ahumado|Gerookte zalm
+gravlax|Gravlax|Graved Lachs|Gravlax|Gravlax/Salmón marinado|Gravad lax
+canned_tuna|Tinned tuna/Canned tuna|Thunfisch in der Dose/Dosenthunfisch|Thon en boîte|Atún en lata|Tonijn in blik
+tuna_in_oil|Tuna in oil|Thunfisch in Öl|Thon à l'huile|Atún en aceite|Tonijn in olie
+tuna_in_water|Tuna in brine/Tuna in water|Thunfisch im eigenen Saft|Thon au naturel|Atún al natural|Tonijn in water
+haddock|Haddock|Schellfisch|Églefin/Haddock|Eglefino|Schelvis
+pollock|Pollock/Coley|Seelachs|Lieu noir/Colin d'Alaska|Abadejo|Koolvis
+halibut|Halibut|Heilbutt|Flétan|Fletán/Halibut|Heilbot
+trout|Trout|Forelle|Truite|Trucha|Forel
+smoked_trout|Smoked trout|Räucherforelle|Truite fumée|Trucha ahumada|Gerookte forel
+mackerel|Mackerel|Makrele|Maquereau|Caballa|Makreel
+smoked_mackerel|Smoked mackerel|Geräucherte Makrele|Maquereau fumé|Caballa ahumada|Gerookte makreel
+herring|Herring|Hering|Hareng|Arenque|Haring
+matjes_fillet|Matjes herring|Matjes|Filets de hareng|Arenque en salmuera|Hollandse nieuwe/Maatjesharing
+rollmops|Rollmops|Rollmops|Rollmops|Rollmops|Rolmops
+fresh_sardines|Fresh sardines|Frische Sardinen|Sardines fraîches|Sardinas frescas|Verse sardines
+anchovies|Anchovies|Sardellen/Anchovis|Anchois|Anchoas/Boquerones|Ansjovis
+sea_bass|Sea bass|Wolfsbarsch|Bar/Loup de mer|Lubina|Zeebaars
+sea_bream|Sea bream|Dorade|Dorade/Daurade|Dorada|Dorade
+sole|Sole|Seezunge|Sole|Lenguado|Zeetong
+plaice|Plaice|Scholle|Carrelet/Plie|Platija|Schol
+redfish|Redfish/Rosefish|Rotbarsch|Sébaste|Gallineta|Roodbaars
+pike_perch|Zander|Zander|Sandre|Lucioperca|Snoekbaars
+monkfish|Monkfish|Seeteufel|Lotte|Rape|Zeeduivel
+turbot|Turbot|Steinbutt|Turbot|Rodaballo|Tarbot
+swordfish|Swordfish|Schwertfisch|Espadon|Pez espada/Emperador|Zwaardvis
+pangasius|Pangasius/Basa|Pangasius|Panga|Panga|Pangasius
+tilapia|Tilapia|Tilapia|Tilapia|Tilapia|Tilapia
+carp|Carp|Karpfen|Carpe|Carpa|Karper
+eel|Eel|Aal|Anguille|Anguila|Paling
+salt_cod|Salt cod|Stockfisch/Klippfisch|Morue/Morue salée|Bacalao salado|Bakkeljauw/Stokvis
+squid|Squid/Calamari|Tintenfisch/Calamari|Calamars/Encornets|Calamares|Inktvis/Calamaris
+octopus|Octopus|Oktopus/Krake|Poulpe|Pulpo|Octopus
+cuttlefish|Cuttlefish|Sepia|Seiche|Sepia|Zeekat
+crab|Crab|Krebs/Krabbe|Crabe/Tourteau|Cangrejo|Krab
+crab_sticks|Crab sticks/Surimi|Surimi|Surimi/Bâtonnets de crabe|Palitos de cangrejo/Surimi|Krabsticks/Surimi
+lobster|Lobster|Hummer|Homard|Bogavante/Langosta|Kreeft
+langoustines|Langoustines/Scampi|Scampi/Kaisergranat|Langoustines|Cigalas/Langostinos|Langoustines/Scampi
+north_sea_shrimp|Brown shrimp|Nordseekrabben|Crevettes grises|Quisquillas/Camarones|Hollandse garnalen
+king_prawns|King prawns|Riesengarnelen|Gambas|Langostinos/Gambas|Gamba's/Tijgergarnalen
+clam_meat|Clams|Venusmuscheln/Vongole|Palourdes|Almejas|Venusschelpen/Vongole
+scallop|Scallops|Jakobsmuscheln|Noix de Saint-Jacques|Vieiras|Sint-jakobsschelpen/Coquilles
+oysters|Oysters|Austern|Huîtres|Ostras|Oesters
+seafood_mix|Seafood mix|Meeresfrüchte|Fruits de mer|Mezcla de marisco/Marisco|Zeevruchten/Fruits de mer
+fish_roe|Fish roe/Caviar|Kaviar|Œufs de lump/Caviar|Huevas/Caviar|Viskuit/Kaviaar
+fish_cakes|Fishcakes|Fischfrikadellen|Croquettes de poisson|Croquetas de pescado|Viskoekjes
+fish_fillet|Fish fillets/White fish|Fischfilet|Filets de poisson/Poisson blanc|Filetes de pescado/Pescado blanco|Visfilet/Witvis
+breaded_fish|Breaded fish|Backfisch/Schlemmerfilet|Poisson pané|Pescado rebozado|Kibbeling/Lekkerbekje

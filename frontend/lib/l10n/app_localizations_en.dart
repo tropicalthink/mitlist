@@ -2134,6 +2134,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listDetailCheckedOff => 'Checked off';
 
   @override
+  String get listDetailGone => 'This list is gone';
+
+  @override
+  String get listDetailGoneDesc =>
+      'It was deleted, or it isn’t shared with you.';
+
+  @override
   String get listDetailCouldNotLoad => 'This list didn\'t load';
 
   @override
@@ -2817,7 +2824,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountOpenDataBody =>
-      'Some grocery brand names come from Open Food Facts (openfoodfacts.org), used under the Open Database License (ODbL) v1.0. The derived brand list is kept separable from mitlist\'s own data.';
+      'mitlist reads grocery words on your device. It learned them from Wikidata (wikidata.org), which is free for everyone to use (CC0), and from the food list of the US Department of Agriculture (USDA FoodData Central), which is in the public domain.';
 
   @override
   String get accountGuestTitle => 'You\'re on a guest account';

@@ -15,7 +15,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 const _home = '11111111-1111-1111-1111-111111111111';
 const _joined = '22222222-2222-2222-2222-222222222222';

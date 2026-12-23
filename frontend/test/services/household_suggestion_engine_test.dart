@@ -13,25 +13,6 @@ const _milk = GrocerySuggestion(
 );
 
 void main() {
-  test('merges catalog and bundled results by canonical identity', () {
-    final engine = HouseholdSuggestionEngine()..beginQuery('mil');
-
-    engine.setGrocerySuggestions(
-      HouseholdSuggestionSource.bundled,
-      const [_milk],
-    );
-    engine.setGrocerySuggestions(
-      HouseholdSuggestionSource.catalog,
-      const [_milk],
-    );
-
-    expect(engine.suggestions, hasLength(1));
-    expect(engine.suggestions.single.sources, {
-      HouseholdSuggestionSource.catalog,
-      HouseholdSuggestionSource.bundled,
-    });
-  });
-
   test('merges legacy product result into canonical candidate by name', () {
     final engine = HouseholdSuggestionEngine()..beginQuery('mil');
     engine.setGrocerySuggestions(
@@ -60,7 +41,7 @@ void main() {
   test('ranks due restock candidates first for an empty composer', () {
     final engine = HouseholdSuggestionEngine()..beginQuery('');
     engine.setGrocerySuggestions(
-      HouseholdSuggestionSource.bundled,
+      HouseholdSuggestionSource.catalog,
       const [_milk],
     );
     engine.setRestockSuggestions(const [

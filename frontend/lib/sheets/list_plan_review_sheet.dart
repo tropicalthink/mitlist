@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../utils/calendar_days.dart';
 import '../widgets/app_tap.dart';
 import 'package:intl/intl.dart';
 
@@ -219,9 +220,7 @@ String probablyHaveReasonText(
       return l10n.listPlanStaple;
     case BoughtRecently(:final on):
       final local = on.toLocal();
-      final days = DateTime(now.year, now.month, now.day)
-          .difference(DateTime(local.year, local.month, local.day))
-          .inDays;
+      final days = daysBetween(local, now);
       return switch (days) {
         <= 0 => l10n.listPlanBoughtToday,
         1 => l10n.listPlanBoughtYesterday,

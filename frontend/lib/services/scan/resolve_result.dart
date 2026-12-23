@@ -1,4 +1,4 @@
-/// Result of a canonical resolution attempt.
+/// What a line names in the household's grocery graph, and how sure that is.
 class ResolveResult {
   final String? canonicalItemId;
   final String displayName;

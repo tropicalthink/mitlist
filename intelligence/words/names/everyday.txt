@@ -1,0 +1,391 @@
+# everyday, commonest first: id|category|en|de|fr|es|nl
+milk|dairy|Milk|Milch|Lait|Leche|Melk
+bread|bakery|Bread|Brot|Pain|Pan|Brood
+eggs|dairy|Eggs|Eier|Œufs|Huevos|Eieren
+butter|dairy|Butter|Butter|Beurre|Mantequilla|Boter
+cheese|dairy|Cheese|Käse|Fromage|Queso|Kaas
+banana|produce|Bananas|Bananen|Bananes|Plátanos|Bananen
+apple|produce|Apples|Äpfel|Pommes|Manzanas|Appels
+tomato|produce|Tomatoes|Tomaten|Tomates|Tomates|Tomaten
+potato|produce|Potatoes|Kartoffeln|Pommes de terre|Patatas/Papas|Aardappelen
+onion|produce|Onions|Zwiebeln|Oignons|Cebollas|Uien
+coffee|beverages|Coffee|Kaffee|Café|Café|Koffie
+yogurt|dairy|Yogurt|Joghurt|Yaourt|Yogur|Yoghurt
+toilet_paper|household|Toilet paper/Toilet roll|Toilettenpapier/Klopapier|Papier toilette/PQ|Papel higiénico|Wc-papier/Toiletpapier
+chicken_breast|meat|Chicken breast|Hähnchenbrust|Blanc de poulet|Pechuga de pollo|Kipfilet
+chicken|meat|Chicken|Hähnchen|Poulet|Pollo|Kip
+pasta|pantry|Pasta|Nudeln/Pasta|Pâtes|Pasta|Pasta
+rice|pantry|Rice|Reis|Riz|Arroz|Rijst
+garlic|produce|Garlic|Knoblauch|Ail|Ajo|Knoflook
+carrot|produce|Carrots|Karotten/Möhren|Carottes|Zanahorias|Wortels
+cucumber|produce|Cucumber|Gurke|Concombre|Pepino|Komkommer
+bell_pepper|produce|Bell peppers/Peppers|Paprika|Poivrons|Pimientos|Paprika
+water|beverages|Water|Wasser|Eau|Agua|Water
+orange_juice|beverages|Orange juice|Orangensaft/O-Saft|Jus d'orange|Zumo de naranja|Sinaasappelsap
+lemon|produce|Lemons|Zitronen|Citrons|Limones|Citroenen
+head_lettuce|produce|Lettuce|Salat/Kopfsalat|Salade/Laitue|Lechuga|Sla
+ground_beef|meat|Ground beef/Minced beef|Hackfleisch/Hack|Viande hachée/Steak haché|Carne picada|Gehakt
+olive_oil|pantry|Olive oil|Olivenöl|Huile d'olive|Aceite de oliva|Olijfolie
+sugar|pantry|Sugar/Granulated sugar|Zucker|Sucre|Azúcar|Suiker
+flour|pantry|Flour|Mehl|Farine|Harina|Bloem/Meel
+salt|pantry|Salt|Salz|Sel|Sal|Zout
+pepper|pantry|Pepper/Black pepper|Pfeffer|Poivre|Pimienta|Peper
+breakfast_cereal|pantry|Cereal/Breakfast cereal|Cerealien/Frühstücksflocken|Céréales|Cereales|Ontbijtgranen
+muesli|pantry|Muesli|Müsli|Muesli|Muesli|Muesli
+oatmeal|pantry|Oats|Haferflocken|Flocons d'avoine|Copos de avena/Avena|Havermout
+avocado|produce|Avocados|Avocados|Avocats|Aguacates|Avocado's
+mushrooms|produce|Mushrooms|Champignons/Pilze|Champignons|Champiñones|Champignons
+ham|meat|Ham|Schinken|Jambon|Jamón|Ham
+pork_bacon|meat|Bacon|Speck/Bacon|Bacon/Lardons|Beicon/Bacon|Bacon/Spek
+salmon|fish|Salmon|Lachs|Saumon|Salmón|Zalm
+tuna|fish|Tuna|Thunfisch|Thon|Atún|Tonijn
+cream|dairy|Cream|Sahne|Crème|Nata|Room/Slagroom
+potato_chips|snacks|Chips/Crisps|Chips/Kartoffelchips|Chips|Patatas fritas/Papas fritas|Chips
+chocolate|snacks|Chocolate|Schokolade/Schoki|Chocolat|Chocolate|Chocolade
+cookies|snacks|Cookies/Biscuits|Kekse|Biscuits/Gâteaux|Galletas|Koekjes
+tea|beverages|Tea|Tee|Thé|Té|Thee
+beer|beverages|Beer|Bier|Bière|Cerveza|Bier
+wine|beverages|Wine|Wein|Vin|Vino|Wijn
+kitchen_roll|household|Paper towels/Kitchen roll|Küchenrolle/Küchenpapier|Essuie-tout/Sopalin|Papel de cocina|Keukenpapier/Keukenrol
+dish_soap|household|Dish soap/Washing-up liquid|Spülmittel/Spüli|Liquide vaisselle|Lavavajillas/Jabón de platos|Afwasmiddel
+laundry_detergent|household|Laundry detergent/Detergent/Laundry soap|Waschmittel|Lessive|Detergente|Wasmiddel
+trash_bags|household|Trash bags/Bin bags/Garbage bags|Müllbeutel/Mülltüten/Müllsäcke/Restmülltüten/Biomüllbeutel|Sacs poubelle|Bolsas de basura|Vuilniszakken
+dishwasher_tablets|household|Dishwasher tablets|Spülmaschinentabs|Pastilles lave-vaisselle|Pastillas lavavajillas|Vaatwastabletten
+shampoo|personal care|Shampoo|Shampoo|Shampoing|Champú|Shampoo
+toothpaste|personal care|Toothpaste|Zahnpasta|Dentifrice|Pasta de dientes|Tandpasta
+hand_soap|personal care|Soap/Hand soap|Seife/Handseife|Savon|Jabón/Jabón de manos|Zeep/Handzeep
+shower_gel|personal care|Shower gel|Duschgel|Gel douche|Gel de ducha|Douchegel
+deodorant|personal care|Deodorant|Deo|Déodorant|Desodorante|Deodorant
+facial_tissue|household|Tissues|Taschentücher|Mouchoirs|Pañuelos|Zakdoekjes
+strawberry|produce|Strawberries|Erdbeeren|Fraises|Fresas|Aardbeien
+orange|produce|Oranges|Orangen|Oranges|Naranjas|Sinaasappels
+grape|produce|Grapes|Trauben/Weintrauben|Raisin/Raisins|Uvas|Druiven
+blueberry|produce|Blueberries|Blaubeeren/Heidelbeeren|Myrtilles|Arándanos|Blauwe bessen
+raspberry|produce|Raspberries|Himbeeren|Framboises|Frambuesas|Frambozen
+pear|produce|Pears|Birnen|Poires|Peras|Peren
+lime|produce|Limes|Limetten|Citrons verts|Limas|Limoenen
+mango|produce|Mango|Mango|Mangue|Mango|Mango
+pineapple|produce|Pineapple|Ananas|Ananas|Piña|Ananas
+watermelon|produce|Watermelon|Wassermelone|Pastèque|Sandía|Watermeloen
+peach|produce|Peaches|Pfirsiche|Pêches|Melocotones|Perziken
+kiwi|produce|Kiwis|Kiwis|Kiwis|Kiwis|Kiwi's
+spinach|produce|Spinach|Spinat|Épinards|Espinacas|Spinazie
+broccoli|produce|Broccoli|Brokkoli|Brocoli|Brócoli|Broccoli
+zucchini|produce|Zucchini/Courgettes|Zucchini|Courgettes|Calabacín|Courgette
+eggplant|produce|Eggplant/Aubergine|Aubergine|Aubergine|Berenjena|Aubergine
+cauliflower|produce|Cauliflower|Blumenkohl|Chou-fleur|Coliflor|Bloemkool
+leek|produce|Leeks|Lauch/Porree|Poireaux|Puerro|Prei
+celery|produce|Celery|Sellerie|Céleri|Apio|Selderij
+corn|produce|Corn/Sweetcorn|Mais|Maïs|Maíz|Mais
+green_beans|produce|Green beans|Grüne Bohnen|Haricots verts|Judías verdes|Sperziebonen
+peas|produce|Peas|Erbsen|Petits pois|Guisantes|Erwten/Doperwten
+sweet_potato|produce|Sweet potatoes|Süßkartoffeln|Patates douces|Batatas/Boniatos|Zoete aardappelen
+pumpkin|produce|Pumpkin|Kürbis|Potiron/Citrouille|Calabaza|Pompoen
+ginger|produce|Ginger|Ingwer|Gingembre|Jengibre|Gember
+parsley|produce|Parsley|Petersilie|Persil|Perejil|Peterselie
+basil|produce|Basil|Basilikum|Basilic|Albahaca|Basilicum
+cilantro|produce|Cilantro/Coriander|Koriander|Coriandre|Cilantro|Koriander
+mozzarella|dairy|Mozzarella|Mozzarella|Mozzarella|Mozzarella|Mozzarella
+parmesan|dairy|Parmesan|Parmesan|Parmesan|Parmesano|Parmezaan
+feta|dairy|Feta|Feta|Feta|Feta|Feta
+cream_cheese|dairy|Cream cheese|Frischkäse|Fromage à tartiner/Cream cheese|Queso crema|Roomkaas
+cheddar|dairy|Cheddar|Cheddar|Cheddar|Cheddar|Cheddar
+sour_cream|dairy|Sour cream|Saure Sahne/Schmand|Crème aigre|Crema agria|Zure room
+creme_fraiche|dairy|Crème fraîche|Crème fraîche|Crème fraîche|Crème fraîche|Crème fraîche
+quark|dairy|Quark|Quark|Quark|Queso quark|Kwark
+oat_milk|dairy|Oat milk/Oat drink|Hafermilch/Haferdrink|Lait d'avoine/Boisson avoine|Leche de avena/Bebida de avena|Havermelk/Haverdrank
+almond_milk|dairy|Almond milk/Almond drink|Mandelmilch/Mandeldrink|Lait d'amande|Leche de almendras|Amandelmelk
+tofu|dairy|Tofu|Tofu|Tofu|Tofu|Tofu
+hummus|spreads|Hummus|Hummus|Houmous|Hummus|Hummus
+sausages|meat|Sausages|Würstchen/Wurst|Saucisses|Salchichas|Worst/Worstjes
+salami|meat|Salami|Salami|Salami/Saucisson|Salami|Salami
+turkey_meat|meat|Turkey|Pute|Dinde|Pavo|Kalkoen
+shrimp|fish|Shrimp/Prawns|Garnelen|Crevettes|Gambas/Camarones|Garnalen
+fish_sticks|fish|Fish sticks/Fish fingers|Fischstäbchen|Bâtonnets de poisson|Palitos de pescado|Vissticks
+bread_roll|bakery|Rolls/Bread rolls|Brötchen|Petits pains|Panecillos|Broodjes
+toast_bread|bakery|Toast/Sliced bread|Toast/Toastbrot|Pain de mie|Pan de molde|Toastbrood
+baguette|bakery|Baguette|Baguette|Baguette|Barra de pan/Baguette|Stokbrood
+croissant|bakery|Croissants|Croissants|Croissants|Cruasanes|Croissants
+flour_tortilla|bakery|Tortillas/Wraps|Tortillas/Wraps|Tortillas/Wraps|Tortillas|Tortilla's/Wraps
+spaghetti|pantry|Spaghetti|Spaghetti|Spaghetti|Espaguetis|Spaghetti
+noodles|pantry|Noodles|Asianudeln|Nouilles|Fideos|Noedels
+pasta_sauce|pantry|Tomato sauce/Pasta sauce|Tomatensoße|Sauce tomate|Salsa de tomate|Tomatensaus
+passata|pantry|Passata|Passierte Tomaten|Passata/Coulis de tomates|Tomate triturado|Passata
+tomato_paste|pantry|Tomato paste|Tomatenmark|Concentré de tomates|Tomate concentrado|Tomatenpuree
+canned_tomatoes|pantry|Canned tomatoes/Tinned tomatoes/Crushed tomatoes|Dosentomaten|Tomates en conserve|Tomate en lata|Tomatenblokjes
+chickpeas|pantry|Chickpeas|Kichererbsen|Pois chiches|Garbanzos|Kikkererwten
+kidney_beans|pantry|Kidney beans|Kidneybohnen|Haricots rouges|Alubias rojas/Frijoles rojos|Kidneybonen
+beans|pantry|Beans|Bohnen|Haricots|Frijoles/Alubias/Judías|Bonen
+lentils|pantry|Lentils|Linsen|Lentilles|Lentejas|Linzen
+couscous|pantry|Couscous|Couscous|Couscous|Cuscús|Couscous
+quinoa|pantry|Quinoa|Quinoa|Quinoa|Quinoa|Quinoa
+sunflower_oil|pantry|Sunflower oil|Sonnenblumenöl|Huile de tournesol|Aceite de girasol|Zonnebloemolie
+vinegar|pantry|Vinegar|Essig|Vinaigre|Vinagre|Azijn
+soy_sauce|pantry|Soy sauce|Sojasoße|Sauce soja|Salsa de soja|Sojasaus
+ketchup|pantry|Ketchup|Ketchup|Ketchup|Kétchup|Ketchup
+mayonnaise|pantry|Mayonnaise/Mayo|Mayonnaise/Mayo/Majonäse|Mayonnaise|Mayonesa|Mayonaise
+mustard|pantry|Mustard|Senf|Moutarde|Mostaza|Mosterd
+green_pesto|pantry|Pesto|Pesto|Pesto|Pesto|Pesto
+honey|spreads|Honey|Honig|Miel|Miel|Honing
+jam|spreads|Jam|Marmelade/Konfitüre|Confiture|Mermelada|Jam
+peanut_butter|spreads|Peanut butter|Erdnussbutter|Beurre de cacahuète|Mantequilla de cacahuete|Pindakaas
+chocolate_hazelnut_spread|spreads|Chocolate spread|Nuss-Nougat-Creme|Pâte à tartiner|Crema de cacao|Chocoladepasta
+maple_syrup|spreads|Maple syrup|Ahornsirup|Sirop d'érable|Sirope de arce|Ahornsiroop
+baking_powder|pantry|Baking powder|Backpulver|Levure chimique|Levadura química|Bakpoeder
+yeast|pantry|Yeast|Hefe|Levure|Levadura|Gist
+vanilla_sugar|pantry|Vanilla sugar|Vanillezucker|Sucre vanillé|Azúcar vainillado|Vanillesuiker
+cinnamon|pantry|Cinnamon/Ground cinnamon|Zimt|Cannelle|Canela|Kaneel
+oregano|pantry|Oregano|Oregano|Origan|Orégano|Oregano
+almonds|snacks|Almonds|Mandeln|Amandes|Almendras|Amandelen
+walnuts|snacks|Walnuts|Walnüsse|Noix|Nueces|Walnoten
+peanuts|snacks|Peanuts|Erdnüsse|Cacahuètes|Cacahuetes|Pinda's
+raisins|snacks|Raisins|Rosinen|Raisins secs|Pasas|Rozijnen
+popcorn|snacks|Popcorn|Popcorn|Pop-corn|Palomitas|Popcorn
+gummy_bears|snacks|Gummy bears|Gummibärchen|Oursons gélifiés/Nounours en gélatine|Gominolas|Snoep
+ice_cream|frozen|Ice cream|Eis|Glace|Helado|IJs
+frozen_pizza|frozen|Pizza/Frozen pizza|Pizza/Tiefkühlpizza|Pizza|Pizza|Pizza
+frozen_french_fries|frozen|Fries/French fries|Pommes/Pommes frites|Frites|Patatas congeladas|Friet/Patat
+frozen_berries|frozen|Frozen berries|Tiefkühlbeeren|Fruits rouges surgelés|Frutos rojos congelados|Diepvries bessen/Diepvries bosvruchten
+apple_juice|beverages|Apple juice|Apfelsaft|Jus de pomme|Zumo de manzana|Appelsap
+cola|beverages|Cola/Coke|Cola|Coca/Cola|Cola|Cola
+lemonade|beverages|Lemonade|Limonade|Citronnade|Limonada|Limonade
+diapers|baby|Diapers/Nappies|Windeln|Couches|Pañales|Luiers
+wet_wipes|personal care|Wet wipes|Feuchttücher|Lingettes|Toallitas|Vochtige doekjes
+sanitary_pad|personal care|Pads/Sanitary pads|Binden|Serviettes hygiéniques|Compresas|Maandverband
+tampon|personal care|Tampons|Tampons|Tampons|Tampones|Tampons
+cat_food|pet|Cat food|Katzenfutter|Nourriture pour chat|Comida para gatos|Kattenvoer
+dog_food|pet|Dog food|Hundefutter|Nourriture pour chien|Comida para perros|Hondenvoer
+cat_litter|pet|Cat litter|Katzenstreu|Litière|Arena para gatos|Kattenbakvulling
+sponge|household|Sponges|Schwämme|Éponges|Esponjas|Sponzen
+aluminum_foil|household|Foil/Aluminium foil|Alufolie|Papier aluminium|Papel de aluminio|Aluminiumfolie
+baking_paper|household|Baking paper/Parchment paper|Backpapier|Papier cuisson|Papel de horno|Bakpapier
+cling_film|household|Cling film/Plastic wrap|Frischhaltefolie|Film alimentaire|Film transparente|Vershoudfolie
+batteries|household|Batteries|Batterien|Piles|Pilas|Batterijen
+light_bulbs|household|Light bulbs|Glühbirnen|Ampoules|Bombillas|Lampen
+all_purpose_cleaner|household|Cleaner/All-purpose cleaner|Allzweckreiniger|Nettoyant multi-usage|Limpiador multiusos|Allesreiniger
+fabric_softener|household|Fabric softener|Weichspüler|Adoucissant|Suavizante|Wasverzachter
+hair_conditioner|personal care|Conditioner/Hair conditioner|Spülung/Haarspülung|Après-shampoing|Acondicionador|Conditioner
+spring_onions|produce|Green onions/Spring onions/Scallions|Frühlingszwiebeln/Lauchzwiebeln|Oignons nouveaux/Cébettes|Cebolletas/Cebollines|Bosui/Lente-ui
+red_onions|produce|Red onions|Rote Zwiebeln|Oignons rouges|Cebollas moradas/Cebolla roja|Rode uien
+cherry_tomatoes|produce|Cherry tomatoes|Kirschtomaten/Cocktailtomaten|Tomates cerises|Tomates cherry|Cherrytomaten
+canned_olives|pantry|Olives|Oliven|Olives|Aceitunas|Olijven
+pickles|pantry|Pickles|Gewürzgurken/Essiggurken|Cornichons|Pepinillos|Augurken
+buttermilk|dairy|Buttermilk|Buttermilch|Lait ribot/Babeurre|Suero de mantequilla|Karnemelk
+coconut|produce|Coconut|Kokosnuss|Noix de coco|Coco|Kokosnoot
+coconut_milk|pantry|Coconut milk|Kokosmilch|Lait de coco|Leche de coco|Kokosmelk
+soy_milk|dairy|Soy milk/Soy drink|Sojamilch/Sojadrink|Lait de soja/Boisson soja|Leche de soja/Bebida de soja|Sojamelk/Sojadrank
+broth|pantry|Stock cubes/Broth/Stock|Brühe|Bouillon/Bouillon cube|Caldo/Caldo de pollo|Bouillonblokjes/Bouillon
+breadcrumbs|pantry|Breadcrumbs|Paniermehl/Semmelbrösel|Chapelure|Pan rallado|Paneermeel
+cornstarch|pantry|Cornstarch/Cornflour|Speisestärke/Stärke|Maïzena/Fécule|Maicena|Maïzena
+red_wine|beverages|Red wine|Rotwein|Vin rouge|Vino tinto|Rode wijn
+white_wine|beverages|White wine|Weißwein|Vin blanc|Vino blanco|Witte wijn
+prosecco|beverages|Prosecco/Sparkling wine|Prosecco|Prosecco|Prosecco|Prosecco
+mineral_water|beverages|Mineral water/Sparkling water|Mineralwasser/Sprudel/Sprudelwasser|Eau minérale/Eau gazeuse/Eau pétillante|Agua mineral/Agua con gas|Mineraalwater/Bruiswater/Spa rood
+iced_tea|beverages|Iced tea|Eistee|Thé glacé|Té helado|IJsthee
+cocoa|beverages|Hot chocolate/Cocoa|Kakao|Cacao/Chocolat en poudre|Cacao|Cacao/Chocolademelk
+energy_drink|beverages|Energy drink|Energydrink|Boisson énergisante|Bebida energética|Energiedrank
+halloumi|dairy|Halloumi|Halloumi|Halloumi|Halloumi|Halloumi
+gouda|dairy|Gouda|Gouda|Gouda|Gouda|Goudse kaas/Jonge kaas/Oude kaas
+emmental|dairy|Emmental|Emmentaler|Emmental/Emmental râpé|Emmental|Emmentaler
+goat_cheese|dairy|Goat cheese|Ziegenkäse|Fromage de chèvre/Chèvre|Queso de cabra|Geitenkaas
+ricotta|dairy|Ricotta|Ricotta|Ricotta|Ricotta|Ricotta
+mascarpone|dairy|Mascarpone|Mascarpone|Mascarpone|Mascarpone|Mascarpone
+cottage_cheese|dairy|Cottage cheese|Hüttenkäse/Körniger Frischkäse|Cottage cheese|Requesón|Hüttenkäse/Cottage cheese
+grated_cheese|dairy|Grated cheese|Geriebener Käse/Reibekäse|Fromage râpé/Gruyère râpé/Gruyère|Queso rallado|Geraspte kaas
+camembert|dairy|Camembert|Camembert|Camembert|Camembert|Camembert
+brie|dairy|Brie|Brie|Brie|Brie|Brie
+cold_cuts|meat|Cold cuts/Deli meat|Aufschnitt|Charcuterie|Fiambre|Vleeswaren
+liver_sausage|meat|Liver sausage|Leberwurst|Saucisse de foie/Pâté de foie|Paté de hígado/Embutido de hígado|Leverworst
+chorizo|meat|Chorizo|Chorizo|Chorizo|Chorizo|Chorizo
+raw_ham|meat|Serrano ham/Prosciutto|Serranoschinken/Parmaschinken|Jambon cru|Jamón serrano|Rauwe ham
+chicken_thighs|meat|Chicken thighs|Hähnchenschenkel/Hähnchenoberschenkel/Hähnchenoberkeulen|Cuisses de poulet|Muslos de pollo|Kippendijen
+chicken_wings|meat|Chicken wings|Hähnchenflügel|Ailes de poulet|Alitas de pollo|Kippenvleugels
+beef|meat|Beef|Rindfleisch|Bœuf|Ternera|Rundvlees
+pork|meat|Pork|Schweinefleisch|Porc|Cerdo|Varkensvlees
+lamb_meat|meat|Lamb|Lammfleisch/Lamm|Agneau|Cordero|Lamsvlees
+beef_steak|meat|Steak|Steak|Steak|Filete/Bistec|Biefstuk
+meatballs|meat|Meatballs|Hackbällchen/Fleischbällchen|Boulettes|Albóndigas|Gehaktballen
+fish|fish|Fish|Fisch|Poisson|Pescado|Vis
+cod|fish|Cod|Kabeljau|Cabillaud|Bacalao|Kabeljauw
+canned_sardines|fish|Sardines|Sardinen|Sardines|Sardinas|Sardientjes
+mussels|fish|Mussels|Muscheln|Moules|Mejillones|Mosselen
+radish|produce|Radishes|Radieschen|Radis|Rábanos|Radijsjes/Radijs
+beetroot|produce|Beetroot/Beets|Rote Bete/Rote Beete|Betterave|Remolacha|Rode bieten/Bietjes
+kale|produce|Kale|Grünkohl|Chou kale|Kale|Boerenkool
+cabbage|produce|Cabbage|Weißkohl/Kohl|Chou/Chou blanc|Repollo/Col|Witte kool
+red_cabbage|produce|Red cabbage|Rotkohl|Chou rouge|Lombarda/Col lombarda|Rode kool
+brussels_sprouts|produce|Brussels sprouts|Rosenkohl|Choux de Bruxelles|Coles de Bruselas|Spruitjes
+asparagus|produce|Asparagus|Spargel|Asperges|Espárragos|Asperges
+arugula|produce|Arugula/Rocket|Rucola|Roquette|Rúcula|Rucola
+lambs_lettuce|produce|Lamb's lettuce|Feldsalat|Mâche|Canónigos|Veldsla
+endive|produce|Endive/Chicory|Chicorée|Endives|Endivias|Witlof
+fennel|produce|Fennel|Fenchel|Fenouil|Hinojo|Venkel
+artichoke|produce|Artichokes|Artischocken|Artichauts|Alcachofas|Artisjokken
+chili_peppers|produce|Chilies/Chillies/Chili|Chilischoten/Chili|Piments/Piment|Chiles/Guindilla|Chilipepers/Rode peper
+shallots|produce|Shallots|Schalotten|Échalotes|Chalotas|Sjalotten
+bean_sprouts|produce|Bean sprouts|Sojasprossen|Pousses de soja|Brotes de soja|Taugé
+chives|produce|Chives|Schnittlauch|Ciboulette|Cebollino|Bieslook
+mint|produce|Mint|Minze|Menthe|Menta/Hierbabuena|Munt
+dill|produce|Dill|Dill|Aneth|Eneldo|Dille
+rosemary|produce|Rosemary|Rosmarin|Romarin|Romero|Rozemarijn
+thyme|produce|Thyme|Thymian|Thym|Tomillo|Tijm
+bay_leaf|pantry|Bay leaves|Lorbeerblätter|Laurier|Laurel|Laurierblaadjes
+plum|produce|Plums|Pflaumen|Prunes|Ciruelas|Pruimen
+cherry|produce|Cherries|Kirschen|Cerises|Cerezas|Kersen
+apricot|produce|Apricots|Aprikosen|Abricots|Albaricoques|Abrikozen
+nectarine|produce|Nectarines|Nektarinen|Nectarines|Nectarinas|Nectarines
+mandarin|produce|Mandarins/Tangerines/Clementines|Mandarinen/Clementinen|Clémentines/Mandarines|Mandarinas|Mandarijnen
+pomelo|produce|Grapefruit|Grapefruit|Pamplemousse|Pomelo|Grapefruit
+honeydew_melon|produce|Melon/Honeydew melon|Melone/Honigmelone|Melon|Melón|Meloen
+pomegranate|produce|Pomegranate|Granatapfel|Grenade|Granada|Granaatappel
+blackberry|produce|Blackberries|Brombeeren|Mûres|Moras|Bramen
+dates|snacks|Dates|Datteln|Dattes|Dátiles|Dadels
+fig|produce|Figs|Feigen|Figues|Higos|Vijgen
+nuts|snacks|Nuts|Nüsse|Fruits à coque/Noix mélangées|Frutos secos|Noten
+cashew_nuts|snacks|Cashews|Cashews/Cashewkerne|Noix de cajou|Anacardos|Cashewnoten
+hazelnuts|snacks|Hazelnuts|Haselnüsse|Noisettes|Avellanas|Hazelnoten
+pistachio_kernels|snacks|Pistachios|Pistazien|Pistaches|Pistachos|Pistachenoten
+pine_nuts|pantry|Pine nuts|Pinienkerne|Pignons de pin/Pignons|Piñones|Pijnboompitten
+sunflower_seeds|pantry|Sunflower seeds|Sonnenblumenkerne|Graines de tournesol|Pipas/Pipas de girasol|Zonnebloempitten
+chia_seeds|pantry|Chia seeds|Chiasamen|Graines de chia|Semillas de chía|Chiazaad
+granola|pantry|Granola|Granola|Granola|Granola|Granola
+crackers|snacks|Crackers|Cracker/Salzstangen|Biscuits apéritif/Crackers|Galletas saladas/Crackers|Crackers
+crispbread|bakery|Crispbread|Knäckebrot|Pain suédois/Biscottes|Pan crujiente|Knäckebröd/Beschuit
+rice_cakes|snacks|Rice cakes|Reiswaffeln|Galettes de riz|Tortitas de arroz|Rijstwafels
+tortilla_chips|snacks|Tortilla chips/Nachos|Tortilla-Chips/Nachos|Chips tortilla/Nachos|Nachos|Tortillachips/Nachos
+pretzel|bakery|Pretzels|Brezeln/Laugenbrezeln|Bretzels|Pretzels|Pretzels
+pita_bread|bakery|Pita bread/Pita/Flatbread|Pita/Pitabrot|Pain pita|Pan de pita|Pitabroodjes
+naan_bread|bakery|Naan|Naan|Naan|Pan naan|Naanbrood/Naan
+burger_buns|bakery|Burger buns|Burgerbrötchen/Burger Buns|Pains à burger/Pains burger|Pan de hamburguesa|Hamburgerbroodjes
+bagel|bakery|Bagels|Bagels|Bagels|Bagels|Bagels
+cake|bakery|Cake|Kuchen|Gâteau|Tarta/Pastel|Taart/Cake
+puff_pastry|bakery|Puff pastry|Blätterteig|Pâte feuilletée|Masa de hojaldre/Hojaldre|Bladerdeeg
+pizza_dough|bakery|Pizza dough|Pizzateig|Pâte à pizza|Masa de pizza|Pizzadeeg
+muffin|bakery|Muffins|Muffins|Muffins|Muffins|Muffins
+lasagna_sheets|pantry|Lasagne sheets/Lasagne|Lasagneplatten/Lasagne|Lasagnes/Feuilles de lasagne|Placas de lasaña/Lasaña|Lasagnebladen/Lasagne
+gnocchi|pantry|Gnocchi|Gnocchi|Gnocchis|Ñoquis|Gnocchi
+soup|pantry|Soup|Suppe|Soupe|Sopa|Soep
+curry_paste|international|Curry paste|Currypaste|Pâte de curry|Pasta de curry|Currypasta
+curry_powder|pantry|Curry powder/Curry|Currypulver/Curry|Curry en poudre/Curry|Curry en polvo/Curry|Kerriepoeder/Kerrie
+paprika_powder|pantry|Paprika powder/Smoked paprika|Paprikapulver|Paprika/Paprika en poudre|Pimentón|Paprikapoeder
+turmeric|pantry|Turmeric|Kurkuma|Curcuma|Cúrcuma|Kurkuma
+ground_cumin|pantry|Cumin|Kreuzkümmel/Kümmel|Cumin|Comino|Komijn
+nutmeg|pantry|Nutmeg|Muskatnuss/Muskat|Noix de muscade|Nuez moscada|Nootmuskaat
+chili_sauce|pantry|Hot sauce|Chilisoße|Sauce piquante|Salsa picante|Hete saus
+bbq_sauce|pantry|BBQ sauce|Grillsoße/BBQ-Soße|Sauce barbecue|Salsa barbacoa|Barbecuesaus
+salad_dressing|pantry|Salad dressing/Dressing|Salatdressing/Dressing|Vinaigrette/Sauce salade|Aliño|Dressing/Slasaus
+capers|pantry|Capers|Kapern|Câpres|Alcaparras|Kappertjes
+vegetable_oil|pantry|Oil/Vegetable oil|Öl/Rapsöl|Huile|Aceite|Olie
+brown_sugar|pantry|Brown sugar|Brauner Zucker|Sucre roux/Cassonade|Azúcar moreno|Bruine suiker/Basterdsuiker
+powdered_sugar|pantry|Icing sugar/Powdered sugar|Puderzucker/Staubzucker|Sucre glace|Azúcar glas|Poedersuiker
+frozen_peas|frozen|Frozen peas|Tiefkühlerbsen/TK-Erbsen|Petits pois surgelés|Guisantes congelados|Diepvrieserwten
+frozen_vegetables|frozen|Frozen vegetables|Tiefkühlgemüse/TK-Gemüse|Légumes surgelés|Verduras congeladas|Diepvriesgroente
+frozen_spinach|frozen|Frozen spinach|Tiefkühlspinat/Rahmspinat|Épinards surgelés|Espinacas congeladas|Diepvriesspinazie
+vegetables|produce|Vegetables/Veg|Gemüse|Légumes|Verduras|Groente
+fruit|produce|Fruit|Obst|Fruits|Fruta|Fruit
+green_salad|produce|Salad|Salatmischung|Salade verte|Ensalada|Salade
+snacks|snacks|Snacks|Snacks|Apéro/Snacks|Snacks|Snacks/Borrelhapjes
+sweets|snacks|Sweets/Candy|Süßigkeiten|Bonbons/Sucreries|Caramelos/Chuches|Snoepjes
+chewing_gum|snacks|Chewing gum|Kaugummi|Chewing-gum/Chewing gum|Chicles|Kauwgom
+whipping_cream|dairy|Whipped cream/Whipping cream|Schlagsahne|Crème fouettée/Crème liquide/Chantilly|Nata montada/Nata para montar|Slagroom
+condensed_milk|dairy|Condensed milk|Kondensmilch/Kaffeesahne|Lait concentré|Leche condensada|Gecondenseerde melk/Koffiemelk
+skyr|dairy|Skyr|Skyr|Skyr|Skyr|Skyr
+greek_yogurt|dairy|Greek yogurt|Griechischer Joghurt|Yaourt grec|Yogur griego|Griekse yoghurt
+plain_yogurt|dairy|Plain yogurt|Naturjoghurt/Joghurt natur|Yaourt nature|Yogur natural|Volle yoghurt
+pudding_cream|dairy|Pudding|Pudding|Crème dessert/Flan|Pudin|Pudding
+granola_bar|snacks|Granola bars/Cereal bars/Muesli bars|Müsliriegel|Barres de céréales/Barres de granola|Barritas de cereales/Barritas de granola|Mueslirepen/Granolarepen
+canned_sauerkraut|pantry|Sauerkraut|Sauerkraut|Choucroute|Chucrut|Zuurkool
+gin|beverages|Gin|Gin|Gin|Ginebra|Gin
+vodka|beverages|Vodka|Wodka|Vodka|Vodka|Wodka
+rum|beverages|Rum|Rum|Rhum|Ron|Rum
+syrup|beverages|Orange squash/Squash/Cordial|Sirup|Sirop/Sirop de grenadine|Sirope|Siroop/Limonadesiroop
+coffee_filter|household|Coffee filters|Kaffeefilter|Filtres à café|Filtros de café|Koffiefilters
+coffee_capsules|beverages|Coffee capsules/Coffee pods|Kaffeekapseln/Kaffeepads|Capsules de café/Dosettes de café|Cápsulas de café|Koffiepads/Koffiecups
+coffee_beans|beverages|Coffee beans|Kaffeebohnen|Café en grains|Café en grano|Koffiebonen
+green_tea|beverages|Green tea|Grüner Tee|Thé vert|Té verde|Groene thee
+toothbrush|personal care|Toothbrush|Zahnbürste/Zahnbürsten|Brosse à dents|Cepillo de dientes|Tandenborstel
+mouthwash|personal care|Mouthwash|Mundspülung/Mundwasser|Bain de bouche|Enjuague bucal|Mondwater
+dental_floss|personal care|Dental floss/Floss|Zahnseide|Fil dentaire|Hilo dental|Flosdraad/Tandzijde
+plasters|health|Plasters/Band-aids|Pflaster|Pansements|Tiritas|Pleisters
+razor_blade|personal care|Razor blades/Razors|Rasierklingen/Rasierer|Rasoirs/Lames de rasoir|Cuchillas de afeitar/Maquinillas de afeitar|Scheermesjes
+shaving_foam|personal care|Shaving foam|Rasierschaum|Mousse à raser|Espuma de afeitar|Scheerschuim
+sunscreen|personal care|Sunscreen/Sun cream|Sonnencreme|Crème solaire|Crema solar/Protector solar|Zonnebrand/Zonnebrandcrème
+hand_cream|personal care|Hand cream|Handcreme|Crème mains|Crema de manos|Handcrème
+face_cream|personal care|Face cream/Moisturiser|Gesichtscreme|Crème visage|Crema facial|Dagcrème/Gezichtscrème
+body_lotion|personal care|Body lotion|Bodylotion|Lait corporel|Crema corporal|Bodylotion
+cotton_pads|personal care|Cotton pads|Wattepads|Cotons démaquillants/Coton|Discos de algodón|Wattenschijfjes/Watten
+cotton_bud|personal care|Cotton buds/Cotton swabs|Wattestäbchen|Cotons-tiges|Bastoncillos|Wattenstaafjes
+painkillers|health|Painkillers/Paracetamol/Ibuprofen|Schmerzmittel/Schmerztabletten|Antidouleurs/Antidouleur|Analgésicos|Pijnstillers
+vitamins|health|Vitamins|Vitamine|Vitamines|Vitaminas|Vitamines
+toilet_cleaner|household|Toilet cleaner|WC-Reiniger|Gel WC|Limpiador de inodoro/Limpiador de váter|Wc-reiniger/Wc-eend
+glass_cleaner|household|Glass cleaner|Glasreiniger|Nettoyant vitres/Produit vitres|Limpiacristales|Glasreiniger/Glassex
+bleach|household|Bleach|Chlorreiniger|Javel/Eau de Javel|Lejía|Bleek/Chloor
+descaler|household|Descaler|Entkalker|Détartrant|Antical|Ontkalker
+dishwasher_salt|household|Dishwasher salt|Spülmaschinensalz/Regeneriersalz|Sel lave-vaisselle/Sel régénérant|Sal para lavavajillas|Vaatwaszout
+rinse_aid|household|Rinse aid|Klarspüler|Liquide de rinçage|Abrillantador|Glansspoelmiddel
+stain_remover|household|Stain remover|Fleckenentferner|Détachant|Quitamanchas|Vlekverwijderaar
+freezer_bags|household|Freezer bags|Gefrierbeutel|Sacs de congélation/Sacs congélation|Bolsas de congelación|Diepvrieszakjes
+napkins|household|Napkins/Serviettes|Servietten|Serviettes/Serviettes en papier|Servilletas|Servetten
+cleaning_cloth|household|Cloths|Putzlappen/Spültücher|Chiffons/Lavettes|Bayetas|Vaatdoekjes
+mop_head|household|Mop|Wischmopp|Serpillière|Fregona|Dweil
+scouring_sponge|household|Scourers|Topfreiniger|Tampons à récurer|Estropajos|Schuursponsjes
+rubber_gloves|household|Rubber gloves|Gummihandschuhe|Gants de ménage|Guantes de goma/Guantes de limpieza|Rubberen handschoenen
+candles|household|Candles/Tea lights|Kerzen/Teelichter|Bougies|Velas|Kaarsen/Waxinelichtjes
+matches|household|Matches|Streichhölzer|Allumettes|Cerillas|Lucifers
+lighter|household|Lighter|Feuerzeug|Briquet|Mechero|Aansteker
+tape|household|Tape/Sellotape|Klebeband/Tesafilm|Scotch|Cinta adhesiva/Celo|Plakband
+all_purpose_glue|household|Glue|Kleber|Colle|Pegamento|Lijm
+wrapping_paper|household|Wrapping paper/Gift wrap|Geschenkpapier|Papier cadeau|Papel de regalo|Cadeaupapier/Inpakpapier
+birthday_card|household|Birthday card|Geburtstagskarte|Carte d'anniversaire|Tarjeta de cumpleaños|Verjaardagskaart
+flowers|flowers|Flowers|Blumen|Fleurs|Flores|Bloemen
+potting_soil|flowers|Potting soil|Blumenerde|Terreau|Tierra para plantas|Potgrond
+vacuum_cleaner_bag|household|Vacuum bags|Staubsaugerbeutel|Sacs aspirateur|Bolsas de aspiradora|Stofzuigerzakken
+baby_food_jars|baby|Baby food|Babygläschen|Petits pots|Potitos|Babyvoeding
+infant_formula|baby|Baby formula/Formula|Säuglingsmilch/Babymilch/Pre-Milch|Lait infantile/Lait bébé|Leche de fórmula|Flesvoeding
+bird_seed|pet|Bird food/Bird seed|Vogelfutter|Graines pour oiseaux|Comida para pájaros|Vogelvoer
+ice_cubes|frozen|Ice cubes/Ice|Eiswürfel|Glaçons|Hielo/Cubitos de hielo|IJsblokjes
+charcoal|household|Charcoal|Grillkohle|Charbon de bois/Charbon|Carbón|Houtskool
+pens|household|Pens|Stifte/Kugelschreiber|Stylos|Bolígrafos|Pennen
+printer_paper|household|Printer paper/Paper|Druckerpapier|Papier imprimante|Papel de impresora/Folios|Printpapier
+stamps|household|Stamps|Briefmarken|Timbres|Sellos|Postzegels
+air_freshener|household|Air freshener|Lufterfrischer|Désodorisant|Ambientador|Luchtverfrisser
+hazelnut_spread|spreads|Hazelnut spread|Schokocreme|Pâte à tartiner chocolat|Crema de avellanas|Hazelnootpasta
+mashed_potatoes|pantry|Mashed potatoes|Kartoffelpüree|Purée|Puré de patatas|Aardappelpuree
+free_range_egg|dairy|Free-range eggs/Organic eggs|Bio-Eier/Freilandeier|Œufs bio|Huevos camperos|Scharreleieren
+whole_grain_bread|bakery|Wholemeal bread/Brown bread|Vollkornbrot|Pain complet|Pan integral|Volkorenbrood
+lactose_free_milk|dairy|Lactose-free milk|Laktosefreie Milch|Lait sans lactose|Leche sin lactosa|Lactosevrije melk
+sugar_snap_peas|produce|Sugar snaps/Mangetout|Zuckerschoten|Pois gourmands|Guisantes sugar snap|Sugarsnaps/Peultjes
+black_beans|pantry|Black beans|Schwarze Bohnen|Haricots noirs|Alubias negras/Judías negras|Zwarte bonen
+white_beans|pantry|White beans/Baked beans|Weiße Bohnen|Haricots blancs|Alubias blancas/Alubias|Witte bonen
+sprinkles|pantry|Sprinkles|Zuckerstreusel|Vermicelles multicolores/Vermicelles en sucre|Grageas de colores/Confeti de azúcar|Discodip/Strooisel
+stroopwafels|snacks|Stroopwafels|Stroopwafeln|Stroopwafels|Stroopwafels|Stroopwafels
+ontbijtkoek|bakery|||||Ontbijtkoek
+filet_americain|meat|||||Filet americain
+smoked_sausage|meat|Smoked sausage|Räucherwurst|Saucisse fumée|Salchicha ahumada|Rookworst
+liquorice|snacks|Liquorice|Lakritz|Réglisse|Regaliz|Drop
+croquettes|frozen|Croquettes|Kroketten|Croquettes|Croquetas|Kroketten/Bitterballen
+maultaschen|pantry||Maultaschen|||
+spatzle|pantry|Spätzle|Spätzle|Spätzle|Spätzle|Spätzle
+meatloaf|meat|Meatloaf|Leberkäse|Pain de viande|Pastel de carne|Gehaktbrood
+apple_spritzer|beverages|Apple spritzer|Apfelschorle/Schorle|Jus de pomme pétillant|Zumo de manzana con gas|Appelsap met bubbels
+radler|beverages|Shandy|Radler|Panaché|Clara|Radler
+rice_pudding|dairy|Rice pudding|Milchreis|Riz au lait|Arroz con leche|Rijstepap
+comte|dairy|Comté|Comté|Comté|Comté|Comté
+reblochon|dairy|Reblochon|Reblochon|Reblochon|Reblochon|Reblochon
+apple_sauce|pantry|Apple sauce|Apfelmus|Compote/Compote de pommes|Compota de manzana|Appelmoes
+rillettes|meat|Rillettes|Rillettes|Rillettes|Rillettes|Rillettes
+tomate_frito|pantry||||Tomate frito|
+manchego|dairy|Manchego|Manchego|Manchego|Queso manchego|Manchego
+cooked_ham|meat|Cooked ham|Kochschinken|Jambon blanc|Jamón york/Jamón cocido|Gekookte ham
+hake|fish|Hake|Seehecht|Colin/Merlu|Merluza|Heek
+spanish_omelette|dairy|Spanish omelette|Spanische Tortilla|Tortilla espagnole|Tortilla de patatas|Spaanse tortilla
+gazpacho|pantry|Gazpacho|Gazpacho|Gaspacho|Gazpacho|Gazpacho
+black_pudding|meat|Black pudding|Blutwurst|Boudin noir|Morcilla|Bloedworst
+crumpets|bakery|Crumpets||||
+gravy|pantry|Gravy|Bratensoße|Jus de viande|Salsa de carne|Jus
+cider|beverages|Cider|Cider|Cidre|Sidra|Cider
+coleslaw|produce|Coleslaw|Krautsalat|Coleslaw|Ensalada de col|Koolsalade
+tomato_soup|pantry|Tomato soup|Tomatensuppe|Soupe de tomates|Sopa de tomate|Tomatensoep
+garlic_powder|pantry|Garlic powder|Knoblauchpulver|Ail en poudre|Ajo en polvo|Knoflookpoeder
+onion_powder|pantry|Onion powder|Zwiebelpulver|Oignon en poudre|Cebolla en polvo|Uienpoeder
+egg_white|dairy|Egg whites|Eiweiß|Blancs d'œufs|Claras de huevo|Eiwit

@@ -176,9 +176,49 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, group *models.Group) 
 
 // SetTimeZone gives a household its own time zone, which then no longer
 // follows its members' devices.
+//
+// What is still to come keeps its day and time of day in the new zone: a turn
+// due on Wednesday and rent due on the 1st stay there, instead of moving to
+// the evening before.
 func (r *GroupRepository) SetTimeZone(ctx context.Context, groupID uuid.UUID, zone string) error {
-	_, err := r.pool.Exec(ctx, `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, groupID, zone)
-	return err
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Held as whoever writes turns and bills holds it, before those rows.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, groupID); err != nil {
+		return err
+	}
+	var old string
+	if err := tx.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&old); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, groupID, zone); err != nil {
+		return err
+	}
+	if old != zone {
+		if _, err := tx.Exec(ctx, `
+			UPDATE chore_assignments a SET due_date = (a.due_date AT TIME ZONE $2) AT TIME ZONE $3
+			FROM chores c
+			WHERE c.id = a.chore_id AND c.group_id = $1 AND a.status = 'pending' AND c.frequency <> 'hourly'
+		`, groupID, old, zone); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE chores SET start_date = (start_date AT TIME ZONE $2) AT TIME ZONE $3
+			WHERE group_id = $1 AND start_date IS NOT NULL AND frequency <> 'hourly'
+		`, groupID, old, zone); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE recurring_expenses SET next_due = (next_due AT TIME ZONE $2) AT TIME ZONE $3
+			WHERE group_id = $1
+		`, groupID, old, zone); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // HouseholdTimeZone is the IANA zone a household's days are counted in.
@@ -204,9 +244,36 @@ func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID
 // returns their object keys so the caller deletes the stored files. Its
 // notifications go too: the foreign key only clears their household, and a
 // notification of no household stays in every former member's inbox.
+//
+// It refuses with ErrOthersLiveHere when more than one person lives there:
+// someone who joined since the caller looked must not find it gone.
 func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
-	return DeleteGroupWith(ctx, r.pool, id)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	// Held against joining, whose membership holds the household too; counted
+	// after, so whoever got in first is seen.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return nil, err
+	}
+	var living int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM group_memberships WHERE group_id = $1 AND left_at IS NULL`, id).Scan(&living); err != nil {
+		return nil, err
+	}
+	if living > 1 {
+		return nil, ErrOthersLiveHere
+	}
+	keys, err := DeleteGroupWith(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	return keys, tx.Commit(ctx)
 }
+
+// ErrOthersLiveHere refuses to delete a household more than one person lives in.
+var ErrOthersLiveHere = errors.New("others still live in this household")
 
 // DeleteGroupWith is DeleteGroup on db, which may be a transaction (the
 // abandoned household cleanup checks and deletes in one).
@@ -480,7 +547,8 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 }
 
 // releaseFormerMembersHolds lets go of what the people who just left were
-// holding for the household: their claims on items still to buy, and the
+// holding for the household: their claims on items (a ticked or
+// deleted one too: an untick or an undo brings it back), and the
 // dinners they were down to cook from the household's today on (a dinner
 // they already cooked keeps their name).
 func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMembership) error {
@@ -493,8 +561,7 @@ func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMember
 		UPDATE list_items li
 		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
 		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
-		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id
-		  AND NOT li.checked AND li.deleted_at IS NULL`, groupIDs, userIDs); err != nil {
+		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id`, groupIDs, userIDs); err != nil {
 		return fmt.Errorf("release former members' claims: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
@@ -517,8 +584,12 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 	for _, query := range []string{
 		`
 		WITH pruned AS (
+			-- With nobody of the order left the chore is everyone's, or no one
+			-- could ever finish it.
 			SELECT s.id,
-			       COALESCE(array_agg(o.uid ORDER BY o.pos) FILTER (WHERE gm.user_id IS NOT NULL), '{}') AS kept,
+			       COALESCE(array_agg(o.uid ORDER BY o.pos) FILTER (WHERE gm.user_id IS NOT NULL),
+			         (SELECT array_agg(h.user_id ORDER BY h.joined_at, h.user_id) FROM group_memberships h
+			          WHERE h.group_id = c.group_id AND h.left_at IS NULL), '{}') AS kept,
 			       count(*) FILTER (WHERE gm.user_id IS NOT NULL AND o.pos <= s.current_index) AS before
 			FROM chore_rotation_states s
 			JOIN chores c ON c.id = s.chore_id
@@ -526,7 +597,7 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 			LEFT JOIN group_memberships gm
 			       ON gm.group_id = c.group_id AND gm.user_id = o.uid AND gm.left_at IS NULL
 			WHERE c.group_id = ANY($1)
-			GROUP BY s.id
+			GROUP BY s.id, c.group_id
 			HAVING bool_or(gm.user_id IS NULL)
 		)
 		UPDATE chore_rotation_states s
@@ -536,7 +607,7 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 		WHERE s.id = p.id`,
 		`
 		WITH turn AS (
-			SELECT a.id AS assignment_id, s.id AS state_id, s.member_order[s.current_index + 1] AS heir
+			SELECT a.id AS assignment_id, s.id AS state_id, s.member_order[s.current_index % cardinality(s.member_order) + 1] AS heir
 			FROM chore_assignments a
 			JOIN chores c ON c.id = a.chore_id
 			JOIN chore_rotation_states s ON s.chore_id = c.id

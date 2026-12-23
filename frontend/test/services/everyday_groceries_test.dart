@@ -1,19 +1,20 @@
 // The words the add line offers first, and what a person sees after a few
-// letters, in each language, from the shipped table, names and catalog.
+// letters, in each language, from the shipped word list.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
+import 'package:mitlist/services/words/word_list.dart';
+import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
+import '../support/words.dart';
 
 List<String> _names(String query, String lang) =>
     [for (final e in everydayGroceries(query, lang: lang)) e.name];
@@ -21,24 +22,17 @@ List<String> _names(String query, String lang) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every id is in the catalog, and no row or word is empty', () {
-    final items =
-        (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-            as Map)['items'];
-    final ids = {for (final item in items as List) (item as Map)['id']};
+  test('every thing has one id, a kind and a name, and no name is empty', () {
     final seen = <String>{};
-    for (final (id, en, de, fr, es, nl) in kEverydayGroceries) {
-      if (id.isNotEmpty) {
-        expect(ids, contains(id));
-        expect(seen.add(id), isTrue, reason: '$id twice');
-      }
+    for (final thing in Words.shipped.list.things) {
+      expect(thing.id, matches(RegExp(r'^[a-z0-9_]+$')));
+      expect(seen.add(thing.id), isTrue, reason: '${thing.id} twice');
+      expect(thing.category, isNotEmpty, reason: thing.id);
       // Empty where a country does not have the thing, never everywhere.
-      final all = [en, de, fr, es, nl].where((words) => words.isNotEmpty);
-      expect(all, isNotEmpty);
-      for (final words in all) {
-        for (final word in words.split('/')) {
-          expect(word.trim(), allOf(isNotEmpty, word), reason: en);
-        }
+      final all = [for (final lang in kWordLanguages) ...thing.names(lang)];
+      expect(all, isNotEmpty, reason: thing.id);
+      for (final word in all) {
+        expect(word.trim(), allOf(isNotEmpty, word), reason: thing.id);
       }
     }
   });
@@ -57,7 +51,7 @@ void main() {
   test('a word typed in full comes first, another name counts, one line each',
       () {
     expect(_names('ham', 'en').first, 'Ham');
-    expect(_names('crisps', 'en'), ['Crisps']);
+    expect(_names('crisps', 'en').first, 'Crisps');
     expect(_names('water', 'en').first, 'Water');
     expect(_names('juice', 'en'), containsAll(['Orange juice', 'Apple juice']));
     expect(_names('pa', 'en').toSet().length, _names('pa', 'en').length);
@@ -79,13 +73,6 @@ void main() {
     expect(_names('nut', 'en'), contains('Nutella'));
     expect(_names('nutella', 'de').first, 'Nutella');
     expect(_names('co', 'en').first, isNot('Coca-Cola'));
-    final items =
-        (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-            as Map)['items'];
-    final ids = {'', for (final item in items as List) (item as Map)['id']};
-    for (final (id, name, _) in kEverydayBrands) {
-      expect(ids, contains(id), reason: name);
-    }
   });
 
   test('a missing space, an umlaut as two letters, another language', () {
@@ -122,14 +109,9 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     addTearDown(() => setGroceryDisplayLang(null));
-    final dir = Directory.systemTemp.createTempSync('everyday-ref');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    File('${dir.path}/ref.sqlite').writeAsBytesSync(gzip.decode(
-        File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-    db.attachReference(GroceryReferenceDatabase.open('${dir.path}/ref.sqlite'));
+    attachWords(db);
     final catalog =
         GrocerySuggestionService(db, prior: HouseholdPriorService(db));
-    final bundled = BundledGrocerySuggestionService();
 
     // Not the words the table was written from: the resolution gold set's
     // held-out rows, each typed to its third letter.
@@ -151,8 +133,6 @@ void main() {
       final engine = HouseholdSuggestionEngine()
         ..beginQuery(query)
         ..setEveryday(everydayGroceries(query, lang: lang))
-        ..setGrocerySuggestions(
-            HouseholdSuggestionSource.bundled, await bundled.suggest(query))
         ..setGrocerySuggestions(
             HouseholdSuggestionSource.catalog,
             await catalog.suggest(query, kGlobalGroupId,

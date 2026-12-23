@@ -454,7 +454,7 @@ func TestRespondRefreshError_OnlyDeadSessionsAre401(t *testing.T) {
 		{"revoked token", jwtservice.ErrRevokedToken, http.StatusUnauthorized},
 		{"account gone", api.ErrUnauthorized, http.StatusUnauthorized},
 		{"account inactive", &api.ValidationError{Message: "account is inactive"}, http.StatusUnauthorized},
-		{"session store down", fmt.Errorf("check refresh session: %w", context.DeadlineExceeded), http.StatusInternalServerError},
+		{"session store down", fmt.Errorf("check refresh session: %w", context.DeadlineExceeded), http.StatusServiceUnavailable},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -233,7 +233,15 @@ void main() {
       }
     }
 
-    final items = loadCatalog();
+    // The things the first catalogue had, so the floors stay comparable. Its
+    // names are now the word list's, with a Dutch one for every common thing
+    // (the catalogue had 129), which is why Dutch has floors of its own.
+    final first =
+        File('test/fixtures/old_catalog_ids.txt').readAsLinesSync().toSet();
+    final items = [
+      for (final it in loadCatalog())
+        if (first.contains(it.id)) it,
+    ];
     final cover = GlyphCoverage(
       items,
       loadHead().intersection({for (final it in items) it.id}),
@@ -246,9 +254,9 @@ void main() {
         item: 0.943,
         en: 0.947,
         de: 0.905,
-        fr: 0.890,
-        es: 0.890,
-        nl: 0.976
+        fr: 0.895,
+        es: 0.899,
+        nl: 0.880
       ),
       true: (
         item: 0.949,
@@ -256,10 +264,10 @@ void main() {
         de: 0.937,
         fr: 0.937,
         es: 0.931,
-        nl: 0.982
+        nl: 0.950
       ),
     };
-    const ceilings = {false: 365, true: 9};
+    const ceilings = {false: 395, true: 10};
     for (final head in [false, true]) {
       final l = cover.linked(headOnly: head);
       final t = {

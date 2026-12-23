@@ -1,12 +1,10 @@
 @Timeout(Duration(minutes: 20))
 library;
 
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/restock_model.dart';
 
+import '../support/words.dart';
 import 'fast_replay.dart';
 import 'household_replay.dart';
 import 'household_sim.dart';
@@ -36,12 +34,7 @@ import 'household_sim.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final shelfOf = {
-    for (final item
-        in (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-            as Map<String, dynamic>)['items'] as List)
-      (item as Map)['id'] as String: item['category'] as String,
-  };
+  final shelfOf = {for (final t in shippedWords().list.all) t.id: t.category};
 
   for (final (name, seeds, floor) in [
     ('tuned on', [1, 2, 3, 4, 5, 6], (right: 0.675, found: 0.40, next: 0.50)),
@@ -69,14 +62,12 @@ void main() {
   }
 
   test('three years through the app itself, never tuned on', () async {
-    final brain = SimBrain.open();
-    addTearDown(brain.close);
     final score = SimScore();
     for (final profile in simProfiles) {
       if (!const {'couple', 'family', 'changed habit'}.contains(profile.name)) {
         continue;
       }
-      score.add(await replayHousehold(SimHousehold.make(profile, 101), brain));
+      score.add(await replayHousehold(SimHousehold.make(profile, 101)));
     }
     final line = score.line('held out');
     expect(score.precision, greaterThan(0.65), reason: line);

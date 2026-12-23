@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/group_models.dart';
+import 'calendar_days.dart';
 
 /// How far ahead a temporary member's last day is mentioned on Chores and
 /// Money (D-62). Household settings always show it.
@@ -14,7 +15,7 @@ List<GroupMemberProfile> leavingSoon(
   DateTime? now,
 }) {
   final today = _day(now ?? DateTime.now());
-  final until = today.add(const Duration(days: kStaySoonDays));
+  final until = addDays(today, kStaySoonDays);
   return [
     for (final m in members)
       if (m.isActive)

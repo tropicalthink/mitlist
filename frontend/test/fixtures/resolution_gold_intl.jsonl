@@ -82,7 +82,7 @@
 {"text":"vuilniszakken","accept":["trash_bags"],"lang":"nl","split":"tune"}
 {"text":"luiers","accept":["diapers"],"lang":"nl","split":"holdout"}
 {"text":"yoghurt","accept":["yogurt","plain_yogurt"],"lang":"nl","split":"tune"}
-{"text":"hagelslag","accept":["chocolate"],"lang":"nl","split":"holdout"}
+{"text":"hagelslag","accept":["chocolate","chocolate_sprinkles_bread"],"lang":"nl","split":"holdout"}
 {"text":"olijfolie","accept":["olive_oil"],"lang":"nl","split":"tune"}
 {"text":"champignons","accept":["mushrooms"],"lang":"nl","split":"holdout"}
 {"text":"lait","accept":["milk"],"lang":"fr","split":"tune"}

@@ -5,7 +5,7 @@ import 'package:mitlist/services/scan/local_item_promotion_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/utils/uuid_validation.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 /// LocalItemPromotionService — proves a repeatedly-checked-off word the resolver
 /// never mapped ("fassi") earns its way into the household's canonical graph
@@ -184,7 +184,7 @@ void main() {
     final suggest = GrocerySuggestionService(
       db,
       prior: HouseholdPriorService(db),
-    ); // no embedder, no reference DB
+    );
 
     final mine = await suggest.suggest(
       'fas',
@@ -200,7 +200,7 @@ void main() {
       'someone-else',
       suggestionContext: GrocerySuggestionContext.shoppingList,
     );
-    expect(other, isEmpty,
+    expect(other.map((s) => s.canonicalItemId), isNot(contains(mintedId)),
         reason: 'household-scoped — never leaks to other groups');
   });
 

@@ -32,6 +32,7 @@ import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
 import 'services/invite_door.dart';
 import 'services/product_events.dart';
+import 'services/words/words.dart';
 import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/menu_arrow_keys.dart';
@@ -97,13 +98,13 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     // Cold-start pull of the active household, so screens never sit on stale
     // cache without at least attempting (and surfacing) a refresh.
     unawaited(ref.read(initialSyncProvider.notifier).start());
-    // Kick off the grocery/alias seed as early as possible (app bootstrap,
+    // Read the word list and its model as early as possible (app bootstrap,
     // right after auth) rather than waiting for whichever screen the user
-    // opens first — it's a one-time but heavy load (~280k alias rows) that
-    // shares the same serial DB connection as interactive list writes, so
-    // starting it here gives it a head start before the user is likely to be
-    // actively typing into a list.
-    ref.read(grocerySeedProvider);
+    // opens first, so the model has read the names before anyone types.
+    unawaited(ref
+        .read(grocerySeedProvider.future)
+        .then((_) => Words.shipped.warm())
+        .catchError((Object _) {}));
     if (IapService.isSupported) {
       unawaited(
         ref

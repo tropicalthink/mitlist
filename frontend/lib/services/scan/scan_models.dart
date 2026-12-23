@@ -5,6 +5,16 @@ import 'resolve_result.dart';
 
 export 'ocr_line.dart';
 
+/// How likely the one scanner's reading of a line must be before the review
+/// shows it as settled. Below, it is marked as unsure and offers the
+/// runners-up: an invented item costs more than a second look. At 0.85 about
+/// one settled line in twelve is wrong or no item at all (tune, new household),
+/// at 0.7 one in eight.
+const double kSureReading = 0.85;
+
+/// Below this a reading is as good as a guess, and the review asks.
+const double kGuessedReading = 0.35;
+
 /// Confidence level drives how the review screen treats a prediction.
 enum ConfidenceLevel {
   /// > 0.85 — auto-accepted, shown in green, no user action required.

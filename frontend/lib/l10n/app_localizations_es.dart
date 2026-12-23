@@ -2152,6 +2152,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listDetailCheckedOff => 'Marcados';
 
   @override
+  String get listDetailGone => 'Esta lista ya no existe';
+
+  @override
+  String get listDetailGoneDesc => 'Se eliminó o no está compartida contigo.';
+
+  @override
   String get listDetailCouldNotLoad => 'Esta lista no se ha cargado';
 
   @override
@@ -2840,7 +2846,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountOpenDataBody =>
-      'Algunos nombres de marcas de alimentos provienen de Open Food Facts (openfoodfacts.org), usados bajo la Open Database License (ODbL) v1.0. La lista de marcas derivada se mantiene separada de los datos propios de mitlist.';
+      'mitlist reconoce los nombres de alimentos en tu dispositivo. Los aprendió de Wikidata (wikidata.org), libre para todos (CC0), y de la lista de alimentos del Departamento de Agricultura de EE. UU. (USDA FoodData Central), que es de dominio público.';
 
   @override
   String get accountGuestTitle => 'Estás usando una cuenta de invitado';

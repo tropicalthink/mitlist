@@ -23,7 +23,7 @@ import 'package:mitlist/utils/grocery_merge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
-import 'household_replay.dart' show SimBrain;
+import '../support/words.dart';
 
 const _home = '11111111-1111-4111-8111-111111111111';
 const _sam = '22222222-2222-4222-8222-222222222222';
@@ -137,16 +137,14 @@ class _Server {
 
 /// One phone of the household, with everything that reads or teaches.
 class _Phone {
-  _Phone(this.server, SimBrain brain)
+  _Phone(this.server)
       : db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
             closeStreamsSynchronously: true)) {
-    db.attachReference(brain.reference);
+    attachWords(db);
     prior = HouseholdPriorService(db, clock: () => clock.now());
-    resolver = CanonicalResolverService(db,
-        embedder: brain.embedder, useEnsemble: true, prior: prior);
+    resolver = CanonicalResolverService(db, prior: prior);
     linker = CanonicalLinkService(resolver);
-    suggestions =
-        GrocerySuggestionService(db, embedder: brain.embedder, prior: prior);
+    suggestions = GrocerySuggestionService(db, prior: prior);
     learning = LearningService(db);
     restock = RestockService(db, prior: prior, learning: learning);
     grocery = GroceryRepository(db: db, dio: server.dio);
@@ -212,9 +210,6 @@ class _Phone {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  late SimBrain brain;
-  setUpAll(() => brain = SimBrain.open());
-  tearDownAll(() => brain.close());
 
   final open = <_Phone>[];
   tearDown(() async {
@@ -224,7 +219,7 @@ void main() {
     open.clear();
   });
   Future<_Phone> phone(_Server server) async {
-    final p = _Phone(server, brain);
+    final p = _Phone(server);
     open.add(p);
     await p.open();
     return p;
@@ -271,8 +266,8 @@ void main() {
       expect(engine.suggestions.map((s) => s.name), contains('Butter'));
     });
 
-    test('holds for a thing the catalog is known not to have', () async {
-      expect(await mine.means('Rosinen'), isNull);
+    test('holds against what the list says it is', () async {
+      expect(await mine.means('Rosinen'), 'raisins');
       await mine.teach('Rosinen', oats);
       expect(await mine.means('Rosinen'), oats);
     });
