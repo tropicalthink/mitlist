@@ -208,7 +208,8 @@ Since the release after `b50f0517a` a browser that visited once keeps the app
 (about 17 MB) and opens it without a connection. With one, the page always comes
 from the server, so a deploy reaches everyone on their next load, and a load
 never mixes two builds. Someone on a line that answers after more than three
-seconds sees the saved version, and the new one on the visit after.
+seconds sees the saved version, and the new one as soon as it has come down,
+which goes on from visit to visit.
 
 Should that ever go wrong, one setting on the web server makes every browser
 drop what it saved:
