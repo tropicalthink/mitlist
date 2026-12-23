@@ -188,11 +188,11 @@ func TestRecurringExpenseJob_ChargeIsNewsOnlyToThePeopleInIt(t *testing.T) {
 	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
 		ID: uuid.New(), GroupID: uuid.New(), PayerID: payer, Amount: 900,
 		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
-		NextDue: time.Now().Add(-24 * time.Hour), SplitMode: "equal",
+		NextDue: time.Date(2027, time.March, 9, 9, 0, 0, 0, time.UTC), SplitMode: "equal",
 		SplitInputs: []models.RecurringSplitInput{{UserID: payer}, {UserID: sam}},
 	}}
 
-	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 10, 9, 0, 0, 0, time.UTC)))
 
 	require.Equal(t, []string{models.NotificationTypeRecurringExpenseCreated}, rec.nType)
 	assert.ElementsMatch(t, []uuid.UUID{payer, sam}, rec.recipients[0], "the bill went to the whole house")
@@ -218,4 +218,30 @@ func TestRecurringExpenseJob_BillDueLateAtNightWaitsForTheMorning(t *testing.T) 
 
 	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 11, 9, 0, 0, 0, amsterdam)))
 	assert.Len(t, *written, 1, "the bill waits for the next morning, then comes")
+}
+
+// A bill due at half past nine in the evening falls to the run at 22:00, and
+// one missed while the server was down to whenever it is back: in the
+// household's night neither is written and pushed.
+func TestRecurringExpenseJob_ARunAtNightWaitsForItsEnd(t *testing.T) {
+	amsterdam := time.FixedZone("CET", 3600)
+	payer := uuid.New()
+	repo := &mockRecurringExpenseRepo{members: []householdMember{{UserID: payer, JoinedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}}}
+	written := recordWrites(repo)
+	told := &capturedDispatch{}
+	job := &RecurringExpenseJob{repo: repo, dispatcher: told, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: payer, Amount: 90000,
+		Description: "Rent", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Date(2027, time.March, 10, 21, 30, 0, 0, amsterdam), SplitMode: "payer_only",
+	}, TimeZone: "Europe/Amsterdam"}
+
+	for _, night := range []time.Time{time.Date(2027, time.March, 10, 22, 0, 0, 0, amsterdam), time.Date(2027, time.March, 11, 6, 0, 0, 0, amsterdam)} {
+		require.NoError(t, job.processRecurringExpense(context.Background(), re, night))
+		assert.Empty(t, *written, night)
+		assert.Empty(t, told.nType, night)
+	}
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 11, 7, 0, 0, 0, amsterdam)))
+	require.Len(t, *written, 1)
+	assert.Equal(t, models.NotificationTypeRecurringExpenseCreated, told.nType)
 }

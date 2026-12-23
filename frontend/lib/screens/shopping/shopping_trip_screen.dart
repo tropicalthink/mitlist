@@ -180,6 +180,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       if (api == null || group == null) return;
       await api.doneShopping(group);
     },
+    owedEnd: ref.read(owedTripEndProvider),
   );
   ListService? _presenceApi;
   String? _presenceGroup;

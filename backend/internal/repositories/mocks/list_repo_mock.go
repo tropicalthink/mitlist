@@ -92,6 +92,14 @@ func (m *MockListRepo) GetItemByID(ctx context.Context, id uuid.UUID) (*models.L
 	return nil, args.Error(1)
 }
 
+func (m *MockListRepo) GetItemEvenDeleted(ctx context.Context, id uuid.UUID) (*models.ListItem, error) {
+	args := m.Called(ctx, id)
+	if i := args.Get(0); i != nil {
+		return i.(*models.ListItem), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockListRepo) GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
 	args := m.Called(ctx, listID, name, unit)
 	if i := args.Get(0); i != nil {

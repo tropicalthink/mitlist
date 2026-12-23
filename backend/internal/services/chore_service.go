@@ -269,18 +269,20 @@ func (s *ChoreService) GetChoreDetails(ctx context.Context, user *models.User, c
 		return nil, err
 	}
 
-	// Best-effort, like the dashboard listing: a rotation-state read failure
-	// leaves the "next up" affordance empty rather than failing the details.
-	var nextAssignee *uuid.UUID
-	if pending != nil && isSequentialAssignment(chore.AssignmentType) {
-		if state, stateErr := s.choreRepo.GetRotationState(ctx, choreID); stateErr == nil {
-			nextAssignee = nextSequentialAssignee(chore.AssignmentType, state, pending)
-		}
-	}
-
 	now, err := s.householdNow(ctx, chore.GroupID)
 	if err != nil {
 		return nil, err
+	}
+
+	// Best-effort, like the dashboard listing: a failed read leaves the
+	// "next up" affordance empty rather than failing the details.
+	var nextAssignee *uuid.UUID
+	if pending != nil && isSequentialAssignment(chore.AssignmentType) {
+		if state, stateErr := s.choreRepo.GetRotationState(ctx, choreID); stateErr == nil {
+			if absences, err := s.choreRepo.ListAbsences(ctx, chore.GroupID, now); err == nil {
+				nextAssignee = nextUp(chore, state, pending, absences, now)
+			}
+		}
 	}
 	return &models.ChoreDetails{
 		Chore:              *chore,
@@ -340,15 +342,15 @@ func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User,
 		current[i].DueStatus = dueStatus(current[i].PendingAssignment, current[i].Chore.TrackDateOnly, now, dueSoonDays)
 		current[i].AssignedToMe = current[i].PendingAssignment != nil && current[i].PendingAssignment.UserID == user.ID
 	}
-	s.fillNextAssignees(ctx, current)
+	s.fillNextAssignees(ctx, groupID, current, now)
 	return current, nil
 }
 
 // fillNextAssignees annotates chores whose rotation is deterministic with the
 // member who takes the turn after the pending one, so clients can render the
-// rotation as shape ("you → Sam"). Best-effort: a rotation-state read failure
-// leaves the field empty rather than failing the listing.
-func (s *ChoreService) fillNextAssignees(ctx context.Context, current []models.CurrentChore) {
+// rotation as shape ("you → Sam"). Best-effort: a failed read leaves the
+// field empty rather than failing the listing.
+func (s *ChoreService) fillNextAssignees(ctx context.Context, groupID uuid.UUID, current []models.CurrentChore, now time.Time) {
 	choreIDs := make([]uuid.UUID, 0, len(current))
 	for i := range current {
 		if current[i].PendingAssignment != nil && isSequentialAssignment(current[i].Chore.AssignmentType) {
@@ -362,16 +364,41 @@ func (s *ChoreService) fillNextAssignees(ctx context.Context, current []models.C
 	if err != nil {
 		return
 	}
+	absences, err := s.choreRepo.ListAbsences(ctx, groupID, now)
+	if err != nil {
+		return // a wrong "next" is worse than none
+	}
 	stateByChoreID := make(map[uuid.UUID]models.ChoreRotationState, len(states))
 	for _, state := range states {
 		stateByChoreID[state.ChoreID] = state
 	}
 	for i := range current {
 		if state, ok := stateByChoreID[current[i].Chore.ID]; ok {
-			current[i].NextAssigneeUserID = nextSequentialAssignee(
-				current[i].Chore.AssignmentType, &state, current[i].PendingAssignment)
+			current[i].NextAssigneeUserID = nextUp(&current[i].Chore, &state, current[i].PendingAssignment, absences, now)
 		}
 	}
+}
+
+// nextUp is who takes the turn after the pending one when that is finished
+// on time (or now, when it is late), passing over whoever is away on the new
+// turn's day as pickAssignee will. Nil when that cannot be told.
+func nextUp(chore *models.Chore, state *models.ChoreRotationState, pending *models.ChoreAssignment, absences map[uuid.UUID][]choreschedule.DateRange, now time.Time) *uuid.UUID {
+	if pending == nil || state == nil || len(absences) == 0 {
+		return nextSequentialAssignee(chore.AssignmentType, state, pending)
+	}
+	due := dueDay(nextTurnFrom(now, pending, now.Location()), chore)
+	order := state.MemberOrder
+	home := make([]uuid.UUID, 0, len(order))
+	for step := range order {
+		id := order[(max(state.CurrentIndex, 0)+step)%len(order)]
+		if !slices.ContainsFunc(absences[id], func(r choreschedule.DateRange) bool { return r.Contains(due) }) {
+			home = append(home, id)
+		}
+	}
+	if len(home) == 0 || len(order) < 2 || !isSequentialAssignment(chore.AssignmentType) || home[0] == pending.UserID {
+		return nil
+	}
+	return &home[0]
 }
 
 // nextSequentialAssignee returns who the turn passes to after the pending

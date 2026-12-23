@@ -263,8 +263,16 @@ func runResetPassword(ctx context.Context, s *Server, args []string, out io.Writ
 		return err
 	}
 	defer conn.Close(context.Background())
-	done, err := conn.Exec(ctx, `UPDATE users SET password_hash = $1, auth_valid_after = NOW(), updated_at = NOW()
-		WHERE lower(email) = lower($2) AND deleted_at IS NULL AND NOT is_guest`, hash, strings.TrimSpace(args[0]))
+	// The sessions too: a refresh asks only whether its session is revoked.
+	done, err := conn.Exec(ctx, `WITH who AS (
+			UPDATE users SET password_hash = $1, auth_valid_after = NOW(), updated_at = NOW()
+			WHERE lower(email) = lower($2) AND deleted_at IS NULL AND NOT is_guest
+			RETURNING id
+		), signed_out AS (
+			UPDATE auth_sessions SET revoked_at = NOW()
+			WHERE user_id IN (SELECT id FROM who) AND revoked_at IS NULL
+		)
+		SELECT id FROM who`, hash, strings.TrimSpace(args[0]))
 	if err != nil {
 		return err
 	}

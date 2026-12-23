@@ -453,8 +453,8 @@ class ListRepository {
       }
       _listsLanded[groupId] = asked;
       final changes = await _pendingListChanges(since);
-      await _db.upsertListsRows(
-          await _mergePendingListChanges(remote, changes, asked: asked));
+      await _db.upsertListsRows(await _mergePendingListChanges(remote, changes,
+          asked: asked, since: since));
       if (_db.answeredSince(since).any((op) => op.type == 'updateList')) {
         _readListsSoon(groupId);
       }
@@ -516,11 +516,13 @@ class ListRepository {
 
   /// Server [lists] as cache rows, with this device's [changes] over them:
   /// minus the ones deleted or archived here, and with a rename or type
-  /// change kept as it is locally. [asked] is the refresh they answer.
+  /// change kept as it is locally. [asked] is the refresh they answer, asked
+  /// for at [since].
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
     _PendingListChanges changes, {
     required int asked,
+    required DatabaseMoment since,
   }) async {
     final unanswered = [...changes.unanswered];
     final rows = <ListsTableCompanion>[];
@@ -547,9 +549,24 @@ class ListRepository {
         if (changes.edited.contains(list.id)) {
           row = row.copyWith(name: Value(local.name), type: Value(local.type));
         }
-        // A server that sends no preview leaves what this device read.
+        // A server that sends no preview leaves what this device read, and
+        // so does an empty list with lines on their way from here. Any other
+        // empty list was emptied elsewhere: its lines go, here and inside.
         if (list.itemPreview.isEmpty) {
-          row = row.copyWith(itemPreviewJson: Value(local.itemPreviewJson));
+          final held = list.itemCount == 0
+              ? await _db.getItemsByListOnce(list.id)
+              : const <ListItemsTableData>[];
+          final unsent = held.isEmpty
+              ? const <String>{}
+              : (await _pendingListWrites(list.id, since)).itemIds;
+          final adding = held.any((i) => unsent.contains(i.id));
+          if (list.itemCount != 0 || adding) {
+            row = row.copyWith(
+                itemPreviewJson: Value(local.itemPreviewJson),
+                itemCount: adding ? Value(local.itemCount) : row.itemCount);
+          } else if (held.isNotEmpty) {
+            _readItemsSoon(list.id);
+          }
         }
       }
       rows.add(row);
@@ -676,7 +693,7 @@ class ListRepository {
       }
       await _db.upsertListsRows(await _mergePendingListChanges(
           [list], await _pendingListChanges(since),
-          asked: asked));
+          asked: asked, since: since));
     });
     await _reconcileListItems(listId, items, since: since, asked: asked);
   }

@@ -3,9 +3,11 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/stretchr/testify/assert"
@@ -290,4 +292,27 @@ func TestScrapeHTMLKeepsTheStructuredIngredientsOverALongerListOnThePage(t *test
 		raw = append(raw, ing.RawText)
 	}
 	assert.Equal(t, []string{"70 g de beurre", "2 poireaux"}, raw)
+}
+
+// Whoever pastes a link also decides what is behind it: a page made of
+// thousands of lines in thousands of places is given up on, not worked through.
+func TestScrapeHTMLGivesUpOnAPageMadeToBeSlow(t *testing.T) {
+	var lines []string
+	for i := range 3000 {
+		lines = append(lines, fmt.Sprintf(`"%d g flour number %d"`, i, i))
+	}
+	page := `<html><body><script type="application/ld+json">{"@type":"Recipe","name":"X","recipeIngredient":[` +
+		strings.Join(lines, ",") + `],"recipeInstructions":"mix"}</script><h1>x</h1>` +
+		strings.Repeat("<div><h3>For the sauce</h3><p>5 g flour number 5</p></div>", 30000) + "</body></html>"
+	done := make(chan error, 1)
+	go func() {
+		_, err := (&RecipeScrapingService{}).scrapeHTML(page, "https://example.com/x")
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(25 * time.Second):
+		t.Fatal("still reading the page")
+	}
 }

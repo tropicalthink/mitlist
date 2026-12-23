@@ -1260,6 +1260,24 @@ void _offlineGroups() {
       expect(stored!.map((r) => r.id), ['server-rule-1']);
     });
 
+    test('a bill paid on the 31st tells the server so', () async {
+      await repo
+          .createRecurringExpenseOfflineFirst(CreateRecurringExpenseRequest(
+        groupId: groupId,
+        payerId: 'payer-1',
+        amount: 1500,
+        description: 'Rent',
+        currency: 'EUR',
+        nextDue: DateTime(2026, 2, 28),
+        anchorDay: 31,
+        splitMode: 'equal',
+        splitInputs: const [RecurringSplitInput(userId: 'payer-1')],
+      ));
+      await repo.drainOutboxOnce();
+
+      expect(remote.recurringCreates.single.anchorDay, 31);
+    });
+
     test('deleting a rule that never synced sends nothing', () async {
       final local = await repo.createRecurringExpenseOfflineFirst(createReq());
       await repo.deleteRecurringExpenseOfflineFirst(groupId, local.id);

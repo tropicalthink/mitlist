@@ -572,6 +572,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ref.read(widgetBridgeProvider).isSupported ? null : '/you',
             builder: _page(PageArea.you, 'widgets'),
           ),
+          // A page the app dropped, which the third tips email still links to
+          // in people's inboxes: the list, where the store is chosen.
+          GoRoute(
+            path: 'shopping-locations',
+            redirect: (context, state) => '/lists',
+          ),
           // Plan 072's moments, played at every tempo: debug builds only.
           if (kDebugMode)
             GoRoute(
