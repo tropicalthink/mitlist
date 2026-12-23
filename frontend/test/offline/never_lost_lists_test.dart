@@ -101,6 +101,7 @@ class _Lists {
     made = ListRepository(
       db: run.db,
       remote: remote,
+      uuid: s.uuid,
       onLocalWrite: () {
         if (!live) return;
         unawaited(s.wait(random.nextInt(1200)).then((_) async {
@@ -630,9 +631,148 @@ class _Lists {
     });
   }
 
+  /// Groceries with a line "milk" of Sam's, read here; [body] gets the list's
+  /// and the line's id.
+  void _withMilk(Future<void> Function(String listId, String milk) body) {
+    _withGroceries(() async {
+      final listId = api.openLists.single['id'] as String;
+      _sam('POST', '/lists/$listId/items', {'name': 'milk', 'quantity': 1});
+      await repo.refreshItems(listId);
+      await s.wait(2000);
+      await body(listId, api.liveItems.single['id'] as String);
+    });
+  }
+
+  void _sam(String method, String path, [Map<String, dynamic>? body]) =>
+      s.server.handle(SyncRequest(method, path,
+          body: body, client: 'sam', user: SyncServer.sam));
+
+  /// A tick meets a housemate's note (409) and goes again, by when its line
+  /// is deleted. The undo, [after] milliseconds later, puts the line back as
+  /// it was: ticked, and with the note.
+  void playUndoOfMissedTick(int after) => _withMilk((listId, milk) async {
+        _sam('PATCH', '/lists/$listId/items/$milk', {'note': 'oat'});
+        await repo.updateItemOfflineFirst(
+            listId, milk, const UpdateListItemRequest(checked: true));
+        final was = (await repo.getItemsByListOnce(listId)).single;
+        await repo.deleteItemOfflineFirst(listId, milk);
+        _background('drain', repo.drainOutboxOnce);
+        await s.wait(after);
+        await repo.restoreItemsOfflineFirst(listId, [was]);
+        await settle();
+        expect(api.liveItems.single, containsPair('checked', true));
+        expect(api.liveItems.single, containsPair('note', 'oat'));
+      });
+
+  /// An amount goes onto a line a housemate deleted, which makes a new line;
+  /// the undone delete queued behind it must not put the old one back too.
+  void playUndoAfterTheirDelete() => _withMilk((listId, milk) async {
+        s.weather = const Weather(lostRequest: 1, latency: 300);
+        await repo.addItemAmountOfflineFirst(listId, name: 'milk', amount: 2);
+        final was = (await repo.getItemsByListOnce(listId)).single;
+        // While something is on its way, an undo takes nothing back.
+        _background('drain', repo.drainOutboxOnce);
+        await s.wait(100);
+        await repo.deleteItemOfflineFirst(listId, milk);
+        await repo.restoreItemsOfflineFirst(listId, [was]);
+        _sam('DELETE', '/lists/$listId/items/$milk');
+        await settle();
+        expect(api.liveItems, hasLength(1));
+      });
+
+  /// Deleted, put back, added to, deleted again and put back again, all
+  /// before anything but the first delete went out: one line, all of it.
+  void playUndoTwice() => _withMilk((listId, milk) async {
+        Future<ListItem> line() async =>
+            (await repo.getItemsByListOnce(listId)).single;
+        final first = await line();
+        await repo.deleteItemOfflineFirst(listId, milk);
+        await repo.drainOutboxOnce();
+        await s.wait(2000);
+        s.weather = const Weather(offline: true);
+        await repo.restoreItemsOfflineFirst(listId, [first]);
+        await repo.addItemAmountOfflineFirst(listId, name: 'milk', amount: 2);
+        final second = await line();
+        await repo.deleteItemOfflineFirst(listId, milk);
+        await repo.restoreItemsOfflineFirst(listId, [second]);
+        await settle();
+        expect(api.liveItems.single, containsPair('quantity', 3));
+      });
+
+  /// Two amounts set in a row meet a housemate's note, and the answer is
+  /// lost: the second one is on the server when they go again, and is no
+  /// clash with the first.
+  void playOwnLaterEdit() => _withMilk((listId, milk) async {
+        _sam('PATCH', '/lists/$listId/items/$milk', {'note': 'oat'});
+        for (final quantity in [20.0, 17.0]) {
+          await repo.updateItemOfflineFirst(
+              listId, milk, UpdateListItemRequest(quantity: quantity));
+        }
+        s.weather = const Weather(lostReply: 1);
+        await repo.drainOutboxOnce();
+        await s.wait(60000);
+        await settle();
+        expect(api.liveItems.single, containsPair('quantity', 17));
+      });
+
+  /// Two refreshes at once, answered in either order, and a line of Sam's
+  /// [after] milliseconds into them, which the app is told of live: it shows,
+  /// without anyone asking again.
+  void playCrossingRefreshes(int after) => _withMilk((listId, milk) async {
+        s.deliverEvents();
+        s.weather = const Weather(latency: 1500);
+        _background('one', () => repo.refreshItems(listId));
+        _background('two', () => repo.refreshItems(listId));
+        await s.wait(after);
+        _sam('POST', '/lists/$listId/items', {'name': 'ice', 'quantity': 1});
+        await s.wait(60000);
+        expect({
+          for (final item in await repo.getItemsByListOnce(listId)) item.name
+        }, {
+          'milk',
+          'ice'
+        });
+      });
+
+  /// A line taken off a list made here before either went out, and put back
+  /// once the list has: it goes to that list, a restart later too.
+  void playUndoAfterTheListWent() => _withGroceries(() async {
+        s.weather = const Weather(offline: true);
+        final made = await repo.createListOfflineFirst(
+            CreateListRequest(groupId: SyncServer.groupId, name: 'Party'));
+        final ice = await repo.createItemOfflineFirst(
+            made.id, const CreateListItemRequest(name: 'ice'));
+        await repo.deleteItemOfflineFirst(made.id, ice.id);
+        s.weather = Weather.good;
+        await repo.drainOutboxOnce();
+        await s.wait(2000);
+        await repo.restoreItemsOfflineFirst(made.id, [ice]);
+        await s.device.restart();
+        await start();
+        await settle();
+        expect(api.liveItems.single, containsPair('name', 'ice'));
+      });
+
+  /// A list whose create was answered on a second try: a housemate has put
+  /// something on it since the first.
+  void playSecondAnswer() => _withGroceries(() async {
+        s.weather = const Weather(lostReply: 1);
+        await repo.createListOfflineFirst(
+            CreateListRequest(groupId: SyncServer.groupId, name: 'Party'));
+        await repo.drainOutboxOnce();
+        await s.wait(60000);
+        final listId = api.openLists
+            .singleWhere((list) => list['name'] == 'Party')['id'] as String;
+        s.server.listeners.clear();
+        _sam('POST', '/lists/$listId/items', {'name': 'ice', 'quantity': 1});
+        await settle();
+        expect((await repo.getItemsByListOnce(listId)).single.name, 'ice');
+      });
+
   /// The web app open in two tabs on one database: both send what is queued
   /// and both read the server, in any order.
   void playInTwoTabs() {
+    s.mode = 'in two tabs';
     _withGroceries(() async {
       final tab = s.device.run.otherTab;
       final container = ProviderContainer(
@@ -640,6 +780,7 @@ class _Lists {
       final other = ListRepository(
           db: tab.db,
           remote: await container.read(_service.future),
+          uuid: s.uuid,
           onLocalWrite: () {});
       for (var i = 0; i < 40; i++) {
         final roll = random.nextInt(10);
@@ -668,6 +809,7 @@ class _Lists {
   /// Signed out with requests on their way: the device stays empty, whatever
   /// answers come in, and nothing the person made is taken off the server.
   void playSignOut() {
+    s.mode = 'signed out';
     _withGroceries(() async {
       for (var i = 0; i < 12; i++) {
         if (s.chance(0.7)) {
@@ -811,6 +953,26 @@ void main() {
     test('nothing on a list is lost or doubled (seed $seed)',
         () => _Lists(seed).play());
   }
+  test('an undone delete brings back the tick that met the line deleted', () {
+    for (var after = 0; after < 600; after += 20) {
+      _Lists(after + 1).playUndoOfMissedTick(after);
+    }
+  });
+  test('an undone delete does not bring a line back beside its new one',
+      () => _Lists(1).playUndoAfterTheirDelete());
+  test('a line deleted and put back twice keeps the amount added between',
+      () => _Lists(1).playUndoTwice());
+  test('an older edit of ours is no clash with a newer one',
+      () => _Lists(1).playOwnLaterEdit());
+  test("a housemate's line shows whatever refreshes it crosses", () {
+    for (var after = 0; after < 1500; after += 15) {
+      _Lists(after + 1).playCrossingRefreshes(after);
+    }
+  });
+  test('a line put back after its list went out goes to that list',
+      () => _Lists(1).playUndoAfterTheListWent());
+  test('a list answered on a second try shows what a housemate put on it',
+      () => _Lists(1).playSecondAnswer());
   for (final seed in fuzzSeeds(6)) {
     test('nothing is lost or doubled in two tabs (seed $seed)', () {
       AppDatabase.tabsShareDatabase = true;

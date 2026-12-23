@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -1176,16 +1177,24 @@ FROM recipes_table;
   @override
   Future<T> transaction<T>(Future<T> Function() action,
       {bool requireNew = false}) {
-    if (!tabsShareDatabase) {
-      return super.transaction(action, requireNew: requireNew);
-    }
-    return super.transaction(() async {
-      await hearOtherTabs();
-      final result = await action();
-      await _writeUntold();
-      return result;
-    }, requireNew: requireNew);
+    Future<T> run() => tabsShareDatabase
+        ? super.transaction(() async {
+            await hearOtherTabs();
+            final result = await action();
+            await _writeUntold();
+            return result;
+          }, requireNew: requireNew)
+        : super.transaction(action, requireNew: requireNew);
+    if (Zone.current[#outsideTransaction] != null) return run();
+    return runZoned(run, zoneValues: {#outsideTransaction: Zone.current});
   }
+
+  /// Starts [work] as if from outside the transaction this is called in. What
+  /// a transaction starts and does not wait for, a timer above all, belongs
+  /// to it for good: every query it makes later fails, the transaction being
+  /// closed by then.
+  T outside<T>(T Function() work) =>
+      ((Zone.current[#outsideTransaction] as Zone?) ?? Zone.current).run(work);
 
   /// Takes in what other tabs of the app did to this database since. Every
   /// transaction starts with it.

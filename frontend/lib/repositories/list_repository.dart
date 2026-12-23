@@ -29,6 +29,7 @@ import '../moments/ink_makers.dart';
 import 'grocery_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import 'server_answers.dart';
 import '../utils/silent_failure.dart';
 
 /// A list created on this device that the server has now accepted: [from] is
@@ -152,6 +153,12 @@ class ListRepository {
   late final _sseListRefreshes =
       CoalescedRefresh<String>((groupId) => refreshLists(groupId));
 
+  // Also asked for by a refresh from inside the transaction that writes it.
+  void _readItemsSoon(String listId) =>
+      _db.outside(() => _sseRefreshes.schedule(listId));
+  void _readListsSoon(String groupId) =>
+      _db.outside(() => _sseListRefreshes.schedule(groupId));
+
   /// Numbers every refresh as it asks the server, so an answer that comes in
   /// after a newer one is not laid over it (two refreshes at once is common:
   /// opening a list while an event refetches it).
@@ -233,8 +240,8 @@ class ListRepository {
   }
 
   /// The ops a delete withdrew from an item the server never heard of (its
-  /// create was still queued), keyed by item id, so undoing that delete
-  /// queues exactly the same create again. In memory: only an open list's
+  /// create, or the restore that brings it back, was still queued), keyed by
+  /// item id, so undoing that delete queues exactly the same ops again. In memory: only an open list's
   /// undo history can still ask for them.
   final Map<String, List<OutboxOp>> _withdrawnItemOps = {};
 
@@ -386,8 +393,15 @@ class ListRepository {
     return local;
   }
 
-  Future<int> refreshLists(String groupId,
-      {int limit = 200, int offset = 0}) async {
+  /// The household's lists the server gave (its items go by [_asked]).
+  late final _answers = ServerAnswers(_db);
+
+  Future<int> refreshLists(String groupId, {int limit = 200, int offset = 0}) =>
+      _answers.refresh((question) =>
+          _refreshLists(groupId, question, limit: limit, offset: offset));
+
+  Future<int> _refreshLists(String groupId, Asked question,
+      {required int limit, required int offset}) async {
     // A change that syncs while the fetch is in flight leaves the outbox, and
     // the server's answer may predate it: see [_pendingListChanges].
     final since = _db.moment;
@@ -412,13 +426,15 @@ class ListRepository {
     // One transaction, so a list made here cannot land between reading what is
     // queued and dropping what is not.
     await _db.transaction(() async {
-      if (!_db.isCurrent(since) || (_listsLanded[groupId] ?? 0) > asked) return;
+      if (!_answers.takes('lists:$groupId:$offset', question, answer: remote)) {
+        return;
+      }
       _listsLanded[groupId] = asked;
       final changes = await _pendingListChanges(since);
       await _db.upsertListsRows(
           await _mergePendingListChanges(remote, changes, asked: asked));
       if (_db.answeredSince(since).any((op) => op.type == 'updateList')) {
-        _sseListRefreshes.schedule(groupId);
+        _readListsSoon(groupId);
       }
       if (offset == 0 && remote.length < limit) {
         // Lists created here and not yet on the server (or only just) are no
@@ -758,8 +774,7 @@ class ListRepository {
   /// device explains are removed ([_pendingListWrites]). With [whole] false
   /// the answer is one page, and nothing is removed for being absent.
   ///
-  /// An answer older than one already laid in is left out, and so is one that
-  /// comes in after a sign-out.
+  /// An answer that comes in after a sign-out is left out.
   ///
   /// One transaction: a line added between reading what is queued and reading
   /// the rows would look like one the server no longer has.
@@ -771,9 +786,7 @@ class ListRepository {
     bool whole = true,
   }) =>
       _db.transaction(() async {
-        if (!_db.isCurrent(since) || (_itemsLanded[listId] ?? 0) > asked) {
-          return;
-        }
+        if (!_db.isCurrent(since)) return;
         final pending = await _pendingListWrites(listId, since);
         // Another refresh came in while this one was on its way: which of the
         // two the server wrote last is not knowable. Laid over the other, an
@@ -782,9 +795,11 @@ class ListRepository {
         if (asked <= (_itemsLandedAt[listId] ?? 0) &&
             !await _agrees(listId, serverItems, pending, whole: whole)) {
           _owedRefresh.add(listId);
-          _sseRefreshes.schedule(listId);
+          _readItemsSoon(listId);
           return;
         }
+        // They agree: what is there is the later one.
+        if ((_itemsLanded[listId] ?? 0) > asked) return;
         _itemsLanded[listId] = asked;
         _itemsLandedAt[listId] = _asked;
         if (whole && !pending.answered) _owedRefresh.remove(listId);
@@ -903,7 +918,7 @@ class ListRepository {
     // that covers it was answered meanwhile, else once it is.
     if (held) {
       _owedRefresh.add(listId);
-      if (pending.answered) _sseRefreshes.schedule(listId);
+      if (pending.answered) _readItemsSoon(listId);
     }
     if (!whole) return;
 
@@ -958,7 +973,7 @@ class ListRepository {
       return;
     }
     _owedRefresh.remove(listId);
-    _sseRefreshes.schedule(listId);
+    _readItemsSoon(listId);
   }
 
   // ---------------------------------------------------------------------------
@@ -1499,6 +1514,8 @@ class ListRepository {
   /// the item (after an undo put it back) under the first one's key would be
   /// answered "deleted" and delete nothing.
   Future<void> _queueDeleteItem(String listId, String itemId) async {
+    // Of an earlier delete, never undone.
+    _withdrawnItemOps.remove(itemId);
     final opId = _uuid.v4();
     await _db.enqueueOutbox(
       id: opId,
@@ -1512,17 +1529,23 @@ class ListRepository {
 
   /// Withdraws a queued `restoreItem` of [itemId] that never went out: the
   /// delete it undid stands on the server, so deleting the item again (a
-  /// redo) needs no request, and housemates never see it come back. Runs
-  /// inside the caller's transaction, with no drain running. Returns whether
-  /// it did.
-  Future<bool> _withdrawUnsentRestore(String itemId) async =>
-      await (_db.delete(_db.outboxOps)
-            ..where((t) =>
-                t.type.equals('restoreItem') &
-                t.entityId.equals(itemId) &
-                t.sent.equals(false)))
-          .go() >
-      0;
+  /// redo) needs no request, and housemates never see it come back. What was
+  /// done to the item since goes with it, into [_withdrawnItemOps]: left
+  /// queued, an amount added would make a new line of it. Runs inside the
+  /// caller's transaction, with no drain running. Returns whether it did.
+  Future<bool> _withdrawUnsentRestore(String itemId) async {
+    final ops = await (_db.select(_db.outboxOps)
+          ..where((t) =>
+              t.entityType.equals('listItem') &
+              t.entityId.equals(itemId) &
+              t.type.equals('deleteItem').not() &
+              t.sent.equals(false)))
+        .get();
+    if (!ops.any((op) => op.type == 'restoreItem')) return false;
+    await _db.deleteOutboxOps([for (final op in ops) op.id]);
+    _withdrawnItemOps[itemId] = ops;
+    return true;
+  }
 
   /// When [itemId]'s create is still queued and the server cannot have the
   /// row ([dropCreateIfUnsent]), removes every queued op of the item and
@@ -1755,9 +1778,15 @@ class ListRepository {
           final withdrawnOps = _withdrawnItemOps.remove(item.id);
           if (withdrawnOps != null) {
             for (final op in withdrawnOps) {
-              await _db
-                  .into(_db.outboxOps)
-                  .insert(op, mode: InsertMode.insertOrReplace);
+              // Its list, or what it is for, may have synced since.
+              final payload = {
+                for (final MapEntry(:key, :value)
+                    in _decodePayload(op.payloadJson)!.entries)
+                  key: value is String ? resolveListId(value) : value,
+              };
+              await _db.into(_db.outboxOps).insert(
+                  op.copyWith(payloadJson: jsonEncode(payload)),
+                  mode: InsertMode.insertOrReplace);
             }
             continue;
           }
@@ -1788,6 +1817,7 @@ class ListRepository {
                 if (item.canonicalItemId != null)
                   'canonicalItemId': item.canonicalItemId,
               },
+              if (_missedEdits[item.id] case final missed?) 'patch': missed,
             },
             idempotencyKey: 'restoreItem:${item.id}:${_uuid.v4()}',
             entityType: 'listItem',
@@ -2377,6 +2407,17 @@ class ListRepository {
         'createShoppingLocation': (op, payload) =>
             _syncCreateShoppingLocation(op.id, payload, op.idempotencyKey),
       },
+      onSecondAnswer: (op) async {
+        final id = _decodePayload(op.payloadJson)?['listId'] ?? op.entityId;
+        if (id is! String) return;
+        final listId = resolveListId(id);
+        // Read when this drain ends ([_refreshIfOwed]).
+        _owedRefresh.add(listId);
+        if (op.entityType != 'list') return;
+        final groupId = await _db.getListGroupId(listId);
+        if (groupId == null) return;
+        unawaited(_answers.readAgain(() => refreshLists(groupId)));
+      },
     );
     if (where != null) return false;
     final morePurchases = await OutboxDrainer(_db).drain<_QueuedPurchases>(
@@ -2631,7 +2672,7 @@ class ListRepository {
 
     _syncedListIds[tempId] = created.id;
     SyncedListIds.remember(tempId, created.id);
-    if (_owedListsRefresh.remove(groupId)) _sseListRefreshes.schedule(groupId);
+    if (_owedListsRefresh.remove(groupId)) _readListsSoon(groupId);
     if (_itemsFetched.remove(tempId)) _itemsFetched.add(created.id);
     if (!_listIdChanges.isClosed) {
       _listIdChanges.add((from: tempId, to: created.id));
@@ -2805,6 +2846,26 @@ class ListRepository {
     return status == 404 || status == 405;
   }
 
+  /// Sets on [itemId], just put back by the restore [opId], what this person
+  /// had set on it before it went ([_missedEdits]). Null with nothing to set.
+  Future<ListItem?> _sendMissedEdit(
+      String opId, String itemId, Map<String, dynamic> payload) async {
+    final op = await _db.getOutboxOpById(opId);
+    if (op == null || payload['patch'] is! Map) return null;
+    final edit = _listOpFor(
+        op.copyWith(type: 'updateItem', idempotencyKey: Value('$opId:edit')),
+        payload);
+    try {
+      final edited = await edit?.sendAlone(_remote);
+      _missedEdits.remove(itemId);
+      return edited is ListItem ? edited : null;
+    } catch (e) {
+      // Deleted by a housemate since.
+      if (!_isNotFound(e)) rethrow;
+      return null;
+    }
+  }
+
   Future<void> _syncRestoreItem(
       String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
     final listId = payload['listId'] as String?;
@@ -2869,6 +2930,8 @@ class ListRepository {
       _announceItemId(itemId, server.id);
       return;
     }
+
+    server = await _sendMissedEdit(opId, itemId, payload) ?? server;
 
     // Same id. Take the server's row (its updated_at is the base the next
     // edit is checked against) unless the row is gone again locally or has
@@ -3372,11 +3435,6 @@ class ListRepository {
           itemId is! String) {
         continue;
       }
-      final clash = patch.keys.cast<String>().any((field) =>
-          !_sameFieldValue(field, current[field], base[field]) &&
-          !_sameFieldValue(field, current[field], patch[field]));
-      if (clash) continue;
-
       final later = <String>{
         for (var j = i + 1; j < ops.length; j++)
           if (ops[j].op.type == 'updateItem' &&
@@ -3390,6 +3448,14 @@ class ListRepository {
                     .cast<String>() ??
                 const <String>[]),
       };
+      // What a later edit of ours sets anyway is no clash; the server may have
+      // that one already, its answer lost.
+      final clash = patch.keys.cast<String>().any((field) =>
+          !later.contains(field) &&
+          !_sameFieldValue(field, current[field], base[field]) &&
+          !_sameFieldValue(field, current[field], patch[field]));
+      if (clash) continue;
+
       final remaining = <String, dynamic>{
         for (final entry in patch.entries)
           if (!later.contains(entry.key) &&
@@ -3588,11 +3654,29 @@ class ListRepository {
       for (final listId in gone) {
         await _forgetDeletedList(listId);
       }
+      final restores = {
+        for (final op in await _db.getOutboxOpsByType('restoreItem'))
+          op.entityId!: op,
+      };
       for (final i in goneItemOps) {
-        await _db.deleteOutboxOp(ops[i].op.id);
+        final (:op, :payload, request: _) = ops[i];
+        await _db.deleteOutboxOp(op.id);
+        final patch = payload['patch'];
+        if (patch is! Map) continue;
+        final itemId = payload['itemId'] as String;
+        (_missedEdits[itemId] ??= {}).addAll(patch.cast<String, dynamic>());
+        // An undo is putting the line back already: the edit goes after it.
+        final restore = restores[itemId];
+        if (restore == null) continue;
+        await _db.setOutboxPayload(restore.id, {
+          ..._decodePayload(restore.payloadJson)!,
+          'patch': _missedEdits[itemId],
+        });
       }
       await _db.deleteListItemsByIds([
-        for (final i in goneItemOps) ops[i].payload['itemId'] as String,
+        for (final i in goneItemOps)
+          if (!restores.containsKey(ops[i].payload['itemId']))
+            ops[i].payload['itemId'] as String,
       ]);
     });
     for (var i = 0; i < errors.length; i++) {
@@ -3602,6 +3686,12 @@ class ListRepository {
       errors[i] = null;
     }
   }
+
+  /// What this person's edits set on lines that were deleted by the time they
+  /// got there (404), by item id. The server's deleted copy does not have it,
+  /// so an undo that puts the line back sends it along
+  /// ([_syncRestoreItem]). In memory, like the undo history.
+  final Map<String, Map<String, dynamic>> _missedEdits = {};
 
   /// The ops that change one existing item, named by `itemId`.
   static const Set<String> _itemOpTypes = {'updateItem', 'deleteItem'};
@@ -3694,9 +3784,16 @@ class ListRepository {
             _drainRequested = true;
             continue;
           }
-          await _db.upsertListItemsRows([_toListItemsRow(value)]);
-          // Until then the old one is not there beside it.
-          await _db.deleteListItemsByIds([itemId]);
+          // Until then the old one is not there beside it, and what was done
+          // to it since is meant for the new one. Sent for the old one, an
+          // undone delete would put that back as well.
+          await _db.replaceTempItemId(
+              tempId: itemId,
+              server: value,
+              keepLocal: await _hasQueuedOpFor(itemId));
+          await _db.rewriteOutboxPayloadIds(oldId: itemId, newId: value.id);
+          await _db.rewriteOutboxEntityIds(oldId: itemId, newId: value.id);
+          adopted.add((from: itemId, to: value.id));
         }
       }
       for (final item in answers.values) {
@@ -4007,20 +4104,20 @@ class ListRepository {
       case 'list:created':
       case 'list:updated':
       case 'list:archived':
-        _sseListRefreshes.schedule(event.groupId);
+        _readListsSoon(event.groupId);
       case 'list:deleted':
         // Unambiguous, so it goes at once, even when the refetch fails.
         _deletedElsewhere[listId] = _asked;
         await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
             .go();
-        _sseListRefreshes.schedule(event.groupId);
+        _readListsSoon(event.groupId);
       case 'list:item_created':
       case 'list:item_updated':
       case 'list:item_claimed':
       case 'list:item_unclaimed':
       case 'list:items_cleared':
       case 'list:items_reordered':
-        _sseRefreshes.schedule(listId);
+        _readItemsSoon(listId);
       case 'list:item_deleted':
         // The delete itself is unambiguous, so apply it right away; the
         // refresh reconciles positions and anything else that moved. Unless
@@ -4036,7 +4133,7 @@ class ListRepository {
             await _patchListPreviewFromLocalItems(listId);
           });
         }
-        _sseRefreshes.schedule(listId);
+        _readItemsSoon(listId);
     }
   }
 
@@ -4049,7 +4146,7 @@ class ListRepository {
         .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
     for (final listId in [..._itemsFetched]) {
       if (await _db.getListGroupId(listId) == groupId) {
-        _sseRefreshes.schedule(listId);
+        _readItemsSoon(listId);
       }
     }
   }
