@@ -574,6 +574,26 @@ void main() {
       });
     });
 
+    test('a dinner already cooked today is not shopped for again', () async {
+      await dinner('2026-10-16', 2);
+      expect(
+        () => repo.planShoppingList(
+          groupId: _groupId,
+          from: from,
+          to: to,
+          now: now,
+          lists: lists,
+          recipeOf: (_) async => pasta(),
+          ingredientsOf: (_) async => const [
+            RecipeIngredient(id: 'i1', recipeId: _recipeId, name: 'Pasta'),
+          ],
+          isCooked: (plan) => plan.cookedRecipeId == _recipeId,
+        ),
+        throwsA(isA<MealPlanShoppingListException>().having(
+            (e) => e.reason, 'reason', MealPlanShoppingListFailure.noPlans)),
+      );
+    });
+
     test('reports missing ingredients instead of an empty list', () async {
       await dinner('2026-10-13', 2);
       expect(

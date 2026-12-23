@@ -50,9 +50,9 @@ void main() {
       _row('a3', 'u4', 'Kim Lee', action: 'member_joined', title: 'Kim'),
     ]);
 
-    expect(find.text('Sam left · today'), findsOneWidget);
-    expect(find.text('Alex rejoined · today'), findsOneWidget);
-    expect(find.text('Kim joined · today'), findsOneWidget);
+    expect(find.text('Left the household · today'), findsOneWidget);
+    expect(find.text('Back in the household · today'), findsOneWidget);
+    expect(find.text('Joined the household · today'), findsOneWidget);
   });
 
   testWidgets('an activity row says when it happened once', (tester) async {
@@ -62,7 +62,7 @@ void main() {
     expect(find.textContaining('today'), findsOneWidget);
   });
 
-  testWidgets('the reader joining reads "You joined", not their own name',
+  testWidgets('the reader joining reads "You", not their own name',
       (tester) async {
     await _pump(
       tester,
@@ -70,8 +70,9 @@ void main() {
       me: 'me',
     );
 
-    expect(find.text('You joined · today'), findsOneWidget);
-    expect(find.textContaining('Jo joined'), findsNothing);
+    expect(find.text('You'), findsOneWidget);
+    expect(find.text('Joined the household · today'), findsOneWidget);
+    expect(find.textContaining('Jo'), findsOneWidget);
   });
 
   testWidgets('each person wears the colour they have on Money and Calendar',

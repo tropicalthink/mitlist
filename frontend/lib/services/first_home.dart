@@ -114,7 +114,12 @@ class ColdStartHandoff {
     this.items = const [],
     this.suggestions,
     this.addLine,
+    this.editItemId,
   });
+
+  /// The line whose words were tapped before the list could edit it: the
+  /// list opens with it being edited.
+  final String? editItemId;
 
   /// The add line, moved over as it is; the list makes its own without one.
   final HandedAddLine? addLine;

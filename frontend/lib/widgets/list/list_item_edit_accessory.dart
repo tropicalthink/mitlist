@@ -189,20 +189,25 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
           shape: Border(top: BorderSide(color: scheme.outlineVariant)),
           child: SafeArea(
             top: false,
-            child: ListenableBuilder(
-              listenable: Listenable.merge([
-                widget.quantityController,
-                widget.unitController,
-                widget.priceController,
-                widget.noteController,
-              ]),
-              builder: (context, _) => switch (_mode) {
-                ListEditAccessoryMode.details => _details(l10n, scheme),
-                ListEditAccessoryMode.unit =>
-                  _scrollRow(_unitEditor(l10n), scheme),
-                ListEditAccessoryMode.price =>
-                  _scrollRow(_priceEditor(l10n), scheme),
-              },
+            // The whole width, or the short price editor would float in the
+            // middle.
+            child: SizedBox(
+              width: double.infinity,
+              child: ListenableBuilder(
+                listenable: Listenable.merge([
+                  widget.quantityController,
+                  widget.unitController,
+                  widget.priceController,
+                  widget.noteController,
+                ]),
+                builder: (context, _) => switch (_mode) {
+                  ListEditAccessoryMode.details => _details(l10n, scheme),
+                  ListEditAccessoryMode.unit =>
+                    _scrollRow(_unitEditor(l10n), scheme),
+                  ListEditAccessoryMode.price =>
+                    _scrollRow(_priceEditor(l10n), scheme),
+                },
+              ),
             ),
           ),
         ),

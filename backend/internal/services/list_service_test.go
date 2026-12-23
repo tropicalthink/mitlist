@@ -111,13 +111,15 @@ func TestListService_ListLists(t *testing.T) {
 		lid := uuid.New()
 		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 		listRepo.On("ListListsByGroup", ctx, groupID, 10, 0).Return([]models.List{{ID: lid}}, nil)
-		listRepo.On("ListItemPreviewLinesByListIDs", ctx, []uuid.UUID{lid}, listHubPreviewLines).
-			Return(map[uuid.UUID][]string{lid: {"milk", "eggs"}}, nil)
+		listRepo.On("ListCardsByListIDs", ctx, []uuid.UUID{lid}, listHubPreviewLines).
+			Return(map[uuid.UUID]models.ListCard{lid: {Preview: []string{"milk", "eggs"}, Items: 7}}, nil)
 
 		lists, err := svc.ListLists(ctx, user, groupID, 10, 0)
 		require.NoError(t, err)
 		require.Len(t, lists, 1)
 		assert.Equal(t, []string{"milk", "eggs"}, lists[0].ItemPreview)
+		require.NotNil(t, lists[0].ItemCount)
+		assert.Equal(t, 7, *lists[0].ItemCount)
 	})
 }
 

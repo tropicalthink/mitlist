@@ -126,9 +126,11 @@ class _CodeView extends ConsumerWidget {
       base: ref.watch(inviteLinkBaseProvider).valueOrNull,
     );
     return LayoutBuilder(builder: (context, constraints) {
-      final qrSize = (constraints.maxWidth - MitlistSpacing.xl * 2)
-          .clamp(160.0, 320.0)
-          .toDouble();
+      // The page's room at the sides and the white around the code.
+      final qrSize =
+          (constraints.maxWidth - MitlistSpacing.xl * 2 - MitlistSpacing.md * 2)
+              .clamp(160.0, 320.0)
+              .toDouble();
       return SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
           horizontal: MitlistSpacing.xl,

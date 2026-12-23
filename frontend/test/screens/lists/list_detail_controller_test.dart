@@ -412,6 +412,24 @@ class _SilentSse extends SseService {
   Future<void> connect(String groupId) async {}
 }
 
+class _LiveSse extends _SilentSse {
+  _LiveSse(this.events);
+
+  @override
+  final Stream<SseEvent> events;
+}
+
+/// A household someone is about to move into.
+class _GrowingHousehold extends _SlowGroups {
+  final names = {'me': 'Mia'};
+
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async => [
+        for (final MapEntry(key: id, value: name) in names.entries)
+          GroupMemberProfile(userId: id, displayName: name, role: 'member'),
+      ];
+}
+
 const _latency = Duration(seconds: 1);
 
 final _me = User(
@@ -540,6 +558,8 @@ Future<ListDetailController> _openedController(
   Map<String, int?> items = const {'a': null},
   AppDatabase? database,
   FinanceRepository? finance,
+  SseService? sse,
+  GroupService? groups,
 }) async {
   final db = database ??
       AppDatabase(drift.DatabaseConnection(
@@ -601,9 +621,10 @@ Future<ListDetailController> _openedController(
       grocerySeedProvider.overrideWith((ref) async {}),
       listServiceProviderAsync.overrideWith((ref) async => service),
       listRepositoryProvider.overrideWith((ref) async => repo),
-      sseServiceProvider.overrideWithValue(_SilentSse()),
+      sseServiceProvider.overrideWithValue(sse ?? _SilentSse()),
       authServiceProviderAsync.overrideWith((ref) async => _SlowAuth()),
-      groupServiceProviderAsync.overrideWith((ref) async => _SlowGroups()),
+      groupServiceProviderAsync
+          .overrideWith((ref) async => groups ?? _SlowGroups()),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
     ],
     child: MaterialApp(
@@ -619,6 +640,27 @@ Future<ListDetailController> _openedController(
 }
 
 void main() {
+  // Their ticks were in a stranger's colour until the list was reopened.
+  testWidgets('someone who moves in while the list is open is on its roster',
+      (tester) async {
+    final events = StreamController<SseEvent>.broadcast();
+    addTearDown(events.close);
+    final home = _GrowingHousehold();
+    final controller = await _openedController(
+        tester, _HeldListService(Future.value()),
+        sse: _LiveSse(events.stream), groups: home);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(controller.rosterIds, ['me']);
+
+    home.names['sam'] = 'Sam';
+    events.add(
+        const SseEvent(type: 'member:joined', groupId: 'group-1', payload: {}));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.rosterIds, ['me', 'sam']);
+  });
+
   group('opening a list from the cache', () {
     testWidgets('an item added before the refresh answers records its author',
         (tester) async {

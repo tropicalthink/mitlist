@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
+import 'package:collection/collection.dart' show IterableExtension;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -19,6 +20,8 @@ import '../../moments/pen.dart' show StrokeKind;
 import '../../moments/pieces/ink_stroke.dart';
 import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
+import '../../providers/meal_plan_provider.dart'
+    show mealPlanRepositoryProvider;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
@@ -1608,12 +1611,14 @@ class _FinishedViewState extends ConsumerState<_FinishedView> {
       final groupId = await container.read(cookHouseholdProvider.future);
       if (groupId == null || groupId.isEmpty || !mounted) return;
       final repo = await container.read(recipeRepositoryProvider.future);
+      final mealPlanId =
+          widget.mealPlanId ?? await _plannedToday(container, groupId);
       final cook = await repo.recordCookOfflineFirst(
         groupId: groupId,
         recipeId: widget.recipeId,
         id: widget.cookId,
         servings: widget.servings,
-        mealPlanId: widget.mealPlanId,
+        mealPlanId: mealPlanId,
       );
       container.invalidate(householdCooksProvider(groupId));
       if (!mounted) return;
@@ -1632,6 +1637,31 @@ class _FinishedViewState extends ConsumerState<_FinishedView> {
           AppLocalizations.of(context)!.cookModeCouldNotRecord,
         );
       }
+    }
+  }
+
+  /// The meal planned for today this was, when the recipe was opened from the
+  /// kitchen instead of from the plan: without it the plan still offers to
+  /// mark tonight's dinner cooked, and that counts it twice. None when today's
+  /// is cooked already, or that cannot be told in a moment.
+  Future<String?> _plannedToday(
+      ProviderContainer container, String groupId) async {
+    try {
+      final plans = await container.read(mealPlanRepositoryProvider.future);
+      final now = clock.now();
+      final today = [
+        for (final plan in await plans.knownPlans(groupId))
+          if (plan.cookedRecipeId == widget.recipeId &&
+              DateUtils.isSameDay(plan.date, now))
+            plan.id,
+      ];
+      if (today.isEmpty) return null;
+      final cooks = await container
+          .read(householdCooksProvider(groupId).future)
+          .timeout(const Duration(seconds: 2));
+      return today.firstWhereOrNull((id) => cooks.forMeal(id) == null);
+    } catch (_) {
+      return null;
     }
   }
 

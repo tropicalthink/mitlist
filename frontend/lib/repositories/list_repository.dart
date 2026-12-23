@@ -329,6 +329,21 @@ class ListRepository {
     return rows.map(_toListItem).toList();
   }
 
+  /// The lines of [listId] as something is about to be merged into them. A
+  /// list nobody opened here this run may hold only a preview, or yesterday's
+  /// lines, and what is missing would go on it twice: it is read first, for
+  /// as long as a person would wait. Offline, what the device has.
+  Future<List<ListItem>> getItemsToMergeWith(String listId) async {
+    if (!_itemsFetched.contains(resolveListId(listId))) {
+      try {
+        await refreshItems(listId).timeout(const Duration(seconds: 2));
+      } catch (_) {
+        // The saved lines are the best there is.
+      }
+    }
+    return getItemsByListOnce(listId);
+  }
+
   /// The cached row of [listId] and its items, in one statement: opening a
   /// list waits on one trip to the database, not one per field.
   Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(

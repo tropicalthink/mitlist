@@ -374,7 +374,7 @@ void main() {
 
     expect(
         find.text(
-            "The currency can't change once the household has recorded an expense, a payment or a recurring expense."),
+            "The currency can't change once the household has recorded an expense, a payment or a repeating expense."),
         findsOneWidget);
     expect(find.textContaining('alidation error'), findsNothing);
     // The refused currency is not left showing as if it were saved.

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -870,7 +871,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreDetailDue => 'Échéance';
 
   @override
-  String get choreDetailTracked => 'Suivi';
+  String get choreDetailTracked => 'Nombre de fois';
 
   @override
   String get choreDetailLastDone => 'Dernière fois';
@@ -1352,8 +1353,7 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           '$count liens enregistrés. Les recettes seront importées dès que tu seras en ligne.',
-      one:
-          'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
+      one: 'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
     );
     return '$_temp0';
   }
@@ -1808,6 +1808,13 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0 dans le foyer';
   }
+
+  @override
+  String get expenseBalanceUncountedTitle => 'Ton solde';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Tes derniers changements compteront une fois synchronisés';
 
   @override
   String get expenseNoOneOwes =>
@@ -3544,7 +3551,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String expenseCreationSummaryPaidBySplit(String payer, String how) {
-    return 'Payé par $payer · partagé $how';
+    return 'Payé par $payer · $how';
   }
 
   @override
@@ -4559,7 +4566,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsLeaveConfirm =>
-      'Quitter ce foyer ? Toutes tes données resteront dans le foyer.';
+      'Ce que tu as ajouté reste ici pour les autres. L’argent encore dû le reste : tu le retrouves sous « Moi ».';
 
   @override
   String get sheetGroupSettingsLeaveAction => 'Quitter';
@@ -4917,73 +4924,77 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityAddedToList(String name, String when) {
-    return 'A ajouté $name à une liste · $when';
+    return 'Ajouté à une liste : $name · $when';
   }
 
   @override
   String activityAddedToNamedList(String name, String list, String when) {
-    return 'A ajouté $name à $list · $when';
+    return 'Ajouté à $list : $name · $when';
   }
 
   @override
   String activityAddedItemToList(String when) {
-    return 'A ajouté un élément à une liste · $when';
+    return 'Un article ajouté à une liste · $when';
   }
 
   @override
   String activityLoggedExpense(String name, String when) {
-    return 'A enregistré $name · $when';
+    return 'Dépense ajoutée : $name · $when';
   }
 
   @override
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when) {
-    return 'A passé $name de $before à $after · $when';
+    String name,
+    String before,
+    String after,
+    String when,
+  ) {
+    return 'Dépense modifiée : $name, de $before à $after · $when';
   }
 
   @override
   String activityEditedExpense(String name, String when) {
-    return 'A modifié $name · $when';
+    return 'Dépense modifiée : $name · $when';
   }
 
   @override
   String activityEditedExpenseGeneric(String when) {
-    return 'A modifié une dépense · $when';
+    return 'Une dépense modifiée · $when';
   }
 
   @override
   String activityLoggedExpenseGeneric(String when) {
-    return 'A enregistré une dépense · $when';
+    return 'Une dépense ajoutée · $when';
   }
 
   @override
   String activityCompletedChore(String name, String when) {
-    return 'A terminé $name · $when';
+    return 'Fait : $name · $when';
   }
 
   @override
   String activityCompletedChoreGeneric(String when) {
-    return 'A terminé une tâche · $when';
+    return 'Une tâche faite · $when';
   }
 
   @override
   String activitySavedRecipe(String name, String when) {
-    return 'A enregistré $name · $when';
+    return 'Recette enregistrée : $name · $when';
   }
 
   @override
   String activitySavedRecipeGeneric(String when) {
-    return 'A enregistré une recette · $when';
+    return 'Une recette enregistrée · $when';
   }
 
   @override
   String activityPlannedMeal(String name, String when) {
-    return 'A planifié $name · $when';
+    return 'Repas prévu : $name · $when';
   }
 
   @override
   String activityUpdatedMealPlan(String when) {
-    return 'A mis à jour le menu · $when';
+    return 'Menu mis à jour · $when';
   }
 
   @override
@@ -5175,19 +5186,32 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
+    String actorName,
+    String itemName,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName a ajouté $itemName à $listName dans $groupName.';
   }
 
   @override
   String notificationListUpdatedManyBody(
-      String actorName, num count, String listName, String groupName) {
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName a ajouté $count éléments à $listName dans $groupName.';
   }
 
   @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
+  String notificationListUpdatedManyNamesBody(
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName a ajouté $count éléments à $listName dans $groupName : $itemNames';
   }
 
@@ -5196,7 +5220,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationExpenseCreatedBody(
-      String actorName, String expenseName, String groupName) {
+    String actorName,
+    String expenseName,
+    String groupName,
+  ) {
     return '$actorName a ajouté $expenseName dans $groupName.';
   }
 
@@ -5213,19 +5240,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName indique t’avoir payé $amount dans $groupName. Confirme pour actualiser les soldes.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName indique que tu lui as versé $amount dans $groupName. Confirme pour actualiser les soldes.';
   }
 
   @override
   String notificationSettlementMemberLeftBody(
-      String actorName, String otherName, String amount, String groupName) {
+    String actorName,
+    String otherName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName indique avoir payé $amount à $otherName dans $groupName. $otherName a quitté le foyer, tu peux donc le confirmer.';
   }
 
@@ -5234,7 +5271,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName a confirmé ton règlement de $amount dans $groupName.';
   }
 
@@ -5243,7 +5283,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName a refusé ton règlement de $amount dans $groupName.';
   }
 
@@ -5257,13 +5300,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationMealPlanDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName a apporté $count modifications au menu dans $groupName.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
-      String actorName, num count, String groupName, String itemNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName a apporté $count modifications au menu dans $groupName : $itemNames';
   }
 
@@ -5272,13 +5322,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationExpensesDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName a ajouté $count dépenses dans $groupName.';
   }
 
   @override
   String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String expenseNames,
+  ) {
     return '$actorName a ajouté $count dépenses dans $groupName : $expenseNames';
   }
 
@@ -5586,7 +5643,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get expenseDetailRemoving => 'Suppression…';
 
   @override
-  String get recipeAddToListTargetList => 'Liste cible';
+  String get recipeAddToListTargetList => 'Liste';
 
   @override
   String get recipeAddToListNoIngredients => 'Pas d\'ingrédients';
@@ -7138,28 +7195,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ni e-mail ni mot de passe. Tu pourras les ajouter plus tard.';
 
   @override
-  String activityMemberJoined(String name, String when) {
-    return '$name a rejoint le foyer · $when';
+  String activityMemberJoined(String when) {
+    return 'Arrivée dans le foyer · $when';
   }
 
   @override
-  String activityMemberRejoined(String name, String when) {
-    return '$name est de retour · $when';
+  String activityMemberRejoined(String when) {
+    return 'De retour dans le foyer · $when';
   }
 
   @override
-  String activityYouRejoined(String when) {
-    return 'Tu es de retour · $when';
-  }
-
-  @override
-  String activityMemberLeft(String name, String when) {
-    return '$name a quitté le foyer · $when';
-  }
-
-  @override
-  String activityYouJoined(String when) {
-    return 'Tu as rejoint le foyer · $when';
+  String activityMemberLeft(String when) {
+    return 'Départ du foyer · $when';
   }
 
   @override
@@ -7383,7 +7430,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calendarExternalSemanticsFree(
-      String person, String what, String when) {
+    String person,
+    String what,
+    String when,
+  ) {
     return '$person : $what, $when, marqué libre';
   }
 
@@ -8717,8 +8767,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listNotifyMeFailed => 'Impossible de modifier. Réessaie.';
 
   @override
-  String notificationListUpdatedSeveralBody(String actorName, int others,
-      int count, String listName, String groupName) {
+  String notificationListUpdatedSeveralBody(
+    String actorName,
+    int others,
+    int count,
+    String listName,
+    String groupName,
+  ) {
     String _temp0 = intl.Intl.pluralLogic(
       others,
       locale: localeName,
@@ -8729,8 +8784,14 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames) {
+  String notificationListUpdatedSeveralNamesBody(
+    String actorName,
+    int others,
+    int count,
+    String listName,
+    String groupName,
+    String itemNames,
+  ) {
     String _temp0 = intl.Intl.pluralLogic(
       others,
       locale: localeName,
@@ -8819,7 +8880,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationStayEndingHousemateBody(
-      String actorName, String groupName) {
+    String actorName,
+    String groupName,
+  ) {
     return '$actorName quitte $groupName bientôt. Réglez ce qui reste avant son départ.';
   }
 
@@ -8830,18 +8893,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationMovedOutBody(
-      String actorName, String groupName, String date) {
+    String actorName,
+    String groupName,
+    String date,
+  ) {
     return '$actorName indique que tu as quitté $groupName. Tu pars le $date, sauf si tu y vis encore.';
   }
 
   @override
-  String notificationMemberClaimTitle(String guestName, String actorName) {
-    return '$guestName, c’était $actorName ?';
+  String notificationMemberClaimTitle(String actorName) {
+    return '$actorName est ici deux fois ?';
   }
 
   @override
   String notificationMemberClaimBody(
-      String actorName, String guestName, String groupName) {
+    String actorName,
+    String guestName,
+    String groupName,
+  ) {
     return '$actorName dit que le compte invité $guestName dans $groupName était le sien, sur un autre téléphone. Dis si c’est vrai dans les réglages du foyer.';
   }
 
@@ -8861,15 +8930,15 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count articles',
-      one: '1 article',
+      other: '$count articles ajoutés',
+      one: '1 article ajouté',
     );
-    return 'A ajouté $_temp0 à $list · $when';
+    return '$_temp0 à $list · $when';
   }
 
   @override
   String activityTickedOff(String name, String list, String when) {
-    return 'A coché $name sur $list · $when';
+    return 'Coché sur $list : $name · $when';
   }
 
   @override
@@ -8877,45 +8946,45 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count articles',
-      one: '1 article',
+      other: '$count articles cochés',
+      one: '1 article coché',
     );
-    return 'A coché $_temp0 sur $list · $when';
+    return '$_temp0 sur $list · $when';
   }
 
   @override
   String activityDeletedExpense(String name, String amount, String when) {
-    return 'A supprimé $name ($amount) · $when';
+    return 'Dépense supprimée : $name ($amount) · $when';
   }
 
   @override
   String activityDeletedExpenseGeneric(String when) {
-    return 'A supprimé une dépense · $when';
+    return 'Une dépense supprimée · $when';
   }
 
   @override
   String activityPaid(String name, String amount, String when) {
-    return 'A payé $amount à $name · $when';
+    return 'Payé $amount à $name · $when';
   }
 
   @override
   String activityConfirmedPaymentFrom(String amount, String name, String when) {
-    return 'A confirmé $amount de $name · $when';
+    return 'Confirmé : $amount de $name · $when';
   }
 
   @override
   String activityConfirmedPaymentTo(String name, String amount, String when) {
-    return 'A confirmé avoir payé $amount à $name · $when';
+    return 'Confirmé : $amount payés à $name · $when';
   }
 
   @override
   String activityDeclinedPaymentFrom(String amount, String name, String when) {
-    return 'A refusé $amount de $name · $when';
+    return 'Refusé : $amount de $name · $when';
   }
 
   @override
   String activityDeclinedPaymentTo(String name, String amount, String when) {
-    return 'A contesté avoir payé $amount à $name · $when';
+    return 'Contesté : $amount payés à $name · $when';
   }
 
   @override
@@ -8923,17 +8992,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activitySkippedChore(String name, String when) {
-    return 'A passé $name · $when';
+    return 'Tour passé : $name · $when';
   }
 
   @override
   String activityMovedChore(String name, String day, String when) {
-    return 'A déplacé $name au $day · $when';
+    return 'Déplacé au $day : $name · $when';
   }
 
   @override
   String activityHandedOnChore(String name, String person, String when) {
-    return 'A confié $name à $person · $when';
+    return 'Confié à $person : $name · $when';
   }
 
   @override
@@ -8943,12 +9012,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityPinnedNote(String text, String when) {
-    return 'A épinglé une note : $text · $when';
+    return 'Note épinglée : $text · $when';
   }
 
   @override
   String activityPinnedNoteGeneric(String when) {
-    return 'A épinglé une note · $when';
+    return 'Une note épinglée · $when';
   }
 
   @override
@@ -9356,17 +9425,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityRemovedMember(String person, String when) {
-    return 'A retiré $person · $when';
+    return '$person ne fait plus partie du foyer · $when';
   }
 
   @override
   String activityRestoredMember(String person, String when) {
-    return 'A réintégré $person · $when';
+    return '$person fait de nouveau partie du foyer · $when';
   }
 
   @override
   String activityAskedMovedOut(String person, String when) {
-    return 'Dit que $person a déménagé · $when';
+    return 'Signalé : $person a déménagé · $when';
   }
 
   @override
@@ -9376,7 +9445,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityStillLivesHere(String when) {
-    return 'Habite toujours ici · $when';
+    return 'Toujours là · $when';
   }
 
   @override
@@ -9386,17 +9455,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityHouseholdRenamed(String name, String when) {
-    return 'A renommé le foyer en $name · $when';
+    return 'Foyer renommé : $name · $when';
   }
 
   @override
   String activityHouseholdEdited(String when) {
-    return 'A modifié les réglages du foyer · $when';
+    return 'Réglages du foyer modifiés · $when';
   }
 
   @override
   String activitySectionEdited(String name, String when) {
-    return 'A modifié la section $name · $when';
+    return 'Section modifiée : $name · $when';
   }
 
   @override
@@ -9424,7 +9493,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String memberClaimLine(String person, String guest) {
-    return '$person dit avoir été $guest sur un autre téléphone.';
+    return '$person dit que le compte invité $guest était le sien, sur un autre téléphone.';
   }
 
   @override
@@ -9433,8 +9502,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String thatWasMeConfirmTitle(String guest, String person) {
-    return '$guest, c’était $person ?';
+  String thatWasMeConfirmTitle(String person) {
+    return '$person est ici deux fois ?';
   }
 
   @override
@@ -9444,7 +9513,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String thatWasMeConfirmIntro(String person, String guest) {
-    return '$person dit avoir utilisé mitlist en tant que $guest sur un autre téléphone. Si c’est vrai, tout ce que $guest a fait ici revient à $person.';
+    return '$person dit que le compte invité $guest était le sien, sur un autre téléphone. Si c’est vrai, tout ce qui a été fait ici avec ce compte revient à $person.';
   }
 
   @override
@@ -9553,6 +9622,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String thatWasMeEarlier(String name) {
+    return '$name (avant)';
+  }
+
+  @override
   String get thatWasMeNoUndo => 'C’est définitif.';
 
   @override
@@ -9575,8 +9649,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String thatWasMeMergedToast(String guest, String person) {
-    return '$guest est maintenant $person';
+  String thatWasMeMergedToast(String person) {
+    return 'Un seul compte maintenant : $person';
   }
 
   @override
@@ -9602,12 +9676,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String activityClaimedMember(String person, String when) {
-    return 'Dit avoir été $person · $when';
+    return '« C’était moi » : $person · $when';
   }
 
   @override
   String activityMergedMember(String person, String when) {
-    return 'Était $person sur un autre téléphone · $when';
+    return 'La même personne que $person · $when';
   }
 
   @override

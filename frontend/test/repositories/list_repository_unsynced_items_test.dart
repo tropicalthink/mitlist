@@ -51,4 +51,13 @@ void main() {
     await repo.fetchUnsyncedItems('group-1');
     expect(remote.listItemsCalls, 2);
   });
+
+  test('a list nobody opened here is read before something is merged into it',
+      () async {
+    await repo.getItemsToMergeWith('never-opened');
+    expect(remote.listItemsCalls, 1);
+    // Kept up to date by the live stream from here on.
+    await repo.getItemsToMergeWith('never-opened');
+    expect(remote.listItemsCalls, 1);
+  });
 }

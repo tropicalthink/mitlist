@@ -176,7 +176,7 @@ void main() {
     final items =
         await tester.runAsync(() => lists.getItemsByListOnce(_listId));
     expect([for (final i in items!) (i.name, i.quantity, i.unit)],
-        [('red lentils', 300.0, 'g')]);
+        [('Red lentils', 300.0, 'g')]);
   });
 
   testWidgets('a range shows and adds its top end', (tester) async {
@@ -201,7 +201,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     final items =
         await tester.runAsync(() => lists.getItemsByListOnce(_listId));
-    expect([for (final i in items!) (i.name, i.quantity)], [('potatoes', 6.0)]);
+    expect([for (final i in items!) (i.name, i.quantity)], [('Potatoes', 6.0)]);
   });
 
   testWidgets('amounts read the way the recipe page writes them, in German',

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -323,7 +324,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreNoChoresDesc =>
-      'Track recurring household tasks. Assign them to anyone in your group.';
+      'Track repeating household tasks. Assign them to anyone in your group.';
 
   @override
   String get choreAddAChore => 'Add a chore';
@@ -870,7 +871,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreDetailDue => 'Due';
 
   @override
-  String get choreDetailTracked => 'Tracked';
+  String get choreDetailTracked => 'Times done';
 
   @override
   String get choreDetailLastDone => 'Last done';
@@ -1796,6 +1797,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get expenseBalanceUncountedTitle => 'Your balance';
+
+  @override
+  String get expenseBalanceUncounted =>
+      'Your latest changes are counted once they sync';
+
+  @override
   String get expenseNoOneOwes => 'No one needs to pay anyone right now';
 
   @override
@@ -1929,16 +1937,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseSettled => 'settled';
 
   @override
-  String get recurringAppBarTitle => 'Recurring';
+  String get recurringAppBarTitle => 'Repeating';
 
   @override
-  String get recurringAddRecurring => 'Add recurring';
+  String get recurringAddRecurring => 'Add repeating expense';
 
   @override
-  String get recurringAddRecurringTooltip => 'Add recurring expense';
+  String get recurringAddRecurringTooltip => 'Add repeating expense';
 
   @override
-  String get recurringNoRecurringTitle => 'No recurring expenses';
+  String get recurringNoRecurringTitle => 'No repeating expenses';
 
   @override
   String get recurringNoRecurringDesc =>
@@ -1959,7 +1967,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recurringDeleteTitle => 'Delete recurring expense';
+  String get recurringDeleteTitle => 'Delete repeating expense';
 
   @override
   String get recurringDeleteBody =>
@@ -1985,7 +1993,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringNoHouseholdDesc =>
-      'Join or create a household to manage recurring expenses';
+      'Join or create a household to manage repeating expenses';
 
   @override
   String get listAppBarTitle => 'Lists';
@@ -2370,7 +2378,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarNothingAheadDesc =>
-      'Upcoming chores, meal plans, and recurring expenses will appear here.';
+      'Upcoming chores, meal plans, and repeating expenses will appear here.';
 
   @override
   String get calendarAddChore => 'Add chore';
@@ -2531,7 +2539,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarEventChore => 'Chore';
 
   @override
-  String get calendarEventRecurring => 'Recurring';
+  String get calendarEventRecurring => 'Repeating';
 
   @override
   String get calendarEventExpense => 'Expense';
@@ -2983,7 +2991,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPrefExpenseCreatedDesc =>
-      'Expenses, recurring charges, and settlements';
+      'Expenses, repeating charges, and settlements';
 
   @override
   String get notifPrefMealPlanChanged => 'Meal plan changed';
@@ -3413,16 +3421,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get expenseCreationRecurringTitle => 'New recurring expense';
+  String get expenseCreationRecurringTitle => 'New repeating expense';
 
   @override
-  String get expenseCreationRecurringEditTitle => 'Edit recurring expense';
+  String get expenseCreationRecurringEditTitle => 'Edit repeating expense';
 
   @override
-  String get expenseCreationRecurringAdded => 'Recurring expense added';
+  String get expenseCreationRecurringAdded => 'Repeating expense added';
 
   @override
-  String get expenseCreationRecurringSaved => 'Recurring expense updated';
+  String get expenseCreationRecurringSaved => 'Repeating expense updated';
 
   @override
   String get recurringEditTooltip => 'Edit';
@@ -4480,14 +4488,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsCurrencyLocked =>
-      'The currency can\'t change once the household has recorded an expense, a payment or a recurring expense.';
+      'The currency can\'t change once the household has recorded an expense, a payment or a repeating expense.';
 
   @override
   String get sheetGroupSettingsTimeZone => 'Time zone';
 
   @override
   String get sheetGroupSettingsTimeZoneDesc =>
-      'Chores fall due, and recurring expenses land, on this time zone\'s days.';
+      'Chores fall due, and repeating expenses land, on this time zone\'s days.';
 
   @override
   String sheetGroupSettingsUseDeviceTimeZone(String zone) {
@@ -4496,7 +4504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationRecurringExpensePausedTitle =>
-      'Recurring expense paused';
+      'Repeating expense paused';
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
@@ -4513,7 +4521,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsLeaveConfirm =>
-      'Are you sure you want to leave this household? All your data will be retained by the household.';
+      'What you added stays here for the others. Money that is still open stays open: you find it under You.';
 
   @override
   String get sheetGroupSettingsLeaveAction => 'Leave';
@@ -4890,7 +4898,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when) {
+    String name,
+    String before,
+    String after,
+    String when,
+  ) {
     return 'Changed $name from $before to $after · $when';
   }
 
@@ -4954,10 +4966,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringTomorrow => 'Tomorrow';
 
   @override
-  String get recurringCouldNotUpdate => 'Couldn\'t update recurring expense.';
+  String get recurringCouldNotUpdate => 'Couldn\'t update repeating expense.';
 
   @override
-  String get recurringCouldNotDelete => 'Couldn\'t delete recurring expense.';
+  String get recurringCouldNotDelete => 'Couldn\'t delete repeating expense.';
 
   @override
   String get recipeAddToListNoLists => 'No lists';
@@ -5123,19 +5135,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
+    String actorName,
+    String itemName,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName added $itemName to $listName in $groupName.';
   }
 
   @override
   String notificationListUpdatedManyBody(
-      String actorName, num count, String listName, String groupName) {
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+  ) {
     return '$actorName added $count items to $listName in $groupName.';
   }
 
   @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
+  String notificationListUpdatedManyNamesBody(
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName added $count items to $listName in $groupName: $itemNames';
   }
 
@@ -5144,12 +5169,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationExpenseCreatedBody(
-      String actorName, String expenseName, String groupName) {
+    String actorName,
+    String expenseName,
+    String groupName,
+  ) {
     return '$actorName added $expenseName in $groupName.';
   }
 
   @override
-  String get notificationRecurringExpenseTitle => 'Recurring expense added';
+  String get notificationRecurringExpenseTitle => 'Repeating expense added';
 
   @override
   String notificationRecurringExpenseBody(String expenseName) {
@@ -5161,19 +5189,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName says they paid you $amount in $groupName. Confirm to update balances.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName says you paid them $amount in $groupName. Confirm to update balances.';
   }
 
   @override
   String notificationSettlementMemberLeftBody(
-      String actorName, String otherName, String amount, String groupName) {
+    String actorName,
+    String otherName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName says they paid $otherName $amount in $groupName. $otherName has left, so you can confirm it.';
   }
 
@@ -5182,7 +5220,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName confirmed your settlement of $amount in $groupName.';
   }
 
@@ -5191,7 +5232,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
+    String actorName,
+    String amount,
+    String groupName,
+  ) {
     return '$actorName declined your settlement of $amount in $groupName.';
   }
 
@@ -5205,13 +5249,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationMealPlanDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName made $count changes to the meal plan in $groupName.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
-      String actorName, num count, String groupName, String itemNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String itemNames,
+  ) {
     return '$actorName made $count changes to the meal plan in $groupName: $itemNames';
   }
 
@@ -5220,13 +5271,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationExpensesDigestBody(
-      String actorName, num count, String groupName) {
+    String actorName,
+    num count,
+    String groupName,
+  ) {
     return '$actorName added $count expenses in $groupName.';
   }
 
   @override
   String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
+    String actorName,
+    num count,
+    String groupName,
+    String expenseNames,
+  ) {
     return '$actorName added $count expenses in $groupName: $expenseNames';
   }
 
@@ -5527,7 +5585,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseDetailRemoving => 'Removing…';
 
   @override
-  String get recipeAddToListTargetList => 'Target list';
+  String get recipeAddToListTargetList => 'List';
 
   @override
   String get recipeAddToListNoIngredients => 'No ingredients';
@@ -6651,13 +6709,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outboxOpDeleteSubtask => 'Delete subtask';
 
   @override
-  String get outboxOpCreateRecurringExpense => 'Add recurring expense';
+  String get outboxOpCreateRecurringExpense => 'Add repeating expense';
 
   @override
-  String get outboxOpUpdateRecurringExpense => 'Update recurring expense';
+  String get outboxOpUpdateRecurringExpense => 'Update repeating expense';
 
   @override
-  String get outboxOpDeleteRecurringExpense => 'Delete recurring expense';
+  String get outboxOpDeleteRecurringExpense => 'Delete repeating expense';
 
   @override
   String get outboxOpCancelSettlement => 'Cancel settlement';
@@ -7062,28 +7120,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'No email or password needed. You can add them later.';
 
   @override
-  String activityMemberJoined(String name, String when) {
-    return '$name joined · $when';
+  String activityMemberJoined(String when) {
+    return 'Joined the household · $when';
   }
 
   @override
-  String activityMemberRejoined(String name, String when) {
-    return '$name rejoined · $when';
+  String activityMemberRejoined(String when) {
+    return 'Back in the household · $when';
   }
 
   @override
-  String activityYouRejoined(String when) {
-    return 'You rejoined · $when';
-  }
-
-  @override
-  String activityMemberLeft(String name, String when) {
-    return '$name left · $when';
-  }
-
-  @override
-  String activityYouJoined(String when) {
-    return 'You joined · $when';
+  String activityMemberLeft(String when) {
+    return 'Left the household · $when';
   }
 
   @override
@@ -7304,7 +7352,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calendarExternalSemanticsFree(
-      String person, String what, String when) {
+    String person,
+    String what,
+    String when,
+  ) {
     return '$person: $what, $when, marked free';
   }
 
@@ -7984,7 +8035,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadErrorExpenses => 'Couldn\'t load expenses';
 
   @override
-  String get loadErrorRecurring => 'Couldn\'t load recurring expenses';
+  String get loadErrorRecurring => 'Couldn\'t load repeating expenses';
 
   @override
   String get loadErrorChores => 'Couldn\'t load chores';
@@ -8619,8 +8670,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listNotifyMeFailed => 'Couldn\'t change that. Try again.';
 
   @override
-  String notificationListUpdatedSeveralBody(String actorName, int others,
-      int count, String listName, String groupName) {
+  String notificationListUpdatedSeveralBody(
+    String actorName,
+    int others,
+    int count,
+    String listName,
+    String groupName,
+  ) {
     String _temp0 = intl.Intl.pluralLogic(
       others,
       locale: localeName,
@@ -8631,8 +8687,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames) {
+  String notificationListUpdatedSeveralNamesBody(
+    String actorName,
+    int others,
+    int count,
+    String listName,
+    String groupName,
+    String itemNames,
+  ) {
     String _temp0 = intl.Intl.pluralLogic(
       others,
       locale: localeName,
@@ -8721,7 +8783,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationStayEndingHousemateBody(
-      String actorName, String groupName) {
+    String actorName,
+    String groupName,
+  ) {
     return '$actorName leaves $groupName soon. Settle up before they go.';
   }
 
@@ -8732,18 +8796,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationMovedOutBody(
-      String actorName, String groupName, String date) {
+    String actorName,
+    String groupName,
+    String date,
+  ) {
     return '$actorName says you moved out of $groupName. You leave on $date unless you still live here.';
   }
 
   @override
-  String notificationMemberClaimTitle(String guestName, String actorName) {
-    return 'Was $guestName $actorName?';
+  String notificationMemberClaimTitle(String actorName) {
+    return 'Is $actorName here twice?';
   }
 
   @override
   String notificationMemberClaimBody(
-      String actorName, String guestName, String groupName) {
+    String actorName,
+    String guestName,
+    String groupName,
+  ) {
     return '$actorName says the guest account $guestName in $groupName was theirs, on another phone. Say whether that\'s right in the household settings.';
   }
 
@@ -9278,7 +9348,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String activityStillLivesHere(String when) {
-    return 'Still lives here · $when';
+    return 'Still living here · $when';
   }
 
   @override
@@ -9326,7 +9396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memberClaimLine(String person, String guest) {
-    return '$person says $guest was them, on another phone.';
+    return '$person says the guest account $guest was theirs, on another phone.';
   }
 
   @override
@@ -9335,8 +9405,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String thatWasMeConfirmTitle(String guest, String person) {
-    return 'Was $guest $person?';
+  String thatWasMeConfirmTitle(String person) {
+    return 'Is $person here twice?';
   }
 
   @override
@@ -9346,7 +9416,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String thatWasMeConfirmIntro(String person, String guest) {
-    return '$person says they used mitlist as $guest on another phone. If that’s right, everything $guest did here becomes $person’s.';
+    return '$person says the guest account $guest was theirs, on another phone. If that’s right, everything done with it here becomes $person’s.';
   }
 
   @override
@@ -9455,6 +9525,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String thatWasMeEarlier(String name) {
+    return '$name (before)';
+  }
+
+  @override
   String get thatWasMeNoUndo => 'This can’t be undone.';
 
   @override
@@ -9477,8 +9552,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String thatWasMeMergedToast(String guest, String person) {
-    return '$guest is now $person';
+  String thatWasMeMergedToast(String person) {
+    return 'Now one account: $person';
   }
 
   @override
@@ -9504,12 +9579,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String activityClaimedMember(String person, String when) {
-    return 'Said $person was them · $when';
+    return '“That was me”: $person · $when';
   }
 
   @override
   String activityMergedMember(String person, String when) {
-    return 'Was $person on another phone · $when';
+    return 'The same person as $person · $when';
   }
 
   @override

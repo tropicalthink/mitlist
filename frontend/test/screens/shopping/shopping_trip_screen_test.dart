@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart' show DatabaseConnection, TableUpdate, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/moments/ink_makers.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
@@ -23,6 +24,8 @@ import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
+import 'package:mitlist/widgets/odometer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _gid = '11111111-1111-1111-1111-111111111111';
@@ -243,6 +246,83 @@ double _top(WidgetTester tester, String name) =>
     tester.getTopLeft(find.text(name)).dy;
 
 void main() {
+  group('two people in one shop', () {
+    late AppDatabase db;
+    // A housemate's change lands in the device's copy of the list.
+    Future<void> lands(WidgetTester tester) async {
+      db.notifyUpdates({TableUpdate.onTable(db.listItemsTable)});
+      await _settle(tester);
+    }
+
+    ListItemLine line(WidgetTester tester, String name) => tester
+        .widgetList<ListItemLine>(find.byType(ListItemLine))
+        .singleWhere((l) => l.item.name == name);
+
+    testWidgets(
+        'a line the other one ticks is struck through here too, counts as '
+        'got, and is not on my bill', (tester) async {
+      final repo = await _open(tester,
+          items: [
+            _item('a', 'Milk', priceCents: 249),
+            _item('b', 'Bread', priceCents: 320),
+            _item('c', 'Eggs'),
+          ],
+          seed: (d) async => db = d,
+          overrides: [currentUserIdProvider.overrideWith((ref) async => 'me')]);
+      await tester.tap(find.text('Milk'));
+      await _settle(tester);
+
+      InkMakers.instance.note('b', 'sam');
+      addTearDown(() => InkMakers.instance.note('b', null));
+      repo.items[_l1]![1] = _item('b', 'Bread', priceCents: 320, checked: true);
+      await lands(tester);
+      expect(line(tester, 'Bread').checked, isTrue);
+      expect(line(tester, 'Bread').ink?.own, isFalse);
+      expect(find.textContaining('/ 3'), findsOneWidget);
+      expect(tester.widget<MitlistOdometer>(find.byType(MitlistOdometer)).value,
+          2);
+
+      await tester.tap(find.byKey(const ValueKey('trip-finish')));
+      await _settle(tester);
+      expect(find.text('Bread'), findsNothing);
+      expect(find.text('Eggs'), findsOneWidget);
+      // The bar said two were got; the money is this person's own, so the
+      // toast does not count one thing.
+      expect(find.text(r'Trip done, $2.49 in the basket'), findsOneWidget);
+      await tester.tap(find.text('Add expense'));
+      await _settle(tester);
+      final sheet = tester
+          .widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+      expect(sheet.listItemIds, ['a']);
+      // A shop is groceries, whatever the list is called.
+      expect(sheet.initialCategory, 'groceries');
+    });
+
+    testWidgets('what someone at home still adds is on the trip',
+        (tester) async {
+      final repo = await _open(tester, seed: (d) async => db = d);
+      await tester.tap(find.text('Milk'));
+      await _settle(tester);
+      repo.items[_l1]!.add(_item('z', 'Butter', position: 9));
+      await lands(tester);
+      expect(find.text('Butter'), findsOneWidget);
+      expect(line(tester, 'Milk').checked, isTrue);
+    });
+
+    testWidgets('a line they ticked by mistake can be opened again here',
+        (tester) async {
+      final repo = await _open(tester, seed: (d) async => db = d);
+      InkMakers.instance.note('b', 'sam');
+      repo.items[_l1]![1] = _item('b', 'Eggs', checked: true);
+      await lands(tester);
+      expect(line(tester, 'Eggs').checked, isTrue);
+      await tester.tap(find.text('Eggs'));
+      await lands(tester);
+      expect(repo.writes, [('b', false)]);
+      expect(line(tester, 'Eggs').checked, isFalse);
+    });
+  });
+
   group('shopping now', () {
     testWidgets('opening the trip tells the household, finishing ends it',
         (tester) async {

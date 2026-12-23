@@ -15,6 +15,7 @@ import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/former_households_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // plans/051 finding 8: a money screen that could not load says so and
@@ -122,5 +123,49 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets(
+      'someone who moved out with money open is not told they are even, and '
+      'finds it here', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    late AppLocalizations l10n;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          authServiceProviderAsync.overrideWith((ref) async => _Auth()),
+          cachedGroupsProvider.overrideWith((ref) async => const []),
+          formerHouseholdsProvider.overrideWith((ref) async => [
+                FormerHousehold.fromJson(const {
+                  'group_id': _groupId,
+                  'name': 'Lindenstrasse 12',
+                  'currency': 'EUR',
+                }),
+              ]),
+          sseServiceProvider.overrideWithValue(_NoSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              l10n = AppLocalizations.of(context)!;
+              return const ExpensesScreen();
+            },
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text(l10n.commonNoHousehold), findsOneWidget);
+    expect(find.text(l10n.expenseAllSquare), findsNothing);
+    expect(find.textContaining('0.00'), findsNothing);
+    expect(
+        find.text(l10n.formerMoneyTitle('Lindenstrasse 12')), findsOneWidget);
   });
 }

@@ -30,6 +30,8 @@ import '../../services/restock_service.dart';
 import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/learning_service.dart';
 import '../../services/scan/everyday_groceries.dart';
+import '../../services/sse_service.dart';
+import '../../utils/live_events.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../services/words/words.dart';
@@ -518,6 +520,7 @@ class ListDetailController extends ChangeNotifier {
     unawaited(_listIdSub?.cancel());
     unawaited(_deletedSub?.cancel());
     unawaited(_itemIdSub?.cancel());
+    unawaited(_peopleSub?.cancel());
     _uploads?.removeListener(_notify);
     undoStack.dispose();
     for (final timer in _settleTimers.values) {
@@ -809,6 +812,13 @@ class ListDetailController extends ChangeNotifier {
     // Attach SSE so edits from other household members appear in real time.
     final sseService = ref.read(sseServiceProvider);
     repo.attachSse(sseService, groupId);
+    // Someone who moves in while the list is open ticks and adds here at
+    // once: with their own name and colour.
+    _peopleSub ??= sseService.events.listen((e) {
+      if (e.changesMembers && (e.isResync || e.groupId == groupId)) {
+        unawaited(_loadRoster(groupId));
+      }
+    });
     // Grocery graph shares the same SSE stream: corrections/aisles from
     // other members invalidate the local graph live.
     Future<void> attachGrocerySse() async {
@@ -829,6 +839,7 @@ class ListDetailController extends ChangeNotifier {
     unawaited(_loadPhotosForItems(repo, _items));
   }
 
+  StreamSubscription<SseEvent>? _peopleSub;
   Future<void>? _peopleLoad;
   String? _peopleGroupId;
 
@@ -844,7 +855,11 @@ class ListDetailController extends ChangeNotifier {
         (service) => service.getGroup(groupId),
         (group) => _groupCurrency = group.currency,
       ),
-      _savedThenLive(
+      _loadRoster(groupId),
+    ]);
+  }
+
+  Future<void> _loadRoster(String groupId) => _savedThenLive(
         (service) => service.listMembers(groupId),
         (members) {
           _memberNames = {for (final m in members) m.userId: m.displayName};
@@ -854,9 +869,7 @@ class ListDetailController extends ChangeNotifier {
           };
           _activeMemberCount = members.where((m) => m.isActive).length;
         },
-      ),
-    ]);
-  }
+      );
 
   /// Names the signed-in user from the profile saved on this device.
   /// Who is adding: known once the load has read the saved user, else the

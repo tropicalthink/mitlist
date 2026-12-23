@@ -15,6 +15,7 @@ void main() {
     bool reduceMotion = false,
     VoidCallback? onRolled,
     BalanceEvenLine? even,
+    bool uncounted = false,
     Brightness brightness = Brightness.light,
   }) =>
       MaterialApp(
@@ -33,6 +34,7 @@ void main() {
               suggestionCount: 0,
               onRolled: onRolled,
               even: even,
+              uncounted: uncounted,
             ),
           ),
         ),
@@ -46,6 +48,20 @@ void main() {
   Finder rolling() => find.descendant(
       of: find.byKey(const ValueKey('expense-balance-amount')),
       matching: find.byType(CustomPaint));
+
+  // Offline the row below said "You lent €6.20" under "All square".
+  testWidgets('a change that waits to sync is never called all square',
+      (tester) async {
+    await tester.pumpWidget(card(0, uncounted: true));
+    expect(find.text('All square'), findsNothing);
+    expect(find.text('No one needs to pay anyone right now'), findsNothing);
+    expect(find.text('Your latest changes are counted once they sync'),
+        findsOneWidget);
+
+    await tester.pumpWidget(card(0));
+    expect(find.text('All square'), findsOneWidget);
+    expect(find.byKey(const ValueKey('balance-uncounted')), findsNothing);
+  });
 
   testWidgets('settling up rolls the balance down to zero', (tester) async {
     var rolled = 0;

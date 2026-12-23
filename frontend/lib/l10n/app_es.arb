@@ -770,7 +770,7 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Seguimiento",
+  "choreDetailTracked": "Veces hecha",
   "@choreDetailTracked": {
     "description": "Detail row: tracking info"
   },
@@ -1660,6 +1660,8 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Tu saldo",
+  "expenseBalanceUncounted": "Tus últimos cambios contarán cuando se sincronicen",
   "expenseNoOneOwes": "Nadie necesita pagar a nadie ahora mismo",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"
@@ -3347,7 +3349,7 @@
   },
   "expenseCreationRateAutoFilled": "Tasa rellenada automáticamente. Puedes cambiarla.",
   "expenseCreationExpenseAdded": "Gasto añadido",
-  "expenseCreationSummaryPaidBySplit": "Pagado por {payer} · repartido {how}",
+  "expenseCreationSummaryPaidBySplit": "Pagado por {payer} · {how}",
   "expenseCreationSummaryYou": "ti",
   "expenseCreationSplitHowEqual": "a partes iguales",
   "expenseCreationSplitHowExact": "por importes exactos",
@@ -3536,8 +3538,8 @@
   "passwordStrengthStrong": "Fuerte",
   "checkToggleChecked": "Marcado",
   "checkToggleNotChecked": "No marcado",
-  "activityAddedToNamedList": "Añadió {name} a {list} · {when}",
-  "activityAddedItemToList": "Añadió un artículo a una lista · {when}",
+  "activityAddedToNamedList": "Añadido a {list}: {name} · {when}",
+  "activityAddedItemToList": "Un artículo añadido a una lista · {when}",
   "@activityAddedItemToList": {
     "description": "Activity: generic item added to list",
     "placeholders": {
@@ -3546,7 +3548,7 @@
       }
     }
   },
-  "activityAddedToList": "Añadió {name} a una lista · {when}",
+  "activityAddedToList": "Añadido a una lista: {name} · {when}",
   "@activityAddedToList": {
     "description": "Activity: item added to list",
     "placeholders": {
@@ -3558,7 +3560,7 @@
       }
     }
   },
-  "activityCompletedChore": "Completó {name} · {when}",
+  "activityCompletedChore": "Hecho: {name} · {when}",
   "@activityCompletedChore": {
     "description": "Activity: chore completed",
     "placeholders": {
@@ -3570,7 +3572,7 @@
       }
     }
   },
-  "activityCompletedChoreGeneric": "Completó una tarea · {when}",
+  "activityCompletedChoreGeneric": "Una tarea hecha · {when}",
   "@activityCompletedChoreGeneric": {
     "description": "Activity: generic chore completed",
     "placeholders": {
@@ -3579,10 +3581,10 @@
       }
     }
   },
-  "activityLoggedExpense": "Registró {name} · {when}",
-  "activityChangedExpenseAmount": "Cambió {name} de {before} a {after} · {when}",
-  "activityEditedExpense": "Editó {name} · {when}",
-  "activityEditedExpenseGeneric": "Editó un gasto · {when}",
+  "activityLoggedExpense": "Gasto añadido: {name} · {when}",
+  "activityChangedExpenseAmount": "Gasto cambiado: {name}, de {before} a {after} · {when}",
+  "activityEditedExpense": "Gasto cambiado: {name} · {when}",
+  "activityEditedExpenseGeneric": "Un gasto cambiado · {when}",
   "@activityLoggedExpense": {
     "description": "Activity: expense logged",
     "placeholders": {
@@ -3594,7 +3596,7 @@
       }
     }
   },
-  "activityLoggedExpenseGeneric": "Registró un gasto · {when}",
+  "activityLoggedExpenseGeneric": "Un gasto añadido · {when}",
   "@activityLoggedExpenseGeneric": {
     "description": "Activity: generic expense logged",
     "placeholders": {
@@ -3607,7 +3609,7 @@
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "activityPlannedMeal": "Planificó {name} · {when}",
+  "activityPlannedMeal": "Comida planeada: {name} · {when}",
   "@activityPlannedMeal": {
     "description": "Activity: meal planned",
     "placeholders": {
@@ -3619,7 +3621,7 @@
       }
     }
   },
-  "activitySavedRecipe": "Guardó {name} · {when}",
+  "activitySavedRecipe": "Receta guardada: {name} · {when}",
   "@activitySavedRecipe": {
     "description": "Activity: recipe saved",
     "placeholders": {
@@ -3631,7 +3633,7 @@
       }
     }
   },
-  "activitySavedRecipeGeneric": "Guardó una receta · {when}",
+  "activitySavedRecipeGeneric": "Una receta guardada · {when}",
   "@activitySavedRecipeGeneric": {
     "description": "Activity: generic recipe saved",
     "placeholders": {
@@ -3640,7 +3642,7 @@
       }
     }
   },
-  "activityUpdatedMealPlan": "Actualizó el plan de comidas · {when}",
+  "activityUpdatedMealPlan": "Plan de comidas actualizado · {when}",
   "@activityUpdatedMealPlan": {
     "description": "Activity: meal plan updated",
     "placeholders": {
@@ -4544,7 +4546,7 @@
       }
     }
   },
-  "recipeAddToListTargetList": "Lista de destino",
+  "recipeAddToListTargetList": "Lista",
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
@@ -4804,7 +4806,7 @@
       }
     }
   },
-  "sheetGroupSettingsLeaveConfirm": "¿Seguro que quieres salir de este hogar? Todo lo que has añadido se queda en el hogar.",
+  "sheetGroupSettingsLeaveConfirm": "Lo que añadiste se queda aquí para los demás. El dinero pendiente sigue pendiente: lo encuentras en «Perfil».",
   "@sheetGroupSettingsLeaveConfirm": {
     "description": "Confirmation for leaving household"
   },
@@ -5407,11 +5409,9 @@
   "inviteJoinNameHint": "Como te llaman en casa",
   "inviteJoinHousehold": "Unirse a {household}",
   "inviteJoinGuestNote": "Sin correo ni contraseña. Puedes añadirlos más tarde.",
-  "activityMemberJoined": "{name} se unió · {when}",
-  "activityMemberRejoined": "{name} ha vuelto · {when}",
-  "activityYouRejoined": "Has vuelto · {when}",
-  "activityMemberLeft": "{name} se ha ido · {when}",
-  "activityYouJoined": "Te uniste · {when}",
+  "activityMemberJoined": "Ahora en el hogar · {when}",
+  "activityMemberRejoined": "De vuelta en el hogar · {when}",
+  "activityMemberLeft": "Salida del hogar · {when}",
   "appAreasTitle": "Lo que usas",
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
@@ -5943,28 +5943,28 @@
   "notificationStayEndingHousemateBody": "{actorName} deja {groupName} pronto. Saldad lo pendiente antes de que se vaya.",
   "notificationMovedOutTitle": "¿Te mudaste de {groupName}?",
   "notificationMovedOutBody": "{actorName} dice que te mudaste de {groupName}. Te vas el {date}, salvo que sigas viviendo allí.",
-  "notificationMemberClaimTitle": "¿{guestName} era {actorName}?",
+  "notificationMemberClaimTitle": "¿{actorName} está aquí dos veces?",
   "notificationMemberClaimBody": "{actorName} dice que la cuenta de invitado {guestName} en {groupName} era suya, en otro teléfono. Di si es cierto en los ajustes del hogar.",
   "notificationMemberClaimYouTitle": "¿Sigues siendo tú?",
   "notificationMemberClaimYouBody": "{actorName} dice que esta cuenta de invitado en {groupName} era suya. Si es tuya, abre mitlist y seguirá siendo tuya.",
   "recurringSplitEveryone": "Dividido entre todos los que viven aquí",
-  "activityAddedManyToList": "Añadió {count, plural, =1{1 cosa} other{{count} cosas}} a {list} · {when}",
-  "activityTickedOff": "Tachó {name} en {list} · {when}",
-  "activityTickedOffMany": "Tachó {count, plural, =1{1 cosa} other{{count} cosas}} en {list} · {when}",
-  "activityDeletedExpense": "Eliminó {name} ({amount}) · {when}",
-  "activityDeletedExpenseGeneric": "Eliminó un gasto · {when}",
-  "activityPaid": "Pagó {amount} a {name} · {when}",
-  "activityConfirmedPaymentFrom": "Confirmó {amount} de {name} · {when}",
-  "activityConfirmedPaymentTo": "Confirmó que pagó {amount} a {name} · {when}",
-  "activityDeclinedPaymentFrom": "Rechazó {amount} de {name} · {when}",
-  "activityDeclinedPaymentTo": "Rechazó que pagó {amount} a {name} · {when}",
+  "activityAddedManyToList": "{count, plural, =1{1 cosa añadida} other{{count} cosas añadidas}} a {list} · {when}",
+  "activityTickedOff": "Tachado en {list}: {name} · {when}",
+  "activityTickedOffMany": "{count, plural, =1{1 cosa tachada} other{{count} cosas tachadas}} en {list} · {when}",
+  "activityDeletedExpense": "Gasto eliminado: {name} ({amount}) · {when}",
+  "activityDeletedExpenseGeneric": "Un gasto eliminado · {when}",
+  "activityPaid": "Pagado {amount} a {name} · {when}",
+  "activityConfirmedPaymentFrom": "Confirmado: {amount} de {name} · {when}",
+  "activityConfirmedPaymentTo": "Confirmado: {amount} pagados a {name} · {when}",
+  "activityDeclinedPaymentFrom": "Rechazado: {amount} de {name} · {when}",
+  "activityDeclinedPaymentTo": "Rechazado: {amount} pagados a {name} · {when}",
   "activityYouObject": "ti",
-  "activitySkippedChore": "Se saltó {name} · {when}",
-  "activityMovedChore": "Pasó {name} al {day} · {when}",
-  "activityHandedOnChore": "Le pasó {name} a {person} · {when}",
+  "activitySkippedChore": "Turno saltado: {name} · {when}",
+  "activityMovedChore": "Pasado al {day}: {name} · {when}",
+  "activityHandedOnChore": "Pasado a {person}: {name} · {when}",
   "activityHandedOnChoreToYou": "Te pasó {name} · {when}",
-  "activityPinnedNote": "Fijó una nota: {text} · {when}",
-  "activityPinnedNoteGeneric": "Fijó una nota · {when}",
+  "activityPinnedNote": "Nota fijada: {text} · {when}",
+  "activityPinnedNoteGeneric": "Una nota fijada · {when}",
   "hubActivitySeeAll": "Ver todo",
   "activityFeedLoadMoreError": "No se ha podido cargar más.",
   "tabIntroChoresTurns": "Las tareas van por turnos. ¿A quién le toca sacar la basura?",
@@ -6056,26 +6056,26 @@
   "formerMoneyPayments": "Pagos",
   "formerMoneyExpenses": "Gastos en los que estás",
   "formerHouseholdsSection": "Hogares que has dejado",
-  "activityRemovedMember": "Quitó a {person} · {when}",
-  "activityRestoredMember": "Volvió a añadir a {person} · {when}",
-  "activityAskedMovedOut": "Dijo que {person} se ha mudado · {when}",
+  "activityRemovedMember": "{person} ya no está en el hogar · {when}",
+  "activityRestoredMember": "{person} vuelve a estar en el hogar · {when}",
+  "activityAskedMovedOut": "Aviso: {person} se ha mudado · {when}",
   "activityAskedMovedOutYou": "Dijo que te has mudado · {when}",
-  "activityStillLivesHere": "Sigue viviendo aquí · {when}",
+  "activityStillLivesHere": "Todavía aquí · {when}",
   "activityMovedOutWithdrawn": "{person} se queda al final · {when}",
-  "activityHouseholdRenamed": "Cambió el nombre del hogar a {name} · {when}",
-  "activityHouseholdEdited": "Cambió los ajustes del hogar · {when}",
-  "activitySectionEdited": "Cambió la sección {name} · {when}",
+  "activityHouseholdRenamed": "Nuevo nombre del hogar: {name} · {when}",
+  "activityHouseholdEdited": "Ajustes del hogar cambiados · {when}",
+  "activitySectionEdited": "Sección cambiada: {name} · {when}",
   "memberClaimAction": "Era yo",
   "memberClaimTakeBack": "Retirar",
   "memberClaimReview": "Revisar",
   "memberClaimMineWaiting": "Dijiste que eras tú; alguien del hogar lo confirma",
   "memberClaimMineOn": "Dijiste que eras tú; tuyo el {date}",
   "memberClaimTheirs": "{person} dice que era su cuenta",
-  "memberClaimLine": "{person} dice que era {guest} en otro teléfono.",
+  "memberClaimLine": "{person} dice que la cuenta de invitado {guest} era suya, en otro teléfono.",
   "thatWasMeTitle": "¿Eras tú {guest}?",
-  "thatWasMeConfirmTitle": "¿{guest} era {person}?",
+  "thatWasMeConfirmTitle": "¿{person} está aquí dos veces?",
   "thatWasMeIntro": "Si usaste mitlist como {guest} en otro teléfono, todo lo que {guest} hizo aquí pasa a ser tuyo.",
-  "thatWasMeConfirmIntro": "{person} dice que usó mitlist como {guest} en otro teléfono. Si es cierto, todo lo que {guest} hizo aquí pasa a {person}.",
+  "thatWasMeConfirmIntro": "{person} dice que la cuenta de invitado {guest} era suya, en otro teléfono. Si es cierto, todo lo hecho aquí con ella pasa a {person}.",
   "thatWasMeMovesLabel": "Lo que pasa",
   "thatWasMeItems": "{count, plural, =1{1 cosa en una lista} other{{count} cosas en listas}}",
   "thatWasMeExpenses": "{count, plural, =1{1 gasto} other{{count} gastos}}",
@@ -6092,20 +6092,21 @@
   "thatWasMeMovedInThem": "La llegada de {person} cuenta desde {date}.",
   "thatWasMeWaits": "Alguien del hogar lo confirma. Si {guest} vuelve a usar mitlist, se cancela.",
   "thatWasMeCompletesOn": "Ocurre el {date}, salvo que {guest} vuelva a usar mitlist.",
+  "thatWasMeEarlier": "{name} (antes)",
   "thatWasMeNoUndo": "No se puede deshacer.",
   "thatWasMeYes": "Sí, era yo",
   "thatWasMeConfirmYes": "Sí, era {person}",
   "thatWasMeConfirmNo": "No",
   "thatWasMeAskedToast": "Se pregunta a tu hogar",
   "thatWasMePairToast": "Ocurre el {date}",
-  "thatWasMeMergedToast": "{guest} ahora es {person}",
+  "thatWasMeMergedToast": "Ahora una sola cuenta: {person}",
   "thatWasMeRefusedToast": "No cambia nada",
   "thatWasMeTakenBackToast": "Retirado",
   "thatWasMeSeenRecently": "{guest} usó mitlist en la última hora: esa cuenta sigue en uso.",
   "thatWasMeReturned": "{guest} ha usado mitlist desde entonces: es otra persona.",
   "thatWasMeRefusedRecently": "Alguien del hogar dijo que no sobre {guest} hace poco. Puedes volver a preguntar en un mes.",
-  "activityClaimedMember": "Dijo que era {person} · {when}",
-  "activityMergedMember": "Era {person} en otro teléfono · {when}",
+  "activityClaimedMember": "«Era yo»: {person} · {when}",
+  "activityMergedMember": "La misma persona que {person} · {when}",
   "accountGuestSaveRow": "Guardar tu cuenta",
   "accountSwitchHousehold": "Cambiar de hogar",
   "accountNotificationsRow": "Notificaciones",

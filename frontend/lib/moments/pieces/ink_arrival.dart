@@ -89,6 +89,49 @@ class _InkArrivalState extends State<InkArrival>
     super.dispose();
   }
 
+  /// Behind the name. At a line's end it takes the place of the price or
+  /// amount there, whole: over half of one it read "€ Alex".
+  Widget _backdrop(
+    BuildContext context,
+    Color surface, {
+    required bool foot,
+    required Widget child,
+  }) {
+    if (foot) {
+      return ColoredBox(
+        color: surface,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.xs),
+          child: child,
+        ),
+      );
+    }
+    return Container(
+      constraints: BoxConstraints(
+        minWidth:
+            MediaQuery.textScalerOf(context).scale(MitlistSpacing.space24),
+      ),
+      padding: const EdgeInsetsDirectional.only(
+        start: MitlistSpacing.lg,
+        end: MitlistSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [surface.withValues(alpha: 0), surface],
+          stops: const [0, 0.25],
+        ),
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final fade = _fade;
@@ -119,18 +162,15 @@ class _InkArrivalState extends State<InkArrival>
                     ),
                     child: Align(
                       alignment: widget.alignment,
-                      child: ColoredBox(
-                        color: scheme.surface,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: MitlistSpacing.xs,
-                          ),
-                          child: Text(
-                            widget.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style,
-                          ),
+                      child: _backdrop(
+                        context,
+                        scheme.surface,
+                        foot: foot,
+                        child: Text(
+                          widget.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
                         ),
                       ),
                     ),

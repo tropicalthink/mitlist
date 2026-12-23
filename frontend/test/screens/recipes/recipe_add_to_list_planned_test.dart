@@ -148,6 +148,6 @@ void main() {
 
     final items = await lists.getItemsByListOnce('groceries');
     expect(items.map((i) => (i.name, i.quantity, i.unit)),
-        [('red lentils', 300.0, 'g')]);
+        [('Red lentils', 300.0, 'g')]);
   });
 }

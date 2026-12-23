@@ -1,0 +1,357 @@
+// Walks the first visit and the shared list through the real web app, as two
+// people on two phones, and fails when a step does.
+//
+//   node tool/first_visit_journey.mjs --base http://localhost:8080 \
+//     [--shots /tmp/dir] [--json out.json] [--dark 1] [--width 360] [--slow 1]
+//
+// --base serves the finished build and /api on one origin, such as the web
+// image (docs/build-configuration.md) with a server whose settings let guests
+// start (GUEST_AUTH_ENABLED, SIGNUP_MODE=open). It makes a guest household of
+// two there, so never point it at production; it refuses mitlist.me.
+//
+// Alex opens the app, types three things and shares the list. Sam opens the
+// link on another phone, joins and adds something. Both shop at once, one
+// line has a price, the trip becomes an expense and both see the same half.
+//
+// Prints each step with its wait and the taps so far. "wait" is what the
+// person waits after their last tap or key until the step is on the screen;
+// "stall" the longest gap between two frames meanwhile (headless software
+// drawing: compare builds, not phones). Exits 1 on a step that did not
+// happen, an error on a page, or a request the server refused.
+// Needs node 22+ (WebSocket) and chromium (CHROMIUM=path to override).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const args = {};
+for (let i = 2; i < process.argv.length; i += 2) {
+  args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+}
+const base = (args.base ?? 'http://localhost:8080').replace(/\/$/, '');
+if (/(^|\.)mitlist\.me$/.test(new URL(base).hostname)) {
+  console.error('Not against production: this makes guests and a household.');
+  process.exit(2);
+}
+const width = Number(args.width ?? 360);
+const height = Number(args.height ?? 780);
+const shots = args.shots;
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Runs in every page before anything else.
+const probe = () => {
+  // Flutter then lists what is on screen; nothing else says what a canvas shows.
+  try { sessionStorage.setItem('mitlist_screen_reader', '1'); } catch {}
+  // The phone's share sheet.
+  navigator.share = async (d) => { window.__shared = d.text ?? d.url; };
+  navigator.canShare = () => true;
+  window.__gap = 0;
+  let last = performance.now();
+  const frame = (t) => { window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  const all = (root, out = []) => {
+    for (const e of root.querySelectorAll('*')) {
+      out.push(e);
+      if (e.shadowRoot) all(e.shadowRoot, out);
+    }
+    return out;
+  };
+  window.__find = () => {
+    // While the HTML invite page is up, the app behind it cannot be reached.
+    const invite = document.getElementById('invite');
+    const page = invite?.getBoundingClientRect().width ? invite : null;
+    const o = [];
+    for (const e of all(page ?? document)) {
+      const tag = e.tagName.toLowerCase();
+      const field = tag === 'input' || tag === 'textarea';
+      const role = field ? 'field' : tag === 'button' ? 'button' : e.getAttribute('role') ?? 'text';
+      const text = (e.getAttribute('aria-label') || (tag === 'button' ? e.textContent :
+        [...e.childNodes].filter((n) => n.nodeType === 3 || n.tagName === 'SPAN').map((n) => n.textContent).join('')) || '').trim();
+      // The app's headings are h1 to h6 inside its flt-semantics.
+      const app = tag.startsWith('flt-semantics') || (/^h[1-6]$/.test(tag) && e.closest('flt-semantics'));
+      if (!field && !(text && (page || app))) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      o.push({ kind: role, text, value: field ? e.value : undefined,
+        off: e.disabled === true || e.getAttribute('aria-disabled') === 'true',
+        x: r.x + r.width / 2, y: r.y + r.height / 2, area: r.width * r.height });
+    }
+    return o;
+  };
+};
+
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'journey-'));
+const chrome = spawn(process.env.CHROMIUM ?? 'chromium', ['--headless=new', '--no-first-run',
+  '--disable-extensions', '--disable-background-networking', '--disable-component-update',
+  '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+  '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
+{ stdio: ['ignore', 'ignore', 'pipe'] });
+const ws = new WebSocket(await new Promise((resolve, reject) => {
+  let said = '';
+  chrome.stderr.on('data', (d) => {
+    said += d;
+    const at = said.match(/DevTools listening on (ws:\S+)/);
+    if (at) resolve(at[1]);
+  });
+  chrome.once('exit', () => reject(new Error('chromium did not start\n' + said)));
+}));
+await new Promise((r) => (ws.onopen = r));
+let ids = 0;
+const waiting = new Map();
+const phones = new Map();
+const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  const id = ++ids;
+  waiting.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params, sessionId }));
+});
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  if (m.id) {
+    const w = waiting.get(m.id);
+    waiting.delete(m.id);
+    if (m.error) w?.reject(new Error(m.error.message));
+    else w?.resolve(m.result);
+    return;
+  }
+  phones.get(m.sessionId)?.said(m);
+};
+
+const steps = [];
+const problems = [];
+let taps = 0;
+
+class Phone {
+  constructor(name) { this.name = name; }
+
+  async start() {
+    const { browserContextId } = await send('Target.createBrowserContext');
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    this.s = sessionId;
+    this.asked = new Map();
+    phones.set(sessionId, this);
+    await this.do('Page.enable');
+    await this.do('Runtime.enable');
+    await this.do('Network.enable');
+    await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+    await this.do('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await this.do('Emulation.setLocaleOverride', { locale: 'en-US' });
+    await this.do('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: 'en-US' });
+    await this.do('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: args.dark ? 'dark' : 'light' }] });
+    await this.do('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe + ')()' });
+    if (args.slow) await this.do('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200e3, uploadThroughput: 94e3 });
+    return this;
+  }
+
+  do(method, params) { return send(method, params, this.s); }
+
+  said(m) {
+    const p = m.params;
+    if (m.method === 'Network.requestWillBeSent') this.asked.set(p.requestId, p.request.method + ' ' + p.request.url.replace(base, ''));
+    if (m.method === 'Network.responseReceived' && p.response.status >= 400 &&
+        // The first question of a visit: is somebody signed in here?
+        !/\/auth\/token\/refresh$/.test(p.response.url)) {
+      problems.push(this.name + ': ' + this.asked.get(p.requestId) + ' answered ' + p.response.status);
+    }
+    if (m.method === 'Runtime.exceptionThrown') {
+      problems.push(this.name + ': ' + (p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
+    }
+  }
+
+  async js(expression) {
+    return (await this.do('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.value;
+  }
+
+  /// What matches [text] on the screen, a control before plain words.
+  async see(text, { kind, on, ms = 15000 } = {}) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const hits = ((await this.js('window.__find?.()')) ?? []).filter((e) =>
+        (text instanceof RegExp ? text.test(e.text) : e.text === text) &&
+        (!kind || e.kind === kind) && (!on || !e.off));
+      const hit = hits.find((e) => e.kind !== 'text') ?? hits.sort((a, b) => a.area - b.area)[0];
+      if (hit) return hit;
+      if (Date.now() > end) {
+        const there = ((await this.js('window.__find?.()')) ?? []).map((e) => '  [' + e.kind + '] ' + e.text.replace(/\n/g, ' / ') + (e.value ? ' = ' + e.value : ''));
+        throw new Error(this.name + ' does not see ' + text + '. On the screen:\n' + there.join('\n'));
+      }
+      await sleep(40);
+    }
+  }
+
+  async tap(text, o) {
+    // Where it is once it stands still.
+    let e = await this.see(text, { on: true, ...o });
+    for (let i = 0; i < 20; i++) {
+      await sleep(80);
+      const again = await this.see(text, { on: true, ...o });
+      const still = Math.abs(again.x - e.x) + Math.abs(again.y - e.y) < 1;
+      e = again;
+      if (still) break;
+    }
+    taps++;
+    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: e.x, y: e.y }] });
+    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    this.since = Date.now();
+    return e;
+  }
+
+  async type(text, { enter } = {}) {
+    // A field takes the keyboard a moment after its tap.
+    await sleep(700);
+    for (const c of text) {
+      await this.do('Input.insertText', { text: c });
+      await sleep(45);
+    }
+    if (enter) {
+      await sleep(80);
+      for (const type of ['keyDown', 'keyUp']) {
+        await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
+      }
+    }
+    this.since = Date.now();
+  }
+
+  async shot(name) {
+    if (!shots) return;
+    const { data } = await this.do('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(data, 'base64'));
+  }
+}
+
+/// One step: [body] acts and returns once what should follow is on the
+/// screen of [phone]; the wait is counted from its last tap or key, or from
+/// [from]'s.
+async function step(what, phone, body, { from = phone } = {}) {
+  await phone.js('window.__gap = 0');
+  const before = Date.now();
+  from.since = before;
+  try {
+    await body();
+  } catch (e) {
+    await phone.shot('failed-' + String(steps.length + 1).padStart(2, '0'));
+    throw e;
+  }
+  const wait = Date.now() - from.since;
+  const stall = Math.round((await phone.js('window.__gap')) ?? 0);
+  steps.push({ step: what, who: phone.name, wait, stall, taps });
+  console.log(String(steps.length).padStart(2), phone.name.padEnd(5), what.padEnd(46),
+    String(wait).padStart(6) + ' ms', String(stall).padStart(5) + ' ms', String(taps).padStart(4) + ' taps');
+  await sleep(500);
+  await phone.shot(String(steps.length).padStart(2, '0') + '-' + phone.name.toLowerCase());
+}
+
+let failed;
+try {
+  console.log(' # who   step                                                wait     stall   taps so far');
+  const alex = await new Phone('Alex').start();
+  const sam = await new Phone('Sam').start();
+
+  await step('opens the app, the add line is there', alex, async () => {
+    await alex.do('Page.navigate', { url: base + '/' });
+    await alex.see('What do you need?', { kind: 'field' });
+  });
+  await step('types three things', alex, async () => {
+    await alex.tap('What do you need?', { kind: 'field' });
+    for (const line of ['Milk', '2 avocados', 'Bread']) await alex.type(line, { enter: true });
+    for (const line of [/^Milk/, /^avocados/, /^Bread/]) await alex.see(line, { kind: 'button' });
+  });
+  await step('is asked who else lives there', alex, async () => {
+    // Out of the add line: the real list, made meanwhile, takes over.
+    await alex.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: width / 2, y: height - 60 }] });
+    await alex.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await alex.see('Share this list', { kind: 'button' });
+  });
+  await step('puts a price on the milk', alex, async () => {
+    await alex.tap(/^Milk/, { kind: 'button' });
+    await alex.tap(/price/i);
+    await alex.see(/0\.00|price/i, { kind: 'field' });
+    await alex.type('2.50', { enter: true });
+    await alex.see(/2\.50/);
+  });
+  await step('says a name and shares the list', alex, async () => {
+    await alex.tap('Share this list', { kind: 'button' });
+    await alex.see(/^Your name/, { kind: 'field' });
+    await alex.type('Alex');
+    await alex.tap('Continue', { kind: 'button' });
+    for (let i = 0; i < 100 && !(await alex.js('window.__shared')); i++) await sleep(50);
+  });
+  const said = (await alex.js('window.__shared')) ?? '';
+  const invite = said.match(/\/join\/\S+/)?.[0];
+  if (!invite) throw new Error('What Alex shared has no link: ' + said);
+  if (!said.includes('Milk')) problems.push('Alex: the shared text does not name what is on the list');
+
+  await step('opens the link', sam, async () => {
+    await sam.do('Page.navigate', { url: base + invite });
+    await sam.see(/Alex/);
+    await sam.see(/^Join/, { kind: 'button' });
+  });
+  await step('joins and sees the list', sam, async () => {
+    const field = await sam.see(/.*/, { kind: 'field' });
+    await sam.tap(field.text, { kind: 'field' });
+    await sam.type('Sam');
+    await sam.tap(/^Join/, { kind: 'button' });
+    await sam.see(/^Milk/, { kind: 'button', ms: 30000 });
+  });
+  await step('sees Sam arrive', alex, () => alex.see(/^Sam joined/), { from: sam });
+  await step('adds coffee', sam, async () => {
+    await sam.tap(/^(Add item|What do you need\?)/, { kind: 'field' });
+    await sam.type('Coffee', { enter: true });
+    await sam.see(/^Coffee/, { kind: 'button' });
+  });
+  await step('sees the coffee', alex, () => alex.see(/^Coffee/, { kind: 'button' }), { from: sam });
+
+  await step('goes shopping', alex, async () => {
+    await alex.tap('Start shopping', { kind: 'button' });
+    await alex.see(/^Finish trip/);
+  });
+  await step('sees that Alex is shopping', sam, () => sam.see(/Alex is shopping/), { from: alex });
+  await step('goes along', sam, async () => {
+    await sam.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: width / 2, y: height - 100 }] });
+    await sam.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sam.tap('Start shopping', { kind: 'button' });
+    await sam.see(/^Finish trip/);
+  });
+  for (const [who, other, line] of [[alex, sam, 'Milk'], [sam, alex, 'Bread'], [alex, sam, 'Coffee'], [sam, alex, 'avocados']]) {
+    await step('ticks ' + line, who, async () => {
+      await who.tap('Mark ' + line + ' as checked', { kind: 'checkbox' });
+      await who.see('Mark ' + line + ' as unchecked');
+    });
+    await step('sees the tick', other, () => other.see('Mark ' + line + ' as unchecked'), { from: who });
+  }
+
+  await step('finishes the trip', alex, async () => {
+    await alex.tap(/^Finish trip/, { kind: 'button' });
+    await alex.see('Add expense', { kind: 'button' });
+  });
+  await step('opens the expense', alex, async () => {
+    await alex.tap('Add expense', { kind: 'button' });
+    // The amount is checked where it ends up, on Money: an unfocused field
+    // does not say its value.
+    await alex.see('Amount', { kind: 'field' });
+    await alex.see(/split equally/);
+  });
+  await step('saves it', alex, async () => {
+    await alex.tap('Add expense', { kind: 'button' });
+    await alex.see(/added/i);
+  });
+  for (const [who, line] of [[alex, /You lent €1\.25/], [sam, /You owe €1\.25/]]) {
+    await step('Money shows their half', who, async () => {
+      await who.do('Page.navigate', { url: base + '/money' });
+      await who.see(line, { ms: 30000 });
+    });
+  }
+} catch (e) {
+  failed = e;
+}
+for (const p of problems) console.log('problem  ' + p);
+if (failed) console.log('FAILED   ' + failed.message);
+else console.log('Done: ' + steps.length + ' steps, ' + taps + ' taps' + (problems.length ? ', ' + problems.length + ' problems' : ''));
+if (args.json) fs.writeFileSync(args.json, JSON.stringify({ steps, problems, failed: failed?.message }, null, 1));
+send('Browser.close').catch(() => {});
+await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
+chrome.kill('SIGKILL');
+fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+process.exit(failed || problems.length ? 1 : 0);

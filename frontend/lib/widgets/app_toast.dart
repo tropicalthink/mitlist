@@ -263,55 +263,100 @@ class _ToastBody extends StatelessWidget {
           boxShadow: MitlistShadows.lifted,
         ),
         padding: const EdgeInsets.all(MitlistSpacing.space3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ExcludeSemantics(
-              child: AppIcon(
-                name: _iconName,
-                size: MitlistSpacing.space6,
-                color: _toneColor(isDark),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final action = actionLabel != null && onAction != null
+              ? _ToastAction(
+                  label: actionLabel!,
+                  // Taking the action answers the toast, so it closes; anything
+                  // the action shows next takes its place.
+                  onPressed: () {
+                    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                    onAction!();
+                  },
+                  ink: ink,
+                )
+              : null;
+          // Beside the words while they still read there, in two lines; under
+          // them on a narrow phone, in a long language or with large text.
+          final below = action != null &&
+              !_fitsBeside(context, constraints.maxWidth, theme.textTheme);
+          final row = Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ExcludeSemantics(
+                child: AppIcon(
+                  name: _iconName,
+                  size: MitlistSpacing.space6,
+                  color: _toneColor(isDark),
+                ),
               ),
-            ),
-            const SizedBox(width: MitlistSpacing.space3),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (title != null)
+              const SizedBox(width: MitlistSpacing.space3),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title != null)
+                      Text(
+                        title!,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(color: colorScheme.onSurface),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     Text(
-                      title!,
-                      style: theme.textTheme.titleSmall
+                      message,
+                      style: theme.textTheme.bodyMedium
                           ?.copyWith(color: colorScheme.onSurface),
-                      maxLines: 1,
+                      maxLines: 5,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  Text(
-                    message,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: colorScheme.onSurface),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(width: MitlistSpacing.space3),
-              _ToastAction(
-                label: actionLabel!,
-                // Taking the action answers the toast, so it closes; anything
-                // the action shows next takes its place.
-                onPressed: () {
-                  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-                  onAction!();
-                },
-                ink: ink,
-              ),
+              if (action != null && !below) ...[
+                const SizedBox(width: MitlistSpacing.space3),
+                action,
+              ],
             ],
-          ],
-        ));
+          );
+          if (!below) return row;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              row,
+              const SizedBox(height: MitlistSpacing.space3),
+              action,
+            ],
+          );
+        }));
+  }
+
+  /// Whether the message takes at most two lines next to its action.
+  bool _fitsBeside(BuildContext context, double width, TextTheme text) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    TextPainter painter(String words, TextStyle? style) => TextPainter(
+          text: TextSpan(text: words, style: base.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 2,
+        );
+    final label = painter(actionLabel!, text.labelLarge)..layout();
+    // The button's label, its padding and border, the icon and the gaps.
+    final room = width -
+        label.width -
+        MitlistSpacing.space3 * 2 -
+        2 -
+        MitlistSpacing.space6 -
+        MitlistSpacing.space3 * 2;
+    label.dispose();
+    if (room <= 0) return false;
+    final words = painter(message, text.bodyMedium)..layout(maxWidth: room);
+    final fits = !words.didExceedMaxLines;
+    words.dispose();
+    return fits;
   }
 }
 
