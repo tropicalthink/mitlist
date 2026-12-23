@@ -195,6 +195,18 @@ void main() {
     expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
   });
 
+  // The currency button sits between the two and took the focus, which closed
+  // the keyboard.
+  testWidgets('Next on the amount goes on to what it was for', (tester) async {
+    await pumpSheet(tester);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    final focused = tester.widget<TextField>(fields.at(1)).focusNode;
+    expect(focused?.hasFocus, isTrue);
+  });
+
   testWidgets('a car in forints is an amount like any other', (tester) async {
     final finance = FakeFinanceRepository();
     await pumpSheet(tester, extraOverrides: [
