@@ -11,10 +11,13 @@ import 'smart_capture_screen.dart';
 /// Nothing to fetch on a phone.
 void prepareSmartCapture() {}
 
+/// [look] shows the photo before it is used. A list goes without: the check
+/// shows it anyway, and offers another one there.
 Future<SmartCaptureResult?> pickSmartCapture(
   BuildContext context, {
   required ImageSource source,
   String? title,
+  bool look = true,
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final resolvedTitle = title ?? l10n.smartCaptureLaunchTitle;
@@ -22,7 +25,7 @@ Future<SmartCaptureResult?> pickSmartCapture(
   if (source == ImageSource.camera && !kIsWeb) {
     return pushInlineCamera<SmartCaptureResult>(
       context,
-      builder: (_) => LiveSmartCaptureScreen(title: resolvedTitle),
+      builder: (_) => LiveSmartCaptureScreen(title: resolvedTitle, look: look),
     );
   }
 
@@ -36,6 +39,7 @@ Future<SmartCaptureResult?> pickSmartCapture(
   if (picked == null || !context.mounted) return null;
 
   final originalBytes = await picked.readAsBytes();
+  if (!look) return SmartCaptureResult.asTaken(picked.path, originalBytes);
   final processed = await preprocessCaptureInBackground(originalBytes);
   if (!context.mounted) return null;
 

@@ -212,6 +212,10 @@ class RecipeTextParser {
         )
         .replaceFirst(RegExp(r'(?<=^[\d\s/]+)Ibs?\b'), 'lbs')
         .replaceFirstMapped(
+          RegExp(r'(?<=^\d+(?:[/.,]\d+)?\s)1b(s?)\b'),
+          (m) => 'lb${m[1]}',
+        )
+        .replaceFirstMapped(
           RegExp(r'^(\d)([1-7])/([2-8])\b'),
           (m) => int.parse(m[2]!) < int.parse(m[3]!)
               ? '${m[1]} ${m[2]}/${m[3]}'

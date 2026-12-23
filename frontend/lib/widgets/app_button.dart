@@ -24,6 +24,9 @@ class AppButton extends StatefulWidget {
   final String? tooltip;
   final String? semanticLabel;
 
+  /// After these the words are cut.
+  final int maxLines;
+
   const AppButton({
     super.key,
     this.variant = AppButtonVariant.solid,
@@ -37,6 +40,7 @@ class AppButton extends StatefulWidget {
     this.isSuccess = false,
     this.tooltip,
     this.semanticLabel,
+    this.maxLines = 2,
   });
 
   @override
@@ -322,7 +326,7 @@ class _AppButtonState extends State<AppButton> {
             semanticsLabel: widget.semanticLabel == null ? null : '',
             style: textStyle,
             textAlign: TextAlign.center,
-            maxLines: 2,
+            maxLines: widget.maxLines,
             overflow: TextOverflow.ellipsis,
           ),
         ),

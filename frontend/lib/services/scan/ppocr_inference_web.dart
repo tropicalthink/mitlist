@@ -3,14 +3,10 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
-import 'ppocr_processor.dart' show OcrLexiconEntry;
-import '../words/word_list.dart';
 import 'scan_models.dart';
-
-/// Catalog names, for the decoder's unknown-word model.
 
 /// How long the worker (and the models' memory) stays after a scan.
 const _kKeepWorker = Duration(minutes: 2);
@@ -23,33 +19,32 @@ class PpOcrInference {
   Timer? _rest;
   var _nextId = 0;
   final _waiting = <int, Completer<List<OcrLine>>>{};
-  List<String>? _catalog;
+  final _watching = <int, void Function(PageSeen seen)>{};
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
-    List<OcrLexiconEntry> lexicon = const [],
+    Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
+    void Function(PageSeen seen)? onSeen,
   }) async {
-    final catalog = _catalog ??= [...WordList.shipped.weights().keys];
     _rest?.cancel();
     final worker = _worker ??= _start();
     final id = _nextId++;
     final reading = _waiting[id] = Completer<List<OcrLine>>();
+    if (onSeen != null) _watching[id] = onSeen;
     worker.postMessage(_Request(
       id: id,
       models: _here(ui_web.assetManager.getAssetUrl('assets/models/scan/')),
       runtime: _here('scan/'),
       photo: imageBytes.toJS,
       kind: kind.name,
-      lexicon: jsonEncode([
-        for (final entry in lexicon) [entry.text, entry.logPrior],
-      ]),
-      catalog: [for (final name in catalog) name.toJS].toJS,
+      household: jsonEncode(household),
     ));
     try {
       return await reading.future;
     } finally {
       _waiting.remove(id);
+      _watching.remove(id);
       if (_waiting.isEmpty) _rest = Timer(_kKeepWorker, _stop);
     }
   }
@@ -71,6 +66,12 @@ class PpOcrInference {
       final reply = event.data as _Reply;
       final reading = _waiting[reply.id];
       if (reading == null || reading.isCompleted) return;
+      if (reply.seen case final seen?) {
+        final [places as List, read as int] = jsonDecode(seen) as List;
+        _watching[reply.id]
+            ?.call(PageSeen([for (final p in places) decodePlace(p)!], read));
+        return;
+      }
       final lines = reply.lines;
       if (lines == null) {
         reading.completeError(StateError('Scan failed: ${reply.error}'));
@@ -107,13 +108,13 @@ extension type _Request._(JSObject _) implements JSObject {
     String runtime,
     JSUint8Array photo,
     String kind,
-    String lexicon,
-    JSArray<JSString> catalog,
+    String household,
   });
 }
 
 extension type _Reply._(JSObject _) implements JSObject {
   external int get id;
   external String? get lines;
+  external String? get seen;
   external String? get error;
 }

@@ -3299,6 +3299,21 @@ FROM recipes_table;
     return vocabulary;
   }
 
+  /// Whether a line of one of the household's lists is called [name].
+  Future<bool> hasListLine({
+    required String groupId,
+    required String name,
+  }) async =>
+      (await customSelect(
+        '''SELECT 1 FROM list_items_table li
+             JOIN lists_table l ON l.id = li.list_id
+            WHERE l.group_id = ? AND lower(trim(li.name)) = lower(trim(?))
+            LIMIT 1''',
+        variables: [Variable.withString(groupId), Variable.withString(name)],
+        readsFrom: {listItemsTable, listsTable},
+      ).get())
+          .isNotEmpty;
+
   /// The grocery items this household already keeps track of: bought
   /// before, linked from one of its lists, or named by its own aliases. A
   /// receipt only confirms purchases of these; it never introduces new ones.

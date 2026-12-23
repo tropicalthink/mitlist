@@ -24,15 +24,13 @@ COPY web/drift_worker.dart ./web/drift_worker.dart
 COPY lib/storage/web/ ./lib/storage/web/
 RUN dart compile js -O4 web/drift_worker.dart -o web/drift_worker.dart.js
 COPY . .
-# The scanner in the browser (lib/config/scan_config.dart), off by default. On,
-# the image also carries its worker, its two models (from MITLIST_SCAN_MODELS_URL,
-# see tool/fetch_ocr_models.py) and ONNX Runtime Web; a browser fetches them the
-# first time someone scans.
-ARG MITLIST_ONE_SCANNER=false
-ARG MITLIST_SCAN_MODELS_URL=
-RUN if [ "$MITLIST_ONE_SCANNER" = true ]; then \
-      MITLIST_SCAN_MODELS_URL="$MITLIST_SCAN_MODELS_URL" python3 tool/fetch_ocr_models.py --one-scanner \
-      && dart compile js -O4 web/scan_worker.dart -o web/scan_worker.dart.js; \
+# The scanner in the browser: on or off as lib/config/scan_config.dart says, or
+# as this argument does. On, the image also carries its worker and ONNX Runtime
+# Web; a browser fetches them, and the models, the first time someone scans.
+ARG MITLIST_ONE_SCANNER=
+RUN MITLIST_ONE_SCANNER="$MITLIST_ONE_SCANNER" python3 tool/fetch_ocr_models.py --web \
+    && if [ -f web/scan/ort.wasm.min.js ]; then \
+      dart compile js -O4 web/scan_worker.dart -o web/scan_worker.dart.js; \
     fi
 ARG API_BASE_URL=
 ARG GLITCHTIP_DSN=

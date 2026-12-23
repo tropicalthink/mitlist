@@ -70,6 +70,7 @@ import '../../widgets/list/list_household_lines.dart';
 import '../../widgets/hub/widget_promo_sheet.dart'
     show noteListVisitAndMaybeOfferWidgets;
 import '../../widgets/list/staple_chips.dart';
+import '../scanner/unfinished_scan.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
 import '../../utils/silent_failure.dart';
@@ -658,8 +659,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _takeColdStartHandoff();
       // A visit counts toward the widget offer (the third list visit of a
       // week, D-79); it waits a moment so the list is read first.
-      Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
+      Future<void>.delayed(const Duration(milliseconds: 900), () async {
+        if (!mounted || await _offerUnfinishedScan() || !mounted) return;
+        unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
       });
     }
     // The row being edited is gone (a housemate removed it, or an undo took
@@ -1968,6 +1970,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final l10n = AppLocalizations.of(context)!;
       AppToast.error(context, l10n.listDetailCouldNotReorder);
     }
+  }
+
+  /// A scan the app was closed in the middle of.
+  Future<bool> _offerUnfinishedScan() async {
+    final groupId = _controller.groupId, userId = _controller.userId;
+    if (groupId == null || userId == null) return false;
+    return UnfinishedScan.offer(
+      context,
+      userId: userId,
+      groupId: groupId,
+      listId: _controller.listId,
+      listName: _controller.listName.isNotEmpty ? _controller.listName : null,
+    );
   }
 
   Future<void> _launchScan({ImageSource? source}) async {

@@ -4,7 +4,6 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
-import '../repositories/grocery_repository.dart' show AisleFeedbackEntry;
 import '../storage/app_database.dart';
 import '../utils/uuid_validation.dart';
 import 'scan/resolution/string_sim.dart';
@@ -207,57 +206,6 @@ class LearningService {
         word: '${bought ? _staple : _noStaple}$key',
         kind: 'canonical',
       ));
-
-  /// Things moved to another aisle by hand.
-  Future<void> aisles({
-    required String groupId,
-    required List<AisleFeedbackEntry> entries,
-  }) async {
-    if (entries.isEmpty) return;
-    final now = clock.now();
-    await _db.transaction(() async {
-      await _db.upsertHouseholdStoreAisles([
-        for (final e in entries)
-          StoreAislesTableCompanion.insert(
-            id: e.id,
-            groupId: groupId,
-            canonicalItemId: e.canonicalItemId,
-            storeId: Value(e.storeId),
-            aisle: Value(e.aisle),
-            sortOrder: Value(e.sortOrder),
-            confidence: const Value(1.0),
-            createdAt: now,
-            updatedAt: now,
-          ),
-      ]);
-      final store = entries.first.storeId ?? '';
-      // The order dragged last is the one to send.
-      await _db.dropUnsentOutbox(
-          type: outboxType, entityId: 'aisles:$groupId:$store');
-      await _queue(
-        entityId: 'aisles:$groupId:$store',
-        payload: {
-          'action': 'aisles',
-          'group_id': groupId,
-          'aisles': [
-            for (final e in entries)
-              {
-                'canonical_item_id': apiCanonicalId(e.canonicalItemId),
-                // A shipped layout's slug has no shopping location row, so
-                // it travels as store_key.
-                if (isApiUuid(e.storeId))
-                  'store_id': e.storeId
-                else if (e.storeId != null)
-                  'store_key': e.storeId,
-                'aisle': e.aisle,
-                'sort_order': e.sortOrder,
-              },
-          ],
-        },
-      );
-    });
-    _onLocalWrite?.call();
-  }
 
   /// Teaches [lesson] again: what taught it was undone and now redone.
   Future<Lesson?> again(Lesson lesson) => _teach(Lesson(

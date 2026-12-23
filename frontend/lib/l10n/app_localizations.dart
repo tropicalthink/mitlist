@@ -101,7 +101,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('es'),
     Locale('fr'),
-    Locale('nl'),
+    Locale('nl')
   ];
 
   /// Generic cancel button
@@ -4934,23 +4934,11 @@ abstract class AppLocalizations {
   /// **'Scanner'**
   String get scannerAppBarTitle;
 
-  /// Placeholder for store picker
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your store'**
-  String get scannerChooseStore;
-
   /// Scanner screen: what it reads and that it stays on the device
   ///
   /// In en, this message translates to:
   /// **'Take a photo of a shopping list, handwritten or printed. It is read on this device.'**
   String get scannerListHint;
-
-  /// Text shown while AI is analyzing image
-  ///
-  /// In en, this message translates to:
-  /// **'Analyzing…'**
-  String get scannerAnalyzing;
 
   /// Option to take a photo
   ///
@@ -5144,29 +5132,155 @@ abstract class AppLocalizations {
   /// **'Couldn\'t capture that photo.'**
   String get liveSmartCaptureCouldNotCapture;
 
+  /// Under the heading of the unsure lines of a scan, where some stand open
+  ///
+  /// In en, this message translates to:
+  /// **'Tap what each one says. A line you leave open stays off the list.'**
+  String get scanCheckPick;
+
+  /// Heading over the lines of a scan that were read without doubt
+  ///
+  /// In en, this message translates to:
+  /// **'Read clearly'**
+  String get scanCheckRest;
+
+  /// Heading over the photo of a scanned list
+  ///
+  /// In en, this message translates to:
+  /// **'Something missing? Tap it on the photo.'**
+  String get scanCheckMissing;
+
+  /// Button: add a line to the scan by hand
+  ///
+  /// In en, this message translates to:
+  /// **'Add a line'**
+  String get scanCheckAddLine;
+
+  /// Button: another photo of the same list
+  ///
+  /// In en, this message translates to:
+  /// **'Add another photo'**
+  String get scanCheckAddPhoto;
+
+  /// Button: take the photo again
+  ///
+  /// In en, this message translates to:
+  /// **'Take a new photo'**
+  String get scanCheckRetake;
+
+  /// Shown when much of a photographed list could not be read
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is hard to read. One taken closer, in good light, may read better.'**
+  String get scanCheckHard;
+
+  /// Shown when a photo has no list on it
+  ///
+  /// In en, this message translates to:
+  /// **'No list found on this photo.'**
+  String get scanCheckNothing;
+
+  /// How far the reading of a photo is
+  ///
+  /// In en, this message translates to:
+  /// **'Line {n} of {count}'**
+  String scanCheckProgress(int n, int count);
+
+  /// Over the add button: lines of the scan nobody has said what they are
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} open line stays off} other{{count} open lines stay off}}'**
+  String scanCheckOpenLines(int count);
+
+  /// Under a scanned line that is on the list already
+  ///
+  /// In en, this message translates to:
+  /// **'Already on the list'**
+  String get scanCheckOnList;
+
+  /// Under a scanned line whose amount goes onto a line of the list
+  ///
+  /// In en, this message translates to:
+  /// **'Goes onto {item} on the list'**
+  String scanCheckTopsUp(String item);
+
+  /// Under a scanned line that names the same thing as one before it
+  ///
+  /// In en, this message translates to:
+  /// **'Stands there twice, added once'**
+  String get scanCheckTwice;
+
+  /// Screen reader: the ways to read one line of the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Line {n}: what does it say?'**
+  String scanCheckWhat(int n);
+
+  /// Screen reader: the field for what a line of the photo says
+  ///
+  /// In en, this message translates to:
+  /// **'What it says'**
+  String get scanCheckWhatField;
+
+  /// Chip: type what the line says
+  ///
+  /// In en, this message translates to:
+  /// **'Type it'**
+  String get scanCheckType;
+
+  /// Screen reader: the piece of the photo with one line
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of line {n}'**
+  String scanCheckPiece(int n);
+
+  /// Screen reader: the photo of the list
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the list'**
+  String get scanCheckPhoto;
+
+  /// Heading over the lines of one of several photos
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {n}'**
+  String scanCheckPhotoNumber(int n);
+
+  /// Button: put a scanned line that was left out on the list after all
+  ///
+  /// In en, this message translates to:
+  /// **'Put {item} back'**
+  String scanCheckPutBack(String item);
+
+  /// The camera may not be used
+  ///
+  /// In en, this message translates to:
+  /// **'The camera isn’t allowed. Allow it in the phone’s settings, or pick a photo from the gallery.'**
+  String get liveSmartCaptureRefused;
+
   /// AppBar title when reviewing items
   ///
   /// In en, this message translates to:
-  /// **'Review items'**
+  /// **'Check your list'**
   String get scanReviewReviewItems;
 
-  /// Button to accept all scanned items
+  /// Heading over the scanned lines the reader is unsure of
   ///
   /// In en, this message translates to:
-  /// **'Accept all ({count})'**
-  String scanReviewAcceptAll(num count);
+  /// **'Not sure about these'**
+  String get scanReviewNotSure;
 
-  /// Store label prefix
+  /// Dialog title when leaving the scan review with unsure lines not added
   ///
   /// In en, this message translates to:
-  /// **'Store'**
-  String get scanReviewStoreLabel;
+  /// **'{count, plural, =1{{count} line is not on the list yet} other{{count} lines are not on the list yet}}'**
+  String scanReviewNotAddedYet(int count);
 
-  /// Section label for suggestions
+  /// Dialog button: leaves the unsure scanned lines off the list
   ///
   /// In en, this message translates to:
-  /// **'You might also need'**
-  String get scanReviewYouMightNeed;
+  /// **'Leave out'**
+  String get scanReviewLeaveOut;
 
   /// Section label for ignored items
   ///
@@ -5210,53 +5324,11 @@ abstract class AppLocalizations {
   /// **'Remove {item}'**
   String scanReviewRemoveItem(String item);
 
-  /// Button to restore an ignored item
-  ///
-  /// In en, this message translates to:
-  /// **'Restore'**
-  String get scanReviewRestore;
-
   /// Bottom sheet title for editing item
   ///
   /// In en, this message translates to:
   /// **'Edit item'**
   String get scanReviewEditItem;
-
-  /// Original OCR text for reference
-  ///
-  /// In en, this message translates to:
-  /// **'On the paper: \"{text}\"'**
-  String scanReviewOCRSaw(String text);
-
-  /// Input label for item name
-  ///
-  /// In en, this message translates to:
-  /// **'Item name'**
-  String get scanReviewItemName;
-
-  /// Input label for quantity
-  ///
-  /// In en, this message translates to:
-  /// **'Qty'**
-  String get scanReviewQty;
-
-  /// Input label for unit
-  ///
-  /// In en, this message translates to:
-  /// **'Unit'**
-  String get scanReviewUnit;
-
-  /// Label for alternative suggestions
-  ///
-  /// In en, this message translates to:
-  /// **'Did you mean?'**
-  String get scanReviewDidYouMean;
-
-  /// Tentative resolver guess under the user's OCR text on a low-confidence scan-review row
-  ///
-  /// In en, this message translates to:
-  /// **'Best guess: {name}'**
-  String scanReviewBestGuess(String name);
 
   /// AppBar title for share target screen
   ///
@@ -6374,12 +6446,6 @@ abstract class AppLocalizations {
   /// **'One more'**
   String get listItemOneMore;
 
-  /// Smart capture review title for a list photo
-  ///
-  /// In en, this message translates to:
-  /// **'Check list photo'**
-  String get scanCheckListPhoto;
-
   /// Text shown while OCR processes a list photo
   ///
   /// In en, this message translates to:
@@ -6475,12 +6541,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tomorrow'**
   String get calendarTomorrow;
-
-  /// Smart capture review title for grocery list
-  ///
-  /// In en, this message translates to:
-  /// **'Check grocery list'**
-  String get scannerCheckGrocery;
 
   /// Email input label
   ///
@@ -8077,11 +8137,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed {name} from {before} to {after} · {when}'**
   String activityChangedExpenseAmount(
-    String name,
-    String before,
-    String after,
-    String when,
-  );
+      String name, String before, String after, String when);
 
   /// Activity feed on Home: someone edited an expense (not its amount)
   ///
@@ -8460,34 +8516,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {itemName} to {listName} in {groupName}.'**
   String notificationListUpdatedOneBody(
-    String actorName,
-    String itemName,
-    String listName,
-    String groupName,
-  );
+      String actorName, String itemName, String listName, String groupName);
 
   /// No description provided for @notificationListUpdatedManyBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedManyBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-  );
+      String actorName, num count, String listName, String groupName);
 
   /// No description provided for @notificationListUpdatedManyNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedManyNamesBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-    String itemNames,
-  );
+  String notificationListUpdatedManyNamesBody(String actorName, num count,
+      String listName, String groupName, String itemNames);
 
   /// No description provided for @notificationExpenseCreatedTitle.
   ///
@@ -8500,10 +8543,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {expenseName} in {groupName}.'**
   String notificationExpenseCreatedBody(
-    String actorName,
-    String expenseName,
-    String groupName,
-  );
+      String actorName, String expenseName, String groupName);
 
   /// No description provided for @notificationRecurringExpenseTitle.
   ///
@@ -8528,31 +8568,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementPaidYouBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementYouPaidBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementYouPaidBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place
   ///
   /// In en, this message translates to:
   /// **'{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.'**
   String notificationSettlementMemberLeftBody(
-    String actorName,
-    String otherName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String otherName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementConfirmedTitle.
   ///
@@ -8565,10 +8595,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} confirmed your settlement of {amount} in {groupName}.'**
   String notificationSettlementConfirmedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementDeclinedTitle.
   ///
@@ -8581,10 +8608,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} declined your settlement of {amount} in {groupName}.'**
   String notificationSettlementDeclinedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  );
+      String actorName, String amount, String groupName);
 
   /// No description provided for @notificationMealPlanTitle.
   ///
@@ -8603,21 +8627,14 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}.'**
   String notificationMealPlanDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  );
+      String actorName, num count, String groupName);
 
   /// Meal plan digest body listing the recipes involved
   ///
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}: {itemNames}'**
   String notificationMealPlanDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String itemNames,
-  );
+      String actorName, num count, String groupName, String itemNames);
 
   /// Title when one person added several expenses in a row
   ///
@@ -8630,21 +8647,14 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}.'**
   String notificationExpensesDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  );
+      String actorName, num count, String groupName);
 
   /// No description provided for @notificationExpensesDigestNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}: {expenseNames}'**
   String notificationExpensesDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String expenseNames,
-  );
+      String actorName, num count, String groupName, String expenseNames);
 
   /// No description provided for @notificationWeeklyDigestTitle.
   ///
@@ -12828,12 +12838,6 @@ abstract class AppLocalizations {
   /// **'{payer} pays {payee}'**
   String expenseSuggestPays(String payer, String payee);
 
-  /// Scan review: what the scanner read on the paper, under the matched item
-  ///
-  /// In en, this message translates to:
-  /// **'Read as \"{text}\"'**
-  String scanReviewReadAs(String text);
-
   /// Screen reader label for the ingredient list on a recipe
   ///
   /// In en, this message translates to:
@@ -13708,26 +13712,15 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.'**
-  String notificationListUpdatedSeveralBody(
-    String actorName,
-    int others,
-    int count,
-    String listName,
-    String groupName,
-  );
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName);
 
   /// As notificationListUpdatedSeveralBody, with the first item names
   ///
   /// In en, this message translates to:
   /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedSeveralNamesBody(
-    String actorName,
-    int others,
-    int count,
-    String listName,
-    String groupName,
-    String itemNames,
-  );
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames);
 
   /// Title of the Monday push and email, naming the household (plans/067)
   ///
@@ -13842,9 +13835,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} leaves {groupName} soon. Settle up before they go.'**
   String notificationStayEndingHousemateBody(
-    String actorName,
-    String groupName,
-  );
+      String actorName, String groupName);
 
   /// Notification title: a housemate says the reader moved out of the household (D-82)
   ///
@@ -13857,10 +13848,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says you moved out of {groupName}. You leave on {date} unless you still live here.'**
   String notificationMovedOutBody(
-    String actorName,
-    String groupName,
-    String date,
-  );
+      String actorName, String groupName, String date);
 
   /// Notification title: a housemate says a guest account in the household was theirs, on another phone ("That was me", D-83); guestName is the guest's shown name
   ///
@@ -13873,10 +13861,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says the guest account {guestName} in {groupName} was theirs, on another phone. Say whether that\'s right in the household settings.'**
   String notificationMemberClaimBody(
-    String actorName,
-    String guestName,
-    String groupName,
-  );
+      String actorName, String guestName, String groupName);
 
   /// Notification title to the guest account someone says was theirs
   ///
@@ -15688,9 +15673,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

@@ -155,7 +155,7 @@ flutter:
     # Where things are in the shops the app knows.
     - assets/grocery/
     # The one scanner's small models, for phones and browsers alike
-    # (tool/fetch_ocr_models.py --one-scanner; lib/config/scan_config.dart).
+    # (lib/config/scan_config.dart).
     - assets/models/scan/
     # The first scanner's OCR graphs run only in native builds, so the web
     # build leaves them out.

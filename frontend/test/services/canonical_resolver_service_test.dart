@@ -123,6 +123,75 @@ void main() {
     }
   });
 
+  test(
+      'the word that was written stays, in its language; the link is the thing',
+      () async {
+    for (final (line, name) in [
+      ('Käse', 'Käse'), ('Rhabarber', 'Rhabarber'), ('Eis', 'Eis'), //
+      ('lait', 'Lait'), ('milk', 'Milk'), ('carrot', 'Carrot'),
+      ('cherry tomaten', 'Cherry tomaten'),
+      ('organic carrots', 'Organic carrots'),
+      // Only a slip in the spelling is put right, in the same language.
+      ('Kase', 'Käse'), ('Rabarber', 'Rabarber'), ('Tomatn', 'Tomaten'),
+      ('M1lk', 'Milk'), ('brocolli', 'Broccoli'), ('Zwiebln', 'Zwiebeln'),
+    ]) {
+      final found = await resolver.resolve(line, _home);
+      expect(CanonicalLinkService.acceptedCanonicalId(found), isNotNull,
+          reason: line);
+      expect(found.displayName, name, reason: line);
+    }
+  });
+
+  test('what is offered speaks the language of the line, or of the paper',
+      () async {
+    List<String> offered(ResolveResult found) =>
+        [for (final other in found.alternatives) other.displayName];
+    expect(offered(await resolver.resolve('Limette', _home)),
+        isNot(contains('Lime juice')));
+    final paper = (await resolver.prepareContext(_home))
+        .forLines(['Käse', 'Brot', 'Tee', 'Schnuffelwutz']);
+    expect(paper.lang, 'de');
+    for (final line in ['Limette', 'Kräuter saft f. Oma']) {
+      final found = await resolver.resolve(line, _home, context: paper);
+      final german = {
+        for (final thing in shippedWords().list.all) ...thing.names('de'),
+      }.map((name) => name.toLowerCase());
+      for (final other in offered(found)) {
+        expect(german, contains(other.toLowerCase()), reason: line);
+      }
+    }
+    expect(offered(await resolver.resolve('Limette', _home, context: paper)),
+        contains('Limettensaft'));
+  });
+
+  test('a word read wrong once is the thing it was; one of their own stays',
+      () async {
+    final learning = LearningService(db);
+    await learning.wordMeans(
+        groupId: _home, userId: 'u', word: 'schmutz', canonicalItemId: 'milk');
+    expect((await resolver.resolve('Schmutz', _home)).displayName, 'Milk');
+    final now = DateTime(2026);
+    await db.into(db.listsTable).insert(ListsTableCompanion.insert(
+        id: 'l',
+        groupId: _home,
+        name: 'L',
+        type: 'shopping',
+        createdAt: now,
+        updatedAt: now));
+    await db.into(db.listItemsTable).insert(ListItemsTableCompanion.insert(
+        id: 'i',
+        listId: 'l',
+        name: 'schmutz',
+        quantity: 1,
+        unit: '',
+        checked: false,
+        position: 0,
+        createdAt: now,
+        updatedAt: now));
+    final own = await resolver.resolve('Schmutz', _home);
+    expect((own.canonicalItemId, own.displayName), ('milk', 'Schmutz'));
+  });
+
   test('what the household buys is read once for a batch', () async {
     await bought('eggs', times: 2);
     await bought('milk');

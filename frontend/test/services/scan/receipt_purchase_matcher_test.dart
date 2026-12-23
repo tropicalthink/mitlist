@@ -178,5 +178,26 @@ void main() {
     expect(await ticked(DateTime(2026, 10, 29)), isEmpty);
     expect(await matcher.openListItems(const [], 'home', boughtBy: listed),
         isEmpty);
+
+    // A line this device had not read yet: its list is read first.
+    final asked = <String>[];
+    final found = await matcher.openListItems(
+      purchases,
+      'home',
+      boughtBy: DateTime(2026, 10, 31),
+      complete: (listId) async {
+        asked.add(listId);
+        if (listId == 'party') {
+          await db.upsertListItemsRows([
+            item('p-apples', 'party', 'Apples', 'apple'),
+            item('p-more', 'party', 'Bananas', 'banana'),
+            item('p-most', 'party', 'Apples', 'apple'),
+          ]);
+        }
+      },
+    );
+    expect(asked, unorderedEquals(['weekly', 'party']));
+    expect(found.map((item) => item.itemId),
+        unorderedEquals(['p-apples', 'p-bananas']));
   });
 }

@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
-import '../words/word_list.dart';
 import '../../config/scan_config.dart';
 import 'page_photo.dart';
 import 'ppocr_processor.dart';
@@ -17,6 +16,8 @@ import 'scan_models.dart';
 const _detectorAsset = kOneScanner
     ? 'assets/models/scan/detector.onnx'
     : 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
+const _listDetectorAsset =
+    kOneScanner ? 'assets/models/scan/list_detector.onnx' : null;
 const _recognizerAsset = kOneScanner
     ? 'assets/models/scan/recognizer.onnx'
     : 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
@@ -24,7 +25,7 @@ const _charactersAsset = kOneScanner
     ? 'assets/models/scan/characters.json'
     : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
 
-// Catalog names, for the decoder's unknown-word model and cold-start shortlist.
+const _wordsAsset = kOneScanner ? 'assets/models/scan/words.txt' : null;
 
 /// Runs both PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
 /// Android and iOS. No platform OCR API, network request, or cloud model is
@@ -44,18 +45,18 @@ class PpOcrInference {
   Completer<void>? _operationLock;
   bool _disposed = false;
 
-  /// Reads [imageBytes]. [lexicon] is the household's own vocabulary: a line
-  /// is read as one of those words when the pixels support it about as well
-  /// as the recognizer's own reading (see PpOcrProcessor.decodeLineWithLexicon).
+  /// Reads [imageBytes]. [household] is every spelling the household has used
+  /// and how often: a list's line is read against it and the picture at once.
   /// A [OcrPageKind.document] is read as it stands, with no vocabulary.
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
-    List<OcrLexiconEntry> lexicon = const [],
+    Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
+    void Function(PageSeen seen)? onSeen,
   }) =>
       _withOperationLock(() async {
         final worker = await _ensureWorker();
-        return worker.recognise(imageBytes, lexicon, kind);
+        return worker.recognise(imageBytes, household, kind, onSeen);
       });
 
   Future<List<OcrLine>> recogniseFromPath(String path) async =>
@@ -116,11 +117,16 @@ class _OcrWorker {
     // rootBundle is a platform channel, so the bytes are read here and moved
     // (not copied) to the worker.
     final detector = await _loadAsset(_detectorAsset);
+    final listDetector = _listDetectorAsset == null
+        ? null
+        : await _loadAsset(_listDetectorAsset!);
     final recognizer = await _loadAsset(_recognizerAsset);
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
             .cast<String>();
-    final catalogNames = [...WordList.shipped.weights().keys];
+    final words = _wordsAsset == null
+        ? ''
+        : await rootBundle.loadString(_wordsAsset!, cache: false);
 
     final handshake = ReceivePort();
     final isolate = await Isolate.spawn(
@@ -135,9 +141,12 @@ class _OcrWorker {
     commands.send(_InitRequest(
       reply: reply.sendPort,
       detector: TransferableTypedData.fromList([detector]),
+      listDetector: listDetector == null
+          ? null
+          : TransferableTypedData.fromList([listDetector]),
       recognizer: TransferableTypedData.fromList([recognizer]),
       characters: characters,
-      catalogNames: catalogNames,
+      words: words,
       detectorMaxSide: processor.detectorMaxSide,
     ));
     final result = await reply.first;
@@ -151,17 +160,27 @@ class _OcrWorker {
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
+    void Function(PageSeen seen)? onSeen,
   ) async {
     final reply = ReceivePort();
     _commands.send(_RecogniseRequest(
       reply: reply.sendPort,
       image: TransferableTypedData.fromList([imageBytes]),
-      lexicon: lexicon,
+      household: household,
       kind: kind,
+      follow: onSeen != null,
     ));
-    final result = await reply.first;
+    Object? result;
+    await for (final message in reply) {
+      if (message is PageSeen) {
+        onSeen?.call(message);
+        continue;
+      }
+      result = message;
+      break;
+    }
     reply.close();
     if (result is _WorkerError) {
       throw StateError('PP-OCR recognition failed: ${result.message}');
@@ -187,17 +206,19 @@ class _InitRequest {
   const _InitRequest({
     required this.reply,
     required this.detector,
+    required this.listDetector,
     required this.recognizer,
     required this.characters,
-    required this.catalogNames,
+    required this.words,
     required this.detectorMaxSide,
   });
 
   final SendPort reply;
   final TransferableTypedData detector;
+  final TransferableTypedData? listDetector;
   final TransferableTypedData recognizer;
   final List<String> characters;
-  final List<String> catalogNames;
+  final String words;
   final int detectorMaxSide;
 }
 
@@ -205,14 +226,18 @@ class _RecogniseRequest {
   const _RecogniseRequest({
     required this.reply,
     required this.image,
-    required this.lexicon,
+    required this.household,
     required this.kind,
+    required this.follow,
   });
 
   final SendPort reply;
   final TransferableTypedData image;
-  final List<OcrLexiconEntry> lexicon;
+  final Map<String, int> household;
   final OcrPageKind kind;
+
+  /// Someone looks on: say what is seen on the way.
+  final bool follow;
 }
 
 class _CloseRequest {
@@ -250,8 +275,9 @@ void _ocrWorkerMain(SendPort handshake) {
         try {
           message.reply.send(await current.recognise(
             message.image.materialize().asUint8List(),
-            message.lexicon,
+            message.household,
             message.kind,
+            message.follow ? message.reply.send : null,
           ));
         } catch (error) {
           message.reply.send(_WorkerError('$error'));
@@ -267,10 +293,9 @@ void _ocrWorkerMain(SendPort handshake) {
 
 /// The worker's ONNX sessions, and the shared reader that uses them.
 class _OcrEngine {
-  _OcrEngine._(this._detector, this._recognizer, this._reader);
+  _OcrEngine._(this._sessions, this._reader);
 
-  final OrtSession _detector;
-  final OrtSession _recognizer;
+  final List<OrtSession> _sessions;
   final ScanEngine _reader;
 
   static _OcrEngine create(_InitRequest request) {
@@ -279,27 +304,34 @@ class _OcrEngine {
       ..setIntraOpNumThreads(4)
       ..setInterOpNumThreads(1)
       ..setSessionGraphOptimizationLevel(GraphOptimizationLevel.ortEnableAll);
-    OrtSession? detector;
+    final sessions = <OrtSession>[];
+    OrtSession open(TransferableTypedData model) {
+      final session =
+          OrtSession.fromBuffer(model.materialize().asUint8List(), options);
+      sessions.add(session);
+      return session;
+    }
+
     try {
-      final det = detector = OrtSession.fromBuffer(
-          request.detector.materialize().asUint8List(), options);
-      final recognizer = OrtSession.fromBuffer(
-          request.recognizer.materialize().asUint8List(), options);
+      final detector = open(request.detector);
+      final listModel = request.listDetector;
+      final listDetector = listModel == null ? detector : open(listModel);
+      final recognizer = open(request.recognizer);
       return _OcrEngine._(
-        det,
-        recognizer,
+        sessions,
         ScanEngine(
-          detector: (data, shape) =>
-              _detectorProbability(_run(det, data, shape)),
-          recognizer: (data, shape) =>
-              _recognitionLogits(_run(recognizer, data, shape)),
+          detector: (data, shape) => _run(detector, data, shape),
+          listDetector: (data, shape) => _run(listDetector, data, shape),
+          recognizer: (data, shape) => _run(recognizer, data, shape),
           characters: request.characters,
-          catalogNames: request.catalogNames,
+          words: request.words,
           processor: PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
         ),
       );
     } catch (_) {
-      detector?.release();
+      for (final session in sessions) {
+        session.release();
+      }
       OrtEnv.instance.release();
       rethrow;
     } finally {
@@ -309,23 +341,33 @@ class _OcrEngine {
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
+    void Function(PageSeen seen)? onSeen,
   ) =>
       kOneScanner
-          ? _reader.read(PagePhoto.decode(imageBytes), lexicon, kind)
-          : _reader.recognise(imageBytes, lexicon, kind);
+          ? _reader.read(PagePhoto.decode(imageBytes), household, kind,
+              onSeen: onSeen)
+          : _reader.recognise(imageBytes, household, kind);
 
-  static Object? _run(OrtSession session, Float32List data, List<int> shape) {
+  /// Runs a graph and returns the last two sides of what it answers as rows.
+  static List<List<double>> _run(
+      OrtSession session, Float32List data, List<int> shape) {
     final input = OrtValueTensor.createTensorWithDataList(data, shape);
     final options = OrtRunOptions();
     List<OrtValue?>? outputs;
     try {
       outputs = session.run(options, {'x': input});
-      if (outputs.isEmpty || outputs.first == null) {
+      final output = outputs.isEmpty ? null : outputs.first;
+      if (output is! OrtValueTensor) {
         throw StateError('ONNX inference returned no output.');
       }
-      return outputs.first!.value;
+      final width = output.shape.last;
+      final all = output.floats;
+      return [
+        for (var at = 0; at < all.length; at += width)
+          Float32List.sublistView(all, at, at + width),
+      ];
     } finally {
       input.release();
       options.release();
@@ -337,29 +379,10 @@ class _OcrEngine {
     }
   }
 
-  static List<List<double>> _detectorProbability(Object? output) {
-    final batch = output as List<dynamic>;
-    final channels = batch.single as List<dynamic>;
-    final rows = channels.single as List<dynamic>;
-    return rows
-        .map((row) => (row as List<dynamic>)
-            .map((value) => (value as num).toDouble())
-            .toList(growable: false))
-        .toList(growable: false);
-  }
-
-  static List<List<double>> _recognitionLogits(Object? output) {
-    final batch = output as List<dynamic>;
-    return (batch.single as List<dynamic>)
-        .map((timestep) => (timestep as List<dynamic>)
-            .map((value) => (value as num).toDouble())
-            .toList(growable: false))
-        .toList(growable: false);
-  }
-
   void release() {
-    _detector.release();
-    _recognizer.release();
+    for (final session in _sessions) {
+      session.release();
+    }
     OrtEnv.instance.release();
   }
 }

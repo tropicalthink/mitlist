@@ -357,7 +357,9 @@ class OrtValueTensor extends OrtValue {
           .cast();
       dataByteCount = dataSize * 8;
     } else if (element is Float32List) {
-      final flattenData = data.flatten<double>();
+      // One flat list is copied as it is: a photo has millions of floats, too
+      // many to take one by one through a growing list.
+      final flattenData = data is Float32List ? data : data.flatten<double>();
       dataSize = flattenData.length;
       dataType = ONNXTensorElementDataType.float;
       dataPtr = (calloc<ffi.Float>(dataSize)
@@ -430,6 +432,23 @@ class OrtValueTensor extends OrtValue {
     calloc.free(ortValuePtrPtr);
     calloc.free(ortMemoryInfoPtrPtr);
     return OrtValueTensor(ortValuePtr, dataPtr);
+  }
+
+  /// The tensor's sides.
+  List<int> get shape => _info._tensorShape;
+
+  /// The values of a float tensor one after another, copied out in one go.
+  Float32List get floats {
+    if (_info._tensorElementType != ONNXTensorElementDataType.float) {
+      throw StateError('Not a float tensor.');
+    }
+    final data = calloc<ffi.Pointer<ffi.Float>>();
+    try {
+      return Float32List.fromList(_getTensorMutableData(_ptr, data)
+          .asTypedList(_info._tensorShapeElementCount));
+    } finally {
+      calloc.free(data);
+    }
   }
 
   @override

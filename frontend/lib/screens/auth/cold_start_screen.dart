@@ -288,7 +288,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (end <= _scroll.offset) return;
     if (!MitlistAnimations.enabled(context)) return _scroll.jumpTo(end);
     unawaited(_scroll.animateTo(end,
-        duration: MitlistAnimations.fast, curve: MitlistAnimations.easeEnter));
+        duration: SpringCurve.settleTime(MitlistSprings.snap),
+        curve: const SpringCurve(MitlistSprings.snap)));
   }
 
   /// The same thing a second time is not a second line, as on the list: a

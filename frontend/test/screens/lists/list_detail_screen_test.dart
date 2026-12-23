@@ -232,6 +232,7 @@ class _Words extends GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) async {
     if (query.trim().isEmpty) return const [];

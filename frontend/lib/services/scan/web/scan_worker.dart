@@ -8,16 +8,16 @@ import 'package:web/web.dart' as web;
 
 import '../ocr_line.dart';
 import '../page_photo.dart';
-import '../ppocr_processor.dart' show OcrLexiconEntry;
 import '../scan_engine.dart';
 
 /// The worker that reads photos in a browser: the phones' own [ScanEngine]
 /// with ONNX Runtime Web running the two graphs. Everything heavy happens
 /// here, so the page keeps moving while a photo is read.
 ///
-/// The page sends `{id, models, runtime, photo, kind, lexicon, catalog}` (the
+/// The page sends `{id, models, runtime, photo, kind, household}` (the
 /// first two say where the files are) and gets
-/// `{id, lines}` or `{id, error}` back.
+/// `{id, lines}` or `{id, error}` back, and for a list `{id, seen}` on the
+/// way: where its lines are and how many are read.
 void scanWorkerMain() {
   final scope = globalContext as web.DedicatedWorkerGlobalScope;
   Future<ScanEngine>? engine;
@@ -31,18 +31,18 @@ void scanWorkerMain() {
           scope,
           request.models,
           request.runtime,
-          [for (final name in request.catalog.toDart) name.toDart],
         );
         final lines = await (await ready).read(
           await _decode(request.photo.toDart),
-          [
-            for (final entry in jsonDecode(request.lexicon) as List)
-              OcrLexiconEntry(
-                (entry as List)[0] as String,
-                (entry[1] as num).toDouble(),
-              ),
-          ],
+          (jsonDecode(request.household) as Map).cast<String, int>(),
           OcrPageKind.values.byName(request.kind),
+          onSeen: (seen) => scope.postMessage(_Reply(
+            id: request.id,
+            seen: jsonEncode([
+              [for (final at in seen.places) encodePlace(at)],
+              seen.read,
+            ]),
+          )),
         );
         scope.postMessage(
           _Reply(id: request.id, lines: jsonEncode(encodeOcrLines(lines))),
@@ -62,12 +62,11 @@ extension type _Request._(JSObject _) implements JSObject {
   external String get runtime;
   external JSUint8Array get photo;
   external String get kind;
-  external String get lexicon;
-  external JSArray<JSString> get catalog;
+  external String get household;
 }
 
 extension type _Reply._(JSObject _) implements JSObject {
-  external factory _Reply({int id, String? lines, String? error});
+  external factory _Reply({int id, String? lines, String? seen, String? error});
 }
 
 /// The browser decodes a photo many times faster than Dart, knows formats
@@ -99,23 +98,24 @@ Future<PagePhoto> _decode(Uint8List bytes) async {
 // ------------------------------------------------------------ the engine ---
 
 /// Bumped with any file in web/scan/ or assets/models/scan/, so browsers fetch the new ones.
-const _filesVersion = 'scan-files-1';
+const _filesVersion = 'scan-files-3';
 
 Future<ScanEngine> _loadEngine(
   web.DedicatedWorkerGlobalScope scope,
   String models,
   String runtimeBase,
-  List<String> catalog,
 ) async {
   final files = await _ScanFiles.open(scope);
-  final [runtime, glue, wasm, detector, recognizer, characters] =
+  final [runtime, glue, wasm, detector, lists, recognizer, characters, words] =
       await Future.wait([
     files.fetch('${runtimeBase}ort.wasm.min.js'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.mjs'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.wasm'),
     files.fetch('${models}detector.onnx'),
+    files.fetch('${models}list_detector.onnx'),
     files.fetch('${models}recognizer.onnx'),
     files.fetch('${models}characters.json'),
+    files.fetch('${models}words.txt'),
   ]);
   String script(JSArrayBuffer source) => web.URL.createObjectURL(
       web.Blob([source].toJS, web.BlobPropertyBag(type: 'text/javascript')));
@@ -134,14 +134,16 @@ Future<ScanEngine> _loadEngine(
   Future<_Session> session(JSArrayBuffer model) =>
       ort.inferenceSession.create(model, options).toDart;
   final detect = await session(detector);
+  final detectLists = await session(lists);
   final recognize = await session(recognizer);
   return ScanEngine(
     detector: (data, shape) => _run(ort, detect, data, shape),
+    listDetector: (data, shape) => _run(ort, detectLists, data, shape),
     recognizer: (data, shape) => _run(ort, recognize, data, shape),
     characters:
         (jsonDecode(utf8.decode(characters.toDart.asUint8List())) as List)
             .cast<String>(),
-    catalogNames: catalog,
+    words: utf8.decode(words.toDart.asUint8List()),
   );
 }
 

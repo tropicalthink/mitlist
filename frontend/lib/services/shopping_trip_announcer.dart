@@ -10,7 +10,7 @@ import '../utils/connection_trouble.dart';
 final owedTripEndProvider = Provider<OwedTripEnd>((ref) {
   final owed =
       OwedTripEnd(ref.watch(connectivityServiceProvider).onStatusChange);
-  ref.onDispose(owed.cancel);
+  ref.onDispose(owed.dispose);
   return owed;
 });
 
@@ -30,8 +30,11 @@ class OwedTripEnd {
   StreamSubscription<bool>? _back;
   Timer? _retry;
   Object? _owing;
+  bool _gone = false;
 
   void owe(Future<void> Function() end) {
+    // The end of a trip can fail after everything is closed.
+    if (_gone) return;
     cancel();
     final owing = _owing = Object();
     var saying = false;
@@ -59,6 +62,11 @@ class OwedTripEnd {
         unawaited(say());
       }
     });
+  }
+
+  void dispose() {
+    _gone = true;
+    cancel();
   }
 
   void cancel() {

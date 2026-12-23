@@ -222,5 +222,12 @@ List<OcrLine> ocrLines(Map<String, dynamic> page) => [
               OcrBBox(l.toDouble(), t.toDouble(), w.toDouble(), h.toDouble()),
             _ => null,
           },
+          alternatives: [
+            for (final other in (line['others'] as List? ?? const []))
+              OcrAlternative(
+                text: (other as List)[0] as String,
+                relativeScore: (other[1] as num).toDouble(),
+              ),
+          ],
         ),
     ];

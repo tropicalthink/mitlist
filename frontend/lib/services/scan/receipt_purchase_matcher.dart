@@ -114,10 +114,14 @@ class ReceiptPurchaseMatcher {
   /// item; when a thing is on several lists, the list the receipt covers
   /// most wins (the one that was being shopped), then the most recent one.
   /// An item added after [boughtBy] cannot have been on this receipt.
+  ///
+  /// [complete] fetches a list's lines first: one nobody opened on this device
+  /// may hold only a preview (ListRepository.getItemsToMergeWith).
   Future<List<ReceiptListItem>> openListItems(
     List<ReceiptPurchase> purchases,
     String groupId, {
     required DateTime boughtBy,
+    Future<void> Function(String listId)? complete,
   }) async {
     if (purchases.isEmpty) return const [];
     final wanted = {for (final p in purchases) p.canonicalItemId: p.quantity};
@@ -125,6 +129,9 @@ class ReceiptPurchaseMatcher {
       for (final list in await _db.getListsByGroupOnce(groupId))
         if (list.type == 'shopping') list,
     ];
+    if (complete != null) {
+      await Future.wait([for (final list in lists) complete(list.id)]);
+    }
     final candidates = <(ListsTableData, ListItemsTableData)>[];
     for (final list in lists) {
       for (final item in await _db.getItemsByListOnce(list.id)) {

@@ -1,9 +1,21 @@
 import 'dart:typed_data';
 
-import 'canonical_resolver_service.dart';
 import 'ocr_line.dart';
+import 'resolve_result.dart';
 
 export 'ocr_line.dart';
+
+/// How likely the one scanner's reading of a line must be before the review
+/// shows it as settled. Below, it is marked as unsure and offers the
+/// runners-up: an invented item costs more than a second look. At 0.85 about
+/// one settled line in twelve is wrong or no item at all (tune, new household),
+/// at 0.7 one in eight.
+const double kSureReading = 0.85;
+
+/// Below this a reading is more often wrong, or no item at all, than right
+/// (tune, new household: 20 right, 45 wrong, 34 no item): the check leaves it
+/// out until the person says what it is.
+const double kGuessedReading = 0.5;
 
 /// Confidence level drives how the review screen treats a prediction.
 enum ConfidenceLevel {
@@ -22,6 +34,7 @@ class ParsedItem {
   final String rawText;
   final String itemName;
   final OcrBBox? bbox;
+  final OcrPlace? place;
   final double quantity;
   final String unit;
   final int? priceCents;
@@ -35,6 +48,7 @@ class ParsedItem {
     required this.rawText,
     required this.itemName,
     this.bbox,
+    this.place,
     this.quantity = 1,
     this.unit = '',
     this.priceCents,
@@ -54,6 +68,9 @@ class GroceryPrediction {
   final String? itemName;
   final String displayName;
   final OcrBBox? bbox;
+
+  /// Where it stands on the photo.
+  final OcrPlace? place;
   final String? canonicalItemId;
   final double quantity;
   final String unit;
@@ -62,8 +79,6 @@ class GroceryPrediction {
   final double confidenceScore;
   final MarkStatus markStatus;
   final List<ResolveAlternative> alternatives;
-  final String? aisle;
-  final int aisleSortOrder;
   final bool userConfirmed;
 
   const GroceryPrediction({
@@ -72,6 +87,7 @@ class GroceryPrediction {
     this.itemName,
     required this.displayName,
     this.bbox,
+    this.place,
     this.canonicalItemId,
     this.quantity = 1,
     this.unit = '',
@@ -80,8 +96,6 @@ class GroceryPrediction {
     this.confidenceScore = 0,
     this.markStatus = MarkStatus.normal,
     this.alternatives = const [],
-    this.aisle,
-    this.aisleSortOrder = 99,
     this.userConfirmed = false,
   });
 
@@ -92,8 +106,6 @@ class GroceryPrediction {
     String? unit,
     ConfidenceLevel? confidenceLevel,
     double? confidenceScore,
-    String? aisle,
-    int? aisleSortOrder,
     List<ResolveAlternative>? alternatives,
     bool? userConfirmed,
   }) {
@@ -103,6 +115,7 @@ class GroceryPrediction {
       itemName: itemName,
       displayName: displayName ?? this.displayName,
       bbox: bbox,
+      place: place,
       canonicalItemId: canonicalItemId ?? this.canonicalItemId,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
@@ -111,8 +124,6 @@ class GroceryPrediction {
       confidenceScore: confidenceScore ?? this.confidenceScore,
       markStatus: markStatus,
       alternatives: alternatives ?? this.alternatives,
-      aisle: aisle ?? this.aisle,
-      aisleSortOrder: aisleSortOrder ?? this.aisleSortOrder,
       userConfirmed: userConfirmed ?? this.userConfirmed,
     );
   }
@@ -124,6 +135,7 @@ class GroceryPrediction {
         itemName: itemName,
         displayName: displayName,
         bbox: bbox,
+        place: place,
         quantity: quantity,
         unit: unit,
         priceCents: priceCents,
@@ -131,8 +143,6 @@ class GroceryPrediction {
         confidenceScore: confidenceScore,
         markStatus: markStatus,
         alternatives: alternatives,
-        aisle: aisle,
-        aisleSortOrder: aisleSortOrder,
         userConfirmed: userConfirmed,
       );
 

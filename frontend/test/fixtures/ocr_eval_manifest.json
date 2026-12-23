@@ -24,7 +24,7 @@
         {"text": "Some frucht", "status": "active"},
         {"text": "banana", "status": "active"},
         {"text": "fries", "status": "active"},
-        {"text": "cibatta", "status": "active"},
+        {"text": "cibatta", "status": "active", "meant": "ciabatta"},
         {"text": "Pringles", "status": "active"},
         {"text": "Yildiz sauce", "status": "active"},
         {"text": "milk x2", "status": "active"},

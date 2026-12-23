@@ -32,9 +32,7 @@ store/
 # Run frontend/tool/fetch_ocr_models.py to download them; see
 # frontend/assets/models/ocr/README.md.
 frontend/assets/models/ocr/*/inference.onnx
-# The one scanner's models and ONNX Runtime Web
-# (frontend/tool/fetch_ocr_models.py --one-scanner).
-frontend/assets/models/scan/*.onnx
+# ONNX Runtime Web (frontend/tool/fetch_ocr_models.py --web).
 frontend/web/scan/ort*
 frontend/web/scan_worker.dart.js*
 

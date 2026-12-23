@@ -72,7 +72,41 @@ const double kReceiptRowTolerance = 0.5;
 class ReceiptParser {
   const ReceiptParser();
 
+  /// How many doubtful figures are tried on a receipt that does not add up.
+  static const int _kMaxTries = 24;
+
+  /// Reads a receipt. When its lines do not come to its total, figures the
+  /// reader was in doubt about are read the other way, one at a time, and the
+  /// one that makes the sum come out is taken.
   ReceiptReading parse(
+    List<OcrLine> lines, {
+    DateTime? now,
+    bool monthFirst = false,
+  }) {
+    ReceiptReading read(List<OcrLine> lines) =>
+        _parse(lines, now: now, monthFirst: monthFirst);
+    final first = read(lines);
+    if (first.itemsMatchTotal) return first;
+    final doubts = [
+      for (var i = 0; i < lines.length; i++)
+        for (final other in lines[i].alternatives) (i, other),
+    ]..sort((a, b) => b.$2.relativeScore.compareTo(a.$2.relativeScore));
+    for (final (i, other) in doubts.take(_kMaxTries)) {
+      final line = lines[i];
+      final tried = read([
+        ...lines.take(i),
+        OcrLine(text: other.text, bbox: line.bbox, confidence: line.confidence),
+        ...lines.skip(i + 1),
+      ]);
+      // Losing a line is no way to make a sum come out.
+      if (tried.itemsMatchTotal && tried.items.length >= first.items.length) {
+        return tried;
+      }
+    }
+    return first;
+  }
+
+  ReceiptReading _parse(
     List<OcrLine> lines, {
     DateTime? now,
     bool monthFirst = false,
@@ -145,10 +179,19 @@ class ReceiptParser {
     // The last line that still equals everything above it is the total: a
     // subtotal does too, but tax or a coupon may follow it.
     ({int cents, List<ReceiptItem> items})? proven;
-    for (final i in candidates) {
+    // An amount in a row of its own may be the total too, its word unread or
+    // never printed; it has to prove itself.
+    final bare = [
+      for (var i = 0; i < rows.length; i++)
+        if ((rows[i].amount?.cents ?? 0) > 0 &&
+            _letters(rows[i].text.replaceAll(_currency, '')) == 0)
+          i,
+    ];
+    for (final i in [...candidates, ...bare]..sort()) {
       final cents = _anyAmount(rows, i, kinds[i])!;
       final chosen = _balance(_candidates(rows, kinds, column, end: i), cents);
       if (chosen == null || chosen.isEmpty) continue;
+      if (chosen.length < 2 && !candidates.contains(i)) continue;
       if (proven != null && chosen.length < proven.items.length) continue;
       proven = (cents: cents, items: chosen);
     }
@@ -218,10 +261,35 @@ class ReceiptParser {
         }
       }
     }
+    if (!candidates.any((i) => kinds[i] == ReceiptRowKind.total)) {
+      // No row says "total": an amount on its own that is a little more than
+      // the subtotal, or about what the lines come to, is it.
+      for (final i in bare.reversed) {
+        final alone = rows[i].amount!.cents;
+        final above = [
+          for (final line in _candidates(rows, kinds, column, end: i))
+            if (line.likely) line.item.amountCents,
+        ];
+        final sum = above.fold<int>(0, (sum, cents) => sum + cents);
+        final fits = cents == null
+            ? above.length > 2 &&
+                alone > above.reduce(math.max) &&
+                (alone - sum).abs() * 100 <= sum * 15
+            : alone > cents && alone * 100 <= cents * 120;
+        if (fits) {
+          cents = alone;
+          totalIndex = i;
+          break;
+        }
+      }
+    }
     final end = [
       for (var i = 0; i < rows.length; i++)
         if (i == totalIndex ||
-            kinds[i] == ReceiptRowKind.total && candidates.contains(i))
+            kinds[i] == ReceiptRowKind.total &&
+                candidates.contains(i) &&
+                // "Total Alimentaire" is one department's.
+                (cents == null || _anyAmount(rows, i, kinds[i])! >= cents))
           i,
       rows.length,
     ].first;
@@ -243,9 +311,10 @@ class ReceiptParser {
     for (final j in [i + 1, i - 1]) {
       if (j < 0 || j >= rows.length) continue;
       final near = rows[j];
-      if (near.amount != null &&
-          _letters(near.label.replaceAll(_currency, '')) == 0) {
-        return near.amount!.cents;
+      // "38,91€ 3/": what follows may be a smudge, as long as it is no word.
+      if (near.money.length == 1 &&
+          _letters(near.text.replaceAll(_currency, '')) == 0) {
+        return near.money.single.cents;
       }
     }
     return null;
@@ -698,6 +767,12 @@ class ReceiptParser {
       final words = [
         for (final word in text.split(RegExp(r'[\s/]+'))) receiptLetters(word),
       ];
+      if (i + 1 < headerEnd) {
+        // A name set in two rows: "Getränke" over "HOFFMANN".
+        final both = whole + receiptLetters(rows[i + 1].text);
+        final chain = both.length < 8 ? null : receiptChains[both];
+        if (chain != null) vote(chain, 95);
+      }
       // "Netto" and "Brutto" also head the tax table.
       final taxTable = whole.contains('brutto') || whole.contains('mwst');
       for (final MapEntry(:key, value: chain) in receiptChains.entries) {
@@ -706,7 +781,7 @@ class ReceiptParser {
         if (whole == key) {
           vote(chain, (header ? 100 : 60) + size);
         } else if (words.contains(key) &&
-            !(key == 'target' || key == 'combi' || key == 'consum')) {
+            !const {'target', 'combi', 'consum', 'fresh'}.contains(key)) {
           vote(chain, (header ? 80 : 40) + size);
         } else if (size >= 7 && _names(words, key)) {
           vote(chain, (header ? 80 : 40) + size);
@@ -748,6 +823,14 @@ class ReceiptParser {
   /// that says it is a shop counts: a wrong name is worse than none, and the
   /// first line is as often a street, an owner or a greeting.
   static String? _ownName(List<_Row> rows, {required int headerEnd}) {
+    // "Marienthaler Früchtchen" over "Inhaberin Karen Menges".
+    if (rows.length > 1 &&
+        RegExp(r'^(?:inhaber|inh\b|proprietaire|propietari|eigenaar)')
+            .hasMatch(foldReceiptText(rows[1].text)) &&
+        _letters(rows[0].text) > 3 &&
+        !RegExp(r'[\d:@]').hasMatch(rows[0].text)) {
+      return rows[0].text.trim();
+    }
     for (final row in rows.take(math.min(headerEnd, 5))) {
       final text = row.text.trim();
       final words = text.split(RegExp(r'\s+'));

@@ -38,7 +38,6 @@ class _Server {
   int version = 0;
   bool online = true;
   final corrections = <Map<String, dynamic>>[];
-  final aisles = <Map<String, dynamic>>[];
   final items = <String, Map<String, dynamic>>{};
 
   Dio get dio => Dio(BaseOptions(baseUrl: 'http://server'))
@@ -70,25 +69,10 @@ class _Server {
           'max_version': version,
           'canonical_items': newer(items.values),
           'corrections': newer(corrections),
-          'store_aisles': newer(aisles),
         }
       );
     }
     final now = clock.now().toIso8601String();
-    if (r.method == 'PATCH' && path.endsWith('/aisles')) {
-      version++;
-      for (final e in (r.data as Map)['aisles'] as List) {
-        aisles.add({
-          ...e as Map<String, dynamic>,
-          'id': 'aisle-${aisles.length}',
-          'group_id': _home,
-          'version': version,
-          'created_at': now,
-          'updated_at': now,
-        });
-      }
-      return (200, {'version': version});
-    }
     if (r.method == 'POST' && path.endsWith('/corrections')) {
       final body = r.data as Map<String, dynamic>;
       if (older && body.keys.any({'id', 'from', 'purchases'}.contains)) {
@@ -393,27 +377,6 @@ void main() {
       await theirs.sync();
       expect(await theirs.means(word), isNull);
     });
-  });
-
-  test('a thing moved to another aisle is there for the household', () async {
-    final server = _Server();
-    final mine = await phone(server), theirs = await phone(server);
-    final milk = (await mine.means('milk'))!;
-    await mine.learning.aisles(groupId: _home, entries: [
-      AisleFeedbackEntry(
-          id: 'a1',
-          canonicalItemId: milk,
-          storeId: 'lidl',
-          aisle: 'Chilled',
-          sortOrder: 3),
-    ]);
-    Future<String?> aisleOn(_Phone p) async => (await p.db.getStoreAisle(
-            groupId: _home, storeId: 'lidl', canonicalItemId: milk))
-        ?.aisle;
-    expect(await aisleOn(mine), 'Chilled');
-    await mine.sync();
-    await theirs.sync();
-    expect(await aisleOn(theirs), 'Chilled');
   });
 
   test('a pantry staple bought after all is one for the household', () async {
