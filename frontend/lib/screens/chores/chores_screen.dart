@@ -43,6 +43,7 @@ import '../../utils/hub_helpers.dart' show choreLedgerWhen;
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/member_names.dart';
 import '../../utils/member_stays.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -3773,9 +3774,9 @@ String _initialsFor(String? userId, Map<String, String> names) {
   if (name != null && name.isNotEmpty) {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length >= 2) {
-      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+      return firstLetter(parts.first) + firstLetter(parts.last);
     }
-    return name[0].toUpperCase();
+    return firstLetter(name);
   }
   // Fall back to first alphabetic character in the userId.
   for (final c in userId.split('')) {

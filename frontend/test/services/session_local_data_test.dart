@@ -75,6 +75,9 @@ class _Server implements HttpClientAdapter {
   /// does not know is an invalid body.
   static bool refusesRememberMe = false;
 
+  /// Whether a sign-out reaches it, and takes the cookie away.
+  static bool takesSignOut = false;
+
   static ResponseBody _session(String userId, {String? claim}) =>
       ResponseBody.fromString(
         jsonEncode({
@@ -95,6 +98,10 @@ class _Server implements HttpClientAdapter {
     final owner = cookieOwner;
     if (options.path.endsWith('/auth/token/refresh') && owner != null) {
       return _session(owner);
+    }
+    if (options.path.endsWith('/auth/logout') && takesSignOut) {
+      cookieOwner = null;
+      return ResponseBody.fromString('', 204);
     }
     if (options.path.endsWith('/auth/verify-email') ||
         options.path.endsWith('/oauth/handoff/exchange')) {
@@ -391,6 +398,30 @@ void main() {
       _Server.sent.clear();
       _Server.resets.clear();
       _Server.refusesRememberMe = false;
+      _Server.takesSignOut = false;
+    });
+
+    test(
+        'a sign-out the server never heard is finished before the cookie can '
+        'sign the person back in', () async {
+      SharedPreferences.setMockInitialValues({'persist_session': true});
+      _Server.cookieOwner = 'alice';
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      await auth.logout();
+
+      expect(await (await _launch(db)).bootstrapSession(), isFalse,
+          reason: 'the server cannot be told yet');
+      _Server.takesSignOut = true;
+      expect(await (await _launch(db)).bootstrapSession(), isFalse);
+      expect(_Server.cookieOwner, isNull);
+
+      // Nothing is left of it for whoever signs in next.
+      _Server.cookieOwner = 'bob';
+      expect(await (await _launch(db)).bootstrapSession(), isTrue);
+      expect(_Server.cookieOwner, 'bob');
     });
 
     test(
