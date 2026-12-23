@@ -109,7 +109,8 @@ func (r *ListRepository) ListListsByGroup(ctx context.Context, groupID uuid.UUID
 	return lists, nil
 }
 
-// ListItemPreviewLinesByListIDs returns the first perList item names per list_id (non-deleted, list order).
+// ListItemPreviewLinesByListIDs returns the first perList open item names per
+// list_id in list order; the ticked ones only when a list has nothing open.
 func (r *ListRepository) ListItemPreviewLinesByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]string, error) {
 	out := make(map[uuid.UUID][]string)
 	if len(listIDs) == 0 {
@@ -125,12 +126,14 @@ func (r *ListRepository) ListItemPreviewLinesByListIDs(ctx context.Context, list
 	}
 	query := fmt.Sprintf(`
 		WITH ranked AS (
-			SELECT list_id, name,
-			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY position ASC, id ASC) AS rn
+			SELECT list_id, name, checked,
+			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY checked ASC, position ASC, id ASC) AS rn,
+			       BOOL_AND(checked) OVER (PARTITION BY list_id) AS all_checked
 			FROM list_items
 			WHERE list_id IN (%s) AND deleted_at IS NULL
 		)
-		SELECT list_id, name FROM ranked WHERE rn <= $1
+		SELECT list_id, name FROM ranked WHERE rn <= $1 AND (all_checked OR NOT checked)
+		ORDER BY list_id, rn
 	`, placeholders)
 
 	args := []any{perList}

@@ -69,7 +69,7 @@ class _CapturingRestock extends RestockService {
   List<String>? lastContextIds;
 
   @override
-  Future<List<RestockSuggestion>> due({
+  Future<List<RestockSuggestion>> next({
     required String groupId,
     Set<String> currentItemNames = const {},
     Set<String> currentCanonicalIds = const {},
@@ -365,6 +365,20 @@ class _NoLinks implements CanonicalLinkService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
         '${invocation.memberName} not implemented on _NoLinks',
       );
+}
+
+class _Links extends _NoLinks {
+  _Links(this.known);
+  final Map<String, String> known;
+
+  @override
+  Future<String?> resolveHighConfidence(
+    String itemName,
+    String groupId, {
+    List<String> listContext = const [],
+    Object? context,
+  }) async =>
+      known[itemName];
 }
 
 class _NoBundledSuggestions extends BundledGrocerySuggestionService {
@@ -1580,6 +1594,61 @@ void main() {
       await c.redo();
       expect((await rows()).containsKey(serverId), isTrue);
       expect(await queued(), ['restoreItem']);
+    });
+
+    Future<Map<String, String?>> learned() async => {
+          for (final row in await db.select(db.itemAliasesTable).get())
+            if (row.deletedAt == null) row.aliasText: row.canonicalItemId,
+        };
+
+    Future<void> know(String id, String name) => db.upsertCanonicalItems([
+          CanonicalItemsTableCompanion.insert(
+            id: id,
+            groupId: 'group-1',
+            nameEn: drift.Value(name),
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2026),
+          ),
+        ]);
+
+    testWidgets(
+        'a suggestion picked for other words teaches them, unless undone',
+        (tester) async {
+      final c = await open(tester, []);
+      await know('oat_milk', 'Oat milk');
+
+      await c.addItem('Oat milk',
+          canonicalItemId: 'oat_milk', pickedFromQuery: 'oatly');
+      await c.undo();
+      expect(await learned(), isEmpty, reason: 'a slip teaches nothing');
+      expect(await queued(), isNot(contains('groceryLesson')));
+
+      await c.redo();
+      expect(await learned(), {'oatly': 'oat_milk'});
+      expect(await queued(), contains('groceryLesson'));
+    });
+
+    testWidgets('a line respelled teaches the old spelling, unless undone',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Mlk')],
+          links: _Links({'Milk': 'milk'}));
+      await know('milk', 'Milk');
+      await c.updateItemFields((await rows())['a']!, name: 'Milk');
+      await c.undo();
+      expect(await learned(), isEmpty);
+      await c.redo();
+      expect(await learned(), {'mlk': 'milk'});
+    });
+
+    testWidgets('a line swapped for another thing teaches nothing',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Butter')],
+          links: _Links({'Margarine': 'margarine'}));
+      await know('margarine', 'Margarine');
+      await c.updateItemFields((await rows())['a']!, name: 'Margarine');
+      await c.undo();
+      await c.redo();
+      expect(await learned(), isEmpty);
     });
 
     testWidgets('a merged add takes the quantity back', (tester) async {

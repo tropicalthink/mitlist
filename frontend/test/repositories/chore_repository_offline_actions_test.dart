@@ -622,13 +622,15 @@ void main() {
       remote.offline = true;
       await repo.createOfflineFirst(
           const CreateChoreRequest(groupId: _groupId, name: 'Bins'));
-      final create = (await db.getOutboxOpsByType('createChore')).single;
+      final localId = (await cached()).single.chore.id;
       remote.offline = false;
       remote.createdChoreId = 'server-1';
-      // Simulate the delete landing while the POST is on the wire.
-      final racing = _DeleteDuringCreate(db, create.id, remote);
+      // The person deletes it while the POST is on the wire.
+      final racing = _DeleteDuringCreate(remote);
       final racingRepo =
           ChoreRepository(db: db, remote: racing, onLocalWrite: () {});
+      racing.onCreate =
+          () => racingRepo.deleteOfflineFirst(localId, groupId: _groupId);
 
       await racingRepo.drainOutboxOnce();
       // The delete is queued behind the pass that discovered it.
@@ -718,22 +720,20 @@ void main() {
   });
 }
 
-/// Deletes the queued create (as `deleteOfflineFirst` would) while its POST
-/// is in flight.
+/// Runs [onCreate] while a create's POST is in flight.
 class _DeleteDuringCreate extends _RecordingChoreService {
-  _DeleteDuringCreate(this._db, this._opId, _RecordingChoreService base) {
+  _DeleteDuringCreate(_RecordingChoreService base) {
     createdChoreId = base.createdChoreId;
   }
 
-  final AppDatabase _db;
-  final String _opId;
+  late Future<void> Function() onCreate;
 
   @override
   Future<Chore> createChore(CreateChoreRequest req,
       {String? idempotencyKey}) async {
     final created =
         await super.createChore(req, idempotencyKey: idempotencyKey);
-    await _db.deleteOutboxOp(_opId);
+    await onCreate();
     return created;
   }
 }

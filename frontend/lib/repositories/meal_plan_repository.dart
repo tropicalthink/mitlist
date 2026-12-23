@@ -13,6 +13,7 @@ import '../models/meal_plan_models.dart';
 import '../models/recipe_models.dart';
 import '../services/api_error_mapper.dart';
 import '../services/household_staples.dart';
+import '../services/learning_service.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
@@ -20,6 +21,7 @@ import '../utils/grocery_merge.dart';
 import '../utils/list_item_edit.dart' show formatItemAmount;
 import 'list_repository.dart';
 import 'outbox_drainer.dart';
+import 'server_answers.dart';
 
 /// A queued meal-plan change, decoded once so every overlay agrees on it.
 class PendingMealPlanChange {
@@ -34,13 +36,32 @@ class PendingMealPlanChange {
   /// show a meal without loading its recipe.
   final String? title;
 
+  /// Whether the server may have this change although it has not said so (the
+  /// answer was lost on the way).
+  final bool mayHaveLanded;
+
   const PendingMealPlanChange({
     required this.type,
     required this.planId,
     this.groupId,
     this.plan,
     this.title,
+    this.mayHaveLanded = false,
   });
+
+  /// Whether [other], as the server lists it, is this new meal come back
+  /// under the server's id before its answer did: one meal, not two.
+  bool isTwin(String id, String group, DateTime date, String slot,
+          MealEntry? entry) =>
+      mayHaveLanded &&
+      type == MealPlanRepository.createType &&
+      plan != null &&
+      entry != null &&
+      id != planId &&
+      group == plan!.groupId &&
+      slot == plan!.slot &&
+      MealPlanRepository.day(date) == MealPlanRepository.day(plan!.date) &&
+      jsonEncode(entry.toJson()) == jsonEncode(plan!.entry.toJson());
 
   bool get isDelete => type == MealPlanRepository.deleteType;
 }
@@ -160,7 +181,10 @@ Future<void> writeListLines(
 /// does the same with [applyPendingToCalendar].
 class MealPlanRepository {
   final AppDatabase _db;
+  late final _staples =
+      HouseholdStaples(LearningService(_db, onLocalWrite: _onLocalWrite));
   final MealPlanService _remote;
+  late final _answers = ServerAnswers(_db);
   final Uuid _uuid;
   final bool _autoSync;
 
@@ -199,6 +223,9 @@ class MealPlanRepository {
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
 
+  /// [resolveId], for a meal another tab of the app sent too.
+  String _resolved(String planId) => resolveId(_db.syncedIds[planId] ?? planId);
+
   /// Fires after a meal is planned, changed or removed on this device, so
   /// long-lived summaries (Home's Tonight) read again. Static because the
   /// repository is rebuilt with its provider.
@@ -224,6 +251,11 @@ class MealPlanRepository {
   /// are already a stable key.
   static String rangeKey(String from, String to) => '${from}_$to';
 
+  /// One saved window, by which its answers are ordered; Home's aggregate
+  /// fills today's too.
+  static String answerKey(String groupId, String rangeKey) =>
+      'meals:$groupId:$rangeKey';
+
   static String day(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
   static bool _inRange(String day, String from, String to) =>
@@ -242,20 +274,30 @@ class MealPlanRepository {
     try {
       // Live only: the answer is written into the range cache, and a stale
       // HTTP body served offline would overwrite a newer window.
-      final raw = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listMealPlansRaw(groupId, from: from, to: to));
-      await _db.upsertMealPlanRange(
-        groupId: groupId,
-        rangeKey: key,
-        plansJson: jsonEncode(raw),
-      );
-      return applyPending(
-        MealPlanService.parseMealPlans(raw),
-        await pendingChanges(_db),
-        groupId: groupId,
-        from: from,
-        to: to,
-      );
+      List<MealPlan>? shown;
+      await _answers.save(
+          opTypes,
+          () => ResponseCacheInterceptor.liveOnly(
+              () => _remote.listMealPlansRaw(groupId, from: from, to: to)),
+          (raw, asked) async {
+        // Read before it is written: an answer that is no list of meals must
+        // not replace the saved week.
+        final plans = MealPlanService.parseMealPlans(raw);
+        if (!_answers.takes(answerKey(groupId, key), asked)) return;
+        await _db.upsertMealPlanRange(
+          groupId: groupId,
+          rangeKey: key,
+          plansJson: jsonEncode(raw),
+        );
+        // Overlaid in the same step: a change that syncs between the two
+        // would be in neither.
+        shown = applyPending(plans, await pendingChanges(_db),
+            groupId: groupId, from: from, to: to);
+      });
+      return shown ??
+          await getCached(groupId, from: from, to: to) ??
+          applyPending(const [], await pendingChanges(_db),
+              groupId: groupId, from: from, to: to);
     } catch (_) {
       final cached = await getCached(groupId, from: from, to: to);
       if (cached != null) return cached;
@@ -274,28 +316,31 @@ class MealPlanRepository {
     String groupId, {
     required String from,
     required String to,
-  }) async {
-    final row = await _db.getMealPlanRange(groupId, rangeKey(from, to));
-    if (row == null) return null;
-    final plans = _decodePlans(row.plansJson);
-    if (plans == null) return null;
-    return applyPending(plans, await pendingChanges(_db),
-        groupId: groupId, from: from, to: to);
-  }
+  }) =>
+      _db.transaction(() async {
+        final row = await _db.getMealPlanRange(groupId, rangeKey(from, to));
+        if (row == null) return null;
+        final plans = _decodePlans(row.plansJson);
+        if (plans == null) return null;
+        return applyPending(plans, await pendingChanges(_db),
+            groupId: groupId, from: from, to: to);
+      });
 
   /// Every meal of [groupId] this device knows, from every saved window with
   /// the queued changes applied: what a list line's meal link can name
   /// (plan 072 threads) without asking the server.
-  Future<List<MealPlan>> knownPlans(String groupId) async {
-    final byId = <String, MealPlan>{};
-    for (final row in await _db.getMealPlanRanges(groupId)) {
-      for (final plan in _decodePlans(row.plansJson) ?? const <MealPlan>[]) {
-        byId[plan.id] = plan;
-      }
-    }
-    return applyPending(byId.values.toList(), await pendingChanges(_db),
-        groupId: groupId, from: '0000-01-01', to: '9999-12-31');
-  }
+  Future<List<MealPlan>> knownPlans(String groupId) =>
+      _db.transaction(() async {
+        final byId = <String, MealPlan>{};
+        for (final row in await _db.getMealPlanRanges(groupId)) {
+          for (final plan
+              in _decodePlans(row.plansJson) ?? const <MealPlan>[]) {
+            byId[plan.id] = plan;
+          }
+        }
+        return applyPending(byId.values.toList(), await pendingChanges(_db),
+            groupId: groupId, from: '0000-01-01', to: '9999-12-31');
+      });
 
   /// A cached range that is recent enough to reuse without another request.
   /// The Home aggregate writes this range immediately before its widgets are
@@ -310,10 +355,7 @@ class MealPlanRepository {
     if (row == null || DateTime.now().difference(row.updatedAt) > maxAge) {
       return null;
     }
-    final plans = _decodePlans(row.plansJson);
-    if (plans == null) return null;
-    return applyPending(plans, await pendingChanges(_db),
-        groupId: groupId, from: from, to: to);
+    return getCached(groupId, from: from, to: to);
   }
 
   static List<MealPlan>? _decodePlans(String json) {
@@ -377,6 +419,7 @@ class MealPlanRepository {
               planId: localId,
               groupId: request['group_id'] as String?,
               title: payload['title'] as String?,
+              mayHaveLanded: outboxOpMayHaveLanded(op),
               plan: MealPlan(
                 id: localId,
                 groupId: request['group_id'] as String,
@@ -438,6 +481,9 @@ class MealPlanRepository {
     for (final change in changes) {
       if (change.groupId != null && change.groupId != groupId) continue;
       out.removeWhere((p) => p.id == change.planId);
+      final twin = out.indexWhere(
+          (p) => change.isTwin(p.id, p.groupId, p.date, p.slot, p.entry));
+      if (twin >= 0) out.removeAt(twin);
       final plan = change.plan;
       if (change.isDelete || plan == null) continue;
       if (plan.groupId != groupId || !_inRange(day(plan.date), from, to)) {
@@ -470,6 +516,14 @@ class MealPlanRepository {
         if (matches) previousTitle = e.title;
         return matches;
       });
+      final twin = out.indexWhere((e) {
+        final meal = e.mealPlan;
+        return e.type == CalendarEventType.mealPlan &&
+            meal != null &&
+            change.isTwin(
+                meal.mealPlanId, e.groupId, e.date, meal.slot, meal.entry);
+      });
+      if (twin >= 0) out.removeAt(twin);
       final plan = change.plan;
       if (change.isDelete || plan == null) continue;
       if (plan.groupId != groupId ||
@@ -549,37 +603,42 @@ class MealPlanRepository {
     String? recipeTitle,
   }) async {
     final now = DateTime.now();
-    final planId = resolveId(current.id);
-    final updated = MealPlan(
-      id: planId,
-      groupId: current.groupId,
-      date: patch.date != null ? DateTime.parse(patch.date!) : current.date,
-      slot: patch.slot ?? current.slot,
-      entry: patch.entry ??
-          switch (patch.recipeId) {
-            final id? => RecipeMeal(id),
-            null => current.entry,
-          },
-      servings: patch.servings ?? current.servings,
-      cookUserId: patch.cookUserId ?? current.cookUserId,
-      createdAt: current.createdAt,
-      updatedAt: now,
-    );
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: updateType,
-      payload: {
-        'planId': planId,
-        'groupId': current.groupId,
-        'patch': patch.toJson(),
-        'plan': updated.toJson(),
-        if (recipeTitle != null) 'title': recipeTitle,
-        'seq': now.microsecondsSinceEpoch,
-      },
-      idempotencyKey: '$updateType:$planId:${now.microsecondsSinceEpoch}',
-      entityType: 'mealPlan',
-      entityId: planId,
-    );
+    MealPlan patched(String planId) => MealPlan(
+          id: planId,
+          groupId: current.groupId,
+          date: patch.date != null ? DateTime.parse(patch.date!) : current.date,
+          slot: patch.slot ?? current.slot,
+          entry: patch.entry ??
+              switch (patch.recipeId) {
+                final id? => RecipeMeal(id),
+                null => current.entry,
+              },
+          servings: patch.servings ?? current.servings,
+          cookUserId: patch.cookUserId ?? current.cookUserId,
+          createdAt: current.createdAt,
+          updatedAt: now,
+        );
+    // Named by the id it has as the op is written: its create may sync
+    // meanwhile, and rewrites only the ops already queued.
+    final updated = await _db.transaction(() async {
+      final updated = patched(_resolved(current.id));
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: updateType,
+        payload: {
+          'planId': updated.id,
+          'groupId': current.groupId,
+          'patch': patch.toJson(),
+          'plan': updated.toJson(),
+          if (recipeTitle != null) 'title': recipeTitle,
+          'seq': now.microsecondsSinceEpoch,
+        },
+        idempotencyKey: '$updateType:${updated.id}:${_uuid.v4()}',
+        entityType: 'mealPlan',
+        entityId: updated.id,
+      );
+      return updated;
+    });
     _afterLocalWrite();
     return updated;
   }
@@ -587,19 +646,21 @@ class MealPlanRepository {
   /// Removes a planned meal.
   Future<void> deleteOfflineFirst(MealPlan plan) async {
     final now = DateTime.now();
-    final planId = resolveId(plan.id);
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: deleteType,
-      payload: {
-        'planId': planId,
-        'groupId': plan.groupId,
-        'seq': now.microsecondsSinceEpoch,
-      },
-      idempotencyKey: '$deleteType:$planId',
-      entityType: 'mealPlan',
-      entityId: planId,
-    );
+    await _db.transaction(() async {
+      final planId = _resolved(plan.id);
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: deleteType,
+        payload: {
+          'planId': planId,
+          'groupId': plan.groupId,
+          'seq': now.microsecondsSinceEpoch,
+        },
+        idempotencyKey: '$deleteType:$planId',
+        entityType: 'mealPlan',
+        entityId: planId,
+      );
+    });
     _afterLocalWrite();
   }
 
@@ -671,7 +732,7 @@ class MealPlanRepository {
       final recipeServings = recipe?.servings ?? 0;
       final recipeLines = ingredients[plan.cookedRecipeId];
       meals.add(PlannedMeal(
-        id: resolveId(plan.id),
+        id: _resolved(plan.id),
         date: plan.date,
         title: recipe?.title ?? '',
         scale: recipeServings > 0 && plan.servings > 0
@@ -709,7 +770,7 @@ class MealPlanRepository {
           if (p.canonicalItemId case final id?)
             (canonicalItemId: id, at: p.purchasedAt),
       ],
-      buysStaples: await HouseholdStaples.read(groupId),
+      buysStaples: await _staples.read(groupId),
     );
     if (plan.isEmpty) {
       throw MealPlanShoppingListException(plan.skippedRecipes.isNotEmpty
@@ -760,7 +821,7 @@ class MealPlanRepository {
     }
     StapleLine staple(ListLine l) =>
         (name: l.name, canonicalItemId: l.canonicalItemId);
-    await HouseholdStaples.update(
+    await _staples.update(
       draft.groupId,
       bought: [
         for (final (i, p) in draft.plan.probablyHave.indexed)
@@ -836,16 +897,23 @@ class MealPlanRepository {
               request.cast<String, dynamic>(),
               idempotencyKey: op.idempotencyKey,
             );
-            _syncedIds[localId] = created.id;
-            await _db.rewriteOutboxPayloadIds(
-                oldId: localId, newId: created.id);
-            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
-            // Lines bought for this meal now name it (plans/072 threads).
-            await ListRepository.adoptLinkTarget(_db,
-                oldId: localId, newId: created.id);
-            await _db.deleteOutboxOp(op.id);
-            await _patchCaches(created.groupId,
-                put: created, title: payload['title'] as String?);
+            await _db.transaction(() async {
+              _syncedIds[localId] = created.id;
+              _db.noteSyncedId(localId, created.id);
+              // Gone while the request was out (a sign-out, or another tab
+              // that sent it too): nothing here is left to change.
+              if (await _db.getOutboxOpById(op.id) == null) return;
+              await _db.rewriteOutboxPayloadIds(
+                  oldId: localId, newId: created.id);
+              await _db.rewriteOutboxEntityIds(
+                  oldId: localId, newId: created.id);
+              // Lines bought for this meal now name it (plans/072 threads).
+              await ListRepository.adoptLinkTarget(_db,
+                  oldId: localId, newId: created.id);
+              await _db.deleteOutboxOp(op.id);
+              await _patchCaches(created.groupId,
+                  put: created, title: payload['title'] as String?);
+            });
           },
           updateType: (op, payload) async {
             final planId = payload['planId'] as String?;
@@ -874,15 +942,10 @@ class MealPlanRepository {
             } catch (e) {
               if (!_isNotFound(e)) rethrow;
               // A housemate removed the meal: nothing is left to change.
-              await _db.deleteOutboxOp(op.id);
-              final groupId = payload['groupId'] as String?;
-              if (groupId != null) {
-                await _patchCaches(groupId, removeId: planId);
-              }
+              await _finish(op, payload['groupId'], removeId: planId);
               return;
             }
-            await _db.deleteOutboxOp(op.id);
-            await _patchCaches(updated.groupId,
+            await _finish(op, updated.groupId,
                 put: updated, title: payload['title'] as String?);
           },
           deleteType: (op, payload) async {
@@ -897,11 +960,7 @@ class MealPlanRepository {
                 if (!_isNotFound(e)) rethrow;
               }
             }
-            await _db.deleteOutboxOp(op.id);
-            final groupId = payload['groupId'] as String?;
-            if (planId != null && groupId != null) {
-              await _patchCaches(groupId, removeId: planId);
-            }
+            await _finish(op, payload['groupId'], removeId: planId);
           },
         },
       );
@@ -910,6 +969,22 @@ class MealPlanRepository {
     }
     await _releaseDeferredNotifications();
   }
+
+  /// Takes [op] off the queue and its outcome into the saved windows, in one
+  /// step: between the two the meal would show as it was before.
+  Future<void> _finish(
+    OutboxOp op,
+    Object? groupId, {
+    MealPlan? put,
+    String? removeId,
+    String? title,
+  }) =>
+      _db.transaction(() async {
+        if (await _db.getOutboxOpById(op.id) == null) return;
+        await _db.deleteOutboxOp(op.id);
+        if (groupId is! String || (put == null && removeId == null)) return;
+        await _patchCaches(groupId, put: put, removeId: removeId, title: title);
+      });
 
   Future<void> _releaseDeferredNotifications() async {
     if (_flushAfterDrain.isEmpty) return;

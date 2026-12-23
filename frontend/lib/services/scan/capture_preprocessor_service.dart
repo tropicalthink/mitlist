@@ -1,16 +1,28 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:image/image.dart' as img;
 
 import 'capture_quality_service.dart';
 
 /// Runs [CapturePreprocessorService.preprocess] on a background isolate so
 /// image decoding and preview enhancement never block the UI thread.
+///
+/// A browser has no background for it (`compute` runs on the page), and the
+/// enhancement is only for looking at: there the photo is shown as it is.
 Future<CapturePreprocessResult> preprocessCaptureInBackground(
-        Uint8List bytes) =>
-    compute(_preprocessEntry, bytes);
+  Uint8List bytes,
+) async =>
+    kIsWeb
+        ? CapturePreprocessResult(
+            originalBytes: bytes,
+            processedBytes: bytes,
+            ocrBytes: bytes,
+            quality: CaptureQualityResult.unchecked,
+            enhanced: false,
+          )
+        : compute(_preprocessEntry, bytes);
 
 CapturePreprocessResult _preprocessEntry(Uint8List bytes) =>
     const CapturePreprocessorService().preprocess(bytes);

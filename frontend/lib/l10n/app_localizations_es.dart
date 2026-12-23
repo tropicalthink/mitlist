@@ -1210,7 +1210,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeCreationFromPhotoDesc =>
-      'Haz una foto de una ficha o página de recetas. El texto se lee en este teléfono y no se envía a ninguna parte';
+      'Haz una foto de una ficha o página de recetas. El texto se lee en este dispositivo y no se envía a ninguna parte';
 
   @override
   String get recipePhotoTitle => 'Fotografía la receta';
@@ -3081,7 +3081,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get scannerListHint =>
-      'Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este teléfono.';
+      'Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este dispositivo.';
 
   @override
   String get scannerAnalyzing => 'Analizando…';
@@ -5617,15 +5617,52 @@ class AppLocalizationsEs extends AppLocalizations {
   String get currencyHuf => 'HUF - Florín húngaro';
 
   @override
-  String runningLowDaysAgo(num days) {
-    return 'hace $days d';
+  String restockEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count días más o menos',
+      one: 'Casi cada día',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get restockReasonDue => 'Toca reponer';
+  String restockEveryWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count semanas más o menos',
+      one: 'Cada semana más o menos',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get restockReasonUsual => 'Compra habitual';
+  String restockEveryMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count meses más o menos',
+      one: 'Cada mes más o menos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restockReasonRhythm(String rhythm, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$rhythm, última compra hace $days días',
+      one: '$rhythm, última compra ayer',
+      zero: '$rhythm, comprado hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restockReasonLastYear => 'Comprado por estas fechas el año pasado';
 
   @override
   String get restockReasonGoesWith => 'Va con esta lista';
@@ -6565,6 +6602,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get outboxOpClearCheckedItems => 'Quitar artículos marcados';
+
+  @override
+  String get outboxOpLearn => 'Recordar una corrección';
 
   @override
   String get outboxOpRecordPurchase => 'Registrar compra';

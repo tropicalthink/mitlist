@@ -15,6 +15,9 @@ class ResolveResult {
   final double? autoThreshold;
   final double? reviewThreshold;
 
+  /// The household itself said these words mean this.
+  final bool taught;
+
   const ResolveResult({
     this.canonicalItemId,
     required this.displayName,
@@ -22,6 +25,7 @@ class ResolveResult {
     this.alternatives = const [],
     this.autoThreshold,
     this.reviewThreshold,
+    this.taught = false,
   });
 }
 

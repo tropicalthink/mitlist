@@ -1,8 +1,9 @@
+import 'package:clock/clock.dart' as app_clock;
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../storage/app_database.dart';
-import 'correction_memory_service.dart';
+import '../learning_service.dart';
 import 'resolution/string_sim.dart';
 
 /// How many times a household must check off an *unresolved* word before it is
@@ -21,18 +22,21 @@ class LocalPromotionResult {
   /// The household-local canonical id the word now maps to.
   final String canonicalItemId;
 
-  /// The normalised form the signal/alias is keyed by (what the caller should
-  /// pass to a cross-device correction upload as `rawText`).
+  /// The normalised form the signal/alias is keyed by.
   final String normalizedName;
 
   /// True only on the check-off that crossed the threshold and minted the
-  /// canonical — the caller uses this to fire a one-time cross-device sync.
+  /// canonical.
   final bool justPromoted;
+
+  /// What the promotion taught the household, for an undo of the tick.
+  final Lesson? lesson;
 
   const LocalPromotionResult({
     required this.canonicalItemId,
     required this.normalizedName,
     required this.justPromoted,
+    this.lesson,
   });
 }
 
@@ -54,23 +58,25 @@ const Duration kPromotionRecheckWindow = Duration(hours: 12);
 typedef PromotionShelfHint = Future<({String category, String unit})?> Function(
     String name);
 
+DateTime _now() => app_clock.clock.now();
+
 class LocalItemPromotionService {
   final AppDatabase _db;
-  final CorrectionMemoryService _corrections;
+  final LearningService _learning;
   final Uuid _uuid;
   final DateTime Function() _clock;
   final PromotionShelfHint? _shelfHint;
 
   LocalItemPromotionService(
     AppDatabase db, {
-    CorrectionMemoryService? corrections,
+    LearningService? learning,
     Uuid? uuid,
     DateTime Function()? clock,
     PromotionShelfHint? shelfHint,
   })  : _db = db,
-        _corrections = corrections ?? CorrectionMemoryService(db),
+        _learning = learning ?? LearningService(db),
         _uuid = uuid ?? const Uuid(),
-        _clock = clock ?? DateTime.now,
+        _clock = clock ?? _now,
         _shelfHint = shelfHint;
 
   /// Records one unresolved check-off of [rawName] for [groupId].
@@ -171,12 +177,11 @@ class LocalItemPromotionService {
     ]);
 
     // Project the alias so autocomplete/prefix search finds it immediately.
-    // recordAlias is idempotent and group-scoped; the 'local_promotion' source
-    // tag distinguishes these from manual review corrections and from the seed.
-    await _corrections.recordAlias(
+    // The 'local_promotion' source tells it from a correction and the seed.
+    final lesson = await _learning.wordMeans(
       groupId: groupId,
       userId: userId,
-      rawText: normalized,
+      word: normalized,
       canonicalItemId: canonicalId,
       source: 'local_promotion',
     );
@@ -195,6 +200,7 @@ class LocalItemPromotionService {
       canonicalItemId: canonicalId,
       normalizedName: normalized,
       justPromoted: true,
+      lesson: lesson,
     );
   }
 

@@ -1943,7 +1943,7 @@ abstract class AppLocalizations {
   /// Card subtitle: photo of a recipe card or cookbook page, read on-device
   ///
   /// In en, this message translates to:
-  /// **'Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere'**
+  /// **'Take a photo of a recipe card or cookbook page. The text is read on this device, not sent anywhere'**
   String get recipeCreationFromPhotoDesc;
 
   /// Capture screen title when photographing a recipe
@@ -4925,7 +4925,7 @@ abstract class AppLocalizations {
   /// Scanner screen: what it reads and that it stays on the device
   ///
   /// In en, this message translates to:
-  /// **'Take a photo of a shopping list, handwritten or printed. It is read on this phone.'**
+  /// **'Take a photo of a shopping list, handwritten or printed. It is read on this device.'**
   String get scannerListHint;
 
   /// Text shown while AI is analyzing image
@@ -9136,23 +9136,35 @@ abstract class AppLocalizations {
   /// **'HUF - Hungarian Forint'**
   String get currencyHuf;
 
-  /// Per-chip cadence hint showing how many days since last purchase
+  /// How often a household buys an item, opening the reason under a running-low line
   ///
   /// In en, this message translates to:
-  /// **'{days}d ago'**
-  String runningLowDaysAgo(num days);
+  /// **'{count, plural, =1{Every day or so} other{Every {count} days or so}}'**
+  String restockEveryDays(int count);
 
-  /// Reason shown when a household suggestion is due based on purchase cadence
+  /// As restockEveryDays, in weeks
   ///
   /// In en, this message translates to:
-  /// **'Due again'**
-  String get restockReasonDue;
+  /// **'{count, plural, =1{Every week or so} other{Every {count} weeks or so}}'**
+  String restockEveryWeeks(int count);
 
-  /// Reason shown when a household suggestion is a familiar recurring purchase
+  /// As restockEveryDays, in months
   ///
   /// In en, this message translates to:
-  /// **'Usual buy'**
-  String get restockReasonUsual;
+  /// **'{count, plural, =1{Every month or so} other{Every {count} months or so}}'**
+  String restockEveryMonths(int count);
+
+  /// Why an item is offered as running low: how often it is bought (restockEveryDays and the like) and when it last was
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{{rhythm}, bought today} =1{{rhythm}, last bought yesterday} other{{rhythm}, last bought {days} days ago}}'**
+  String restockReasonRhythm(String rhythm, int days);
+
+  /// Why a seasonal item is offered: bought around this time last year
+  ///
+  /// In en, this message translates to:
+  /// **'You bought it around this time last year'**
+  String get restockReasonLastYear;
 
   /// Reason shown when a household suggestion commonly occurs with current list items
   ///
@@ -10629,6 +10641,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear checked items'**
   String get outboxOpClearCheckedItems;
+
+  /// A queued change in the sync list: a grocery word the household corrected
+  ///
+  /// In en, this message translates to:
+  /// **'Remember a correction'**
+  String get outboxOpLearn;
 
   /// Outbox op label: record grocery purchase history
   ///

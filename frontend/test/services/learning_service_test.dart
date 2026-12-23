@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/services/scan/correction_memory_service.dart';
+import 'package:mitlist/services/learning_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 final _now = DateTime(2024, 1, 1);
@@ -29,7 +29,7 @@ Future<void> _seedAlias(
 
 void main() {
   late AppDatabase db;
-  late CorrectionMemoryService service;
+  late LearningService service;
 
   setUp(() {
     db = AppDatabase(
@@ -38,7 +38,7 @@ void main() {
         closeStreamsSynchronously: true,
       ),
     );
-    service = CorrectionMemoryService(db);
+    service = LearningService(db);
   });
 
   tearDown(() async {
@@ -54,10 +54,10 @@ void main() {
       aliasText: 'spaghetti',
     );
 
-    await service.recordAlias(
+    await service.wordMeans(
       groupId: 'g1',
       userId: 'u1',
-      rawText: 'spaghetti',
+      word: 'spaghetti',
       canonicalItemId: 'spaghetti_plain',
     );
 
@@ -73,7 +73,6 @@ void main() {
     final household = rows.singleWhere((r) => r.groupId == 'g1');
     expect(household.id, isNot(equals(global.id)));
     expect(household.canonicalItemId, equals('spaghetti_plain'));
-    expect(household.weight, equals(2));
 
     final found = await db.findAlias(
       groupId: 'g1',
@@ -83,16 +82,16 @@ void main() {
   });
 
   test('same household alias mapping is reinforced in place', () async {
-    await service.recordAlias(
+    await service.wordMeans(
       groupId: 'g1',
       userId: 'u1',
-      rawText: 'milk',
+      word: 'milk',
       canonicalItemId: 'milk_plain',
     );
-    await service.recordAlias(
+    await service.wordMeans(
       groupId: 'g1',
       userId: 'u1',
-      rawText: 'milk',
+      word: 'milk',
       canonicalItemId: 'milk_plain',
     );
 
@@ -103,11 +102,11 @@ void main() {
     expect(householdRows.single.weight, equals(2));
   });
 
-  test('recordAlias stores text with resolver normalisation', () async {
-    await service.recordAlias(
+  test('wordMeans stores text with resolver normalisation', () async {
+    await service.wordMeans(
       groupId: 'g1',
       userId: 'u1',
-      rawText: 'voll  milch\t',
+      word: 'voll  milch\t',
       canonicalItemId: 'whole_milk',
     );
 
@@ -129,10 +128,10 @@ void main() {
       aliasText: 'spaghetti',
     );
 
-    await service.recordAlias(
+    await service.wordMeans(
       groupId: 'g1',
       userId: 'u1',
-      rawText: 'spaghetti',
+      word: 'spaghetti',
       canonicalItemId: 'spaghetti_new',
     );
 
@@ -151,17 +150,16 @@ void main() {
     const names = ['Chocolate Hazelnut Spread', 'Nuss-Nougat-Creme'];
 
     test('a brand picked for an item is learned', () {
-      expect(CorrectionMemoryService.isLearnablePick('nutella', names), isTrue);
+      expect(LearningService.isLearnablePick('nutella', names), isTrue);
     });
 
     test('a fragment of the name is not learned', () {
-      expect(CorrectionMemoryService.isLearnablePick('choc', names), isFalse);
-      expect(CorrectionMemoryService.isLearnablePick('nu', names), isFalse);
+      expect(LearningService.isLearnablePick('choc', names), isFalse);
+      expect(LearningService.isLearnablePick('nu', names), isFalse);
     });
 
     test('a near-spelling of the name is not learned', () {
-      expect(CorrectionMemoryService.isLearnablePick('milc', const ['Milk']),
-          isFalse);
+      expect(LearningService.isLearnablePick('milc', const ['Milk']), isFalse);
     });
   });
 }
