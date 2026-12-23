@@ -335,7 +335,7 @@ class ListAddLine extends StatelessWidget {
                         focusedBorder: InputBorder.none,
                         filled: false,
                         contentPadding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm + 2,
+                          vertical: MitlistSpacing.space3,
                         ),
                       ),
                     )),
