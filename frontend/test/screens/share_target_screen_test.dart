@@ -3,17 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/recipe_import_queue_provider.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/share_target_screen.dart';
 import 'package:mitlist/services/recipe_import_queue.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The share target as Android opens it: `mitlist:///share-target?text=…`,
 /// with the import screen it hands recipe links to.
-Future<void> _pumpShared(
+Future<GoRouter> _pumpShared(
   WidgetTester tester,
   String text, {
   RecipeImportQueue? queue,
+  ListRepository? lists,
 }) async {
   tester.view.physicalSize = const Size(1290, 2796);
   tester.view.devicePixelRatio = 3;
@@ -28,6 +34,7 @@ Future<void> _pumpShared(
           initialText: state.uri.queryParameters['text'],
         ),
       ),
+      GoRoute(path: '/home', builder: (_, __) => const Text('HOME')),
       GoRoute(
         path: '/recipes',
         builder: (context, state) => const Text('Recipes list'),
@@ -46,6 +53,17 @@ Future<void> _pumpShared(
       overrides: [
         if (queue != null)
           recipeImportQueueProvider.overrideWith((ref) async => queue),
+        if (lists != null) ...[
+          listRepositoryProvider.overrideWith((ref) async => lists),
+          cachedGroupsProvider.overrideWith((ref) async => [
+                Group(
+                  id: 'g1',
+                  name: 'Home',
+                  createdAt: DateTime.utc(2026),
+                  updatedAt: DateTime.utc(2026),
+                )
+              ]),
+        ],
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -55,6 +73,49 @@ Future<void> _pumpShared(
     ),
   );
   await tester.pumpAndSettle();
+  return router;
+}
+
+class _Lists implements ListRepository {
+  String? name;
+  final items = <String>[];
+
+  @override
+  Future<ItemList> createListOfflineFirst(CreateListRequest req) async {
+    name = req.name;
+    return ItemList(
+      id: 'l1',
+      groupId: req.groupId,
+      name: req.name,
+      type: 'shopping',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+  }
+
+  @override
+  Future<ListItem> createItemOfflineFirst(
+      String listId, CreateListItemRequest req,
+      {bool deferImmediateSync = false, String? addedBy}) async {
+    items.add(req.name);
+    return ListItem(
+      id: '${items.length}',
+      listId: listId,
+      name: req.name,
+      quantity: 1,
+      unit: '',
+      checked: false,
+      position: 0,
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+  }
+
+  @override
+  void triggerAutoSync() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -135,6 +196,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('import $caption'), findsOneWidget);
+  });
+
+  // The first line named the list, so the first thing to buy was not on it.
+  for (final (text, name, items) in [
+    (
+      'Oat milk\nBananas\nRice',
+      'Shared items',
+      ['Oat milk', 'Bananas', 'Rice']
+    ),
+    ('Oat milk', 'Shared items', ['Oat milk']),
+    ('For Sunday:\nBananas\nRice', 'For Sunday', ['Bananas', 'Rice']),
+    ('For Sunday\n\nBananas\nRice', 'For Sunday', ['Bananas', 'Rice']),
+  ]) {
+    testWidgets('a shared list keeps every line ($text)', (tester) async {
+      final lists = _Lists();
+      await _pumpShared(tester, text, lists: lists);
+      await tester.tap(find.text('Lists'));
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(lists.name, name);
+      expect(lists.items, items);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
+  // The second share kept showing the first one's text.
+  testWidgets('sharing again while the screen is open shows the new text',
+      (tester) async {
+    final router = await _pumpShared(tester, 'Milk\nEggs');
+    router.go(Uri(path: '/share-target', queryParameters: {'text': 'Rice'})
+        .toString());
+    await tester.pumpAndSettle();
+    expect(find.text('Rice'), findsOneWidget);
+    expect(find.text('Milk\nEggs'), findsNothing);
   });
 
   testWidgets('several shared links each queue for import', (tester) async {

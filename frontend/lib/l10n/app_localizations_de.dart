@@ -79,9 +79,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get commonDescription => 'Beschreibung';
 
   @override
-  String get commonPreview => 'Vorschau';
-
-  @override
   String get commonCopy => 'Kopieren';
 
   @override
@@ -1373,7 +1370,8 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other:
           '$count Links gespeichert. Die Rezepte werden importiert, sobald du online bist.',
-      one: 'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
+      one:
+          'Link gespeichert. Das Rezept wird importiert, sobald du online bist.',
     );
     return '$_temp0';
   }
@@ -3326,10 +3324,6 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Füge hier Text ein. Sobald es möglich ist, kannst du Inhalte auch direkt über „Teilen“ senden.';
 
   @override
   String get shareTargetDestLists => 'Listen';
@@ -6687,6 +6681,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pushPromptDeniedHint =>
       'Benachrichtigungen für mitlist sind aus. Du kannst sie in den Einstellungen deines Handys einschalten.';
+
+  @override
+  String get pushPromptDeniedHintBrowser =>
+      'Benachrichtigungen für mitlist sind blockiert. Du kannst sie in den Einstellungen deines Browsers erlauben.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Dieser Browser kann keine Benachrichtigungen anzeigen. Lege mitlist auf dem iPhone oder iPad auf den Home-Bildschirm (Teilen, dann „Zum Home-Bildschirm“) und öffne es von dort.';
 
   @override
   String get notifPrefDeviceOffTitle =>

@@ -30,6 +30,7 @@
       signIn: "Sign in to join",
       openApp: "Open in mitlist",
       offline: "Check your connection and try again.",
+      storage: "mitlist needs cookies to work. Allow them in your browser's settings, then try again.",
       retry: "Retry",
     },
     de: {
@@ -49,6 +50,7 @@
       signIn: "Anmelden und beitreten",
       openApp: "In mitlist öffnen",
       offline: "Überprüfe deine Verbindung und versuche es erneut.",
+      storage: "mitlist braucht Cookies. Erlaube sie in den Einstellungen deines Browsers und versuche es erneut.",
       retry: "Erneut versuchen",
     },
     fr: {
@@ -68,6 +70,7 @@
       signIn: "Connecte-toi pour rejoindre",
       openApp: "Ouvrir dans mitlist",
       offline: "Vérifie ta connexion et réessaie.",
+      storage: "mitlist a besoin des cookies. Autorise-les dans les réglages de ton navigateur, puis réessaie.",
       retry: "Réessayer",
     },
     es: {
@@ -87,6 +90,7 @@
       signIn: "Inicia sesión para unirte",
       openApp: "Abrir en mitlist",
       offline: "Comprueba tu conexión e inténtalo de nuevo.",
+      storage: "mitlist necesita las cookies. Permítelas en los ajustes de tu navegador e inténtalo de nuevo.",
       retry: "Reintentar",
     },
     nl: {
@@ -106,6 +110,7 @@
       signIn: "Log in om mee te doen",
       openApp: "Openen in mitlist",
       offline: "Controleer je verbinding en probeer het opnieuw.",
+      storage: "mitlist heeft cookies nodig. Sta ze toe in de instellingen van je browser en probeer het opnieuw.",
       retry: "Opnieuw",
     },
   };
@@ -152,11 +157,21 @@
   // the name for ever. Loading the page again gets what is missing; the rest
   // is in the browser's cache by now. main.dart calls this too.
   var stuck = false;
+  // Nor does it start where the browser refuses to keep anything (cookies
+  // turned off in Safari or Firefox); the connection is not to blame then.
+  function why() {
+    try {
+      localStorage.getItem('');
+      return words.offline;
+    } catch (_) {
+      return words.storage;
+    }
+  }
   window.mitlistStuck = function () {
     if (frame || stuck) return;
     stuck = true;
     if (door) {
-      failure.textContent = words.offline;
+      failure.textContent = why();
       busy(null);
       return;
     }
@@ -167,7 +182,7 @@
     note.setAttribute('role', 'alert');
     var again = el('button', '', words.retry);
     again.onclick = function () { location.reload(); };
-    note.append(el('p', '', words.offline), again);
+    note.append(el('p', '', why()), again);
     loading.appendChild(note);
   };
   // The app's script, and the renderer the loader asks for beside it.
@@ -374,7 +389,7 @@
     door.appendChild(page);
     refresh();
     // The app failed to load before this page was up.
-    if (stuck) failure.textContent = words.offline;
+    if (stuck) failure.textContent = why();
 
     var loading = document.getElementById('loading');
     if (loading) loading.remove();

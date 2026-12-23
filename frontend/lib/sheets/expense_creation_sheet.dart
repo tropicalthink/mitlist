@@ -249,6 +249,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
 
 class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   final TextEditingController _descriptionController = TextEditingController();
+  final FocusNode _descriptionFocus = FocusNode();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   // Starts empty: a foreign expense must get an explicit rate, never an
@@ -1882,6 +1883,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   void dispose() {
     _categoryDebounce?.cancel();
     _descriptionController.dispose();
+    _descriptionFocus.dispose();
     _amountController.dispose();
     _notesController.dispose();
     _fxRateController.dispose();
@@ -1936,6 +1938,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                 semanticLabel: l10n.expenseCreationSplitValuesAmount,
                 controller: _amountController,
                 textInputAction: TextInputAction.next,
+                // Past the currency button, or the keyboard would close.
+                onEditingComplete: _descriptionFocus.requestFocus,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 // The button beside the field says the currency.
@@ -2044,6 +2048,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         AppInput(
           hint: l10n.expenseCreationWhatsItFor,
           controller: _descriptionController,
+          focusNode: _descriptionFocus,
           textInputAction: TextInputAction.next,
           maxLength: 200,
           errorText: _descriptionError,

@@ -21,6 +21,7 @@ import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/home_day_provider.dart';
+import '../../providers/initial_sync_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
@@ -156,7 +157,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     if (core.any((a) => a.hasError && !a.hasValue)) {
       return _NeedsYouCard(child: _LoadError(onRetry: _retry));
     }
-    if (core.any((a) => !a.hasValue)) return const _NeedsYouSkeleton();
+    // Just signed in on this device: with no balance saved yet, "All caught
+    // up" would stand over a debt that is still on its way.
+    final syncing = ref.watch(initialSyncProvider) == InitialSyncStatus.syncing;
+    if (core.any((a) => !a.hasValue) || (syncing && finance.value == null)) {
+      return const _NeedsYouSkeleton();
+    }
 
     // The rest only add rows; they are shown once they answer, never waited on.
     final counts =
@@ -418,7 +424,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       // list whose items this device has not fetched.
       final counted = ref.watch(listItemCountsProvider(_groupId)).hasValue;
       final open = lists.value!.where((l) => !l.isArchived);
-      if (!counted || open.any((l) => (l.itemCount ?? 0) > 0)) return null;
+      final unread = open.any((l) => (l.itemCount ?? 0) > 0);
+      // Just signed in on this device: what the household has is on its way.
+      if ((open.isEmpty || unread) && syncing) {
+        return const _NeedsYouSkeleton();
+      }
+      if (!counted || unread) return null;
       // Someone who does not use lists starts in the first tab they do use.
       if (!areas.contains(AppArea.lists)) {
         final (title, route) = areas.contains(AppArea.chores)

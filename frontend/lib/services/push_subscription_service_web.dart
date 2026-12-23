@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -17,6 +18,11 @@ class PushSubscriptionService {
   PushSubscriptionService([TokenStore? tokenStore])
       : _tokenStore = tokenStore ?? SecureTokenStore();
 
+  /// False in a Safari tab on an iPhone (only an app on the home screen has
+  /// notifications there) and on a page without https.
+  static bool get isSupported =>
+      globalContext.has('Notification') && globalContext.has('PushManager');
+
   Future<void> init() async {
     if (!kReleaseMode) return;
 
@@ -24,6 +30,11 @@ class PushSubscriptionService {
     if (prefs.getBool(_subscribedKey) == true) return;
 
     try {
+      // Asked before anything goes over the network: Safari and Firefox only
+      // ask while the tap that led here still counts.
+      final answer = await Notification.requestPermission().toDart;
+      if (answer.toDart != 'granted') return;
+
       final vapidDio = Dio(BaseOptions(
         baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}',
         connectTimeout: ApiConfig.connectTimeout,

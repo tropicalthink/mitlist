@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// Hands "an op was just queued" signals from the repositories to the
 /// `OutboxCoordinator`'s sync session, and owns the outbox *holds*.
 ///
@@ -13,7 +15,17 @@
 /// coordinator listens ([addHoldListener]) and does the actual deferring and
 /// flushing; holds are counted here so a screen can take one synchronously,
 /// before the coordinator exists.
+///
+/// In a browser nothing waits ([alwaysLive]): a phone app is told that it is
+/// being left and flushes then, but a closed tab is gone at once. What someone
+/// added before closing it stayed in that browser until they came back, and
+/// their housemates did not see it.
 class SyncScheduler {
+  SyncScheduler({this.alwaysLive = kIsWeb});
+
+  /// Writes always go out within moments ([isLive]) and [hold] does not hold.
+  final bool alwaysLive;
+
   void Function()? _target;
   bool _missedWrite = false;
   final Set<SyncHold> _holds = {};
@@ -52,6 +64,7 @@ class SyncScheduler {
   /// every one of them is released. Release each exactly once with
   /// [SyncHold.release] (repeat calls are no-ops).
   SyncHold hold(String reason) {
+    if (alwaysLive) return live(reason);
     final hold = SyncHold._(this, reason);
     final wasHeld = isHeld;
     _holds.add(hold);
@@ -66,7 +79,7 @@ class SyncScheduler {
   }
 
   /// True while at least one live handle ([live]) is active.
-  bool get isLive => _live.isNotEmpty;
+  bool get isLive => alwaysLive || _live.isNotEmpty;
 
   /// Asks for the device's writes to go out within moments rather than after
   /// the idle window (`kLiveSessionWindow`): someone else is looking at the

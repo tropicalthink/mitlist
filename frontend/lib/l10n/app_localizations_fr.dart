@@ -79,9 +79,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonDescription => 'Description';
 
   @override
-  String get commonPreview => 'Aperçu';
-
-  @override
   String get commonCopy => 'Copier';
 
   @override
@@ -1353,7 +1350,8 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           '$count liens enregistrés. Les recettes seront importées dès que tu seras en ligne.',
-      one: 'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
+      one:
+          'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
     );
     return '$_temp0';
   }
@@ -3299,10 +3297,6 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Colle le texte ici maintenant, ou envoie du contenu depuis l\'extension de partage quand cette intégration sera disponible.';
 
   @override
   String get shareTargetDestLists => 'Listes';
@@ -6652,6 +6646,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pushPromptDeniedHint =>
       'Les notifications de mitlist sont désactivées. Tu peux les activer dans les réglages de ton téléphone.';
+
+  @override
+  String get pushPromptDeniedHintBrowser =>
+      'Les notifications de mitlist sont bloquées. Tu peux les autoriser dans les réglages de ton navigateur.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Ce navigateur ne peut pas afficher de notifications. Sur iPhone ou iPad, ajoute mitlist à l\'écran d\'accueil (Partager, puis « Sur l\'écran d\'accueil ») et ouvre-le depuis là.';
 
   @override
   String get notifPrefDeviceOffTitle =>

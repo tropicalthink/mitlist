@@ -101,10 +101,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Vista previa",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Copiar",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -3174,10 +3170,6 @@
       }
     }
   },
-  "shareTargetPreviewPlaceholder": "Pega texto aquí ahora, o envía contenido desde la extensión de compartir cuando esté disponible.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
-  },
   "shareTargetDestLists": "Listas",
   "@shareTargetDestLists": {
     "description": "Destination option: lists"
@@ -5269,6 +5261,8 @@
   "accentLockedHint": "Los colores distintos de Clementina forman parte del pack de apoyo.",
   "accentUnlock": "Desbloquear con el pack de apoyo",
   "pushPromptDeniedHint": "Las notificaciones de mitlist están desactivadas. Puedes activarlas en los ajustes de tu teléfono.",
+  "pushPromptDeniedHintBrowser": "Las notificaciones de mitlist están bloqueadas. Puedes permitirlas en los ajustes de tu navegador.",
+  "notifPrefBrowserCannot": "Este navegador no puede mostrar notificaciones. En un iPhone o iPad, añade mitlist a la pantalla de inicio (Compartir y luego «Añadir a pantalla de inicio») y ábrelo desde ahí.",
   "notifPrefDeviceOffTitle": "Las notificaciones están desactivadas en este dispositivo",
   "notifPrefDeviceOffBody": "Los ajustes del hogar de abajo solo tendrán efecto cuando este dispositivo pueda mostrar notificaciones.",
   "notifPrefDeviceOffAction": "Activar",

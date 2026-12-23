@@ -1085,6 +1085,30 @@ void main() {
     });
   });
 
+  testWidgets('on its side with the keyboard up, the line being edited shows',
+      (tester) async {
+    await _open(
+      tester,
+      [_item('a', 'Milk', 0), _item('b', 'Bananas', 1)],
+      size: const Size(800, 360),
+    );
+    await _startEditing(tester, 'Bananas');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200 * 3);
+    await _settle(tester);
+
+    expect(tester.takeException(), isNull);
+    final line = _key('item-line-edit-b').hitTestable();
+    expect(line, findsOneWidget);
+    expect(tester.getRect(line).bottom, lessThanOrEqualTo(160));
+    expect(_key('list-edit-accessory'), findsNothing);
+
+    // The keyboard put away: the details are back, the edit is still open.
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await _settle(tester);
+    expect(_key('list-edit-accessory'), findsOneWidget);
+    expect(_key('item-line-edit-b'), findsOneWidget);
+  });
+
   testWidgets('on a 360dp phone every control is in view without scrolling',
       (tester) async {
     await _open(
