@@ -264,8 +264,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       unawaited(Scrollable.ensureVisible(
         row,
         alignment: 0.3,
-        duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-        curve: MitlistAnimations.easeMove,
+        duration: MitlistAnimations.resolve(
+            context, SpringCurve.settleTime(MitlistSprings.settle)),
+        curve: const SpringCurve(MitlistSprings.settle),
       ));
     });
   }
