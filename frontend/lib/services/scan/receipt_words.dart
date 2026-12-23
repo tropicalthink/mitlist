@@ -45,7 +45,7 @@ RegExp _words(String pattern) => RegExp(r'(?<![a-z])(?:' + pattern + r')');
 
 final _subtotal = RegExp(
     r'^(?:\d+)?(?:subtot|soustot|sstotal|stotal|zwischens|zwsumme|totaalvoor|'
-    r'totalavant|totalantes|totalpartiel|nettotal|warenwert)');
+    r'totalavant|totalantes|totalpartiel|nettotal|warenwert|einkaufswert)');
 
 final _totalLetters =
     RegExp(r'^(?:grand|artikel|art|articulos|articles?|items?|nart|n)*'
@@ -114,10 +114,15 @@ final _reduced = RegExp(
     r'^(?:reducedprice|pricereduced|preisreduziert|reduziert|prezzoridotto|'
     r'prixreduit|priceoverride|manualprice)$');
 
+final _strayLetter = RegExp(r'^[^a-z]*[a-z](?=[^a-z]+[a-z]{3})');
+
 ReceiptRowKind receiptRowKind(String label) {
   final folded = foldReceiptText(label);
-  final letters = receiptLetters(label);
+  var letters = receiptLetters(label);
   if (letters.isEmpty) return ReceiptRowKind.other;
+  // A tax letter or a smudge in front: "* B BALANCE".
+  final rest = receiptLetters(folded.replaceFirst(_strayLetter, ''));
+  if (_totalLetters.hasMatch(rest)) letters = rest;
   if (_subtotal.hasMatch(letters)) return ReceiptRowKind.subtotal;
   if (_totalLetters.hasMatch(letters)) {
     if (_taxWord.hasMatch(folded) && !_included.hasMatch(folded)) {
@@ -182,6 +187,7 @@ const receiptChains = <String, String>{
   'lidlplus': 'Lidl',
   'rewe': 'REWE',
   'edeka': 'EDEKA',
+  'ecenter': 'EDEKA',
   'penny': 'PENNY',
   'netto': 'Netto',
   'kaufland': 'Kaufland',
@@ -265,6 +271,7 @@ const receiptChains = <String, String>{
   'dollartree': 'Dollar Tree',
   // nl, be
   'albertheijn': 'Albert Heijn',
+  'bonuskaart': 'Albert Heijn',
   'jumbo': 'Jumbo',
   'dekamarkt': 'DekaMarkt',
   'hoogvliet': 'Hoogvliet',
@@ -285,6 +292,7 @@ const receiptChains = <String, String>{
   // fr
   'carrefour': 'Carrefour',
   'auchan': 'Auchan',
+  'fresh': 'Fresh',
   'leclerc': 'E.Leclerc',
   'intermarche': 'Intermarché',
   'monoprix': 'Monoprix',
