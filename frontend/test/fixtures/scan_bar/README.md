@@ -64,6 +64,17 @@ Lists run through `tool/scan_bar/items.dart`, recipes through
 `tool/scan_bar/recipes.dart` (answers in `recipes.json`, photos in `samples/recipes/`),
 and both through a browser with `tool/scan_bar/web.py`.
 
+**What is an item, and when is its name right** (decided 2026-12-23, the same for every
+scanner and photo set; `--key old` scores as before):
+
+- A shop's name over its part of the list, a title, a date and a person's name are not
+  items: neither missed when left out nor counted when read (`!` in `lists.json`,
+  `"heading"` in the manifests of `samples/`).
+- A word misspelt on the paper is right as it is written and as it is meant (`¦`,
+  `"meant"`: "cibatta", ciabatta).
+- Another spelling or number of the same thing is right when the app files both under
+  one thing (chili and chilli, Tomate and Tomaten). Another thing is wrong, however close.
+
 An item is **right** when its name, amount and unit are; **sure but wrong** when the
 review would show it as settled (0.85 for the one scanner, 0.7 for today's);
 **extra** when nobody wrote it. A **new** household has bought nothing. The one with

@@ -421,6 +421,7 @@ const List<String> kWrittenUnits = [
   'pakjes', 'rol', 'zakje', 'kops', 'krat', 'pkgs', 'case', 'roll', 'rolls',
   'fles',
   'flessen', 'potten', 'zak', 'zakken', 'bos', 'stuks', 'doos', 'el', 'tl',
+  'tbsp', 'tsp', 'cup', 'cups', 't', 'c',
 ];
 
 class LineDecoder {

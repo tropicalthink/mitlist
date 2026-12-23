@@ -5162,6 +5162,30 @@ abstract class AppLocalizations {
   /// **'You might also need'**
   String get scanReviewYouMightNeed;
 
+  /// Heading over the scanned lines the reader is unsure of
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure about these'**
+  String get scanReviewNotSure;
+
+  /// Button: puts the unsure scanned lines on the list the way they were read
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add {count} as read} other{Add {count} as read}}'**
+  String scanReviewAddAsRead(int count);
+
+  /// Dialog title when leaving the scan review with unsure lines not added
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} line is not on the list yet} other{{count} lines are not on the list yet}}'**
+  String scanReviewNotAddedYet(int count);
+
+  /// Dialog button: leaves the unsure scanned lines off the list
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get scanReviewLeaveOut;
+
   /// Section label for ignored items
   ///
   /// In en, this message translates to:

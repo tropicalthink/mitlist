@@ -53,6 +53,13 @@ void main() {
       ('- 2 Milch', 'Milch', 2.0, ''),
       ('1,5l Wasser', 'Wasser', 1.5, 'l'),
       ('Tomaten 500g', 'Tomaten', 500.0, 'g'),
+      ('1 Bund Radieschen', 'Radieschen', 1.0, 'Bund'),
+      ('2 pakjes boter', 'boter', 2.0, 'pakjes'),
+      ('2T Ginger', 'Ginger', 2.0, 'T'),
+      ('1/2 c Zucker', 'Zucker', 0.5, 'c'),
+      ('1 1/2 cups Milch', 'Milch', 1.5, 'cups'),
+      ('½ Zitrone', 'Zitrone', 0.5, ''),
+      ('Bund Petersilie', 'Bund Petersilie', 1.0, ''),
     ]) {
       test('"$input" → $qty $unit $name', () {
         final item = parse(input);
@@ -61,6 +68,11 @@ void main() {
         expect(item.unit, unit);
       });
     }
+
+    test('a unit that is part of a name stays in it', () {
+      expect(parse('1 pot roast').itemName, 'pot roast');
+      expect(parse('2 Dosen').itemName, 'Dosen');
+    });
 
     test('a trailing number alone is not an item', () {
       expect(parse('12').itemName, '12');

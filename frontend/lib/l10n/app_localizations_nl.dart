@@ -3220,6 +3220,34 @@ class AppLocalizationsNl extends AppLocalizations {
   String get scanReviewYouMightNeed => 'Misschien ook nodig';
 
   @override
+  String get scanReviewNotSure => 'Niet zeker gelezen';
+
+  @override
+  String scanReviewAddAsRead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zo toevoegen',
+      one: '$count zo toevoegen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanReviewNotAddedYet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count regels staan nog niet op de lijst',
+      one: '$count regel staat nog niet op de lijst',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanReviewLeaveOut => 'Weglaten';
+
+  @override
   String get scanReviewIgnored => 'Weggelaten';
 
   @override

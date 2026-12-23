@@ -19,6 +19,16 @@ void main() {
     expect(likelyNotListLines(lines), {3, 4, 5, 6});
   });
 
+  test('two letters the one scanner is sure of are a name', () {
+    const lines = [
+      OcrLine(text: 'OJ', confidence: 0.97),
+      OcrLine(text: 'lb', confidence: 0.4),
+      OcrLine(text: 'x', confidence: 0.99),
+    ];
+    expect(likelyNotListLines(lines, readsWithNames: true), {1, 2});
+    expect(likelyNotListLines(lines), {0, 1, 2});
+  });
+
   test('a list of short words is not mistaken for print', () {
     final lines = [
       _line('Tee', 40),

@@ -67,7 +67,7 @@ class ScanPipelineService {
 
     // 3. Set aside print and smudges around the list, then extract qty /
     //    unit / price / name.
-    final notList = likelyNotListLines(lines);
+    final notList = likelyNotListLines(lines, readsWithNames: _readsWithNames);
     final parsed = _extraction.extractAll([
       for (var i = 0; i < lines.length; i++)
         notList.contains(i) && lines[i].markStatus == MarkStatus.normal

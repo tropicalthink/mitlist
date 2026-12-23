@@ -5,6 +5,7 @@
 //     --det DET.onnx --rec REC.onnx --chars CHARS.json --photos DIR \
 //     --lists test/fixtures/scan_bar/lists.json[,manifest.json...] \
 //     --split tune [--path today] [--set picture=0.5,beam=64] [--dump FILE]
+//     [--key old]
 //
 // --ask FILE writes the photos with their households for another reader
 // (web.py: a browser) and stops; --read FILE scores what that one read.
@@ -123,6 +124,8 @@ Future<void> main(List<String> arguments) async {
     words: args['words'] == null ? '' : File(args['words']!).readAsStringSync(),
   );
 
+  // The key before the rule on headings and spellings (README.md).
+  final oldKey = args['key'] == 'old';
   final photos = <(String, List<Wanted>)>[];
   for (final path in args['lists']!.split(',')) {
     final json = jsonDecode(File(path).readAsStringSync()) as Map;
@@ -142,8 +145,12 @@ Future<void> main(List<String> arguments) async {
             if (line is String)
               Wanted(line)
             else if ((line as Map)['text'] != null)
-              Wanted((line['status'] == 'crossed_out' ? '~' : '') +
-                  (line['text'] as String)),
+              Wanted([
+                if (line['status'] == 'crossed_out') '~',
+                if (line['heading'] == true && !oldKey) '!',
+                line['text'],
+                if (line['meant'] != null && !oldKey) ' ¦ ${line['meant']}',
+              ].join()),
         ],
       ));
     }
@@ -212,7 +219,7 @@ Future<void> main(List<String> arguments) async {
                 : engine.linesOf(strips!, vocabulary,
                     weights: const DecoderWeights().copyWith(set));
         decodes.add(decode.elapsedMilliseconds);
-        final aside = likelyNotListLines(lines);
+        final aside = likelyNotListLines(lines, readsWithNames: !today);
         final items = [
           for (final (i, line) in lines.indexed)
             for (final item in _extraction.extractAll([line]))
@@ -226,8 +233,23 @@ Future<void> main(List<String> arguments) async {
         final tally = totals[which][seed == 0 ? 'new' : 'months']!;
         bool same(ParsedItem a, ParsedItem b) {
           if (fold(a.itemName) == fold(b.itemName)) return true;
-          final x = words.named(a.itemName, 'en');
-          return x != null && x == words.named(b.itemName, 'en');
+          bool linked(String a, String b) {
+            final x = words.named(a, 'en');
+            return x != null && x == words.named(b, 'en');
+          }
+
+          if (linked(a.itemName, b.itemName)) return true;
+          if (oldKey) return false;
+          // "sweet chili sauce", "Sweet chilli sauce": word for word the same,
+          // or another spelling of the same thing.
+          final x = a.itemName.split(' '), y = b.itemName.split(' ');
+          return x.length == y.length &&
+              [
+                for (var i = 0; i < x.length; i++)
+                  fold(x[i]) == fold(y[i]) ||
+                      linked(x[i], y[i]) &&
+                          stringSimilarity(fold(x[i]), fold(y[i])) > 0.7
+              ].every((same) => same);
         }
 
         bool bought(Wanted w) => vocabulary.containsKey(w.name);

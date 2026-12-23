@@ -4025,6 +4025,32 @@
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
+  "scanReviewNotSure": "Not sure about these",
+  "@scanReviewNotSure": {
+    "description": "Heading over the scanned lines the reader is unsure of"
+  },
+  "scanReviewAddAsRead": "{count, plural, =1{Add {count} as read} other{Add {count} as read}}",
+  "@scanReviewAddAsRead": {
+    "description": "Button: puts the unsure scanned lines on the list the way they were read",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewNotAddedYet": "{count, plural, =1{{count} line is not on the list yet} other{{count} lines are not on the list yet}}",
+  "@scanReviewNotAddedYet": {
+    "description": "Dialog title when leaving the scan review with unsure lines not added",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewLeaveOut": "Leave out",
+  "@scanReviewLeaveOut": {
+    "description": "Dialog button: leaves the unsure scanned lines off the list"
+  },
   "scanReviewIgnored": "Left out",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"

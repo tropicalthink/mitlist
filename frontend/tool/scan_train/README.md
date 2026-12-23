@@ -46,7 +46,7 @@ and the photographed lists of the bar.
 - **An average of the two did** (`blend.py`, 60% of a short run's weights and 40% of
   the published ones), once the decoder could build phrases from single words
   (`words.py`). Tune lists, new household / months: published 290 / 985, average
-  301 / 1,013, the trained one alone 296 / 1,005; receipts keep 93.2% of lines.
+  301 / 1,013, the trained one alone 296 / 1,005 (at nearly the same settings); receipts keep 93.2% of lines.
   Before that the better letters bought nothing.
 - So trust the bar, not the log: lists with `tool/scan_bar/items.dart`, receipts
   with `read.dart` and `score.dart`. What seems to be missing is real, free

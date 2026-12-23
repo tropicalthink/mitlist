@@ -25,6 +25,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/app_dialog.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/app_dropdown.dart';
 import '../../widgets/app_icon.dart';
@@ -42,11 +43,13 @@ const _newListSentinel = '__new__';
 /// header or an actual prediction item.
 class _FlatEntry {
   final bool isHeader;
+
+  /// The aisle, or null for the lines the reader is unsure of.
   final String? aisleLabel;
   final GroceryPrediction? prediction;
   final int? itemIndex; // index in the owner's _items list
 
-  const _FlatEntry.header(String label)
+  const _FlatEntry.header(String? label)
       : isHeader = true,
         aisleLabel = label,
         prediction = null,
@@ -87,6 +90,28 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   /// Lines the person took out here, unlike those the scan left out itself.
   final Set<String> _removed = {};
   bool _isAdding = false;
+
+  /// Lines the scan was unsure of. They stand together on top and stay there
+  /// once looked at, so nothing moves under the finger.
+  late final Set<String> _unsure;
+
+  /// Where the sure lines went, when unsure ones were left to look at.
+  String? _addedTo;
+
+  /// What went on it so far, and what was there already, as the list spells it.
+  int _added = 0;
+  final List<String> _alreadyOnList = [];
+
+  static bool _isOpen(GroceryPrediction p) =>
+      p.confidenceLevel != ConfidenceLevel.autoAccept && !p.userConfirmed;
+
+  void _unsureFirst() {
+    _items = [
+      ..._items.where((p) => _unsure.contains(p.id)),
+      ..._items.where((p) => !_unsure.contains(p.id)),
+    ];
+  }
+
   bool _ocrTrainingCaptureEnabled = false;
 
   // Phase 5: store picker
@@ -99,6 +124,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   void initState() {
     super.initState();
     _items = List.of(widget.scanResult.items);
+    _unsure = {
+      for (final p in _items)
+        if (_isOpen(p)) p.id,
+    };
+    _unsureFirst();
     _ignored = List.of(widget.scanResult.ignored);
     _activeStoreId = ref.read(selectedStoreIdProvider);
     if (_activeStoreId != null) unawaited(_refreshAisles(_activeStoreId!));
@@ -138,6 +168,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         return p.copyWith(aisle: a.aisle, aisleSortOrder: a.sortOrder);
       }).toList();
       _items.sort((a, b) => a.aisleSortOrder.compareTo(b.aisleSortOrder));
+      _unsureFirst();
     });
   }
 
@@ -159,6 +190,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final entries = <_FlatEntry>[];
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
+      if (_unsure.contains(item.id)) {
+        if (entries.isEmpty) entries.add(const _FlatEntry.header(null));
+        entries.add(_FlatEntry.item(item, i));
+        continue;
+      }
       final aisle = item.aisle ?? _otherAisle;
       if (aisle != currentAisle) {
         entries.add(_FlatEntry.header(aisle));
@@ -187,6 +223,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final srcIdx = entries[oldFlat].itemIndex!;
     final dstIdx = entries[newFlat].itemIndex!;
     if (srcIdx == dstIdx) return;
+    // The unsure lines have no aisle to be moved in or out of.
+    if (_unsure.contains(_items[srcIdx].id) ||
+        _unsure.contains(_items[dstIdx].id)) {
+      return;
+    }
 
     setState(() {
       final moved = _items.removeAt(srcIdx);
@@ -294,16 +335,17 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     setState(() {
       _ignored.removeAt(index);
       _items.add(item);
+      _unsureFirst();
     });
   }
 
   /// What this review taught, learned when it is added and not before: until
   /// then every change here can still be taken back.
-  Future<void> _learn() async {
+  Future<void> _learn(Set<String> adding) async {
     final learning = ref.read(learningServiceProvider);
     try {
       for (final (i, item) in _items.indexed) {
-        if (!item.userConfirmed) continue;
+        if (!item.userConfirmed || !adding.contains(item.id)) continue;
         var means = item.canonicalItemId;
         if (means == null) {
           // Typed by hand over what was read.
@@ -343,6 +385,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           canonicalItemId: guess,
         );
       }
+      _removed.clear();
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
@@ -360,22 +403,24 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   // Add to list
   // ---------------------------------------------------------------------------
 
+  /// Puts the sure lines on the list. Those the scan was unsure of and nobody
+  /// looked at stay here for a second look, and go on as read with the next
+  /// tap: never along with the others as if they were right.
   Future<void> _addToList() async {
-    final listId = await _resolveTargetListId();
+    final listId = _addedTo ?? await _resolveTargetListId();
     if (listId == null || !mounted) return;
+    final sure = _items.where((p) => !_isOpen(p)).toList();
+    final adding = sure.isEmpty ? _items.toList() : sure;
+    final ids = {for (final p in adding) p.id};
 
     setState(() => _isAdding = true);
 
     final targetListId = listId;
-    var added = 0;
-    // Lines the scan read that are already open on the list, as it spells
-    // them.
-    final alreadyOnList = <String>[];
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
 
-      await _learn();
+      await _learn(ids);
 
       // Each word as the add line takes it typed: one already open is left
       // alone, a ticked one comes back, an amount tops up the line of its
@@ -384,7 +429,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       // writes run side by side would all take the same place.
       final lines = [...await repo.getItemsByListOnce(targetListId)];
       final seen = <String>{};
-      for (final p in _items) {
+      for (final p in _items.where((p) => ids.contains(p.id))) {
         if (!seen.add(normaliseText(p.listName))) continue;
         final bare = p.quantity == 1 && p.unit.isEmpty;
         final match =
@@ -392,7 +437,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         final ListItem written;
         if (bare && match != null) {
           if (!match.checked) {
-            alreadyOnList.add(match.name);
+            _alreadyOnList.add(match.name);
             continue;
           }
           final last = lines.fold<int>(
@@ -430,7 +475,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         lines
           ..removeWhere((line) => line.id == written.id)
           ..add(written);
-        added++;
+        _added++;
       }
 
       // This is deliberately best-effort and local-only. A collector failure
@@ -442,7 +487,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             userId: widget.userId,
             imageBytes: sourceBytes,
             engine: widget.scanResult.engine,
-            items: _items,
+            items: _items.where((p) => ids.contains(p.id)).toList(),
           );
         } catch (e, st) {
           reportSilentFailure(e, st);
@@ -457,31 +502,68 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     }
 
     if (mounted) {
-      setState(() => _isAdding = false);
-      final l10n = AppLocalizations.of(context)!;
-      // Shown here, where every scan ends, and kept by the messenger on the
-      // screen underneath. Nothing new is no silence: it says why.
-      if (added > 0) {
-        // The scan is closed (plan 072): its one haptic, and the list's name
-        // when the day's words allow.
-        final listName = widget.targetListName;
-        final play = MomentDirector.of(context)
-            .play(ScanAdded(widget.targetListId ?? 'scan'));
-        AppToast.success(
-          context,
-          play.words && listName != null
-              ? l10n.momentScanAdded(added, listName)
-              : l10n.listDetailItemsAdded(added),
-          haptic: false,
-        );
-      } else if (alreadyOnList.length == 1) {
-        AppToast.info(
-            context, l10n.listDetailItemAlreadyOnList(alreadyOnList.single));
-      } else if (alreadyOnList.isNotEmpty) {
-        AppToast.info(context, l10n.scanAllAlreadyOnList(alreadyOnList.length));
-      }
-      Navigator.of(context).pop();
+      setState(() {
+        _isAdding = false;
+        _addedTo = listId;
+        _items.removeWhere((p) => ids.contains(p.id));
+      });
+      // With unsure lines left the page itself says what went on; a toast
+      // would lie over the button for them.
+      if (_items.isEmpty) _close();
     }
+  }
+
+  void _close() {
+    final l10n = AppLocalizations.of(context)!;
+    // Shown here, where every scan ends, and kept by the messenger on the
+    // screen underneath. Nothing new is no silence: it says why.
+    if (_added > 0) {
+      // The scan is closed (plan 072): its one haptic, and the list's name
+      // when the day's words allow.
+      final listName = widget.targetListName;
+      final play = MomentDirector.of(context)
+          .play(ScanAdded(widget.targetListId ?? 'scan'));
+      AppToast.success(
+        context,
+        play.words && listName != null
+            ? l10n.momentScanAdded(_added, listName)
+            : l10n.listDetailItemsAdded(_added),
+        haptic: false,
+      );
+    } else if (_alreadyOnList.length == 1) {
+      AppToast.info(
+          context, l10n.listDetailItemAlreadyOnList(_alreadyOnList.single));
+    } else if (_alreadyOnList.isNotEmpty) {
+      AppToast.info(context, l10n.scanAllAlreadyOnList(_alreadyOnList.length));
+    }
+    Navigator.of(context).pop();
+  }
+
+  /// Leaving with lines of the paper on no list.
+  Future<void> _confirmLeave() async {
+    final l10n = AppLocalizations.of(context)!;
+    final add = await showAppDialog<bool>(
+      context: context,
+      title: l10n.scanReviewNotAddedYet(_items.length),
+      body: Text(_items.map((p) => p.listName).join(', '),
+          maxLines: 6, overflow: TextOverflow.ellipsis),
+      actions: [
+        AppButton(
+          text: l10n.scanReviewLeaveOut,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        AppButton(
+          text: l10n.scanReviewAddAsRead(_items.length),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (add == null || !mounted) return;
+    if (add) return _addToList();
+    setState(_items.clear);
+    _close();
   }
 
   Future<String?> _resolveTargetListId() async {
@@ -560,166 +642,193 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         .where((p) => p.confidenceLevel != ConfidenceLevel.autoAccept)
         .length;
     final flatEntries = _buildFlatEntries();
+    final sure = _items.where((p) => !_isOpen(p)).length;
 
     // The list's name goes on the button, which has the width for it; in the
     // title it was cut to "Add to Weekly ...".
-    final ctaLabel = widget.targetListId != null
-        ? (widget.targetListName != null
-            ? l10n.scanReviewAddItemsTo(_items.length, widget.targetListName!)
-            : l10n.scanReviewAddItems(_items.length))
-        : l10n.scanReviewAddItemsToList(_items.length);
+    final ctaLabel = sure == 0 && _items.isNotEmpty
+        ? l10n.scanReviewAddAsRead(_items.length)
+        : widget.targetListId != null
+            ? (widget.targetListName != null
+                ? l10n.scanReviewAddItemsTo(sure, widget.targetListName!)
+                : l10n.scanReviewAddItems(sure))
+            : l10n.scanReviewAddItemsToList(sure);
 
-    return Scaffold(
-      appBar: MitlistAppBar.titleText(
-        l10n.scanReviewReviewItems,
-        showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).pop(),
+    return PopScope(
+      canPop: _addedTo == null || _items.isEmpty,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && !_isAdding) unawaited(_confirmLeave());
+      },
+      child: Scaffold(
+        appBar: MitlistAppBar.titleText(
+          l10n.scanReviewReviewItems,
+          showStandardActions: false,
+          leading: IconButton(
+            icon: const AppIcon(name: 'arrowLeft'),
+            tooltip: l10n.commonBack,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          actions: [
+            if (pendingCount > 0)
+              AppButton(
+                text: l10n.scanReviewAcceptAll(pendingCount),
+                onPressed: _acceptAll,
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.sm,
+              ),
+          ],
         ),
-        actions: [
-          if (pendingCount > 0)
-            AppButton(
-              text: l10n.scanReviewAcceptAll(pendingCount),
-              onPressed: _acceptAll,
-              variant: AppButtonVariant.ghost,
-              size: AppButtonSize.sm,
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Store picker (Phase 5)
-          storeCatalog.maybeWhen(
-            data: (stores) {
-              if (stores.isEmpty) return const SizedBox.shrink();
-              final selectedId = stores.any((s) => s.id == _activeStoreId)
-                  ? _activeStoreId
-                  : null;
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    MitlistSpacing.md, MitlistSpacing.sm, MitlistSpacing.md, 0),
-                child: Row(
-                  children: [
-                    AppIcon(
-                        name: 'storeOutline',
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: MitlistSpacing.xs),
-                    Text(
-                      l10n.scanReviewStoreLabel,
-                      style: MitlistTypography.labelXSmall(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        body: Column(
+          children: [
+            // Store picker (Phase 5)
+            storeCatalog.maybeWhen(
+              data: (stores) {
+                if (stores.isEmpty) return const SizedBox.shrink();
+                final selectedId = stores.any((s) => s.id == _activeStoreId)
+                    ? _activeStoreId
+                    : null;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(MitlistSpacing.md,
+                      MitlistSpacing.sm, MitlistSpacing.md, 0),
+                  child: Row(
+                    children: [
+                      AppIcon(
+                          name: 'storeOutline',
+                          size: 16,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                      const SizedBox(width: MitlistSpacing.xs),
+                      Text(
+                        l10n.scanReviewStoreLabel,
+                        style: MitlistTypography.labelXSmall(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: MitlistSpacing.xs),
-                    Expanded(
-                      child: AppDropdown<String>(
-                        key: ValueKey(selectedId),
-                        value: selectedId,
-                        hint: l10n.scannerChooseStore,
-                        items: stores
-                            .map((s) => DropdownMenuItem(
-                                  value: s.id,
-                                  child: Text(s.label),
-                                ))
-                            .toList(),
-                        onChanged: _onStoreChanged,
+                      const SizedBox(width: MitlistSpacing.xs),
+                      Expanded(
+                        child: AppDropdown<String>(
+                          key: ValueKey(selectedId),
+                          value: selectedId,
+                          hint: l10n.scannerChooseStore,
+                          items: stores
+                              .map((s) => DropdownMenuItem(
+                                    value: s.id,
+                                    child: Text(s.label),
+                                  ))
+                              .toList(),
+                          onChanged: _onStoreChanged,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            },
-            orElse: () => const SizedBox.shrink(),
-          ),
-
-          Expanded(
-            child: ReorderableListView.builder(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              buildDefaultDragHandles: false,
-              onReorderItem: _onReorder,
-              itemCount: flatEntries.length +
-                  (_ignored.isNotEmpty ? _ignored.length + 2 : 0) +
-                  (_suggestions.isNotEmpty ? _suggestions.length + 2 : 0),
-              itemBuilder: (context, index) {
-                // Main items + headers
-                if (index < flatEntries.length) {
-                  final entry = flatEntries[index];
-                  if (entry.isHeader) {
-                    return _AisleHeader(
-                      key: ValueKey('h_${entry.aisleLabel}'),
-                      label: entry.aisleLabel!,
-                    );
-                  }
-                  final itemIdx = entry.itemIndex!;
-                  return _PredictionTile(
-                    key: ValueKey('i_${entry.prediction!.id}'),
-                    index: itemIdx,
-                    prediction: entry.prediction!,
-                    allowReview: _ocrTrainingCaptureEnabled,
-                    onChanged: (u) => _updateItem(itemIdx, u),
-                    onRemove: () => _removeItem(itemIdx),
-                  );
-                }
-
-                // Suggestions section (Phase 6)
-                final afterItems = index - flatEntries.length;
-                if (_suggestions.isNotEmpty) {
-                  if (afterItems == 0) {
-                    return _SectionLabel(
-                      key: const ValueKey('sug_header'),
-                      label: l10n.scanReviewYouMightNeed,
-                    );
-                  }
-                  if (afterItems == 1) {
-                    return _SuggestionRow(
-                      key: const ValueKey('sug_chips'),
-                      suggestions: _suggestions,
-                      onAdd: _addSuggestion,
-                    );
-                  }
-                }
-
-                // Ignored section
-                final afterSuggestions =
-                    _suggestions.isNotEmpty ? afterItems - 2 : afterItems;
-                if (_ignored.isNotEmpty) {
-                  if (afterSuggestions == 0) {
-                    return _SectionLabel(
-                      key: const ValueKey('ign_header'),
-                      label: l10n.scanReviewIgnored,
-                    );
-                  }
-                  final ignoredIdx = afterSuggestions - 1;
-                  if (ignoredIdx >= 0 && ignoredIdx < _ignored.length) {
-                    return _IgnoredTile(
-                      key: ValueKey('ign_$ignoredIdx'),
-                      prediction: _ignored[ignoredIdx],
-                      onRestore: () => _restoreIgnored(ignoredIdx),
-                    );
-                  }
-                }
-
-                return const SizedBox.shrink(key: ValueKey('_noop'));
+                    ],
+                  ),
+                );
               },
+              orElse: () => const SizedBox.shrink(),
             ),
-          ),
 
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: SizedBox(
-                width: double.infinity,
-                child: AppButton(
-                  text: _isAdding ? l10n.commonAdding : ctaLabel,
-                  onPressed: _items.isEmpty || _isAdding ? null : _addToList,
+            Expanded(
+              child: ReorderableListView.builder(
+                header: _addedTo == null || _added == 0
+                    ? null
+                    : Text(
+                        l10n.listDetailItemsAdded(_added),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                      ),
+                padding: const EdgeInsets.all(MitlistSpacing.md),
+                buildDefaultDragHandles: false,
+                onReorderItem: _onReorder,
+                itemCount: flatEntries.length +
+                    (_ignored.isNotEmpty ? _ignored.length + 2 : 0) +
+                    (_suggestions.isNotEmpty ? _suggestions.length + 2 : 0),
+                itemBuilder: (context, index) {
+                  // Main items + headers
+                  if (index < flatEntries.length) {
+                    final entry = flatEntries[index];
+                    if (entry.isHeader) {
+                      final aisle = entry.aisleLabel;
+                      return aisle == null
+                          ? _SectionLabel(
+                              key: const ValueKey('unsure_header'),
+                              label: l10n.scanReviewNotSure,
+                            )
+                          : _AisleHeader(
+                              key: ValueKey('h_$aisle'),
+                              label: aisle,
+                            );
+                    }
+                    final itemIdx = entry.itemIndex!;
+                    return _PredictionTile(
+                      key: ValueKey('i_${entry.prediction!.id}'),
+                      index: itemIdx,
+                      prediction: entry.prediction!,
+                      allowReview: _ocrTrainingCaptureEnabled,
+                      draggable: !_unsure.contains(entry.prediction!.id),
+                      onChanged: (u) => _updateItem(itemIdx, u),
+                      onRemove: () => _removeItem(itemIdx),
+                    );
+                  }
+
+                  // Suggestions section (Phase 6)
+                  final afterItems = index - flatEntries.length;
+                  if (_suggestions.isNotEmpty) {
+                    if (afterItems == 0) {
+                      return _SectionLabel(
+                        key: const ValueKey('sug_header'),
+                        label: l10n.scanReviewYouMightNeed,
+                      );
+                    }
+                    if (afterItems == 1) {
+                      return _SuggestionRow(
+                        key: const ValueKey('sug_chips'),
+                        suggestions: _suggestions,
+                        onAdd: _addSuggestion,
+                      );
+                    }
+                  }
+
+                  // Ignored section
+                  final afterSuggestions =
+                      _suggestions.isNotEmpty ? afterItems - 2 : afterItems;
+                  if (_ignored.isNotEmpty) {
+                    if (afterSuggestions == 0) {
+                      return _SectionLabel(
+                        key: const ValueKey('ign_header'),
+                        label: l10n.scanReviewIgnored,
+                      );
+                    }
+                    final ignoredIdx = afterSuggestions - 1;
+                    if (ignoredIdx >= 0 && ignoredIdx < _ignored.length) {
+                      return _IgnoredTile(
+                        key: ValueKey('ign_$ignoredIdx'),
+                        prediction: _ignored[ignoredIdx],
+                        onRestore: () => _restoreIgnored(ignoredIdx),
+                      );
+                    }
+                  }
+
+                  return const SizedBox.shrink(key: ValueKey('_noop'));
+                },
+              ),
+            ),
+
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(MitlistSpacing.md),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: AppButton(
+                    text: _isAdding ? l10n.commonAdding : ctaLabel,
+                    onPressed: _items.isEmpty || _isAdding ? null : _addToList,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -896,6 +1005,7 @@ class _PredictionTile extends StatelessWidget {
   final int index;
   final GroceryPrediction prediction;
   final bool allowReview;
+  final bool draggable;
   final ValueChanged<GroceryPrediction> onChanged;
   final VoidCallback onRemove;
 
@@ -904,6 +1014,7 @@ class _PredictionTile extends StatelessWidget {
     required this.index,
     required this.prediction,
     this.allowReview = false,
+    this.draggable = true,
     required this.onChanged,
     required this.onRemove,
   });
@@ -951,19 +1062,20 @@ class _PredictionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
           child: Row(
             children: [
-              ReorderableDragStartListener(
-                index: index,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                  child: AppIcon(
-                    name: 'dragHandle',
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              if (draggable)
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                    child: AppIcon(
+                      name: 'dragHandle',
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
+              if (draggable) const SizedBox(width: MitlistSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -982,7 +1094,7 @@ class _PredictionTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (prediction.quantity > 1 ||
+                          if (prediction.quantity != 1 ||
                               prediction.unit.isNotEmpty)
                             Text(
                               _qtyLabel(),

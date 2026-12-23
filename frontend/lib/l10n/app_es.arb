@@ -3070,6 +3070,10 @@
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
+  "scanReviewNotSure": "Lectura dudosa",
+  "scanReviewAddAsRead": "{count, plural, =1{Añadir {count} tal cual} other{Añadir {count} tal cual}}",
+  "scanReviewNotAddedYet": "{count, plural, =1{{count} línea aún no está en la lista} other{{count} líneas aún no están en la lista}}",
+  "scanReviewLeaveOut": "Dejar fuera",
   "scanReviewIgnored": "Descartados",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"

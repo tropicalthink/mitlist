@@ -3070,6 +3070,10 @@
   "@scanReviewYouMightNeed": {
     "description": "Section label for suggestions"
   },
+  "scanReviewNotSure": "Niet zeker gelezen",
+  "scanReviewAddAsRead": "{count, plural, =1{{count} zo toevoegen} other{{count} zo toevoegen}}",
+  "scanReviewNotAddedYet": "{count, plural, =1{{count} regel staat nog niet op de lijst} other{{count} regels staan nog niet op de lijst}}",
+  "scanReviewLeaveOut": "Weglaten",
   "scanReviewIgnored": "Weggelaten",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"

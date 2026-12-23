@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +14,7 @@ import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -362,6 +363,112 @@ void main() {
     expect(call.request.canonicalItemId, 'oat-milk');
   });
 
+  group('a line the reader is unsure of', () {
+    GroceryPrediction line(String name, ConfidenceLevel level) =>
+        GroceryPrediction(
+          id: name,
+          rawText: name,
+          displayName: name,
+          confidenceLevel: level,
+          confidenceScore: level == ConfidenceLevel.autoAccept ? 1 : 0.5,
+        );
+
+    Future<void> open(WidgetTester tester) async {
+      await _setLargeSurface(tester);
+      await _pumpReview(
+        tester,
+        db: db,
+        listService: listService,
+        listRepository: listRepository,
+        scanResult: GroceryScanResult(items: [
+          line('Milk', ConfidenceLevel.autoAccept),
+          line('Chalot', ConfidenceLevel.review),
+          line('Bread', ConfidenceLevel.autoAccept),
+        ]),
+        targetListId: 'list-existing',
+        targetListName: 'Groceries',
+      );
+    }
+
+    List<String?> added() =>
+        [for (final call in listRepository.createItemCalls) call.request.name];
+
+    testWidgets('stands on top, and is not added along with the sure ones',
+        (tester) async {
+      await open(tester);
+      expect(find.text('Not sure about these'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Chalot')).dy,
+          lessThan(tester.getTopLeft(find.text('Milk')).dy));
+
+      await tester.tap(find.text('Add 2 items to Groceries'));
+      await tester.pumpAndSettle();
+      expect(added(), ['Milk', 'Bread']);
+      // It stays, with one tap to add it as it was read.
+      expect(find.text('Chalot'), findsOneWidget);
+      expect(find.text('Milk'), findsNothing);
+      expect(find.text('2 items added to list'), findsOneWidget);
+
+      await tester.tap(find.text('Add 1 as read'));
+      await tester.pumpAndSettle();
+      expect(added(), ['Milk', 'Bread', 'Chalot']);
+      expect(find.byType(ScanReviewScreen), findsNothing);
+    });
+
+    testWidgets('accepted at once, it goes with the others', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Accept all (1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 3 items to Groceries'));
+      await tester.pumpAndSettle();
+      expect(added(), hasLength(3));
+    });
+
+    for (final (name, theme) in [
+      ('light', MitlistTheme.light),
+      ('dark', MitlistTheme.dark),
+    ]) {
+      testWidgets('fits a narrow phone in German, $name', (tester) async {
+        tester.view.physicalSize = const Size(360, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _pumpReview(
+          tester,
+          db: db,
+          listService: listService,
+          listRepository: listRepository,
+          scanResult: GroceryScanResult(items: [
+            line('Schwarzwaldmilch vom Bauernhof', ConfidenceLevel.review),
+            line('Brot', ConfidenceLevel.autoAccept),
+          ]),
+          targetListId: 'list-existing',
+          targetListName: 'Wocheneinkauf fürs Wochenende',
+          locale: const Locale('de'),
+          theme: theme,
+        );
+        expect(find.text('Nicht sicher gelesen'), findsOneWidget);
+        await tester.tap(find.textContaining('hinzufügen').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Zurück'));
+        await tester.pumpAndSettle();
+        expect(find.text('Weglassen'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('is not lost by leaving', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Add 2 items to Groceries'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 line is not on the list yet'), findsOneWidget);
+      await tester.tap(find.text('Leave out'));
+      await tester.pumpAndSettle();
+      expect(added(), ['Milk', 'Bread']);
+      expect(find.byType(ScanReviewScreen), findsNothing);
+    });
+  });
+
   group('the review teaches when it is added, not before', () {
     const guess = GroceryPrediction(
       id: 'p1',
@@ -437,7 +544,7 @@ void main() {
       await open(tester);
       await tester.tap(find.byTooltip('Remove Milk'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add 1 item to Groceries'));
+      await tester.tap(find.text('Add 1 as read'));
       await tester.pump();
       await tester.pump();
       expect(await lessons(), isEmpty);
@@ -513,6 +620,8 @@ Future<void> _pumpReview(
   required GroceryScanResult scanResult,
   String? targetListId,
   String? targetListName,
+  Locale? locale,
+  ThemeData? theme,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -524,6 +633,8 @@ Future<void> _pumpReview(
             .overrideWithValue(const _Links({'Quark': 'quark'})),
       ],
       child: MaterialApp(
+        locale: locale,
+        theme: theme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: ScanReviewScreen(
