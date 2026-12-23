@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/services/scan/correction_memory_service.dart';
+import 'package:mitlist/services/learning_service.dart';
 import 'package:mitlist/services/scan/resolution/calibrated_scorer.dart';
 import 'package:mitlist/services/scan/resolution/ensemble_resolver.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -19,7 +19,7 @@ void main() {
   final now = DateTime(2024);
 
   late AppDatabase db;
-  late CorrectionMemoryService memory;
+  late LearningService memory;
   late CalibratedScorer scorer;
 
   Future<void> canonical({
@@ -62,7 +62,7 @@ void main() {
 
   setUp(() {
     db = _db();
-    memory = CorrectionMemoryService(db);
+    memory = LearningService(db);
     scorer = CalibratedScorer();
     aliasSeq = 0;
   });
@@ -71,7 +71,7 @@ void main() {
     await db.close();
   });
 
-  test('reject demotes an otherwise auto-accepted exact alias', () async {
+  test('a refused item is not offered for that word again', () async {
     const itemA = 'item-a';
     await canonical(id: itemA, nameDe: 'Melk');
     await alias(canonicalItemId: itemA, aliasText: 'melk');
@@ -81,16 +81,15 @@ void main() {
     expect(before.canonicalItemId, equals(itemA));
     expect(before.score, greaterThanOrEqualTo(scorer.tauAuto));
 
-    await memory.recordReject(
+    await memory.wordIsNot(
       groupId: groupId,
       userId: userId,
-      rawText: 'melk',
-      rejectedCanonicalItemId: itemA,
+      word: 'melk',
+      canonicalItemId: itemA,
     );
 
     final after = await resolver.resolve('melk', groupId);
-    expect(after.canonicalItemId, equals(itemA));
-    expect(after.score, lessThan(scorer.tauAuto));
+    expect(after.canonicalItemId, equals(null));
   });
 
   test('reject for item A does not demote item B for the same text', () async {
@@ -101,11 +100,11 @@ void main() {
     await alias(canonicalItemId: itemA, aliasText: 'melk');
     await alias(canonicalItemId: itemB, aliasText: 'melk');
 
-    await memory.recordReject(
+    await memory.wordIsNot(
       groupId: groupId,
       userId: userId,
-      rawText: 'melk',
-      rejectedCanonicalItemId: itemA,
+      word: 'melk',
+      canonicalItemId: itemA,
     );
 
     final resolver = EnsembleResolver(db, scorer: scorer);
@@ -115,20 +114,19 @@ void main() {
     expect(result.score, greaterThanOrEqualTo(scorer.tauAuto));
   });
 
-  test('recordReject stores raw text with resolver normalisation', () async {
-    await memory.recordReject(
+  test('wordIsNot stores raw text with resolver normalisation', () async {
+    await memory.wordIsNot(
       groupId: groupId,
       userId: userId,
-      rawText: 'Melk  ',
+      word: 'Melk  ',
     );
 
-    final rows = await db.getRejectCorrections(
+    final rows = await db.newestWordLesson(
       groupId: groupId,
-      rawText: 'melk',
+      word: 'melk',
     );
 
-    expect(rows, hasLength(1));
-    expect(rows.single.rawText, equals('melk'));
-    expect(rows.single.kind, equals('reject'));
+    expect(rows?.rawText, equals('melk'));
+    expect(rows?.kind, equals('reject'));
   });
 }

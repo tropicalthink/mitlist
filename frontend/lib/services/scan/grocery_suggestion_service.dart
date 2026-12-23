@@ -37,6 +37,7 @@ class GrocerySuggestion {
     required this.unit,
     this.household = false,
     this.matched = '',
+    this.taught = false,
   });
 
   /// Its name in another language, when that is what the words begin: "milch"
@@ -45,18 +46,25 @@ class GrocerySuggestion {
 
   /// The household has bought it.
   final bool household;
+
+  /// The household said the typed words mean this.
+  final bool taught;
 }
 
 /// What a household buys, the likeliest for the list now first: read once,
 /// then matched without the database, so it answers in the frame of a
 /// keystroke.
 class HouseholdRepertoire {
-  HouseholdRepertoire(this._items);
+  HouseholdRepertoire(this._items, {this.taught = const {}});
 
   final List<(GrocerySuggestion, List<String>)> _items;
 
-  /// The bought things a word of whose name [query] begins, those that start
-  /// with it before those that go on with it.
+  /// What the household said a word (folded) means.
+  final Map<String, GrocerySuggestion> taught;
+
+  /// What the household said [query] means, then the bought things a word of
+  /// whose name it begins, those that start with it before those that go on
+  /// with it.
   List<GrocerySuggestion> matching(String query, {int limit = 4}) {
     final q = foldItemWords(query);
     if (q.isEmpty) return const [];
@@ -68,7 +76,12 @@ class HouseholdRepertoire {
         within.add(item);
       }
     }
-    return [...starts, ...within].take(limit).toList(growable: false);
+    final said = taught[q];
+    return [
+      if (said != null) said,
+      for (final s in starts.followedBy(within))
+        if (s.canonicalItemId != said?.canonicalItemId) s,
+    ].take(limit).toList(growable: false);
   }
 }
 
@@ -147,6 +160,7 @@ class GrocerySuggestionService {
       ),
       semanticFuture,
       priorContextFuture,
+      _db.newestWordLesson(groupId: groupId, word: q),
     ]);
 
     final exactAlias = results[0] as ItemAliasesTableData?;
@@ -155,6 +169,7 @@ class GrocerySuggestionService {
     final fuzzyAliases = results[3] as List<ItemAliasesTableData>;
     final semanticMatches = results[4] as List<EmbedMatch>;
     final priorContext = results[5] as HouseholdPriorContext?;
+    final lesson = results[6] as CorrectionsTableData?;
 
     var nextIndex = 0;
     final candidates = <String, _CandidateEvidence>{};
@@ -222,6 +237,18 @@ class GrocerySuggestionService {
       if (score > evidence.lexSemantic) evidence.lexSemantic = score;
     }
 
+    // What the household said about these very words comes first, or not at
+    // all.
+    final taught = lesson?.resolvedCanonicalItemId;
+    if (taught != null && lesson!.kind == 'alias') {
+      candidate(taught)
+        ..isExact = true
+        ..isTaught = true
+        ..matchedAliases.add(q);
+    } else if (taught != null) {
+      candidates.remove(taught);
+    }
+
     if (candidates.isEmpty) return const [];
     final items = await _db.getCanonicalItemsByIds(candidates.keys);
     final itemsById = {for (final item in items) item.id: item};
@@ -262,8 +289,29 @@ class GrocerySuggestionService {
     List<String> listContextIds = const [],
   }) async {
     final context = await _prior.baseContext(groupId);
-    if (context.repertoireIds.isEmpty) return HouseholdRepertoire(const []);
-    final items = await _db.getCanonicalItemsByIds(context.repertoireIds);
+    final words = await _db.taughtWords(groupId);
+    if (context.repertoireIds.isEmpty && words.isEmpty) {
+      return HouseholdRepertoire(const []);
+    }
+    final items = await _db
+        .getCanonicalItemsByIds({...context.repertoireIds, ...words.values});
+    GrocerySuggestion? means(String id) {
+      final item = items.where((i) => i.id == id).firstOrNull;
+      if (item == null) return null;
+      final name = everydayName(id, groceryDisplayLang) ??
+          _ownNames(item, const []).firstOrNull ??
+          _canonicalNames(item).firstOrNull;
+      if (name == null) return null;
+      return GrocerySuggestion(
+        canonicalItemId: id,
+        name: _cap(name),
+        category: item.category,
+        unit: item.defaultUnit,
+        household: true,
+        taught: true,
+      );
+    }
+
     final scored = <(double, GrocerySuggestion, List<String>)>[];
     for (final item in items) {
       final prior =
@@ -294,7 +342,12 @@ class GrocerySuggestionService {
       return order != 0 ? order : a.$2.name.compareTo(b.$2.name);
     });
     return HouseholdRepertoire(
-        [for (final (_, s, names) in scored) (s, names)]);
+      [for (final (_, s, names) in scored) (s, names)],
+      taught: {
+        for (final MapEntry(key: word, value: id) in words.entries)
+          if (means(id) case final said?) foldItemWords(word): said,
+      },
+    );
   }
 
   /// Bought in the last three months or so, or often before that.
@@ -400,6 +453,9 @@ class GrocerySuggestionService {
     // own history decides first; without one, the item whose own name was
     // typed leads, then the closest name.
     exact.sort((a, b) {
+      if (a.evidence.isTaught != b.evidence.isTaught) {
+        return a.evidence.isTaught ? -1 : 1;
+      }
       final priorOrder = b.priorScore.compareTo(a.priorScore);
       if (priorOrder != 0) return priorOrder;
       if (a.evidence.isNameExact != b.evidence.isNameExact) {
@@ -462,7 +518,11 @@ class GrocerySuggestionService {
     ]) {
       if (shown.length == limit) break;
       final own = entry.names;
-      if (own.isEmpty && entry.priorScore <= unknownToHousehold) continue;
+      if (own.isEmpty &&
+          entry.priorScore <= unknownToHousehold &&
+          !entry.evidence.isTaught) {
+        continue;
+      }
       shown.add(GrocerySuggestion(
         canonicalItemId: entry.item.id,
         name: _cap(own.isEmpty
@@ -577,6 +637,9 @@ class _CandidateEvidence {
   final String canonicalItemId;
   final int firstSeen;
   final Set<String> matchedAliases = {};
+
+  /// The household corrected these very words to this item.
+  bool isTaught = false;
   final Set<String> dutchNames = {};
 
   /// Matched words that are the reader's: aliases in their language, and what

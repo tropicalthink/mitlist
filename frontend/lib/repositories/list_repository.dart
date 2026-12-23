@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show DioException;
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:uuid/uuid.dart';
@@ -17,6 +18,7 @@ import '../services/auth_service.dart' show refusedUnknownField;
 import '../services/list_service.dart';
 import '../services/error_reporter.dart';
 import '../services/scan/receipt_purchase_matcher.dart' show ReceiptPurchase;
+import '../services/learning_service.dart';
 import '../services/scan/local_item_promotion_service.dart';
 import '../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../services/product_events.dart';
@@ -124,6 +126,7 @@ class ListRepository {
   /// household-local canonical items. Defaults to a db-backed instance so
   /// direct constructions (tests) still learn; production injects the same.
   final LocalItemPromotionService _promotionService;
+  final LearningService _learning;
 
   /// Used to push a freshly-promoted alias to the household's other devices.
   /// Optional: when absent (tests / offline construction) promotion still works
@@ -225,11 +228,6 @@ class ListRepository {
   final List<_PurchaseSignalRecord> _purchaseJournal = [];
   static const int _purchaseJournalCapacity = 500;
 
-  /// Alias uploads for words a check-off just promoted, sent with the next
-  /// drain instead of at once so an undone tick can still take its promotion
-  /// back. Keyed by the promoted canonical id.
-  final Map<String, Future<void> Function()> _pendingAliasUploads = {};
-
   /// The drain pass running now, if any.
   Future<void>? _activeDrain;
 
@@ -274,6 +272,7 @@ class ListRepository {
         _autoSync = autoSync,
         _onLocalWrite = onLocalWrite,
         _promotionService = promotionService ?? LocalItemPromotionService(db),
+        _learning = LearningService(db),
         _groceryRepo = groceryRepo;
 
   Stream<List<ItemList>> watchListsByGroup(String groupId) {
@@ -339,7 +338,7 @@ class ListRepository {
   /// follow the switch through [listIdChanges].
   Future<ItemList> createListOfflineFirst(CreateListRequest req) async {
     final tempId = '$localListIdPrefix${_uuid.v4()}';
-    final now = DateTime.now();
+    final now = clock.now();
     final local = ItemList(
       id: tempId,
       groupId: req.groupId,
@@ -738,7 +737,7 @@ class ListRepository {
   }) async {
     listId = resolveListId(listId);
     final tempId = _uuid.v4();
-    final now = DateTime.now();
+    final now = clock.now();
 
     // The local row and its durable sync intent are one atomic state change.
     // Otherwise a process death or enqueue failure between the writes leaves
@@ -845,7 +844,7 @@ class ListRepository {
     String? forChoreId,
   }) async {
     listId = resolveListId(listId);
-    final now = DateTime.now();
+    final now = clock.now();
     // Read in the transaction that writes, as in [createItemOfflineFirst]:
     // the same word added twice side by side tops up one line instead of
     // making two at one position.
@@ -999,7 +998,7 @@ class ListRepository {
     // after this change (widget requests drain last) and undo it; this
     // change sets the checked state either way.
     if (req.checked != null) await withdrawWidgetCheck?.call(itemId);
-    final patched = req.applyTo(existing, at: DateTime.now());
+    final patched = req.applyTo(existing, at: clock.now());
     // The list card previews the first names by position; a tick, a note or
     // an amount leaves it as it is.
     final previewChanges =
@@ -1092,7 +1091,7 @@ class ListRepository {
         tickedByExpenseId: item.tickedByExpenseId,
         generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
-        updatedAt: DateTime.now(),
+        updatedAt: clock.now(),
       )),
     ]);
     await _patchListPreviewFromLocalItems(listId);
@@ -1125,7 +1124,7 @@ class ListRepository {
     for (final r in rows) {
       if (r.position > maxPos) maxPos = r.position;
     }
-    final now = DateTime.now();
+    final now = clock.now();
     await _db.upsertListItemsRows([
       _toListItemsRow(ListItem(
         id: tempId,
@@ -1209,7 +1208,7 @@ class ListRepository {
             tickedByExpenseId: existing.tickedByExpenseId,
             generatedExpenseId: existing.generatedExpenseId,
             createdAt: existing.createdAt,
-            updatedAt: DateTime.now(),
+            updatedAt: clock.now(),
           ),
         ),
       );
@@ -1222,8 +1221,7 @@ class ListRepository {
         id: _uuid.v4(),
         type: 'reorderItems',
         payload: {'listId': listId, 'itemIds': itemIdsInOrder},
-        idempotencyKey:
-            'reorderItems:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'reorderItems:$listId:${clock.now().toIso8601String()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1345,7 +1343,7 @@ class ListRepository {
       await withdrawWidgetCheck?.call(r.id);
     }
 
-    final now = DateTime.now();
+    final now = clock.now();
     final patched = <ListItemsTableCompanion>[];
     for (final r in targets) {
       final existing = _toListItem(r);
@@ -1465,8 +1463,7 @@ class ListRepository {
         id: opId,
         type: 'clearItems',
         payload: {'listId': listId, 'onlyChecked': onlyChecked},
-        idempotencyKey:
-            'clearItems:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'clearItems:$listId:${clock.now().toIso8601String()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1577,7 +1574,7 @@ class ListRepository {
               },
             },
             idempotencyKey:
-                'restoreItem:${item.id}:${DateTime.now().toIso8601String()}',
+                'restoreItem:${item.id}:${clock.now().toIso8601String()}',
             entityType: 'listItem',
             entityId: item.id,
           );
@@ -1764,8 +1761,7 @@ class ListRepository {
         id: _uuid.v4(),
         type: 'updateList',
         payload: {'listId': listId, 'name': req.name, 'patch': merged},
-        idempotencyKey:
-            'updateList:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'updateList:$listId:${clock.now().toIso8601String()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1787,8 +1783,7 @@ class ListRepository {
         id: _uuid.v4(),
         type: 'archiveList',
         payload: {'listId': listId},
-        idempotencyKey:
-            'archiveList:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'archiveList:$listId:${clock.now().toIso8601String()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1853,7 +1848,7 @@ class ListRepository {
           'remindAt': remindAt?.toUtc().toIso8601String(),
         },
         idempotencyKey:
-            'setListReminder:$listId:${DateTime.now().toIso8601String()}',
+            'setListReminder:$listId:${clock.now().toIso8601String()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1995,7 +1990,6 @@ class ListRepository {
     final done = Completer<void>();
     _activeDrain = done.future;
     try {
-      _sendPendingAliasUploads();
       _askPurchasePeerLinks();
       // A list held open for a while can queue more than one batch; the
       // flush on leaving it sends them all, not one batch per retry tick.
@@ -2167,7 +2161,19 @@ class ListRepository {
             _syncRecordPurchase(op.id, payload, op.idempotencyKey),
       },
     );
-    return more || morePurchases;
+    // After the purchases: a lesson may say what some of them were.
+    final moreLessons = !morePurchases &&
+        await OutboxDrainer(_db).drain<Never>(
+          types: const [LearningService.outboxType],
+          handlers: {
+            LearningService.outboxType: (op, payload) async {
+              await _groceryRepo?.sendLesson(payload,
+                  idempotencyKey: op.idempotencyKey ?? op.id);
+              await _db.deleteOutboxOp(op.id);
+            },
+          },
+        );
+    return more || morePurchases || moreLessons;
   }
 
   /// The outbox type of a home screen widget's queued request
@@ -2361,7 +2367,7 @@ class ListRepository {
             'patch': {'name': local.name, 'type': local.type},
           },
           idempotencyKey:
-              'updateList:${created.id}:${DateTime.now().toIso8601String()}',
+              'updateList:${created.id}:${clock.now().toIso8601String()}',
           entityType: 'list',
           entityId: created.id,
         );
@@ -4014,7 +4020,7 @@ class ListRepository {
       final groupId = await _db.getListGroupId(listId);
       if (groupId == null) return;
 
-      final purchasedAt = DateTime.now();
+      final purchasedAt = clock.now();
       if (await _db.hasPurchaseForListItemSince(
         listItemId: itemId,
         since: purchasedAt.subtract(kPurchaseRecheckWindow),
@@ -4067,21 +4073,9 @@ class ListRepository {
         // record against it.
         await setCanonicalItemIdLocal(listId, itemId, canonicalId);
         record.linkedCanonicalId = canonicalId;
-        final groceryRepo = _groceryRepo;
         if (promoted.justPromoted) {
           record.mintedCanonicalId = canonicalId;
-          if (groceryRepo != null) {
-            // One-time cross-device push of the alias (the canonical itself
-            // syncs via the recordPurchase op below). Sent with the next drain
-            // rather than now, so undoing this tick can still take the
-            // promotion back; best-effort, offline is swallowed.
-            _pendingAliasUploads[canonicalId] =
-                () => groceryRepo.uploadCorrection(
-                      groupId: groupId,
-                      rawText: promoted.normalizedName,
-                      canonicalItemId: canonicalId,
-                    );
-          }
+          record.lesson = promoted.lesson;
         }
       }
       // "Bought together" means bought on the same trip, not "ticked on this
@@ -4230,13 +4224,14 @@ class ListRepository {
       }
     }
     // A promotion this tick minted is taken back while no other device can
-    // have heard of it (its alias upload has not gone out). Once it has, the
-    // minted item stays and only the tally is counted down.
+    // have heard of it (its lesson has not gone out). Once it has, the minted
+    // item stays and only the tally is counted down.
     final minted = record.mintedCanonicalId;
-    final keepPromotion = minted != null &&
-        _groceryRepo != null &&
-        _pendingAliasUploads.remove(minted) == null;
+    final lesson = record.lesson;
+    final keepPromotion =
+        minted != null && lesson != null && !await _learning.isUnsent(lesson);
     if (minted != null && !keepPromotion) {
+      if (lesson != null) await _learning.takeBack(lesson);
       await (_db.delete(_db.itemAliasesTable)
             ..where((t) =>
                 t.groupId.equals(record.groupId) &
@@ -4283,17 +4278,6 @@ class ListRepository {
           canonicalItemId: record.canonicalBefore,
         );
       }
-    }
-  }
-
-  /// Sends the alias uploads promotions queued (see [_pendingAliasUploads]).
-  /// Best-effort, like the upload always was.
-  void _sendPendingAliasUploads() {
-    if (_pendingAliasUploads.isEmpty) return;
-    final uploads = _pendingAliasUploads.values.toList();
-    _pendingAliasUploads.clear();
-    for (final upload in uploads) {
-      unawaited(Future(upload).catchError((Object _) {}));
     }
   }
 
@@ -4428,6 +4412,9 @@ class _PurchaseSignalRecord {
   /// The purchase-history row and `recordPurchase` op entity id, once one
   /// was recorded.
   String? eventId;
+
+  /// What a promotion taught the household.
+  Lesson? lesson;
 
   /// The unrecognised-word tally row before and after this check-off.
   ({

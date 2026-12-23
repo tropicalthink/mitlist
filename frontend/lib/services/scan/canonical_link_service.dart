@@ -53,8 +53,10 @@ class CanonicalLinkService {
     final id = acceptedCanonicalId(result);
     if (id == null) return null;
     // The catalog reads "Rosinen" as raisin bread; what the household made
-    // its own (a UUID) is theirs to keep.
-    if (isOutsideCatalog(itemName) && !Uuid.isValidUUID(fromString: id)) {
+    // its own (a UUID) or said itself is theirs to keep.
+    if (!result.taught &&
+        isOutsideCatalog(itemName) &&
+        !Uuid.isValidUUID(fromString: id)) {
       return null;
     }
     return result;
