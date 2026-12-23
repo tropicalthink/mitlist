@@ -19,6 +19,7 @@ import '../../utils/haptics.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/board/board_page_sheet.dart';
 import 'premium_pages.dart';
@@ -723,44 +724,42 @@ class _IntervalTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Semantics(
+    return AppTap(
+      ink: true,
       selected: isSelected,
-      button: true,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            vertical: MitlistSpacing.md,
-            horizontal: MitlistSpacing.sm,
+      onTap: enabled ? onTap : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          vertical: MitlistSpacing.md,
+          horizontal: MitlistSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: isSelected ? scheme.primary : scheme.outlineVariant,
+            width: isSelected ? 2 : 1,
           ),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: isSelected ? scheme.primary : scheme.outlineVariant,
-              width: isSelected ? 2 : 1,
-            ),
-            color: isSelected ? scheme.primaryContainer : null,
-          ),
-          child: Column(
-            children: [
-              Text(label, style: theme.textTheme.titleSmall),
-              if (price != null) ...[
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  price!,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(color: scheme.onSurface),
-                ),
-              ],
-              if (badge != null) ...[
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  badge!,
-                  style: theme.textTheme.labelSmall
-                      ?.copyWith(color: MitlistTones.of(context).primaryText),
-                ),
-              ],
+          color: isSelected ? scheme.primaryContainer : null,
+        ),
+        child: Column(
+          children: [
+            Text(label, style: theme.textTheme.titleSmall),
+            if (price != null) ...[
+              const SizedBox(height: MitlistSpacing.xs),
+              Text(
+                price!,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(color: scheme.onSurface),
+              ),
             ],
-          ),
+            if (badge != null) ...[
+              const SizedBox(height: MitlistSpacing.xs),
+              Text(
+                badge!,
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: MitlistTones.of(context).primaryText),
+              ),
+            ],
+          ],
         ),
       ),
     );

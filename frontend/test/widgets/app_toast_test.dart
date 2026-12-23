@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/theme/colors.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/app_icon.dart';
+import 'package:mitlist/widgets/app_tap.dart';
 import 'package:mitlist/widgets/app_toast.dart';
 
 /// Pumps a screen with a button that fires [fire], then taps it.
@@ -196,14 +196,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // SnackBar declares its content a live region and merges the subtree, so
-    // the toast announces as one node carrying the message and the action it
-    // offers, and that node is activatable.
+    // SnackBar declares its content a live region, so the message is said;
+    // its action is a button beside it, with a name of its own.
     final data =
         tester.getSemantics(find.text('Upload failed')).getSemanticsData();
-    expect(data.label, 'Upload failed\nRetry upload');
+    expect(data.label, 'Upload failed');
     expect(data.flagsCollection.isLiveRegion, isTrue);
-    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(
+      tester.getSemantics(find.widgetWithText(AppTap, 'Retry upload')),
+      isSemantics(label: 'Retry upload', isButton: true, hasTapAction: true),
+    );
 
     await tester.tap(find.text('Retry upload'));
     await tester.pumpAndSettle();

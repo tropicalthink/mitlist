@@ -27,6 +27,7 @@ import '../widgets/chip.dart';
 import '../widgets/member_search.dart';
 import '../widgets/grocery_suggestion_field.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 import '../l10n/app_localizations.dart';
 
 import '../widgets/app_toast.dart';
@@ -938,12 +939,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         _SummaryLine(
           text:
               '${l10n.choreCreationRepeatsLabel} · ${_recurrenceValueLabel(l10n)}',
-          semanticLabel: l10n.choreCreationRepeatsLabel,
           expanded: recurrenceOpen,
           onTap: () => setState(() => _showRecurrence = !_showRecurrence),
         ),
         AnimatedSize(
-          duration: MitlistAnimations.fast,
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
           curve: MitlistAnimations.easeMove,
           alignment: Alignment.topCenter,
           child: recurrenceOpen
@@ -1085,18 +1085,21 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         const SizedBox(height: MitlistSpacing.md),
 
         // ── More options (collapsible) ────────────────────────────────
-        GestureDetector(
+        AppTap(
           onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+          expanded: _showAdvanced,
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  l10n.choreCreationMoreOptions,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                Flexible(
+                  child: Text(
+                    l10n.choreCreationMoreOptions,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 if (_supplies.isNotEmpty)
@@ -1109,7 +1112,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                 const SizedBox(width: MitlistSpacing.xs),
                 AnimatedRotation(
                   turns: _showAdvanced ? 0.5 : 0,
-                  duration: MitlistAnimations.fast,
+                  duration: MitlistAnimations.resolve(
+                      context, MitlistAnimations.fast),
                   curve: MitlistAnimations.easeMove,
                   child: Icon(
                     Icons.expand_more,
@@ -1122,7 +1126,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           ),
         ),
         AnimatedSize(
-          duration: MitlistAnimations.fast,
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
           curve: MitlistAnimations.easeMove,
           child: _showAdvanced
               ? Padding(
@@ -1134,12 +1138,12 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                       _SummaryLine(
                         text: '${l10n.choreCreationZoneLabel} · '
                             '${_category ?? l10n.choreCreationZoneNone}',
-                        semanticLabel: l10n.choreCreationZoneLabel,
                         expanded: _showZone,
                         onTap: () => setState(() => _showZone = !_showZone),
                       ),
                       AnimatedSize(
-                        duration: MitlistAnimations.fast,
+                        duration: MitlistAnimations.resolve(
+                            context, MitlistAnimations.fast),
                         curve: MitlistAnimations.easeMove,
                         alignment: Alignment.topCenter,
                         child: _showZone
@@ -1234,15 +1238,12 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                             runSpacing: MitlistSpacing.xs,
                             children: [
                               for (final supply in _supplies)
-                                Semantics(
-                                  button: true,
-                                  label: '${l10n.commonRemove} $supply',
-                                  child: AppChip(
-                                    label: supply,
-                                    selected: true,
-                                    leading: const AppIcon(name: 'xMark'),
-                                    onSelected: (_) => _removeSupply(supply),
-                                  ),
+                                AppChip(
+                                  label: supply,
+                                  semanticLabel: '${l10n.commonRemove} $supply',
+                                  selected: true,
+                                  leading: const AppIcon(name: 'xMark'),
+                                  onSelected: (_) => _removeSupply(supply),
                                 ),
                             ],
                           ),
@@ -1256,19 +1257,15 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                             runSpacing: MitlistSpacing.xs,
                             children: [
                               for (final supply in _suggestedSupplies(context))
-                                Semantics(
-                                  button: true,
-                                  label: '${l10n.commonAdd} $supply',
-                                  excludeSemantics: true,
-                                  child: AppChip(
-                                    label: supply,
-                                    leading:
-                                        const AppIcon(name: 'plus', size: 14),
-                                    onSelected: (_) {
-                                      setState(() => _supplies.add(supply));
-                                      _markDirty();
-                                    },
-                                  ),
+                                AppChip(
+                                  label: supply,
+                                  semanticLabel: '${l10n.commonAdd} $supply',
+                                  leading:
+                                      const AppIcon(name: 'plus', size: 14),
+                                  onSelected: (_) {
+                                    setState(() => _supplies.add(supply));
+                                    _markDirty();
+                                  },
                                 ),
                             ],
                           ),
@@ -1342,13 +1339,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 /// expand chevron; hard-edged bordered box so it reads as an editable control.
 class _SummaryLine extends StatelessWidget {
   final String text;
-  final String semanticLabel;
   final bool expanded;
   final VoidCallback onTap;
 
   const _SummaryLine({
     required this.text,
-    required this.semanticLabel,
     required this.expanded,
     required this.onTap,
   });
@@ -1357,43 +1352,42 @@ class _SummaryLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  style: textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+    return AppTap(
+      label: text,
+      onTap: onTap,
+      expanded: expanded,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: textTheme.bodyMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(width: MitlistSpacing.sm),
-              AnimatedRotation(
-                turns: expanded ? 0.5 : 0,
-                duration: MitlistAnimations.fast,
-                curve: MitlistAnimations.easeMove,
-                child: Icon(
-                  Icons.expand_more,
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration:
+                  MitlistAnimations.resolve(context, MitlistAnimations.fast),
+              curve: MitlistAnimations.easeMove,
+              child: Icon(
+                Icons.expand_more,
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1481,39 +1475,42 @@ class _OptionToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AnimatedCheckToggle(
-          value: value,
-          onChanged: onChanged,
-          semanticLabelOn: '$title (on)',
-          semanticLabelOff: '$title (off)',
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
-        Expanded(
-          child: GestureDetector(
-            onTap: () => onChanged(!value),
-            behavior: HitTestBehavior.opaque,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-                  child: Text(title, style: textTheme.bodyMedium),
-                ),
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  helper,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    // One tick box: the square, its title and what it does.
+    return AppTap(
+      button: false,
+      checked: value,
+      onTap: () => onChanged(!value),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeFocus(
+            child: ExcludeSemantics(
+              child: AnimatedCheckToggle(value: value, onChanged: onChanged),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: MitlistSpacing.sm),
+          Expanded(
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+                    child: Text(title, style: textTheme.bodyMedium),
+                  ),
+                  const SizedBox(height: MitlistSpacing.xs),
+                  Text(
+                    helper,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

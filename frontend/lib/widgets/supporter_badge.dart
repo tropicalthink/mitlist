@@ -19,6 +19,7 @@ class SupporterBadge extends StatelessWidget {
     final label = AppLocalizations.of(context)!.supporterBadgeLabel;
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: Semantics(
         label: label,
         child: AppIcon(

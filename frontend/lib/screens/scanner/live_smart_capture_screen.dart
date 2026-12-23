@@ -16,6 +16,7 @@ import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/spinner.dart';
 import 'capture_hint_text.dart';
 import 'smart_capture_screen.dart';
@@ -281,7 +282,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
           fit: StackFit.expand,
           children: [
             AnimatedSwitcher(
-              duration: MitlistAnimations.medium,
+              duration:
+                  MitlistAnimations.resolve(context, MitlistAnimations.medium),
               child: ready
                   ? Stack(
                       key: const ValueKey('camera-preview'),
@@ -383,12 +385,15 @@ class _CameraRoundButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: Material(
         color: Colors.black.withValues(alpha: 0.45),
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: AppTap(
+          ink: true,
           onTap: onTap,
+          label: tooltip,
           child: SizedBox(
             width: diameter,
             height: diameter,
@@ -432,35 +437,32 @@ class _ShutterButton extends StatelessWidget {
         : emphasized
             ? colorScheme.primary
             : Colors.white;
-    return Semantics(
-      button: true,
-      enabled: enabled,
+    return AppTap(
       label: label,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: ringColor, width: 4),
-          ),
-          padding: const EdgeInsets.all(4),
-          child: capturing
-              ? const Center(
-                  child: AppSpinner(
-                    size: AppSpinnerSize.md,
-                    color: Colors.white,
-                  ),
-                )
-              : AnimatedContainer(
-                  duration: MitlistAnimations.micro,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: coreColor,
-                  ),
-                ),
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 68,
+        height: 68,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: ringColor, width: 4),
         ),
+        padding: const EdgeInsets.all(4),
+        child: capturing
+            ? const Center(
+                child: AppSpinner(
+                  size: AppSpinnerSize.md,
+                  color: Colors.white,
+                ),
+              )
+            : AnimatedContainer(
+                duration:
+                    MitlistAnimations.resolve(context, MitlistAnimations.micro),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: coreColor,
+                ),
+              ),
       ),
     );
   }

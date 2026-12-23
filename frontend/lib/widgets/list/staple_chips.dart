@@ -75,16 +75,12 @@ class _StapleChipsState extends State<StapleChips> {
             _FadeIn(
               key: ValueKey('staple-slot-$word'),
               animate: !_first!.contains(word),
-              child: Semantics(
-                label: l10n.listStapleAdd(word),
-                excludeSemantics: true,
-                button: true,
-                child: AppChip(
-                  key: ValueKey('staple-$word'),
-                  label: word,
-                  leading: ItemIcon(name: word, size: 16),
-                  onSelected: (_) => widget.onAdd(word),
-                ),
+              child: AppChip(
+                semanticLabel: l10n.listStapleAdd(word),
+                key: ValueKey('staple-$word'),
+                label: word,
+                leading: ItemIcon(name: word, size: 16),
+                onSelected: (_) => widget.onAdd(word),
               ),
             ),
         ],

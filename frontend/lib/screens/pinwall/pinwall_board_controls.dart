@@ -6,6 +6,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/app_tap.dart';
 
 class BoardChip extends StatelessWidget {
   const BoardChip(
@@ -71,58 +72,53 @@ class BoardAddNoteButton extends StatelessWidget {
     final bg = dark
         ? MitlistColors.neutral950.withValues(alpha: 0.72)
         : MitlistColors.pinwallBoardBorder.withValues(alpha: 0.75);
-    return Semantics(
-      button: true,
+    return AppTap(
       label: l10n.pinwallAddNote,
-      child: GestureDetector(
-        onTap: onTap,
-        child: compact
-            ? Tooltip(
-                message: l10n.pinwallAddNote,
-                excludeFromSemantics: true,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius:
-                        BorderRadius.circular(MitlistTheme.radiusFull),
-                  ),
-                  child: const Icon(Icons.add,
-                      size: 20, color: MitlistColors.surfaceSoft),
-                ),
-              )
-            : Container(
+      onTap: onTap,
+      child: compact
+          ? Tooltip(
+              message: l10n.pinwallAddNote,
+              excludeFromSemantics: true,
+              child: Container(
+                width: 44,
                 height: 44,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.push_pin_outlined,
-                        size: 16, color: MitlistColors.surfaceSoft),
-                    const SizedBox(width: MitlistSpacing.xs),
-                    Flexible(
-                      child: Text(
-                        l10n.pinwallAddNote,
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: MitlistColors.surfaceSoft,
-                                ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
+                child: const Icon(Icons.add,
+                    size: 20, color: MitlistColors.surfaceSoft),
               ),
-      ),
+            )
+          : Container(
+              height: 44,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.push_pin_outlined,
+                      size: 16, color: MitlistColors.surfaceSoft),
+                  const SizedBox(width: MitlistSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      l10n.pinwallAddNote,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: MitlistColors.surfaceSoft,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }
@@ -141,25 +137,23 @@ class BoardCloseButton extends StatelessWidget {
     final bg = dark
         ? MitlistColors.neutral950.withValues(alpha: 0.72)
         : MitlistColors.pinwallBoardBorder.withValues(alpha: 0.75);
-    return Semantics(
-      button: true,
+    return AppTap(
       label: l10n.pinwallCloseBoard,
-      child: GestureDetector(
-        onTap: () {
-          MomentDirector.of(context).touch();
-          onClose();
-        },
-        child: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
-          ),
-          child: const Icon(Icons.close,
-              size: 18, color: MitlistColors.surfaceSoft),
+      onTap: () {
+        MomentDirector.of(context).touch();
+        onClose();
+      },
+      tooltip: l10n.pinwallCloseBoard,
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
         ),
+        child:
+            const Icon(Icons.close, size: 18, color: MitlistColors.surfaceSoft),
       ),
     );
   }

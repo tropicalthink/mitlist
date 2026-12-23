@@ -32,6 +32,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
@@ -626,11 +627,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 top: MitlistSpacing.sm,
                 bottom: MitlistSpacing.sm,
               ),
-              child: Text(
-                entry.header!,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  entry.header!,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
               ),
             );
           }
@@ -656,8 +660,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           return Dismissible(
             key: ValueKey(n.id),
             direction: DismissDirection.endToStart,
-            background: Semantics(
-              label: l10n.commonDelete,
+            background: ExcludeSemantics(
               child: Container(
                 alignment: Alignment.centerRight,
                 padding:
@@ -680,6 +683,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               semanticLabel: unread
                   ? l10n.notificationsUnreadLabel(text.title)
                   : text.title,
+              onRemove: () => _dismiss(group),
               onTap: () {
                 for (final g in group.skip(1)) {
                   unawaited(_markRead(g));
@@ -726,6 +730,7 @@ class _NotificationTile extends StatelessWidget {
     required this.unread,
     required this.timeLabel,
     required this.semanticLabel,
+    required this.onRemove,
     required this.onTap,
   });
 
@@ -738,6 +743,9 @@ class _NotificationTile extends StatelessWidget {
   final bool unread;
   final String timeLabel;
   final String semanticLabel;
+
+  /// What the swipe does, for a screen reader and the Delete key.
+  final VoidCallback onRemove;
   final VoidCallback onTap;
 
   @override
@@ -746,93 +754,96 @@ class _NotificationTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: colorScheme.outlineVariant),
-            ),
+    return AppTap(
+      label: [
+        semanticLabel,
+        if (count > 1) '$count',
+        if (body.isNotEmpty) body,
+        timeLabel,
+      ].join(', '),
+      onTap: onTap,
+      onRemove: onRemove,
+      ink: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: colorScheme.outlineVariant),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                color: colorScheme.surfaceContainerHigh,
-                alignment: Alignment.center,
-                child: AppIcon(
-                  name: _typeIcon(n.type),
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
-                ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              color: colorScheme.surfaceContainerHigh,
+              alignment: Alignment.center,
+              child: AppIcon(
+                name: _typeIcon(n.type),
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight:
-                                  unread ? FontWeight.w700 : FontWeight.w500,
-                            ),
+            ),
+            const SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight:
+                                unread ? FontWeight.w700 : FontWeight.w500,
                           ),
                         ),
-                        if (count > 1) ...[
-                          const SizedBox(width: MitlistSpacing.xs),
-                          Text(
-                            '$count',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(width: MitlistSpacing.sm),
+                      ),
+                      if (count > 1) ...[
+                        const SizedBox(width: MitlistSpacing.xs),
                         Text(
-                          timeLabel,
+                          '$count',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        if (unread) ...[
-                          const SizedBox(width: MitlistSpacing.sm),
-                          // Square, not round: the app's hard-edged vocabulary.
-                          Container(
-                            width: 8,
-                            height: 8,
-                            color: colorScheme.primary,
-                          ),
-                        ],
                       ],
-                    ),
-                    if (body.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(width: MitlistSpacing.sm),
                       Text(
-                        body,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        timeLabel,
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (unread) ...[
+                        const SizedBox(width: MitlistSpacing.sm),
+                        // Square, not round: the app's hard-edged vocabulary.
+                        Container(
+                          width: 8,
+                          height: 8,
+                          color: colorScheme.primary,
+                        ),
+                      ],
                     ],
+                  ),
+                  if (body.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      body,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

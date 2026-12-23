@@ -7,6 +7,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -364,7 +365,6 @@ class _GroupCard extends StatelessWidget {
         variant: AppCardVariant.elevated,
         padding: AppCardPadding.none,
         onTap: onTap,
-        semanticLabel: group.name,
         child: Container(
           color: Theme.of(context).colorScheme.primaryContainer,
           padding: const EdgeInsets.all(MitlistSpacing.md),
@@ -378,7 +378,6 @@ class _GroupCard extends StatelessWidget {
       variant: AppCardVariant.elevated,
       padding: AppCardPadding.md,
       onTap: onTap,
-      semanticLabel: group.name,
       child: content,
     );
   }
@@ -398,34 +397,30 @@ class _HouseholdActions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    Widget row(String icon, String label, VoidCallback onTap) => Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(minHeight: MitlistSpacing.space12),
-              child: Row(
-                children: [
-                  const SizedBox(width: MitlistSpacing.md),
-                  AppIcon(
-                      name: icon,
-                      size: 22,
-                      color: MitlistTones.of(context).primaryText),
-                  const SizedBox(width: MitlistSpacing.md),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                      ),
+    Widget row(String icon, String label, VoidCallback onTap) => AppTap(
+          ink: true,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space12),
+            child: Row(
+              children: [
+                const SizedBox(width: MitlistSpacing.md),
+                AppIcon(
+                    name: icon,
+                    size: 22,
+                    color: MitlistTones.of(context).primaryText),
+                const SizedBox(width: MitlistSpacing.md),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );

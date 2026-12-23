@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The hardest everyday layout the app must hold: German (long words) on a
@@ -28,4 +31,31 @@ Future<void> expectAccessibleTapTargets(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   semantics.dispose();
+}
+
+/// Puts the keyboard's focus on the row or control that holds [words], as
+/// Tab would (an InkWell inside has a node of its own that takes none).
+Future<void> focusOn(WidgetTester tester, Finder words) async {
+  FocusNode? node = Focus.of(tester.element(words));
+  while (node != null && !node.canRequestFocus) {
+    node = node.parent;
+  }
+  node!.requestFocus();
+  await tester.pump();
+}
+
+/// The bundled fonts, so text is as wide as on a phone (the test font draws
+/// every letter as a square). For `setUpAll`.
+Future<void> loadAppFonts() async {
+  for (final (family, file) in const [
+    ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
+    ('Inter', 'assets/fonts/InterVariable.ttf'),
+    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
+  ]) {
+    final loader = FontLoader(family)
+      ..addFont(File(file)
+          .readAsBytes()
+          .then((bytes) => ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 
 /// A list's title in the app bar: its name, its household under it (a new
 /// household's, or which one among several) and how far along it is
@@ -118,31 +119,24 @@ class ListTitleLine extends StatelessWidget {
               ],
             );
       final onEditName = this.onEditName;
-      final title = Semantics(
+      final title = AppTap(
         button: onEditName != null,
         label: [
           if (onEditName != null) l10n.listDetailEditName(name) else name,
           if (household != null) household,
           if (under) l10n.listDetailProgress(done, total),
         ].join('. '),
-        // The label already says the name (and, stacked, the count) once.
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onEditName,
-          // A full 44 dp target, not just the line of text.
-          child: Container(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space11),
-            alignment: AlignmentDirectional.centerStart,
-            child: under
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [nameText, countText!],
-                  )
-                : nameText,
-          ),
+        onTap: onEditName,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          alignment: AlignmentDirectional.centerStart,
+          child: under
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [nameText, countText!],
+                )
+              : nameText,
         ),
       );
       return Row(

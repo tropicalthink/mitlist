@@ -794,6 +794,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       title: l10n.authOnboardingHaveCode,
       field: AppInput(
         hint: l10n.authOnboardingCodeHint,
+        semanticLabel: l10n.sheetJoinCodeLabel,
         controller: _codeController,
         textInputAction: TextInputAction.go,
         enabled: !_isJoining,

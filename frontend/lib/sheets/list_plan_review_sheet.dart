@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/app_tap.dart';
 import 'package:intl/intl.dart';
 
 import '../moments/moment_director.dart';
@@ -96,7 +97,10 @@ class _ListPlanReviewSheetState extends State<ListPlanReviewSheet> {
         ],
         if (plan.probablyHave.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
-          Text(l10n.listPlanProbablyHave, style: textTheme.titleSmall),
+          Semantics(
+            header: true,
+            child: Text(l10n.listPlanProbablyHave, style: textTheme.titleSmall),
+          ),
           for (final (i, p) in plan.probablyHave.indexed)
             _ProbablyHaveRow(
               name: displayIngredientName(p.line.name),
@@ -156,19 +160,23 @@ class _ProbablyHaveRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    return InkWell(
+    return AppTap(
+      button: false,
+      ink: true,
+      checked: value,
       onTap: () => onChanged(!value),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
         child: Row(
           children: [
-            AnimatedCheckToggle(
-              value: value,
-              onChanged: onChanged,
-              semanticLabelOn: l10n.listPlanLeaveOff(name),
-              semanticLabelOff: l10n.listPlanAddAnyway(name),
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: AnimatedCheckToggle(
+                  value: value,
+                  onChanged: onChanged,
+                ),
+              ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
             ItemIcon(canonicalItemId: canonicalItemId, name: name),

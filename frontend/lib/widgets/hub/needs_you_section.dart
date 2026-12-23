@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import '../app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -698,9 +699,12 @@ class _NeedsYouCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.needsYouTitle,
-            style: Theme.of(context).textTheme.titleMedium,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.needsYouTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: MitlistSpacing.xs),
           // A row that is done (here, on its tab or by a housemate) leaves
@@ -775,7 +779,10 @@ class _StartFrame extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           if (child case final child?) child,
           AppButton(
@@ -806,7 +813,8 @@ class _NeedsYouRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppTapAround(
+      ink: true,
       onTap: () {
         MomentDirector.of(context).touch();
         data.onTap();
@@ -816,45 +824,48 @@ class _NeedsYouRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    data.kind,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: data.accent,
-                      fontWeight: FontWeight.w700,
+              child: TapWords(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      data.kind,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: data.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    data.title,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                    Text(
+                      data.title,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
-                  // German on a small phone, or with large text.
-                  Text(
-                    data.detail,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
+                    // German on a small phone, or with large text.
+                    Text(
+                      data.detail,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (data.action != null) ...[
               const SizedBox(width: MitlistSpacing.sm),
               AppButton(
                 text: data.action,
+                semanticLabel: '${data.action}, ${data.title}',
                 size: AppButtonSize.sm,
                 variant: AppButtonVariant.outline,
                 isLoading: busy,

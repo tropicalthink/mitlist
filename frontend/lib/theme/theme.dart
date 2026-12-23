@@ -24,7 +24,9 @@ class MitlistTheme {
 
   /// The light theme with [accent] as its primary ramp. Everything but the
   /// primary colours is identical across accents.
-  static ThemeData lightWith(MitlistAccent accent, {bool boldText = false}) {
+  /// [highContrast] is for people whose phone or browser asks for it.
+  static ThemeData lightWith(MitlistAccent accent,
+      {bool boldText = false, bool highContrast = false}) {
     final p = accent.palette;
     final primary = _readableFill([p.s500, p.s600, p.s700]);
     final colorScheme = ColorScheme(
@@ -67,6 +69,22 @@ class MitlistTheme {
       surfaceTint: primary,
     );
 
+    if (highContrast) {
+      return _build(
+        _strong(colorScheme).copyWith(
+          tertiary: MitlistColors.success900,
+          error: MitlistColors.error900,
+        ),
+        _inInk(MitlistTypography.lightTextThemeWith(bold: boldText),
+            colorScheme.onSurface),
+        tones: MitlistTones(
+          primaryText: p.s900,
+          warningText: MitlistColors.warning900,
+        ),
+        raised: MitlistColors.surfacePrimary,
+        hint: colorScheme.onSurfaceVariant,
+      );
+    }
     return _build(
       colorScheme,
       MitlistTypography.lightTextThemeWith(bold: boldText),
@@ -80,7 +98,8 @@ class MitlistTheme {
   }
 
   /// The dark theme with [accent] as its primary ramp.
-  static ThemeData darkWith(MitlistAccent accent, {bool boldText = false}) {
+  static ThemeData darkWith(MitlistAccent accent,
+      {bool boldText = false, bool highContrast = false}) {
     final p = accent.palette;
     final colorScheme = ColorScheme(
       brightness: Brightness.dark,
@@ -117,6 +136,19 @@ class MitlistTheme {
       surfaceTint: p.s400,
     );
 
+    if (highContrast) {
+      return _build(
+        _strong(colorScheme),
+        _inInk(MitlistTypography.darkTextThemeWith(bold: boldText),
+            colorScheme.onSurface),
+        tones: MitlistTones(
+          primaryText: p.s100,
+          warningText: MitlistColors.warning400,
+        ),
+        raised: MitlistColors.neutral900,
+        hint: colorScheme.onSurfaceVariant,
+      );
+    }
     return _build(
       colorScheme,
       MitlistTypography.darkTextThemeWith(bold: boldText),
@@ -128,6 +160,16 @@ class MitlistTheme {
       hint: MitlistColors.neutral400,
     );
   }
+
+  /// Quiet text as dark as the rest, and lines that are plain to see.
+  static ColorScheme _strong(ColorScheme cs) => cs.copyWith(
+        onSurfaceVariant: cs.onSurface,
+        outline: cs.onSurface,
+        outlineVariant: cs.onSurfaceVariant,
+      );
+
+  static TextTheme _inInk(TextTheme text, Color ink) =>
+      text.apply(bodyColor: ink, displayColor: ink);
 
   /// The first shade in [shades] that carries a 4.5:1 label in ink or white.
   static Color _readableFill(List<Color> shades) {

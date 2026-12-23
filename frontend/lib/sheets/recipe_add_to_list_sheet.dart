@@ -620,7 +620,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
             onChanged: (value) => setState(() => _selectedListId = value),
           ),
         const SizedBox(height: MitlistSpacing.md),
-        Text(l10n.recipeDetailIngredients, style: textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child:
+              Text(l10n.recipeDetailIngredients, style: textTheme.titleSmall),
+        ),
         const SizedBox(height: MitlistSpacing.sm),
         if (_ingredients.isEmpty)
           AppEmptyState(

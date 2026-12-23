@@ -28,6 +28,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
@@ -496,21 +497,21 @@ class _RecurringRow extends StatelessWidget {
       if (payerName.isNotEmpty) payerName,
     ].join(' · ');
 
-    return InkWell(
+    return AppTapAround(
+      ink: true,
       onTap: isSubmitting ? null : onEdit,
-      child: Semantics(
-        button: true,
-        hint: l10n.recurringEditTooltip,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            MitlistSpacing.md,
-            MitlistSpacing.sm,
-            MitlistSpacing.xs,
-            MitlistSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Expanded(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md,
+          MitlistSpacing.sm,
+          MitlistSpacing.xs,
+          MitlistSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TapWords(
+                hint: l10n.recurringEditTooltip,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -555,51 +556,51 @@ class _RecurringRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (isSubmitting)
-                const SizedBox(
-                  width: MitlistSpacing.space11,
-                  height: MitlistSpacing.space11,
-                  child: Center(
-                    child: SizedBox(
-                      width: MitlistSpacing.space5,
-                      height: MitlistSpacing.space5,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            if (isSubmitting)
+              const SizedBox(
+                width: MitlistSpacing.space11,
+                height: MitlistSpacing.space11,
+                child: Center(
+                  child: SizedBox(
+                    width: MitlistSpacing.space5,
+                    height: MitlistSpacing.space5,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              )
+            else
+              PopupMenuButton<_RecurringAction>(
+                icon: AppIcon(name: 'ellipsisVertical', color: muted),
+                tooltip: l10n.commonOptions,
+                onSelected: (action) {
+                  switch (action) {
+                    case _RecurringAction.toggle:
+                      onToggle();
+                    case _RecurringAction.delete:
+                      _confirmDelete(context);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: _RecurringAction.toggle,
+                    child: Text(
+                      isActive
+                          ? l10n.recurringPauseTooltip
+                          : l10n.recurringResumeTooltip,
                     ),
                   ),
-                )
-              else
-                PopupMenuButton<_RecurringAction>(
-                  icon: AppIcon(name: 'ellipsisVertical', color: muted),
-                  tooltip: l10n.commonOptions,
-                  onSelected: (action) {
-                    switch (action) {
-                      case _RecurringAction.toggle:
-                        onToggle();
-                      case _RecurringAction.delete:
-                        _confirmDelete(context);
-                    }
-                  },
-                  itemBuilder: (context) => [
+                  if (onDelete != null)
                     PopupMenuItem(
-                      value: _RecurringAction.toggle,
+                      value: _RecurringAction.delete,
                       child: Text(
-                        isActive
-                            ? l10n.recurringPauseTooltip
-                            : l10n.recurringResumeTooltip,
+                        l10n.recurringDeleteTooltip,
+                        style: TextStyle(color: scheme.error),
                       ),
                     ),
-                    if (onDelete != null)
-                      PopupMenuItem(
-                        value: _RecurringAction.delete,
-                        child: Text(
-                          l10n.recurringDeleteTooltip,
-                          style: TextStyle(color: scheme.error),
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+                ],
+              ),
+          ],
         ),
       ),
     );
