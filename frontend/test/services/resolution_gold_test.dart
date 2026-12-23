@@ -20,6 +20,8 @@ import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
+import 'package:mitlist/services/scan/dutch_item_names.dart';
+import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/static_embedding_service.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -48,7 +50,7 @@ List<_GoldEntry> _loadGold(String path) => File(path)
     }).toList();
 
 /// Each catalog item's words per language (its name and aliases, lower case)
-/// from the shipped seed; Dutch has aliases only.
+/// from the shipped seed; the catalog has no Dutch names, the app adds its own.
 final Map<String, Map<String, Set<String>>> _wordsByLang = () {
   final items = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
       as Map)['items'] as List;
@@ -60,6 +62,11 @@ final Map<String, Map<String, Set<String>>> _wordsByLang = () {
             if (raw['name_$lang'] case final String name) name.toLowerCase(),
             for (final alias in (raw['aliases_$lang'] as List? ?? const []))
               (alias as String).toLowerCase(),
+            if (lang == 'nl') ...[
+              kDutchItemNames[raw['id']]?.toLowerCase() ?? '',
+              for (final row in kEverydayGroceries)
+                if (row.$1 == raw['id']) ...row.$6.toLowerCase().split('/'),
+            ],
           },
       },
   };
@@ -175,7 +182,12 @@ void main() {
           shownUnderneath++;
           if (entry.accept.contains(s.canonicalItemId) ||
               kinds.contains(s.category) ||
-              _sharesStem(entry.text, s.name)) {
+              _sharesStem(entry.text, s.name) ||
+              // Rows without a language: German words, answered in English
+              // ("zwiebeln" offers Red onions, "Rote Zwiebeln").
+              (entry.lang == null &&
+                  (_wordsByLang[s.canonicalItemId]?['de'] ?? const {})
+                      .any((word) => _sharesStem(entry.text, word)))) {
             continue;
           }
           unrelated.add('${entry.text} → ${s.canonicalItemId}');
@@ -267,13 +279,13 @@ const double kIntlMinTopSuggestionRate = 0.96; // measured 97% of 219
 
 /// Ceilings on the share of the second and third suggestions that have
 /// nothing to do with the words typed (see expectGold). They only go down.
-const double kGoldMaxUnrelatedRate = 0.17; // measured 61/365 (was 108/405)
-const double kIntlMaxUnrelatedRate = 0.10; // measured 28/297 (was 120/387)
+const double kGoldMaxUnrelatedRate = 0.05; // measured 15/302 (was 61/365)
+const double kIntlMaxUnrelatedRate = 0.05; // measured 13/285 (was 28/297)
 
 /// Ceiling on lines named in another language than the row's (a Dutch
 /// "havermelk" shown as Hafermilch, French "lait d'avoine" offering Hay
 /// Milk). Only goes down.
-const int kIntlMaxNamedElsewhere = 1; // measured 1/518 lines (was 37/545)
+const int kIntlMaxNamedElsewhere = 0; // of 506 lines (was 1/518)
 
 /// Whether two texts share a word stem: a word of one starts with the first
 /// four letters of a word of the other, accents folded ("lait d'avoine" and

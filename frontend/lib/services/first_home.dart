@@ -11,8 +11,9 @@ import '../providers/list_provider.dart';
 import '../providers/locale_provider.dart';
 import '../repositories/list_repository.dart' show ListRepository;
 import '../router.dart' show currentGroupIdProvider;
-import '../utils/list_composer_parser.dart' show parseComposerItem;
+import '../utils/list_composer_parser.dart' show parseAddLine;
 import '../widgets/app_currency_dropdown.dart' show deviceCurrency;
+import '../widgets/list/list_composer_bar.dart' show SuggestionPicker;
 import 'response_cache_interceptor.dart';
 import 'scan/household_suggestion_engine.dart';
 import 'server_language_sync.dart' show effectiveLanguageCode;
@@ -77,6 +78,7 @@ class HandedAddLine {
   final key = GlobalKey(debugLabel: 'first list add line');
   final text = TextEditingController();
   final focus = FocusNode();
+  final picker = SuggestionPicker();
   final tapGroup = Object();
   bool _taken = false;
   bool _disposed = false;
@@ -94,6 +96,7 @@ class HandedAddLine {
     _disposed = true;
     text.dispose();
     focus.dispose();
+    picker.dispose();
   }
 }
 
@@ -226,7 +229,7 @@ Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
       i.name.trim().toLowerCase(),
   ];
   for (final (i, line) in lines.indexed) {
-    if (!there.remove(parseComposerItem(line).name.trim().toLowerCase())) {
+    if (!there.remove(parseAddLine(line).name.trim().toLowerCase())) {
       await writeFirstLine(repo, list.id, line,
           addedBy: userId, deferImmediateSync: false);
     }
@@ -248,7 +251,7 @@ Future<String?> writeFirstLine(
   String? addedBy,
   bool deferImmediateSync = true,
 }) async {
-  final parsed = parseComposerItem(line);
+  final parsed = parseAddLine(line);
   if (parsed.name.trim().isEmpty) return null;
   final item = await repo.createItemOfflineFirst(
     listId,
@@ -256,6 +259,7 @@ Future<String?> writeFirstLine(
       name: parsed.name,
       quantity: parsed.quantity,
       unit: parsed.unit,
+      note: parsed.note,
     ),
     // The list recognises them (and sends them) once it is open.
     deferImmediateSync: deferImmediateSync,
@@ -274,15 +278,19 @@ Future<List<String>> writeFirstLines(
   final seen = <String>{};
   final ids = <String>[];
   for (final line in lines) {
-    final parsed = parseComposerItem(line);
+    final parsed = parseAddLine(line);
     if (parsed.name.trim().isEmpty) continue;
-    if (!seen.add(parsed.name.trim().toLowerCase())) continue;
+    final bare = parsed.quantity == 1 && parsed.unit.isEmpty;
+    final name = parsed.name.trim().toLowerCase();
+    // "2 milk" after "milk" is another amount, not a repeat.
+    if (!seen.add(name) && bare) continue;
     final item = await repo.createItemOfflineFirst(
       listId,
       CreateListItemRequest(
         name: parsed.name,
         quantity: parsed.quantity,
         unit: parsed.unit,
+        note: parsed.note,
       ),
       // The list recognises them (and sends them) once it is open.
       deferImmediateSync: true,

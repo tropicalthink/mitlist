@@ -1757,10 +1757,13 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
   void _selectSuggestion(GrocerySuggestion suggestion) {
     final typed = _draftController.text.trim();
     final parsed = parseComposerItem(typed);
-    final label = GrocerySuggestionService.labelForSelection(
-      parsed.name,
-      suggestion.name,
-    );
+    // A word of another language ("milch") becomes the reader's, as shown.
+    final label = suggestion.matched.isNotEmpty
+        ? suggestion.name
+        : GrocerySuggestionService.labelForSelection(
+            parsed.name,
+            suggestion.name,
+          );
     final nameOffset = typed.lastIndexOf(parsed.name);
     final prefix = nameOffset <= 0 ? '' : typed.substring(0, nameOffset);
     final replacement = '$prefix$label';

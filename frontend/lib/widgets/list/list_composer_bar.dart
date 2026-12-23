@@ -1,6 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show SemanticsBinding;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -156,6 +158,57 @@ class _AddLineRuneLimit extends TextInputFormatter {
   }
 }
 
+/// The suggestion the arrow keys are on, shared by the add line (which has
+/// the keyboard) and the lines under it (which know what there is to pick).
+class SuggestionPicker extends ChangeNotifier {
+  int? _at;
+  int _count = 0;
+  void Function(int index)? _pick;
+
+  /// The highlighted line, or null while the arrows are in the field.
+  int? get at => _at;
+
+  /// The lines on screen now, and what taking one does.
+  void _offer(int count, void Function(int index) pick) {
+    _count = count;
+    _pick = pick;
+  }
+
+  void _withdraw() {
+    _count = 0;
+    _pick = null;
+    _at = null;
+  }
+
+  /// One line down (or up): past the last, and before the first, is the
+  /// field itself. False when there is nothing to move over.
+  bool _move(int by) {
+    if (_count == 0) return false;
+    final next = (_at ?? -1) + by;
+    _at = next < -1 ? _count - 1 : (next < 0 || next >= _count ? null : next);
+    notifyListeners();
+    return true;
+  }
+
+  /// Back to the field; false when the arrows were there already.
+  bool clear() {
+    if (_at == null) return false;
+    _at = null;
+    notifyListeners();
+    return true;
+  }
+
+  /// Takes the highlighted line; false when there is none.
+  bool _take() {
+    final at = _at;
+    if (at == null || at >= _count) return false;
+    final pick = _pick;
+    clear();
+    pick?.call(at);
+    return true;
+  }
+}
+
 /// Where new items are written, pinned above the list's lines: a "+" where
 /// the checkbox would be and the words after it. Return adds the item and
 /// keeps the keyboard up for the next.
@@ -170,7 +223,12 @@ class ListAddLine extends StatelessWidget {
     this.tapRegionGroupId,
     this.hint,
     this.pictures = false,
+    this.picker,
   });
+
+  /// Up and Down go through the suggestions, Return takes the one they are
+  /// on, Escape goes back to the words.
+  final SuggestionPicker? picker;
 
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -190,6 +248,29 @@ class ListAddLine extends StatelessWidget {
 
   /// Read a written or printed list from a photo; null hides the camera.
   final VoidCallback? onScan;
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    final picker = this.picker;
+    if (picker == null || event is KeyUpEvent) return KeyEventResult.ignored;
+    final value = controller.value;
+    final keys = HardwareKeyboard.instance;
+    // An input method choosing a word, or a selection being made, has the
+    // arrows to itself.
+    if ((value.composing.isValid && !value.composing.isCollapsed) ||
+        keys.isShiftPressed ||
+        keys.isControlPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final done = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => picker._move(1),
+      LogicalKeyboardKey.arrowUp => picker._move(-1),
+      LogicalKeyboardKey.escape => picker.clear(),
+      _ => false,
+    };
+    return done ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -218,39 +299,46 @@ class ListAddLine extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: TextField(
-                key: const ValueKey('list-add-line'),
-                controller: controller,
-                focusNode: focusNode,
-                groupId: tapRegionGroupId ?? EditableText,
-                style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
-                textCapitalization: TextCapitalization.sentences,
-                // Several lines are kept, so a pasted list arrives as its
-                // items; Return still adds (a text keyboard, not a multiline
-                // one) and adds every line at once.
-                minLines: 1,
-                maxLines: 4,
-                keyboardType: TextInputType.text,
-                // "Done" makes Flutter close and reopen the field's connection.
-                // In a browser with the accessibility tree on, the reopened
-                // one hears nothing: every item after the first was lost.
-                textInputAction:
-                    kIsWeb && SemanticsBinding.instance.semanticsEnabled
-                        ? TextInputAction.none
-                        : TextInputAction.done,
-                inputFormatters: const [_AddLineRuneLimit()],
-                // Return adds; the field stays focused for the next item.
-                onSubmitted: (_) => onAdd(),
-                onEditingComplete: () {},
-                decoration: InputDecoration(
-                  hintText: hint ?? l10n.composerAddItem,
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: MitlistSpacing.sm + 2,
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: _onKey,
+                child: TextField(
+                  key: const ValueKey('list-add-line'),
+                  controller: controller,
+                  focusNode: focusNode,
+                  groupId: tapRegionGroupId ?? EditableText,
+                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
+                  textCapitalization: TextCapitalization.sentences,
+                  // Several lines are kept, so a pasted list arrives as its
+                  // items; Return still adds (a text keyboard, not a multiline
+                  // one) and adds every line at once.
+                  minLines: 1,
+                  maxLines: 4,
+                  keyboardType: TextInputType.text,
+                  // "Done" makes Flutter close and reopen the field's connection.
+                  // In a browser with the accessibility tree on, the reopened
+                  // one hears nothing: every item after the first was lost.
+                  textInputAction:
+                      kIsWeb && SemanticsBinding.instance.semanticsEnabled
+                          ? TextInputAction.none
+                          : TextInputAction.done,
+                  inputFormatters: const [_AddLineRuneLimit()],
+                  // Return adds; the field stays focused for the next item.
+                  onSubmitted: (_) {
+                    if (!(picker?._take() ?? false)) onAdd();
+                  },
+                  onEditingComplete: () {},
+                  decoration: InputDecoration(
+                    hintText: hint ?? l10n.composerAddItem,
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: MitlistSpacing.sm + 2,
+                    ),
                   ),
                 ),
               ),
@@ -286,7 +374,11 @@ class ListComposerSuggestions extends StatefulWidget {
     this.onSuggestionSelected,
     this.maxLines = 4,
     this.pictures = false,
+    this.picker,
   });
+
+  /// Where the arrow keys are, moved from the add line.
+  final SuggestionPicker? picker;
 
   /// Each line shows its item's picture (shopping lists).
   final bool pictures;
@@ -310,6 +402,87 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
   List<HouseholdSuggestion>? _held;
   int _fingers = 0;
 
+  /// The words the arrow keys were moved for: the next letter puts them back
+  /// in the field.
+  String? _movedFor;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.picker?.addListener(_moved);
+    widget.controller.addListener(_onText);
+  }
+
+  @override
+  void didUpdateWidget(ListComposerSuggestions old) {
+    super.didUpdateWidget(old);
+    if (old.picker != widget.picker) {
+      old.picker?.removeListener(_moved);
+      old.picker?._withdraw();
+      widget.picker?.addListener(_moved);
+    }
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_onText);
+      widget.controller.addListener(_onText);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.picker?.removeListener(_moved);
+    widget.picker?._withdraw();
+    widget.controller.removeListener(_onText);
+    super.dispose();
+  }
+
+  void _onText() {
+    if (_movedFor != null && widget.controller.text != _movedFor) {
+      widget.picker?.clear();
+    }
+  }
+
+  void _moved() {
+    final at = widget.picker?.at;
+    final shown = _shown;
+    setState(() {
+      _movedFor = at == null ? null : widget.controller.text;
+      // As under a finger: the lines stay while one of them is chosen.
+      _held = at == null && _fingers == 0 ? null : shown;
+    });
+    if (at == null || at >= shown.length) return;
+    unawaited(SemanticsService.sendAnnouncement(
+      View.of(context),
+      ListSuggestionLine.spoken(
+          shown[at].name, _detail(shown[at], AppLocalizations.of(context)!)),
+      Directionality.of(context),
+    ));
+  }
+
+  String? _detail(HouseholdSuggestion suggestion, AppLocalizations l10n) {
+    if (suggestion.isOnList) {
+      return suggestion.onListChecked
+          ? l10n.composerSuggestionCheckedOff
+          : l10n.composerSuggestionOnList;
+    }
+    // With a picture the picture says what kind of thing it is; without one,
+    // its aisle in the reader's words (the catalog's codes are English).
+    return widget.pictures
+        ? null
+        : groceryCategoryLabel(l10n, suggestion.category);
+  }
+
+  void _pick(HouseholdSuggestion suggestion) {
+    // What was typed ("nutella") is gone once the field takes the
+    // suggestion's name, so it travels with the pick. Its amount stays: "2
+    // mil" and Milk is two of it.
+    final typed = widget.controller.text;
+    _movedFor = null;
+    if (_fingers == 0) _held = null;
+    widget.controller.text = composerWithName(typed, suggestion.name);
+    widget.onSuggestionSelected?.call(suggestion, composerQuery(typed));
+    widget.onAdd();
+  }
+
   List<HouseholdSuggestion> get _shown =>
       _held ?? widget.suggestions.take(widget.maxLines).toList();
 
@@ -321,7 +494,10 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
   void _lifted(PointerEvent _) {
     if (_fingers > 0) _fingers--;
     // The tap itself runs after this, against the lines already built.
-    if (_fingers == 0 && _held != null && mounted) {
+    if (_fingers == 0 &&
+        _held != null &&
+        mounted &&
+        widget.picker?.at == null) {
       setState(() => _held = null);
     }
   }
@@ -329,9 +505,9 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
+    widget.picker?._offer(shown.length, (i) => _pick(shown[i]));
     if (shown.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final controller = widget.controller;
     return Listener(
       onPointerDown: _down,
       onPointerUp: _lifted,
@@ -340,10 +516,10 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final suggestion in shown)
+          for (final (i, suggestion) in shown.indexed)
             ListSuggestionLine(
               key: ValueKey(
-                  'suggestion-${suggestion.canonicalItemId ?? suggestion.name}'),
+                  'suggestion-${suggestion.brand ? suggestion.name : suggestion.canonicalItemId ?? suggestion.name}'),
               name: suggestion.name,
               picture: widget.pictures
                   ? ItemIcon(
@@ -357,26 +533,9 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
                   : suggestion.onListChecked
                       ? 'removeDoneOutline'
                       : 'check',
-              detail: suggestion.isOnList
-                  ? (suggestion.onListChecked
-                      ? l10n.composerSuggestionCheckedOff
-                      : l10n.composerSuggestionOnList)
-                  // With a picture the picture says what kind of thing it is;
-                  // without one, its aisle in the reader's words (the
-                  // catalog's codes are English).
-                  : widget.pictures
-                      ? null
-                      : groceryCategoryLabel(l10n, suggestion.category),
-              onTap: () {
-                // What was typed ("nutella") is gone once the field takes the
-                // suggestion's name, so it travels with the pick. Its amount
-                // stays: "2 mil" and Milk is two of it.
-                final typed = controller.text;
-                controller.text = composerWithName(typed, suggestion.name);
-                widget.onSuggestionSelected
-                    ?.call(suggestion, composerQuery(typed));
-                widget.onAdd();
-              },
+              detail: _detail(suggestion, l10n),
+              highlighted: widget.picker?.at == i,
+              onTap: () => _pick(suggestion),
             ),
         ],
       ),
@@ -421,7 +580,7 @@ class _AddLinePictureState extends State<_AddLinePicture>
   }
 
   void _onText() {
-    final text = widget.controller.text.trim();
+    final text = composerQuery(widget.controller.text);
     String? emoji;
     if (text.runes.length >= 3 && !text.contains('\n')) {
       final found = itemGlyphFor(name: text);
@@ -474,6 +633,53 @@ class _AddLinePictureState extends State<_AddLinePicture>
         child: Opacity(opacity: pop.value.clamp(0.0, 1.0), child: child),
       ),
       child: picture,
+    );
+  }
+}
+
+/// [suggestions] over the top of [list], under the add line: the list stays
+/// where it is while they come and go with each letter.
+class SuggestionsOverList extends StatelessWidget {
+  const SuggestionsOverList({
+    super.key,
+    required this.suggestions,
+    required this.list,
+  });
+
+  final Widget suggestions;
+  final Widget list;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        children: [
+          Positioned.fill(child: list),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+              child: Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: SingleChildScrollView(
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: scheme.outlineVariant),
+                      ),
+                    ),
+                    child: suggestions,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

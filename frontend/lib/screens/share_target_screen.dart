@@ -22,6 +22,7 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
+import '../utils/list_composer_parser.dart';
 import '../widgets/mitlist_app_bar.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/recipe_import_queue_listener.dart';
@@ -290,10 +291,17 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
       name: _clip(shared.title, 100),
     ));
     final userId = await _currentUserIdOrNull();
-    for (final line in shared.lines) {
+    // As pasted into a list's add line: amounts read, bullets gone.
+    for (final line in splitComposerItems(shared.lines.join('\n'))) {
+      final item = parseAddLine(line);
       await repo.createItemOfflineFirst(
         list.id,
-        CreateListItemRequest(name: _clip(line, 200)),
+        CreateListItemRequest(
+          name: _clip(item.name, 200),
+          quantity: item.quantity,
+          unit: item.unit,
+          note: item.note,
+        ),
         deferImmediateSync: true,
         addedBy: userId,
       );
