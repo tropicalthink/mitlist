@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/words/word_list.dart';
 import 'package:mitlist/services/words/word_model.dart';
+import 'package:mitlist/services/words/word_names.dart';
 import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 
@@ -46,8 +47,11 @@ void main() {
     double set(String name, double otherwise) =>
         double.parse(Platform.environment[name] ?? '$otherwise');
     final words = Words(
-      WordList.parse(File('assets/words/names.tsv').readAsStringSync()),
-      WordModel.read(
+      WordList.parse(kWordNames, kWordPictures)
+        ..keep(Platform.environment['KEPT'] == '0'
+            ? ''
+            : File('assets/words/kept.tsv').readAsStringSync()),
+      model: WordModel.read(
           File('assets/words/model.bin').readAsBytesSync().buffer.asByteData()),
       sureOfCategory: set('CAT', 0.9),
       sureOfPicture: set('PICTURE', 0.9),

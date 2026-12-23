@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 
+import 'package:mitlist/services/words/words.dart';
+
+import '../support/words.dart';
 import 'bar.dart' show forms;
 
 Iterable<Map<String, dynamic>> rows(String name) => File('test/fixtures/$name')
@@ -14,8 +16,7 @@ Iterable<Map<String, dynamic>> rows(String name) => File('test/fixtures/$name')
     .map((l) => jsonDecode(l) as Map<String, dynamic>);
 
 void main() {
-  final words = Words.parse(File('assets/words/names.tsv').readAsStringSync(),
-      File('assets/words/model.bin').readAsBytesSync().buffer.asByteData());
+  final words = shippedWords();
   final show = int.parse(Platform.environment['GOLD_MISSES'] ?? '0');
 
   for (final set in ['resolution_gold.jsonl', 'resolution_gold_intl.jsonl']) {

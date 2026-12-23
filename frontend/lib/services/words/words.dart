@@ -15,16 +15,19 @@ export 'word_list.dart' show WordMatch, WordThing;
 typedef WordReading = ({WordThing? thing, String? category, String? picture});
 
 class Words {
-  Words(this.list, this.model,
-      {this.sureOfCategory = 0.9,
+  Words(this.list,
+      {this.model,
+      this.sureOfCategory = 0.9,
       this.sureOfPicture = 0.9,
       this.likeEnough = 0.75});
 
-  factory Words.parse(String list, ByteData model) =>
-      Words(WordList.parse(list), WordModel.read(model));
+  /// The app's own. Its list is there at once; [model] and the kept names come
+  /// with [loadWords] (word_assets.dart), and until then a word the list does
+  /// not have is one nobody knows.
+  static final shipped = Words(WordList.shipped);
 
   final WordList list;
-  final WordModel model;
+  WordModel? model;
 
   /// From how sure on a guess is said, tuned on test/fixtures/words_bar_tune.
   final double sureOfCategory, sureOfPicture;
@@ -41,7 +44,7 @@ class Words {
         picture: _picture(named, text)
       );
     }
-    final guess = model.guess(text);
+    final guess = model?.guess(text);
     final slipped = list.slipped(text);
     // A slip of the finger, if the letters as they stand do not say
     // something else.
@@ -90,10 +93,13 @@ class Words {
   List<(WordThing, double)> nearest(String text, {int limit = 3}) {
     final folded = foldItemWords(text);
     if (folded.length < 4) return const [];
+    final model = this.model;
+    if (model == null) return const [];
     final at = model.place(folded);
     final length = _length(at);
     if (length == 0) return const [];
-    final dim = model.dim, places = _places;
+    _place(model, list.things.length);
+    final dim = model.dim, places = _places!;
     final near = <(WordThing, double)>[];
     for (final thing in list.things) {
       var like = 0.0;
@@ -108,15 +114,19 @@ class Words {
     return near.take(limit).toList(growable: false);
   }
 
-  /// Where each thing lies: the middle of its names, all of length one.
-  late final Float32List _places = () {
+  /// Where each thing lies: the middle of its names, all of length one. The
+  /// first [_placed] of them so far.
+  Float32List? _places;
+  var _placed = 0;
+
+  void _place(WordModel model, int until) {
     final dim = model.dim;
-    final out = Float32List(list.things.length * dim);
-    for (final thing in list.things) {
-      final row = thing.rank * dim;
+    final out = _places ??= Float32List(list.things.length * dim);
+    for (; _placed < math.min(until, list.things.length); _placed++) {
+      final row = _placed * dim;
       final sum = Float32List.sublistView(out, row, row + dim);
       for (final lang in kWordLanguages) {
-        for (final name in thing.names(lang)) {
+        for (final name in list.things[_placed].names(lang)) {
           final at = model.place(foldItemWords(name));
           final length = _length(at);
           if (length == 0) continue;
@@ -131,8 +141,16 @@ class Words {
         sum[i] /= length;
       }
     }
-    return out;
-  }();
+  }
+
+  /// Works out where things lie a little at a time, so the first [nearest]
+  /// costs no frame.
+  Future<void> warm() async {
+    while (model != null && _placed < list.things.length) {
+      _place(model!, _placed + 40);
+      await Future<void>.delayed(const Duration(milliseconds: 4));
+    }
+  }
 
   static double _length(Float32List v) {
     var sum = 0.0;

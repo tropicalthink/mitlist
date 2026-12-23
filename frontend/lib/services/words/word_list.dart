@@ -1,14 +1,21 @@
 // The things people write on a list, by their names in the app's languages,
 // commonest first: what is offered while typing, and what a line is linked to.
 // A name typed as it stands here is certain; everything else is for the model
-// (word_model.dart). Built by intelligence/words/build.py from names/.
+// (word_model.dart). Built by intelligence/words/export.py from names/.
 import '../../utils/item_glyph.dart' show foldItemWords;
+import 'word_names.dart';
 
 const kWordLanguages = ['en', 'de', 'fr', 'es', 'nl'];
 
 /// One thing.
 class WordThing {
-  WordThing(this.rank, this.id, this.category, this.picture, this._names);
+  WordThing(this.rank, this.id, this.category, this.picture, this._names,
+      {this.kept = false});
+
+  /// One of the things the app knew before it had this list. Households have
+  /// them in their history, so they keep their names and are found when typed
+  /// in full, but they are not offered.
+  final bool kept;
 
   /// How common it is: 0 is what everybody buys.
   final int rank;
@@ -47,9 +54,14 @@ class WordList {
     }
   }
 
+  /// The app's own, read once.
+  static final shipped = WordList.parse(kWordNames, kWordPictures);
+
   /// [text]: "id, category, picture, en, de, fr, es, nl" with tabs between and
   /// "/" between a language's names; lines "@id, names, language" are brands.
-  factory WordList.parse(String text) {
+  factory WordList.parse(String text, String pictures) {
+    final drawn = pictures.split(' ');
+    text = text.replaceAll('~~', 'Œ').replaceAll('~', 'œ');
     final things = <WordThing>[];
     final byId = <String, WordThing>{};
     final words = <_Word>[], brands = <_Word>[];
@@ -68,7 +80,8 @@ class WordList {
         for (var i = 3; i < 8; i++)
           f[i].isEmpty ? const <String>[] : f[i].split('/'),
       ];
-      final thing = WordThing(things.length, f[0], f[1], f[2], names);
+      final thing =
+          WordThing(things.length, f[0], f[1], drawn[int.parse(f[2])], names);
       things.add(thing);
       byId[thing.id] = thing;
       for (final (i, lang) in kWordLanguages.indexed) {
@@ -90,11 +103,80 @@ class WordList {
 
   WordThing? operator [](String id) => _byId[id];
 
-  /// Every name with how common its thing is, from 1 down: for whoever reads
-  /// words elsewhere, as the scanner does.
-  Iterable<(String name, double weight)> get weighted => [
-        for (final word in _words) (word.name, 20 / (20 + word.thing.rank)),
-      ];
+  /// Every thing with an id, the kept ones too.
+  Iterable<WordThing> get all => _byId.values;
+
+  /// Takes in the things of before this list ([WordThing.kept]): [text] is
+  /// "id, category, en, de, fr, es, nl".
+  void keep(String text) {
+    for (final line in text.split('\n')) {
+      if (line.isEmpty) continue;
+      final f = line.split('\t');
+      if (_byId.containsKey(f[0])) continue;
+      final thing = WordThing(
+          things.length,
+          f[0],
+          f[1],
+          '',
+          [
+            for (var i = 2; i < 7; i++) f[i].isEmpty ? const [] : [f[i]]
+          ],
+          kept: true);
+      _byId[thing.id] = thing;
+      for (final (i, lang) in kWordLanguages.indexed) {
+        for (final name in thing._names[i]) {
+          final word = _Word(thing, name, lang, false);
+          (_kept[word.folded] ??= []).add(word);
+        }
+      }
+    }
+  }
+
+  final Map<String, List<_Word>> _kept = {};
+
+  /// How likely each name is to be what a line of a household's list says, all
+  /// together one, the likeliest first: for whoever reads words off a photo.
+  ///
+  /// [household] is every spelling it has used and how often
+  /// (AppDatabase.getHouseholdVocabulary). The more of it, the more it counts,
+  /// up to three quarters; a fifth of that goes to the other names of what it
+  /// writes ("Tomate" says "Tomaten" is likely too). The rest is the list's,
+  /// by how common a thing is.
+  Map<String, double> weights({Map<String, int> household = const {}}) {
+    final weights = <String, double>{};
+    void add(String name, double weight) =>
+        weights[name] = (weights[name] ?? 0) + weight;
+    final written = {
+      for (final MapEntry(key: name, value: times) in household.entries)
+        if (times > 0 && name.trim().isNotEmpty) name.trim(): times,
+    };
+    final times = written.values.fold(0, (sum, n) => sum + n);
+    final theirs = 0.75 * times / (times + 20);
+    for (final MapEntry(key: name, value: n) in written.entries) {
+      final share = theirs * n / times;
+      final others = {
+        for (final word in _whole(foldItemWords(name)).take(1))
+          for (final names in word.thing._names) ...names,
+      }..remove(name);
+      add(name, others.isEmpty ? share : share * 0.8);
+      for (final other in others) {
+        add(other, share * 0.2 / others.length);
+      }
+    }
+    double common(WordThing thing) => 1 / (20 + thing.rank);
+    final names = <WordThing, Set<String>>{};
+    for (final word in _words) {
+      (names[word.thing] ??= {}).add(word.name);
+    }
+    final all = things.fold(0.0, (sum, thing) => sum + common(thing));
+    for (final MapEntry(key: thing, value: names) in names.entries) {
+      for (final name in names) {
+        add(name, (1 - theirs) * common(thing) / all / names.length);
+      }
+    }
+    return Map.fromEntries(
+        weights.entries.toList()..sort((a, b) => b.value.compareTo(a.value)));
+  }
 
   /// The thing [text] names in full, in the singular or the plural. Where one
   /// word names two things, what it means in [lang], the app's language, wins
@@ -111,7 +193,8 @@ class WordList {
       return (found.where((w) => w.lang == lang).firstOrNull ?? found.first)
           .thing;
     }
-    return null;
+    final before = _kept[folded] ?? _kept[plain];
+    return before == null ? null : _own(before, lang).first.thing;
   }
 
   /// The names that are [folded], else those it is the singular or plural of.

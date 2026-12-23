@@ -1,15 +1,17 @@
 // How long the word layer takes, compiled as shipped:
 //   dart compile exe tool/words_bench.dart -o /tmp/b && /tmp/b
 //   dart compile js -O2 tool/words_bench.dart, run by tool/words_bench.js
+import 'package:mitlist/services/words/word_list.dart';
+import 'package:mitlist/services/words/word_model.dart';
 import 'package:mitlist/services/words/words.dart';
 
 import 'words_bench_io.dart'
     if (dart.library.js_interop) 'words_bench_web.dart';
 
 void main() {
-  final (names, model) = benchData();
+  final model = benchData();
   final watch = Stopwatch()..start();
-  final words = Words.parse(names, model);
+  final words = Words(WordList.shipped, model: WordModel.read(model));
   print('load ${watch.elapsedMilliseconds} ms');
   watch.reset();
   words.nearest('butternut');
