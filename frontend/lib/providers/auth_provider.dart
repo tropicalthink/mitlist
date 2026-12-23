@@ -59,6 +59,11 @@ void enterSavedSession(WidgetRef ref, AuthService auth, String? ownerBefore) {
 /// redirect on the next navigation refresh.
 final pendingAuthNavigationProvider = StateProvider<String?>((ref) => null);
 
+/// The session just ended without the person asking for it (the server no
+/// longer takes it): signing in again goes back to where they were. After a
+/// sign-out of their own it does not; [routerProvider] tells the two apart.
+final sessionLostProvider = StateProvider<bool>((ref) => false);
+
 /// Set by sign-up and guest creation as they sign a brand-new account in:
 /// it belongs to no household yet, so onboarding shows its choices without
 /// first asking the server. Onboarding clears it.

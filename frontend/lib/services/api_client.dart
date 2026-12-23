@@ -321,6 +321,7 @@ class TokenRefreshInterceptor extends Interceptor {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(ApiConfig.userDataKey);
     }
+    _ref?.read(sessionLostProvider.notifier).state = true;
     _ref?.read(authStateProvider.notifier).state = false;
   }
 }
