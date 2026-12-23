@@ -615,7 +615,10 @@ class ListDetailController extends ChangeNotifier {
         // Created on this device and not on the server yet: the cache is the
         // whole list, and there is nothing to fetch until its create syncs.
         _isLoading = false;
-        _hasLocalSnapshot = true;
+        // An address from another phone, or from before a sign-out: nothing
+        // here has such a list, and nothing written on it could be kept.
+        _gone = cachedList == null && !shownBefore;
+        _hasLocalSnapshot = !_gone;
         _notify();
         final groupId = _groupId;
         if (groupId != null) await _loadHouseholdContext(repo, groupId);
@@ -682,6 +685,7 @@ class ListDetailController extends ChangeNotifier {
       _listIdSub = repo.listIdChanges.listen((change) {
         if (_disposed || change.from != _listId) return;
         _listId = change.to;
+        _gone = false;
         onListIdAdopted?.call(change.to);
         unawaited(_watchItems(repo));
         _notify();
