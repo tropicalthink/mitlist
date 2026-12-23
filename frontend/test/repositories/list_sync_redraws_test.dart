@@ -142,7 +142,7 @@ void main() {
     final db = await _seed();
     final repo =
         ListRepository(db: db, remote: FakeListService(), autoSync: false);
-    expect(
+    await expectLater(
       () => repo.updateItemOfflineFirst(
           'list-2', 'item-3', const UpdateListItemRequest(checked: true)),
       throwsStateError,

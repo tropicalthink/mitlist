@@ -228,8 +228,15 @@ Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
     for (final i in (await repo.getListWithItemsOnce(list.id)).items)
       i.name.trim().toLowerCase(),
   ];
+  final typed = <String>{};
   for (final (i, line) in lines.indexed) {
-    if (!there.remove(parseAddLine(line).name.trim().toLowerCase())) {
+    final parsed = parseAddLine(line);
+    final name = parsed.name.trim().toLowerCase();
+    // As [writeFirstLines]: typed twice it is one line, unless with another
+    // amount.
+    final repeat =
+        !typed.add(name) && parsed.quantity == 1 && parsed.unit.isEmpty;
+    if (!there.remove(name) && !repeat) {
       await writeFirstLine(repo, list.id, line,
           addedBy: userId, deferImmediateSync: false);
     }

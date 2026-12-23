@@ -208,19 +208,15 @@ final class ItemDeletedStep extends ListUndoStep {
       item.id == from ? ItemDeletedStep(item: listItemWithId(item, to)) : this;
 }
 
-/// "Clear checked" or "Clear all". [items] are the rows removed; [clearOpId]
-/// the queued clear op that will tell the server, so an undo made before it
-/// syncs can simply withdraw it.
+/// "Clear checked" or "Clear all". [items] are the rows removed.
 final class ItemsClearedStep extends ListUndoStep {
   const ItemsClearedStep({
     required this.items,
     required this.onlyChecked,
-    this.clearOpId,
   });
 
   final List<ListItem> items;
   final bool onlyChecked;
-  final String? clearOpId;
 
   @override
   Iterable<String> get itemIds => items.map((item) => item.id);
@@ -234,7 +230,6 @@ final class ItemsClearedStep extends ListUndoStep {
                   item.id == from ? listItemWithId(item, to) : item,
               ],
               onlyChecked: onlyChecked,
-              clearOpId: clearOpId,
             )
           : this;
 }

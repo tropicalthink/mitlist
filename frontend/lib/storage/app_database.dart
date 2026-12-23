@@ -471,6 +471,9 @@ class LocalItemSignalsTable extends Table {
   Set<Column<Object>>? get primaryKey => {groupId, normalizedName};
 }
 
+/// A point in what an open database has seen (see [AppDatabase.moment]).
+typedef DatabaseMoment = ({int answered, int user});
+
 @DriftDatabase(
   tables: [
     ListsTable,
@@ -1100,6 +1103,149 @@ FROM recipes_table;
     await (delete(listItemsTable)..where((t) => t.id.isIn(ids))).go();
   }
 
+  /// What this database has seen up to now: taken before asking the server
+  /// for something, and handed to [answeredSince] and [isCurrent] when the
+  /// answer comes.
+  DatabaseMoment get moment => (answered: _answeredCount, user: _userCount);
+
+  /// Changes the server has answered, newest last, with their count then. In
+  /// memory: only a refresh that was under way at the time asks. Bounded.
+  final List<({int at, OutboxOp op})> _answered = [];
+  int _answeredCount = 0;
+  int _userCount = 0;
+  static const int _answeredCapacity = 2000;
+
+  /// The changes that went out and left the outbox after [moment], oldest
+  /// first. An answer asked for at [moment] may have been written before the
+  /// server applied them, and nothing queued says so any more: whoever lays
+  /// queued changes over that answer lays these over it too, or the refresh
+  /// puts back what the person has just changed.
+  List<OutboxOp> answeredSince(DatabaseMoment moment) => [
+        for (final entry in _answered)
+          if (entry.at > moment.answered) entry.op,
+      ];
+
+  /// False once the device was emptied after [moment] (a sign-out): what was
+  /// asked for before belongs to the person who left.
+  bool isCurrent(DatabaseMoment moment) => moment.user == _userCount;
+
+  /// Keeps what [answeredSince] tells of [ops], which are leaving the outbox.
+  /// One that never went out (an undone change) told the server nothing.
+  void _noteAnswered(Iterable<OutboxOp> ops, {bool here = true}) {
+    for (final op in ops) {
+      if (!op.sent) continue;
+      _answered.add((at: ++_answeredCount, op: op));
+      if (here) _tellTabs({'op': op.toJson()});
+    }
+    if (_answered.length > _answeredCapacity) {
+      _answered.removeRange(0, _answered.length - _answeredCapacity);
+    }
+  }
+
+  /// The server's id for each temporary one that has synced, whichever tab
+  /// sent the create. Repositories keep their own map of what they sent.
+  final Map<String, String> syncedIds = {};
+
+  /// Something made here as [from] is [to] on the server.
+  void noteSyncedId(String from, String to) {
+    syncedIds[from] = to;
+    _tellTabs({'from': from, 'to': to});
+  }
+
+  // -- the web app open in several tabs --------------------------------------
+  //
+  // Tabs share the database and nothing else: one may send a change while
+  // another waits for a refresh the server answered before it. What a tab
+  // keeps in memory for such cases ([answeredSince], [syncedIds], a sign-out)
+  // goes into one row, in the transaction it belongs to, and every
+  // transaction begins with reading what other tabs added.
+
+  /// Off where one app owns the database.
+  static bool tabsShareDatabase = kIsWeb;
+  static const String _tabsKey = 'tabs';
+  static const int _tabsCapacity = 200;
+
+  /// The number of the last entry read or written here.
+  int _heard = 0;
+  final List<Map<String, Object?>> _untold = [];
+
+  void _tellTabs(Map<String, Object?> news) {
+    if (tabsShareDatabase) _untold.add(news);
+  }
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action,
+      {bool requireNew = false}) {
+    if (!tabsShareDatabase) {
+      return super.transaction(action, requireNew: requireNew);
+    }
+    return super.transaction(() async {
+      await hearOtherTabs();
+      final result = await action();
+      await _writeUntold();
+      return result;
+    }, requireNew: requireNew);
+  }
+
+  /// Takes in what other tabs of the app did to this database since. Every
+  /// transaction starts with it.
+  Future<void> hearOtherTabs() async {
+    if (!tabsShareDatabase) return;
+    final number = responseCaches.statusCode;
+    final newest = await (selectOnly(responseCaches)
+          ..addColumns([number])
+          ..where(responseCaches.cacheKey.equals(_tabsKey)))
+        .map((row) => row.read(number))
+        .getSingleOrNull();
+    if (newest == null || newest <= _heard) return;
+    final row = await getResponseCache(_tabsKey);
+    for (final entry in _tabNews(row)) {
+      if ((entry['n'] as int) <= _heard) continue;
+      if (entry['out'] == true) {
+        _userCount++;
+      } else if (entry['op'] case final Map op) {
+        _noteAnswered([OutboxOp.fromJson(op.cast<String, dynamic>())],
+            here: false);
+      } else if (entry
+          case {'from': final String from, 'to': final String to}) {
+        syncedIds[from] = to;
+      }
+    }
+    _heard = newest;
+  }
+
+  static List<Map<String, Object?>> _tabNews(ResponseCache? row) => [
+        if (row != null)
+          for (final entry in jsonDecode(row.bodyJson) as List)
+            (entry as Map).cast<String, Object?>(),
+      ];
+
+  Future<void> _writeUntold() async {
+    if (_untold.isEmpty) return;
+    final row = await getResponseCache(_tabsKey);
+    var number = row?.statusCode ?? 0;
+    if (number < _heard) number = _heard;
+    final news = [
+      ..._tabNews(row),
+      for (final entry in _untold) {...entry, 'n': ++number},
+    ];
+    _untold.clear();
+    if (news.length > _tabsCapacity) {
+      news.removeRange(0, news.length - _tabsCapacity);
+    }
+    await into(responseCaches).insert(
+      ResponseCachesCompanion.insert(
+        cacheKey: _tabsKey,
+        statusCode: number,
+        bodyJson: jsonEncode(news),
+        // Not an answer of the server's (see lastSyncProvider).
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+      mode: InsertMode.insertOrReplace,
+    );
+    _heard = number;
+  }
+
   Future<void> enqueueOutbox({
     required String id,
     required String type,
@@ -1108,6 +1254,14 @@ FROM recipes_table;
     String? entityType,
     String? entityId,
   }) async {
+    // Never ahead of what is queued already: a device clock set back would
+    // send a change before the create it is for.
+    var createdAt = DateTime.now();
+    final newest = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.createdAt.max()]))
+        .map((row) => row.read(outboxOps.createdAt.max()))
+        .getSingle();
+    if (newest != null && newest.isAfter(createdAt)) createdAt = newest;
     await into(outboxOps).insert(
       OutboxOpsCompanion.insert(
         id: id,
@@ -1116,7 +1270,7 @@ FROM recipes_table;
         idempotencyKey: Value(idempotencyKey),
         entityType: Value(entityType),
         entityId: Value(entityId),
-        createdAt: DateTime.now(),
+        createdAt: createdAt,
       ),
       mode: InsertMode.insertOrIgnore,
     );
@@ -1131,7 +1285,8 @@ FROM recipes_table;
 
   /// Drops every queued op on [entityId], whatever its type.
   Future<void> deleteOutboxOpsForEntity(String entityId) async {
-    await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
+    await _dropOps(
+        delete(outboxOps)..where((t) => t.entityId.equals(entityId)));
   }
 
   /// Queued ops whose payload names [id]: the temp id of something made
@@ -1145,9 +1300,8 @@ FROM recipes_table;
   /// value survives.
   Future<void> deleteOutboxOpsByTypeAndEntity(
       String type, String entityId) async {
-    await (delete(outboxOps)
-          ..where((t) => t.type.equals(type) & t.entityId.equals(entityId)))
-        .go();
+    await _dropOps(delete(outboxOps)
+      ..where((t) => t.type.equals(type) & t.entityId.equals(entityId)));
   }
 
   /// Queue order: oldest first, then insertion order. `created_at` is stored
@@ -1173,6 +1327,9 @@ FROM recipes_table;
     int maxAttempts = 10,
   }) {
     final cutoff = clock.now().subtract(minBackoff);
+    // An attempt the clock says is still to come was made before the device
+    // clock was set back: it holds nothing up.
+    final ahead = clock.now().add(const Duration(minutes: 1));
     // An op whose entity has an earlier op still backing off waits for it:
     // sent ahead, a later change of the same item (an untick after a tick
     // the server failed on) would land first and then be overwritten by the
@@ -1183,7 +1340,8 @@ FROM recipes_table;
               t.type.isIn(types) &
               t.attemptCount.isSmallerThanValue(maxAttempts) &
               (t.lastAttemptAt.isNull() |
-                  t.lastAttemptAt.isSmallerThanValue(cutoff)) &
+                  t.lastAttemptAt.isSmallerThanValue(cutoff) |
+                  t.lastAttemptAt.isBiggerThanValue(ahead)) &
               notExistsQuery(select(waiting)
                 ..where((w) =>
                     w.entityId.equalsExp(t.entityId) &
@@ -1191,6 +1349,7 @@ FROM recipes_table;
                     w.type.isIn(types) &
                     w.attemptCount.isSmallerThanValue(maxAttempts) &
                     w.lastAttemptAt.isBiggerOrEqualValue(cutoff) &
+                    w.lastAttemptAt.isSmallerOrEqualValue(ahead) &
                     (w.createdAt.isSmallerThan(t.createdAt) |
                         (w.createdAt.equalsExp(t.createdAt) &
                             w.rowId.isSmallerThan(t.rowId))))))
@@ -1315,8 +1474,39 @@ FROM recipes_table;
     );
   }
 
-  Future<void> deleteOutboxOp(String id) async {
-    await (delete(outboxOps)..where((t) => t.id.equals(id))).go();
+  /// Reads [ids] and marks them sent in one step, right before their request
+  /// goes out: from here on they may land. What is no longer queued (undone
+  /// a moment ago) is left out, so it is not sent after all. The ops come
+  /// back as they were, [OutboxOp.sent] included.
+  Future<List<OutboxOp>> claimOutboxOps(List<String> ids) =>
+      transaction(() async {
+        final ops = await (select(outboxOps)
+              ..where((t) => t.id.isIn(ids))
+              ..orderBy(_outboxOrder))
+            .get();
+        await setOutboxSent([
+          for (final op in ops)
+            if (!op.sent) op.id
+        ], sent: true);
+        return ops;
+      });
+
+  Future<void> deleteOutboxOp(String id) => deleteOutboxOps([id]);
+
+  /// Drops [ids] from the outbox, noting those that went out (see
+  /// [answeredSince]).
+  Future<void> deleteOutboxOps(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _dropOps(delete(outboxOps)..where((t) => t.id.isIn(ids)));
+  }
+
+  Future<void> _dropOps(DeleteStatement<$OutboxOpsTable, OutboxOp> ops) async {
+    // What other tabs are to hear is written with it.
+    if (tabsShareDatabase) {
+      await transaction(() async => _noteAnswered(await ops.goAndReturn()));
+    } else {
+      _noteAnswered(await ops.goAndReturn());
+    }
   }
 
   /// Removes the optimistic local row for an [entityType]/[entityId] pair when
@@ -1626,8 +1816,14 @@ FROM recipes_table;
       lastAttemptAt: Value(null),
       lastError: Value(null),
     ));
+    // An order that went out naming the line by its temporary id reads
+    // differently from here on, and the server refuses another body under a
+    // key it knows: it goes out again under a new one.
     await customUpdate(
-      'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?) WHERE payload_json LIKE ?',
+      'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?), '
+      "idempotency_key = CASE WHEN sent AND type = 'reorderItems' "
+      "THEN 'reorderItems:' || lower(hex(randomblob(16))) "
+      'ELSE idempotency_key END WHERE payload_json LIKE ?',
       variables: [
         Variable<String>(oldId),
         Variable<String>(newId),
@@ -1693,8 +1889,10 @@ FROM recipes_table;
           ..where((t) =>
               t.entityId.equals(entityId) &
               t.type.isIn(const ['createItem', 'addItemAmount']) &
-              // One that went out may have reached the server: its retry
-              // must send the same body, or the server refuses the key.
+              // One that went out may have reached the server, or is on its
+              // way there: its retry must send the same body, or the server
+              // refuses the key.
+              t.sent.equals(false) &
               t.lastAttemptAt.isNull()))
         .get();
     for (final row in rows) {
@@ -1714,11 +1912,24 @@ FROM recipes_table;
   Future<void> replaceTempItemId({
     required String tempId,
     required ListItem server,
+    bool keepLocal = false,
+    bool keepPosition = false,
   }) async {
     final local = await (select(listItemsTable)
           ..where((t) => t.id.equals(tempId)))
         .getSingleOrNull();
     await (delete(listItemsTable)..where((t) => t.id.equals(tempId))).go();
+    if (keepLocal && local != null) {
+      await upsertListItemsRows([
+        local.toCompanion(false).copyWith(
+              id: Value(server.id),
+              listId: Value(server.listId),
+              addedBy: Value(local.addedBy ?? server.addedBy),
+              createdAt: Value(server.createdAt),
+            ),
+      ]);
+      return;
+    }
     await upsertListItemsRows([
       ListItemsTableCompanion(
         id: Value(server.id),
@@ -1727,7 +1938,8 @@ FROM recipes_table;
         quantity: Value(server.quantity),
         unit: Value(server.unit),
         checked: Value(server.checked),
-        position: Value(server.position),
+        position: Value(
+            keepPosition && local != null ? local.position : server.position),
         priceCents: Value(server.priceCents ?? local?.priceCents),
         canonicalItemId:
             Value(server.canonicalItemId ?? local?.canonicalItemId),
@@ -2163,6 +2375,7 @@ FROM recipes_table;
     if (count <= maxResponseCacheRows) return;
     final overflow = count - maxResponseCacheRows;
     final stale = await (select(responseCaches)
+          ..where((t) => t.cacheKey.equals(_tabsKey).not())
           ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)])
           ..limit(overflow))
         .get();
@@ -2173,7 +2386,10 @@ FROM recipes_table;
   }
 
   Future<void> clearAllUserData() {
+    _userCount++;
     return transaction(() async {
+      _untold.clear();
+      _tellTabs({'out': true});
       await delete(hubActivityCaches).go();
       await delete(hubGroupCaches).go();
       await delete(groupsCaches).go();
