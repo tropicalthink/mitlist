@@ -188,14 +188,15 @@ class HouseholdSuggestionEngine {
             ? null
             : byCanonicalId[suggestion.canonicalItemId!];
         candidate ??= byName[normalizedName];
-        // "Œuf" and "Œufs": the catalog's own item for an everyday thing.
+        // "Œuf" and "Œufs": the catalog has some things twice.
         if (candidate == null &&
             (source == HouseholdSuggestionSource.catalog ||
                 source == HouseholdSuggestionSource.bundled)) {
           candidate = merged
               .where((m) =>
                   !m.brand &&
-                  m.indexes.containsKey(HouseholdSuggestionSource.everyday) &&
+                  (m.indexes.containsKey(HouseholdSuggestionSource.everyday) ||
+                      m.name[0] == suggestion.name[0]) &&
                   sameEverydayThing(m.name, suggestion.name))
               .firstOrNull;
         }

@@ -20,6 +20,8 @@ import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
+import 'package:mitlist/services/scan/dutch_item_names.dart';
+import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/static_embedding_service.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -48,7 +50,7 @@ List<_GoldEntry> _loadGold(String path) => File(path)
     }).toList();
 
 /// Each catalog item's words per language (its name and aliases, lower case)
-/// from the shipped seed; Dutch has aliases only.
+/// from the shipped seed; the catalog has no Dutch names, the app adds its own.
 final Map<String, Map<String, Set<String>>> _wordsByLang = () {
   final items = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
       as Map)['items'] as List;
@@ -60,6 +62,11 @@ final Map<String, Map<String, Set<String>>> _wordsByLang = () {
             if (raw['name_$lang'] case final String name) name.toLowerCase(),
             for (final alias in (raw['aliases_$lang'] as List? ?? const []))
               (alias as String).toLowerCase(),
+            if (lang == 'nl') ...[
+              kDutchItemNames[raw['id']]?.toLowerCase() ?? '',
+              for (final row in kEverydayGroceries)
+                if (row.$1 == raw['id']) ...row.$6.toLowerCase().split('/'),
+            ],
           },
       },
   };
@@ -175,7 +182,12 @@ void main() {
           shownUnderneath++;
           if (entry.accept.contains(s.canonicalItemId) ||
               kinds.contains(s.category) ||
-              _sharesStem(entry.text, s.name)) {
+              _sharesStem(entry.text, s.name) ||
+              // Rows without a language: German words, answered in English
+              // ("zwiebeln" offers Red onions, "Rote Zwiebeln").
+              (entry.lang == null &&
+                  (_wordsByLang[s.canonicalItemId]?['de'] ?? const {})
+                      .any((word) => _sharesStem(entry.text, word)))) {
             continue;
           }
           unrelated.add('${entry.text} → ${s.canonicalItemId}');

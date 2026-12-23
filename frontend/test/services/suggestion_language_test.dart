@@ -138,7 +138,13 @@ void main() {
           if (brands.contains(s.name) || (id == null && _own(s.name, lang))) {
             continue;
           }
-          if (id != null && !ids.add(id)) twice.add('$id in $said');
+          if (id != null && !ids.add(id) ||
+              shown.any((other) =>
+                  other != s &&
+                  !brands.contains(other.name) &&
+                  sameEverydayThing(other.name, s.name))) {
+            twice.add('${s.name} in $said');
+          }
           if (id == null || !names(id, lang).contains(foldItemWords(s.name))) {
             foreign.add('${s.name} in $said');
           }

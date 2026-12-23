@@ -15,6 +15,7 @@ import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
+import 'package:mitlist/services/scan/dutch_item_names.dart';
 import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
@@ -32,6 +33,34 @@ List<Row> _rows(String name) => [
       for (final line in File('test/fixtures/$name').readAsLinesSync())
         if (line.trim().isNotEmpty) jsonDecode(line) as Row,
     ];
+
+/// What the suggested thing is called in the five languages, each word after a
+/// space.
+Iterable<String> _named(HouseholdSuggestion s) sync* {
+  final id = s.canonicalItemId;
+  for (final (row, en, de, fr, es, nl) in kEverydayGroceries) {
+    final names = [en, de, fr, es, nl].expand((n) => n.split('/')).toList();
+    if (row.isEmpty ? names.contains(s.name) : row == id) {
+      yield* names.map((n) => ' ${foldItemWords(n)}');
+    }
+  }
+  if (_catalog[id] case final item?) {
+    for (final lang in ['en', 'de', 'fr', 'es']) {
+      yield ' ${foldItemWords('${item['name_$lang']}')}';
+    }
+    for (final alias in item['aliases_nl'] as List? ?? const []) {
+      yield ' ${foldItemWords('$alias')}';
+    }
+    yield ' ${foldItemWords(kDutchItemNames[id] ?? '')}';
+  }
+}
+
+final _catalog = {
+  for (final item
+      in (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
+          as Row)['items'] as List)
+    (item as Row)['id'] as String: item,
+};
 
 /// Hits per split and class, and what was missed (tune rows only).
 class _Tally {
@@ -223,7 +252,9 @@ void main() {
       final three = _Tally(), ever = _Tally(), first = _Tally();
       final atOnce = _Tally();
       final cost = <String, (int, int, int)>{};
-      var lines = 0, unrelated = 0;
+      // Lines whose shown name has no word that begins so, and of those the
+      // ones no language's name explains ("lec" offers Milk, leche).
+      var lines = 0, elsewhere = 0, unrelated = 0;
       for (final row in _rows(fixture)) {
         final typed = row['typed'] as String, lang = row['lang'] as String;
         setGroceryDisplayLang(lang);
@@ -253,7 +284,10 @@ void main() {
         final q = foldItemWords(early);
         for (final s in await shown(early, lang)) {
           lines++;
-          if (!' ${foldItemWords(s.name)}'.contains(' $q')) unrelated++;
+          if (!' ${foldItemWords(s.name)}'.contains(' $q')) {
+            elsewhere++;
+            if (!_named(s).any((name) => name.contains(' $q'))) unrelated++;
+          }
         }
       }
       three.report('SHOWN WITHIN 3 LETTERS');
@@ -267,7 +301,9 @@ void main() {
       ].join('  ')}');
       // ignore: avoid_print
       print('UNRELATED LINES AT 3 LETTERS '
-          '${(100 * unrelated / lines).toStringAsFixed(1)}% of $lines');
+          '${(100 * unrelated / lines).toStringAsFixed(1)}% of $lines, '
+          'by another language\'s name '
+          '${(100 * (elsewhere - unrelated) / lines).toStringAsFixed(1)}%');
       three.holds(tune: within3.$1, holdout: within3.$2);
       first.holds(tune: firstWhole.$1, holdout: firstWhole.$2);
       for (final (split, most) in [('tune', keys.$1), ('holdout', keys.$2)]) {
@@ -283,7 +319,7 @@ void main() {
             within3: (.94, .88),
             firstWhole: (.96, .95),
             keys: (2.9, 3.42),
-            unrelatedShare: .14),
+            unrelatedShare: .065),
         timeout: const Timeout(Duration(minutes: 10)));
 
     // A household with habits: things most people do not buy, every week.
@@ -409,7 +445,7 @@ void main() {
             within3: (.79, .70),
             firstWhole: (.83, .78),
             keys: (4.65, 5.3),
-            unrelatedShare: .08),
+            unrelatedShare: .02),
         timeout: const Timeout(Duration(minutes: 10)));
   });
 }
