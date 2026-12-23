@@ -66,3 +66,45 @@ func TestWebPushTapOpensTheAppsPage(t *testing.T) {
 		require.Equal(t, c.want, got[i], "%v", c.payload)
 	}
 }
+
+// A tap on a push while the web app is open brings that page to the right
+// place. One open since before notifications were turned on is not the
+// worker's yet and refuses to be moved: the tap did nothing at all, and now
+// opens a new page.
+func TestWebPushTapOpensAPageWhenTheOpenOneRefuses(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	worker, err := os.ReadFile(filepath.Join("..", "..", "..", "frontend", "web", "service_worker.js"))
+	if err != nil {
+		t.Skip("the web app is not in this checkout:", err)
+	}
+	script := "globalThis.self = globalThis;\n" +
+		"globalThis.importScripts = () => {};\n" +
+		"const handlers = {};\n" +
+		"globalThis.addEventListener = (name, f) => { handlers[name] = f; };\n" +
+		string(worker) + `
+async function tap(client) {
+  const did = [];
+  globalThis.clients = {
+    matchAll: async () => (client ? [client(did)] : []),
+    openWindow: async url => { did.push('opened ' + url); },
+  };
+  let done;
+  handlers.notificationclick({ notification: { close() {}, data: { screen: 'mealPlan' } }, waitUntil: p => { done = p; } });
+  await done;
+  return did.join(', ');
+}
+(async () => {
+  const moves = did => ({ navigate: async url => { did.push('moved ' + url); return { focus: async () => { did.push('shown'); } }; } });
+  const refuses = () => ({ navigate: async () => { throw new TypeError('not controlled'); } });
+  console.log(JSON.stringify([await tap(moves), await tap(refuses), await tap(null)]));
+})();
+`
+	cmd := exec.Command(node, "-")
+	cmd.Stdin = strings.NewReader(script)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	require.JSONEq(t, `["moved /recipes/meal-plan, shown", "opened /recipes/meal-plan", "opened /recipes/meal-plan"]`, string(out))
+}

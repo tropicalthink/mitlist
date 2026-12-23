@@ -205,10 +205,10 @@ func TestAuthRepository_ListPushSubscriptionsByUser(t *testing.T) {
 	repo := NewAuthRepository(mock)
 	userID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "user_id", "endpoint", "p256dh", "auth", "created_at"}).
-		AddRow(fixedUUID(), userID, "https://push.example.com", "p256dh", "auth", fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "user_id", "endpoint", "p256dh", "auth", "created_at", "language"}).
+		AddRow(fixedUUID(), userID, "https://push.example.com", "p256dh", "auth", fixedTime(), "de")
 
-	mock.ExpectQuery("SELECT .* FROM push_subscriptions WHERE user_id = .*").
+	mock.ExpectQuery("SELECT .* FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id WHERE ps.user_id = .*").
 		WithArgs(userID).
 		WillReturnRows(rows)
 

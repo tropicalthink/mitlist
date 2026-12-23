@@ -283,7 +283,11 @@ function localizedNotification(data, payload) {
   // The server leaves params out when a copy has none (a photo-only note).
   copy = { ...copy, params: copy.params || {} };
   const catalog = self.notificationCatalog || {};
-  const language = (self.navigator.language || 'en').split('-')[0].toLowerCase();
+  // The language chosen in the app, which the server sends; an older one
+  // does not, and the browser's stands in.
+  const language = [payload.language, self.navigator.language || 'en']
+    .map(l => String(l || '').split('-')[0].toLowerCase())
+    .find((l, i, all) => l in catalog || i === all.length - 1);
   const m = catalog[language] || catalog.en;
   if (!m) return data;
   const picked = messagesFor(m, copy, language);
@@ -358,7 +362,11 @@ self.addEventListener('notificationclick', function(event) {
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(openClients) {
       for (const client of openClients) {
         if ('navigate' in client) {
-          return client.navigate(url).then(function(navigated) { return navigated.focus(); });
+          // A page this worker does not control yet (open since before
+          // notifications were turned on) refuses: open a new one.
+          return client.navigate(url)
+            .then(function(navigated) { return navigated.focus(); })
+            .catch(function() { return clients.openWindow(url); });
         }
       }
       return clients.openWindow(url);

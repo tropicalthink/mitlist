@@ -17,6 +17,8 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
+import 'package:mitlist/providers/outbox_provider.dart'
+    show outboxCoordinatorProvider;
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/list_provider.dart'
@@ -33,6 +35,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/grocery_expense_category_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/outbox_coordinator.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
 import 'package:mitlist/widgets/chip.dart';
 import 'package:mitlist/widgets/member_search.dart';
@@ -209,8 +212,10 @@ void main() {
 
   testWidgets('a car in forints is an amount like any other', (tester) async {
     final finance = FakeFinanceRepository();
+    final sync = _Sync();
     await pumpSheet(tester, extraOverrides: [
       financeRepositoryProvider.overrideWith((ref) async => finance),
+      outboxCoordinatorProvider.overrideWith((ref) async => sync),
     ]);
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), '15000000');
@@ -223,6 +228,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(finance.lastCreate?.amount, 1500000000);
+    expect(sync.flushes, hasLength(1),
+        reason: 'sent at once: the balance waits for the server');
   });
   testWidgets('a trip expense names its lines as the server knows them now',
       (tester) async {
@@ -936,7 +943,9 @@ void main() {
         ]);
     await pickCurrency(tester, 'EUR');
 
-    expect(fx.dates, [DateTime(day.year, day.month, day.day)]);
+    // The rate is the day's; the time is midday, so the day stays the same
+    // for a housemate a few hours further west (it was the day's midnight).
+    expect(fx.dates, [DateTime(day.year, day.month, day.day, 12)]);
   });
 
   testWidgets('moving the date asks again for the new day\'s rate',
@@ -960,7 +969,7 @@ void main() {
     await tester.tap(find.text('$other').last);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(fx.dates.last, DateTime(day.year, day.month, other));
+    expect(fx.dates.last, DateTime(day.year, day.month, other, 12));
     fx.answer('EUR', 1.2);
     await tester.pump();
 
@@ -1498,4 +1507,13 @@ void _fractionalSharesTests() {
       expect(summary({'a': '2', 'b': '1'}).isValid, isTrue);
     });
   });
+}
+
+/// Counts what is sent without waiting for the sync session.
+class _Sync implements OutboxCoordinator {
+  final flushes = <String?>[];
+  @override
+  Future<void> flushSession({String? reason}) async => flushes.add(reason);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

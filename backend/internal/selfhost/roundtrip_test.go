@@ -2,6 +2,7 @@ package selfhost
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -10,9 +11,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/db"
+	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -22,9 +25,6 @@ func emptyDatabase(t *testing.T) string {
 	base := os.Getenv("TEST_DATABASE_URL")
 	if base == "" {
 		t.Skip("TEST_DATABASE_URL not set")
-	}
-	if _, err := exec.LookPath("pg_dump"); err != nil {
-		t.Skip("pg_dump is not installed")
 	}
 	ctx := context.Background()
 	admin, err := pgx.Connect(ctx, base)
@@ -45,6 +45,9 @@ func emptyDatabase(t *testing.T) string {
 // Everything on one server is on an empty one after a restore, and what was
 // on that one before can be had back.
 func TestABackupBringsEverythingToAnEmptyServer(t *testing.T) {
+	if _, err := exec.LookPath("pg_dump"); err != nil {
+		t.Skip("pg_dump is not installed")
+	}
 	ctx := context.Background()
 	exec1 := func(url, sql string, args ...any) {
 		c, err := pgx.Connect(ctx, url)
@@ -114,4 +117,34 @@ func TestABackupBringsEverythingToAnEmptyServer(t *testing.T) {
 	_, err = there.Restore(ctx, b.Path)
 	require.ErrorAs(t, err, &p)
 	require.Contains(t, p.What, "still running")
+}
+
+// "They are signed out everywhere" holds for a phone that only has a refresh
+// token left too, and for nobody else.
+func TestAResetPasswordSignsThePersonOutEverywhere(t *testing.T) {
+	ctx := context.Background()
+	s := testServer(t)
+	s.cfg.DatabaseURL = emptyDatabase(t)
+	require.NoError(t, db.RunMigrations(s.cfg, logger.New("test")))
+	pool, err := pgxpool.New(ctx, s.cfg.DatabaseURL)
+	require.NoError(t, err)
+	defer pool.Close()
+	sessions := jwtservice.New(s.cfg, pool)
+	signIn := func(email string) string {
+		id := uuid.New()
+		_, err := pool.Exec(ctx, "INSERT INTO users (id, email, password_hash, first_name, last_name) VALUES ($1, $2, 'x', 'A', 'B')", id, email)
+		require.NoError(t, err)
+		_, refresh, err := sessions.GenerateTokenPair(id.String(), []string{"user"})
+		require.NoError(t, err)
+		return refresh
+	}
+	lost, other := signIn("sam@example.com"), signIn("alex@example.com")
+
+	require.NoError(t, runResetPassword(ctx, s, []string{"Sam@example.com"}, io.Discard))
+
+	_, _, err = sessions.RotateRefreshToken(lost)
+	require.ErrorIs(t, err, jwtservice.ErrRevokedToken)
+	_, _, err = sessions.RotateRefreshToken(other)
+	require.NoError(t, err)
+	require.Error(t, runResetPassword(ctx, s, []string{"nobody@example.com"}, io.Discard))
 }

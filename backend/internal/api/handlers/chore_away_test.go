@@ -87,6 +87,62 @@ func TestChoreAway_TurnsInTheHolidayPassOn(t *testing.T) {
 	assert.Equal(t, awayDay(14), listed[0].EndsOn)
 }
 
+// "Next up" names who the turn will really pass to: never someone away on
+// that turn's day, nobody at all when it would come back to the same person.
+func TestChoreAway_NextUpIsWhoTakesTheTurn(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	router, _ := newChoreRouter(t)
+	for _, frequency := range []string{"daily", "weekly"} {
+		chore := w.createChore(t, map[string]any{"name": frequency, "frequency": frequency, "assignment_type": "round-robin"})
+		first := w.details(t, chore.ID)
+		require.NotNil(t, first.NextAssigneeUserID)
+		away := w.member(*first.NextAssigneeUserID)
+		turn := first.PendingAssignment.DueDate.UTC()
+		due := turn.AddDate(0, 0, map[string]int{"daily": 1, "weekly": 7}[frequency]).Format(time.DateOnly)
+
+		// Home again before the turn's day: still next.
+		require.Equal(t, http.StatusOK, w.setAway(t, away, awayDay(0), turn.AddDate(0, 0, -1).Format(time.DateOnly)).StatusCode)
+		assert.Equal(t, away.ID, *w.details(t, chore.ID).NextAssigneeUserID, frequency)
+
+		require.Equal(t, http.StatusOK, w.setAway(t, away, due, due).StatusCode)
+		said := w.details(t, chore.ID).NextAssigneeUserID
+		require.NotNil(t, said, frequency)
+		assert.NotEqual(t, away.ID, *said, frequency)
+		rec := execRequest(t, router, http.MethodGet, "/api/v1/chores/current?group_id="+w.group.ID.String(), nil, w.tok)
+		requireStatus(t, rec, http.StatusOK)
+		var current []models.CurrentChore
+		parseJSONResponse(t, rec, &current)
+		for _, c := range current {
+			if c.Chore.ID == chore.ID {
+				require.NotNil(t, c.NextAssigneeUserID, frequency)
+				assert.Equal(t, *said, *c.NextAssigneeUserID, frequency)
+			}
+		}
+		w.post(t, "/api/v1/chores/"+chore.ID.String()+"/complete")
+		assert.Equal(t, *said, w.details(t, chore.ID).PendingAssignment.UserID, frequency)
+		_, err := testDB.Exec(context.Background(), "DELETE FROM member_away")
+		require.NoError(t, err)
+	}
+
+	// A temporary member whose last day comes before the turn.
+	chore := w.createChore(t, map[string]any{"name": "Leaving", "frequency": "weekly", "assignment_type": "round-robin"})
+	leaving := *w.details(t, chore.ID).NextAssigneeUserID
+	_, err := testDB.Exec(context.Background(), "UPDATE group_memberships SET leaves_on = $2 WHERE user_id = $1", leaving, awayDay(3))
+	require.NoError(t, err)
+	said := w.details(t, chore.ID).NextAssigneeUserID
+	require.NotNil(t, said)
+	assert.NotEqual(t, leaving, *said)
+
+	// Everyone else away: it stays with whoever has it, so no name.
+	pending := w.details(t, chore.ID).PendingAssignment.UserID
+	for _, m := range []*models.User{w.alice, w.bob, w.carol} {
+		if m.ID != pending {
+			w.awayInThePast(t, m, 0, 60)
+		}
+	}
+	assert.Nil(t, w.details(t, chore.ID).NextAssigneeUserID)
+}
+
 // Being back early ends the holiday: the rotation reaches them again.
 func TestChoreAway_BackEarly(t *testing.T) {
 	w := newChoreTurnsWorld(t)

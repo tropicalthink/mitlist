@@ -340,10 +340,10 @@ func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
 		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
 		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
-		NextDue: time.Now().Add(-24 * time.Hour),
+		NextDue: time.Date(2027, time.March, 9, 9, 0, 0, 0, time.UTC),
 	}}
 
-	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 10, 9, 0, 0, 0, time.UTC)))
 
 	assert.Equal(t, models.NotificationTypeRecurringExpensePaused, dispatcher.nType)
 	assert.Equal(t, "Internet was paused: the person who pays it has left the household. Choose who pays now to resume it.", dispatcher.body)
@@ -357,8 +357,9 @@ func TestRecurringExpenseJob_BillArrivesInTheMorning(t *testing.T) {
 	tokyo, _ := time.LoadLocation("Asia/Tokyo")
 	repo := new(mockRecurringExpenseRepo)
 	writes := 0
+	var date time.Time
 	repo.On("ProcessRecurringExpense", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
-		Run(func(mock.Arguments) { writes++ }).Return(nil)
+		Run(func(args mock.Arguments) { writes++; date = args.Get(1).(*models.Expense).Date }).Return(nil)
 	job := newRecurringExpenseJob(repo, nil, logger.New("test"))
 	re := dueRecurringExpense{
 		RecurringExpense: models.RecurringExpense{
@@ -374,6 +375,8 @@ func TestRecurringExpenseJob_BillArrivesInTheMorning(t *testing.T) {
 
 	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.May, 1, 9, 0, 0, 0, tokyo)))
 	assert.Equal(t, 1, writes, "09:00: written")
+	// Dated its midnight, it was April's for a housemate in Europe.
+	assert.Equal(t, "2027-05-01 00:00", date.UTC().Format("2006-01-02 15:04"))
 }
 
 // With two servers, the one that finds a rule already paused by the other

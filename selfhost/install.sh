@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs mitlist on this machine, in the folder ./mitlist:
 #
-#   curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | sh
+#   curl -fsSL https://mitlist.me/install.sh | sh
 #
 # It asks one question (how people will open it), writes a short .env, starts
 # everything and says which address to open. Run it again at any time: it

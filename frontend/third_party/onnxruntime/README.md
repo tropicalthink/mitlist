@@ -18,8 +18,10 @@ The Android libraries are copied from the official Maven Central artifact
 `com.microsoft.onnxruntime:onnxruntime-android:1.20.0` (AAR SHA-256
 `07a8f71ef890afed8c6087a56220e6d558a492804276ee2dd7cb7f6262242027`).
 Only the C API library used by Dart FFI is bundled; the Java JNI wrapper is not
-used. iOS resolves the matching official `onnxruntime-c` CocoaPod at build
-time. The bundled library SHA-256 values are:
+used. iOS takes the same version from Microsoft's NuGet package at `pod install`
+(`ios/onnxruntime-c/onnxruntime-c.podspec`, hash pinned there): the host behind
+the `onnxruntime-c` CocoaPod stopped serving it in December 2026. The bundled
+Android library SHA-256 values are:
 
 - arm64-v8a: `52329b7c8e5fcd5c1aa88b01093215faaef362e3f3d0e374cb8b10d1e4704677`
 - armeabi-v7a: `634fc9868e3ac188f78feb75c9fd8bfe6cb5f52bda84df0863fbaebe083e6350`

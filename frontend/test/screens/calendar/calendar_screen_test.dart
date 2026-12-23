@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -130,7 +131,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: largeTextGerman ? MitlistTheme.light : null,
-          locale: largeTextGerman ? a11yLocale : locale,
+          locale: locale ?? (largeTextGerman ? a11yLocale : null),
           builder: largeTextGerman ? largeText : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -177,6 +178,33 @@ void main() {
       (tester) async {
     await pumpCalendar(tester, events: [todayEvent()], largeTextGerman: true);
     await expectAccessibleTapTargets(tester);
+  });
+
+  testWidgets('360 dp, 200 % text: the title is whole in every language',
+      (tester) async {
+    await tester.runAsync(loadAppFonts);
+    for (final locale in AppLocalizations.supportedLocales) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpCalendar(tester,
+          events: const [], largeTextGerman: true, locale: locale);
+      // As on a phone, with a page to go back to.
+      unawaited(tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(MaterialPageRoute(builder: (_) => const CalendarScreen())));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final l10n = await AppLocalizations.delegate.load(locale);
+      final title = tester.renderObject<RenderParagraph>(find.descendant(
+          of: find.byType(AppBar).last,
+          matching: find.text(l10n.calendarAppBarTitle)));
+      expect(title.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(title.size.width + 0.01),
+          reason: '$locale');
+      expect(
+          find.byTooltip(l10n.calendarToday).evaluate().isNotEmpty ||
+              find.text(l10n.calendarToday).evaluate().isNotEmpty,
+          isTrue);
+    }
   });
 
   // A meal from a housemate's private recipe has no title: it is named by its

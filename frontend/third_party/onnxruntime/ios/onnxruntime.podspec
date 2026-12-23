@@ -15,5 +15,13 @@ Pod::Spec.new do |s|
     'DEFINES_MODULE' => 'YES',
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
   }
+  # Dart looks OrtGetApiBase up by name at run time, and nothing in the app
+  # calls it, so the linker would leave the whole engine out of the app (it is
+  # a static library) and a release archive would strip the name. Both settings
+  # reach the app target through the Pods xcconfig files.
+  s.user_target_xcconfig = {
+    'OTHER_LDFLAGS' => '-Wl,-u,_OrtGetApiBase',
+    'STRIP_STYLE' => 'non-global',
+  }
 end
 

@@ -48,7 +48,7 @@ func TestWebPushUsesTheAppsWords(t *testing.T) {
 		var arb map[string]any
 		require.NoError(t, json.Unmarshal(raw, &arb))
 		for _, key := range catalogKeys {
-			if !strings.HasPrefix(key, "notification") && key != "pinwallPhotoNote" {
+			if !webPushKey(key) {
 				continue
 			}
 			message, ok := arb[key].(string)

@@ -1,3 +1,5 @@
 # Cloudflare Pages redirects. The beta page moved from /testing to /mobile-beta/.
 /testing /mobile-beta/ 301
 /testing/ /mobile-beta/ 301
+# The self-host install command: always the newest release's script.
+/install.sh https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh 302
