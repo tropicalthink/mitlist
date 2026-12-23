@@ -55,6 +55,7 @@ Future<void> main(List<String> arguments) async {
       return rows;
     },
     characters: characters,
+    words: args['words'] == null ? '' : File(args['words']!).readAsStringSync(),
     processor:
         PpOcrProcessor(detectorMaxSide: int.parse(args['det-side'] ?? '1600')),
   );

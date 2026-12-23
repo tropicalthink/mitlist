@@ -25,6 +25,8 @@ const _charactersAsset = kOneScanner
     ? 'assets/models/scan/characters.json'
     : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
 
+const _wordsAsset = kOneScanner ? 'assets/models/scan/words.txt' : null;
+
 /// Runs both PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
 /// Android and iOS. No platform OCR API, network request, or cloud model is
 /// involved.
@@ -121,6 +123,9 @@ class _OcrWorker {
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
             .cast<String>();
+    final words = _wordsAsset == null
+        ? ''
+        : await rootBundle.loadString(_wordsAsset!, cache: false);
 
     final handshake = ReceivePort();
     final isolate = await Isolate.spawn(
@@ -140,6 +145,7 @@ class _OcrWorker {
           : TransferableTypedData.fromList([listDetector]),
       recognizer: TransferableTypedData.fromList([recognizer]),
       characters: characters,
+      words: words,
       detectorMaxSide: processor.detectorMaxSide,
     ));
     final result = await reply.first;
@@ -192,6 +198,7 @@ class _InitRequest {
     required this.listDetector,
     required this.recognizer,
     required this.characters,
+    required this.words,
     required this.detectorMaxSide,
   });
 
@@ -200,6 +207,7 @@ class _InitRequest {
   final TransferableTypedData? listDetector;
   final TransferableTypedData recognizer;
   final List<String> characters;
+  final String words;
   final int detectorMaxSide;
 }
 
@@ -300,6 +308,7 @@ class _OcrEngine {
           listDetector: (data, shape) => _run(listDetector, data, shape),
           recognizer: (data, shape) => _run(recognizer, data, shape),
           characters: request.characters,
+          words: request.words,
           processor: PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
         ),
       );

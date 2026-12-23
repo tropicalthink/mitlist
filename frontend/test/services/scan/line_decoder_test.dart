@@ -67,6 +67,23 @@ void main() {
     expect(found.first.text, 'Fassi');
   });
 
+  test('a phrase is read by the words it is made of, and is no name', () {
+    LineReading first(NameTree names) => decoder
+        .read([_seen('Zer[ec]shk b[an]gs', sure: 0.995)], names: names).first;
+    const words = {'zereshk': 1.0, 'bags': 1.0};
+    final found = first(NameTree(const {'Milk': 1}, words: words));
+    expect(found.text, 'Zereshk bags');
+    expect(found.known, isFalse, reason: 'words alone settle nothing');
+    final named = first(NameTree(const {'Zereshk': 1}, words: words));
+    expect(named.text, 'Zereshk bags');
+    expect(named.known, isTrue);
+  });
+
+  test('a stray stroke after a name is no ending', () {
+    expect(read(['Chili[s.]']).first.text, startsWith('Chili'));
+    expect(read(['agneau[e-]']).first.text.toLowerCase(), 'agneau');
+  });
+
   test('amounts and units stand beside the name', () {
     expect(read(['2 kg Kartoffeln']).first.text, '2 kg Kartoffeln');
     expect(read(['500g Hackfleisch']).first.text, '500g Hackfleisch');

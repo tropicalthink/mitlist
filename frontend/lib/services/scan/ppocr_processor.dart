@@ -928,6 +928,44 @@ class PpOcrProcessor {
     return runs;
   }
 
+  /// The rows of a handwritten list, each left to right. Hands write aslant
+  /// and tight, so the boxes of two lines overlap; but two pieces that stand
+  /// over one another are never one line.
+  List<List<PpOcrRecognizedRegion>> listRows(
+    List<PpOcrRecognizedRegion> input,
+  ) {
+    final pending = input.where((line) => line.text.trim().isNotEmpty).toList()
+      ..sort((a, b) => a.region.left.compareTo(b.region.left));
+    final rows = <List<PpOcrRecognizedRegion>>[];
+    for (final piece in pending) {
+      List<PpOcrRecognizedRegion>? target;
+      var nearest = double.infinity;
+      for (final row in rows) {
+        // What is crossed out is no part of what stands beside it.
+        if (row.last.crossedOut != piece.crossedOut) continue;
+        final last = row.last.region;
+        final height = math.min(last.height, piece.region.height);
+        final gap = piece.region.left - last.right;
+        if (gap < -kRowOverlap * height ||
+            gap > kColumnGapLineHeights * height) {
+          continue;
+        }
+        final apart = (piece.region.centerY - last.centerY).abs() / height;
+        if (apart <= kRowApart && apart < nearest) {
+          nearest = apart;
+          target = row;
+        }
+      }
+      (target ?? (rows..add(<PpOcrRecognizedRegion>[])).last).add(piece);
+    }
+    return rows;
+  }
+
+  /// How far a piece of a row may reach back into the one before it, and how
+  /// far its middle may stand above or below, in line heights.
+  static const double kRowOverlap = 0.8;
+  static const double kRowApart = 0.5;
+
   /// A horizontal gap wider than this many line heights separates columns.
   static const double kColumnGapLineHeights = 1.6;
 
@@ -937,9 +975,11 @@ class PpOcrProcessor {
   List<PpOcrRecognizedRegion> mergeLineFragments(
     List<PpOcrRecognizedRegion> input, {
     bool print = false,
+    List<List<PpOcrRecognizedRegion>>? rows,
   }) {
     final merged = <PpOcrRecognizedRegion>[];
-    for (final group in print ? printedRuns(input) : lineGroups(input)) {
+    for (final group
+        in rows ?? (print ? printedRuns(input) : lineGroups(input))) {
       final left = group.map((e) => e.region.left).reduce(math.min);
       final top = group.map((e) => e.region.top).reduce(math.min);
       final right = group.map((e) => e.region.right).reduce(math.max);

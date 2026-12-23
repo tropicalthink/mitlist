@@ -11,6 +11,7 @@ import 'page_layout.dart';
 import 'page_photo.dart';
 import 'ppocr_processor.dart';
 import 'ocr_line.dart';
+import 'scan_models.dart' show kSureReading;
 
 /// Slant below which a photo is read as it is.
 const double kMinDeskewDegrees = 2;
@@ -33,10 +34,14 @@ typedef RunGraph = FutureOr<List<List<double>>> Function(
 /// where it stands, how it reads on its own and, on a list, what the reader
 /// saw at every step.
 class PageStrips {
-  const PageStrips(this.strips, this.evidence, this.place, this.kind);
+  const PageStrips(
+      this.strips, this.evidence, this.again, this.place, this.kind);
 
   final List<PpOcrRecognizedRegion> strips;
   final Map<PpOcrRecognizedRegion, LineEvidence> evidence;
+
+  /// Second looks at the strips that did not read well, cut out differently.
+  final Map<PpOcrRecognizedRegion, List<LineEvidence>> again;
 
   /// From the straightened page to the photo.
   final PpOcrRegion Function(PpOcrRegion region) place;
@@ -88,12 +93,18 @@ List<String> entriesIn(String text, NameTree names) {
     for (final part in text.split(_between))
       if (part.trim().isNotEmpty) part.trim(),
   ];
-  if (parts.length < 2 ||
-      !parts
-          .every((p) => names.has(p) || names.has(p.replaceAll(_amount, '')))) {
-    return [text];
+  bool known(String part) {
+    final word = part.replaceAll(_amount, '');
+    return names.has(word) ||
+        names.has(word.replaceFirst(RegExp(r'(?:e?s|e?n)$'), ''));
   }
-  return parts;
+
+  // Three or more in a row are a list, even with a word nobody knows.
+  final heard = parts.where(known).length;
+  return heard == parts.length && heard > 1 ||
+          parts.length > 2 && heard * 2 >= parts.length
+      ? parts
+      : [text];
 }
 
 /// Reads a photo: everything between the image bytes and the lines of text,
@@ -106,11 +117,13 @@ class ScanEngine {
     RunGraph? listDetector,
     required RunGraph recognizer,
     required List<String> characters,
+    String words = '',
     PpOcrProcessor processor = const PpOcrProcessor(),
   })  : _detector = detector,
         _listDetector = listDetector ?? detector,
         _recognizer = recognizer,
         _characters = characters,
+        _words = _wordsIn(words),
         _processor = processor,
         _allowedClasses = PpOcrProcessor.latinClasses(characters);
 
@@ -122,7 +135,31 @@ class ScanEngine {
   final RunGraph _recognizer;
   final PpOcrProcessor _processor;
   final List<String> _characters;
+
+  /// What names no one listed are made of (assets/models/scan/words.txt).
+  final Map<String, double> _words;
   final Int32List _allowedClasses;
+
+  /// Reads the word file, and adds the words of our own names it lacks.
+  static Map<String, double> _wordsIn(String file) {
+    if (file.isEmpty) return const {};
+    final words = <String, double>{};
+    for (final line in file.split('\n')) {
+      final [weight, ...some] = line.split(' ');
+      if (some.isEmpty) continue;
+      final value = double.parse(weight);
+      for (final word in some) {
+        words[word] = value;
+      }
+    }
+    for (final name in _names.keys) {
+      for (final word in name.toLowerCase().split(RegExp('[ -]+'))) {
+        if (word.length > 1) words.putIfAbsent(word, () => 4);
+      }
+    }
+    return words;
+  }
+
   static final Map<String, double> _names = WordList.shipped.weights();
   late final CharacterBigramModel _unknownWords =
       CharacterBigramModel.train(_names.keys);
@@ -184,6 +221,7 @@ class ScanEngine {
     final strips = layout.strips.toList()..sort((a, b) => a.cy.compareTo(b.cy));
     final recognized = <PpOcrRecognizedRegion>[];
     final evidence = Map<PpOcrRecognizedRegion, LineEvidence>.identity();
+    final again = Map<PpOcrRecognizedRegion, List<LineEvidence>>.identity();
     for (final strip
         in strips.take(list ? kMaxListRegions : kMaxDocumentRegions)) {
       final logits = await _readStrip(page, strip);
@@ -202,6 +240,15 @@ class ScanEngine {
       recognized.add(fragment);
       if (list) {
         evidence[fragment] = LineEvidence.fromRows(logits, _symbols);
+        if (decoded.confidence < kLookAgain) {
+          again[fragment] = [
+            for (final (tall, turn) in _looks)
+              LineEvidence.fromRows(
+                await _readStrip(page, _recut(strip, tall, turn)),
+                _symbols,
+              ),
+          ];
+        }
       }
     }
     // A list's boxes are marked on the photo; a document's say which price
@@ -209,12 +256,28 @@ class ScanEngine {
     return PageStrips(
       recognized,
       evidence,
+      again,
       (region) => list && turns == 0
           ? layout.onPhoto(region, page.width, page.height)
           : region,
       kind,
     );
   }
+
+  /// A line read below this on its own is cut out again, a little closer and
+  /// a little wider, and the three readings weighed together.
+  static const double kLookAgain = 0.9;
+  static const _looks = [(0.85, 0.0), (1.2, 0.0)];
+
+  static TextStrip _recut(TextStrip strip, double tall, double turn) =>
+      TextStrip(
+        cx: strip.cx,
+        cy: strip.cy,
+        width: strip.width + strip.height * (tall - 1),
+        height: strip.height * tall,
+        radians: strip.radians + turn,
+        score: strip.score,
+      );
 
   static final _figure = RegExp(r'\d'), _figures = RegExp(r'[\d.,\-]');
 
@@ -253,24 +316,39 @@ class ScanEngine {
   List<OcrLine> linesOf(
     PageStrips page,
     Map<String, int> household, {
-    DecoderWeights? weights,
+    DecoderWeights weights = const DecoderWeights(),
   }) {
     if (page.kind == OcrPageKind.document) {
       return _placed(
           _processor.mergeLineFragments(page.strips, print: true), page.place);
     }
-    final names = NameTree(household.isEmpty
-        ? _names
-        : WordList.shipped.weights(household: household));
+    final names = NameTree(
+        household.isEmpty
+            ? _names
+            : WordList.shipped.weights(household: household),
+        words: _words,
+        wordShare: weights.words);
     final lines = <PpOcrRecognizedRegion>[];
     void add(List<PpOcrRecognizedRegion> group, {bool one = false}) {
-      final readings = _decoder.read(
-        [for (final strip in group) page.evidence[strip]!],
-        gaps: one ? null : _gaps(group),
-        names: names,
-        weights: weights,
-        readings: 16,
-      );
+      List<LineReading> read(LineEvidence Function(PpOcrRecognizedRegion) of) =>
+          _decoder.read(
+            [for (final strip in group) of(strip)],
+            gaps: one ? null : _gaps(group),
+            names: names,
+            weights: weights,
+            readings: 16,
+          );
+      var readings = read((strip) => page.evidence[strip]!);
+      if (readings.isNotEmpty &&
+          readings.first.splits.isEmpty &&
+          weights.looks > 0 &&
+          group.any(page.again.containsKey)) {
+        readings = _together([
+          readings,
+          for (var i = 0; i < _looks.length; i++)
+            read((strip) => page.again[strip]?[i] ?? page.evidence[strip]!),
+        ]);
+      }
       if (readings.isEmpty) return;
       final best = readings.first;
       if (best.splits.isNotEmpty) {
@@ -282,11 +360,14 @@ class ScanEngine {
         }
         return;
       }
-      final whole = _processor.mergeLineFragments(group).first;
+      final whole = _processor.mergeLineFragments(group, rows: [group]).first;
       lines.add(PpOcrRecognizedRegion(
         region: whole.region,
         text: best.text,
-        confidence: best.share,
+        // What nothing we know is in may be read right and still be a
+        // letterhead or half an entry: never settled.
+        confidence:
+            best.known ? best.share : math.min(best.share, kSureReading - 0.01),
         crossedOut: whole.crossedOut,
         alternatives: [
           for (final other in runnersUp(readings, names))
@@ -298,7 +379,7 @@ class ScanEngine {
       ));
     }
 
-    _processor.lineGroups(page.strips).forEach(add);
+    _processor.listRows(page.strips).forEach(add);
     lines.sort((a, b) => a.region.centerY.compareTo(b.region.centerY));
     return _placed([
       for (final line in lines)
@@ -314,7 +395,44 @@ class ScanEngine {
     ], page.place);
   }
 
+  /// What several looks at a line say between them.
+  static List<LineReading> _together(List<List<LineReading>> looks) {
+    final found = <String, LineReading>{};
+    for (final look in looks) {
+      for (final r in look) {
+        if (r.splits.isNotEmpty) continue;
+        found.update(
+          r.text.toLowerCase(),
+          (old) => LineReading(old.text, old.share + r.share / looks.length,
+              known: old.known || r.known),
+          ifAbsent: () =>
+              LineReading(r.text, r.share / looks.length, known: r.known),
+        );
+      }
+    }
+    return found.values.toList()..sort((a, b) => b.share.compareTo(a.share));
+  }
+
   Future<PageLayout> _layoutOf(PagePhoto photo, OcrPageKind kind) async {
+    final layout = await _found(photo, kind);
+    if (kind != OcrPageKind.list || !_lost(layout, photo)) {
+      return layout;
+    }
+    // Pale pencil or strong colour: the finder takes the whole paper for
+    // text, or none of it. Paper made white shows it the writing.
+    final flat = await _found(photo, kind, flat: true);
+    return _lost(flat, photo) ? layout : flat;
+  }
+
+  /// Whether what was found cannot be writing.
+  static bool _lost(PageLayout layout, PagePhoto photo) {
+    final side = math.min(photo.width, photo.height);
+    return layout.strips.isEmpty ||
+        layout.strips.any((s) => s.height > side * 0.5);
+  }
+
+  Future<PageLayout> _found(PagePhoto photo, OcrPageKind kind,
+      {bool flat = false}) async {
     // About two million pixels however the page is shaped: a long receipt
     // gets more of them along its length than a square one.
     final scale = [
@@ -341,12 +459,49 @@ class ScanEngine {
         data[2 * plane + i] = (r / 255 - 0.406) / 0.225;
       },
     );
+    if (flat) _whiten(data, width, height);
     return PageLayout.fromDetector(
       await (kind == OcrPageKind.list ? _listDetector : _detector)(
           data, [1, 3, height, width]),
       photoWidth: photo.width,
       photoHeight: photo.height,
     );
+  }
+
+  /// Divides each colour by the paper around it, in place: shade, a coloured
+  /// sheet and a dim lamp all become white paper.
+  static void _whiten(Float32List data, int width, int height) {
+    const mean = [0.485, 0.456, 0.406], spread = [0.229, 0.224, 0.225];
+    final plane = width * height;
+    final reach = math.max(width, height) ~/ 24;
+    final sums = Float64List((width + 1) * (height + 1));
+    for (var c = 0; c < 3; c++) {
+      double value(int i) => data[c * plane + i] * spread[c] + mean[c];
+      for (var y = 0; y < height; y++) {
+        var row = 0.0;
+        for (var x = 0; x < width; x++) {
+          row += value(y * width + x);
+          sums[(y + 1) * (width + 1) + x + 1] =
+              sums[y * (width + 1) + x + 1] + row;
+        }
+      }
+      for (var y = 0; y < height; y++) {
+        final top = math.max(0, y - reach);
+        final bottom = math.min(height, y + reach + 1);
+        for (var x = 0; x < width; x++) {
+          final left = math.max(0, x - reach);
+          final right = math.min(width, x + reach + 1);
+          final paper = (sums[bottom * (width + 1) + right] -
+                  sums[top * (width + 1) + right] -
+                  sums[bottom * (width + 1) + left] +
+                  sums[top * (width + 1) + left]) /
+              ((bottom - top) * (right - left));
+          final v = value(y * width + x) / math.max(0.02, paper) * 0.85;
+          data[c * plane + y * width + x] =
+              (math.min(1.0, v) - mean[c]) / spread[c];
+        }
+      }
+    }
   }
 
   /// The strip with the little air around it the recogniser expects.

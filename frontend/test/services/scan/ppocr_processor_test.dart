@@ -383,5 +383,33 @@ void main() {
       expect(groups.map((g) => g.map((r) => r.text).join(' ')),
           ['1 Bund Basilikum', 'PENNY']);
     });
+
+    test('pieces over one another are never one row of a list', () {
+      PpOcrRecognizedRegion at(int left, int top, int right, String text,
+              {bool struck = false}) =>
+          PpOcrRecognizedRegion(
+            region: PpOcrRegion(
+                left: left, top: top, right: right, bottom: top + 40, score: 1),
+            text: text,
+            confidence: 1,
+            crossedOut: struck,
+          );
+      List<String> rows(List<PpOcrRecognizedRegion> pieces) => [
+            for (final row in processor.listRows(pieces))
+              row.map((r) => r.text).join(' '),
+          ]..sort();
+      // Two lines so tight that their boxes overlap.
+      expect(rows([at(10, 100, 200, 'Milk'), at(20, 118, 220, 'Eggs')]),
+          ['Eggs', 'Milk']);
+      expect(rows([at(150, 108, 260, 'oil'), at(10, 100, 140, 'Olive')]),
+          ['Olive oil']);
+      // What is crossed out is no part of what stands beside it.
+      expect(
+          rows([
+            at(10, 100, 140, 'Milk', struck: true),
+            at(150, 100, 260, 'Eggs'),
+          ]),
+          ['Eggs', 'Milk']);
+    });
   });
 }

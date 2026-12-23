@@ -88,6 +88,19 @@ Handwritten lists, holdout, 18 photos:
 
 Tune, 43 photos: today 54.2% / 61.4%, new 69.2% / 80.0%.
 
+Since then, on tune only (the holdout has not been read again):
+
+| 43 photos, 393 items | right, new household | right, months | sure but wrong | extra, sure |
+|---|---|---|---|---|
+| the version above | 272 (69.2%) | 943 (80.0%) | 15 / 23 | 6 / 19 |
+| rows, second looks, single words, averaged reader | 301 (76.6%) | 1,013 (85.9%) | 7 / 14 | 2 / 6 |
+
+Choosing the reader and the weights on four fifths of the photos and scoring the rest
+(5-fold, whole photos, 200 draws) gives 76.5% and 85.8%, so the choice of settings flatters
+the numbers little. The rules themselves were written looking at these photos, which no
+cross-validation can undo: only fresh photos can say. Drawing the 43 photos anew
+(bootstrap) puts 95% of the results between 70 and 83%, and 80 and 90%.
+
 Receipts, holdout, 110 photos:
 
 | | today | new | new in Chromium |
@@ -122,8 +135,8 @@ Handwriting, single lines cut out by hand, holdout (GNHK 985 English lines, ScaD
 Time per photo on a busy laptop: a list 0.9 s read and 0.1 s decided, 4.5 s in
 Chromium; a receipt 2.0 s, today 9.1 s, 5.5 s in Chromium.
 
-The holdout was scored in full three times this day: once for the first version, once
-right before and once right after the grocery catalogue was replaced by the word
-list. Its mistakes were never looked at.
+The holdout's receipts were scored three times this day and its lists twice: for the
+first version (receipts only), right before and right after the grocery catalogue was
+replaced by the word list. Its mistakes were never looked at.
 
 **Not proven:** a real phone, Safari, and handwriting in French, Spanish and Dutch.

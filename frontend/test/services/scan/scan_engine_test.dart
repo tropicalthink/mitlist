@@ -159,6 +159,9 @@ void main() {
     // Not a name behind the comma: a note on the milk.
     expect(entriesIn('milk, the fresh one', names), ['milk, the fresh one']);
     expect(entriesIn('Brot 1,5 kg', names), ['Brot 1,5 kg']);
+    // Three in a row are a list, with a word nobody knows or without.
+    expect(
+        entriesIn('milks, eggs, zereshk', names), ['milks', 'eggs', 'zereshk']);
   });
 
   test('runners-up are other words, not other endings', () {

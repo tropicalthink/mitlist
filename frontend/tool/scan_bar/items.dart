@@ -67,6 +67,9 @@ class Tally {
   int extraSure = 0, freshRight = 0;
   int bentSure = 0;
 
+  /// Of what is wanted, what the household has written before.
+  int bought = 0, boughtRight = 0;
+
   static String of(int a, int b) {
     final share = b == 0 ? '-' : (100 * a / b).toStringAsFixed(1);
     return '$a/$b ($share%)';
@@ -77,7 +80,9 @@ class Tally {
       'sure but wrong $sureWrong, extra $extra ($extraSure sure), '
       'crossed out ${of(crossedFound, crossed)}, '
       'new words as written ${of(freshRight, fresh)}, '
-      'bent ${of(bent, fresh)}, surely $bentSure';
+      'bent ${of(bent, fresh)}, surely $bentSure'
+      '${bought == 0 ? '' : ', of what it knows ${of(boughtRight, bought)}, '
+          'of the rest ${of(right - boughtRight, wanted - bought)}'}';
 }
 
 Future<void> main(List<String> arguments) async {
@@ -115,6 +120,7 @@ Future<void> main(List<String> arguments) async {
         ? const ['a']
         : (jsonDecode(File(args['chars']!).readAsStringSync()) as List)
             .cast<String>(),
+    words: args['words'] == null ? '' : File(args['words']!).readAsStringSync(),
   );
 
   final photos = <(String, List<Wanted>)>[];
@@ -224,6 +230,7 @@ Future<void> main(List<String> arguments) async {
           return x != null && x == words.named(b.itemName, 'en');
         }
 
+        bool bought(Wanted w) => vocabulary.containsKey(w.name);
         final free = items.toSet();
         double like(Wanted w, ParsedItem item) => w.items
             .map((i) => stringSimilarity(fold(i.itemName), fold(item.itemName)))
@@ -255,7 +262,8 @@ Future<void> main(List<String> arguments) async {
           }
           if (w.skip) continue;
           if (got.aside || got.crossed) {
-            report.add([w.texts.first, got.line.text, 'set aside']);
+            report.add(
+                [w.texts.first, got.line.text, 'set aside', '', bought(w)]);
             continue;
           }
           final named = w.items.any((i) => same(i, got.item));
@@ -269,6 +277,7 @@ Future<void> main(List<String> arguments) async {
             ..found += 1
             ..named += named ? 1 : 0
             ..right += right ? 1 : 0
+            ..boughtRight += right && bought(w) ? 1 : 0
             ..sure += sure && named ? 1 : 0
             ..sureWrong += sure && !named ? 1 : 0;
           final fresh = !w.items.any((i) => isKnown(fold(i.itemName)));
@@ -283,12 +292,16 @@ Future<void> main(List<String> arguments) async {
               got.line.text,
               (100 * (got.line.confidence ?? 0)).round(),
               if (!today)
-                got.line.alternatives.map((a) => a.text).take(3).join(' | '),
+                got.line.alternatives.map((a) => a.text).take(5).join(' | ')
+              else
+                '',
+              bought(w),
             ]);
           }
         }
         tally
           ..wanted += active.length
+          ..bought += active.where(bought).length
           ..fresh += active
               .where((w) => !w.items.any((i) => isKnown(fold(i.itemName))))
               .length
@@ -300,15 +313,17 @@ Future<void> main(List<String> arguments) async {
                   !i.crossed &&
                   (i.line.confidence ?? 0) >= Tally.settled)
               .length;
-        if (which == 0 && args['dump'] != null) {
+        if (args['dump'] != null) {
           dump.add({
             'photo': path.split('/').last,
+            'setting': which,
+            'wanted': active.length,
             'household': seed,
             'wrong': report,
             'shares': shares,
             'missed': [
               for (final w in active)
-                if (!taken.contains(w)) w.texts.first,
+                if (!taken.contains(w)) [w.texts.first, bought(w)],
             ],
             'extra': [
               for (final i in free)

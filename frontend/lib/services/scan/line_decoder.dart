@@ -25,7 +25,11 @@ class DecoderWeights {
     this.strange = 0.3,
     this.apart = 0.6,
     this.floor = 1e-4,
-    this.beam = 96,
+    this.tail = -5.0,
+    this.goOn = -1.0,
+    this.words = 0.15,
+    this.looks = 1,
+    this.beam = 200,
   });
 
   /// How much the picture counts against the prior. Under 1: the model is
@@ -52,6 +56,18 @@ class DecoderWeights {
 
   /// The least probability any letter keeps at any step.
   final double floor;
+
+  /// What an ending costs after a name in full ("Tomaten" + "s").
+  final double tail;
+
+  /// What another word costs after one.
+  final double goOn;
+
+  /// The share of single words among all names ([NameTree.words]).
+  final double words;
+
+  /// Whether an unsure line's second looks count: 1, or 0 for the first alone.
+  final double looks;
   final int beam;
 
   DecoderWeights copyWith(Map<String, double> v) => DecoderWeights(
@@ -62,6 +78,10 @@ class DecoderWeights {
         strange: v['strange'] ?? strange,
         apart: v['apart'] ?? apart,
         floor: v['floor'] ?? floor,
+        tail: v['tail'] ?? tail,
+        goOn: v['goOn'] ?? goOn,
+        words: v['words'] ?? words,
+        looks: v['looks'] ?? looks,
         beam: v['beam']?.round() ?? beam,
       );
 }
@@ -177,7 +197,11 @@ class LineEvidence {
 /// Names in a letter tree, each node knowing the likeliest name below it.
 class NameTree {
   /// From names and how likely each is (WordList.weights).
-  NameTree(Map<String, double> names) {
+  ///
+  /// [words] are what other names are made of, [wordShare] of all there is ("lawn",
+  /// "pakje"): a line of them reads as well as they are likely, but is no name.
+  NameTree(Map<String, double> names,
+      {Map<String, double> words = const {}, double wordShare = 0.3}) {
     final merged = <String, (String, double)>{};
     var total = 0.0;
     for (final MapEntry(key: name, value: weight) in names.entries) {
@@ -189,6 +213,16 @@ class NameTree {
           ifAbsent: () => (text, weight));
     }
     _add(0);
+    final sum = words.values.fold(0.0, (a, b) => a + b);
+    if (sum > 0) {
+      total /= 1 - wordShare;
+      for (final MapEntry(key: word, value: weight) in words.entries) {
+        final key = String.fromCharCodes(Symbols.fold(word));
+        if (merged.containsKey(key)) continue;
+        _bare.add(merged.length);
+        merged[key] = (word, weight / sum * wordShare * total);
+      }
+    }
     for (final MapEntry(key: key, value: (name, weight)) in merged.entries) {
       final score = math.log(weight / total);
       var node = 0;
@@ -208,7 +242,9 @@ class NameTree {
       }
       this.names.add(name);
       // "Tomate" where the name is "Tomaten".
-      for (final ending in _endings) {
+      for (final ending in _bare.contains(this.names.length - 1)
+          ? const <List<int>>[]
+          : _endings) {
         if (key.length <= ending.length + 3) continue;
         if (_endsWith(key, ending)) {
           final at = path[path.length - 1 - ending.length];
@@ -232,6 +268,10 @@ class NameTree {
   }
 
   final List<String> names = [];
+
+  /// Which of [names] are only words.
+  final Set<int> _bare = {};
+  bool isWord(int name) => _bare.contains(name);
   final List<int> first = [];
   final List<int> next = [];
   final List<int> symbol = [];
@@ -275,7 +315,8 @@ class NameTree {
       if (node < 0) return false;
     }
     return node > 0 &&
-        (entry[node] >= 0 || shortScore[node] > double.negativeInfinity);
+        (entry[node] >= 0 && !_bare.contains(entry[node]) ||
+            shortScore[node] > double.negativeInfinity);
   }
 
   /// The node after [node] when [s] follows, or -1.
@@ -356,7 +397,8 @@ class LineReading {
   /// How likely it is among all the readings found, 0 to 1.
   final double share;
 
-  /// Whether every word of it is a name the prior knew.
+  /// Whether something in it is a name, of ours or the household's, and not
+  /// only words a name could be made of.
   final bool known;
 
   /// The gaps between parts (0 is the first) where a new entry begins; the
@@ -426,7 +468,7 @@ const int _tail = 8;
 /// is when it is one.
 class _Piece {
   _Piece(this.before, this.end,
-      {this.name = -1, this.known = true, this.silent = false});
+      {this.name = -1, this.known = false, this.silent = false});
 
   final _Piece? before;
   final int end;
@@ -473,12 +515,11 @@ class _Search {
   static const double _amountFirst = -1.6;
   static const double _amountAfter = -2.0;
   static const double _digit = -2.5;
-  static const double _goOn = -2.0;
   static const double _stop = -0.15;
-  static const double _tailCost = -3.0;
   static const double _shortCost = -2.5;
   static const double _spaceCost = -3.0;
   static const double _noUnit = -0.5;
+  static const double _onlyDigits = -6.0;
   static const double _aUnit = -0.9;
 
   // Every beginning is one node of a tree: its parent, its last letter and
@@ -670,9 +711,9 @@ class _Search {
 
     void settled(double cost, _Piece piece) {
       if (s == Symbols.space) {
-        go(_after * _kind, cost + _goOn, piece);
+        go(_after * _kind, cost + w.goOn, piece);
       } else if (_joins(s)) {
-        go(_after * _kind, cost + _goOn - 1.5, piece);
+        go(_after * _kind, cost + w.goOn - 1.5, piece);
       }
     }
 
@@ -696,11 +737,13 @@ class _Search {
       }
       if (names.entry[at] >= 0) {
         final cost = names.endScore[at] - here;
-        settled(cost, _Piece(h.piece, h.prefix, name: names.entry[at]));
-        if (_isTail(s)) go(_tail * _kind, cost + _tailCost);
+        final bare = names.isWord(names.entry[at]);
+        settled(cost,
+            _Piece(h.piece, h.prefix, name: names.entry[at], known: !bare));
+        if (_isTail(s) && !bare) go(_tail * _kind, cost + w.tail);
       } else if (names.shortScore[at] > double.negativeInfinity) {
         settled(names.shortScore[at] - here + _shortCost,
-            _Piece(h.piece, h.prefix));
+            _Piece(h.piece, h.prefix, known: true));
       }
     }
 
@@ -727,13 +770,13 @@ class _Search {
       case _name:
         name();
       case _tail:
-        if (_isTail(s)) go(h.state, _tailCost);
-        settled(0, _Piece(h.piece, h.prefix));
+        if (_isTail(s)) go(h.state, w.tail);
+        settled(0, _Piece(h.piece, h.prefix, known: true));
       case _new:
         if (s == Symbols.space) {
           settled(
             w.letter * math.max(_letter(at, 0), _letter(at, s)),
-            _Piece(h.piece, h.prefix, known: false),
+            _Piece(h.piece, h.prefix),
           );
         } else {
           go(_new * _kind + LetterModel.after(at, s),
@@ -785,19 +828,23 @@ class _Search {
         if (names.entry[at] >= 0) {
           return (
             names.endScore[at] - names.best[at] + _stop,
-            _Piece(h.piece, h.prefix, name: names.entry[at]),
+            _Piece(h.piece, h.prefix,
+                name: names.entry[at], known: !names.isWord(names.entry[at])),
           );
         }
         return (
           names.shortScore[at] - names.best[at] + _shortCost + _stop,
-          asRead,
+          _Piece(h.piece, h.prefix, known: true),
         );
-      case _tail || _digits:
-        return (_stop, asRead);
+      case _tail:
+        return (_stop, _Piece(h.piece, h.prefix, known: true));
+      case _digits:
+        // A number alone is nothing to buy.
+        return (h.piece == null ? _onlyDigits : _stop, asRead);
       case _new:
         return (
           w.letter * _letter(at, 0) + _stop,
-          _Piece(h.piece, h.prefix, known: false),
+          asRead,
         );
       case _unit:
         return (
@@ -838,7 +885,7 @@ class _Search {
     }
     final out = StringBuffer();
     var from = 0;
-    var known = true;
+    var known = false;
     for (final p in pieces.reversed) {
       final to = length[p.end];
       if (to <= from) continue;
@@ -847,7 +894,18 @@ class _Search {
           if (letterAt(from) == '\n') out.write('\n');
         }
       } else if (p.name >= 0) {
-        out.write(names.names[p.name]);
+        final name = names.names[p.name];
+        if (names.isWord(p.name)) {
+          // A word of the list has no spelling of its own: the paper's
+          // capitals stay.
+          final read = StringBuffer();
+          for (; from < to; from++) {
+            read.write(letterAt(from));
+          }
+          out.write(_likeWritten(name, _oneCase('$read'.trim())));
+        } else {
+          out.write(name);
+        }
         from = to;
       }
       final read = StringBuffer();
@@ -855,7 +913,7 @@ class _Search {
         read.write(letterAt(from));
       }
       out.write(_oneCase('$read'));
-      known = known && p.known;
+      known = known || p.known;
     }
     for (; from < all; from++) {
       out.write(letterAt(from));
@@ -882,6 +940,15 @@ String _oneCase(String text) => text.splitMapJoin(
         return word[0] + small.substring(1);
       },
     );
+
+/// [word] with the capitals of [written], one and all or only the first.
+String _likeWritten(String word, String written) {
+  bool capital(String c) => c != c.toLowerCase();
+  if (written.isEmpty || !capital(written[0])) return word;
+  return written.length > 2 && capital(written[1]) && capital(written[2])
+      ? word.toUpperCase()
+      : word[0].toUpperCase() + word.substring(1);
+}
 
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 

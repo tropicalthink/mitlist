@@ -90,7 +90,7 @@ Future<PagePhoto> _decode(Uint8List bytes) async {
 // ------------------------------------------------------------ the engine ---
 
 /// Bumped with any file in web/scan/ or assets/models/scan/, so browsers fetch the new ones.
-const _filesVersion = 'scan-files-2';
+const _filesVersion = 'scan-files-3';
 
 Future<ScanEngine> _loadEngine(
   web.DedicatedWorkerGlobalScope scope,
@@ -98,7 +98,7 @@ Future<ScanEngine> _loadEngine(
   String runtimeBase,
 ) async {
   final files = await _ScanFiles.open(scope);
-  final [runtime, glue, wasm, detector, lists, recognizer, characters] =
+  final [runtime, glue, wasm, detector, lists, recognizer, characters, words] =
       await Future.wait([
     files.fetch('${runtimeBase}ort.wasm.min.js'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.mjs'),
@@ -107,6 +107,7 @@ Future<ScanEngine> _loadEngine(
     files.fetch('${models}list_detector.onnx'),
     files.fetch('${models}recognizer.onnx'),
     files.fetch('${models}characters.json'),
+    files.fetch('${models}words.txt'),
   ]);
   String script(JSArrayBuffer source) => web.URL.createObjectURL(
       web.Blob([source].toJS, web.BlobPropertyBag(type: 'text/javascript')));
@@ -134,6 +135,7 @@ Future<ScanEngine> _loadEngine(
     characters:
         (jsonDecode(utf8.decode(characters.toDart.asUint8List())) as List)
             .cast<String>(),
+    words: utf8.decode(words.toDart.asUint8List()),
   );
 }
 

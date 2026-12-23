@@ -2,7 +2,7 @@
 """Make the one scanner's models (assets/models/scan/, committed).
 
     pip install onnx onnxruntime numpy pyyaml
-    python tool/make_scan_models.py OUT_DIR [--recognizer TRAINED.onnx]
+    python tool/make_scan_models.py OUT_DIR [--recognizer TRAINED.onnx [--share 0.6]]
 
 Downloads PP-OCRv6 from Hugging Face at a fixed revision (Apache 2.0): the tiny
 detector finds the lines of print, the small one those of a handwritten list,
@@ -15,8 +15,10 @@ they read:
 - each weight is stored in one byte (tool/scan_train/shrink.py): a quarter.
 
 --recognizer takes one we trained further (tool/scan_train/, whose export.py
-already writes the Latin classes only) in place of the published one. OUT_DIR
-gets detector.onnx, list_detector.onnx, recognizer.onnx and characters.json.
+already writes the Latin classes only) and averages it with the published one,
+--share of it (1 takes it alone). OUT_DIR gets detector.onnx,
+list_detector.onnx, recognizer.onnx and characters.json; the word file beside
+them is made by tool/scan_train/words.py.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scan_train"))
+from blend import blend  # noqa: E402
 from shrink import shrink  # noqa: E402
 
 HUB = "https://huggingface.co/PaddlePaddle/{repo}/resolve/{revision}/{name}"
@@ -99,6 +102,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path)
     parser.add_argument("--recognizer", type=Path)
+    parser.add_argument("--share", type=float, default=0.6)
     args = parser.parse_args()
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
@@ -111,7 +115,11 @@ def main() -> int:
         settings = yaml.safe_load(config.read_text(encoding="utf-8"))
         characters = [str(c) for c in settings["PostProcess"]["character_dict"]]
         kept = prune(recognizer, characters, work / "pruned.onnx")
-        shrink(str(args.recognizer or work / "pruned.onnx"), str(out / "recognizer.onnx"))
+        reader = work / "pruned.onnx"
+        if args.recognizer:
+            blend(str(reader), str(args.recognizer), args.share, str(work / "blended.onnx"))
+            reader = work / "blended.onnx"
+        shrink(str(reader), str(out / "recognizer.onnx"))
         (out / "characters.json").write_text(
             json.dumps(kept, ensure_ascii=False), encoding="utf-8")
     for name in ("detector.onnx", "list_detector.onnx", "recognizer.onnx", "characters.json"):

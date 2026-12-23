@@ -1,8 +1,9 @@
 # Training the scanner's reader
 
 Takes the published PP-OCRv6 small reader (Apache 2.0) with the letters the app
-reads and teaches it handwriting. The app ships the published reader, see the end. Nothing
-of ours goes in: no photos, no names of people, no lists.
+reads and teaches it handwriting. The app ships the average of a trained and the
+published reader, see the end. Nothing of ours goes in: no photos, no names of
+people, no lists.
 
 ```bash
 python -I pack.py WORK                       # the handwriting, from WORK/raw
@@ -41,8 +42,12 @@ and the photographed lists of the bar.
   exact 35% to 44%, German lines 4% to 9%). The bar did not: items right on the
   43 tune lists 272 of 393 published, 274 after the first run, 254 after half an
   hour with the anchor, while receipts fell from 92.9% of lines to 91.1% and
-  90.9%, though the drawn till lines in the log had got *better*. The app ships
-  the published reader.
+  90.9%, though the drawn till lines in the log had got *better*.
+- **An average of the two did** (`blend.py`, 60% of a short run's weights and 40% of
+  the published ones), once the decoder could build phrases from single words
+  (`words.py`). Tune lists, new household / months: published 290 / 985, average
+  301 / 1,013, the trained one alone 296 / 1,005; receipts keep 93.2% of lines.
+  Before that the better letters bought nothing.
 - So trust the bar, not the log: lists with `tool/scan_bar/items.dart`, receipts
   with `read.dart` and `score.dart`. What seems to be missing is real, free
   photos of handwritten lists and of print to train on.

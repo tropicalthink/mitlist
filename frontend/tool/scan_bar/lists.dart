@@ -43,6 +43,7 @@ Future<void> main(List<String> arguments) async {
     recognizer: (data, shape) => once(recognizer, data, shape),
     characters: (jsonDecode(File(args['chars']!).readAsStringSync()) as List)
         .cast<String>(),
+    words: args['words'] == null ? '' : File(args['words']!).readAsStringSync(),
   );
   final manifest =
       OcrEvalManifest.decode(File(args['manifest']!).readAsStringSync());
