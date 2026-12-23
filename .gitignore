@@ -42,3 +42,7 @@ frontend/web/scan_worker.dart.js*
 
 # Remotion promo video lives on the video-promo branch for now
 video/
+
+# A self-host's backups (docker-compose.yml, selfhost/compose.yaml)
+/backups/
+/selfhost/backups/

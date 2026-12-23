@@ -1,0 +1,92 @@
+# mitlist on your own server. Guide: https://github.com/tropicalthink/mitlist/blob/new-main-fr/docs/SELF_HOSTING.md
+#
+# 1. Put this file in an empty folder, with a file named .env beside it that
+#    says what people will type in their browser:
+#        MITLIST_URL=http://192.168.1.20:8080
+# 2. docker compose up -d
+# 3. Open that address. The first account is yours.
+#
+# Everything else is optional and goes in .env too.
+name: mitlist
+
+services:
+  backend:
+    image: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}-backend:${MITLIST_TAG:-latest}
+    user: "0:0" # only to hand its folders to an ordinary user, which it then becomes
+    env_file: ${MITLIST_ENV_FILE:-.env} # Portainer: MITLIST_ENV_FILE=stack.env
+    environment:
+      ENVIRONMENT: production
+      FRONTEND_URL: ${MITLIST_URL:?put MITLIST_URL=http://<address of this machine>:8080 in the file .env}
+      PUBLIC_API_URL: ${MITLIST_URL}
+      DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER:-mitlist}:${POSTGRES_PASSWORD:-mitlist}@db:5432/${POSTGRES_DB:-mitlist}?sslmode=${DB_SSLMODE:-disable}}
+      RUN_MIGRATIONS_ON_STARTUP: "true"
+      MITLIST_IMAGE: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}
+      KEYS_PATH: /app/data/keys
+      STORAGE_LOCAL_PATH: /app/data/uploads
+      MAX_STORAGE_PER_GROUP_GB: ${MAX_STORAGE_PER_GROUP_GB:-0}
+      BACKUP_PATH: /backups
+      PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-true}
+      GUEST_AUTH_ENABLED: ${GUEST_AUTH_ENABLED:-true} # someone you invite joins with just a name
+      SIGNUP_MODE: ${SIGNUP_MODE:-invite} # after your account, only people someone invited
+      SERVER_STATUS: ${SERVER_STATUS:-true} # how the server is doing, in the app, for you alone
+      UPDATE_CHECK: ${UPDATE_CHECK:-true} # asks the image registry once a day for the newest version
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.0/8,::1/128,own-networks}
+      LOG_LEVEL: ${LOG_LEVEL:-WARNING}
+    volumes:
+      - keys:/app/data/keys
+      - uploads:/app/data/uploads
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/healthz"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10m # an update may change the database first
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  frontend:
+    image: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}-frontend:${MITLIST_TAG:-latest}
+    ports: ["${MITLIST_BIND:-0.0.0.0}:${MITLIST_PORT:-8080}:80"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mitlist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mitlist} # reachable from this file's containers only
+      POSTGRES_DB: ${POSTGRES_DB:-mitlist}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Makes and renews the certificate for an https:// address of your own.
+  # COMPOSE_PROFILES=https in .env turns it on; it needs ports 80 and 443.
+  caddy:
+    profiles: [https]
+    image: caddy:2.10-alpine
+    command: caddy reverse-proxy --from ${MITLIST_URL} --to frontend:80
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["caddy-data:/data", "caddy-config:/config"]
+    depends_on: [frontend]
+    restart: unless-stopped
+
+  # A browser for recipe sites that turn servers away, about 500 MB of memory:
+  # COMPOSE_PROFILES=scraper and SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191
+  flaresolverr:
+    profiles: [scraper]
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  uploads:
+  keys:
+  caddy-data:
+  caddy-config:

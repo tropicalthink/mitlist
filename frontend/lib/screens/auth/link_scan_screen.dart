@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -8,28 +9,37 @@ import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
 import '../../utils/inline_camera_route.dart';
 import '../../utils/invite_link.dart';
+import '../../utils/server_link.dart';
 
-/// Full-screen camera scanner for household invite QR codes, so joining never
-/// requires leaving the app for the system camera. Pops with the extracted
-/// invite code as soon as a QR carrying one is recognized; every other barcode
-/// is ignored and scanning simply continues.
-class InviteQrScanScreen extends StatefulWidget {
-  const InviteQrScanScreen({super.key});
+/// The in-app scanner only exists on the mobile platforms.
+bool get canScanLinks =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.android);
 
-  /// Opens the scanner and resolves with the invite code, or `null` when the
+/// Full-screen camera scanner for the codes mitlist shows: a household's
+/// invite and a server's own code. Pops with what the first such code says;
+/// every other barcode is ignored and scanning simply continues.
+///
+/// Unlike an invite code alone, the whole link still says which server it is
+/// for (`readServerLink`), so an invite from someone's own server works too.
+class LinkScanScreen extends StatefulWidget {
+  const LinkScanScreen({super.key});
+
+  /// Opens the scanner and resolves with the code's text, or `null` when the
   /// person backs out without scanning one.
   static Future<String?> show(BuildContext context) {
     return pushInlineCamera<String>(
       context,
-      builder: (_) => const InviteQrScanScreen(),
+      builder: (_) => const LinkScanScreen(),
     );
   }
 
   @override
-  State<InviteQrScanScreen> createState() => _InviteQrScanScreenState();
+  State<LinkScanScreen> createState() => _LinkScanScreenState();
 }
 
-class _InviteQrScanScreenState extends State<InviteQrScanScreen> {
+class _LinkScanScreenState extends State<LinkScanScreen> {
   final MobileScannerController _controller = MobileScannerController(
     formats: const [BarcodeFormat.qrCode],
   );
@@ -46,11 +56,12 @@ class _InviteQrScanScreenState extends State<InviteQrScanScreen> {
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null) continue;
-      final code = extractInviteCode(raw);
-      if (code == null) continue;
+      if (extractInviteCode(raw) == null && readServerLink(raw) == null) {
+        continue;
+      }
       _handled = true;
       unawaited(Haptics.success());
-      Navigator.of(context).pop(code);
+      Navigator.of(context).pop(raw);
       return;
     }
   }

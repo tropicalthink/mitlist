@@ -22,9 +22,12 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 FROM alpine:3.20
 # libwebp-tools ships cwebp, which the API shells out to for server-side
 # recompression of photo attachments; without it uploads store uncompressed.
-RUN apk add --no-cache ca-certificates tzdata libwebp-tools
+# postgresql16-client is for "mitlist backup" and "mitlist restore" on a
+# self-host: the same major version as the database in the compose files.
+RUN apk add --no-cache ca-certificates tzdata libwebp-tools postgresql16-client
 WORKDIR /app
 COPY --from=build /out/mitlist-api /app/mitlist-api
+RUN ln -s /app/mitlist-api /usr/local/bin/mitlist
 COPY migrations /app/migrations
 ENV MIGRATIONS_PATH=/app/migrations
 # Local-disk file storage for self-hosts without S3: set
@@ -32,7 +35,7 @@ ENV MIGRATIONS_PATH=/app/migrations
 # a volume here. Deliberately not an image default, so a deployment that never
 # asked for it cannot start writing uploads into a container with no volume. A
 # named volume inherits the nobody ownership set below.
-RUN mkdir -p /app/data/uploads && chown -R nobody:nobody /app/data
+RUN mkdir -p /app/data/uploads /app/data/keys && chown -R nobody:nobody /app/data
 USER nobody
 EXPOSE 8000
 ENTRYPOINT ["/app/mitlist-api"]

@@ -6743,25 +6743,25 @@ abstract class AppLocalizations {
   /// Explainer text in the server picker sheet
   ///
   /// In en, this message translates to:
-  /// **'mitlist is open source and self-hostable. Point the app at your own server, or leave this empty to use the default server.'**
+  /// **'Enter the address you open mitlist at, or scan the code from its web app (mitlist on your phone). Leave it empty for the default server.'**
   String get authServerSheetBody;
 
   /// Input label for the server URL
   ///
   /// In en, this message translates to:
-  /// **'Server URL'**
+  /// **'Server address'**
   String get authServerUrlLabel;
 
   /// Placeholder for the server URL input
   ///
   /// In en, this message translates to:
-  /// **'https://mitlist.example.com'**
+  /// **'mitlist.example.com'**
   String get authServerUrlHint;
 
   /// Validation: server URL malformed
   ///
   /// In en, this message translates to:
-  /// **'Enter a full URL starting with http:// or https://.'**
+  /// **'Enter the address you open mitlist at, for example mitlist.example.com. The phone app needs https.'**
   String get authServerUrlInvalid;
 
   /// Error when the health check against the entered server fails
@@ -15170,6 +15170,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your turns are yours again.'**
   String get momentAwayBack;
+
+  /// Error text: the app asked the server for something it does not know because the server is older.
+  ///
+  /// In en, this message translates to:
+  /// **'This server runs an older mitlist than the app. Ask whoever runs it to update it.'**
+  String get errorServerOlder;
+
+  /// Error text: the server refused something because the app is older than it.
+  ///
+  /// In en, this message translates to:
+  /// **'This server runs a newer mitlist than the app. Update the app.'**
+  String get errorAppOlder;
+
+  /// About page, under the server's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Older than this app, so some things are missing until it is updated'**
+  String get serverOlderNote;
+
+  /// About page, under the server's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer than this app: update the app'**
+  String get serverAppOlderNote;
+
+  /// Page opened by a link or QR code of another mitlist server.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {host}?'**
+  String connectTitle(String host);
+
+  /// Connect page: the link was an invite.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re invited to a household there.'**
+  String get connectInvite;
+
+  /// Connect page: {current} is the server the app uses now.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a mitlist server. The app will use it instead of {current}.'**
+  String connectBody(String current);
+
+  /// Connect page, when the app has no server yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a mitlist server. The app will use it.'**
+  String get connectBodyFirst;
+
+  /// Connect page, for someone signed in with an account.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out of {current} on this phone. What you have there stays there.'**
+  String connectSignedIn(String current);
+
+  /// Connect page, for a guest.
+  ///
+  /// In en, this message translates to:
+  /// **'You use {current} without an account, so you can’t get back to your lists there afterwards.'**
+  String connectGuest(String current);
+
+  /// Connect page: the server has no https.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone app only uses addresses that start with https://. Open {url} in your phone’s browser instead.'**
+  String connectNeedsHttps(String url);
+
+  /// Connect page: the one solid button.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectButton;
+
+  /// Page on a self-hosted server's web app with a QR code for the phone app; also its row on About.
+  ///
+  /// In en, this message translates to:
+  /// **'mitlist on your phone'**
+  String get connectPhoneTitle;
+
+  /// Above the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the mitlist app from the App Store or Google Play. Then scan this with your phone’s camera.'**
+  String get connectPhoneScan;
+
+  /// Above the QR code, on a server without https.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this with your phone’s camera to open mitlist in its browser. The phone app needs an address that starts with https://.'**
+  String get connectPhoneScanHttp;
+
+  /// The same page opened on the phone itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the mitlist app from the App Store or Google Play, then come back here and open it. It will use this server.'**
+  String get connectPhoneHere;
+
+  /// The quiet way on from the page above.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in the browser'**
+  String get connectStayInBrowser;
+
+  /// Server picker: scan the QR code of a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code'**
+  String get serverScanButton;
+
+  /// Page for the person who runs the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server'**
+  String get serverStatusTitle;
+
+  /// Server page, top line.
+  ///
+  /// In en, this message translates to:
+  /// **'All is well.'**
+  String get serverStatusAllWell;
+
+  /// Server page, top line.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One thing needs you.} other{{count} things need you.}}'**
+  String serverStatusToLookAt(int count);
+
+  /// Server page, under the top line.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see this page.'**
+  String get serverStatusOnlyYou;
+
+  /// Server page: loading failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not ask the server.'**
+  String get serverStatusFailed;
+
+  /// Server page button.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get serverBackupNow;
+
+  /// Toast.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup started.'**
+  String get serverBackupStarted;
+
+  /// Toast.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not start. Run ./mitlist backup on the server: it says why.'**
+  String get serverBackupRefused;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get serverCheckAddress;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'People open mitlist at {url}.'**
+  String serverAddressOk(String url);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot open {url} itself. If it opens on a phone without Wi-Fi, all is well. If not, check MITLIST_URL.'**
+  String serverAddressUnreachable(String url);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Something else answers at {url}. Check MITLIST_URL and where the address points.'**
+  String serverAddressOther(String url);
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS'**
+  String get serverCheckHttps;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Off. The phone app, the camera and notifications need it. Tailscale is the quickest way.'**
+  String get serverHttpsNone;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate is not valid. Look at the proxy or tunnel that makes it.'**
+  String get serverHttpsBad;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{The certificate ends tomorrow and was not renewed. Look at what makes it.} other{The certificate ends in {days} days and was not renewed. Look at what makes it.}}'**
+  String serverHttpsSoon(int days);
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Live updates'**
+  String get serverCheckLive;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Changes reach other phones at once.'**
+  String get serverLiveOk;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The proxy in front holds changes back. Turn its response buffering off.'**
+  String get serverLiveBuffered;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get serverCheckDatabase;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Working, {size}.'**
+  String serverDatabaseOk(String size);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Not working. Run ./mitlist doctor on the server.'**
+  String get serverDatabaseDown;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and disk'**
+  String get serverCheckStorage;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'{size} free.'**
+  String serverStorageOk(String size);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Only {size} free. Make some room on the server.'**
+  String serverStorageLow(String size);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'In your S3 storage.'**
+  String get serverStorageS3;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Photos cannot be saved. Run ./mitlist doctor on the server.'**
+  String get serverStorageOff;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get serverCheckBackup;
+
+  /// {when} is a date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Last one {when}, {size}. Copy the backups folder to another machine now and then.'**
+  String serverBackupOk(String when, String size);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Being made now.'**
+  String get serverBackupRunning;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. The first is made tonight.'**
+  String get serverBackupNone;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The last one is from {when}. Make one now to see what is wrong.'**
+  String serverBackupOld(String when);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The last one failed. Run ./mitlist backup on the server: it says why.'**
+  String get serverBackupFailed;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Nothing would be left if the disk broke.'**
+  String get serverBackupOff;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get serverCheckVersion;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'{version}, the newest.'**
+  String serverVersionCurrent(String version);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'{version}. {latest} is out: run ./mitlist update on the server.'**
+  String serverVersionNewer(String version, String latest);
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get serverCheckClock;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{One minute off, so sign-ins and reminders go wrong. Turn on automatic time on the server.} other{{minutes} minutes off, so sign-ins and reminders go wrong. Turn on automatic time on the server.}}'**
+  String serverClockWrong(int minutes);
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get serverCheckMail;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Off. A forgotten password can only be reset on the server.'**
+  String get serverMailOff;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The mail server refuses. Check the SMTP lines in .env.'**
+  String get serverMailFailed;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone notifications'**
+  String get serverCheckPhonePush;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Off. PUSH_RELAY_URL in .env turns them on, the guide says how.'**
+  String get serverPhonePushOff;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'The relay does not answer right now. Nothing to do unless it lasts.'**
+  String get serverPhonePushDown;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser notifications'**
+  String get serverCheckWebPush;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Off until there is HTTPS.'**
+  String get serverNeedsHttps;
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'New accounts'**
+  String get serverCheckSignup;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who can open the address can make one.'**
+  String get serverSignupOpen;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Only for people someone invited.'**
+  String get serverSignupInvite;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody new can make one.'**
+  String get serverSignupClosed;
+
+  /// Server page: the thing in this row works.
+  ///
+  /// In en, this message translates to:
+  /// **'On.'**
+  String get serverCheckOn;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Off.'**
+  String get serverCheckOff;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be checked right now.'**
+  String get serverCheckUnknown;
 }
 
 class _AppLocalizationsDelegate

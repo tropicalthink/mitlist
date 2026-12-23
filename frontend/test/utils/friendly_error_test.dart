@@ -2,6 +2,7 @@ import 'dart:io' show HttpException, SocketException;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/config/api_level.dart';
 import 'package:mitlist/l10n/app_localizations_en.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/utils/friendly_error.dart';
@@ -90,6 +91,38 @@ void main() {
           l10n.errorNotFound);
       expect(friendlyErrorMessage(_dioError(statusCode: 403), l10n),
           l10n.errorNoPermission);
+    });
+  });
+
+  group('an app and a server of different ages', () {
+    tearDown(() => ServerFit.current = ServerFit.match);
+    final unknown = [
+      _dioError(statusCode: 405),
+      _dioError(statusCode: 404, data: '404 page not found'),
+      _dioError(
+          statusCode: 400,
+          data: {'error': 'bad_request', 'message': 'invalid request body'}),
+    ];
+
+    test('say which one to update', () {
+      for (final e in unknown) {
+        ServerFit.current = ServerFit.serverOlder;
+        expect(friendlyErrorMessage(e, l10n), l10n.errorServerOlder);
+        expect(
+            friendlyErrorMessage(apiException(e), l10n), l10n.errorServerOlder);
+        ServerFit.current = ServerFit.appOlder;
+        expect(friendlyErrorMessage(e, l10n), l10n.errorAppOlder);
+      }
+    });
+
+    test('a thing that is gone, or a match, reads as before', () {
+      ServerFit.current = ServerFit.serverOlder;
+      final gone = _dioError(
+          statusCode: 404, data: {'error': 'not_found', 'message': 'x'});
+      expect(friendlyErrorMessage(gone, l10n), l10n.errorNotFound);
+      ServerFit.current = ServerFit.match;
+      expect(friendlyErrorMessage(unknown.first, l10n),
+          isNot(l10n.errorServerOlder));
     });
   });
 }

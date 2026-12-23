@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/theme/accent.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/utils/server_link.dart';
 
 /// web/invite_page.js draws the invite before the app is there, so it carries
 /// its own copy of a few words, and index.html of a few colours.
@@ -49,6 +50,16 @@ void main() {
       expect(counted, contains('other{${page['toMany']}}'));
     });
   }
+
+  test('the way into the phone app names someone\'s own server', () {
+    expect(
+        script, contains("'?server=' + encodeURIComponent(location.origin)"));
+    expect(
+        readServerLink(
+                'mitlist:///join/ABCD-1234?server=https%3A%2F%2Fa.example')!
+            .server,
+        'https://a.example');
+  });
 
   String css(Color c) =>
       '#${c.toARGB32().toRadixString(16).substring(2)}'.toUpperCase();

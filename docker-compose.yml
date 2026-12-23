@@ -1,5 +1,5 @@
-# Self-host:  ./scripts/selfhost-setup.sh && docker compose up -d
-#             (step by step, plus HTTPS, backups and upgrades: docs/SELF_HOSTING.md)
+# Self-host:  the short way needs no checkout, see docs/SELF_HOSTING.md.
+#             From this checkout: ./scripts/selfhost-setup.sh && docker compose up -d
 # Local dev:  docker compose --profile dev up
 #
 # The prod profile builds both images from this checkout the first time it
@@ -49,6 +49,9 @@ services:
 
   backend:
     profiles: [prod]
+    # Root only to hand its folders to an ordinary user, which it then becomes
+    # (internal/selfhost/user_unix.go).
+    user: "0:0"
     image: ${MITLIST_IMAGE:-mitlist}-backend:${MITLIST_TAG:-local}
     build:
       context: ./backend
@@ -64,6 +67,13 @@ services:
       PUBLIC_API_URL: ${MITLIST_URL:-}
       RUN_MIGRATIONS_ON_STARTUP: "true"
       LOG_LEVEL: ${LOG_LEVEL:-WARNING}
+      # The server makes the keys .env leaves empty and keeps them here.
+      KEYS_PATH: /app/data/keys
+      # A backup a day, and one before an update changes the database, in the
+      # backups folder next to this file.
+      BACKUP_PATH: /backups
+      # How the server is doing, in the app, for its owner alone.
+      SERVER_STATUS: ${SERVER_STATUS:-true}
       # Attachments live on local disk unless S3_BUCKET_NAME is set in .env.
       STORAGE_LOCAL_PATH: /app/data/uploads
       # Requests arrive through the frontend's nginx (and usually a TLS proxy
@@ -83,6 +93,8 @@ services:
         required: false
     volumes:
       - uploads:/app/data/uploads
+      - keys:/app/data/keys
+      - ./backups:/backups
     # The API takes up to 30 s to finish what is under way; Docker's own
     # default kills it after 10.
     stop_grace_period: 40s
@@ -91,7 +103,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      # An update may back up and change the database first.
+      start_period: 10m
     depends_on:
       db:
         condition: service_healthy
@@ -154,8 +167,6 @@ services:
 
   # Headless-browser proxy that solves Cloudflare/JS bot challenges. The scraper
   # falls back to it (SCRAPER_FLARESOLVER_URL) when a host blocks the direct
-  # Headless-browser proxy that solves Cloudflare/JS bot challenges. The scraper
-  # falls back to it (SCRAPER_FLARESOLVER_URL) when a host blocks the direct
   # fetch — common from datacenter IPs even with a browser user-agent. It is a
   # whole Chromium, so a self-host runs it only when asked: add "scraper" to
   # COMPOSE_PROFILES and set SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191.
@@ -170,5 +181,6 @@ volumes:
   postgres-data:
   go-mod-cache:
   uploads:
+  keys:
   caddy-data:
   caddy-config:

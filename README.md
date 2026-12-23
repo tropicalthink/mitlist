@@ -104,25 +104,22 @@ household, not per person. That is what keeps the servers on.
 
 ## Self-host in 5 minutes
 
-You need a Linux machine with Docker (Compose v2), `git` and `openssl`.
+On a machine that stays on (a Raspberry Pi 4 or 5, a NAS, an old laptop, a
+small server; Intel/AMD or ARM, 1 GB of memory):
 
 ```bash
-git clone https://github.com/tropicalthink/mitlist.git
-cd mitlist
-./scripts/selfhost-setup.sh      # asks for your URL, generates every secret
-docker compose up -d --build     # first build takes 10–20 minutes
+curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | sh
 ```
 
-Open your URL and create an account; the phone apps connect through
-**Choose your server** on the sign-in screen. One URL serves the web app and
-the API, attachments are stored on local disk, and email is optional. Without
-it, sign-up skips the verification code.
+It asks how your household will open mitlist and ends with an address. The
+first account you make there is the owner's; the others come in by invite, and
+the phone app connects by scanning a code. `./mitlist update`, `./mitlist
+backup` and `./mitlist doctor` look after it. Prefer to see what runs? It is
+[one short compose file](selfhost/compose.yaml) and one setting.
 
-The [self-hosting guide](docs/SELF_HOSTING.md) covers HTTPS (bundled Caddy,
-your own proxy, or a Tailscale/Cloudflare tunnel), email, mobile apps and push,
-backups, upgrades and troubleshooting. Every runtime option is documented in
-[backend/.env.example](backend/.env.example) and can go in the same `.env`.
-Crash reporting is [opt-in](backend/README.md#enable-error-reporting-optional).
+The [guide](docs/SELF_HOSTING.md) answers the rest: https, your own proxy, a
+NAS, email, moving machines. Every option is in
+[backend/.env.example](backend/.env.example).
 
 The Flutter app's own build-time settings (`--dart-define`) are listed in
 [docs/build-configuration.md](docs/build-configuration.md). The hosted
@@ -177,7 +174,7 @@ PostgreSQL stores their metadata, household quota counters, and refresh sessions
 - **Export everything** — Download expenses as CSV or JSON anytime from the app.
 - **No lock-in** — Delete your account to revoke every session, remove credentials and personal profile data, and anonymize your shared household history. Export first if you want a copy.
 - **Scans stay on the device** — OCR runs entirely on your phone; list photos are never uploaded for recognition. Correcting a scan can optionally save the corrected line crops locally to improve handwriting recognition — that's off by default, stores no account, household, or list identifiers, and the samples only leave the device if you export them yourself.
-- **No telemetry by default** — mitlist collects no usage data or analytics and never phones home. Crash reporting is **opt-in**: an operator can enable it by configuring a Sentry/GlitchTip DSN (off unless set; point it at a self-hosted GlitchTip to keep crash data on your own infrastructure). See [PRIVACY.md](PRIVACY.md).
+- **No telemetry by default** — mitlist collects no usage data or analytics. A self-hosted server asks the image registry once a day which versions exist, says nothing about itself, and stops with `UPDATE_CHECK=false`. Crash reporting is **opt-in**: an operator can enable it by configuring a Sentry/GlitchTip DSN (off unless set; point it at a self-hosted GlitchTip to keep crash data on your own infrastructure). See [PRIVACY.md](PRIVACY.md).
 
 ---
 
@@ -198,7 +195,7 @@ mitlist is now in public beta. The hosted web app is open to everyone at [app.mi
 | iOS | Public beta through TestFlight |
 | Android | On [Google Play](https://play.google.com/store/apps/details?id=me.mitlist) |
 | Web | Public beta at `app.mitlist.me`, or point a build at your own instance |
-| Self-host | `./scripts/selfhost-setup.sh && docker compose up -d --build` ([guide](docs/SELF_HOSTING.md)) |
+| Self-host | [guide](docs/SELF_HOSTING.md); from this checkout: `./scripts/selfhost-setup.sh && docker compose up -d --build` |
 
 > The mobile app bundles its OCR models, so that scanning works offline. Build
 > split-per-ABI APKs or an app bundle; a fat APK is much larger than you want.
@@ -271,8 +268,8 @@ go run ./cmd/api
 ```
 
 The root `.env.example` ships dev-usable defaults, so `docker compose up` works
-out of the box for local development. A self-host gets strong values from
-`scripts/selfhost-setup.sh` instead (see [Self-host in 5 minutes](#self-host-in-5-minutes)).
+out of the box for local development. To run it for real, see
+[Self-host in 5 minutes](#self-host-in-5-minutes).
 
 ---
 

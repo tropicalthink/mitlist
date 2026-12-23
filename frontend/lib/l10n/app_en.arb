@@ -5209,19 +5209,19 @@
   "@authServerSheetTitle": {
     "description": "Bottom sheet title for the server picker"
   },
-  "authServerSheetBody": "mitlist is open source and self-hostable. Point the app at your own server, or leave this empty to use the default server.",
+  "authServerSheetBody": "Enter the address you open mitlist at, or scan the code from its web app (mitlist on your phone). Leave it empty for the default server.",
   "@authServerSheetBody": {
     "description": "Explainer text in the server picker sheet"
   },
-  "authServerUrlLabel": "Server URL",
+  "authServerUrlLabel": "Server address",
   "@authServerUrlLabel": {
     "description": "Input label for the server URL"
   },
-  "authServerUrlHint": "https://mitlist.example.com",
+  "authServerUrlHint": "mitlist.example.com",
   "@authServerUrlHint": {
     "description": "Placeholder for the server URL input"
   },
-  "authServerUrlInvalid": "Enter a full URL starting with http:// or https://.",
+  "authServerUrlInvalid": "Enter the address you open mitlist at, for example mitlist.example.com. The phone app needs https.",
   "@authServerUrlInvalid": {
     "description": "Validation: server URL malformed"
   },
@@ -12472,5 +12472,389 @@
   "momentAwayBack": "Your turns are yours again.",
   "@momentAwayBack": {
     "description": "Plan 072 thread 6: said once on Chores to someone back from time away during which their turns were passed on."
+  },
+  "errorServerOlder": "This server runs an older mitlist than the app. Ask whoever runs it to update it.",
+  "@errorServerOlder": {
+    "description": "Error text: the app asked the server for something it does not know because the server is older."
+  },
+  "errorAppOlder": "This server runs a newer mitlist than the app. Update the app.",
+  "@errorAppOlder": {
+    "description": "Error text: the server refused something because the app is older than it."
+  },
+  "serverOlderNote": "Older than this app, so some things are missing until it is updated",
+  "@serverOlderNote": {
+    "description": "About page, under the server's name."
+  },
+  "serverAppOlderNote": "Newer than this app: update the app",
+  "@serverAppOlderNote": {
+    "description": "About page, under the server's name."
+  },
+  "connectTitle": "Use {host}?",
+  "@connectTitle": {
+    "description": "Page opened by a link or QR code of another mitlist server.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "connectInvite": "You’re invited to a household there.",
+  "@connectInvite": {
+    "description": "Connect page: the link was an invite."
+  },
+  "connectBody": "This is a mitlist server. The app will use it instead of {current}.",
+  "@connectBody": {
+    "description": "Connect page: {current} is the server the app uses now.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "connectBodyFirst": "This is a mitlist server. The app will use it.",
+  "@connectBodyFirst": {
+    "description": "Connect page, when the app has no server yet."
+  },
+  "connectSignedIn": "You are signed out of {current} on this phone. What you have there stays there.",
+  "@connectSignedIn": {
+    "description": "Connect page, for someone signed in with an account.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "connectGuest": "You use {current} without an account, so you can’t get back to your lists there afterwards.",
+  "@connectGuest": {
+    "description": "Connect page, for a guest.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "connectNeedsHttps": "The phone app only uses addresses that start with https://. Open {url} in your phone’s browser instead.",
+  "@connectNeedsHttps": {
+    "description": "Connect page: the server has no https.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "connectButton": "Connect",
+  "@connectButton": {
+    "description": "Connect page: the one solid button."
+  },
+  "connectPhoneTitle": "mitlist on your phone",
+  "@connectPhoneTitle": {
+    "description": "Page on a self-hosted server's web app with a QR code for the phone app; also its row on About."
+  },
+  "connectPhoneScan": "Get the mitlist app from the App Store or Google Play. Then scan this with your phone’s camera.",
+  "@connectPhoneScan": {
+    "description": "Above the QR code."
+  },
+  "connectPhoneScanHttp": "Scan this with your phone’s camera to open mitlist in its browser. The phone app needs an address that starts with https://.",
+  "@connectPhoneScanHttp": {
+    "description": "Above the QR code, on a server without https."
+  },
+  "connectPhoneHere": "Get the mitlist app from the App Store or Google Play, then come back here and open it. It will use this server.",
+  "@connectPhoneHere": {
+    "description": "The same page opened on the phone itself."
+  },
+  "connectStayInBrowser": "Continue in the browser",
+  "@connectStayInBrowser": {
+    "description": "The quiet way on from the page above."
+  },
+  "serverScanButton": "Scan a code",
+  "@serverScanButton": {
+    "description": "Server picker: scan the QR code of a server."
+  },
+  "serverStatusTitle": "Your server",
+  "@serverStatusTitle": {
+    "description": "Page for the person who runs the server."
+  },
+  "serverStatusAllWell": "All is well.",
+  "@serverStatusAllWell": {
+    "description": "Server page, top line."
+  },
+  "serverStatusToLookAt": "{count, plural, =1{One thing needs you.} other{{count} things need you.}}",
+  "@serverStatusToLookAt": {
+    "description": "Server page, top line.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverStatusOnlyYou": "Only you see this page.",
+  "@serverStatusOnlyYou": {
+    "description": "Server page, under the top line."
+  },
+  "serverStatusFailed": "Could not ask the server.",
+  "@serverStatusFailed": {
+    "description": "Server page: loading failed."
+  },
+  "serverBackupNow": "Back up now",
+  "@serverBackupNow": {
+    "description": "Server page button."
+  },
+  "serverBackupStarted": "Backup started.",
+  "@serverBackupStarted": {
+    "description": "Toast."
+  },
+  "serverBackupRefused": "The backup could not start. Run ./mitlist backup on the server: it says why.",
+  "@serverBackupRefused": {
+    "description": "Toast."
+  },
+  "serverCheckAddress": "Address",
+  "@serverCheckAddress": {
+    "description": "Server page row."
+  },
+  "serverAddressOk": "People open mitlist at {url}.",
+  "@serverAddressOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serverAddressUnreachable": "The server cannot open {url} itself. If it opens on a phone without Wi-Fi, all is well. If not, check MITLIST_URL.",
+  "@serverAddressUnreachable": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serverAddressOther": "Something else answers at {url}. Check MITLIST_URL and where the address points.",
+  "@serverAddressOther": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serverCheckHttps": "HTTPS",
+  "@serverCheckHttps": {
+    "description": "Server page row."
+  },
+  "serverHttpsNone": "Off. The phone app, the camera and notifications need it. Tailscale is the quickest way.",
+  "@serverHttpsNone": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverHttpsBad": "The certificate is not valid. Look at the proxy or tunnel that makes it.",
+  "@serverHttpsBad": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverHttpsSoon": "{days, plural, =1{The certificate ends tomorrow and was not renewed. Look at what makes it.} other{The certificate ends in {days} days and was not renewed. Look at what makes it.}}",
+  "@serverHttpsSoon": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "serverCheckLive": "Live updates",
+  "@serverCheckLive": {
+    "description": "Server page row."
+  },
+  "serverLiveOk": "Changes reach other phones at once.",
+  "@serverLiveOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverLiveBuffered": "The proxy in front holds changes back. Turn its response buffering off.",
+  "@serverLiveBuffered": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckDatabase": "Database",
+  "@serverCheckDatabase": {
+    "description": "Server page row."
+  },
+  "serverDatabaseOk": "Working, {size}.",
+  "@serverDatabaseOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDatabaseDown": "Not working. Run ./mitlist doctor on the server.",
+  "@serverDatabaseDown": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckStorage": "Photos and disk",
+  "@serverCheckStorage": {
+    "description": "Server page row."
+  },
+  "serverStorageOk": "{size} free.",
+  "@serverStorageOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverStorageLow": "Only {size} free. Make some room on the server.",
+  "@serverStorageLow": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverStorageS3": "In your S3 storage.",
+  "@serverStorageS3": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverStorageOff": "Photos cannot be saved. Run ./mitlist doctor on the server.",
+  "@serverStorageOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckBackup": "Backups",
+  "@serverCheckBackup": {
+    "description": "Server page row."
+  },
+  "serverBackupOk": "Last one {when}, {size}. Copy the backups folder to another machine now and then.",
+  "@serverBackupOk": {
+    "description": "{when} is a date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverBackupRunning": "Being made now.",
+  "@serverBackupRunning": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverBackupNone": "None yet. The first is made tonight.",
+  "@serverBackupNone": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverBackupOld": "The last one is from {when}. Make one now to see what is wrong.",
+  "@serverBackupOld": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "serverBackupFailed": "The last one failed. Run ./mitlist backup on the server: it says why.",
+  "@serverBackupFailed": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverBackupOff": "Off. Nothing would be left if the disk broke.",
+  "@serverBackupOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckVersion": "Version",
+  "@serverCheckVersion": {
+    "description": "Server page row."
+  },
+  "serverVersionCurrent": "{version}, the newest.",
+  "@serverVersionCurrent": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "serverVersionNewer": "{version}. {latest} is out: run ./mitlist update on the server.",
+  "@serverVersionNewer": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "serverCheckClock": "Clock",
+  "@serverCheckClock": {
+    "description": "Server page row."
+  },
+  "serverClockWrong": "{minutes, plural, =1{One minute off, so sign-ins and reminders go wrong. Turn on automatic time on the server.} other{{minutes} minutes off, so sign-ins and reminders go wrong. Turn on automatic time on the server.}}",
+  "@serverClockWrong": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "serverCheckMail": "Email",
+  "@serverCheckMail": {
+    "description": "Server page row."
+  },
+  "serverMailOff": "Off. A forgotten password can only be reset on the server.",
+  "@serverMailOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverMailFailed": "The mail server refuses. Check the SMTP lines in .env.",
+  "@serverMailFailed": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckPhonePush": "Phone notifications",
+  "@serverCheckPhonePush": {
+    "description": "Server page row."
+  },
+  "serverPhonePushOff": "Off. PUSH_RELAY_URL in .env turns them on, the guide says how.",
+  "@serverPhonePushOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverPhonePushDown": "The relay does not answer right now. Nothing to do unless it lasts.",
+  "@serverPhonePushDown": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckWebPush": "Browser notifications",
+  "@serverCheckWebPush": {
+    "description": "Server page row."
+  },
+  "serverNeedsHttps": "Off until there is HTTPS.",
+  "@serverNeedsHttps": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckSignup": "New accounts",
+  "@serverCheckSignup": {
+    "description": "Server page row."
+  },
+  "serverSignupOpen": "Anyone who can open the address can make one.",
+  "@serverSignupOpen": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverSignupInvite": "Only for people someone invited.",
+  "@serverSignupInvite": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverSignupClosed": "Nobody new can make one.",
+  "@serverSignupClosed": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckOn": "On.",
+  "@serverCheckOn": {
+    "description": "Server page: the thing in this row works."
+  },
+  "serverCheckOff": "Off.",
+  "@serverCheckOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckUnknown": "Could not be checked right now.",
+  "@serverCheckUnknown": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
   }
 }

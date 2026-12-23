@@ -13,7 +13,7 @@ const Map<String, int> allowedHaptics = {
   'lib/screens/auth/onboarding_screen.dart': 9,
   'lib/screens/notifications/notifications_screen.dart': 2,
   'lib/screens/premium/premium_screen.dart': 1,
-  'lib/screens/scanner/invite_qr_scan_screen.dart': 1,
+  'lib/screens/auth/link_scan_screen.dart': 1,
   'lib/screens/share_target_screen.dart': 1,
   'lib/sheets/accent_picker_sheet.dart': 1,
   'lib/sheets/app_areas_sheet.dart': 1,
