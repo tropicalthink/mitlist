@@ -3422,6 +3422,18 @@ abstract class AppLocalizations {
   /// **'Checked off'**
   String get listDetailCheckedOff;
 
+  /// List page: the list was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This list is gone'**
+  String get listDetailGone;
+
+  /// List page: under 'This list is gone'
+  ///
+  /// In en, this message translates to:
+  /// **'It was deleted, or it isn’t shared with you.'**
+  String get listDetailGoneDesc;
+
   /// Error when list fails to load
   ///
   /// In en, this message translates to:

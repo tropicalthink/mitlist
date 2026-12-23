@@ -2165,6 +2165,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listDetailCheckedOff => 'Afgevinkt';
 
   @override
+  String get listDetailGone => 'Deze lijst is er niet meer';
+
+  @override
+  String get listDetailGoneDesc => 'Hij is verwijderd of niet met je gedeeld.';
+
+  @override
   String get listDetailCouldNotLoad => 'Deze lijst kon niet worden geladen';
 
   @override

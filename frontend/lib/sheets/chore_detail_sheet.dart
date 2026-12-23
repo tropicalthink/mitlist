@@ -619,24 +619,26 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
+      // A long value (a zone's name, large text) takes the next line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: MitlistSpacing.md,
+          children: [
+            Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-          ),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: MitlistTypography.figure(
-                color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ],
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: MitlistTypography.figure(
+                  color: Theme.of(context).colorScheme.onSurface),
+            ),
+          ],
+        ),
       ),
     );
   }

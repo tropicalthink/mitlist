@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -97,7 +98,38 @@ func decodeJSON(r *http.Request, v any) error {
 	if holdsNUL(reflect.ValueOf(v)) {
 		return &api.ValidationError{Message: "text must not contain NUL characters"}
 	}
+	emptyInvisible(reflect.ValueOf(v))
 	return nil
+}
+
+// emptyInvisible makes every text of v that shows as nothing (zero-width
+// characters, text direction marks) the empty text it looks like, so the
+// checks for a missing name see it: a housemate would otherwise be a blank.
+func emptyInvisible(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.String:
+		if v.CanSet() && v.String() != "" && strings.IndexFunc(v.String(), func(r rune) bool {
+			return !unicode.IsSpace(r) && !unicode.Is(unicode.Cf, r)
+		}) < 0 {
+			v.SetString("")
+		}
+	case reflect.Pointer:
+		if !v.IsNil() {
+			emptyInvisible(v.Elem())
+		}
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() {
+				emptyInvisible(v.Field(i))
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		if v.Type().Elem().Kind() != reflect.Uint8 {
+			for i := 0; i < v.Len(); i++ {
+				emptyInvisible(v.Index(i))
+			}
+		}
+	}
 }
 
 // holdsNUL reports whether any string reachable from v contains U+0000.

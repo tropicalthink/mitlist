@@ -397,11 +397,15 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if err != nil {
 		return err
 	}
+	othersLiveHere := &api.PermissionDeniedError{Reason: ReasonOthersLiveHere,
+		Message: "others still live in this household; leave it instead"}
 	if len(members) > 1 {
-		return &api.PermissionDeniedError{Reason: ReasonOthersLiveHere,
-			Message: "others still live in this household; leave it instead"}
+		return othersLiveHere
 	}
 	keys, err := s.groupRepo.DeleteGroup(ctx, groupID)
+	if errors.Is(err, repositories.ErrOthersLiveHere) {
+		return othersLiveHere
+	}
 	if err != nil {
 		return err
 	}

@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../models/activity_models.dart';
 import 'calendar_days.dart';
 import 'format_currency.dart';
+import 'member_names.dart';
 
 String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
     {String? currentUserId}) {
@@ -221,9 +222,9 @@ String formatUserLabel(String id, String? currentUserId, AppLocalizations l10n,
 String avatarInitials(String label) {
   final parts = label.trim().split(RegExp(r'\s+'));
   if (parts.length >= 2) {
-    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    return firstLetter(parts[0]) + firstLetter(parts[1]);
   }
-  return label.isNotEmpty ? label[0].toUpperCase() : '?';
+  return firstLetter(label);
 }
 
 bool isNavigableAction(String entityType) {

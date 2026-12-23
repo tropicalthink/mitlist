@@ -195,6 +195,23 @@ void main() {
     expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
   });
 
+  testWidgets('a car in forints is an amount like any other', (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester, extraOverrides: [
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+    ]);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '15000000');
+    await tester.enterText(fields.at(1), 'Car');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add expense'));
+    await tester.pump();
+    await tester.tap(find.text('Add expense'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(finance.lastCreate?.amount, 1500000000);
+  });
   testWidgets('a trip expense names its lines as the server knows them now',
       (tester) async {
     final finance = FakeFinanceRepository();

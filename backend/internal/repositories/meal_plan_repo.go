@@ -20,6 +20,17 @@ func NewMealPlanRepo(pool DBTX) *MealPlanRepo {
 	return &MealPlanRepo{pool: pool}
 }
 
+// cookLivingHere is `user` while they live in household `group`, held there
+// until the write is done, else nobody: leaving takes a person off the dinners
+// they were to cook, and one planned at that moment would keep them. The
+// household is held first, as leaving does, so the two never wait for each
+// other.
+func cookLivingHere(group, user string) string {
+	return `(SELECT gm.user_id FROM groups g JOIN group_memberships gm ON gm.group_id = g.id
+		WHERE g.id = ` + group + ` AND gm.user_id = ` + user + ` AND gm.left_at IS NULL
+		FOR KEY SHARE OF g FOR SHARE OF gm)`
+}
+
 // CreateMealPlan inserts a new meal plan.
 func (r *MealPlanRepo) CreateMealPlan(ctx context.Context, mp *models.MealPlan) error {
 	if mp.ID == uuid.Nil {
@@ -34,7 +45,7 @@ func (r *MealPlanRepo) CreateMealPlan(ctx context.Context, mp *models.MealPlan) 
 
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO meal_plans (id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, `+cookLivingHere("$2", "$9")+`, $10, $11, $12)
 	`, mp.ID, mp.GroupID, mp.Date, mp.Slot, mp.Kind, mp.RecipeID, mp.Note, mp.Servings, mp.CookUserID, mp.CreatedBy, mp.CreatedAt, mp.UpdatedAt)
 	return err
 }
@@ -98,7 +109,7 @@ func (r *MealPlanRepo) UpdateMealPlan(ctx context.Context, mp *models.MealPlan) 
 	mp.UpdatedAt = time.Now().UTC()
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE meal_plans
-		SET date = $1, slot = $2, kind = $3, recipe_id = $4, note = $5, servings = $6, cook_user_id = $7, updated_at = $8
+		SET date = $1, slot = $2, kind = $3, recipe_id = $4, note = $5, servings = $6, cook_user_id = `+cookLivingHere("meal_plans.group_id", "$7")+`, updated_at = $8
 		WHERE id = $9
 	`, mp.Date, mp.Slot, mp.Kind, mp.RecipeID, mp.Note, mp.Servings, mp.CookUserID, mp.UpdatedAt, mp.ID)
 	if err != nil {

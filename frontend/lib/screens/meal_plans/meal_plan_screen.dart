@@ -2223,7 +2223,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     PlannedMeal? latest;
     for (final m in [...known.plans, ...known.cooks]) {
       final d = DateTime(m.date.year, m.date.month, m.date.day);
-      final ago = day.difference(d).inDays;
+      final ago = daysBetween(d, day);
       if (ago < 1 || ago > _leftoversWindowDays) continue;
       if (latest == null ||
           d.isAfter(latest.date) ||

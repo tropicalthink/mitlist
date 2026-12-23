@@ -28,6 +28,7 @@ import '../../moments/pieces/ink_ring.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/ripples.dart';
 import '../../utils/list_share.dart';
+import '../../utils/member_names.dart';
 import '../app_toast.dart';
 import '../item_icon.dart';
 import '../member_badge.dart';
@@ -197,11 +198,7 @@ class ListPeopleLine extends ConsumerWidget {
 
 /// The one letter a member's badge shows in these lines: the first of the
 /// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
-String memberInitial(String name) {
-  final first = name.trim().split(RegExp(r'\s+')).first;
-  if (first.isEmpty) return '?';
-  return String.fromCharCode(first.runes.first).toUpperCase();
-}
+String memberInitial(String name) => firstLetter(name);
 
 /// A member's first name, for a line that speaks of them.
 String firstNameOf(GroupMemberProfile? member) {

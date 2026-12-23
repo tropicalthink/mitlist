@@ -2177,6 +2177,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listDetailCheckedOff => 'Erledigt';
 
   @override
+  String get listDetailGone => 'Diese Liste gibt es nicht mehr';
+
+  @override
+  String get listDetailGoneDesc =>
+      'Sie wurde gelöscht oder nicht mit dir geteilt.';
+
+  @override
   String get listDetailCouldNotLoad =>
       'Diese Liste konnte nicht geladen werden';
 

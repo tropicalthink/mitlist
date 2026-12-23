@@ -1,6 +1,10 @@
 package choreschedule
 
-import "time"
+import (
+	"time"
+
+	"github.com/mitlist-app/mitlist/internal/householdtime"
+)
 
 const (
 	FrequencyNone     = "none"
@@ -71,7 +75,7 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	case FrequencyHourly:
 		due = base.Add(time.Duration(interval) * time.Hour)
 	case FrequencyDaily:
-		due = base.AddDate(0, 0, interval)
+		due = householdtime.AddDays(base, interval)
 	case FrequencyWeekly:
 		due = nextWeeklyDue(base, interval, rule.PeriodConfig)
 	case FrequencyMonthly:
@@ -87,7 +91,7 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 		return nil
 	}
 	if rule.TrackDateOnly {
-		due = time.Date(due.Year(), due.Month(), due.Day(), 0, 0, 0, 0, due.Location())
+		due = householdtime.Midnight(due, 0)
 	}
 	if rule.Rollover {
 		now := time.Now().UTC()
@@ -97,7 +101,7 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 			// 28th after February.
 			anchor := base
 			if rule.TrackDateOnly {
-				anchor = time.Date(base.Year(), base.Month(), base.Day(), 0, 0, 0, 0, base.Location())
+				anchor = householdtime.Midnight(base, 0)
 			}
 			day := anchorDay(base, rule.StartDate)
 			for k := 2; due.Before(now); k++ {
@@ -157,17 +161,17 @@ func nextWeeklyDue(from time.Time, interval int, days []string) time.Time {
 		}
 	}
 	if len(allowed) == 0 {
-		return from.AddDate(0, 0, 7*interval)
+		return householdtime.AddDays(from, 7*interval)
 	}
 	sinceMonday := (int(from.Weekday()) + 6) % 7
 	for i := 1; sinceMonday+i < 7; i++ {
-		if candidate := from.AddDate(0, 0, i); allowed[candidate.Weekday()] {
+		if candidate := householdtime.AddDays(from, i); allowed[candidate.Weekday()] {
 			return candidate
 		}
 	}
-	weekStart := from.AddDate(0, 0, 7*interval-sinceMonday)
+	weekStart := householdtime.AddDays(from, 7*interval-sinceMonday)
 	for i := 0; ; i++ {
-		if candidate := weekStart.AddDate(0, 0, i); allowed[candidate.Weekday()] {
+		if candidate := householdtime.AddDays(weekStart, i); allowed[candidate.Weekday()] {
 			return candidate
 		}
 	}
@@ -177,11 +181,11 @@ func nextWeeklyDue(from time.Time, interval int, days []string) time.Time {
 // shorter: Oct 31 + 1 month is Nov 30, where AddDate gives Dec 1 and the
 // chore skips November.
 func addMonths(t time.Time, months, day int) time.Time {
-	first := time.Date(t.Year(), t.Month()+time.Month(months), 1, 0, 0, 0, 0, t.Location())
+	first := time.Date(t.Year(), t.Month()+time.Month(months), 1, 0, 0, 0, 0, time.UTC)
 	if last := daysIn(first.Year(), first.Month()); day > last {
 		day = last
 	}
-	return time.Date(first.Year(), first.Month(), day, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
+	return householdtime.Date(first.Year(), first.Month(), day, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), t.Location())
 }
 
 // anchorDay is the day of the month a monthly or yearly chore falls on:

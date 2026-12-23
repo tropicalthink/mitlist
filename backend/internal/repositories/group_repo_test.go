@@ -125,9 +125,14 @@ func TestGroupRepository_DeleteGroup(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
+	mock.ExpectQuery("SELECT COUNT.* FROM group_memberships").WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
 	mock.ExpectQuery("DELETE FROM groups WHERE id = .*").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "object_key"}).AddRow(id, strPtr("groups/a/photo.jpg")))
+	mock.ExpectCommit()
 
 	keys, err := repo.DeleteGroup(context.Background(), id)
 	require.NoError(t, err)

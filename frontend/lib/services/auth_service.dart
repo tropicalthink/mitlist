@@ -73,7 +73,7 @@ class AuthService {
 
   /// Whose local data this device holds: the server and user id of the
   /// session that wrote it. A session for anyone else wipes it first.
-  static const _localDataOwnerKey = 'local_data_owner';
+  static const localDataOwnerKey = 'local_data_owner';
   final Dio _dio;
   final Logger _logger = Logger();
   final SharedPreferences _prefs;
@@ -311,6 +311,7 @@ class AuthService {
       },
     ));
     configureDioForPlatform(cleanupDio);
+    if (ApiConfig.isWeb) await _prefs.setBool(_signOutPendingKey, true);
     try {
       await Future.wait<void>([
         FcmService.unregisterToken(cleanupDio),
@@ -318,8 +319,9 @@ class AuthService {
         WidgetCredentialProvisioner.revokeOnSignOut(cleanupDio),
         PushSubscriptionService(_tokenStore).unsubscribe(),
         if (refreshToken != null || ApiConfig.isWeb)
-          cleanupDio.post<void>('/auth/logout',
-              data: {'refresh_token': refreshToken ?? ''}),
+          cleanupDio.post<void>('/auth/logout', data: {
+            'refresh_token': refreshToken ?? ''
+          }).then((_) => _prefs.remove(_signOutPendingKey)),
       ]).timeout(const Duration(seconds: 4));
     } on DioException catch (e) {
       _logFailure('Logout cleanup', e);
@@ -718,19 +720,55 @@ class AuthService {
 
   /// Changes the current user's password.
   Future<void> changePassword(ChangePasswordRequest request) async {
+    final email = cachedMe?.email ?? '';
+    final rememberMe = _prefs.getBool(ApiConfig.persistSessionKey) ?? true;
+    Future<bool> took() async =>
+        await _signInIfItTook(email, request.newPassword,
+            rememberMe: rememberMe) !=
+        null;
+    if (await took()) return;
     try {
       final response = await _dio.post(
         '/auth/change-password',
         data: request.toJson(),
       );
       final tokenPair = TokenPair.fromJson(response.data);
-      await _saveTokens(
-        tokenPair,
-        persistSession: _prefs.getBool(ApiConfig.persistSessionKey) ?? true,
-      );
+      await _saveTokens(tokenPair, persistSession: rememberMe);
     } on DioException catch (e) {
       _logFailure('Change password', e);
+      _newPasswordUnanswered = e.response == null;
+      if (await took()) return;
       throw apiException(e);
+    }
+  }
+
+  /// Whether the server's answer to a new password was lost: it may have
+  /// taken. See [_signInIfItTook].
+  bool _newPasswordUnanswered = false;
+
+  /// A new password ends every session of the account. When the server's
+  /// answer was lost, so was the new session, and asking again would find the
+  /// old one ended and sign the person out. So: is the old one over? Then it
+  /// took, and what they just chose signs them back in. Null when it did not
+  /// take, or the server cannot be asked.
+  Future<TokenPair?> _signInIfItTook(String email, String password,
+      {required bool rememberMe}) async {
+    if (!_newPasswordUnanswered || email.isEmpty) return null;
+    try {
+      await _dio.get<Object?>('/auth/me',
+          options: Options(extra: {noRefreshExtra: true}));
+      _newPasswordUnanswered = false;
+      return null;
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401) return null;
+    }
+    try {
+      final pair = await login(LoginRequest(email: email, password: password),
+          rememberMe: rememberMe);
+      _newPasswordUnanswered = false;
+      return pair;
+    } on ApiException {
+      return null;
     }
   }
 
@@ -741,6 +779,11 @@ class AuthService {
     ConvertGuestRequest request, {
     bool rememberMe = true,
   }) async {
+    Future<TokenPair?> took() =>
+        _signInIfItTook(request.email, request.password,
+            rememberMe: rememberMe);
+    final before = await took();
+    if (before != null) return before;
     try {
       final response = await _dio.post(
         '/auth/guest/convert',
@@ -752,6 +795,9 @@ class AuthService {
       return tokenPair;
     } on DioException catch (e) {
       _logFailure('Convert guest', e);
+      _newPasswordUnanswered = e.response == null;
+      final after = await took();
+      if (after != null) return after;
       throw apiException(e);
     }
   }
@@ -762,11 +808,31 @@ class AuthService {
     return token != null;
   }
 
+  /// Set while a browser's sign-out has not reached the server: its session
+  /// is a cookie only the server can take away, so until it has, the cookie
+  /// must not sign the person who left back in.
+  static const _signOutPendingKey = 'sign_out_pending';
+
+  /// Sends a sign-out that could not be sent when it happened. False while
+  /// the server still cannot be reached.
+  Future<bool> _finishSignOut() async {
+    if (_prefs.getBool(_signOutPendingKey) != true) return true;
+    try {
+      await _dio.post<void>('/auth/logout', data: {'refresh_token': ''});
+    } on DioException catch (e) {
+      _logFailure('Finish sign-out', e);
+      return false;
+    }
+    await _prefs.remove(_signOutPendingKey);
+    return true;
+  }
+
   /// Restores a persisted session, clearing non-persistent sessions on restart.
   Future<bool> bootstrapSession() async {
     final token = await _tokenStore.getAccessToken();
     if (token == null) {
       if (ApiConfig.isWeb) {
+        if (!await _finishSignOut()) return false;
         final outcome = await TokenRefreshCoordinator(
           _tokenStore,
           _dio,
@@ -787,12 +853,12 @@ class AuthService {
         final restored = await _tokenStore.getAccessToken();
         if (restored != null) {
           final owner = _ownerOf(restored);
-          if (_prefs.containsKey(_localDataOwnerKey)) {
+          if (_prefs.containsKey(localDataOwnerKey)) {
             await _claimLocalData(owner);
           } else {
             // As on a native restore: a session from before local data had
             // an owner owns what it wrote.
-            await _prefs.setString(_localDataOwnerKey, owner);
+            await _prefs.setString(localDataOwnerKey, owner);
           }
         }
         return true;
@@ -809,15 +875,15 @@ class AuthService {
     }
 
     // A session from before local data had an owner owns what it wrote.
-    if (!_prefs.containsKey(_localDataOwnerKey)) {
-      await _prefs.setString(_localDataOwnerKey, _ownerOf(token));
+    if (!_prefs.containsKey(localDataOwnerKey)) {
+      await _prefs.setString(localDataOwnerKey, _ownerOf(token));
     }
     return true;
   }
 
-  /// Who the local data belongs to while [_localDataOwnerKey]'s session is
+  /// Who the local data belongs to while [localDataOwnerKey]'s session is
   /// live, or belonged to when it ended.
-  String? get localDataOwner => _prefs.getString(_localDataOwnerKey);
+  String? get localDataOwner => _prefs.getString(localDataOwnerKey);
 
   /// The server and user a session's [accessToken] (a JWT whose subject is
   /// the user id) belongs to.
@@ -841,10 +907,10 @@ class AuthService {
   /// queued writes included: they must never be shown to, or sent as,
   /// someone else.
   Future<void> _claimLocalData(String owner) async {
-    if (_prefs.getString(_localDataOwnerKey) == owner) return;
+    if (_prefs.getString(localDataOwnerKey) == owner) return;
     await _clearAccountPrefs();
     await _wipeLocalData?.call(keepQueuedWrites: false);
-    await _prefs.setString(_localDataOwnerKey, owner);
+    await _prefs.setString(localDataOwnerKey, owner);
   }
 
   /// Gets the stored access token.
@@ -894,6 +960,8 @@ class AuthService {
       );
     }
     await _prefs.setBool(ApiConfig.persistSessionKey, persistSession);
+    // This session's cookie replaced the one left to take away.
+    await _prefs.remove(_signOutPendingKey);
     if (tokenPair.user != null) {
       await _prefs.setString(
         ApiConfig.userDataKey,

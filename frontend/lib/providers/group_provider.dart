@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/group_models.dart';
 import '../repositories/group_repository.dart';
+import '../services/api_error_mapper.dart' show isUnknownInvite;
 import '../services/group_service.dart';
 import 'auth_provider.dart' show authStateProvider;
 import 'list_provider.dart' show appDatabaseProvider, syncSchedulerProvider;
@@ -26,15 +27,23 @@ final groupRepositoryProvider = FutureProvider<GroupRepository>((ref) async {
 });
 
 /// The welcome screen's look at an invite code before the person has an
-/// account (plans/048 stage 7). Null whenever the lookup fails (offline, an
-/// unknown code, an older server, the rate limit): the screen then keeps its
+/// account (plans/048 stage 7). A code the server does not know reads as an
+/// expired one: nobody can join with it. Null whenever the lookup fails
+/// (offline, an older server, the rate limit): the screen then keeps its
 /// generic invite copy, and joining stays the authoritative check.
 final publicInvitePreviewProvider = FutureProvider.autoDispose
     .family<PublicInvitePreview?, String>((ref, code) async {
   try {
     final service = await ref.read(groupServiceProviderAsync.future);
     return await service.previewInvitePublic(code);
-  } catch (_) {
+  } catch (e) {
+    if (isUnknownInvite(e)) {
+      return const PublicInvitePreview(
+        householdName: '',
+        memberCount: 0,
+        status: InviteStatus.expired,
+      );
+    }
     return null;
   }
 });

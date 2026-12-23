@@ -1,4 +1,5 @@
 import '../models/finance_models.dart';
+import 'calendar_days.dart';
 import 'expense_history_guess.dart' show expenseKey;
 
 /// The rhythm [description] has been added on lately, when it looks like a
@@ -20,12 +21,7 @@ String? repeatRhythm(
   if (same.length < 2) return null;
   final last = same[same.length - 1];
   final before = same[same.length - 2];
-  int days(DateTime a, DateTime b) {
-    final x = a.toLocal(), y = b.toLocal();
-    return DateTime(y.year, y.month, y.day)
-        .difference(DateTime(x.year, x.month, x.day))
-        .inDays;
-  }
+  int days(DateTime a, DateTime b) => daysBetween(a.toLocal(), b.toLocal());
 
   final gaps = [days(before.date, last.date), days(last.date, today)];
   final String rhythm;

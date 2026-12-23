@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -416,6 +417,18 @@ void main() {
       expect(find.textContaining('has expired'), findsOneWidget);
       expect(find.text('Accept invite'), findsNothing);
       expect(find.text('Dismiss'), findsOneWidget);
+    });
+
+    testWidgets('a code the server does not know cannot be accepted either',
+        (tester) async {
+      final fake = FakeGroupService();
+      fake.throwOnPreview =
+          const ApiException('invite not found', code: 'not_found');
+
+      await _pumpApp(tester, 'ABCD-1234', fake);
+
+      expect(find.textContaining('has expired'), findsOneWidget);
+      expect(find.text('Accept invite'), findsNothing);
     });
 
     testWidgets('an existing member is offered the household instead',

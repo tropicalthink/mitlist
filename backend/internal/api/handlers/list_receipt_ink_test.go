@@ -26,9 +26,13 @@ type receiptWorld struct {
 func newReceiptWorld(t *testing.T) receiptWorld {
 	t.Helper()
 	w := receiptWorld{listOpsFixture: newListOpsFixture(t, "receipt-ink@example.com")}
-	w.expense = w.createExpense(t, w.group.ID, nil)
 	other := &models.Group{Name: "Elsewhere", CreatedBy: w.user.ID}
 	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), other))
+	// Here, not as an expense is made: "Generate expense" holds the household
+	// while it makes one.
+	_, err := testDB.Exec(context.Background(), `UPDATE groups SET currency = 'EUR' WHERE id = ANY($1)`, []uuid.UUID{w.group.ID, other.ID})
+	require.NoError(t, err)
+	w.expense = w.createExpense(t, w.group.ID, nil)
 	addTestMembership(t, other.ID, w.user.ID, "admin")
 	w.otherExpense = w.createExpense(t, other.ID, nil)
 	return w
@@ -38,8 +42,6 @@ func (w receiptWorld) createExpense(t *testing.T, group uuid.UUID, listItems []u
 	t.Helper()
 	router, _ := newFinanceRouter(t)
 	currency := "EUR"
-	_, err := testDB.Exec(context.Background(), `UPDATE groups SET currency = $2 WHERE id = $1`, group, currency)
-	require.NoError(t, err)
 	body := map[string]any{
 		"group_id": group, "payer_id": w.user.ID, "amount": 4280, "currency": currency,
 		"description": "Market", "category": "groceries", "split_user_ids": []uuid.UUID{w.user.ID},

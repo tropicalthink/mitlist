@@ -360,6 +360,9 @@ func (s *GuestService) convertGuestWithoutEmail(ctx context.Context, user *model
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
 	upgraded, err := s.authRepo.UpgradeGuestUnproven(ctx, user.ID, email, hash, firstName, lastName)
+	if isNotFound(err) { // The same button pressed twice: the other one did it.
+		return nil, &api.ValidationError{Field: "user", Message: "user is not a guest"}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("upgrade guest: %w", err)
 	}

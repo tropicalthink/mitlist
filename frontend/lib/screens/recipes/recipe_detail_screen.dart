@@ -16,7 +16,7 @@ import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
-import '../../services/api_error_mapper.dart' show isNotFoundError;
+import '../../services/api_error_mapper.dart' show isGoneError;
 import '../../services/sse_service.dart' show SseEvent;
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/plan_recipe_sheet.dart';
@@ -174,7 +174,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       });
     } catch (e) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
-      if (isNotFoundError(e)) {
+      if (isGoneError(e)) {
         _liveRequest = request;
         setState(() {
           _recipe = null;

@@ -2069,6 +2069,8 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
+  "listDetailGone": "Deze lijst is er niet meer",
+  "listDetailGoneDesc": "Hij is verwijderd of niet met je gedeeld.",
   "listDetailCouldNotLoad": "Deze lijst kon niet worden geladen",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"

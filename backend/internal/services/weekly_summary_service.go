@@ -155,11 +155,11 @@ func padDays(found []models.WeeklyDayCount, end time.Time, loc *time.Location) [
 	}
 
 	last := end.In(loc)
-	first := time.Date(last.Year(), last.Month(), last.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -6)
+	first := householdtime.Midnight(last, -6)
 
 	out := make([]models.WeeklyDayCount, 0, 7)
 	for i := 0; i < 7; i++ {
-		day := first.AddDate(0, 0, i)
+		day := householdtime.Midnight(first, i)
 		out = append(out, models.WeeklyDayCount{
 			Date:  day,
 			Count: byDay[day.Format("2006-01-02")],

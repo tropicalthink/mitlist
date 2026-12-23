@@ -28,6 +28,11 @@ void main() {
       expect(plain(formatCurrency(123456, 'EUR', locale: 'de')), '1.234,56 €');
     });
 
+    test('writes an amount past ten million as it is, not as 9,999,999', () {
+      expect(formatCurrency(1550000000, 'HUF'), 'Ft\u{a0}15,500,000');
+      expect(formatCurrency(1550000050, 'EUR'), '€15,500,000.50');
+    });
+
     test('keeps a letter symbol apart from the number', () {
       expect(formatCurrency(1200, 'CHF', locale: 'en'), 'CHF\u{a0}12.00');
     });

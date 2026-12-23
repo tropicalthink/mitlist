@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 /// (`IntlLocaleScope`), so screens and sheets need not pass it.
 String formatCurrency(int cents, String currencyCode, {String? locale}) {
   final isNegative = cents < 0;
-  final absCents = cents.abs().clamp(0, 999999999);
+  final absCents = cents.abs();
   final code = currencyCode.trim().isEmpty ? 'USD' : currencyCode.toUpperCase();
   final digits = currencyDecimalDigits(code);
   final value = absCents / 100;
