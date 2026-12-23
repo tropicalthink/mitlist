@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 
+import 'bar.dart' show forms;
+
 Iterable<Map<String, dynamic>> rows(String name) => File('test/fixtures/$name')
     .readAsLinesSync()
     .where((l) => l.trim().isNotEmpty && !l.startsWith('#'))
@@ -67,9 +69,9 @@ void main() {
         final accept = {
           for (final a in r['accept'] as List) foldItemWords(a as String)
         };
-        bool means(WordMatch m) =>
-            accept.contains(foldItemWords(m.name)) ||
-            m.thing.names(lang).any((n) => accept.contains(foldItemWords(n)));
+        final wanted = {for (final a in accept) ...forms(a)};
+        bool means(WordMatch m) => [m.name, ...m.thing.names(lang)]
+            .any((n) => forms(n).any(wanted.contains));
         int? found;
         for (var i = 1; i <= typed.length && found == null; i++) {
           if (words

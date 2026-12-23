@@ -155,6 +155,12 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
       final kind = row.till ? 'till' : 'words';
       if (!row.buy) {
         result['nothing to buy: link'].add(a.link == null ? true : false);
+        // A paper folding machine is a household thing, bought or not; "Remove
+        // meal" is nothing.
+        final what = const {'app', 'chore'}.contains(row.src)
+            ? 'no goods at all'
+            : 'goods nobody lists';
+        result['$what: category'].add(a.category == null);
         result['nothing to buy: category'].add(a.category == null);
         result['nothing to buy: picture'].add(a.picture == null);
         if (!row.holdout && (a.link != null || a.category != null)) {
@@ -225,4 +231,19 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
     }
   }
   return result;
+}
+
+/// Words either layer was built from: the old catalog's names and aliases, and
+/// what the model was trained on (intelligence/words/corpus.py writes the list,
+/// which is not committed).
+Set<String> wordsMet() {
+  final seed = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
+      as Map)['items'] as List;
+  return {
+    ...File('test/words/trained_words.txt').readAsLinesSync(),
+    for (final i in seed.cast<Map<String, dynamic>>())
+      for (final l in const ['en', 'de', 'fr', 'es', 'nl'])
+        for (final name in [i['name_$l'], ...?(i['aliases_$l'] as List?)])
+          if (name != null) foldItemWords('$name'),
+  };
 }

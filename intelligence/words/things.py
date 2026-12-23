@@ -29,8 +29,10 @@ def load(log=print):
 
     def add(id, cat, names, kept=False):
         assert cat in CATEGORIES, (id, cat)
-        if id in things:
-            log("twice", id)
+        if id in things:  # more names for it
+            for l, ns in zip(LANGS, names):
+                own = things[id]["names"][l]
+                own += [n for n in ns.split("/") if n and n not in own]
             return
         things[id] = dict(id=id, cat=cat, names={l: [n for n in ns.split("/") if n] for l, ns in zip(LANGS, names)},
                           rank=len(order), kept=kept)
@@ -40,12 +42,12 @@ def load(log=print):
         if line.strip() and not line.startswith("#"):
             id, cat, *names = line.rstrip("\n").split("|")
             add(id, cat, names)
-    for part in ["fresh", "cupboard", "home"]:
+    for part in ["fresh", "cupboard", "home", "more"]:
         cat = None
         for line in open(f"{HERE}/names/{part}.txt", encoding="utf-8"):
             line = line.rstrip("\n")
             if line.startswith("# "):
-                cat = line[2:]
+                cat = line[2:] if line[2:] in CATEGORIES else cat
             elif line:
                 id, *names = line.split("|")
                 add(id, cat, names)

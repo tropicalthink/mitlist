@@ -44,10 +44,7 @@ void main() {
     final words = Words.parse(File('assets/words/names.tsv').readAsStringSync(),
         File('assets/words/model.bin').readAsBytesSync().buffer.asByteData());
     print('loaded in ${watch.elapsedMilliseconds} ms');
-    final trained = File(Platform.environment['BAR_TRAINED'] ??
-            'test/words/trained_words.txt')
-        .readAsLinesSync()
-        .toSet();
+    final trained = wordsMet();
     final subject = NewWords(words);
     final half = Platform.environment['BAR_HALF'];
     for (final h in half == null ? ['tune', 'holdout'] : [half]) {

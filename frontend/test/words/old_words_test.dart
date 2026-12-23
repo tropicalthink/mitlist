@@ -142,20 +142,7 @@ void main() {
     File('${dir.path}/ref.sqlite').writeAsBytesSync(gzip.decode(
         File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
     db.attachReference(GroceryReferenceDatabase.open('${dir.path}/ref.sqlite'));
-    final seed =
-        (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-            as Map)['items'] as List;
-    final known = <String>{
-      for (final i in seed.cast<Map<String, dynamic>>())
-        for (final l in const ['en', 'de', 'fr', 'es', 'nl']) ...[
-          foldItemWords('${i['name_$l'] ?? ''}'),
-          for (final a in i['aliases_$l'] as List? ?? const [])
-            foldItemWords('$a'),
-        ],
-    };
-    final trained = File('test/words/trained_words.txt');
-    final seen =
-        trained.existsSync() ? trained.readAsLinesSync().toSet() : known;
+    final seen = wordsMet();
     final old = OldWords(db);
     for (final half in ['tune', 'holdout']) {
       final r = await runBar(old, loadBar(half),

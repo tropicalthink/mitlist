@@ -4,7 +4,7 @@
 
 Tune half only. The holdout is for a finished model (frontend/test/words).
 """
-import json, sys
+import json, os, sys
 import numpy as np
 from features import features
 from things import CATEGORIES, LANGS, fold, load
@@ -22,7 +22,10 @@ def soft(z):
 def run(m, texts):
     """Category and picture chances, with the table in 8 bits as shipped."""
     T = m["table"]
-    sc = np.abs(T).max() / 127
+    if os.environ.get("BITS") == "4":
+        sc = np.abs(T).max(1, keepdims=True) / 7 + 1e-12
+    else:
+        sc = np.abs(T).max() / 127
     T = np.round(T / sc) * sc
     y, x = features(texts, len(T))
     h = np.zeros((len(texts), T.shape[1]))

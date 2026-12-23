@@ -37,7 +37,7 @@ class Words {
       );
     }
     final guess = model.guess(text);
-    final slipped = list.slipped(text, lang);
+    final slipped = list.slipped(text);
     // A slip of the finger, if the letters as they stand do not say
     // something else.
     if (slipped != null &&

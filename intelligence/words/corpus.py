@@ -176,4 +176,4 @@ with open(f"{data}/build/corpus.jsonl", "w", encoding="utf-8") as f:
 from collections import Counter
 print(len(rows), Counter(r["s"] for r in rows), len(uniq), len(pic))
 with open(f"{data}/build/trained_words.txt", "w") as f:
-    f.write("\n".join(sorted({fold(r["t"]) for r in rows})))
+    f.write("\n".join(sorted({fold(r["t"]) for r in rows if r["c"] != ["none"]})))

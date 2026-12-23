@@ -37,16 +37,12 @@ typedef WordMatch = ({WordThing thing, String name, bool brand});
 
 class WordList {
   WordList._(this.things, this._words, this._byId) {
-    for (final lang in kWordLanguages) {
-      for (final word in _words[lang]!) {
-        (_exact[word.folded] ??= {})[lang] ??= word;
-      }
+    for (final word in _words) {
+      (_exact[word.folded] ??= []).add(word);
     }
-    for (final lang in kWordLanguages) {
-      for (final word in _words[lang]!) {
-        for (final one in _singularOf(word.folded)) {
-          if (!_exact.containsKey(one)) (_one[one] ??= []).add(word);
-        }
+    for (final word in _words) {
+      for (final one in _singularOf(word.folded)) {
+        if (!_exact.containsKey(one)) (_one[one] ??= []).add(word);
       }
     }
   }
@@ -56,18 +52,14 @@ class WordList {
   factory WordList.parse(String text) {
     final things = <WordThing>[];
     final byId = <String, WordThing>{};
-    final words = {for (final l in kWordLanguages) l: <_Word>[]};
-    final brands = {for (final l in kWordLanguages) l: <_Word>[]};
+    final words = <_Word>[], brands = <_Word>[];
     for (final line in text.split('\n')) {
       if (line.isEmpty) continue;
       final f = line.split('\t');
       if (line.startsWith('@')) {
-        final thing = byId[f[0].substring(1)];
-        if (thing == null) continue;
-        for (final lang in kWordLanguages) {
-          if (f[2].isNotEmpty && f[2] != lang) continue;
+        if (byId[f[0].substring(1)] case final thing?) {
           for (final name in f[1].split('/')) {
-            brands[lang]!.add(_Word(thing, name, lang, true));
+            brands.add(_Word(thing, name, f[2], true));
           }
         }
         continue;
@@ -81,137 +73,92 @@ class WordList {
       byId[thing.id] = thing;
       for (final (i, lang) in kWordLanguages.indexed) {
         for (final name in names[i]) {
-          words[lang]!.add(_Word(thing, name, lang, false));
+          words.add(_Word(thing, name, lang, false));
         }
       }
     }
-    for (final lang in kWordLanguages) {
-      words[lang]!.addAll(brands[lang]!);
-    }
-    return WordList._(things, words, byId);
+    return WordList._(things, words..addAll(brands), byId);
   }
 
   final List<WordThing> things;
   final Map<String, WordThing> _byId;
-  final Map<String, List<_Word>> _words;
-  final Map<String, Map<String, _Word>> _exact = {};
+
+  /// Every name of every thing, whatever the language, commonest thing first.
+  final List<_Word> _words;
+  final Map<String, List<_Word>> _exact = {};
   final Map<String, List<_Word>> _one = {};
 
   WordThing? operator [](String id) => _byId[id];
 
-  /// The thing [text] names in full, in the singular or the plural, in the
-  /// reader's language first; null when it names none, or in other languages
-  /// several.
+  /// Every name with how common its thing is, from 1 down: for whoever reads
+  /// words elsewhere, as the scanner does.
+  Iterable<(String name, double weight)> get weighted => [
+        for (final word in _words) (word.name, 20 / (20 + word.thing.rank)),
+      ];
+
+  /// The thing [text] names in full, in the singular or the plural. Where one
+  /// word names two things, what it means in [lang], the app's language, wins
+  /// (a Spanish "pan" is no English one), then the commoner.
   WordThing? named(String text, String lang) {
     final folded = foldItemWords(text);
     if (folded.isEmpty) return null;
-    if (_whole(folded, lang) case final thing?) return thing;
     final plain = folded.replaceAllMapped(_umlaut, (m) => m[1]!);
-    if (plain != folded) {
-      if (_whole(plain, lang) case final thing?) return thing;
-    }
     // "2 kg organic carrots, washed": what is left without what only says how.
-    final words = folded.split(' ');
-    final bare = [
-      for (final w in words)
-        if (!_how.contains(w)) w,
-    ];
-    if (bare.isEmpty || bare.length == words.length) return null;
-    return _whole(bare.join(' '), lang);
-  }
-
-  WordThing? _whole(String folded, String lang) {
-    final exact = _exact[folded];
-    if (exact?[lang] case final own?) return own.thing;
-    WordThing? only(Iterable<_Word> words) {
-      final all = {for (final w in words) w.thing};
-      return all.length == 1 ? all.single : null;
+    final bare = folded.split(' ').where((w) => !_how.contains(w)).join(' ');
+    for (final said in {folded, plain, bare}) {
+      final found = _whole(said);
+      if (found.isEmpty) continue;
+      return (found.where((w) => w.lang == lang).firstOrNull ?? found.first)
+          .thing;
     }
-
-    final near = [
-      ...?_one[folded],
-      for (final one in _singularOf(folded)) ...?_exact[one]?.values,
-    ];
-    // Commonest first: "Karotten" and "Karotte" may be two rows' names.
-    final own = [
-      for (final w in near)
-        if (w.lang == lang) w.thing,
-    ]..sort((a, b) => a.rank.compareTo(b.rank));
-    if (exact != null) return only(exact.values);
-    return own.firstOrNull ?? only(near);
+    return null;
   }
+
+  /// The names that are [folded], else those it is the singular or plural of.
+  List<_Word> _whole(String folded) =>
+      _exact[folded] ??
+      ([
+        ...?_one[folded],
+        for (final one in _singularOf(folded)) ...?_exact[one],
+      ]..sort((a, b) => a.thing.rank.compareTo(b.thing.rank)));
 
   /// The thing whose name [text] is but for a slip of the finger, two from
   /// nine letters on: the nearest, and of those as near the commonest.
-  WordThing? slipped(String text, String lang) {
+  WordThing? slipped(String text) {
     final folded = foldItemWords(text);
     if (folded.length < 5) return null;
     WordThing? found;
-    var best = 3;
-    for (final own in [true, false]) {
-      for (final l in own ? [lang] : kWordLanguages.where((l) => l != lang)) {
-        for (final word in _words[l]!) {
-          final (slips, whole) = _slips(
-              folded, word.folded, folded.length >= 9 ? 2 : 1,
-              begun: false);
-          if (!whole) continue;
-          if (slips < best) {
-            best = slips;
-            found = word.thing;
-          }
-        }
+    var best = folded.length >= 9 ? 3 : 2;
+    for (final word in _words) {
+      final (slips, whole) =
+          _slips(folded, word.folded, best - 1, begun: false);
+      if (whole && slips < best) {
+        best = slips;
+        found = word.thing;
+        if (best <= 1) break;
       }
-      if (found != null) return found;
     }
     return found;
   }
 
-  /// What [query] begins, in the reader's language: a word typed in full
-  /// first, then by how common; from three letters also words inside a name
-  /// and, under the reader's name, the other languages' words; then the words
-  /// a slip or two away. One line per thing.
+  /// What [query] begins, under the name [lang] shows: a word typed in full
+  /// first, then by how common; from three letters also words inside a name;
+  /// then the words a slip or two away. One line per thing.
   List<WordMatch> suggest(String query, {required String lang, int limit = 8}) {
     final q = foldItemWords(query);
     if (q.isEmpty || limit <= 0) return const [];
-    final words = _words[lang]!;
     // "fresh basil", "bio milch": what follows is the thing.
     final parts = q.split(' ');
-    if (parts.length > 1 && parts[1].length > 1 && _how.contains(parts[0])) {
-      if (_matches(words, q, inside: false).isEmpty) {
+    final plain = q.replaceAllMapped(_umlaut, (m) => m[1]!);
+    var found = _matches(q, lang);
+    if (found.isEmpty && plain != q) found = _matches(plain, lang);
+    if (found.isEmpty && parts.length > 1) {
+      if (parts[1].length > 1 && _how.contains(parts[0])) {
         return suggest(parts.skip(1).join(' '), lang: lang, limit: limit);
       }
+      found = _part(parts, lang);
     }
-    final plain = q.replaceAllMapped(_umlaut, (m) => m[1]!);
-    List<_Word> matches(Iterable<_Word> words, {bool inside = true}) {
-      final found = _matches(words, q, inside: inside);
-      return found.isEmpty && plain != q
-          ? _matches(words, plain, inside: inside)
-          : found;
-    }
-
-    bool whole(_Word w) =>
-        w.folded == q ||
-        w.folded == plain ||
-        (_one[q]?.contains(w) ?? false) ||
-        (_one[plain]?.contains(w) ?? false);
-    var found = matches(words);
-    if (q.length >= 3) {
-      final foreign = matches([
-        for (final other in kWordLanguages)
-          if (other != lang) ..._words[other]!,
-      ], inside: false);
-      bool aside(_Word w) =>
-          q.length >= 4 && !whole(w) && (w.brand || w.folded.contains(' $q'));
-      found = [
-        ...found.where((w) => !aside(w)),
-        ...foreign.where(whole),
-        ...found.where(aside),
-        if (found.isEmpty && q.length >= 4) ..._nearly(words, q),
-        // A beginning says little while the reader's own words go on that way.
-        if (found.isEmpty || q.length >= 4) ...foreign.where((w) => !whole(w)),
-      ];
-      if (found.isEmpty && parts.length > 1) found = _part(parts, lang);
-    }
+    if (found.isEmpty && q.length >= 4) found = _nearly(q);
     final seen = <WordThing>{};
     return [
       for (final word in found)
@@ -233,36 +180,37 @@ class WordList {
           for (var at = 0; at + size <= parts.length; at++)
             if (parts.sublist(at, at + size).join(' ') case final some
                 when some.length > 2)
-              for (final one in {some, ..._singularOf(some)})
-                if (_exact[one]?[lang] case final word?) word,
+              ..._own(_whole(some), lang).take(1),
       ];
 
-  List<_Word> _matches(Iterable<_Word> words, String q, {bool inside = true}) {
-    final singular = _singularOf(q);
-    final plural = _one[q];
-    final whole = <_Word>[], one = <_Word>[];
-    final starts = <_Word>[], within = <_Word>[];
-    for (final word in words) {
-      if (word.folded == q) {
-        whole.add(word);
-      } else if (singular.contains(word.folded) ||
-          (plural?.contains(word) ?? false)) {
-        one.add(word);
-      } else if (word.folded.startsWith(q)) {
-        starts.add(word);
-      } else if (inside && q.length >= 3 && word.folded.contains(' $q')) {
+  /// [words] with the app's own language in front.
+  static List<_Word> _own(List<_Word> words, String lang) => [
+        ...words.where((w) => w.lang == lang),
+        ...words.where((w) => w.lang != lang),
+      ];
+
+  List<_Word> _matches(String q, String lang) {
+    final starts = <_Word>[], within = <_Word>[], brands = <_Word>[];
+    for (final word in _words) {
+      if (word.folded.startsWith(q)) {
+        (word.brand && q.length > 3 ? brands : starts).add(word);
+      } else if (q.length >= 3 && word.folded.contains(' $q')) {
         within.add(word);
       }
     }
-    return [...whole, ...one, ...starts, ...within];
+    // Another language's name for a rare thing says less than the app's own.
+    int at(_Word w) => w.lang == lang ? w.thing.rank : 200 + 3 * w.thing.rank;
+    starts.sort((a, b) => at(a).compareTo(at(b)));
+    within.sort((a, b) => at(a).compareTo(at(b)));
+    return [..._own(_whole(q), lang), ...starts, ...brands, ...within];
   }
 
   /// The words [q] begins but for a slip, two from eight letters on: the
   /// nearest first, and a word typed to its end before one still going on.
-  List<_Word> _nearly(List<_Word> words, String q) {
+  List<_Word> _nearly(String q) {
     final most = q.length >= 8 ? 2 : 1;
     final near = [for (var i = 0; i < 4; i++) <_Word>[]];
-    for (final word in words) {
+    for (final word in _words) {
       // Four letters with one wrong are another word: a lamp is no lamb.
       if (q.length == 4 && _oneWrong(q, word.folded)) continue;
       final (slips, whole) = _slips(q, word.folded, most);

@@ -44,13 +44,14 @@ for i, r in enumerate(rows):
     weight[i] = r["w"]
     if r["g"]:
         groups.setdefault(r["g"], []).append(i)
+text_id = np.unique(np.array(texts), return_inverse=True)[1]
 groups = [g for g in groups.values() if len({texts[i] for i in g}) > 1]
 gw = np.array([max(weight[i] for i in g) for g in groups], np.float64); gw /= gw.sum()
 # How often each source is read, whatever its size.
 SHARE = {"names": .26, "kept": .05, "brands": .005, "pictures": .08, "wikidata": .32, "usda": .01, "made": .07,
-         "to do": .03, "chores": .005, "wikidata none": .12, "lex": .05}
+         "to do": .03, "chores": .005, "wikidata none": .12, "lex": .04, "noun": .01}
 p = weight.astype(np.float64)
-source = np.array(["lex" if r["s"].startswith("lex") else r["s"] + (" none" if r["s"] == "wikidata" and r["c"] == ["none"] else "")
+source = np.array([("noun" if r["s"] == "lex_noun" else "lex") if r["s"].startswith("lex") else r["s"] + (" none" if r["s"] == "wikidata" and r["c"] == ["none"] else "")
                    for r in rows])
 for k, share in SHARE.items():
     if (source == k).any():
@@ -152,7 +153,7 @@ for step in range(a.steps):
     ia = np.array([x for x, _ in pair]); ib = np.array([x for _, x in pair])
     ha = net([vary(texts[i]) for i in ia]); hb = net([texts[i] for i in ib])
     sim = F.normalize(ha, dim=1) @ F.normalize(hb, dim=1).T * net.log_t.exp()
-    clash = torch.tensor([[i != j and texts[x] == texts[y] for j, y in enumerate(ib)] for i, x in enumerate(ia)])
+    clash = torch.from_numpy((text_id[ia][:, None] == text_id[ib][None]) & ~np.eye(len(ia), dtype=bool))
     sim = sim.masked_fill(clash, -1e4)  # two groups may hold the same word: no enemies
     tgt = torch.arange(len(pair))
     ls = (F.cross_entropy(sim, tgt) + F.cross_entropy(sim.T, tgt)) / 2
