@@ -152,6 +152,7 @@ class _Phone {
 }
 
 List<Override> _overrides(_Phone phone, _Sse sse) => [
+      appDatabaseProvider.overrideWithValue(phone.db),
       outboxCoordinatorProvider.overrideWith((ref) async => phone.coordinator),
       sseServiceProvider.overrideWithValue(sse),
       authServiceProviderAsync.overrideWith((ref) async => _NoAuth()),

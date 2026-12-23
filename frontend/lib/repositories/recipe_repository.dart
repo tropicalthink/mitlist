@@ -255,20 +255,29 @@ class RecipeRepository {
     List<String> tags = const [],
     String search = '',
   }) async {
-    final all = await getRecipesOnce();
-    if (all.isEmpty) return null;
-    final pending = await _pending();
-    final cached = <api.Recipe>[];
-    for (final r in all) {
-      if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
-        continue;
-      }
-      final recipe = pending.creates.containsKey(r.id)
-          ? (await loadRecipeLocal(r.id) ?? r)
-          : r;
-      if (await _matchesSearch(recipe, search)) cached.add(recipe);
-    }
-    return RecipePage(recipes: cached, hasMore: false, fromCache: true);
+    // One look at the rows and the queued changes: a recipe deleted or edited
+    // between the two would show as it was.
+    final shown = await _db.transaction(() async {
+      final all = await getRecipesOnce();
+      if (all.isEmpty) return null;
+      final pending = await _pending();
+      return [
+        for (final r in all)
+          if (!pending.deleted.contains(r.id) && _visible(r, groupId, tags))
+            pending.creates.containsKey(r.id)
+                ? (await loadRecipeLocal(r.id) ?? r)
+                : r,
+      ];
+    });
+    if (shown == null) return null;
+    return RecipePage(
+      recipes: [
+        for (final recipe in shown)
+          if (await _matchesSearch(recipe, search)) recipe,
+      ],
+      hasMore: false,
+      fromCache: true,
+    );
   }
 
   /// A recipe for the detail and cook screens: the server's copy when it can
@@ -308,15 +317,17 @@ class RecipeRepository {
   /// The cached recipe, enriched from its queued create request when it was
   /// made offline (the cache table has no column for the clipped metadata).
   Future<api.Recipe?> loadRecipeLocal(String recipeId) async {
-    recipeId = resolveRecipeId(recipeId);
-    final row = await getRecipeOnce(recipeId);
-    final request = await _pendingCreateRequest(recipeId);
+    // One look: its create can be answered, and its id change, between them.
+    final (id, row, request) = await _db.transaction(() async {
+      final id = resolveRecipeId(recipeId);
+      return (id, await getRecipeOnce(id), await _pendingCreateRequest(id));
+    });
     if (request == null) return row;
     final now = DateTime.now();
     try {
       return api.Recipe.fromJson({
         ...request,
-        'id': recipeId,
+        'id': id,
         'created_at': (row?.createdAt ?? now).toIso8601String(),
         'updated_at': (row?.updatedAt ?? now).toIso8601String(),
       });
@@ -895,6 +906,8 @@ class RecipeRepository {
               if (await _db.getOutboxOpById(op.id) == null) return;
               await _db.rewriteOutboxPayloadIds(
                   oldId: localId, newId: created.id);
+              await _db.rewriteOutboxEntityIds(
+                  oldId: localId, newId: created.id);
               await _db.deleteOutboxOp(op.id);
             });
           },
@@ -987,6 +1000,8 @@ class RecipeRepository {
         ]);
       }
       await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
+      // Changes made next wait for these in their turn.
+      await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
       await _db.deleteOutboxOp(opId);
     });
   }
@@ -1469,8 +1484,6 @@ class RecipeRepository {
       if (_refused(op) && op.type != 'createRecipe') continue;
       final payload = _decode(op.payloadJson);
       if (payload == null) continue;
-      // Payload ids, not the entity_id column: a sync rewrites the former to
-      // the server id but leaves the column on the temp id.
       switch (op.type) {
         case 'createRecipe':
           final tempId = payload['tempId'] as String?;

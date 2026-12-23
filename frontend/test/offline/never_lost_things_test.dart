@@ -459,7 +459,7 @@ class _Recipes extends _Feature {
       repo.createRecipeOfflineFirst(_recipe(name, value));
   @override
   Future<void> edit(String id, {String? name, String? value}) async {
-    final now = (await repo.getRecipeOnce(repo.resolveRecipeId(id)))!;
+    final now = (await repo.loadRecipeLocal(id))!;
     await repo.updateRecipeOfflineFirst(
         now,
         UpdateRecipeRequest(

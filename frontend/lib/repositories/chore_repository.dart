@@ -1468,6 +1468,8 @@ class ChoreRepository {
             if (await _db.getOutboxOpById(op.id) == null) return;
             await _db.rewriteOutboxPayloadIds(
                 oldId: localId, newId: created.id);
+            // Changes made next wait for these in their turn.
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
             // Supply lines for this chore now name it (plans/072 threads).
             await ListRepository.adoptLinkTarget(_db,
                 oldId: localId, newId: created.id);
@@ -1593,6 +1595,8 @@ class ChoreRepository {
             if (await _db.getOutboxOpById(op.id) == null) return;
             await _db.rewriteOutboxPayloadIds(
                 oldId: localId, newId: created.id);
+            // Changes made next wait for these in their turn.
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
             await _db.deleteOutboxOp(op.id);
             await _patchSubtasks(choreId, (entries) {
               if (!entries.any((e) => e is Map && e['id'] == localId)) {
