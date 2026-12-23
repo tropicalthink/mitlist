@@ -334,8 +334,9 @@ class AuthService {
       await ColdStartLines.done();
       // Nor is a scan left in the middle of its check.
       for (final key in _prefs.getKeys().toList()) {
-        if (key.startsWith(ApiConfig.unfinishedScanPrefix))
+        if (key.startsWith(ApiConfig.unfinishedScanPrefix)) {
           await _prefs.remove(key);
+        }
       }
       await clearLocalSession();
     }
