@@ -162,7 +162,7 @@ type ListRepo interface {
 	GetListByID(ctx context.Context, id uuid.UUID) (*models.List, error)
 	GetListsByIDs(ctx context.Context, ids []uuid.UUID) ([]models.List, error)
 	ListListsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.List, error)
-	ListItemPreviewLinesByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]string, error)
+	ListCardsByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID]models.ListCard, error)
 	UpdateList(ctx context.Context, list *models.List) error
 	// SetListReminder sets (or clears, with nil) the list's one-time reminder
 	// and resets its delivery state so a new time fires again.

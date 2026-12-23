@@ -235,7 +235,7 @@ func (s *ListService) GetList(ctx context.Context, user *models.User, listID uui
 const listHubPreviewLines = 4
 
 // ListLists returns all lists for a group the user belongs to, each with
-// the first lines of its items.
+// the first lines of its items and how many it has.
 func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error) {
 	lists, err := s.ListListsWithoutPreviews(ctx, user, groupID, limit, offset)
 	if err != nil || len(lists) == 0 {
@@ -245,14 +245,14 @@ func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID 
 	for i := range lists {
 		ids[i] = lists[i].ID
 	}
-	previews, err := s.listRepo.ListItemPreviewLinesByListIDs(ctx, ids, listHubPreviewLines)
+	cards, err := s.listRepo.ListCardsByListIDs(ctx, ids, listHubPreviewLines)
 	if err != nil {
 		return lists, nil
 	}
 	for i := range lists {
-		if p, ok := previews[lists[i].ID]; ok && len(p) > 0 {
-			lists[i].ItemPreview = p
-		}
+		card := cards[lists[i].ID]
+		lists[i].ItemPreview = card.Preview
+		lists[i].ItemCount = &card.Items
 	}
 	return lists, nil
 }
