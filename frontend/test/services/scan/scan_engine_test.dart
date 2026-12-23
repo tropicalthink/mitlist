@@ -1,0 +1,145 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/services/scan/ocr_line.dart';
+import 'package:mitlist/services/scan/page_layout.dart';
+import 'package:mitlist/services/scan/page_photo.dart';
+import 'package:mitlist/services/scan/scan_engine.dart';
+
+/// A white page with dark bars, each `(left, top, width)` on a page turned by
+/// [radians] around its middle: lines of text, as the detector sees them.
+PagePhoto _page(
+  int width,
+  int height,
+  List<(double, double, double)> bars, {
+  double radians = 0,
+  double thick = 20,
+}) {
+  final rgb = Uint8List(width * height * 3)
+    ..fillRange(0, width * height * 3, 255);
+  final ca = math.cos(radians), sa = math.sin(radians);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final dx = x + 0.5 - width / 2, dy = y + 0.5 - height / 2;
+      final px = width / 2 + dx * ca + dy * sa;
+      final py = height / 2 - dx * sa + dy * ca;
+      if (bars.any((bar) =>
+          px >= bar.$1 &&
+          px < bar.$1 + bar.$3 &&
+          py >= bar.$2 &&
+          py < bar.$2 + thick)) {
+        rgb.fillRange((y * width + x) * 3, (y * width + x) * 3 + 3, 0);
+      }
+    }
+  }
+  return PagePhoto(rgb, width, height);
+}
+
+/// What a detector would say of [_page]: sure wherever it is dark.
+List<List<double>> _detect(Float32List data, List<int> shape) => [
+      for (var y = 0; y < shape[2]; y++)
+        [
+          for (var x = 0; x < shape[3]; x++)
+            data[y * shape[3] + x] < 0 ? 0.9 : 0.0,
+        ],
+    ];
+
+const _characters = ['a', 'b'];
+
+/// Reads every strip as "a", or "b" when its left end is dark on top.
+List<List<double>> _read(Float32List data, List<int> shape) => [
+      [0.0, 1.0, 0.0, 0.0],
+    ];
+
+void main() {
+  test('a strip is cut out along its slant', () {
+    final photo = _page(400, 300, [(100, 140, 200)], radians: 0.3);
+    final out = List.generate(10, (_) => List<double>.filled(100, -1));
+    photo.sample(
+      cx: 200,
+      cy: 150,
+      boxWidth: 180,
+      boxHeight: 12,
+      radians: 0.3,
+      outWidth: 100,
+      outHeight: 10,
+      write: (x, y, r, g, b) => out[y][x] = r,
+    );
+    expect(out.expand((row) => row), everyElement(lessThan(1)));
+  });
+
+  test('quarter turns bring every pixel back', () {
+    final photo = _page(30, 20, [(3, 4, 9)], thick: 5);
+    expect(photo.turned(1).width, 20);
+    expect(photo.turned(1).turned(3).rgb, photo.rgb);
+    expect(photo.turned(2).turned(2).rgb, photo.rgb);
+    expect(photo.turned(1).turned(1).rgb, photo.turned(2).rgb);
+  });
+
+  test('a slanted page keeps its rows, laid straight', () {
+    const slant = 0.12;
+    final photo = _page(
+        640,
+        640,
+        [
+          (60, 150, 220),
+          (460, 150, 90),
+          (60, 300, 260),
+          (460, 300, 90),
+          (60, 450, 200),
+        ],
+        radians: slant);
+    final data = Float32List(640 * 640 * 3);
+    for (var i = 0; i < 640 * 640; i++) {
+      data[i] = photo.rgb[i * 3] / 127.5 - 1;
+    }
+    final layout = PageLayout.fromDetector(
+      _detect(data, [1, 3, 640, 640]),
+      photoWidth: 640,
+      photoHeight: 640,
+    );
+    expect(layout.sideways, isFalse);
+    expect(layout.skew, closeTo(slant, 0.02));
+    expect(layout.strips, hasLength(5));
+    final rows = [
+      for (final strip in layout.strips) layout.onPage(strip, 640, 640).centerY,
+    ]..sort();
+    expect(rows[0], closeTo(rows[1], 4));
+    expect(rows[2], closeTo(rows[3], 4));
+    expect(rows[2] - rows[0], closeTo(150, 6));
+  });
+
+  test('a photo taken a quarter turned is read upright', () async {
+    final photo = _page(640, 480, [
+      for (var y = 60.0; y < 440; y += 80) (80, y, 400),
+    ]).turned(1);
+    final lines = await ScanEngine(
+      detector: _detect,
+      recognizer: _read,
+      characters: _characters,
+    ).read(photo, const [], OcrPageKind.document);
+    expect(lines, hasLength(5));
+    for (final line in lines) {
+      expect(line.text, 'a');
+      expect(line.bbox!.width, greaterThan(line.bbox!.height * 4));
+    }
+  });
+
+  test('lines survive the trip out of a worker', () {
+    const lines = [
+      OcrLine(
+        text: 'Käse',
+        confidence: 0.5,
+        bbox: OcrBBox(1, 2, 3, 4),
+        markStatus: MarkStatus.crossedOut,
+        alternatives: [OcrAlternative(text: 'Kase', relativeScore: 0.25)],
+      ),
+      OcrLine(text: 'x'),
+    ];
+    final back = decodeOcrLines(encodeOcrLines(lines));
+    expect(encodeOcrLines(back), encodeOcrLines(lines));
+    expect(back.first.bbox!.height, 4);
+    expect(back.last.bbox, isNull);
+  });
+}

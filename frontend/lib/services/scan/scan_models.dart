@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
 import 'canonical_resolver_service.dart';
+import 'ocr_line.dart';
+
+export 'ocr_line.dart';
 
 /// Confidence level drives how the review screen treats a prediction.
 enum ConfidenceLevel {
@@ -12,74 +15,6 @@ enum ConfidenceLevel {
 
   /// < 0.50 or completely unknown — shown in red, user must resolve.
   ask,
-}
-
-/// Whether the source line had a visual mark on it.
-enum MarkStatus {
-  normal,
-  crossedOut,
-  checked,
-
-  /// Probably not a list entry: print around the list, a date, a smudge.
-  notList,
-}
-
-/// What kind of page a photo shows, which decides how it is read.
-enum OcrPageKind {
-  /// A household list, usually handwritten: lines are read against the
-  /// household's own words and the grocery catalog.
-  list,
-
-  /// Printed or written text taken as it stands: a receipt, a recipe. Lines
-  /// are never rewritten towards a vocabulary, and a long page is read whole.
-  document,
-}
-
-/// Pixel bounding box within the original image.
-class OcrBBox {
-  final double left, top, width, height;
-  const OcrBBox(this.left, this.top, this.width, this.height);
-}
-
-/// Another transcription supported by the same recognizer logits.
-///
-/// Alternatives are produced locally by CTC beam decoding. They are evidence
-/// for the grocery resolver, not extra detected lines and not cloud guesses.
-class OcrAlternative {
-  final String text;
-
-  /// Probability relative to the strongest beam (1.0 is the strongest).
-  final double relativeScore;
-
-  const OcrAlternative({required this.text, required this.relativeScore});
-}
-
-/// One OCR-recognised line from the recognition engine.
-class OcrLine {
-  final String text;
-
-  /// Pixel bounding box within the original image. Null if engine did not
-  /// provide position data.
-  final OcrBBox? bbox;
-
-  /// Recognition-engine confidence when the engine exposes one. Null means
-  /// unavailable, not zero confidence.
-  final double? confidence;
-
-  /// Visual state detected from the source pixels. This is separate from the
-  /// recognized text because strikethrough strokes are not transcript tokens.
-  final MarkStatus markStatus;
-
-  /// Other transcriptions from the same pixels, strongest first.
-  final List<OcrAlternative> alternatives;
-
-  const OcrLine({
-    required this.text,
-    this.bbox,
-    this.confidence,
-    this.markStatus = MarkStatus.normal,
-    this.alternatives = const [],
-  });
 }
 
 /// Structured extraction output for one raw line.
@@ -181,6 +116,25 @@ class GroceryPrediction {
       userConfirmed: userConfirmed ?? this.userConfirmed,
     );
   }
+
+  /// This line without the grocery item it was taken for.
+  GroceryPrediction unlinked() => GroceryPrediction(
+        id: id,
+        rawText: rawText,
+        itemName: itemName,
+        displayName: displayName,
+        bbox: bbox,
+        quantity: quantity,
+        unit: unit,
+        priceCents: priceCents,
+        confidenceLevel: confidenceLevel,
+        confidenceScore: confidenceScore,
+        markStatus: markStatus,
+        alternatives: alternatives,
+        aisle: aisle,
+        aisleSortOrder: aisleSortOrder,
+        userConfirmed: userConfirmed,
+      );
 
   /// What was written on the list, without bullets or quantities.
   String get cleanName {

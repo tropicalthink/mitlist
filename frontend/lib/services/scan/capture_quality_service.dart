@@ -40,6 +40,17 @@ class CaptureQualityResult {
   final double contrast;
   final double glareRatio;
 
+  /// A photo nobody looked at: used as it is, with nothing said about it.
+  static const unchecked = CaptureQualityResult(
+    level: CaptureQualityLevel.good,
+    score: 1,
+    hint: CaptureHint.usable,
+    sharpness: 0,
+    brightness: 0,
+    contrast: 0,
+    glareRatio: 0,
+  );
+
   bool get isUsable => level != CaptureQualityLevel.poor;
 }
 

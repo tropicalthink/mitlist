@@ -122,6 +122,7 @@ class HouseholdSuggestionEngine {
           unit: suggestions[i].unit,
           household: suggestions[i].household,
           matched: suggestions[i].matched,
+          taught: suggestions[i].taught,
         ),
     ];
   }
@@ -259,8 +260,10 @@ class HouseholdSuggestionEngine {
     final everyday = at[HouseholdSuggestionSource.everyday];
     final catalog = at[HouseholdSuggestionSource.catalog];
     final named = typed.isNotEmpty && foldItemWords(candidate.name) == typed;
-    // The word typed in full, then what this household buys, then what
-    // everyone buys, then the rest of the catalog.
+    // What the household said the word means, the word typed in full, then
+    // what this household buys, then what everyone buys, then the rest of the
+    // catalog.
+    if (candidate.taught && household != null) return (2, -1);
     if (named && household != null) return (2, household);
     if (named && everyday != null) return (2, 100 + everyday);
     if (named && catalog != null) return (3, catalog);
@@ -290,9 +293,13 @@ class _SourceSuggestion {
     this.household = false,
     this.brand = false,
     this.matched = '',
+    this.taught = false,
   });
 
   final bool brand;
+
+  /// [GrocerySuggestion.taught].
+  final bool taught;
 
   /// [GrocerySuggestion.matched].
   final String matched;
@@ -316,6 +323,7 @@ class _MergedSuggestion {
         onListChecked = source.checked,
         household = source.household,
         brand = source.brand,
+        taught = source.taught,
         indexes = {source.source: source.sourceIndex};
 
   String? canonicalItemId;
@@ -327,6 +335,7 @@ class _MergedSuggestion {
   /// The household has bought it.
   bool household;
   final bool brand;
+  bool taught;
   final Set<HouseholdSuggestionSource> sources;
 
   /// Its best place in each source that has it.
@@ -340,6 +349,7 @@ class _MergedSuggestion {
     if (unit.isEmpty && source.unit.isNotEmpty) unit = source.unit;
     onListChecked = onListChecked || source.checked;
     household = household || source.household;
+    taught = taught || source.taught;
     sources.add(source.source);
     indexes.update(
       source.source,

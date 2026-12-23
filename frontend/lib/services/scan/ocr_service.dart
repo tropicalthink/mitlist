@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'ppocr_inference_native.dart'
-    if (dart.library.html) 'ppocr_inference_stub.dart';
+    if (dart.library.js_interop) 'ppocr_inference_web.dart';
 import 'ppocr_processor.dart' show OcrLexiconEntry;
 import 'scan_models.dart';
 

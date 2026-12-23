@@ -293,7 +293,7 @@
   "recipeCreationTypeItIn": "Selbst eintippen",
   "recipeCreationTypeItInDesc": "Beginne mit einem Titel und füge später Zutaten hinzu",
   "recipeCreationFromPhoto": "Foto einlesen",
-  "recipeCreationFromPhotoDesc": "Fotografiere eine Rezeptkarte oder Kochbuchseite. Der Text wird auf diesem Handy gelesen und nirgendwohin gesendet",
+  "recipeCreationFromPhotoDesc": "Fotografiere eine Rezeptkarte oder Kochbuchseite. Der Text wird auf diesem Gerät gelesen und nirgendwohin gesendet",
   "recipePhotoTitle": "Rezept fotografieren",
   "recipePhotoReading": "Rezept wird gelesen…",
   "recipePhotoNothingFound": "Auf dem Foto ist kein Rezept zu erkennen. Versuch es näher dran und gerade von oben.",
@@ -870,7 +870,7 @@
   "shoppingTripFallbackList": "Liste",
   "scannerAppBarTitle": "Scanner",
   "scannerChooseStore": "Wähle dein Geschäft",
-  "scannerListHint": "Fotografiere eine Einkaufsliste, handgeschrieben oder gedruckt. Sie wird auf diesem Handy gelesen.",
+  "scannerListHint": "Fotografiere eine Einkaufsliste, handgeschrieben oder gedruckt. Sie wird auf diesem Gerät gelesen.",
   "scannerAnalyzing": "Wird analysiert…",
   "scannerTakePhoto": "Foto aufnehmen",
   "scannerChooseFromGallery": "Aus Galerie wählen",
@@ -1867,23 +1867,11 @@
   "@storePickerTitle": {
     "description": "Store picker sheet title"
   },
-  "runningLowDaysAgo": "vor {days} Tg.",
-  "@runningLowDaysAgo": {
-    "description": "Per-chip cadence hint showing how many days since last purchase",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "restockReasonDue": "Wieder fällig",
-  "@restockReasonDue": {
-    "description": "Reason shown when a household suggestion is due based on purchase cadence"
-  },
-  "restockReasonUsual": "Oft gekauft",
-  "@restockReasonUsual": {
-    "description": "Reason shown when a household suggestion is a familiar recurring purchase"
-  },
+  "restockEveryDays": "{count, plural, =1{Etwa jeden Tag} other{Etwa alle {count} Tage}}",
+  "restockEveryWeeks": "{count, plural, =1{Etwa jede Woche} other{Etwa alle {count} Wochen}}",
+  "restockEveryMonths": "{count, plural, =1{Etwa jeden Monat} other{Etwa alle {count} Monate}}",
+  "restockReasonRhythm": "{days, plural, =0{{rhythm}, heute gekauft} =1{{rhythm}, zuletzt gestern} other{{rhythm}, zuletzt vor {days} Tagen}}",
+  "restockReasonLastYear": "Letztes Jahr um diese Zeit gekauft",
   "restockReasonGoesWith": "Passt zu dieser Liste",
   "@restockReasonGoesWith": {
     "description": "Reason shown when a household suggestion commonly occurs with current list items"
@@ -2173,6 +2161,7 @@
   "outboxOpAddItemAmount": "Menge erhöhen",
   "outboxOpClearItems": "Liste leeren",
   "outboxOpClearCheckedItems": "Abgehakte Einträge entfernen",
+  "outboxOpLearn": "Korrektur merken",
   "outboxOpRecordPurchase": "Einkauf erfassen",
   "outboxOpCreateChore": "Aufgabe hinzufügen",
   "outboxOpCreateSettlement": "Ausgleich eintragen",

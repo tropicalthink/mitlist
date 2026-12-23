@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../config/scan_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../models/section_models.dart';
@@ -591,7 +591,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                       ],
                     ),
                   ),
-                  if (!kIsWeb)
+                  if (canScanPhotos)
                     PopupMenuItem(
                       value: _ListMenuAction.scanReceipt,
                       child: Row(

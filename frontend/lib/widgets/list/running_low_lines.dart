@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/grocery_provider.dart';
@@ -18,11 +17,11 @@ import '../../utils/silent_failure.dart';
 
 /// What the household will probably need soon, folded at the end of a
 /// shopping list into one quiet row ("3 things running low"). Opening it
-/// shows up to [maxLines] faint lines, each saying why ("Due again · 6d
-/// ago"); tapping one adds it, swiping one away hides it until it would be
-/// due again. Folded, because these are guesses: the list the household
-/// wrote comes first. A new household has no purchase history, so it sees
-/// nothing here at all.
+/// shows up to [maxLines] faint lines, each saying why ("Every week or so,
+/// last bought 9 days ago"); tapping one adds it, swiping one away hides it
+/// for the household until it would be due again. Folded, because these are
+/// guesses: the list the household wrote comes first. A new household has no
+/// purchase history, so it sees nothing here at all.
 ///
 /// Renders nothing while loading, on error, or when nothing is left after
 /// dropping what the list already has and what was swiped away: no spinners
@@ -55,60 +54,23 @@ class RunningLowLines extends ConsumerStatefulWidget {
   ConsumerState<RunningLowLines> createState() => _RunningLowLinesState();
 }
 
-/// Swiped-away suggestions, per household: canonical id → when.
-String _dismissedKey(String groupId) => 'restock_dismissed:$groupId';
-
 class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
-  Map<String, DateTime> _dismissed = const {};
+  /// Swiped away here: gone on the frame of the swipe, before the household
+  /// has been told.
+  final Set<String> _waved = {};
   bool _open = false;
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_loadDismissed());
-  }
-
-  Future<void> _loadDismissed() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getStringList(_dismissedKey(widget.groupId)) ?? [];
-      final parsed = <String, DateTime>{};
-      for (final entry in raw) {
-        final split = entry.lastIndexOf('|');
-        if (split <= 0) continue;
-        final at = int.tryParse(entry.substring(split + 1));
-        if (at == null) continue;
-        parsed[entry.substring(0, split)] =
-            DateTime.fromMillisecondsSinceEpoch(at);
-      }
-      if (mounted) setState(() => _dismissed = parsed);
-    } catch (e, st) {
-      reportSilentFailure(e, st);
-    }
-  }
-
   Future<void> _dismiss(RestockSuggestion suggestion) async {
-    final now = DateTime.now();
-    setState(() {
-      _dismissed = {..._dismissed, suggestion.canonicalItemId: now};
-    });
+    setState(() => _waved.add(suggestion.canonicalItemId));
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_dismissedKey(widget.groupId), [
-        for (final e in _dismissed.entries)
-          '${e.key}|${e.value.millisecondsSinceEpoch}',
-      ]);
+      await ref.read(learningServiceProvider).notNow(
+            groupId: widget.groupId,
+            userId: '',
+            canonicalItemId: suggestion.canonicalItemId,
+          );
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-  }
-
-  /// Swiped away less than one buying cycle ago (at least a few days).
-  bool _isDismissed(RestockSuggestion s) {
-    final at = _dismissed[s.canonicalItemId];
-    if (at == null) return false;
-    final quiet = Duration(days: s.intervalDays < 3 ? 3 : s.intervalDays);
-    return DateTime.now().difference(at) < quiet;
   }
 
   @override
@@ -120,7 +82,7 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
         .where((s) =>
             !widget.currentItemNames.contains(s.name.toLowerCase()) &&
             !widget.currentCanonicalIds.contains(s.canonicalItemId) &&
-            !_isDismissed(s))
+            !_waved.contains(s.canonicalItemId))
         .take(widget.maxLines)
         .toList();
     if (shown.isEmpty) return const SizedBox.shrink();
@@ -181,8 +143,8 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
                       canonicalItemId: s.canonicalItemId,
                       name: s.name,
                     ),
-                    detail: _detail(l10n, s),
-                    semanticLabel: '${s.name}. ${_detail(l10n, s)}',
+                    reason: restockReasonText(l10n, s),
+                    semanticLabel: '${s.name}. ${restockReasonText(l10n, s)}',
                     onTap: () => widget.onAdd(s),
                     onRemove: () => unawaited(_dismiss(s)),
                     removeLabel: l10n.commonDismiss,
@@ -193,13 +155,23 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
       ),
     );
   }
+}
 
-  String _detail(AppLocalizations l10n, RestockSuggestion s) {
-    final reason = switch (s.reason) {
-      RestockReason.due => l10n.restockReasonDue,
-      RestockReason.usual => l10n.restockReasonUsual,
-      RestockReason.goesWith => l10n.restockReasonGoesWith,
-    };
-    return '$reason · ${l10n.runningLowDaysAgo(s.daysSince)}';
+/// Why [s] is offered, as a person would say it: "Every 8 days or so, last
+/// bought 9 days ago".
+String restockReasonText(AppLocalizations l10n, RestockSuggestion s) {
+  switch (s.reason) {
+    case RestockReason.goesWith:
+      return l10n.restockReasonGoesWith;
+    case RestockReason.lastYear:
+      return l10n.restockReasonLastYear;
+    case RestockReason.due || RestockReason.usual:
+      final days = s.intervalDays;
+      final rhythm = days < 21 && days % 7 != 0
+          ? l10n.restockEveryDays(days)
+          : days < 60
+              ? l10n.restockEveryWeeks((days / 7).round())
+              : l10n.restockEveryMonths((days / 30).round());
+      return l10n.restockReasonRhythm(rhythm, s.daysSince);
   }
 }

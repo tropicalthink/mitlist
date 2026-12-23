@@ -7,11 +7,12 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
-import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/scanner/scan_review_screen.dart';
 import 'package:mitlist/services/list_service.dart';
+import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
+import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -362,6 +363,89 @@ void main() {
     expect(call.request.canonicalItemId, 'oat-milk');
   });
 
+  group('the review teaches when it is added, not before', () {
+    const guess = GroceryPrediction(
+      id: 'p1',
+      rawText: 'topfn',
+      itemName: 'topfn',
+      displayName: 'Topping',
+      canonicalItemId: 'topping',
+      confidenceLevel: ConfidenceLevel.review,
+      confidenceScore: 0.7,
+    );
+    const sure = GroceryPrediction(
+      id: 'p2',
+      rawText: 'Milk',
+      itemName: 'Milk',
+      displayName: 'Milk',
+      canonicalItemId: 'milk',
+      confidenceLevel: ConfidenceLevel.autoAccept,
+      confidenceScore: 1,
+    );
+
+    Future<void> open(WidgetTester tester) async {
+      await _setLargeSurface(tester);
+      await _pumpReview(
+        tester,
+        db: db,
+        listService: listService,
+        listRepository: listRepository,
+        scanResult: const GroceryScanResult(items: [guess, sure]),
+        targetListId: 'list-existing',
+        targetListName: 'Groceries',
+      );
+    }
+
+    Future<List<(String, String, String?)>> lessons() async => [
+          for (final row in await db.select(db.correctionsTable).get())
+            (row.kind, row.rawText, row.resolvedCanonicalItemId),
+        ];
+
+    testWidgets('another name typed links and teaches that thing',
+        (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Topping'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Quark');
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(await lessons(), isEmpty);
+
+      await tester.tap(find.text('Add 2 items to Groceries'));
+      await tester.pump();
+      await tester.pump();
+      expect(await lessons(), [('alias', 'topfn', 'quark')]);
+      expect(listRepository.createItemCalls.first.request.canonicalItemId,
+          'quark');
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('a guess taken out is refused, a sure line is not',
+        (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('Remove Topping'));
+      await tester.pumpAndSettle();
+      expect(await lessons(), isEmpty);
+      await tester.tap(find.text('Add 1 item to Groceries'));
+      await tester.pump();
+      await tester.pump();
+      expect(await lessons(), [('reject', 'topfn', 'topping')]);
+      await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('a line read right and left out is still what it says',
+        (tester) async {
+      await open(tester);
+      await tester.tap(find.byTooltip('Remove Milk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 1 item to Groceries'));
+      await tester.pump();
+      await tester.pump();
+      expect(await lessons(), isEmpty);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  });
+
   testWidgets('autoAccept row headline is displayName unchanged',
       (tester) async {
     await _setLargeSurface(tester);
@@ -437,9 +521,8 @@ Future<void> _pumpReview(
         appDatabaseProvider.overrideWithValue(db),
         listServiceProviderAsync.overrideWith((ref) async => listService),
         listRepositoryProvider.overrideWith((ref) async => listRepository),
-        groceryRepositoryProvider.overrideWith(
-          (ref) async => _FakeGroceryRepository(),
-        ),
+        canonicalLinkServiceProvider
+            .overrideWithValue(const _Links({'Quark': 'quark'})),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -646,20 +729,19 @@ class _FakeListService implements ListService {
       );
 }
 
-class _FakeGroceryRepository implements GroceryRepository {
-  @override
-  Future<int> uploadCorrection({
-    required String groupId,
-    required String rawText,
-    required String canonicalItemId,
-    String kind = 'alias',
-    String lang = '',
-    String scope = 'household',
-  }) async =>
-      1;
+class _Links implements CanonicalLinkService {
+  const _Links(this.known);
+  final Map<String, String> known;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
-        '${invocation.memberName} not implemented on _FakeGroceryRepository',
-      );
+  Future<String?> resolveHighConfidence(
+    String itemName,
+    String groupId, {
+    List<String> listContext = const [],
+    ResolutionContext? context,
+  }) async =>
+      known[itemName];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

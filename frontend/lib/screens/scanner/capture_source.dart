@@ -8,6 +8,8 @@ import '../../theme/spacing.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/spinner.dart';
+import 'smart_capture_flow.dart'
+    if (dart.library.js_interop) 'smart_capture_deferred.dart';
 
 /// Asks whether to take a photo or pick one from the gallery.
 Future<ImageSource?> pickCaptureSource(
@@ -15,6 +17,7 @@ Future<ImageSource?> pickCaptureSource(
   required String title,
 }) {
   final l10n = AppLocalizations.of(context)!;
+  prepareSmartCapture();
   return showAppBottomSheet<ImageSource>(
     context: context,
     title: title,

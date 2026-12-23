@@ -1501,7 +1501,7 @@
   "@recipeCreationFromPhoto": {
     "description": "Recipe creation entry card: read a recipe from a photo"
   },
-  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere",
+  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this device, not sent anywhere",
   "@recipeCreationFromPhotoDesc": {
     "description": "Card subtitle: photo of a recipe card or cookbook page, read on-device"
   },
@@ -3872,7 +3872,7 @@
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this phone.",
+  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this device.",
   "@scannerListHint": {
     "description": "Scanner screen: what it reads and that it stays on the device"
   },
@@ -7267,22 +7267,48 @@
   "@currencyHuf": {
     "description": "Hungarian Forint currency label"
   },
-  "runningLowDaysAgo": "{days}d ago",
-  "@runningLowDaysAgo": {
-    "description": "Per-chip cadence hint showing how many days since last purchase",
+  "restockEveryDays": "{count, plural, =1{Every day or so} other{Every {count} days or so}}",
+  "@restockEveryDays": {
+    "description": "How often a household buys an item, opening the reason under a running-low line",
     "placeholders": {
-      "days": {
-        "type": "num"
+      "count": {
+        "type": "int"
       }
     }
   },
-  "restockReasonDue": "Due again",
-  "@restockReasonDue": {
-    "description": "Reason shown when a household suggestion is due based on purchase cadence"
+  "restockEveryWeeks": "{count, plural, =1{Every week or so} other{Every {count} weeks or so}}",
+  "@restockEveryWeeks": {
+    "description": "As restockEveryDays, in weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "restockReasonUsual": "Usual buy",
-  "@restockReasonUsual": {
-    "description": "Reason shown when a household suggestion is a familiar recurring purchase"
+  "restockEveryMonths": "{count, plural, =1{Every month or so} other{Every {count} months or so}}",
+  "@restockEveryMonths": {
+    "description": "As restockEveryDays, in months",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restockReasonRhythm": "{days, plural, =0{{rhythm}, bought today} =1{{rhythm}, last bought yesterday} other{{rhythm}, last bought {days} days ago}}",
+  "@restockReasonRhythm": {
+    "description": "Why an item is offered as running low: how often it is bought (restockEveryDays and the like) and when it last was",
+    "placeholders": {
+      "rhythm": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "restockReasonLastYear": "You bought it around this time last year",
+  "@restockReasonLastYear": {
+    "description": "Why a seasonal item is offered: bought around this time last year"
   },
   "restockReasonGoesWith": "Goes with this list",
   "@restockReasonGoesWith": {
@@ -8469,6 +8495,10 @@
   "outboxOpClearCheckedItems": "Clear checked items",
   "@outboxOpClearCheckedItems": {
     "description": "Outbox op label: remove checked items from a list"
+  },
+  "outboxOpLearn": "Remember a correction",
+  "@outboxOpLearn": {
+    "description": "A queued change in the sync list: a grocery word the household corrected"
   },
   "outboxOpRecordPurchase": "Record purchase",
   "@outboxOpRecordPurchase": {
