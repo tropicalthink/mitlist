@@ -14,6 +14,15 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
+// expectHousehold is the household held while money is written, nobody in it
+// a merged guest.
+func expectHousehold(mock pgxmock.PgxPoolIface) {
+	mock.ExpectQuery("SELECT currency FROM groups WHERE id = .* FOR SHARE").WithArgs(pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows([]string{"currency"}).AddRow("USD"))
+	mock.ExpectQuery("merged_into IS NOT NULL").WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(false))
+}
+
 func TestFinanceRepo_CreateExpense(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewFinanceRepo(mock)
@@ -103,6 +112,7 @@ func TestFinanceRepo_UpdateExpense(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	expectHousehold(mock)
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id, time.Time{}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -126,6 +136,7 @@ func TestFinanceRepo_UpdateExpense_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	expectHousehold(mock)
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id, time.Time{}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
@@ -313,6 +324,7 @@ func TestFinanceRepo_CreateSettlement(t *testing.T) {
 	}
 
 	mock.ExpectBegin()
+	expectHousehold(mock)
 	mock.ExpectExec("SELECT id FROM settlements WHERE group_id = .* FOR UPDATE").
 		WithArgs(s.GroupID).
 		WillReturnResult(pgxmock.NewResult("SELECT", 0))
@@ -389,9 +401,12 @@ func TestFinanceRepo_CreateRecurringExpense(t *testing.T) {
 		IsActive:    true,
 	}
 
+	mock.ExpectBegin()
+	expectHousehold(mock)
 	mock.ExpectQuery("INSERT INTO recurring_expenses").
 		WithArgs(pgxmock.AnyArg(), re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), re.AnchorDay).
 		WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
+	mock.ExpectCommit()
 
 	err := repo.CreateRecurringExpense(context.Background(), re)
 	require.NoError(t, err)
@@ -457,6 +472,7 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	expectHousehold(mock)
 	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}).AddRow(fixedTime(), nil, true, "UTC"))
@@ -477,6 +493,7 @@ func TestFinanceRepo_UpdateRecurringExpense_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	expectHousehold(mock)
 	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}))

@@ -37,6 +37,43 @@ var ErrHouseholdCurrencyChanged = errors.New("household currency changed")
 // has changed since; writing it would undo their change.
 var ErrExpenseChanged = errors.New("expense changed since it was read")
 
+// ErrMemberMerged: money was about to be put on a guest who turned out to be
+// another member ("That was me", D-83). Everything of theirs moved to that
+// member, so nobody could ever settle it.
+var ErrMemberMerged = errors.New("this guest is another member now")
+
+// holdHousehold keeps groupID's row, shared, until tx ends and answers its
+// currency. A merge and a currency change take the row for themselves first,
+// so what is written here lands wholly before or after them; after a merge,
+// money on the guest it ended is refused with ErrMemberMerged.
+func holdHousehold(ctx context.Context, tx pgx.Tx, groupID uuid.UUID, people ...uuid.UUID) (currency string, err error) {
+	if err := tx.QueryRow(ctx, `SELECT currency FROM groups WHERE id = $1 FOR SHARE`, groupID).Scan(&currency); err != nil {
+		return "", err
+	}
+	// Its own statement: one that waited for the row still sees the
+	// memberships as they were before the wait.
+	var merged bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM group_memberships
+			WHERE group_id = $1 AND user_id = ANY($2) AND left_at IS NOT NULL AND merged_into IS NOT NULL)
+	`, groupID, people).Scan(&merged); err != nil {
+		return "", err
+	}
+	if merged {
+		return "", ErrMemberMerged
+	}
+	return currency, nil
+}
+
+// expensePeople are the people e's money is on.
+func expensePeople(e *models.Expense, splits []models.Split) []uuid.UUID {
+	people := []uuid.UUID{e.PayerID}
+	for _, s := range splits {
+		people = append(people, s.UserID)
+	}
+	return people
+}
+
 // CreateExpense inserts a new expense.
 // MarkListItemsCharged marks the priced list items of itemIDs in groupID
 // that no expense covers yet as charged in expenseID, and their lists as
@@ -203,6 +240,9 @@ func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit
 	}
 	defer tx.Rollback(ctx)
 
+	if _, err := holdHousehold(ctx, tx, e.GroupID, e.PayerID); err != nil {
+		return err
+	}
 	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
 		return err
 	}
@@ -266,6 +306,9 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 	}
 	defer tx.Rollback(ctx)
 
+	if _, err := holdHousehold(ctx, tx, e.GroupID, expensePeople(e, splits)...); err != nil {
+		return err
+	}
 	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
 		return err
 	}
@@ -470,6 +513,9 @@ func (r *FinanceRepo) CreateSettlement(ctx context.Context, s *models.Settlement
 	}
 	defer tx.Rollback(ctx)
 
+	if _, err := holdHousehold(ctx, tx, s.GroupID, s.FromUserID, s.ToUserID); err != nil {
+		return err
+	}
 	// Lock existing settlements in this group to prevent race conditions.
 	_, err = tx.Exec(ctx, `
 		SELECT id FROM settlements WHERE group_id = $1 FOR UPDATE
@@ -612,11 +658,31 @@ func (r *FinanceRepo) CreateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	return r.pool.QueryRow(ctx, `
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := holdHousehold(ctx, tx, re.GroupID, recurringPeople(re)...); err != nil {
+		return err
+	}
+	if err := tx.QueryRow(ctx, `
 		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, anchor_day, split_everyone)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
 		RETURNING split_everyone
-	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON, re.AnchorDay).Scan(&re.SplitEveryone)
+	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON, re.AnchorDay).Scan(&re.SplitEveryone); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// recurringPeople are the people a repeating expense puts money on.
+func recurringPeople(re *models.RecurringExpense) []uuid.UUID {
+	people := []uuid.UUID{re.PayerID}
+	for _, si := range re.SplitInputs {
+		people = append(people, si.UserID)
+	}
+	return people
 }
 
 // splitsEveryoneLivingSQL is true when a rule with split mode `mode` and
@@ -751,6 +817,9 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	if _, err := holdHousehold(ctx, tx, re.GroupID, recurringPeople(re)...); err != nil {
+		return err
+	}
 
 	var stored time.Time
 	var anchorDay *int
@@ -956,8 +1025,8 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		// A currency change locks the household row before it checks for
 		// money; holding it shared here makes that check see this expense,
 		// or this one see the new currency.
-		var current string
-		if err := tx.QueryRow(ctx, `SELECT currency FROM groups WHERE id = $1 FOR SHARE`, e.GroupID).Scan(&current); err != nil {
+		current, err := holdHousehold(ctx, tx, e.GroupID, expensePeople(e, splits)...)
+		if err != nil {
 			return err
 		}
 		if current != e.BaseCurrency {

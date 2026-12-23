@@ -246,7 +246,7 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 		if errors.Is(err, repositories.ErrHouseholdCurrencyChanged) {
 			return &api.ConflictError{Message: "the household currency just changed; add the expense again"}
 		}
-		return err
+		return moneyWriteError(err)
 	}
 	expense.Splits = splits
 	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
@@ -272,6 +272,16 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 			"Expense added", actorName+" added "+expense.Description+" in "+householdName+".", notifPayload)
 	}
 	return nil
+}
+
+// moneyWriteError answers money put on a guest who has just turned out to be
+// another member ("That was me") as a conflict: the phone sending it has not
+// heard of the merge yet.
+func moneyWriteError(err error) error {
+	if errors.Is(err, repositories.ErrMemberMerged) {
+		return &api.ConflictError{Message: "a guest in this is another member now; choose them instead", Reason: "member_merged"}
+	}
+	return err
 }
 
 // checkPayer applies the payer rule of one-off and recurring expenses alike:
@@ -625,7 +635,7 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 			edit = withChange(edit, existing, expense, userID, "split")
 		}
 		if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, replaced, edit); err != nil {
-			return err
+			return moneyWriteError(err)
 		}
 		expense.Splits = replaced
 		s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
@@ -637,7 +647,7 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 	// Same amount and payer → splits already consistent, plain update is enough.
 	if expense.BaseAmount == existing.BaseAmount && expense.PayerID == existing.PayerID {
 		if err := s.financeRepo.UpdateExpense(ctx, expense, edit); err != nil {
-			return err
+			return moneyWriteError(err)
 		}
 		expense.Splits = splits
 		s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
@@ -663,7 +673,7 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 		}
 	}
 	if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, splits, edit); err != nil {
-		return err
+		return moneyWriteError(err)
 	}
 	expense.Splits = splits
 	s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
@@ -883,6 +893,7 @@ func (s *FinanceService) UpdateSplit(ctx context.Context, userID uuid.UUID, spli
 		return err
 	}
 	split.ExpenseID = existing.ExpenseID
+	split.IsSettled = split.UserID == expense.PayerID
 	if err := s.checkSplit(ctx, expense, *split); err != nil {
 		return err
 	}
@@ -1042,7 +1053,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		settlement.RespondedAt = &now
 	}
 	if err := s.financeRepo.CreateSettlement(ctx, settlement); err != nil {
-		return err
+		return moneyWriteError(err)
 	}
 
 	if s.dispatcher != nil && settlement.Status == models.SettlementStatusPending {
@@ -1414,7 +1425,7 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 		return err
 	}
 	if err := s.financeRepo.CreateRecurringExpense(ctx, re); err != nil {
-		return err
+		return moneyWriteError(err)
 	}
 	s.publishFinanceEvent("recurring_expense:created", re.GroupID, re.ID, "recurring_expense_id")
 	return nil
@@ -1508,7 +1519,7 @@ func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid
 		return err
 	}
 	if err := s.financeRepo.UpdateRecurringExpense(ctx, re); err != nil {
-		return err
+		return moneyWriteError(err)
 	}
 	s.publishFinanceEvent("recurring_expense:updated", existing.GroupID, re.ID, "recurring_expense_id")
 	return nil
