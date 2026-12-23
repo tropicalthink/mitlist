@@ -569,6 +569,26 @@ void main() {
     await phone.close(tester);
   });
 
+  testWidgets('the list waits for an open menu, whose actions still work',
+      (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cold-start-menu')));
+    await phone.settle(tester, 5);
+    phone.auth.guestMade.complete();
+    await phone.settle(tester, 40);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+
+    await tester.tap(find.text('Clear list'));
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.text('Check all'), findsNothing);
+    expect(find.text('Oat milk'), findsNothing);
+    await phone.close(tester);
+  });
+
   testWidgets(
       'on a narrow German phone the undo arrow takes the place of "Invite '
       'code", never of the name of the list', (tester) async {

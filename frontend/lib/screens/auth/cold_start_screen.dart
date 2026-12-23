@@ -103,6 +103,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// itself, so their way in is not overtaken by a guest of its own.
   bool _paused = false;
 
+  /// The app bar's menu is up.
+  bool _menuOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -431,14 +434,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     app.read(authStateProvider.notifier).state = true;
   }
 
-  /// With a screen reader in a browser the add line cannot move to the list
-  /// while it is in use ([movedFieldLosesTyping]): until they leave it, this
-  /// screen stays, and keeps what they add like it does offline.
+  /// The list waits for an open menu, which would stay on top of it with this
+  /// screen's own actions. With a screen reader in a browser it also waits
+  /// until the add line is left, which cannot move while it is in use
+  /// ([movedFieldLosesTyping]). This screen keeps what they add meanwhile
+  /// like it does offline.
   Future<void> _doneTyping() async {
-    while (movedFieldLosesTyping &&
-        mounted &&
+    while (mounted &&
+        !_paused &&
         !_backWanted &&
-        _composerFocus.hasFocus) {
+        (_menuOpen || (movedFieldLosesTyping && _composerFocus.hasFocus))) {
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
   }
@@ -623,14 +628,23 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               onSignIn: _signIn,
             ),
           PopupMenuButton<String>(
+            onOpened: () => _menuOpen = true,
+            onCanceled: () => _menuOpen = false,
             key: const ValueKey('cold-start-menu'),
             icon: const AppIcon(name: 'ellipsisVertical'),
             tooltip: l10n.listOptionsTooltip,
-            onSelected: (value) => switch (value) {
-              'have_invite' => unawaited(_haveInvite()),
-              'sign_in' => _signIn(),
-              'clear_all' => _clear(),
-              _ => _checkAll(),
+            onSelected: (value) {
+              _menuOpen = false;
+              switch (value) {
+                case 'have_invite':
+                  unawaited(_haveInvite());
+                case 'sign_in':
+                  _signIn();
+                case 'clear_all':
+                  _clear();
+                default:
+                  _checkAll();
+              }
             },
             itemBuilder: (context) => [
               if (!doorsFit) ...[
