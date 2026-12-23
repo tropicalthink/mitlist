@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../config/api_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/app_toast.dart';
 import 'scan_review_screen.dart';
@@ -13,7 +14,8 @@ import 'scan_review_screen.dart';
 /// phone closes an app or a tab that uses much memory, and the work done in it
 /// would be gone. Without the photo, which is too much to write each time.
 abstract final class UnfinishedScan {
-  static String _key(String userId) => 'scan_unfinished:$userId';
+  static String _key(String userId) =>
+      '${ApiConfig.unfinishedScanPrefix}$userId';
 
   /// Nobody goes shopping with yesterday's scan.
   static const _keepFor = Duration(days: 1);
