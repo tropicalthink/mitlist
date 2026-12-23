@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_language.dart';
@@ -42,6 +43,7 @@ import 'widgets/recipe_import_queue_listener.dart';
 import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
 import 'utils/notification_copy.dart';
+import 'utils/screen_reader_page.dart';
 
 class MitlistApp extends ConsumerStatefulWidget {
   const MitlistApp({super.key});
@@ -60,10 +62,13 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   bool _deferredInitDone = false;
   Future<void> _languageReport = Future.value();
 
+  late final _screenReaderPage = ScreenReaderPage();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (kIsWeb) _screenReaderPage.start();
     // The live-update stream backs off up to a minute while the network is
     // gone, and one that was open may be dead without knowing it: a fresh one
     // as soon as the network is back.
@@ -290,6 +295,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     _fcmTapSub?.cancel();
     _connectivitySub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    if (kIsWeb) _screenReaderPage.stop();
     super.dispose();
   }
 
