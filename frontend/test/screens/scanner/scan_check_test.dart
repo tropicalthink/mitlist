@@ -50,7 +50,7 @@ class _Reader extends OcrService {
   /// What each photo in turn says; the last stands for all after it.
   List<List<OcrLine>> photos = [_clean];
   int read = 0;
-  Object? fails;
+  Error? fails;
   PageSeen? seen;
   Completer<void>? until;
 
