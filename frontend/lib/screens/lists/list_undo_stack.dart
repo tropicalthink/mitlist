@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../models/list_models.dart';
@@ -87,6 +89,23 @@ sealed class ListUndoStep {
   /// This step with [from] replaced by [to] wherever it names an item: an
   /// item created on this device moves to the server's id once it syncs.
   ListUndoStep remapItemId(String from, String to);
+}
+
+/// A change still being written. It holds the change's place, so an undo right
+/// after takes back this change and not the one before it.
+final class ChangeUnderwayStep extends ListUndoStep {
+  ChangeUnderwayStep();
+
+  final Completer<ListUndoStep?> _done = Completer();
+
+  /// What the change came to; null when nothing changed, or it failed.
+  Future<ListUndoStep?> get done => _done.future;
+
+  @override
+  Iterable<String> get itemIds => const [];
+
+  @override
+  ChangeUnderwayStep remapItemId(String from, String to) => this;
 }
 
 /// Name, quantity, unit, price, note (one inline edit session or one sheet
@@ -388,9 +407,37 @@ class ListUndoStack extends ChangeNotifier {
     if (from == to) return;
     for (final stack in [_undo, _redo]) {
       for (var i = 0; i < stack.length; i++) {
-        stack[i] = stack[i].remapItemId(from, to);
+        final before = stack[i], after = before.remapItemId(from, to);
+        if (identical(before, after)) continue;
+        _recordedAs[after] = _recordedAs[before] ?? before;
+        stack[i] = after;
       }
     }
+  }
+
+  /// The step a remapped one was recorded as.
+  final Expando<ListUndoStep> _recordedAs = Expando();
+
+  /// Takes [step] out of the history.
+  void drop(ListUndoStep step) {
+    if (_undo.remove(step)) _changed();
+  }
+
+  /// Whether the next undo takes back [step], whatever ids it has by now.
+  bool isNext(ListUndoStep step) {
+    final next = nextUndo;
+    return next != null &&
+        identical(_recordedAs[next] ?? next, _recordedAs[step] ?? step);
+  }
+
+  /// [underway] was written and came to [step]; null when to nothing.
+  void settle(ChangeUnderwayStep underway, ListUndoStep? step) {
+    final at = _undo.indexOf(underway);
+    if (at >= 0) {
+      step == null ? _undo.removeAt(at) : _undo[at] = step;
+      _changed();
+    }
+    underway._done.complete(step);
   }
 
   /// The add recorded under [itemId] turned out to be [step] (its line got

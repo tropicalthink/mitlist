@@ -1810,6 +1810,124 @@ void main() {
     });
   });
 
+  group('a refetch in the middle of an edit', () {
+    late _Storage storage;
+    late _ListServer server;
+    setUp(() {
+      storage = _Storage();
+      server = _ListServer();
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    });
+
+    /// Eggs with 2.50 typed as its price; [synced] when the server has it.
+    Future<ListRepository> editing(WidgetTester tester,
+        {required bool synced}) async {
+      final (:repo, db: _) =
+          await _openReal(tester, [], storage: storage, server: server);
+      await repo.createItemOfflineFirst(
+          _lid, const CreateListItemRequest(name: 'Eggs'));
+      if (synced) await repo.drainOutboxOnce();
+      await _settle(tester);
+      await _startEditing(tester, 'Eggs');
+      await tester.tap(_key('list-edit-price'));
+      await _settle(tester);
+      await tester.enterText(_key('list-edit-price-field'), '2.50');
+      storage.takes = const Duration(milliseconds: 400);
+      return repo;
+    }
+
+    /// The price is still being typed; Enter saves it. The line then.
+    Future<ListItem> save(WidgetTester tester, ListRepository repo) async {
+      final field = find.descendant(
+          of: _key('list-edit-price-field'),
+          matching: find.byType(EditableText));
+      expect(field, findsOneWidget, reason: 'the edit closed');
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      expect(tester.widget<EditableText>(field).controller.text, '2.50');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      storage.takes = Duration.zero;
+      await _until(tester, repo.drainOutboxOnce());
+      await _settle(tester);
+      await _until(tester, repo.refreshItems(_lid));
+      return (await repo.getItemsByListOnce(_lid)).single;
+    }
+
+    testWidgets('that brings nothing new', (tester) async {
+      final repo = await editing(tester, synced: true);
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      expect((await save(tester, repo)).priceCents, 250);
+    });
+
+    testWidgets('that brings a new amount keeps both', (tester) async {
+      final repo = await editing(tester, synced: true);
+      server.change('Eggs', const UpdateListItemRequest(quantity: 6));
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      final eggs = await save(tester, repo);
+      expect((eggs.quantity, eggs.priceCents), (6, 250));
+    });
+
+    testWidgets('that brings a new name keeps both', (tester) async {
+      final repo = await editing(tester, synced: true);
+      server.change('Eggs', const UpdateListItemRequest(name: 'Ten eggs'));
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      final eggs = await save(tester, repo);
+      expect((eggs.name, eggs.priceCents), ('Ten eggs', 250));
+    });
+
+    testWidgets('that brings a tick keeps both', (tester) async {
+      final repo = await editing(tester, synced: true);
+      server.change('Eggs', const UpdateListItemRequest(checked: true));
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      final eggs = await save(tester, repo);
+      expect((eggs.checked, eggs.priceCents), (true, 250));
+    });
+
+    testWidgets('of a line the server does not have yet', (tester) async {
+      final repo = await editing(tester, synced: false);
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      expect((await save(tester, repo)).priceCents, 250);
+    });
+
+    testWidgets('asked for before the line was sent, answered after',
+        (tester) async {
+      final repo = await editing(tester, synced: false);
+      final gate = server.readGate = Completer<void>();
+      final read = repo.refreshItems(_lid);
+      await _until(tester, repo.drainOutboxOnce());
+      server.readGate = null;
+      gate.complete();
+      await _until(tester, read);
+      await _settle(tester);
+      expect((await save(tester, repo)).priceCents, 250);
+    });
+  });
+
+  // Its id changes while the toast is up.
+  testWidgets("a tick's Undo still works once its new line has synced",
+      (tester) async {
+    final (:repo, db: _) =
+        await _openReal(tester, [_row('a', 'Milk', 0, checked: true)]);
+    await repo.createItemOfflineFirst(
+        _lid, const CreateListItemRequest(name: 'Eggs'));
+    await _settle(tester);
+    await tester.tap(find.textContaining('Checked off'));
+    await _settle(tester);
+    await tester.tap(find.byType(InkCheck).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await repo.sendQueuedOpsNow((op) => op.type == 'createItem');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(await _stored(repo, 'server-item-1'), isNotNull);
+    await tester.tap(find.text('Undo'));
+    await _settle(tester);
+    expect((await _stored(repo, 'server-item-1'))!.checked, isFalse);
+  });
+
   testWidgets('leaving by the address (the browser\'s back) saves the edit',
       (tester) async {
     final router = await _openRouted(tester, SyncScheduler());
@@ -2442,6 +2560,23 @@ class _Storage {
 class _ListServer extends FakeListService {
   final Map<String, ListItem> _lines = {};
 
+  /// While set, a read of the list waits for it with what it held when asked.
+  Completer<void>? readGate;
+
+  @override
+  Future<List<ListItem>> listItems(String listId,
+      {int limit = 50, int offset = 0}) async {
+    final lines = _lines.values.skip(offset).take(limit).toList();
+    await readGate?.future;
+    return lines;
+  }
+
+  /// A housemate's change.
+  void change(String name, UpdateListItemRequest req) {
+    final line = _lines.values.singleWhere((i) => i.name == name);
+    _lines[line.id] = req.applyTo(line, at: DateTime.utc(2026, 1, 2));
+  }
+
   @override
   Future<ListItem> createItem(String listId, CreateListItemRequest req,
       {String? idempotencyKey}) async {
@@ -2487,6 +2622,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   double textScale = 1,
   List<Override> extra = const [],
   _Storage? storage,
+  _ListServer? server,
   String listId = _lid,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -2513,7 +2649,8 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
     ),
   ]);
   await db.upsertListItemsRows(rows);
-  final repo = ListRepository(db: db, remote: _ListServer(), autoSync: false);
+  final repo =
+      ListRepository(db: db, remote: server ?? _ListServer(), autoSync: false);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),

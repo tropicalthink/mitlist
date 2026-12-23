@@ -112,6 +112,9 @@ class _UnusedListService implements ListService {
 }
 
 class _ControlledListRepository implements ListRepository {
+  @override
+  String resolveItemId(String itemId) => itemId;
+
   _ControlledListRepository({
     this.cachedItems = const [],
     this.cachedGroupId,

@@ -730,6 +730,7 @@ class ListDetailController extends ChangeNotifier {
     undoStack.remapItemId(from, to);
     _adoptedItemIds[from] = to;
     _rowKeys[to] = rowKeyFor(from);
+    _moveMarks(from, to);
     final tickedAt = _tickedAt.remove(from);
     if (tickedAt != null) _tickedAt[to] = tickedAt;
     final photos = _photosByItemId.remove(from);
@@ -742,11 +743,22 @@ class ListDetailController extends ChangeNotifier {
     onItemIdAdopted?.call(from, to);
   }
 
+  /// A line ticked just now keeps its ink and its place under its new id.
+  void _moveMarks(String from, String to) {
+    for (final ids in [_ownMarks, _stillMarks, _settling, _collapsing, _held]) {
+      if (ids.remove(from)) ids.add(to);
+    }
+    if (_markSpeed.remove(from) case final speed?) _markSpeed[to] = speed;
+    if (_settleTimers.remove(from) case final timer?) _settleTimers[to] = timer;
+  }
+
   /// The add shown as [pendingId] is the stored row [id]: an edit opened on it
   /// meanwhile goes with it.
   void _adoptPending(String pendingId, String id) {
     if (_adoptedItemIds[pendingId] == id) return;
     _adoptedItemIds[pendingId] = id;
+    InkMakers.instance.moved(pendingId, id);
+    _moveMarks(pendingId, id);
     if (!_disposed) onItemIdAdopted?.call(pendingId, currentItemId(id));
   }
 
@@ -1246,12 +1258,36 @@ class ListDetailController extends ChangeNotifier {
 
   // ---- Mutations (throw on failure) -----------------------------------------
 
-  Future<void> toggleItem(
+  /// Runs [write], which returns the undo step it made. The step has its place
+  /// in the history from the start ([ChangeUnderwayStep]). Returns it too.
+  Future<ListUndoStep?> _change(Future<ListUndoStep?> Function() write) async {
+    final underway = ChangeUnderwayStep();
+    _record(underway);
+    ListUndoStep? step;
+    try {
+      return step = await write();
+    } finally {
+      undoStack.settle(underway, _disposed ? null : step);
+    }
+  }
+
+  /// [item] once its add is on the device, under the id it has there: until
+  /// then there is no row to change.
+  Future<ListItem> _onceStored(ListItem item) async {
+    await _storing[item.id]?.future;
+    return listItemWithId(item, currentItemId(item.id));
+  }
+
+  Future<ListUndoStep?> toggleItem(
     ListItem item,
     bool value, {
     required bool disableAnimations,
     double speed = 1,
-  }) async {
+  }) =>
+      _change(() => _toggleItem(item, value, disableAnimations, speed));
+
+  Future<ListUndoStep?> _toggleItem(
+      ListItem item, bool value, bool disableAnimations, double speed) async {
     // The mark is this person's, in their hand (plan 072).
     if (value) {
       _ownMarks.add(item.id);
@@ -1274,7 +1310,7 @@ class ListDetailController extends ChangeNotifier {
       _settleTimers[item.id] = Timer(_settleHoldAt(speed), () {
         if (_disposed) return;
         _sectionsDirty = true;
-        _collapsing.add(item.id);
+        _collapsing.add(currentItemId(item.id));
         _notify();
       });
     } else {
@@ -1287,33 +1323,36 @@ class ListDetailController extends ChangeNotifier {
       }
     }
     // The box ticks on this frame; the write and its re-emit follow.
-    final undoShown =
-        _showPatched(item.id, UpdateListItemRequest(checked: value));
+    final edit = UpdateListItemRequest(checked: value);
+    var undoShown = _showPatched(item.id, edit);
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
+      if (_storing.containsKey(item.id)) {
+        item = await _onceStored(item);
+        undoShown = _showPatched(item.id, edit);
+      }
       final at = clock.now();
       await repo.updateItemOfflineFirst(
         listId,
         item.id,
-        UpdateListItemRequest(checked: value),
+        edit,
       );
+      final id = currentItemId(item.id);
       final takenBack =
-          value ? const <String>[] : await _takeBackTicks(repo, [item.id]);
-      if (item.checked != value) {
-        _record(ItemsCheckedStep(
-          itemIds: [item.id],
-          checked: value,
-          at: at,
-          purchasesTakenBack: takenBack,
-        ));
-        if (value) _noteTicked([item.id], at);
-      }
-      if (_disposed) return;
+          value ? const <String>[] : await _takeBackTicks(repo, [id]);
+      if (value && item.checked != value) _noteTicked([id], at);
       _dirty = true;
+      if (item.checked == value) return null;
+      return ItemsCheckedStep(
+        itemIds: [id],
+        checked: value,
+        at: at,
+        purchasesTakenBack: takenBack,
+      );
     } catch (e) {
-      if (_disposed) return;
-      _cancelSettle(item.id);
+      if (_disposed) return null;
+      _cancelSettle(currentItemId(item.id));
       undoShown?.call();
       rethrow;
     }
@@ -1340,9 +1379,9 @@ class ListDetailController extends ChangeNotifier {
     };
   }
 
-  Future<void> completeAll() => _setAllChecked(true);
+  Future<void> completeAll() => _change(() => _setAllChecked(true));
 
-  Future<void> _setAllChecked(bool checked) async {
+  Future<ListUndoStep?> _setAllChecked(bool checked) async {
     // One write, one moment: the ticks land without a stroke each, in this
     // person's ink.
     if (checked) {
@@ -1358,19 +1397,17 @@ class ListDetailController extends ChangeNotifier {
       listId,
       checked: checked,
     );
-    if (changed.isNotEmpty) {
-      final takenBack =
-          checked ? const <String>[] : await _takeBackTicks(repo, changed);
-      _record(ItemsCheckedStep(
-        itemIds: changed,
-        checked: checked,
-        at: at,
-        purchasesTakenBack: takenBack,
-      ));
-      if (checked) _noteTicked(changed, at);
-    }
-    if (_disposed) return;
     _dirty = true;
+    if (changed.isEmpty) return null;
+    final takenBack =
+        checked ? const <String>[] : await _takeBackTicks(repo, changed);
+    if (checked) _noteTicked(changed, at);
+    return ItemsCheckedStep(
+      itemIds: changed,
+      checked: checked,
+      at: at,
+      purchasesTakenBack: takenBack,
+    );
   }
 
   void _noteTicked(Iterable<String> itemIds, DateTime at) {
@@ -1489,7 +1526,14 @@ class ListDetailController extends ChangeNotifier {
       }
       _itemsAddedThisSession = true;
       // What the repository did: topped up the matched line, or made one.
-      final merged = match != null && created.id == match.id ? match : null;
+      String idNow(String id) => repo.resolveItemId(currentItemId(id));
+      final merged = match == null || idNow(created.id) != idNow(match.id)
+          ? null
+          : created.id == match.id
+              ? match
+              // The line was not stored yet: the row it became, before this.
+              : UpdateListItemRequest(quantity: match.quantity)
+                  .applyTo(created, at: created.updatedAt);
       added = true;
       stored.complete(
           _showStored(pending, created, merged: merged, taught: taught));
@@ -1558,6 +1602,7 @@ class ListDetailController extends ChangeNotifier {
     undoStack.remapItemId(pending.id, id);
     _items.removeWhere((item) => item.id == pending.id);
     if (merged == null) _rowKeys[id] = pending.id;
+    _adoptPending(pending.id, created.id);
     if (_takenBack.contains(pending.id)) {
       if (merged == null) {
         _takenBack.add(id);
@@ -1568,7 +1613,6 @@ class ListDetailController extends ChangeNotifier {
     final at = _items.indexWhere((item) => item.id == id);
     at >= 0 ? _items[at] = row : _items.add(row);
     _sectionsDirty = true;
-    _adoptPending(pending.id, created.id);
     _notify();
     return step;
   }
@@ -1652,13 +1696,17 @@ class ListDetailController extends ChangeNotifier {
   /// Brings a checked-off row back into the open section and parks it at the
   /// bottom, where a freshly added item would have landed — otherwise the
   /// restore happens somewhere off-screen in a long list and reads as a no-op.
-  Future<void> _restoreCheckedItem(ListItem item) async {
+  Future<void> _restoreCheckedItem(ListItem item) =>
+      _change(() => _uncheckAtTheEnd(item));
+
+  Future<ListUndoStep?> _uncheckAtTheEnd(ListItem item) async {
     _cancelSettle(item.id);
     final maxPosition = _items.fold<int>(
       -1,
       (max, candidate) => candidate.position > max ? candidate.position : max,
     );
     final repo = await ref.read(listRepositoryProvider.future);
+    item = await _onceStored(item);
     final restored = await repo.updateItemOfflineFirst(
       listId,
       item.id,
@@ -1667,16 +1715,15 @@ class ListDetailController extends ChangeNotifier {
         position: item.position == maxPosition ? null : maxPosition + 1,
       ),
     );
-    _record(ItemFieldsChangedStep(
-      itemId: item.id,
-      before: ListItemFields.of(item),
-      after: ListItemFields.of(restored),
-    ));
     // Housemates see a restored row exactly as they see a new one, so it feeds
     // the same end-of-session item-added digest.
     _itemsAddedThisSession = true;
-    if (_disposed) return;
     _dirty = true;
+    return ItemFieldsChangedStep(
+      itemId: currentItemId(item.id),
+      before: ListItemFields.of(item),
+      after: ListItemFields.of(restored),
+    );
   }
 
   /// Adds a restock suggestion via the same offline-first create path as
@@ -1692,39 +1739,42 @@ class ListDetailController extends ChangeNotifier {
       await _restoreCheckedItem(match);
       return AddItemOutcome.restored;
     }
-    final repo = await ref.read(listRepositoryProvider.future);
-    final created = await repo.createItemOfflineFirst(
-      listId,
-      CreateListItemRequest(
-        name: suggestion.name,
-        canonicalItemId: suggestion.canonicalItemId,
-      ),
-      addedBy: _userId,
-    );
-    _record(ItemAddedStep(item: created));
-    _itemsAddedThisSession = true;
-    if (_disposed) return AddItemOutcome.created;
-    _dirty = true;
+    await _change(() async {
+      final repo = await ref.read(listRepositoryProvider.future);
+      final created = await repo.createItemOfflineFirst(
+        listId,
+        CreateListItemRequest(
+          name: suggestion.name,
+          canonicalItemId: suggestion.canonicalItemId,
+        ),
+        addedBy: _userId,
+      );
+      _itemsAddedThisSession = true;
+      _dirty = true;
+      return ItemAddedStep(item: created);
+    });
     return AddItemOutcome.created;
   }
 
-  Future<void> clearItems({required bool onlyChecked}) async {
+  Future<void> clearItems({required bool onlyChecked}) =>
+      _change(() => _clearItems(onlyChecked: onlyChecked));
+
+  Future<ListUndoStep?> _clearItems({required bool onlyChecked}) async {
     final repo = await ref.read(listRepositoryProvider.future);
     final cleared = await repo.clearItemsOfflineFirst(
       listId,
       onlyChecked: onlyChecked,
     );
-    if (cleared.items.isNotEmpty) {
-      _record(ItemsClearedStep(
-        items: cleared.items,
-        onlyChecked: onlyChecked,
-      ));
-    }
-    if (_disposed) return;
     _dirty = true;
+    return cleared.items.isEmpty
+        ? null
+        : ItemsClearedStep(items: cleared.items, onlyChecked: onlyChecked);
   }
 
-  Future<void> deleteItem(ListItem item) async {
+  Future<ListUndoStep?> deleteItem(ListItem item) =>
+      _change(() => _deleteItem(item));
+
+  Future<ListUndoStep?> _deleteItem(ListItem item) async {
     _cancelSettle(item.id);
     // Optimistic removal so the row disappears instantly; the offline-first
     // delete + background sync follow. On failure the screen surfaces the error
@@ -1736,11 +1786,23 @@ class ListDetailController extends ChangeNotifier {
     _sectionsDirty = true;
     if (removedIndex >= 0) _items.removeAt(removedIndex);
     _dirty = true;
+    final storing = _storing[item.id];
+    if (storing != null) _takenBack.add(item.id);
     _notify();
     try {
       final repo = await ref.read(listRepositoryProvider.future);
-      await repo.deleteItemOfflineFirst(listId, item.id);
-      _record(ItemDeletedStep(item: removedItem ?? item));
+      if (await storing?.future case final QuantityMergedStep added) {
+        // It was more of a line that is there already, which stays.
+        await _applyStep(repo, added, undo: true);
+        undoStack.drop(added);
+        return null;
+      }
+      final id = currentItemId(item.id);
+      // Its add came to nothing: there is no line to delete.
+      if (storing != null && id == item.id) return null;
+      await repo.deleteItemOfflineFirst(listId, id);
+      return ItemDeletedStep(
+          item: listItemWithId(removedItem ?? item, currentItemId(id)));
     } catch (_) {
       if (!_disposed &&
           removedItem != null &&
@@ -1751,8 +1813,13 @@ class ListDetailController extends ChangeNotifier {
         _notify();
       }
       rethrow;
+    } finally {
+      if (storing != null) _showAgain(item.id);
     }
   }
+
+  void _showAgain(String pendingId) =>
+      _takenBack.removeAll([pendingId, currentItemId(pendingId)]);
 
   /// Patches name/quantity/unit/note/price on an item through the
   /// offline-first path, as one write. Only non-null fields
@@ -1764,27 +1831,32 @@ class ListDetailController extends ChangeNotifier {
     String? unit,
     String? note,
     int? priceCents,
-  }) async {
+  }) =>
+      _change(() => _updateItemFields(
+          item,
+          UpdateListItemRequest(
+            name: name,
+            quantity: quantity,
+            unit: unit,
+            note: note,
+            priceCents: priceCents,
+          )));
+
+  Future<ListUndoStep?> _updateItemFields(
+      ListItem item, UpdateListItemRequest edit) async {
     final repo = await ref.read(listRepositoryProvider.future);
     // The row as this edit found it, for the undo step: the live copy when
     // the list shows one (the caller's may be a stale capture).
-    final before = ListItemFields.of(
-      _items.firstWhere((i) => i.id == item.id, orElse: () => item),
-    );
-    final edit = UpdateListItemRequest(
-      name: name,
-      quantity: quantity,
-      unit: unit,
-      note: note,
-      priceCents: priceCents,
-    );
+    ListItemFields fieldsNow() => ListItemFields.of(
+          _items.firstWhere((i) => i.id == item.id, orElse: () => item),
+        );
+    var before = fieldsNow();
     // The closed line shows the new words on the frame it closes on, not the
     // old ones until the write's re-emit.
     var undoShown = _showPatched(item.id, edit);
-    if (_storing[item.id] case final storing?) {
-      // Its add is not on the device yet: there is no row to change.
-      await storing.future;
-      item = listItemWithId(item, currentItemId(item.id));
+    if (_storing.containsKey(item.id)) {
+      item = await _onceStored(item);
+      before = fieldsNow();
       undoShown = _showPatched(item.id, edit);
     }
     ListItem after;
@@ -1795,6 +1867,7 @@ class ListDetailController extends ChangeNotifier {
       rethrow;
     }
     Taught? taught;
+    final name = edit.name;
     if (name != null &&
         name.trim().toLowerCase() != item.name.trim().toLowerCase()) {
       try {
@@ -1809,18 +1882,16 @@ class ListDetailController extends ChangeNotifier {
         // unlinked instead of restoring the stale canonical id.
       }
     }
-    final afterFields = ListItemFields.of(after);
-    if (afterFields != before) {
-      _record(ItemFieldsChangedStep(
-        // Its create may have synced while this was stored.
-        itemId: currentItemId(item.id),
-        before: before,
-        after: afterFields,
-        taught: taught,
-      ));
-    }
-    if (_disposed) return;
     _dirty = true;
+    final afterFields = ListItemFields.of(after);
+    if (afterFields == before) return null;
+    return ItemFieldsChangedStep(
+      // Its create may have synced while this was stored.
+      itemId: currentItemId(item.id),
+      before: before,
+      after: afterFields,
+      taught: taught,
+    );
   }
 
   /// Lines written to this list before its screen opened (the first
@@ -1888,36 +1959,40 @@ class ListDetailController extends ChangeNotifier {
   /// Renames the list offline-first: the cache (and so the lists grid,
   /// whatever route the user takes back) changes at once, the server when the
   /// queued edit syncs.
-  Future<void> renameList(String newName) async {
-    if (_service == null) return;
+  Future<void> renameList(String newName) =>
+      _change(() => _renameList(newName));
+
+  Future<ListUndoStep?> _renameList(String newName) async {
+    if (_service == null) return null;
     final before = _listName;
     final repo = await ref.read(listRepositoryProvider.future);
     await repo.updateListOfflineFirst(listId, UpdateListRequest(name: newName));
-    if (before != newName) {
-      _record(ListRenamedStep(before: before, after: newName));
-    }
-    if (_disposed) return;
     _listName = newName;
     _notify();
+    return before == newName
+        ? null
+        : ListRenamedStep(before: before, after: newName);
   }
 
   /// Schedules (or clears, with null) the household reminder for this list.
   /// Queued through the outbox, so it works offline. Throws on failure so the
   /// screen can show its own message.
-  Future<void> setReminder(DateTime? remindAt) async {
-    if (_service == null) return;
+  Future<void> setReminder(DateTime? remindAt) =>
+      _change(() => _setReminder(remindAt));
+
+  Future<ListUndoStep?> _setReminder(DateTime? remindAt) async {
+    if (_service == null) return null;
     final before = hasPendingReminder ? _remindAt : null;
     final repo = await ref.read(listRepositoryProvider.future);
     await repo.setListReminderOfflineFirst(listId, remindAt);
     _sendReminderNow(repo);
-    if (!_sameInstant(before, remindAt)) {
-      _record(ReminderChangedStep(before: before, after: remindAt));
-    }
-    if (_disposed) return;
     _reminderQueued = true;
     _remindAt = remindAt;
     _reminderSentAt = null;
     _notify();
+    return _sameInstant(before, remindAt)
+        ? null
+        : ReminderChangedStep(before: before, after: remindAt);
   }
 
   /// The server schedules the reminder, so it cannot wait for the person to
@@ -2236,13 +2311,16 @@ class ListDetailController extends ChangeNotifier {
 
   /// Moves the open item at [oldIndex] to [newIndex], counted in the list
   /// without it (what onReorderItem reports).
-  Future<void> reorderOpen(int oldIndex, int newIndex) async {
+  Future<void> reorderOpen(int oldIndex, int newIndex) =>
+      _change(() => _reorderOpen(oldIndex, newIndex));
+
+  Future<ListUndoStep?> _reorderOpen(int oldIndex, int newIndex) async {
     // The line was let go: it lands (tier 1, plan 072).
     ref.read(momentDirectorProvider).contact();
 
     final open = openItemsSorted;
     final done = doneItemsSorted;
-    final originalPositions = {
+    var originalPositions = {
       for (final item in _items) item.id: item.position,
     };
     final wasDirty = _dirty;
@@ -2250,51 +2328,40 @@ class ListDetailController extends ChangeNotifier {
     final moved = reorderedOpen.removeAt(oldIndex);
     reorderedOpen.insert(newIndex, moved);
 
-    final itemIdsInOrder = [
+    var itemIdsInOrder = [
       ...reorderedOpen.map((i) => i.id),
       ...done.map((i) => i.id),
     ];
 
-    _sectionsDirty = true;
-    var pos = 0;
-    for (final id in itemIdsInOrder) {
-      final idx = _items.indexWhere((i) => i.id == id);
-      if (idx < 0) continue;
-      final item = _items[idx];
-      _items[idx] = ListItem(
-        id: item.id,
-        listId: item.listId,
-        name: item.name,
-        quantity: item.quantity,
-        unit: item.unit,
-        note: item.note,
-        checked: item.checked,
-        position: pos++,
-        priceCents: item.priceCents,
-        canonicalItemId: item.canonicalItemId,
-        claimedBy: item.claimedBy,
-        addedBy: item.addedBy,
-        forMealPlanId: item.forMealPlanId,
-        forChoreId: item.forChoreId,
-        tickedByExpenseId: item.tickedByExpenseId,
-        generatedExpenseId: item.generatedExpenseId,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-      );
-    }
+    _placeInOrder(itemIdsInOrder);
     _dirty = true;
     _notify();
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
+      final storing = [
+        for (final id in itemIdsInOrder)
+          if (_storing[id] case final storing?) storing.future,
+      ];
+      if (storing.isNotEmpty) {
+        await Future.wait(storing);
+        itemIdsInOrder = {...itemIdsInOrder.map(currentItemId)}.toList();
+        originalPositions = {
+          for (final MapEntry(key: id, value: position)
+              in originalPositions.entries)
+            currentItemId(id): position,
+        };
+        _placeInOrder(itemIdsInOrder);
+        _notify();
+      }
       await repo.reorderItemsOfflineFirst(listId, itemIdsInOrder);
       final before = (originalPositions.entries.toList()
             ..sort((a, b) => a.value.compareTo(b.value)))
           .map((entry) => entry.key)
           .toList(growable: false);
-      if (!listEquals(before, itemIdsInOrder)) {
-        _record(ItemsReorderedStep(before: before, after: itemIdsInOrder));
-      }
+      return listEquals(before, itemIdsInOrder)
+          ? null
+          : ItemsReorderedStep(before: before, after: itemIdsInOrder);
     } catch (_) {
       if (!_disposed) {
         for (var index = 0; index < _items.length; index++) {
@@ -2310,6 +2377,15 @@ class ListDetailController extends ChangeNotifier {
       }
       rethrow;
     }
+  }
+
+  void _placeInOrder(List<String> itemIds) {
+    var position = 0;
+    for (final id in itemIds) {
+      final at = _items.indexWhere((i) => i.id == id);
+      if (at >= 0) _items[at] = _withPosition(_items[at], position++);
+    }
+    _sectionsDirty = true;
   }
 
   ListItem _withPosition(ListItem item, int position) => ListItem(
@@ -2357,13 +2433,17 @@ class ListDetailController extends ChangeNotifier {
   Future<ListUndoResult> _replay({required bool undo}) async {
     if (_replaying) return ListUndoResult.nothing;
     _replaying = true;
+    final step = undo ? undoStack.takeUndo() : undoStack.takeRedo();
     try {
-      final step = undo ? undoStack.takeUndo() : undoStack.takeRedo();
       return await _replayStep(
-          step is ItemAddedStep && undo ? await _addStored(step) : step,
+          switch (step) {
+            ChangeUnderwayStep() => await step.done,
+            ItemAddedStep() when undo => await _addStored(step),
+            _ => step,
+          },
           undo: undo);
     } finally {
-      _takenBack.clear();
+      if (step is ItemAddedStep) _showAgain(step.item.id);
       _replaying = false;
     }
   }
@@ -2394,9 +2474,9 @@ class ListDetailController extends ChangeNotifier {
         return ListUndoResult.changedElsewhere;
       }
       if (undo) {
-        undoStack.pushRedo(applied.step);
+        undoStack.pushRedo(_withIdsNow(repo, applied.step));
       } else {
-        undoStack.pushUndo(applied.step);
+        undoStack.pushUndo(_withIdsNow(repo, applied.step));
       }
       if (!_disposed) {
         _dirty = true;
@@ -2416,6 +2496,16 @@ class ListDetailController extends ChangeNotifier {
     }
   }
 
+  /// [step] naming its lines by the ids they have now: off the history, it
+  /// does not hear of a line that syncs.
+  ListUndoStep _withIdsNow(ListRepository repo, ListUndoStep step) {
+    for (final id in step.itemIds.toList()) {
+      final now = repo.resolveItemId(currentItemId(id));
+      if (now != id) step = step.remapItemId(id, now);
+    }
+    return step;
+  }
+
   /// Applies [step] backwards ([undo]) or forwards, through the same
   /// offline-first paths as the original change. Returns the step to keep on
   /// the other history (narrowed to what was applied, or re-captured with
@@ -2429,8 +2519,11 @@ class ListDetailController extends ChangeNotifier {
     final rows = await repo.getItemsByListOnce(listId);
     final byId = {for (final row in rows) row.id: row};
     final startedAt = clock.now();
+    step = _withIdsNow(repo, step);
 
     switch (step) {
+      case ChangeUnderwayStep():
+        return null;
       case ItemFieldsChangedStep(
           :final itemId,
           :final before,
