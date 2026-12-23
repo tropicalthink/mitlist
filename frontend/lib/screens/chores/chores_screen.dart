@@ -1029,7 +1029,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           if (first == null || c.dueDate.isBefore(first)) first = c.dueDate;
         }
         if (first == null) return null;
-        final days = DateUtils.dateOnly(first).difference(today).inDays;
+        final days = daysBetween(today, first);
         return RippleWords(days >= 1 && days <= 6
             ? l10n.momentRippleRotaFrom(
                 name, DateFormat.EEEE(locale).format(first))
@@ -1148,7 +1148,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final range = await showDateRangePicker(
       context: context,
       firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
+      lastDate: addDays(today, 365),
       initialDateRange: mine == null
           ? null
           : DateTimeRange(
@@ -2662,9 +2662,7 @@ class _Chore {
     final name = handedFromName;
     final until = awayEndsOn;
     if (name == null || until == null) return null;
-    final ahead = DateUtils.dateOnly(until)
-        .difference(DateUtils.dateOnly(DateTime.now()));
-    return ahead.inDays < 7
+    return daysBetween(DateTime.now(), until) < 7
         ? l10n.momentAwayHandedDay(
             name, DateFormat.EEEE(l10n.localeName).format(until))
         : l10n.momentAwayHandedDate(
@@ -3756,9 +3754,7 @@ String _formatDate(DateTime date) {
 /// The day a turn comes back, as said inside a line: "today", "tomorrow",
 /// the weekday within the week ahead, else the short date.
 String _dayWords(AppLocalizations l10n, DateTime date) {
-  final today = DateUtils.dateOnly(DateTime.now());
-  final day = DateUtils.dateOnly(date);
-  final ahead = day.difference(today).inDays;
+  final ahead = daysBetween(DateTime.now(), date);
   if (ahead <= 0) return l10n.momentDayToday;
   if (ahead == 1) return l10n.momentDayTomorrow;
   if (ahead < 7) return DateFormat.EEEE(l10n.localeName).format(date);
