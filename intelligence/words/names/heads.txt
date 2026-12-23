@@ -1,0 +1,146 @@
+# What a thing is, said by one part of its name: pool|category|picture|en|de|fr|es|nl
+# "apple" + "juice", "Apfel" + "saft", "jus de" + "pomme". In en, de and nl the head comes last.
+food|beverages|🧃|juice|saft|jus de|zumo de|sap
+food|beverages|🧃|nectar|nektar|nectar de|néctar de|nectar
+food|beverages|🍵|tea|tee|infusion de|infusión de|thee
+food|beverages|🥤|lemonade|limonade|limonade de|refresco de|limonade
+food|beverages|🥤|smoothie|smoothie|smoothie de|batido de|smoothie
+food|beverages||liqueur|likör|liqueur de|licor de|likeur
+food|beverages||syrup|sirup|sirop de|sirope de|siroop
+food|spreads|🫙|jam|marmelade|confiture de|mermelada de|jam
+food|spreads|🫙|jelly|gelee|gelée de|jalea de|gelei
+food|spreads||spread|aufstrich|tartinade de|crema para untar de|spread
+food|pantry|🍲|soup|suppe|soupe de|sopa de|soep
+food|pantry|🍲|stew|eintopf|ragoût de|guiso de|stoofpot
+food|pantry||sauce|soße|sauce|salsa de|saus
+food|pantry||oil|öl|huile de|aceite de|olie
+food|pantry||vinegar|essig|vinaigre de|vinagre de|azijn
+food|pantry|🌾|flour|mehl|farine de|harina de|meel
+food|pantry||starch|stärke|amidon de|almidón de|zetmeel
+food|pantry||powder|pulver|poudre de|polvo de|poeder
+food|pantry||seasoning|gewürz|épices|condimento de|kruiden
+food|pantry||chutney|chutney|chutney de|chutney de|chutney
+food|pantry||puree|püree|purée de|puré de|puree
+food|pantry||stock|brühe|bouillon de|caldo de|bouillon
+food|pantry|🍝|pasta|nudeln|pâtes|pasta de|pasta
+food|dairy|🥣|yogurt|joghurt|yaourt|yogur de|yoghurt
+food|dairy|🥣|quark|quark|fromage blanc|quark de|kwark
+food|dairy|🧀|cheese|käse|fromage|queso de|kaas
+food|dairy|🥛|milk|milch|lait de|leche de|melk
+food|dairy|🍮|pudding|pudding|crème dessert|pudin de|pudding
+food|dairy|🧈|butter|butter|beurre|mantequilla de|boter
+food|bakery|🍰|cake|kuchen|gâteau|pastel de|taart
+food|bakery|🥧|pie|torte|tarte|tarta de|vlaai
+food|bakery|🍞|bread|brot|pain|pan de|brood
+food|bakery|🍞|rolls|brötchen|petits pains|panecillos de|broodjes
+food|bakery|🧁|muffins|muffins|muffins|magdalenas de|muffins
+food|bakery|🥐|croissant|hörnchen|croissant|cruasán de|croissant
+food|frozen|🍨|ice cream|eis|glace|helado de|ijs
+food|frozen|🍨|sorbet|sorbet|sorbet|sorbete de|sorbet
+food|snacks|🍪|cookies|kekse|biscuits|galletas de|koekjes
+food|snacks|🍬|candy|bonbons|bonbons|caramelos de|snoepjes
+food|snacks|🍫|chocolate|schokolade|chocolat|chocolate con|chocolade
+food|snacks||chips|chips|chips|patatas fritas de|chips
+food|snacks||crackers|cracker|crackers|crackers de|crackers
+food|snacks||bar|riegel|barre|barrita de|reep
+food|produce|🥗|salad|salat|salade de|ensalada de|salade
+food|meat|🌭|sausage|wurst|saucisse|salchicha de|worst
+food|meat||fillet of beef|rinderfilet|filet de bœuf|solomillo de|runderfilet
+food|frozen|🍕|pizza|pizza|pizza|pizza de|pizza
+food|household||peeler|schäler|éplucheur à|pelador de|schiller
+food|household||press|presse|presse|prensa de|pers
+food|household||grinder|mühle|moulin à|molinillo de|molen
+food|household||slicer|schneider|coupe|cortador de|snijder
+food|household||cutter|ausstecher|emporte-pièce|cortador para|uitsteker
+food|household||grater|reibe|râpe à|rallador de|rasp
+food|household||pan|pfanne|poêle à|sartén para|pan
+food|household||pot|topf|marmite à|olla para|pan
+food|household||bowl|schüssel|bol à|bol para|kom
+food|household||knife|messer|couteau à|cuchillo para|mes
+food|household||glasses|gläser|verres à|copas de|glazen
+food|household||cups|tassen|tasses à|tazas de|kopjes
+food|household||tongs|zange|pince à|pinzas para|tang
+food|household||spoon|löffel|cuillère à|cuchara para|lepel
+food|household||mould|form|moule à|molde para|vorm
+food|household||maker|maschine|machine à|máquina de|maker
+food|household||cooker|kocher|cuiseur à|cocedor de|koker
+food|household||box|dose|boîte à|caja para|doos
+food|household||jar|glas|pot à|bote de|pot
+food|household||bag|beutel|sachet à|bolsa para|zak
+food|household||holder|halter|porte|soporte para|houder
+food|household||opener|öffner|ouvre|abridor de|opener
+home|household||cleaner|reiniger|nettoyant|limpiador de|reiniger
+home|household||cloth|tuch|chiffon|paño para|doek
+home|household||brush|bürste|brosse|cepillo para|borstel
+home|household||sponge|schwamm|éponge|esponja para|spons
+home|household||bags|beutel|sacs|bolsas de|zakken
+home|household||paper|papier|papier|papel de|papier
+home|household||light|leuchte|lampe de|lámpara de|lamp
+home|household||hook|haken|crochet de|gancho de|haak
+home|household||basket|korb|panier à|cesta de|mand
+home|household||rack|regal|étagère de|estante de|rek
+home|household||mat|matte|tapis de|alfombrilla de|mat
+home|household||paint|farbe|peinture|pintura de|verf
+home|household||glue|kleber|colle|pegamento de|lijm
+home|household||tape|klebeband|ruban adhésif|cinta de|tape
+home|household||screws|schrauben|vis|tornillos de|schroeven
+home|household||board|brett|planche|tabla de|plank
+home|household||filter|filter|filtre|filtro de|filter
+home|household||spray|spray|spray|spray de|spray
+home|household||gloves|handschuhe|gants|guantes de|handschoenen
+home|household||scissors|schere|ciseaux|tijeras de|schaar
+home|household||cover|abdeckung|housse de|funda de|hoes
+home|household||clock|uhr|horloge|reloj de|klok
+body|personal care|🧴|cream|creme|crème pour|crema de|crème
+body|personal care|🧴|lotion|lotion|lotion pour|loción de|lotion
+body|personal care|🧴|oil|öl|huile pour|aceite de|olie
+body|personal care|🧴|serum|serum|sérum|sérum de|serum
+body|personal care||mask|maske|masque|mascarilla de|masker
+body|personal care||scrub|peeling|gommage|exfoliante de|scrub
+body|personal care|🧼|soap|seife|savon|jabón de|zeep
+body|personal care||wipes|tücher|lingettes|toallitas de|doekjes
+body|personal care||gel|gel|gel|gel de|gel
+body|personal care||spray|spray|spray|spray de|spray
+body|personal care||scissors|schere|ciseaux à|tijeras de|schaar
+body|personal care||care|pflege|soin|cuidado de|verzorging
+body|personal care||brush|bürste|brosse à|cepillo de|borstel
+body|health|💊|tablets|tabletten|comprimés pour|pastillas para|tabletten
+body|health||ointment|salbe|pommade|pomada para|zalf
+body|health||drops|tropfen|gouttes pour|gotas para|druppels
+body|health||pain relief|schmerzmittel|anti-douleur|analgésico para|pijnstiller
+body|health||bandage|bandage|bandage|vendaje de|verband
+nutrient|health|💊|capsules|kapseln|gélules de|cápsulas de|capsules
+nutrient|health|💊|tablets|tabletten|comprimés de|comprimidos de|tabletten
+nutrient|health|💊|supplement|präparat|complément de|suplemento de|supplement
+animal|pet||food|futter|nourriture pour|comida para|voer
+animal|pet||treats|leckerlis|friandises pour|golosinas para|snacks
+animal|pet||toy|spielzeug|jouet pour|juguete para|speelgoed
+animal|pet||bed|bett|panier pour|cama para|mand
+animal|pet||bowl|napf|gamelle pour|comedero para|voerbak
+animal|pet||collar|halsband|collier pour|collar para|halsband
+animal|pet||shampoo|shampoo|shampooing pour|champú para|shampoo
+animal|pet||litter|streu|litière pour|arena para|strooisel
+animal|pet||cage|käfig|cage à|jaula para|kooi
+baby|baby||food|nahrung|nourriture pour|comida para|voeding
+baby|baby||bottle|flasche|biberon|biberón de|fles
+baby|baby||clothes|kleidung|vêtements|ropa de|kleding
+baby|baby||wipes|tücher|lingettes|toallitas para|doekjes
+baby|baby||blanket|decke|couverture|manta de|deken
+baby|baby||toy|spielzeug|jouet|juguete de|speelgoed
+baby|baby||bath|bad|bain|bañera de|bad
+flower|flowers||seeds|samen|graines de|semillas de|zaad
+flower|flowers||bouquet|strauß|bouquet de|ramo de|boeket
+flower|flowers||bulbs|zwiebeln|bulbes de|bulbos de|bollen
+flower|flowers||plant|pflanze|plante|planta de|plant
+flower|flowers||compost|erde|terreau pour|sustrato para|grond
+cut|meat||steak|steak|steak de|filete de|steak
+cut|meat||mince|hackfleisch|haché de|carne picada de|gehakt
+cut|meat||fillet|filet|filet de|filete de|filet
+cut|meat||liver|leber|foie de|hígado de|lever
+cut|meat||goulash|gulasch|sauté de|estofado de|goulash
+cut|meat||leg|keule|cuisse de|pierna de|bout
+cut|meat||breast|brust|poitrine de|pechuga de|borst
+cut|meat||schnitzel|schnitzel|escalope de|escalope de|schnitzel
+cut|meat||ham|schinken|jambon de|jamón de|ham
+cut|meat||sausage|wurst|saucisse de|salchicha de|worst
+cut|meat||pate|pastete|pâté de|paté de|paté

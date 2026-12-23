@@ -1,0 +1,329 @@
+# health
+ibuprofen|Ibuprofen|Ibuprofen|Ibuprofène|Ibuprofeno|Ibuprofen
+paracetamol|Paracetamol/Acetaminophen|Paracetamol|Paracétamol/Doliprane|Paracetamol|Paracetamol
+aspirin|Aspirin|Aspirin|Aspirine|Aspirina|Aspirine
+cough_syrup|Cough syrup/Cough medicine|Hustensaft|Sirop pour la toux|Jarabe para la tos|Hoestdrank/Hoestsiroop
+throat_lozenges|Throat lozenges/Cough drops|Halsbonbons/Halstabletten|Pastilles pour la gorge|Pastillas para la garganta|Keelpastilles/Keeltabletten
+nasal_spray|Nasal spray|Nasenspray|Spray nasal|Spray nasal|Neusspray
+cold_medicine|Cold and flu tablets|Erkältungsmittel/Grippostad|Médicament contre le rhume|Antigripal/Medicamento para el resfriado|Griepmiddel/Verkoudheidsmiddel
+antihistamine|Allergy tablets/Antihistamines|Allergietabletten/Antihistaminikum|Antihistaminique|Antihistamínicos|Allergietabletten/Hooikoortstabletten
+antacid|Antacids/Heartburn tablets|Magentabletten/Sodbrennen-Tabletten|Antiacide/Gaviscon|Antiácido|Maagzuurremmers/Rennies
+diarrhea_medicine|Diarrhoea tablets|Durchfallmittel|Antidiarrhéique|Antidiarreico|Diarreeremmers
+laxative|Laxatives|Abführmittel|Laxatif|Laxante|Laxeermiddel
+electrolytes|Rehydration salts/Electrolytes|Elektrolyte|Sels de réhydratation/Électrolytes|Sales de rehidratación/Electrolitos|ORS/Elektrolyten
+medicine|Medicine/Prescription|Medikamente/Medizin|Médicaments|Medicinas/Medicamentos|Medicijnen
+thermometer|Thermometer|Fieberthermometer/Thermometer|Thermomètre|Termómetro|Thermometer
+bandage|Bandages/Gauze|Verband/Mullbinden|Bandages/Compresses|Vendas/Gasas|Verband/Gaasjes
+medical_tape|Medical tape|Heftpflaster/Tape|Sparadrap|Esparadrapo|Hechtpleister/Sporttape
+antiseptic|Antiseptic|Wunddesinfektion/Jod|Antiseptique/Désinfectant pour plaies|Antiséptico/Agua oxigenada|Wondontsmetter/Betadine
+wound_cream|Healing ointment|Wundsalbe/Heilsalbe|Crème cicatrisante|Pomada cicatrizante|Wondzalf
+first_aid_kit|First aid kit|Erste-Hilfe-Set/Verbandskasten|Trousse de premiers secours|Botiquín|EHBO-doos/Verbanddoos
+insect_repellent|Insect repellent/Mosquito spray|Mückenspray/Insektenschutz|Anti-moustique|Repelente de mosquitos|Muggenspray/Insectenspray
+bite_cream|Bite cream/After bite|Salbe gegen Insektenstiche|Crème après piqûre|Crema para picaduras|Muggenbeetzalf
+face_masks_medical|Face masks|Mundschutz/Masken|Masques chirurgicaux|Mascarillas|Mondkapjes
+eye_drops|Eye drops|Augentropfen|Gouttes pour les yeux/Collyre|Gotas para los ojos/Colirio|Oogdruppels
+contact_lens_solution|Contact lens solution|Kontaktlinsenflüssigkeit|Solution pour lentilles|Líquido para lentillas|Lenzenvloeistof
+contact_lenses|Contact lenses|Kontaktlinsen|Lentilles de contact|Lentillas|Contactlenzen
+condoms|Condoms|Kondome|Préservatifs|Preservativos/Condones|Condooms
+lubricant|Lubricant|Gleitgel|Lubrifiant|Lubricante|Glijmiddel
+pregnancy_test|Pregnancy test|Schwangerschaftstest|Test de grossesse|Test de embarazo|Zwangerschapstest
+multivitamin|Multivitamins|Multivitamintabletten|Multivitamines|Multivitaminas|Multivitaminen
+vitamin_c|Vitamin C|Vitamin C|Vitamine C|Vitamina C|Vitamine C
+vitamin_d|Vitamin D|Vitamin D|Vitamine D|Vitamina D|Vitamine D
+magnesium|Magnesium|Magnesium|Magnésium|Magnesio|Magnesium
+iron_supplement|Iron tablets|Eisentabletten|Comprimés de fer|Suplemento de hierro|IJzertabletten
+zinc|Zinc|Zink|Zinc|Zinc|Zink
+omega_3|Omega-3/Fish oil|Omega-3/Fischöl|Oméga-3/Huile de poisson|Omega-3/Aceite de pescado|Omega 3/Visolie
+probiotics|Probiotics|Probiotika|Probiotiques|Probióticos|Probiotica
+melatonin|Melatonin|Melatonin|Mélatonine|Melatonina|Melatonine
+protein_powder|Protein powder|Proteinpulver/Eiweißpulver|Protéines en poudre/Whey|Proteína en polvo|Eiwitpoeder/Proteïnepoeder
+creatine_powder|Creatine|Kreatin|Créatine|Creatina|Creatine
+collagen_powder|Collagen|Kollagen|Collagène|Colágeno|Collageen
+heat_pad|Heat pads/Hot water bottle|Wärmflasche/Wärmepflaster|Bouillotte/Patch chauffant|Bolsa de agua caliente/Parches de calor|Kruik/Warmtepleister
+earplugs|Earplugs|Ohrstöpsel|Bouchons d'oreilles|Tapones para los oídos|Oordopjes
+nicotine_gum|Nicotine gum|Nikotinkaugummi|Gommes à la nicotine|Chicles de nicotina|Nicotinekauwgom
+hearing_aid_batteries|Hearing aid batteries|Hörgerätebatterien|Piles pour appareil auditif|Pilas para audífono|Hoorapparaatbatterijen
+muscle_gel|Muscle rub/Pain relief gel|Schmerzgel/Schmerzsalbe|Gel anti-douleur|Gel antiinflamatorio/Pomada muscular|Spierbalsem/Pijnstillende gel
+# personal care
+bar_soap|Bar of soap|Stückseife/Seifenstück|Savon solide/Savonnette|Pastilla de jabón|Zeepblokje/Stuk zeep
+bubble_bath|Bubble bath|Schaumbad/Badezusatz|Bain moussant|Gel de baño/Espuma de baño|Badschuim
+bath_salts|Bath salts|Badesalz|Sels de bain|Sales de baño|Badzout
+dry_shampoo|Dry shampoo|Trockenshampoo|Shampooing sec|Champú en seco|Droogshampoo
+hair_mask|Hair mask|Haarkur/Haarmaske|Masque capillaire|Mascarilla para el pelo|Haarmasker
+hair_oil|Hair oil|Haaröl|Huile pour cheveux|Aceite para el pelo|Haarolie
+hair_gel|Hair gel|Haargel|Gel pour cheveux|Gomina/Gel fijador|Haargel
+hair_wax|Hair wax/Styling paste|Haarwachs|Cire pour cheveux|Cera para el pelo|Haarwax
+hairspray|Hairspray|Haarspray|Laque|Laca|Haarlak
+hair_mousse|Hair mousse|Haarschaum/Schaumfestiger|Mousse coiffante|Espuma para el pelo|Haarmousse
+hair_dye|Hair dye/Hair colour|Haarfarbe/Haarfärbemittel|Coloration/Teinture pour cheveux|Tinte de pelo|Haarverf
+hairbrush|Hairbrush|Haarbürste|Brosse à cheveux|Cepillo de pelo|Haarborstel
+comb|Comb|Kamm|Peigne|Peine|Kam
+hair_ties|Hair ties/Scrunchies|Haargummis/Haargummi|Élastiques à cheveux/Chouchous|Gomas de pelo/Coleteros|Haarelastiekjes
+hair_clips|Hair clips/Bobby pins|Haarspangen/Haarklammern|Barrettes/Pinces à cheveux|Horquillas/Pinzas de pelo|Haarspelden/Schuifspeldjes
+toothbrush_heads|Toothbrush heads|Aufsteckbürsten/Zahnbürstenaufsätze|Brossettes/Têtes de brosse à dents|Recambios de cepillo eléctrico|Opzetborstels
+interdental_brushes|Interdental brushes|Interdentalbürsten/Zahnzwischenraumbürsten|Brossettes interdentaires|Cepillos interdentales|Ragers/Rageborstels
+denture_tablets|Denture tablets|Gebissreiniger|Comprimés pour dentier|Pastillas para dentaduras|Kunstgebitreiniger
+razors_disposable|Disposable razors|Einwegrasierer|Rasoirs jetables|Maquinillas desechables/Cuchillas de afeitar|Wegwerpmesjes
+shaving_gel|Shaving gel/Shaving cream|Rasiergel/Rasiercreme|Gel à raser/Crème à raser|Gel de afeitar/Crema de afeitar|Scheergel/Scheercrème
+aftershave|Aftershave|Aftershave/Rasierwasser|Après-rasage|Loción para después del afeitado/Aftershave|Aftershave
+hair_removal_cream|Hair removal cream/Wax strips|Enthaarungscreme/Kaltwachsstreifen|Crème dépilatoire/Bandes de cire|Crema depilatoria/Bandas de cera|Ontharingscrème/Harsstrips
+lip_balm|Lip balm|Lippenpflege/Lippenbalsam|Baume à lèvres|Bálsamo labial/Cacao labial|Lippenbalsem
+face_wash|Face wash/Cleanser|Gesichtsreinigung/Waschgel|Nettoyant visage/Gel nettoyant|Limpiador facial|Gezichtsreiniger
+micellar_water|Micellar water|Mizellenwasser|Eau micellaire|Agua micelar|Micellair water
+facial_toner|Toner|Gesichtswasser|Lotion tonique|Tónico facial|Gezichtstonic
+facial_serum|Face serum|Gesichtsserum|Sérum visage|Sérum facial|Gezichtsserum
+face_mask|Face mask|Gesichtsmaske|Masque pour le visage|Mascarilla facial|Gezichtsmasker
+eye_cream|Eye cream|Augencreme|Crème contour des yeux|Contorno de ojos|Oogcrème
+body_scrub|Body scrub|Körperpeeling|Gommage corps|Exfoliante corporal|Bodyscrub
+foot_cream|Foot cream|Fußcreme|Crème pour les pieds|Crema de pies|Voetencrème
+after_sun|After sun|After Sun|Après-soleil|Aftersun|Aftersun
+petroleum_jelly|Petroleum jelly/Vaseline|Vaseline|Vaseline|Vaselina|Vaseline
+hand_sanitizer|Hand sanitiser/Hand sanitizer|Handdesinfektionsmittel/Desinfektionsgel|Gel hydroalcoolique|Gel hidroalcohólico|Handgel/Desinfecterende handgel
+panty_liners|Panty liners|Slipeinlagen|Protège-slips|Salvaslips|Inlegkruisjes
+menstrual_cup|Menstrual cup|Menstruationstasse|Coupe menstruelle/Cup|Copa menstrual|Menstruatiecup
+incontinence_pads|Incontinence pads|Inkontinenzeinlagen|Protections pour incontinence|Compresas para la incontinencia|Incontinentieverband
+intimate_wash|Intimate wash|Intimwaschlotion|Gel intime/Toilette intime|Gel íntimo|Intieme verzorging
+nail_clipper|Nail clippers|Nagelknipser/Nagelschere|Coupe-ongles|Cortaúñas|Nagelknipper/Nagelschaartje
+nail_file|Nail file|Nagelfeile|Lime à ongles|Lima de uñas|Nagelvijl
+nail_polish|Nail polish|Nagellack|Vernis à ongles|Esmalte de uñas/Pintauñas|Nagellak
+nail_polish_remover|Nail polish remover|Nagellackentferner|Dissolvant|Quitaesmalte/Acetona|Nagellakremover
+tweezers|Tweezers|Pinzette|Pince à épiler|Pinzas de depilar|Pincet
+makeup_remover|Make-up remover|Make-up-Entferner/Abschminktücher|Démaquillant/Lingettes démaquillantes|Desmaquillante/Toallitas desmaquillantes|Make-upremover/Reinigingsdoekjes
+foundation|Foundation|Foundation/Make-up|Fond de teint|Base de maquillaje|Foundation
+concealer|Concealer|Concealer|Anti-cernes/Correcteur|Corrector|Concealer
+mascara|Mascara|Mascara/Wimperntusche|Mascara|Rímel/Máscara de pestañas|Mascara
+eyeliner|Eyeliner/Kohl|Eyeliner/Kajal|Eye-liner/Khôl|Delineador de ojos/Lápiz de ojos|Eyeliner/Oogpotlood
+eyeshadow|Eyeshadow|Lidschatten|Fard à paupières|Sombra de ojos|Oogschaduw
+lipstick|Lipstick|Lippenstift|Rouge à lèvres|Pintalabios|Lippenstift
+blush|Blush|Rouge|Blush/Fard à joues|Colorete|Blush
+face_powder|Face powder|Puder/Gesichtspuder|Poudre visage|Polvos faciales|Gezichtspoeder
+makeup_brush|Make-up brushes/Make-up sponge|Make-up-Pinsel/Make-up-Schwamm|Pinceaux de maquillage/Éponge à maquillage|Brochas de maquillaje/Esponja de maquillaje|Make-upkwasten/Make-upspons
+perfume|Perfume/Eau de toilette|Parfüm|Parfum/Eau de toilette|Perfume/Colonia|Parfum
+self_tanner|Self-tanner|Selbstbräuner|Autobronzant|Autobronceador|Zelfbruiner
+shower_cap|Shower cap|Duschhaube|Bonnet de douche|Gorro de ducha|Douchemuts
+washcloth|Washcloths/Loofah|Waschlappen/Duschschwamm|Gants de toilette/Fleur de douche|Manopla de baño/Esponja de baño|Washandjes/Badspons
+travel_toiletries|Travel-size toiletries|Reisegrößen|Miniatures de voyage|Neceser de viaje|Reisformaat toiletartikelen
+# household
+washing_powder|Washing powder|Waschpulver|Lessive en poudre|Detergente en polvo|Waspoeder
+laundry_detergent_pods|Laundry pods/Washing capsules|Waschkapseln/Waschmittel-Pods|Capsules de lessive|Cápsulas de detergente|Wascapsules/Wasstrips
+delicate_detergent|Delicate detergent/Wool wash|Feinwaschmittel/Wollwaschmittel|Lessive délicate/Lessive laine|Detergente para prendas delicadas|Wolwasmiddel/Fijnwasmiddel
+laundry_sanitizer|Laundry sanitiser|Hygienespüler|Désinfectant pour linge|Desinfectante para ropa|Washygiëne
+color_catcher|Colour catcher sheets|Farbfangtücher|Lingettes anti-décoloration|Toallitas atrapacolor|Kleurendoekjes
+dryer_sheets|Dryer sheets|Trocknertücher|Lingettes sèche-linge/Feuilles adoucissantes|Toallitas para secadora|Drogerdoekjes
+dishwasher_cleaner|Dishwasher cleaner|Maschinenreiniger/Spülmaschinenreiniger|Nettoyant lave-vaisselle|Limpiamáquinas/Limpiador de lavavajillas|Vaatwasserreiniger
+washing_machine_cleaner|Washing machine cleaner|Waschmaschinenreiniger|Nettoyant lave-linge|Limpiador de lavadora|Wasmachinereiniger
+kitchen_cleaner|Kitchen cleaner|Küchenreiniger/Fettlöser|Dégraissant/Nettoyant cuisine|Quitagrasas|Keukenreiniger/Ontvetter
+bathroom_cleaner|Bathroom cleaner|Badreiniger|Nettoyant salle de bain|Limpiador de baño|Badkamerreiniger
+floor_cleaner|Floor cleaner|Bodenreiniger|Nettoyant sol|Fregasuelos/Limpiasuelos|Vloerreiniger
+oven_cleaner|Oven cleaner|Backofenreiniger|Nettoyant four/Décapant four|Limpiahornos|Ovenreiniger
+drain_cleaner|Drain cleaner|Abflussreiniger/Rohrreiniger|Déboucheur|Desatascador líquido|Gootsteenontstopper/Afvoerontstopper
+mould_remover|Mould remover|Schimmelentferner|Anti-moisissures|Quitamohos/Antimoho|Schimmelreiniger
+scouring_cream|Cream cleaner|Scheuermilch|Crème à récurer|Limpiador en crema/Cif|Schuurmiddel/Schuurcrème
+disinfectant|Disinfectant|Desinfektionsmittel|Désinfectant|Desinfectante|Ontsmettingsmiddel
+cleaning_wipes|Cleaning wipes/Disinfecting wipes|Reinigungstücher/Desinfektionstücher|Lingettes nettoyantes/Lingettes désinfectantes|Toallitas limpiadoras/Toallitas desinfectantes|Schoonmaakdoekjes
+cleaning_vinegar|Cleaning vinegar|Putzessig/Essigreiniger|Vinaigre blanc/Vinaigre ménager|Vinagre de limpieza|Schoonmaakazijn
+citric_acid|Citric acid|Zitronensäure|Acide citrique|Ácido cítrico|Citroenzuur
+washing_soda|Washing soda/Soda crystals|Waschsoda|Cristaux de soude|Sosa/Carbonato de sodio|Soda
+furniture_polish|Furniture polish|Möbelpolitur|Cire pour meubles|Abrillantador de muebles|Meubelwas/Meubelolie
+stainless_steel_cleaner|Metal polish/Silver polish|Edelstahlreiniger/Silberputzmittel|Nettoyant inox/Produit pour argenterie|Limpiametales|Rvs-reiniger/Zilverpoets
+carpet_cleaner|Carpet cleaner|Teppichreiniger|Nettoyant moquette|Limpiador de alfombras|Tapijtreiniger
+shoe_polish|Shoe polish|Schuhcreme|Cirage|Betún/Crema para zapatos|Schoensmeer/Schoenpoets
+toilet_rim_block|Toilet blocks|WC-Stein|Bloc WC|Pastillas para el inodoro/Colgador WC|Toiletblokjes/Wc-blokjes
+moist_toilet_paper|Moist toilet tissue|Feuchtes Toilettenpapier|Papier toilette humide|Papel higiénico húmedo|Vochtig toiletpapier
+microfiber_cloth|Microfibre cloths|Mikrofasertücher|Chiffons microfibre|Bayetas de microfibra|Microvezeldoekjes
+sponge_cloth|Sponge cloths/Dishcloths|Schwammtücher/Spültücher|Lavettes/Éponges végétales|Bayetas|Vaatdoekjes/Sopdoekjes
+kitchen_towel|Tea towels/Dish towels|Geschirrtücher|Torchons|Paños de cocina|Theedoeken
+dust_cloth|Dusting cloths/Duster|Staubtücher/Staubwedel|Chiffons à poussière/Plumeau|Paños para el polvo/Plumero|Stofdoeken/Plumeau
+steel_wool|Steel wool/Wire scourers|Stahlwolle/Topfreiniger|Paille de fer/Tampon à récurer|Lana de acero/Estropajo metálico|Staalwol/Pannensponsjes
+dish_brush|Washing-up brush|Spülbürste|Brosse à vaisselle|Cepillo para platos|Afwasborstel
+toilet_brush|Toilet brush|Klobürste/WC-Bürste|Brosse WC|Escobilla del váter|Wc-borstel/Toiletborstel
+broom|Broom/Brush|Besen|Balai|Escoba|Bezem
+dustpan|Dustpan and brush|Kehrblech/Handfeger|Pelle et balayette|Recogedor|Stoffer en blik
+bucket|Bucket|Eimer/Putzeimer|Seau|Cubo|Emmer
+plunger|Plunger|Pümpel/Saugglocke|Ventouse|Desatascador|Ontstopper
+window_squeegee|Window squeegee|Fensterabzieher|Raclette à vitres|Limpiacristales de goma|Raamwisser
+clothespin|Clothes pegs/Clothespins|Wäscheklammern|Pinces à linge|Pinzas de la ropa|Wasknijpers
+clothesline|Washing line|Wäscheleine|Corde à linge|Cuerda de tender|Waslijn
+laundry_basket|Laundry basket|Wäschekorb|Panier à linge|Cesto de la ropa|Wasmand
+coat_hangers|Coat hangers/Hangers|Kleiderbügel|Cintres|Perchas|Kleerhangers/Kledinghangers
+lint_roller|Lint roller|Fusselrolle|Rouleau anti-peluches|Rodillo quitapelusas|Pluizenroller/Kledingroller
+moth_traps|Moth traps/Moth balls|Mottenfalle/Mottenkugeln|Antimites|Antipolillas|Mottenballen/Mottenval
+ant_traps|Ant traps/Insect spray|Ameisenköder/Insektenspray|Anti-fourmis/Insecticide|Trampa para hormigas/Insecticida|Mierenlokdoos/Insectenverdelger
+fly_trap|Fly paper/Fruit fly trap|Fliegenfänger/Fruchtfliegenfalle|Attrape-mouches|Atrapamoscas|Vliegenvanger/Fruitvliegjesval
+mouse_trap|Mouse trap|Mausefalle|Piège à souris/Tapette à souris|Ratonera/Trampa para ratones|Muizenval
+compost_bags|Compost bags/Food waste bags|Biomüllbeutel/Kompostbeutel|Sacs à compost|Bolsas compostables|Gft-zakjes/Composteerbare zakken
+paper_bags|Paper bags|Papiertüten|Sacs en papier|Bolsas de papel|Papieren zakken
+shopping_bag|Shopping bags/Carrier bag|Tragetasche/Einkaufstasche/Tüte|Sac de courses/Cabas|Bolsa de la compra|Boodschappentas/Draagtas
+sandwich_bags|Sandwich bags/Zip bags|Zipbeutel/Frühstücksbeutel|Sacs à sandwich/Sachets zip|Bolsas zip/Bolsas para bocadillos|Boterhamzakjes/Hersluitbare zakjes
+food_containers|Food containers/Tupperware|Frischhaltedosen/Tupperdosen|Boîtes de conservation/Tupperware|Táperes/Recipientes para alimentos|Vershouddoosjes/Bewaarbakjes
+jam_jars|Jam jars|Einmachgläser/Marmeladengläser|Bocaux/Pots à confiture|Tarros de cristal|Weckpotten/Jampotjes
+lunch_box|Lunch box|Brotdose|Lunch box/Boîte à goûter|Fiambrera|Broodtrommel/Lunchbox
+water_bottle|Water bottle|Trinkflasche|Gourde|Botella de agua reutilizable/Cantimplora|Drinkfles/Waterfles
+paper_plates|Paper plates|Pappteller/Einwegteller|Assiettes en carton/Assiettes jetables|Platos de papel/Platos desechables|Papieren bordjes/Kartonnen bordjes
+paper_cups|Paper cups/Plastic cups|Pappbecher/Einwegbecher|Gobelets/Gobelets en carton|Vasos de papel/Vasos desechables|Bekertjes/Kartonnen bekers
+disposable_cutlery|Disposable cutlery|Einwegbesteck|Couverts jetables|Cubiertos desechables|Wegwerpbestek
+straws|Straws|Strohhalme/Trinkhalme|Pailles|Pajitas|Rietjes
+toothpicks|Toothpicks/Cocktail sticks|Zahnstocher|Cure-dents|Palillos|Tandenstokers/Cocktailprikkers
+skewers|Skewers|Schaschlikspieße/Holzspieße|Brochettes en bois/Piques à brochettes|Brochetas/Pinchos de madera|Satéprikkers/Spiesen
+cupcake_cases|Cupcake cases/Muffin cases|Muffinförmchen/Papierförmchen|Caissettes à muffins|Cápsulas para magdalenas/Moldes de papel|Muffinvormpjes/Cupcakevormpjes
+tablecloth|Tablecloth|Tischdecke|Nappe|Mantel|Tafelkleed
+balloons|Balloons|Luftballons|Ballons|Globos|Ballonnen
+party_decorations|Party decorations/Bunting|Partydeko/Girlande|Décorations de fête/Guirlande|Decoración de fiesta/Guirnaldas|Feestversiering/Slingers
+birthday_candles|Birthday candles|Geburtstagskerzen|Bougies d'anniversaire|Velas de cumpleaños|Verjaardagskaarsjes
+gift|Gift/Present|Geschenk|Cadeau|Regalo|Cadeau
+gift_bags|Gift bags/Ribbon|Geschenktüten/Geschenkband|Sacs cadeaux/Ruban|Bolsas de regalo/Lazo|Cadeautasjes/Cadeaulint
+greeting_card|Greeting cards/Cards|Grußkarten/Karte|Cartes de vœux/Carte|Tarjetas de felicitación/Tarjeta|Wenskaarten/Kaart
+fireworks|Fireworks/Sparklers|Feuerwerk/Wunderkerzen|Feux d'artifice/Cierges magiques|Fuegos artificiales/Bengalas|Vuurwerk/Sterretjes
+christmas_tree|Christmas tree|Weihnachtsbaum|Sapin de Noël|Árbol de Navidad|Kerstboom
+christmas_decorations|Christmas decorations/Baubles|Weihnachtsdeko/Christbaumkugeln|Décorations de Noël/Boules de Noël|Adornos de Navidad/Bolas de Navidad|Kerstversiering/Kerstballen
+incense|Incense/Scented candles|Räucherstäbchen/Duftkerze|Encens/Bougie parfumée|Incienso/Vela aromática|Wierook/Geurkaars
+firelighters|Firelighters|Grillanzünder/Anzünder|Allume-feu|Pastillas de encendido|Aanmaakblokjes
+firewood|Firewood|Brennholz/Kaminholz|Bois de chauffage/Bûches|Leña|Haardhout/Brandhout
+envelopes|Envelopes|Briefumschläge/Umschläge|Enveloppes|Sobres|Enveloppen
+notebook|Notebook/Notepad|Notizbuch/Heft/Notizblock|Cahier/Carnet|Cuaderno/Libreta|Notitieboek/Schrift
+sticky_notes|Sticky notes/Post-its|Haftnotizen/Post-its|Post-it/Notes adhésives|Notas adhesivas/Post-it|Plakbriefjes/Post-its
+pencils|Pencils|Bleistifte|Crayons à papier|Lápices|Potloden
+markers|Markers/Felt tips|Filzstifte/Marker|Feutres/Marqueurs|Rotuladores|Stiften/Viltstiften
+highlighters|Highlighters|Textmarker|Surligneurs|Subrayadores/Fluorescentes|Markeerstiften
+colored_pencils|Colouring pencils/Crayons|Buntstifte/Wachsmalstifte|Crayons de couleur|Lápices de colores/Ceras|Kleurpotloden/Waskrijtjes
+eraser|Eraser/Rubber|Radiergummi|Gomme|Goma de borrar|Gum
+pencil_sharpener|Pencil sharpener|Anspitzer|Taille-crayon|Sacapuntas|Puntenslijper
+glue_stick|Glue stick|Klebestift|Bâton de colle|Barra de pegamento|Lijmstift/Plakstift
+super_glue|Super glue|Sekundenkleber|Super glue/Colle forte|Superglue/Loctite|Secondelijm
+scissors|Scissors|Schere|Ciseaux|Tijeras|Schaar
+stapler|Stapler/Staples|Tacker/Heftklammern|Agrafeuse/Agrafes|Grapadora/Grapas|Nietmachine/Nietjes
+paper_clips|Paper clips|Büroklammern|Trombones|Clips|Paperclips
+ring_binder|Ring binder/Folder|Ordner/Schnellhefter|Classeur/Pochettes|Archivador/Carpeta|Ordner/Map
+printer_ink|Printer ink/Toner|Druckerpatronen/Tinte|Cartouches d'encre/Encre|Cartuchos de tinta/Tinta|Inktcartridges/Printerinkt
+packing_tape|Packing tape/Parcel tape|Paketklebeband|Ruban d'emballage/Scotch d'emballage|Cinta de embalar/Precinto|Verpakkingstape
+duct_tape|Duct tape/Gaffer tape|Panzertape/Gewebeband|Ruban adhésif toilé/Gaffer|Cinta americana|Ducttape
+double_sided_tape|Double-sided tape|Doppelseitiges Klebeband|Scotch double face|Cinta de doble cara|Dubbelzijdig tape
+masking_tape|Masking tape|Kreppband/Malerkrepp|Ruban de masquage|Cinta de carrocero|Schilderstape/Afplaktape
+cardboard_boxes|Cardboard boxes/Moving boxes|Umzugskartons/Kartons|Cartons/Cartons de déménagement|Cajas de cartón|Verhuisdozen/Kartonnen dozen
+string|String/Twine|Schnur/Bindfaden|Ficelle|Cuerda/Cordel|Touw
+rubber_bands|Rubber bands|Gummibänder|Élastiques|Gomas elásticas|Elastiekjes
+magazine|Magazine/Newspaper|Zeitschrift/Zeitung|Magazine/Journal|Revista/Periódico|Tijdschrift/Krant
+book|Book|Buch|Livre|Libro|Boek
+nails|Nails|Nägel|Clous|Clavos|Spijkers
+screws|Screws|Schrauben|Vis|Tornillos|Schroeven
+wall_plugs|Wall plugs|Dübel|Chevilles|Tacos/Tacos de pared|Pluggen
+picture_hooks|Picture hooks/Adhesive hooks|Bilderhaken/Klebehaken|Crochets/Crochets adhésifs|Ganchos adhesivos/Colgadores|Schilderijhaakjes/Plakhaakjes
+hammer|Hammer|Hammer|Marteau|Martillo|Hamer
+screwdriver|Screwdriver|Schraubendreher/Schraubenzieher|Tournevis|Destornillador|Schroevendraaier
+drill_bits|Drill bits|Bohrer|Forets/Mèches|Brocas|Boortjes
+tape_measure|Tape measure|Maßband/Zollstock|Mètre ruban|Cinta métrica/Metro|Rolmaat/Meetlint
+sandpaper|Sandpaper|Schleifpapier|Papier de verre|Papel de lija/Lija|Schuurpapier
+paint|Paint|Farbe/Wandfarbe|Peinture|Pintura|Verf/Muurverf
+paint_brush|Paintbrush/Paint roller|Pinsel/Farbroller|Pinceau/Rouleau à peinture|Brocha/Rodillo|Kwast/Verfroller
+silicone_sealant|Silicone sealant|Silikon|Mastic silicone/Joint silicone|Silicona/Masilla|Kit/Siliconenkit
+cable_ties|Cable ties/Zip ties|Kabelbinder|Colliers de serrage/Serre-câbles|Bridas|Kabelbinders/Tiewraps
+lubricating_oil|WD-40/Lubricating oil|WD-40/Schmieröl|WD-40/Huile lubrifiante|Tres en uno/Aceite lubricante|WD-40/Smeerolie
+furniture_pads|Felt pads|Filzgleiter|Patins en feutre|Fieltros para muebles|Viltjes
+extension_cord|Extension lead/Power strip|Verlängerungskabel/Steckdosenleiste|Rallonge/Multiprise|Alargador/Regleta|Verlengsnoer/Stekkerdoos
+charging_cable|Charging cable/Charger|Ladekabel/Ladegerät|Câble de charge/Chargeur|Cable cargador/Cargador|Oplaadkabel/Oplader
+torch|Torch/Flashlight|Taschenlampe|Lampe torche|Linterna|Zaklamp
+fuses|Fuses|Sicherungen|Fusibles|Fusibles|Zekeringen
+smoke_detector|Smoke alarm|Rauchmelder|Détecteur de fumée|Detector de humo|Rookmelder
+button_batteries|Button batteries/Coin cells|Knopfzellen|Piles bouton|Pilas de botón|Knoopcellen
+aa_batteries|AA batteries|AA-Batterien/Mignon-Batterien|Piles AA|Pilas AA|AA-batterijen
+aaa_batteries|AAA batteries|AAA-Batterien/Micro-Batterien|Piles AAA|Pilas AAA|AAA-batterijen
+led_bulbs|LED bulbs|LED-Lampen|Ampoules LED|Bombillas LED|Ledlampen
+padlock|Padlock|Vorhängeschloss|Cadenas|Candado|Hangslot
+water_filter|Water filter|Wasserfilter/Brita-Filter|Filtre à eau/Cartouches filtrantes|Filtro de agua|Waterfilter
+shower_curtain|Shower curtain|Duschvorhang|Rideau de douche|Cortina de ducha|Douchegordijn
+bath_mat|Bath mat|Badematte|Tapis de bain|Alfombrilla de baño|Badmat
+towels|Towels|Handtücher|Serviettes de bain/Serviettes de toilette|Toallas|Handdoeken
+bed_linen|Bed linen/Bed sheets|Bettwäsche/Bettlaken|Draps/Linge de lit|Sábanas/Ropa de cama|Beddengoed/Lakens
+pillow|Pillow|Kopfkissen/Kissen|Oreiller/Coussin|Almohada/Cojín|Kussen/Hoofdkussen
+blanket|Blanket/Duvet|Decke/Bettdecke|Couverture/Couette|Manta/Edredón|Deken/Dekbed
+frying_pan|Frying pan|Bratpfanne/Pfanne|Poêle|Sartén|Koekenpan
+saucepan|Saucepan/Pot|Topf/Kochtopf|Casserole|Cacerola/Olla|Steelpan/Kookpan
+baking_tray|Baking tray/Cake tin|Backblech/Backform|Plaque de cuisson/Moule à gâteau|Bandeja de horno/Molde|Bakplaat/Bakvorm
+kitchen_knife|Kitchen knife|Küchenmesser|Couteau de cuisine|Cuchillo de cocina|Keukenmes
+chopping_board|Chopping board|Schneidebrett|Planche à découper|Tabla de cortar|Snijplank
+peeler|Peeler/Grater|Sparschäler/Reibe|Économe/Râpe|Pelador/Rallador|Dunschiller/Rasp
+can_opener|Tin opener/Can opener|Dosenöffner|Ouvre-boîte|Abrelatas|Blikopener
+corkscrew|Corkscrew/Bottle opener|Korkenzieher/Flaschenöffner|Tire-bouchon/Décapsuleur|Sacacorchos/Abrebotellas|Kurkentrekker/Flesopener
+whisk|Whisk/Spatula|Schneebesen/Teigschaber|Fouet/Spatule|Varillas/Espátula|Garde/Spatel
+cutlery|Cutlery/Silverware|Besteck|Couverts|Cubiertos|Bestek
+plates|Plates/Bowls|Teller/Schüsseln|Assiettes/Bols|Platos/Cuencos|Borden/Kommen
+glasses_drinking|Glasses|Gläser|Verres|Vasos|Glazen
+mugs|Mugs/Cups|Tassen/Becher|Tasses/Mugs|Tazas|Mokken/Kopjes
+oven_gloves|Oven gloves|Ofenhandschuhe/Topflappen|Gants de cuisine/Maniques|Manoplas de horno|Ovenwanten/Pannenlappen
+kitchen_timer|Kitchen timer/Kitchen scales|Küchenwecker/Küchenwaage|Minuteur/Balance de cuisine|Temporizador/Báscula de cocina|Kookwekker/Keukenweegschaal
+vacuum_seal_bags|Vacuum seal bags|Vakuumbeutel|Sacs sous vide|Bolsas de vacío|Vacuümzakken
+twine_kitchen|Kitchen twine|Küchengarn|Ficelle de cuisine|Hilo de cocina|Keukentouw
+sewing_kit|Sewing thread/Needles|Nähgarn/Nadeln|Fil à coudre/Aiguilles|Hilo de coser/Agujas|Naaigaren/Naalden
+safety_pins|Safety pins|Sicherheitsnadeln|Épingles à nourrice|Imperdibles|Veiligheidsspelden
+yarn|Yarn/Wool|Wolle/Garn|Laine/Pelote de laine|Lana/Ovillo de lana|Wol/Breiwol
+shoelaces|Shoelaces|Schnürsenkel|Lacets|Cordones|Veters
+insoles|Insoles|Einlegesohlen|Semelles|Plantillas|Inlegzolen
+socks|Socks|Socken|Chaussettes|Calcetines|Sokken
+tights|Tights|Strumpfhose|Collants|Medias/Pantis|Panty's
+umbrella|Umbrella|Regenschirm|Parapluie|Paraguas|Paraplu
+cigarettes|Cigarettes/Tobacco|Zigaretten/Tabak|Cigarettes/Tabac|Tabaco/Cigarrillos|Sigaretten/Shag
+rolling_papers|Rolling papers|Zigarettenpapier/Blättchen|Feuilles à rouler|Papel de fumar|Vloeitjes
+de_icer|De-icer/Screenwash|Enteiser/Scheibenfrostschutz|Dégivrant/Lave-glace|Descongelante/Limpiaparabrisas|Ruitenontdooier/Ruitensproeiervloeistof
+road_salt|Road salt/Grit|Streusalz|Sel de déneigement|Sal para nieve|Strooizout
+distilled_water|Distilled water|Destilliertes Wasser|Eau déminéralisée|Agua destilada|Gedestilleerd water
+# baby
+baby_wipes|Baby wipes|Babyfeuchttücher/Feuchttücher Baby|Lingettes bébé|Toallitas para bebé|Billendoekjes/Babydoekjes
+training_pants|Training pants/Pull-ups|Windelhöschen/Pants|Couches-culottes|Braguitas de aprendizaje|Luierbroekjes
+swim_nappies|Swim nappies|Schwimmwindeln|Couches de bain|Pañales de agua|Zwemluiers
+diaper_cream|Nappy cream/Diaper cream|Wundschutzcreme/Windelcreme|Crème pour le change|Crema para pañal|Billencrème/Sudocrem
+diaper_bags|Nappy bags|Windelbeutel|Sacs à couches|Bolsas para pañales|Luierzakjes
+follow_on_milk|Follow-on milk|Folgemilch|Lait de suite/Lait 2e âge|Leche de continuación|Opvolgmelk
+baby_porridge|Baby cereal/Baby porridge|Babybrei|Céréales bébé/Bouillie|Papilla/Cereales para bebé|Babypap
+fruit_pouches_baby|Fruit pouches|Quetschbeutel/Fruchtmus|Gourdes de compote|Bolsitas de fruta|Knijpfruit
+baby_snacks|Baby snacks/Baby biscuits|Babykekse/Hirsekringel|Biscuits bébé|Snacks para bebé/Galletas para bebé|Babykoekjes/Babysnacks
+baby_bottle|Baby bottles/Bottle teats|Babyflaschen/Sauger|Biberons/Tétines de biberon|Biberones/Tetinas|Zuigflessen/Spenen
+pacifier|Dummies/Pacifier|Schnuller|Tétines/Sucettes bébé|Chupetes|Fopspenen/Speentjes
+bib|Bibs|Lätzchen|Bavoirs|Baberos|Slabbetjes
+baby_shampoo|Baby shampoo|Babyshampoo|Shampooing bébé|Champú para bebé|Babyshampoo
+baby_oil|Baby oil|Babyöl|Huile pour bébé|Aceite para bebé|Babyolie
+baby_powder|Baby powder|Babypuder|Talc|Polvos de talco|Babypoeder/Talkpoeder
+baby_lotion|Baby lotion|Babylotion/Babycreme|Lait pour bébé|Loción para bebé|Babylotion
+breast_pads|Breast pads|Stilleinlagen|Coussinets d'allaitement|Discos de lactancia|Zoogcompressen
+teething_gel|Teething gel/Teething ring|Zahnungsgel/Beißring|Gel dentaire bébé/Anneau de dentition|Gel de dentición/Mordedor|Tandgel/Bijtring
+toys|Toys|Spielzeug|Jouets|Juguetes|Speelgoed
+play_dough|Play dough|Knete|Pâte à modeler|Plastilina|Klei
+# pet
+wet_cat_food|Wet cat food|Katzennassfutter|Pâtée pour chat|Comida húmeda para gatos|Natvoer kat/Kattennatvoer
+dry_cat_food|Dry cat food|Katzentrockenfutter|Croquettes pour chat|Pienso para gatos|Kattenbrokken
+cat_treats|Cat treats|Katzenleckerlis|Friandises pour chat|Golosinas para gatos/Snacks para gatos|Kattensnoepjes
+wet_dog_food|Wet dog food|Hundenassfutter|Pâtée pour chien|Comida húmeda para perros|Natvoer hond/Hondennatvoer
+dry_dog_food|Dry dog food|Hundetrockenfutter|Croquettes pour chien|Pienso para perros|Hondenbrokken
+dog_treats|Dog treats|Hundeleckerlis|Friandises pour chien|Golosinas para perros/Premios para perros|Hondensnoepjes/Hondensnacks
+dog_chew_bone|Dog chews/Chew bones|Kauknochen/Kaustangen|Os à mâcher|Huesos para perros|Kauwbotten/Kluif
+dog_poop_bags|Poo bags/Dog waste bags|Kotbeutel/Hundekotbeutel|Sacs à crottes|Bolsas para excrementos|Poepzakjes
+flea_treatment|Flea treatment/Tick treatment|Flohmittel/Zeckenschutz|Antipuces/Anti-tiques|Antipulgas/Antiparasitario|Vlooienmiddel/Tekenmiddel
+fish_food|Fish food|Fischfutter|Nourriture pour poissons|Comida para peces|Visvoer
+rabbit_food|Rabbit food|Kaninchenfutter|Nourriture pour lapin|Comida para conejos|Konijnenvoer
+hamster_food|Hamster food/Guinea pig food|Hamsterfutter/Meerschweinchenfutter|Nourriture pour hamster/Nourriture pour cochon d'Inde|Comida para hámster/Comida para cobayas|Hamstervoer/Caviavoer
+hay_for_small_animals|Hay|Heu|Foin|Heno|Hooi
+pet_bedding|Pet bedding/Sawdust|Einstreu/Kleintierstreu|Litière pour rongeurs/Copeaux|Lecho para roedores/Serrín|Bodembedekking/Zaagsel
+bird_suet_ball|Fat balls|Meisenknödel|Boules de graisse|Bolas de grasa para pájaros|Vetbollen
+dog_shampoo|Dog shampoo|Hundeshampoo|Shampooing pour chien|Champú para perros|Hondenshampoo
+pet_toys|Dog toys/Cat toys|Hundespielzeug/Katzenspielzeug|Jouets pour chien/Jouets pour chat|Juguetes para perros/Juguetes para gatos|Hondenspeelgoed/Kattenspeelgoed
+dog_leash|Dog lead/Dog collar|Hundeleine/Halsband|Laisse/Collier pour chien|Correa/Collar para perros|Hondenriem/Halsband
+horse_feed|Chicken feed/Horse feed|Hühnerfutter/Pferdefutter|Nourriture pour poules/Aliment pour chevaux|Pienso para gallinas/Pienso para caballos|Kippenvoer/Paardenvoer
+# flowers
+rose|Roses|Rosen|Roses|Rosas|Rozen
+tulip|Tulips|Tulpen|Tulipes|Tulipanes|Tulpen
+sunflower|Sunflowers|Sonnenblumen|Tournesols|Girasoles|Zonnebloemen
+orchid|Orchid|Orchidee|Orchidée|Orquídea|Orchidee
+lily|Lilies|Lilien|Lys|Lirios/Azucenas|Lelies
+daffodil|Daffodils|Narzissen/Osterglocken|Jonquilles|Narcisos|Narcissen
+houseplant|Houseplant/Pot plant|Zimmerpflanze/Topfpflanze|Plante d'intérieur/Plante verte|Planta de interior/Planta|Kamerplant/Plant
+bouquet|Bouquet/Bunch of flowers|Blumenstrauß|Bouquet de fleurs|Ramo de flores|Boeket/Bos bloemen
+cactus|Cactus/Succulent|Kaktus/Sukkulente|Cactus/Plante grasse|Cactus/Suculenta|Cactus/Vetplant
+lavender|Lavender|Lavendel|Lavande|Lavanda|Lavendel
+geranium|Geraniums|Geranien|Géraniums|Geranios|Geraniums
+herb_pot|Potted herbs|Kräutertopf|Herbes en pot|Hierbas en maceta|Kruidenplantje
+seeds_garden|Seeds/Flower seeds|Samen/Blumensamen/Saatgut|Graines/Semences|Semillas/Semillas de flores|Zaden/Bloemzaden
+flower_bulbs|Flower bulbs|Blumenzwiebeln|Bulbes de fleurs|Bulbos|Bloembollen
+grass_seed|Grass seed|Rasensamen|Semences de gazon|Semillas de césped|Graszaad
+plant_food|Plant food/Fertiliser|Blumendünger/Dünger|Engrais|Abono/Fertilizante|Plantenvoeding/Mest
+flower_pots|Flower pots/Plant pots|Blumentöpfe|Pots de fleurs|Macetas|Bloempotten
+gardening_gloves|Gardening gloves|Gartenhandschuhe|Gants de jardinage|Guantes de jardín|Tuinhandschoenen
+weed_killer|Weed killer|Unkrautvernichter|Désherbant|Herbicida|Onkruidverdelger

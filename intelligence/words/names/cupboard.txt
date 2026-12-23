@@ -1,0 +1,526 @@
+# bakery
+white_bread|White bread|Weißbrot|Pain blanc|Pan blanco|Witbrood
+sourdough_bread|Sourdough bread|Sauerteigbrot|Pain au levain|Pan de masa madre|Zuurdesembrood
+rye_bread|Rye bread|Roggenbrot|Pain de seigle|Pan de centeno|Roggebrood
+pumpernickel|Pumpernickel|Pumpernickel/Vollkornbrot|Pumpernickel/Pain noir|Pan negro/Pan alemán|Pumpernickel
+spelt_bread|Spelt bread|Dinkelbrot|Pain d'épeautre|Pan de espelta|Speltbrood
+multigrain_bread|Multigrain bread/Seeded bread|Mehrkornbrot/Körnerbrot|Pain aux céréales|Pan de cereales/Pan de semillas|Meergranenbrood
+farmers_bread|Farmhouse bread|Bauernbrot/Mischbrot|Pain de campagne|Pan de pueblo/Pan rústico|Boerenbrood
+gluten_free_bread|Gluten-free bread|Glutenfreies Brot|Pain sans gluten|Pan sin gluten|Glutenvrij brood
+protein_bread|Protein bread|Eiweißbrot|Pain protéiné|Pan proteico|Koolhydraatarm brood/Eiwitbrood
+garlic_bread|Garlic bread|Knoblauchbrot/Knoblauchbaguette|Pain à l'ail|Pan de ajo|Knoflookbrood/Kruidenboterstokbrood
+ciabatta|Ciabatta|Ciabatta|Ciabatta|Chapata|Ciabatta
+focaccia|Focaccia|Focaccia|Focaccia|Focaccia|Focaccia
+flatbread|Flatbread|Fladenbrot|Pain plat/Pain libanais|Pan plano/Pan árabe|Platbrood/Turks brood
+bake_at_home_rolls|Part-baked rolls|Aufbackbrötchen|Petits pains précuits|Panecillos precocidos|Afbakbroodjes
+soft_rolls|Milk rolls|Milchbrötchen|Pains au lait|Panecillos de leche/Medias noches|Melkbroodjes/Zachte bolletjes
+hot_dog_buns|Hot dog buns|Hotdog-Brötchen|Pains à hot-dog|Panes de perrito/Panes de hot dog|Hotdogbroodjes
+raisin_bread|Raisin bread|Rosinenbrot|Pain aux raisins|Pan de pasas|Krentenbrood/Rozijnenbrood
+brioche|Brioche|Brioche|Brioche|Brioche|Brioche
+yeast_braid|Plaited bread/Challah|Hefezopf|Brioche tressée|Trenza dulce/Jalá|Vlechtbrood
+stollen|Stollen|Christstollen/Stollen|Stollen|Stollen|Kerststol
+panettone|Panettone|Panettone|Panettone|Panettone|Panettone
+hot_cross_bun|Hot cross buns|Osterbrötchen|Brioches de Pâques|Bollos de Pascua|Paasbroodjes
+scones|Scones|Scones|Scones|Scones|Scones
+chocolate_croissant|Chocolate croissants|Schokocroissants/Schokobrötchen|Pains au chocolat/Chocolatines|Napolitanas de chocolate|Chocoladebroodjes
+cinnamon_roll|Cinnamon rolls|Zimtschnecken|Roulés à la cannelle|Rollos de canela|Kaneelbroodjes
+danish_pastry|Danish pastries|Plunderteilchen/Teilchen|Viennoiseries|Bollería/Pastas danesas|Koffiebroodjes
+doughnut|Doughnuts/Donuts|Donuts|Donuts/Beignets|Dónuts/Rosquillas|Donuts
+jelly_doughnut|Jam doughnuts|Berliner/Krapfen|Beignets à la confiture/Boules de Berlin|Berlinas|Berliner bollen
+pancake|Pancakes|Pfannkuchen|Pancakes/Crêpes|Tortitas/Crepes|Pannenkoeken
+crepes|Crêpes|Crêpes|Crêpes|Crepes|Flensjes/Crêpes
+waffles|Waffles|Waffeln|Gaufres|Gofres|Wafels
+sponge_cake|Sponge cake|Biskuitkuchen/Rührkuchen|Génoise/Quatre-quarts|Bizcocho|Cake/Cakejes
+madeleines|Madeleines|Madeleines|Madeleines|Magdalenas|Madeleines
+cheesecake|Cheesecake|Käsekuchen|Cheesecake|Tarta de queso|Cheesecake/Kwarktaart
+apple_pie|Apple pie|Apfelkuchen|Tarte aux pommes|Tarta de manzana|Appeltaart
+apple_strudel|Apple strudel|Apfelstrudel|Strudel aux pommes|Strudel de manzana|Apfelstrudel/Appelstrudel
+fruit_tart|Fruit tart|Obstkuchen/Obsttorte|Tarte aux fruits|Tarta de frutas|Vruchtenvlaai/Vlaai
+birthday_cake|Birthday cake|Geburtstagstorte/Torte|Gâteau d'anniversaire|Tarta de cumpleaños|Verjaardagstaart/Taart
+brownie|Brownies|Brownies|Brownies|Brownies|Brownies
+eclair|Éclairs/Profiteroles|Eclairs/Windbeutel|Éclairs/Profiteroles|Profiteroles/Palos de crema|Soesjes/Eclairs
+macaroon|Macarons|Macarons/Makronen|Macarons|Macarons|Macarons
+cake_base|Cake base/Flan case|Tortenboden|Fond de tarte|Base de tarta|Taartbodem
+shortcrust_pastry|Shortcrust pastry/Pie crust|Mürbeteig|Pâte brisée/Pâte sablée|Masa quebrada|Zanddeeg/Kruimeldeeg
+filo_pastry|Filo pastry/Phyllo dough|Filoteig/Yufkateig|Pâte filo|Masa filo|Filodeeg
+strudel_dough|Strudel dough|Strudelteig|Pâte à strudel|Masa de strudel|Strudeldeeg
+croissant_dough|Croissant dough|Croissantteig|Pâte à croissants|Masa de croissant|Croissantdeeg
+cookie_dough|Cookie dough|Plätzchenteig/Cookie-Teig|Pâte à cookies|Masa de galletas|Koekjesdeeg
+corn_tortilla|Corn tortillas|Maistortillas|Tortillas de maïs|Tortillas de maíz|Maistortilla's
+chapati|Chapati/Roti|Chapati|Chapatis/Galettes indiennes|Chapati|Chapati/Roti
+poppadoms|Poppadoms|Papadams|Papadums|Papadum|Papadums
+croutons|Croutons|Croûtons|Croûtons|Picatostes|Croutons
+rusks|Rusks/Melba toast|Zwieback|Biscottes|Biscotes|Beschuit
+breadsticks|Breadsticks/Grissini|Grissini|Gressins|Colines/Picos|Soepstengels/Grissini
+sandwich|Sandwich|Sandwich/Belegtes Brötchen|Sandwich|Sándwich/Bocadillo|Broodje/Sandwich
+quiche|Quiche|Quiche|Quiche/Quiche lorraine|Quiche|Quiche
+sausage_roll|Sausage rolls|Würstchen im Schlafrock|Feuilletés à la saucisse|Hojaldres de salchicha|Saucijzenbroodjes
+empanadas|Empanadas|Empanadas|Empanadas|Empanadas/Empanadillas|Empanadas
+# frozen
+frozen_broccoli|Frozen broccoli|TK-Brokkoli|Brocolis surgelés|Brócoli congelado|Diepvriesbroccoli
+frozen_corn|Frozen corn|TK-Mais|Maïs surgelé|Maíz congelado|Diepvriesmais
+frozen_green_beans|Frozen green beans|TK-Bohnen|Haricots verts surgelés|Judías verdes congeladas|Diepvriessperziebonen
+frozen_mixed_vegetables|Frozen mixed vegetables|TK-Mischgemüse/Buttergemüse|Mélange de légumes surgelés|Menestra congelada|Diepvriesgroentemix
+frozen_herbs|Frozen herbs|TK-Kräuter|Herbes surgelées|Hierbas congeladas|Diepvrieskruiden
+frozen_onions|Frozen onions|TK-Zwiebeln|Oignons surgelés|Cebolla congelada|Diepvriesuien
+frozen_raspberries|Frozen raspberries|TK-Himbeeren|Framboises surgelées|Frambuesas congeladas|Diepvriesframbozen
+frozen_blueberries|Frozen blueberries|TK-Heidelbeeren|Myrtilles surgelées|Arándanos congelados|Diepvriesblauwe bessen
+frozen_strawberries|Frozen strawberries|TK-Erdbeeren|Fraises surgelées|Fresas congeladas|Diepvriesaardbeien
+frozen_mango|Frozen mango|TK-Mango|Mangue surgelée|Mango congelado|Diepvriesmango
+frozen_fruit_mix|Frozen fruit|TK-Obst|Fruits surgelés|Fruta congelada|Diepvriesfruit
+frozen_fish|Frozen fish|TK-Fisch|Poisson surgelé|Pescado congelado|Diepvriesvis
+frozen_shrimp|Frozen prawns|TK-Garnelen|Crevettes surgelées|Gambas congeladas|Diepvriesgarnalen
+frozen_chicken|Frozen chicken|TK-Hähnchen|Poulet surgelé|Pollo congelado|Diepvrieskip
+frozen_potato_wedges|Potato wedges|Kartoffelecken/Wedges|Potatoes/Quartiers de pommes de terre|Patatas gajo/Patatas deluxe|Aardappelpartjes/Aardappelwedges
+hash_browns|Hash browns/Rösti|Rösti/Kartoffelpuffer|Röstis/Galettes de pommes de terre|Rösti/Hash browns|Rösti
+potato_croquettes|Potato croquettes|Kartoffelkroketten|Croquettes de pommes de terre|Croquetas de patata|Aardappelkroketjes
+frozen_onion_rings|Onion rings|Zwiebelringe|Oignons frits/Onion rings|Aros de cebolla|Uienringen
+frozen_ready_meal|Frozen ready meal/Ready meals|Fertiggericht/TK-Fertiggericht|Plats cuisinés/Plat préparé surgelé|Plato preparado|Kant-en-klaarmaaltijd/Diepvriesmaaltijd
+frozen_lasagna|Frozen lasagne|TK-Lasagne|Lasagnes surgelées|Lasaña congelada|Diepvrieslasagne
+frozen_puff_pastry|Frozen pastry|TK-Blätterteig|Pâte feuilletée surgelée|Hojaldre congelado|Diepvriesbladerdeeg
+frozen_bread|Frozen bread|TK-Brot/TK-Brötchen|Pain surgelé|Pan congelado|Diepvriesbrood
+frozen_dumplings|Frozen dumplings|TK-Teigtaschen|Raviolis surgelés|Empanadillas congeladas|Diepvriesdumplings
+frozen_edamame|Frozen edamame|TK-Edamame|Edamames surgelés|Edamame congelado|Diepvriesedamame
+ice_lollies|Ice lollies/Popsicles|Wassereis|Glaces à l'eau/Bâtonnets glacés|Polos|Waterijsjes
+ice_cream_cones|Ice cream cones/Cornets|Eiswaffeln/Eistüten|Cornets de glace/Cônes|Cucuruchos/Conos de helado|IJshoorntjes
+sorbet|Sorbet|Sorbet|Sorbet|Sorbete|Sorbetijs
+frozen_yogurt|Frozen yogurt|Frozen Yogurt|Yaourt glacé|Yogur helado|Yoghurtijs/Frozen yoghurt
+# beverages
+still_water|Still water|Stilles Wasser|Eau plate|Agua sin gas|Plat water/Bronwater
+tonic_water|Tonic water|Tonic Water|Eau tonique/Schweppes|Tónica|Tonic
+ginger_ale|Ginger ale|Ginger Ale|Ginger ale|Ginger ale|Ginger ale
+ginger_beer|Ginger beer|Ginger Beer|Ginger beer|Cerveza de jengibre|Gemberbier
+bitter_lemon|Bitter lemon|Bitter Lemon|Bitter lemon|Bitter lemon|Bitter lemon
+orange_soda|Orange soda/Fanta|Orangenlimonade/Fanta|Soda à l'orange/Fanta|Refresco de naranja/Fanta|Sinas/Fanta
+diet_cola|Diet coke/Coke zero|Cola light/Cola zero|Coca zero/Coca light|Coca-Cola zero|Cola light/Cola zero
+lemon_soda|Lemon soda/Sprite|Zitronenlimonade/Sprite|Limonade/Sprite|Gaseosa/Refresco de limón|Citroenlimonade/Sprite
+sports_drink|Sports drink|Sportgetränk/Isodrink|Boisson isotonique|Bebida isotónica|Sportdrank
+coconut_water|Coconut water|Kokoswasser|Eau de coco|Agua de coco|Kokoswater
+kombucha|Kombucha|Kombucha|Kombucha|Kombucha|Kombucha
+flavored_water|Flavoured water|Wasser mit Geschmack|Eau aromatisée|Agua con sabor|Water met een smaakje
+juice|Juice/Fruit juice|Saft/Fruchtsaft|Jus de fruits|Zumo/Jugo|Vruchtensap/Sap
+multivitamin_juice|Multivitamin juice|Multivitaminsaft|Jus multivitaminé|Zumo multifrutas|Multivitaminesap
+grape_juice|Grape juice|Traubensaft|Jus de raisin|Zumo de uva/Mosto|Druivensap
+tomato_juice|Tomato juice|Tomatensaft|Jus de tomate|Zumo de tomate|Tomatensap
+carrot_juice|Carrot juice|Karottensaft|Jus de carotte|Zumo de zanahoria|Wortelsap
+pineapple_juice|Pineapple juice|Ananassaft|Jus d'ananas|Zumo de piña|Ananassap
+cranberry_juice|Cranberry juice|Cranberrysaft|Jus de cranberry|Zumo de arándanos rojos|Cranberrysap
+cherry_juice|Cherry juice|Kirschsaft|Jus de cerise|Zumo de cereza|Kersensap
+pear_juice|Pear juice|Birnensaft|Jus de poire|Zumo de pera|Perensap
+peach_juice|Peach juice|Pfirsichsaft|Jus de pêche|Zumo de melocotón|Perziksap
+mango_juice|Mango juice|Mangosaft|Jus de mangue|Zumo de mango|Mangosap
+grapefruit_juice|Grapefruit juice|Grapefruitsaft|Jus de pamplemousse|Zumo de pomelo|Grapefruitsap
+currant_juice|Blackcurrant juice|Johannisbeersaft|Jus de cassis|Zumo de grosella|Bessensap
+vegetable_juice|Vegetable juice|Gemüsesaft|Jus de légumes|Zumo de verduras|Groentesap
+lemon_juice|Lemon juice|Zitronensaft|Jus de citron|Zumo de limón|Citroensap
+lime_juice|Lime juice|Limettensaft|Jus de citron vert|Zumo de lima|Limoensap
+smoothie|Smoothies|Smoothies|Smoothies|Smoothies/Batidos de frutas|Smoothies
+juice_boxes|Juice boxes|Trinkpäckchen|Briques de jus|Zumitos/Minibriks|Pakjes drinken
+elderflower_syrup|Elderflower cordial|Holunderblütensirup|Sirop de sureau|Sirope de saúco|Vlierbloesemsiroop
+grenadine|Grenadine|Grenadine|Grenadine|Granadina|Grenadine
+black_tea|Black tea|Schwarztee|Thé noir|Té negro|Zwarte thee
+earl_grey|Earl Grey tea|Earl Grey|Earl Grey|Té Earl Grey|Earl Grey
+herbal_tea|Herbal tea|Kräutertee|Tisane/Infusion|Infusión|Kruidenthee
+fruit_tea|Fruit tea|Früchtetee|Infusion aux fruits|Infusión de frutas|Vruchtenthee
+peppermint_tea|Peppermint tea/Mint tea|Pfefferminztee|Tisane à la menthe/Thé à la menthe|Té de menta/Menta poleo|Muntthee
+chamomile_tea|Chamomile tea|Kamillentee|Camomille|Manzanilla|Kamillethee
+fennel_tea|Fennel tea|Fencheltee|Infusion au fenouil|Infusión de hinojo|Venkelthee
+rooibos_tea|Rooibos tea|Rooibostee|Rooibos|Té rooibos|Rooibosthee
+ginger_tea|Ginger tea|Ingwertee|Infusion au gingembre|Infusión de jengibre|Gemberthee
+chai_tea|Chai tea|Chai-Tee|Thé chaï|Té chai|Chai-thee
+matcha_tea|Matcha|Matcha|Matcha|Matcha|Matcha
+mate_tea|Mate tea|Mate-Tee|Maté|Yerba mate|Maté
+ground_coffee|Ground coffee|Gemahlener Kaffee/Filterkaffee|Café moulu|Café molido|Gemalen koffie/Filterkoffie
+instant_coffee|Instant coffee|Instantkaffee|Café soluble|Café soluble/Nescafé|Oploskoffie
+decaf_coffee|Decaf coffee/Decaf|Entkoffeinierter Kaffee|Café décaféiné/Déca|Café descafeinado/Descafeinado|Cafeïnevrije koffie/Decafé
+espresso|Espresso|Espresso|Espresso|Café espresso|Espresso
+iced_coffee|Iced coffee|Eiskaffee|Café glacé|Café con hielo/Café frío|IJskoffie
+chicory_coffee|Chicory coffee|Malzkaffee/Getreidekaffee|Chicorée soluble/Ricoré|Achicoria soluble|Cichoreikoffie
+cocoa_drink|Cocoa drink|Kakaogetränk/Trinkschokolade|Chocolat en poudre/Boisson chocolatée|Cacao soluble/Cola Cao|Chocolademelkpoeder/Nesquik
+wheat_beer|Wheat beer|Weizenbier/Weißbier|Bière blanche|Cerveza de trigo|Witbier/Weizenbier
+non_alcoholic_beer|Alcohol-free beer|Alkoholfreies Bier|Bière sans alcool|Cerveza sin alcohol|Alcoholvrij bier
+craft_beer|Craft beer/IPA|Craft-Bier/IPA|Bière artisanale/IPA|Cerveza artesana/IPA|Speciaalbier/IPA
+rose_wine|Rosé wine/Rosé|Roséwein/Rosé|Vin rosé/Rosé|Vino rosado|Roséwijn/Rosé
+cooking_wine|Cooking wine|Kochwein|Vin de cuisine|Vino para cocinar|Kookwijn
+champagne|Champagne|Champagner|Champagne|Champán|Champagne
+sparkling_wine|Cava|Sekt|Crémant/Mousseux|Cava|Cava/Mousserende wijn
+mulled_wine|Mulled wine|Glühwein|Vin chaud|Vino caliente|Glühwein
+sangria|Sangria|Sangria|Sangria|Sangría|Sangria
+port_wine|Port|Portwein|Porto|Oporto|Port
+sherry|Sherry|Sherry|Xérès|Jerez|Sherry
+vermouth|Vermouth|Wermut|Vermouth/Martini|Vermut|Vermout
+whisky|Whisky/Whiskey|Whisky|Whisky|Whisky|Whisky
+brandy|Brandy/Cognac|Weinbrand/Cognac|Cognac/Brandy|Brandy/Coñac|Brandy/Cognac
+tequila|Tequila|Tequila|Tequila|Tequila|Tequila
+liqueur|Liqueur|Likör|Liqueur|Licor|Likeur
+aperol|Aperol|Aperol|Aperol|Aperol|Aperol
+campari|Campari|Campari|Campari|Campari|Campari
+pastis|Pastis/Anise liqueur|Pastis/Ouzo|Pastis|Anís|Pastis
+baileys|Irish cream|Baileys|Crème de whisky/Baileys|Crema de whisky/Baileys|Baileys
+schnapps|Schnapps|Schnaps/Korn|Eau-de-vie|Aguardiente/Orujo|Jenever
+advocaat|Advocaat|Eierlikör|Liqueur aux œufs|Licor de huevo|Advocaat
+limoncello|Limoncello|Limoncello|Limoncello|Limoncello|Limoncello
+sake|Sake|Sake|Saké|Sake|Sake
+hard_seltzer|Hard seltzer|Hard Seltzer|Hard seltzer|Hard seltzer|Hard seltzer
+# snacks
+dark_chocolate|Dark chocolate|Zartbitterschokolade/Dunkle Schokolade|Chocolat noir|Chocolate negro|Pure chocolade
+milk_chocolate|Milk chocolate|Vollmilchschokolade|Chocolat au lait|Chocolate con leche|Melkchocolade
+white_chocolate|White chocolate|Weiße Schokolade|Chocolat blanc|Chocolate blanco|Witte chocolade
+chocolate_bar|Chocolate bars|Schokoriegel|Barres chocolatées|Chocolatinas/Barritas de chocolate|Chocoladerepen
+pralines|Box of chocolates/Pralines|Pralinen|Chocolats/Ballotin de chocolats|Bombones|Bonbons/Doos bonbons
+easter_eggs_chocolate|Easter eggs|Ostereier/Schokoladeneier|Œufs de Pâques|Huevos de Pascua|Paaseitjes
+advent_calendar|Advent calendar|Adventskalender|Calendrier de l'avent|Calendario de adviento|Adventskalender
+marshmallows|Marshmallows|Marshmallows|Marshmallows/Chamallows|Nubes/Malvaviscos|Marshmallows
+hard_candy|Boiled sweets/Mints|Lutschbonbons/Pfefferminzbonbons|Bonbons à la menthe/Pastilles|Caramelos/Caramelos de menta|Pepermuntjes/Zuurtjes
+caramels|Toffees/Caramels|Karamellbonbons/Toffees|Caramels|Tofes/Caramelos blandos|Toffees/Karamels
+lollipops|Lollipops|Lutscher/Lollis|Sucettes|Piruletas/Chupa Chups|Lolly's
+nougat|Nougat|Nougat|Nougat|Turrón|Noga
+marzipan|Marzipan|Marzipan|Pâte d'amande/Massepain|Mazapán|Marsepein
+halva|Halva|Halva|Halva|Halva|Halva
+turkish_delight|Turkish delight|Lokum|Loukoums|Delicias turcas|Turks fruit
+mixed_nuts|Mixed nuts|Nussmischung/Nussmix|Mélange de noix|Mezcla de frutos secos|Notenmix
+trail_mix|Trail mix|Studentenfutter|Mélange étudiant|Mezcla de frutos secos y pasas|Studentenhaver
+pecans|Pecans|Pekannüsse|Noix de pécan|Nueces pecanas|Pecannoten
+macadamia_nuts|Macadamia nuts|Macadamianüsse|Noix de macadamia|Nueces de macadamia|Macadamianoten
+brazil_nuts|Brazil nuts|Paranüsse|Noix du Brésil|Nueces de Brasil|Paranoten
+salted_peanuts|Salted peanuts|Gesalzene Erdnüsse|Cacahuètes salées|Cacahuetes salados|Gezouten pinda's
+roasted_almonds|Roasted almonds|Geröstete Mandeln|Amandes grillées|Almendras tostadas|Geroosterde amandelen
+dried_fruit|Dried fruit|Trockenobst/Trockenfrüchte|Fruits secs|Fruta deshidratada/Fruta seca|Gedroogd fruit
+dried_apricots|Dried apricots|Getrocknete Aprikosen|Abricots secs|Orejones|Gedroogde abrikozen
+prunes|Prunes|Trockenpflaumen/Backpflaumen|Pruneaux|Ciruelas pasas|Gedroogde pruimen
+sultanas|Sultanas/Currants|Sultaninen/Korinthen|Raisins de Corinthe/Raisins blonds|Pasas sultanas/Pasas de Corinto|Krenten/Blauwe rozijnen
+dried_cranberries|Dried cranberries|Getrocknete Cranberrys|Canneberges séchées|Arándanos rojos deshidratados|Gedroogde cranberry's
+dried_mango|Dried mango|Getrocknete Mango|Mangue séchée|Mango deshidratado|Gedroogde mango
+banana_chips|Banana chips|Bananenchips|Chips de banane|Chips de plátano|Bananenchips
+cheese_snacks|Cheese puffs|Erdnussflips/Käsebällchen|Soufflés au fromage/Curly|Gusanitos/Ganchitos|Kaaschips/Borrelnootjes
+vegetable_chips|Vegetable crisps|Gemüsechips|Chips de légumes|Chips de verduras|Groentechips
+pretzel_sticks|Pretzel sticks|Salzstangen|Sticks salés/Bretzels d'apéritif|Palitos salados|Zoute sticks
+prawn_crackers|Prawn crackers|Krabbenchips/Kroepoek|Chips de crevettes|Pan de gambas|Kroepoek
+corn_cakes|Corn cakes|Maiswaffeln|Galettes de maïs|Tortitas de maíz|Maiswafels
+oat_biscuits|Oat cookies/Digestives|Haferkekse/Vollkornkekse|Biscuits à l'avoine/Biscuits complets|Galletas de avena/Galletas Digestive|Havermoutkoekjes/Volkorenkoekjes
+chocolate_cookies|Chocolate chip cookies|Schokokekse/Cookies|Cookies au chocolat|Galletas con chocolate|Chocoladekoekjes/Chocolate chip cookies
+butter_cookies|Shortbread/Butter cookies|Butterkekse|Petits-beurre/Sablés|Galletas de mantequilla/Galletas María|Roomboterkoekjes/Sprits
+ladyfingers|Ladyfingers|Löffelbiskuits|Boudoirs/Biscuits à la cuillère|Bizcochos de soletilla/Melindros|Lange vingers
+speculoos|Speculoos/Biscoff|Spekulatius|Spéculoos|Speculoos|Speculaas
+gingerbread|Gingerbread|Lebkuchen|Pain d'épices|Pan de jengibre|Peperkoek/Ontbijtkoek
+wafers|Wafer biscuits|Waffelgebäck/Neapolitaner|Gaufrettes|Barquillos/Galletas de barquillo|Wafeltjes
+cereal_bars|Cereal bars/Granola bars|Müsliriegel|Barres de céréales|Barritas de cereales|Mueslirepen
+fruit_bars|Fruit bars|Fruchtriegel/Quetschies|Barres de fruits/Pâtes de fruits|Barritas de fruta|Fruitrepen
+beef_jerky|Beef jerky|Beef Jerky/Trockenfleisch|Bœuf séché|Carne seca|Beef jerky
+wasabi_peas|Wasabi peas|Wasabi-Erbsen|Pois au wasabi|Guisantes con wasabi|Wasabinootjes
+roasted_chickpeas|Roasted chickpeas|Geröstete Kichererbsen|Pois chiches grillés|Garbanzos tostados|Geroosterde kikkererwten
+dip|Dips/Dip|Dip/Kräuterdip|Sauce apéritif/Dip|Salsa para mojar|Dipsaus
+guacamole|Guacamole|Guacamole|Guacamole|Guacamole|Guacamole
+antipasti|Antipasti|Antipasti|Antipasti|Entrantes/Encurtidos|Antipasti/Borrelhapjes
+# pantry
+wheat_flour|Plain flour/All-purpose flour|Weizenmehl|Farine de blé|Harina de trigo|Tarwebloem/Bloem
+self_raising_flour|Self-raising flour|Mehl mit Backpulver|Farine à gâteaux/Farine avec levure incorporée|Harina con levadura|Zelfrijzend bakmeel
+bread_flour|Bread flour|Brotmehl/Mehl Type 550|Farine à pain/Farine T65|Harina de fuerza|Broodmeel/Patentbloem
+pizza_flour|Pizza flour|Pizzamehl|Farine à pizza|Harina para pizza|Pizzabloem/Pizzameel
+whole_wheat_flour|Wholemeal flour|Vollkornmehl/Weizenvollkornmehl|Farine complète|Harina integral|Volkorenmeel
+spelt_flour|Spelt flour|Dinkelmehl|Farine d'épeautre|Harina de espelta|Speltmeel
+rye_flour|Rye flour|Roggenmehl|Farine de seigle|Harina de centeno|Roggemeel
+buckwheat_flour|Buckwheat flour|Buchweizenmehl|Farine de sarrasin|Harina de trigo sarraceno|Boekweitmeel
+almond_flour|Ground almonds/Almond flour|Gemahlene Mandeln/Mandelmehl|Poudre d'amandes|Almendra molida/Harina de almendra|Amandelmeel
+coconut_flour|Coconut flour|Kokosmehl|Farine de coco|Harina de coco|Kokosmeel
+rice_flour|Rice flour|Reismehl|Farine de riz|Harina de arroz|Rijstmeel
+oat_flour|Oat flour|Hafermehl|Farine d'avoine|Harina de avena|Havermeel
+corn_flour_yellow|Cornmeal|Maismehl|Farine de maïs|Harina de maíz|Maismeel
+gluten_free_flour|Gluten-free flour|Glutenfreies Mehl|Farine sans gluten|Harina sin gluten|Glutenvrij meel
+potato_starch|Potato starch|Kartoffelstärke|Fécule de pomme de terre|Fécula de patata|Aardappelzetmeel
+semolina|Semolina|Grieß|Semoule/Semoule de blé|Sémola|Griesmeel
+polenta|Polenta|Polenta/Maisgrieß|Polenta|Polenta|Polenta
+bulgur|Bulgur|Bulgur|Boulgour|Bulgur|Bulgur
+pearl_barley|Pearl barley|Perlgraupen/Graupen|Orge perlé|Cebada perlada|Parelgort
+buckwheat|Buckwheat|Buchweizen|Sarrasin|Trigo sarraceno|Boekweit
+millet|Millet|Hirse|Millet|Mijo|Gierst
+amaranth|Amaranth|Amaranth|Amarante|Amaranto|Amarant
+spelt_grain|Spelt/Farro|Dinkel/Grünkern|Épeautre|Espelta|Spelt
+basmati_rice|Basmati rice|Basmatireis|Riz basmati|Arroz basmati|Basmatirijst
+jasmine_rice|Jasmine rice|Jasminreis|Riz thaï/Riz jasmin|Arroz jazmín|Jasmijnrijst/Pandanrijst
+brown_rice|Brown rice|Naturreis/Vollkornreis|Riz complet|Arroz integral|Zilvervliesrijst
+arborio_rice|Risotto rice/Arborio rice|Risottoreis|Riz arborio/Riz à risotto|Arroz para risotto|Risottorijst
+long_grain_rice|Long grain rice|Langkornreis/Parboiled Reis|Riz long grain|Arroz largo|Langkorrelrijst/Snelkookrijst
+paella_rice|Paella rice|Paellareis/Rundkornreis|Riz rond/Riz à paella|Arroz redondo/Arroz bomba|Paellarijst
+wild_rice|Wild rice|Wildreis|Riz sauvage|Arroz salvaje|Wilde rijst
+microwave_rice|Microwave rice|Mikrowellenreis|Riz micro-ondable|Arroz de microondas/Vasitos de arroz|Magnetronrijst
+penne|Penne|Penne|Penne|Macarrones/Penne|Penne
+fusilli|Fusilli|Fusilli/Spiralnudeln|Fusilli/Torsades|Espirales/Fusilli|Fusilli
+macaroni|Macaroni|Makkaroni/Hörnchennudeln|Macaronis/Coquillettes|Coditos/Macarrones cortos|Macaroni
+tagliatelle|Tagliatelle|Tagliatelle/Bandnudeln|Tagliatelles|Tallarines/Tagliatelle|Tagliatelle
+farfalle|Farfalle|Farfalle|Farfalles/Papillons|Lacitos/Farfalle|Farfalle/Strikjes
+linguine|Linguine|Linguine|Linguines|Linguine|Linguine
+rigatoni|Rigatoni|Rigatoni|Rigatonis|Rigatoni|Rigatoni
+orzo|Orzo|Kritharaki/Orzo|Orzo/Langues d'oiseau|Orzo|Orzo
+soup_noodles|Soup noodles|Suppennudeln|Vermicelles|Fideos|Soepvermicelli/Vermicelli
+cannelloni|Cannelloni|Cannelloni|Cannellonis|Canelones|Cannelloni
+ravioli|Ravioli|Ravioli|Raviolis|Raviolis|Ravioli
+tortellini|Tortellini|Tortellini/Tortelloni|Tortellinis|Tortellini|Tortellini
+fresh_pasta|Fresh pasta|Frische Nudeln|Pâtes fraîches|Pasta fresca|Verse pasta
+whole_wheat_pasta|Wholewheat pasta|Vollkornnudeln|Pâtes complètes|Pasta integral|Volkorenpasta
+gluten_free_pasta|Gluten-free pasta|Glutenfreie Nudeln|Pâtes sans gluten|Pasta sin gluten|Glutenvrije pasta
+egg_noodles|Egg noodles|Eiernudeln/Mie-Nudeln|Nouilles aux œufs|Fideos de huevo|Mihoen/Eiermie
+rice_noodles|Rice noodles|Reisnudeln|Nouilles de riz/Vermicelles de riz|Fideos de arroz|Rijstnoedels/Rijstvermicelli
+potato_dumplings|Potato dumplings|Kartoffelknödel/Klöße|Knödel/Quenelles de pommes de terre|Albóndigas de patata/Knödel|Aardappelknoedels
+bread_dumplings|Bread dumplings|Semmelknödel|Quenelles de pain|Knödel de pan|Broodknoedels
+split_peas|Split peas|Schälerbsen|Pois cassés|Guisantes partidos|Spliterwten
+red_lentils|Red lentils|Rote Linsen|Lentilles corail|Lentejas rojas|Rode linzen
+green_lentils|Green lentils|Grüne Linsen/Berglinsen|Lentilles vertes|Lentejas verdes/Lentejas pardinas|Groene linzen
+canned_lentils|Tinned lentils/Canned lentils|Linsen in der Dose|Lentilles en conserve|Lentejas cocidas/Lentejas en bote|Linzen in blik
+canned_chickpeas|Tinned chickpeas/Canned chickpeas|Kichererbsen in der Dose|Pois chiches en conserve|Garbanzos cocidos/Garbanzos en bote|Kikkererwten in blik
+borlotti_beans|Borlotti beans|Borlottibohnen/Wachtelbohnen|Haricots borlotti/Haricots cocos|Alubias pintas|Borlottibonen/Bruine bonen
+pinto_beans|Pinto beans|Pintobohnen|Haricots pinto|Frijoles pintos|Pintobonen
+butter_beans|Butter beans/Lima beans|Butterbohnen/Limabohnen|Haricots de Lima|Judiones/Garrofón|Limabonen/Reuzenbonen
+mung_beans|Mung beans|Mungbohnen|Haricots mungo|Judías mungo/Soja verde|Mungbonen
+soybeans|Soybeans|Sojabohnen|Fèves de soja/Graines de soja|Habas de soja|Sojabonen gedroogd
+baked_beans_tin|Baked beans in tomato sauce|Baked Beans/Bohnen in Tomatensoße|Haricots blancs à la tomate|Alubias en salsa de tomate|Witte bonen in tomatensaus
+refried_beans|Refried beans|Bohnenmus/Refried Beans|Purée de haricots|Frijoles refritos|Gebakken bonen/Refried beans
+canned_corn|Tinned sweetcorn/Canned corn|Dosenmais|Maïs en boîte|Maíz en lata/Maíz dulce|Mais in blik
+canned_peas|Tinned peas/Canned peas|Erbsen in der Dose|Petits pois en conserve|Guisantes en lata|Doperwten in blik/Erwtjes in pot
+canned_peaches|Tinned peaches/Canned peaches|Dosenpfirsiche/Pfirsiche in der Dose|Pêches au sirop|Melocotón en almíbar|Perziken op sap/Perziken in blik
+canned_pineapple|Tinned pineapple/Canned pineapple|Ananas in der Dose|Ananas en conserve|Piña en almíbar/Piña en lata|Ananas in blik
+canned_mushrooms|Tinned mushrooms/Canned mushrooms|Champignons in der Dose|Champignons en conserve|Champiñones en lata|Champignons in blik
+canned_soup|Tinned soup/Canned soup|Dosensuppe|Soupe en conserve|Sopa en lata|Soep in blik
+instant_soup|Instant soup/Cup-a-soup|Tütensuppe|Soupe en sachet|Sopa de sobre|Instantsoep/Cup-a-soup
+canned_artichokes|Artichoke hearts|Artischockenherzen|Cœurs d'artichauts|Corazones de alcachofa|Artisjokharten
+hearts_of_palm|Hearts of palm|Palmherzen|Cœurs de palmier|Palmitos|Palmharten
+sun_dried_tomatoes|Sun-dried tomatoes|Getrocknete Tomaten|Tomates séchées|Tomates secos|Zongedroogde tomaten
+roasted_red_peppers|Roasted red peppers|Geröstete Paprika/Eingelegte Paprika|Poivrons grillés|Pimientos asados/Pimientos del piquillo|Gegrilde paprika
+green_olives|Green olives|Grüne Oliven|Olives vertes|Aceitunas verdes|Groene olijven
+black_olives|Black olives/Kalamata olives|Schwarze Oliven/Kalamata-Oliven|Olives noires|Aceitunas negras|Zwarte olijven
+gherkins|Cornichons|Cornichons|Cornichons|Pepinillos pequeños|Cornichons/Zure bommen
+pickled_beetroot|Pickled beetroot|Eingelegte Rote Bete|Betteraves en conserve|Remolacha en vinagre|Bietjes in pot
+extra_virgin_olive_oil|Extra virgin olive oil|Natives Olivenöl extra|Huile d'olive vierge extra|Aceite de oliva virgen extra/AOVE|Extra vierge olijfolie
+canola_oil|Rapeseed oil/Canola oil|Rapsöl|Huile de colza|Aceite de colza|Koolzaadolie/Raapzaadolie
+peanut_oil|Peanut oil/Groundnut oil|Erdnussöl|Huile d'arachide|Aceite de cacahuete|Arachideolie
+coconut_oil|Coconut oil|Kokosöl/Kokosfett|Huile de coco|Aceite de coco|Kokosolie/Kokosvet
+sesame_oil|Sesame oil|Sesamöl|Huile de sésame|Aceite de sésamo|Sesamolie
+walnut_oil|Walnut oil|Walnussöl|Huile de noix|Aceite de nuez|Walnootolie
+flaxseed_oil|Linseed oil/Flaxseed oil|Leinöl|Huile de lin|Aceite de linaza|Lijnzaadolie
+truffle_oil|Truffle oil|Trüffelöl|Huile de truffe|Aceite de trufa|Truffelolie
+avocado_oil|Avocado oil|Avocadoöl|Huile d'avocat|Aceite de aguacate|Avocado-olie
+frying_oil|Frying oil|Frittieröl/Bratöl|Huile de friture|Aceite para freír|Frituurolie/Bakolie
+frying_fat|Shortening/Cooking fat|Frittierfett/Pflanzenfett|Graisse végétale/Végétaline|Manteca vegetal|Frituurvet/Bakvet
+cooking_spray|Cooking spray|Backtrennspray|Spray de cuisson|Aceite en spray|Bakspray
+suet|Suet|Rindertalg|Graisse de rognon|Sebo|Niervet
+balsamic_vinegar|Balsamic vinegar|Balsamico/Aceto Balsamico|Vinaigre balsamique|Vinagre balsámico|Balsamicoazijn/Balsamico
+balsamic_cream|Balsamic glaze|Balsamicocreme|Crème de balsamique|Crema balsámica/Reducción de balsámico|Balsamicocrème
+white_wine_vinegar|White wine vinegar|Weißweinessig|Vinaigre de vin blanc|Vinagre de vino blanco|Wittewijnazijn
+red_wine_vinegar|Red wine vinegar|Rotweinessig|Vinaigre de vin rouge|Vinagre de vino tinto|Rodewijnazijn
+apple_cider_vinegar|Cider vinegar/Apple cider vinegar|Apfelessig|Vinaigre de cidre|Vinagre de manzana|Appelazijn/Appelciderazijn
+rice_vinegar|Rice vinegar|Reisessig|Vinaigre de riz|Vinagre de arroz|Rijstazijn
+sherry_vinegar|Sherry vinegar|Sherryessig|Vinaigre de Xérès|Vinagre de Jerez|Sherryazijn
+malt_vinegar|Malt vinegar|Malzessig|Vinaigre de malt|Vinagre de malta|Moutazijn
+dijon_mustard|Dijon mustard|Dijon-Senf|Moutarde de Dijon|Mostaza de Dijon|Dijonmosterd
+whole_grain_mustard|Wholegrain mustard|Körniger Senf|Moutarde à l'ancienne|Mostaza antigua/Mostaza en grano|Grove mosterd
+sweet_mustard|Sweet mustard|Süßer Senf|Moutarde douce|Mostaza dulce|Zoete mosterd
+remoulade|Remoulade|Remoulade|Rémoulade|Salsa remoulade|Remoulade
+tartar_sauce|Tartar sauce|Sauce Tartar|Sauce tartare|Salsa tártara|Tartaarsaus
+garlic_sauce|Garlic sauce/Aioli|Knoblauchsoße/Aioli|Sauce à l'ail/Aïoli|Alioli/Salsa de ajo|Knoflooksaus/Aioli
+fry_sauce|Chip sauce|Pommessoße|Sauce pour frites|Salsa para patatas|Fritessaus
+burger_sauce|Burger sauce/Cocktail sauce|Burgersoße/Cocktailsoße|Sauce burger/Sauce cocktail|Salsa burger/Salsa rosa|Hamburgersaus/Whiskeysaus
+horseradish_sauce|Horseradish sauce|Sahnemeerrettich|Sauce au raifort|Salsa de rábano picante|Mierikswortelsaus
+mint_sauce|Mint sauce|Minzsoße|Sauce à la menthe|Salsa de menta|Muntsaus
+cranberry_sauce|Cranberry sauce|Preiselbeersoße/Wildpreiselbeeren|Sauce aux airelles|Salsa de arándanos rojos|Cranberrysaus/Cranberrycompote
+worcestershire_sauce|Worcestershire sauce|Worcestersauce|Sauce Worcestershire|Salsa Worcestershire/Salsa Perrins|Worcestersaus
+tabasco_sauce|Tabasco|Tabasco|Tabasco|Tabasco|Tabasco
+sriracha|Sriracha|Sriracha|Sriracha|Sriracha|Sriracha
+bolognese_sauce|Bolognese sauce|Bolognesesoße|Sauce bolognaise|Salsa boloñesa|Bolognesesaus
+bechamel_sauce|White sauce/Béchamel|Helle Soße/Béchamelsoße|Béchamel|Bechamel|Bechamelsaus
+hollandaise_sauce|Hollandaise sauce|Sauce Hollandaise|Sauce hollandaise|Salsa holandesa|Hollandaisesaus
+cheese_sauce|Cheese sauce|Käsesoße|Sauce au fromage|Salsa de queso|Kaassaus
+curry_sauce|Curry sauce/Tikka masala sauce|Currysoße|Sauce curry|Salsa de curry|Currysaus/Kerriesaus
+pizza_sauce|Pizza sauce|Pizzasoße|Sauce à pizza|Salsa para pizza|Pizzasaus
+red_pesto|Red pesto|Rotes Pesto|Pesto rouge/Pesto rosso|Pesto rojo|Rode pesto
+ajvar|Ajvar|Ajvar|Ajvar|Ajvar|Ajvar
+mango_chutney|Mango chutney|Mango-Chutney|Chutney de mangue|Chutney de mango|Mangochutney
+relish|Relish/Pickle|Relish|Relish|Relish/Pepinillo picado|Relish/Piccalilly
+vegetable_stock|Vegetable stock|Gemüsebrühe|Bouillon de légumes|Caldo de verduras|Groentebouillon
+chicken_stock|Chicken stock|Hühnerbrühe|Bouillon de volaille/Bouillon de poule|Caldo de pollo|Kippenbouillon
+beef_stock|Beef stock|Rinderbrühe/Fleischbrühe|Bouillon de bœuf/Fond de veau|Caldo de carne|Runderbouillon/Vleesbouillon
+fish_stock|Fish stock|Fischfond|Fumet de poisson|Caldo de pescado|Visbouillon/Visfond
+sea_salt|Sea salt|Meersalz/Fleur de Sel|Sel de mer/Fleur de sel|Sal marina|Zeezout
+coarse_salt|Coarse salt|Grobes Salz|Gros sel|Sal gorda|Grof zout
+iodised_salt|Iodised salt|Jodsalz|Sel iodé|Sal yodada|Gejodeerd zout
+peppercorns|Peppercorns|Pfefferkörner|Poivre en grains|Pimienta en grano|Peperkorrels
+white_pepper|White pepper|Weißer Pfeffer|Poivre blanc|Pimienta blanca|Witte peper
+cayenne_pepper|Cayenne pepper|Cayennepfeffer|Piment de Cayenne|Cayena/Pimienta de Cayena|Cayennepeper
+chili_powder|Chilli powder/Chili powder|Chilipulver|Piment en poudre|Chile en polvo|Chilipoeder
+chili_flakes|Chilli flakes/Red pepper flakes|Chiliflocken|Flocons de piment|Copos de chile/Guindilla molida|Chilivlokken
+smoked_paprika_powder|Smoked paprika powder|Geräuchertes Paprikapulver|Paprika fumé|Pimentón ahumado/Pimentón de la Vera|Gerookt paprikapoeder
+cumin_seeds|Cumin seeds|Kreuzkümmelsamen|Graines de cumin|Comino en grano|Komijnzaad
+coriander_seeds|Ground coriander/Coriander seeds|Koriander gemahlen/Koriandersamen|Coriandre moulue/Graines de coriandre|Cilantro molido/Semillas de cilantro|Korianderpoeder/Korianderzaad/Ketoembar
+caraway|Caraway seeds|Kümmel|Graines de carvi|Alcaravea|Karwijzaad
+fennel_seeds|Fennel seeds|Fenchelsamen|Graines de fenouil|Semillas de hinojo|Venkelzaad
+mustard_seeds|Mustard seeds|Senfkörner/Senfsaat|Graines de moutarde|Semillas de mostaza|Mosterdzaad
+cardamom|Cardamom|Kardamom|Cardamome|Cardamomo|Kardemom
+cloves|Cloves|Nelken/Gewürznelken|Clous de girofle|Clavos/Clavo de olor|Kruidnagels
+allspice|Allspice|Piment|Piment de la Jamaïque/Quatre-épices|Pimienta de Jamaica|Piment
+star_anise|Star anise|Sternanis|Anis étoilé/Badiane|Anís estrellado|Steranijs
+cinnamon_sticks|Cinnamon sticks|Zimtstangen|Bâtons de cannelle|Canela en rama|Kaneelstokjes
+ground_ginger|Ground ginger|Ingwerpulver|Gingembre en poudre|Jengibre en polvo|Gemberpoeder/Djahé
+saffron_threads|Saffron|Safran|Safran|Azafrán|Saffraan
+juniper_berries|Juniper berries|Wacholderbeeren|Baies de genièvre|Bayas de enebro|Jeneverbessen
+garam_masala|Garam masala|Garam Masala|Garam masala|Garam masala|Garam masala
+ras_el_hanout|Ras el hanout|Ras el Hanout|Ras el-hanout|Ras el hanout|Ras el hanout
+five_spice_powder|Five-spice powder|Fünf-Gewürze-Pulver|Cinq-épices|Cinco especias chinas|Vijfkruidenpoeder
+italian_herbs|Italian herbs/Mixed herbs|Italienische Kräuter/Kräutermischung|Herbes de Provence/Herbes italiennes|Hierbas provenzales/Hierbas italianas|Italiaanse kruiden/Provençaalse kruiden
+dried_oregano|Dried oregano|Getrockneter Oregano|Origan séché|Orégano seco|Gedroogde oregano
+dried_thyme|Dried thyme|Getrockneter Thymian|Thym séché|Tomillo seco|Gedroogde tijm
+dried_basil|Dried basil|Getrocknetes Basilikum|Basilic séché|Albahaca seca|Gedroogde basilicum
+fenugreek|Fenugreek|Bockshornklee|Fenugrec|Fenogreco/Alholva|Fenegriek
+sumac|Sumac|Sumach|Sumac|Zumaque|Sumak
+za_atar_spice_blend|Za'atar|Zatar|Zaatar|Zaatar|Za'atar
+baharat|Baharat|Baharat|Baharat|Baharat|Baharat
+gingerbread_spice|Mixed spice/Pumpkin spice|Lebkuchengewürz|Mélange pain d'épices|Especias para pan de jengibre|Speculaaskruiden/Koekkruiden
+bbq_rub|BBQ rub/Steak seasoning|Grillgewürz/BBQ-Rub|Épices barbecue|Especias para barbacoa|Barbecuekruiden
+chicken_seasoning|Chicken seasoning|Hähnchengewürz|Épices poulet|Especias para pollo|Kipkruiden
+minced_meat_seasoning|Mince seasoning|Hackfleischgewürz|Épices pour viande hachée|Especias para carne picada|Gehaktkruiden
+herb_salt|Herb salt/Seasoned salt|Kräutersalz|Sel aux herbes|Sal de hierbas|Kruidenzout
+msg|MSG/Umami seasoning|Glutamat/Aromat|Exaltateur de goût/Glutamate|Glutamato/Potenciador de sabor|Vetsin/Aromat
+liquid_seasoning|Maggi seasoning|Maggi/Flüssigwürze|Arôme Maggi|Maggi/Condimento líquido|Maggi
+caster_sugar|Caster sugar|Feiner Zucker/Backzucker|Sucre en poudre/Sucre semoule|Azúcar fino|Fijne suiker/Basterdsuiker
+cane_sugar|Cane sugar/Demerara sugar|Rohrzucker/Rohrohrzucker|Sucre de canne|Azúcar de caña/Panela|Rietsuiker
+sugar_cubes|Sugar cubes|Würfelzucker|Sucre en morceaux|Terrones de azúcar|Suikerklontjes
+pearl_sugar|Pearl sugar|Hagelzucker|Sucre perlé|Azúcar perlado|Parelsuiker
+jam_sugar|Jam sugar/Gelling sugar|Gelierzucker|Sucre à confiture|Azúcar para mermelada|Geleisuiker
+sweetener|Sweetener/Artificial sweetener|Süßstoff|Édulcorant|Edulcorante/Sacarina|Zoetjes/Zoetstof
+stevia|Stevia|Stevia|Stévia|Estevia|Stevia
+erythritol|Erythritol/Xylitol|Erythrit/Xylit/Birkenzucker|Érythritol/Xylitol|Eritritol/Xilitol|Erythritol/Xylitol
+agave_syrup|Agave syrup|Agavendicksaft/Agavensirup|Sirop d'agave|Sirope de agave|Agavesiroop
+golden_syrup|Golden syrup|Zuckersirup/Heller Sirup|Mélasse claire/Sirop de sucre|Jarabe dorado|Schenkstroop
+molasses|Molasses/Treacle|Melasse|Mélasse|Melaza|Melasse/Stroop
+corn_syrup|Corn syrup/Glucose syrup|Glukosesirup|Sirop de glucose|Jarabe de glucosa/Jarabe de maíz|Glucosestroop
+baking_soda|Baking soda/Bicarbonate of soda|Natron|Bicarbonate de soude/Bicarbonate|Bicarbonato/Bicarbonato sódico|Baksoda/Zuiveringszout
+dry_yeast|Dried yeast|Trockenhefe|Levure sèche/Levure de boulanger|Levadura seca de panadería|Gedroogde gist/Droge gist
+fresh_yeast|Fresh yeast|Frische Hefe|Levure fraîche|Levadura fresca|Verse gist
+cream_of_tartar|Cream of tartar|Weinstein|Crème de tartre|Crémor tártaro|Wijnsteenzuur
+gelatin_sheets|Gelatine/Gelatine leaves|Gelatine/Blattgelatine|Gélatine|Gelatina/Láminas de gelatina|Gelatine
+agar_agar|Agar agar|Agar-Agar|Agar-agar|Agar agar|Agaragar
+pectin|Pectin|Pektin|Pectine|Pectina|Pectine
+vanilla_extract|Vanilla extract/Vanilla essence|Vanilleextrakt/Vanillearoma|Extrait de vanille|Extracto de vainilla|Vanille-extract/Vanille-essence
+vanilla_pods|Vanilla pods/Vanilla beans|Vanilleschoten|Gousses de vanille|Vainas de vainilla|Vanillestokjes
+unsweetened_cocoa_powder|Cocoa powder|Backkakao/Kakaopulver|Cacao en poudre/Cacao|Cacao en polvo/Cacao puro|Cacaopoeder/Cacao
+chocolate_chips|Chocolate chips|Schokotropfen/Schokostückchen|Pépites de chocolat|Pepitas de chocolate|Chocoladedruppels/Chocoladestukjes
+couverture|Baking chocolate/Couverture|Kuvertüre|Chocolat pâtissier|Chocolate para postres/Cobertura de chocolate|Couverture/Bakchocolade
+cake_icing|Icing/Frosting|Zuckerguss/Kuchenglasur|Glaçage|Glaseado|Glazuur
+fondant|Fondant/Sugar paste|Fondant|Pâte à sucre|Fondant|Fondant/Rolfondant
+food_coloring|Food colouring|Lebensmittelfarbe|Colorant alimentaire|Colorante alimentario|Voedingskleurstof
+almond_flakes|Flaked almonds/Slivered almonds|Mandelblättchen/Gehobelte Mandeln/Mandelstifte|Amandes effilées|Almendras laminadas|Amandelschaafsel
+ground_hazelnuts|Ground hazelnuts|Gemahlene Haselnüsse|Poudre de noisettes|Avellana molida|Hazelnootmeel
+shredded_coconut|Desiccated coconut|Kokosraspel/Kokosflocken|Noix de coco râpée|Coco rallado|Geraspte kokos/Kokosrasp
+candied_peel|Candied peel|Zitronat/Orangeat|Fruits confits/Écorces confites|Fruta confitada|Sukade/Oranjesnippers
+custard_powder|Custard powder/Pudding mix|Puddingpulver|Préparation pour crème dessert/Poudre à crème|Polvos para natillas/Flan en polvo|Custardpoeder/Puddingpoeder
+jelly|Jelly/Jello|Götterspeise/Wackelpudding|Gelée/Jelly|Gelatina de sabores|Gelatinepudding
+cake_mix|Cake mix|Backmischung|Préparation pour gâteau|Preparado para bizcocho|Cakemix/Bakmix
+pancake_mix|Pancake mix|Pfannkuchenmischung|Préparation pour crêpes|Preparado para tortitas|Pannenkoekenmix
+bread_mix|Bread mix|Brotbackmischung|Préparation pour pain|Preparado para pan|Broodmix
+condiment_sesame|Sesame seeds|Sesam|Graines de sésame/Sésame|Semillas de sésamo/Ajonjolí|Sesamzaad
+pumpkin_seeds|Pumpkin seeds|Kürbiskerne|Graines de courge|Pipas de calabaza|Pompoenpitten
+ground_flaxseed|Flaxseed/Linseed|Leinsamen|Graines de lin|Semillas de lino/Linaza|Lijnzaad
+poppy_seeds|Poppy seeds|Mohn|Graines de pavot|Semillas de amapola|Maanzaad
+hemp_seeds|Hemp seeds|Hanfsamen|Graines de chanvre|Semillas de cáñamo|Hennepzaad
+psyllium|Psyllium husk|Flohsamenschalen|Psyllium|Psyllium/Cáscara de psilio|Psylliumvezels
+seed_mix|Seed mix|Saatenmischung/Kernemix|Mélange de graines|Mezcla de semillas|Zadenmix/Pittenmix
+wheat_bran|Bran/Wheat bran|Weizenkleie/Kleie|Son de blé|Salvado de trigo|Tarwezemelen
+wheat_germ|Wheat germ|Weizenkeime|Germes de blé|Germen de trigo|Tarwekiemen
+corn_flakes|Cornflakes|Cornflakes|Corn flakes|Copos de maíz/Corn flakes|Cornflakes
+chocolate_cereal|Chocolate cereal|Schokomüsli/Schokoflakes|Céréales au chocolat|Cereales de chocolate|Chocolademuesli/Chocoladeontbijtgranen
+porridge_oats_instant|Instant porridge|Porridge|Porridge|Gachas de avena/Porridge|Havermoutpap/Brinta
+nutritional_yeast_flakes|Nutritional yeast|Hefeflocken|Levure maltée|Levadura nutricional|Edelgist/Edelgistvlokken
+fried_onions|Crispy onions/Fried onions|Röstzwiebeln|Oignons frits|Cebolla frita/Cebolla crujiente|Gebakken uitjes
+panko|Panko/Panko breadcrumbs|Panko/Pankomehl|Panko/Chapelure panko|Panko|Panko
+stuffing|Stuffing mix|Füllung/Semmelbrösel gewürzt|Farce|Relleno|Vulling
+meal_kit|Recipe box/Meal kit|Kochbox|Box repas|Caja de comida/Kit de comida|Maaltijdbox
+canned_beans|Tinned beans/Canned beans|Dosenbohnen|Haricots en conserve|Alubias en bote/Legumbres en conserva|Bonen in blik
+canned_ravioli|Tinned ravioli/Canned ravioli|Dosenravioli|Raviolis en conserve|Raviolis en lata|Ravioli in blik
+canned_fruit|Tinned fruit/Canned fruit|Obstkonserven|Fruits au sirop|Fruta en almíbar|Fruit in blik
+pickled_vegetables|Pickled vegetables|Eingelegtes Gemüse/Mixed Pickles|Légumes au vinaigre/Pickles|Encurtidos/Verduras encurtidas|Ingelegde groenten/Tafelzuur
+pickled_ginger|Pickled ginger|Eingelegter Ingwer/Sushi-Ingwer|Gingembre mariné|Jengibre encurtido|Ingelegde gember/Sushigember
+rose_water|Rose water|Rosenwasser|Eau de rose|Agua de rosas|Rozenwater
+orange_blossom_water|Orange blossom water|Orangenblütenwasser|Eau de fleur d'oranger|Agua de azahar|Oranjebloesemwater
+liquid_smoke|Liquid smoke|Flüssigrauch|Fumée liquide|Humo líquido|Liquid smoke
+# spreads
+strawberry_jam|Strawberry jam|Erdbeermarmelade|Confiture de fraises|Mermelada de fresa|Aardbeienjam
+raspberry_jam|Raspberry jam|Himbeermarmelade|Confiture de framboises|Mermelada de frambuesa|Frambozenjam
+apricot_jam|Apricot jam|Aprikosenmarmelade|Confiture d'abricots|Mermelada de albaricoque|Abrikozenjam
+cherry_jam|Cherry jam|Kirschmarmelade|Confiture de cerises|Mermelada de cereza|Kersenjam
+blueberry_jam|Blueberry jam|Heidelbeermarmelade|Confiture de myrtilles|Mermelada de arándanos|Bosbessenjam
+fig_jam|Fig jam|Feigenmarmelade|Confiture de figues|Mermelada de higos|Vijgenjam
+orange_marmalade|Marmalade/Orange marmalade|Orangenmarmelade|Marmelade d'oranges|Mermelada de naranja|Sinaasappelmarmelade
+plum_butter|Plum jam|Pflaumenmus|Confiture de prunes|Mermelada de ciruela|Pruimenjam
+quince_paste|Quince paste|Quittenbrot|Pâte de coings|Dulce de membrillo/Membrillo|Kweeperenpasta
+lemon_curd|Lemon curd|Lemon Curd/Zitronencreme|Lemon curd|Crema de limón|Lemon curd
+sugar_beet_syrup|Sugar beet syrup|Zuckerrübensirup/Rübenkraut|Sirop de betterave|Sirope de remolacha|Suikerstroop/Appelstroop
+almond_butter|Almond butter|Mandelmus|Purée d'amandes|Crema de almendras|Amandelpasta
+cashew_butter|Cashew butter|Cashewmus|Purée de cajou|Crema de anacardos|Cashewpasta
+tahini|Tahini|Tahin/Sesammus|Tahini/Purée de sésame|Tahini|Tahin
+speculoos_spread|Speculoos spread|Spekulatius-Creme|Pâte à tartiner au spéculoos|Crema de speculoos|Speculoospasta
+caramel_spread|Dulce de leche/Salted caramel|Karamellcreme|Confiture de lait/Caramel au beurre salé|Dulce de leche|Karamelpasta/Dulce de leche
+marmite|Yeast extract/Marmite|Hefeextrakt/Marmite|Extrait de levure/Marmite|Extracto de levadura/Marmite|Marmite
+tapenade|Tapenade/Olive paste|Olivenpaste/Tapenade|Tapenade|Paté de aceitunas/Tapenade|Tapenade
+vegetable_spread|Vegetable spread|Gemüseaufstrich/Brotaufstrich|Tartinade de légumes|Paté vegetal|Groentespread
+sandwich_spread|Sandwich spread|Sandwichcreme|Sauce sandwich|Crema para sándwich|Sandwichspread
+chocolate_sprinkles_bread|Chocolate sprinkles|Schokostreusel|Vermicelles en chocolat|Fideos de chocolate|Hagelslag
+baba_ghanoush|Baba ganoush|Baba Ghanoush/Auberginencreme|Caviar d'aubergine/Baba ganoush|Baba ganush|Baba ganoush
+fish_spread|Fish spread/Taramasalata|Fischcreme/Taramas|Tarama/Rillettes de thon|Paté de atún/Taramasalata|Vissalade/Zalmsalade
+# international
+miso_paste|Miso paste|Misopaste|Pâte miso/Miso|Pasta de miso/Miso|Misopasta/Miso
+fish_sauce|Fish sauce|Fischsoße|Sauce nuoc-mâm/Nuoc-mâm|Salsa de pescado|Vissaus
+oyster_sauce|Oyster sauce|Austernsoße|Sauce aux huîtres|Salsa de ostras|Oestersaus
+hoisin_sauce|Hoisin sauce|Hoisinsoße|Sauce hoisin|Salsa hoisin|Hoisinsaus
+teriyaki_sauce|Teriyaki sauce|Teriyakisoße|Sauce teriyaki|Salsa teriyaki|Teriyakisaus
+sweet_soy_sauce|Sweet soy sauce/Kecap manis|Süße Sojasoße/Ketjap Manis|Sauce soja sucrée|Salsa de soja dulce|Ketjap/Ketjap manis
+tamari|Tamari|Tamari|Tamari|Tamari|Tamari
+ponzu_sauce|Ponzu|Ponzu|Ponzu|Ponzu|Ponzu
+sweet_chili_sauce|Sweet chilli sauce|Süße Chilisoße|Sauce sweet chili/Sauce aigre-douce pimentée|Salsa de chile dulce|Zoete chilisaus
+sweet_and_sour_sauce|Sweet and sour sauce|Süßsaure Soße|Sauce aigre-douce|Salsa agridulce|Zoetzure saus
+sambal_oelek|Sambal|Sambal Oelek|Sambal oelek|Sambal oelek|Sambal
+gochujang_korean_chili_paste|Gochujang|Gochujang|Gochujang|Gochujang|Gochujang
+gochugaru_korean_chili_flakes|Gochugaru|Gochugaru|Gochugaru|Gochugaru|Gochugaru
+kimchi|Kimchi|Kimchi|Kimchi|Kimchi|Kimchi
+mirin|Mirin|Mirin|Mirin|Mirin|Mirin
+rice_wine|Rice wine/Shaoxing wine|Reiswein|Vin de riz|Vino de arroz|Rijstwijn
+wasabi_paste|Wasabi|Wasabi|Wasabi|Wasabi|Wasabi
+nori_seaweed_sheets|Nori sheets|Noriblätter/Nori|Feuilles de nori/Nori|Alga nori|Norivellen/Nori
+wakame_seaweed|Wakame|Wakame|Wakamé|Alga wakame|Wakame
+dashi|Dashi|Dashi|Dashi|Dashi|Dashi
+sushi_rice|Sushi rice|Sushireis|Riz à sushi|Arroz para sushi|Sushirijst
+sushi|Sushi|Sushi|Sushis|Sushi|Sushi
+rice_paper|Rice paper|Reispapier|Galettes de riz/Feuilles de riz|Papel de arroz|Rijstvellen
+wonton_wrappers|Wonton wrappers|Wan-Tan-Blätter|Pâte à wonton/Raviolis chinois|Obleas de wonton|Wontonvellen/Loempiavellen
+spring_rolls|Spring rolls|Frühlingsrollen|Nems/Rouleaux de printemps|Rollitos de primavera|Loempia's
+gyoza|Gyoza/Potstickers|Gyoza|Gyozas|Gyozas|Gyoza
+samosas|Samosas|Samosas|Samoussas|Samosas|Samosa's
+ramen_noodles|Ramen/Instant noodles|Ramen/Instantnudeln|Nouilles instantanées/Ramen|Fideos instantáneos/Ramen|Instantnoedels/Ramen
+udon_noodles|Udon noodles|Udon-Nudeln|Nouilles udon|Fideos udon|Udonnoedels
+soba_noodles|Soba noodles|Soba-Nudeln|Nouilles soba|Fideos soba|Sobanoedels
+glass_noodles|Glass noodles|Glasnudeln|Vermicelles de soja|Fideos de cristal|Glasnoedels
+red_curry_paste|Red curry paste|Rote Currypaste|Pâte de curry rouge|Pasta de curry rojo|Rode currypasta
+green_curry_paste|Green curry paste|Grüne Currypaste|Pâte de curry vert|Pasta de curry verde|Groene currypasta
+yellow_curry_paste|Yellow curry paste|Gelbe Currypaste|Pâte de curry jaune|Pasta de curry amarillo|Gele currypasta
+tamarind_paste|Tamarind paste|Tamarindenpaste|Pâte de tamarin|Pasta de tamarindo|Tamarindepasta
+coconut_cream|Coconut cream|Kokoscreme|Crème de coco|Crema de coco|Kokosroom/Kokoscrème
+bamboo_shoots|Bamboo shoots|Bambussprossen|Pousses de bambou|Brotes de bambú|Bamboescheuten
+water_chestnuts|Water chestnuts|Wasserkastanien|Châtaignes d'eau|Castañas de agua|Waterkastanjes
+sichuan_pepper|Sichuan pepper|Szechuanpfeffer|Poivre du Sichuan|Pimienta de Sichuan|Szechuanpeper
+smoked_tofu|Smoked tofu|Räuchertofu|Tofu fumé|Tofu ahumado|Gerookte tofu
+silken_tofu|Silken tofu|Seidentofu|Tofu soyeux|Tofu sedoso|Zijden tofu
+tempeh|Tempeh|Tempeh|Tempeh|Tempeh|Tempé/Tempeh
+tvp|Textured soya/TVP|Sojagranulat/Sojaschnetzel|Protéines de soja texturées|Soja texturizada|Sojabrokjes
+taco_shells|Taco shells|Tacoschalen/Taco-Shells|Coquilles à tacos/Tacos|Conchas para tacos/Tacos|Tacoschelpen
+taco_seasoning|Taco seasoning/Fajita mix|Taco-Gewürz/Fajita-Gewürz|Épices à tacos/Kit fajitas|Sazonador para tacos/Fajitas|Tacokruiden/Burritokruiden
+salsa|Salsa|Salsa/Salsa-Dip|Sauce salsa|Salsa mexicana/Pico de gallo|Salsasaus
+pickled_jalapenos|Pickled jalapeños|Eingelegte Jalapeños|Jalapeños marinés|Jalapeños en vinagre|Jalapeño's in pot
+chipotle_paste|Chipotle paste|Chipotle-Paste|Pâte de chipotle|Pasta de chipotle/Chipotle|Chipotlepasta
+masa_harina|Masa harina|Masa Harina|Masa harina|Harina de maíz nixtamalizada/Masa harina|Masa harina
+falafel|Falafel|Falafel|Falafels|Falafel|Falafel
+tzatziki|Tzatziki|Tsatsiki/Tzatziki|Tzatziki|Tzatziki|Tzatziki
+harissa_paste|Harissa|Harissa|Harissa|Harissa|Harissa
+stuffed_grape_leaves|Stuffed vine leaves/Dolmas|Gefüllte Weinblätter|Feuilles de vigne farcies/Dolmas|Hojas de parra rellenas|Gevulde wijnbladeren/Dolma's
+preserved_lemons|Preserved lemons|Salzzitronen|Citrons confits|Limones encurtidos|Gezouten citroenen
+pomegranate_molasses|Pomegranate molasses|Granatapfelsirup|Mélasse de grenade|Melaza de granada|Granaatappelmelasse/Granaatappelstroop
+peanut_sauce|Peanut sauce/Satay sauce|Erdnusssoße/Satésoße|Sauce cacahuète/Sauce saté|Salsa de cacahuete|Pindasaus/Satésaus
+curry_paste_tikka|Tikka masala paste/Korma paste|Tikka-Masala-Paste|Pâte tikka masala|Pasta tikka masala|Tikka-masalapasta
+tapioca_pearls|Tapioca|Tapioka/Tapiokaperlen|Tapioca/Perles du Japon|Tapioca|Tapioca
+paella_mix|Paella seasoning|Paella-Gewürz|Épices à paella|Sazonador para paella|Paellakruiden
