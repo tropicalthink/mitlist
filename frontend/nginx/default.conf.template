@@ -108,6 +108,22 @@ server {
         default_type application/javascript;
     }
 
+    # The scanner's worker and its runtime, fetched when someone first scans
+    # (only in an image built with MITLIST_ONE_SCANNER=true). A missing file is
+    # a 404, never the app's page.
+    location = /scan_worker.dart.js {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        default_type application/javascript;
+    }
+
+    location /scan/ {
+        types {
+            application/javascript js mjs;
+            application/wasm wasm;
+        }
+        add_header Cache-Control "no-cache" always;
+    }
+
     location = /sqlite3.wasm {
         default_type application/wasm;
         add_header Cache-Control "no-cache" always;
