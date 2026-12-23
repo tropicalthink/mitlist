@@ -883,7 +883,8 @@ class AuthService {
   static const webSessionPatience = Duration(milliseconds: 2500);
 
   /// The same for a browser that knows nobody: past it, nobody is signed in.
-  static const webVisitorPatience = Duration(seconds: 6);
+  /// Comes on top of [ApiConfig.connectTimeout], as browsers count.
+  static const webVisitorPatience = Duration(seconds: 2);
 
   /// The cookie's session owns the local data from here; another account's is
   /// wiped first, as a sign-in would. Without an owner the first token this

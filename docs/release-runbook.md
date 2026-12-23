@@ -228,8 +228,11 @@ show the saved app; the one after comes from the server. Notifications, data and
 sign-in stay. Leave the setting until the cause is fixed and released, then take
 it away: browsers save the app again.
 
-Before a release, walk through it against the image, in each engine:
-`node frontend/tool/first_visit_journey.mjs --base <local server> --offline 1`.
+Before a release, walk through it against the image, in each engine, with the
+image that is live as the other version:
+`node frontend/tool/first_visit_journey.mjs --offline 1 --base <NEW, locally> --next <OLD, locally>`.
+Once more with `--next` the new image under `MITLIST_WEB_OFFLINE=off` tries the
+way out.
 
 ## 9. If something looks wrong
 

@@ -227,9 +227,20 @@
     const missing = [...wanted].filter(([key]) => !before.includes(key));
     if (!await roomFor(missing.reduce((sum, [, file]) => sum + file[1], 0))) return;
     try {
-      for (const [key, [path, , hash]] of missing) {
-        await store.put(key, await fetchFile(path, hash));
-      }
+      // A few at a time, for a line that takes long to answer.
+      const next = missing.values();
+      let failed;
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        for (const [key, [path, , hash]] of next) {
+          if (failed) return;
+          try {
+            await store.put(key, await fetchFile(path, hash));
+          } catch (error) {
+            failed = failed || error;
+          }
+        }
+      }));
+      if (failed) throw failed;
       await store.put(listOf(build), new Response(JSON.stringify(list)));
       if (page) await store.put(PAGE, page);
     } catch (error) {

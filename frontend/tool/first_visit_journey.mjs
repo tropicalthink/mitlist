@@ -3,7 +3,7 @@
 //
 //   node tool/first_visit_journey.mjs --base http://localhost:8080 \
 //     [--shots /tmp/dir] [--json out.json] [--dark 1] [--width 360] [--slow 1] \
-//     [--engine webkit|firefox] [--offline 1]
+//     [--engine webkit|firefox] [--offline 1 [--next URL]]
 //
 // --engine runs it in Safari's engine or in Firefox, both as Playwright builds
 // them (its WebKit is not an iPhone: no keyboard, no notch, no share sheet).
@@ -22,7 +22,10 @@
 //
 // --offline 1 is another walk, for each release: the app after one visit, on a
 // second one, without a connection, on a line that hangs, and back. It puts a
-// proxy of its own before --base, which is the line that goes.
+// proxy of its own before --base, which is the line that goes. With --next, the
+// web server of another version (the one before, say, or this one again with
+// MITLIST_WEB_OFFLINE=off), it goes on to that one and back to --base, as a
+// roll back and a new release do.
 //
 // Prints each step with its wait and the taps so far. "wait" is what the
 // person waits after their last tap or key until the step is on the screen;
@@ -106,12 +109,14 @@ const probe = () => {
 
 /// The line of --offline: passes everything on to [to], and can go away or
 /// fall silent.
-async function startLine(to) {
-  const { host, protocol } = new URL(to);
+async function startLine(api) {
   const sockets = new Set();
-  const line = { hangs: false, bytes: 0, sent: '' };
+  const line = { to: api, hangs: false, bytes: 0, sent: '' };
   const server = http.createServer((asked, answer) => {
     if (line.hangs) return;
+    // People's data stays where it is when the app changes.
+    const to = /^\/(api\/|healthz)/.test(asked.url) ? api : line.to;
+    const { host, protocol } = new URL(to);
     const headers = { ...asked.headers, host };
     // The server knows itself by its own address.
     if (headers.origin === base) headers.origin = to;
@@ -437,7 +442,32 @@ async function withoutConnection(line) {
     await milk();
   });
   line.hangs = false;
+
+  if (!args.next) return;
+  const now = line.to;
+  for (const [server, what] of [[args.next, 'the other version'], [now, 'the first version again']]) {
+    const html = await (await fetch(server + '/')).text();
+    const build = buildOf(html);
+    line.to = server.replace(/\/$/, '');
+    await step('gets ' + what + ' on the next load', alex, async () => {
+      await alex.open(base + list);
+      await milk();
+      const shown = buildOf(await alex.js('document.documentElement.outerHTML'));
+      if (shown !== build) throw new Error('Shows ' + shown + ', the server has ' + build);
+    });
+    const worker = await (await fetch(server + '/service_worker.js')).text();
+    await step(worker.includes('mitlistSave') ? 'and keeps that one' : 'and keeps nothing of the first', alex, async () => {
+      for (let i = 0; ; i++) {
+        const page = await alex.js("caches.match('/index.html').then((page) => page ? page.text() : '')");
+        if (worker.includes('mitlistSave') ? page && buildOf(page) === build : page === '') break;
+        if (i > 300) throw new Error('Not within a minute; kept is ' + buildOf(page ?? ''));
+        await sleep(200);
+      }
+    });
+  }
 }
+
+const buildOf = (html) => html.match(/name="mitlist-build" content="(\w+)"/)?.[1];
 
 let failed;
 console.log(' # who   step                                                wait     stall   taps so far');
