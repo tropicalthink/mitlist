@@ -1448,10 +1448,10 @@ abstract class AppLocalizations {
   /// **'Due'**
   String get choreDetailDue;
 
-  /// Detail row: tracking info
+  /// Detail row: how many times it was done
   ///
   /// In en, this message translates to:
-  /// **'Tracked'**
+  /// **'Times done'**
   String get choreDetailTracked;
 
   /// Detail row: last completed

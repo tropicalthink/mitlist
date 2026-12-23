@@ -754,7 +754,7 @@
   "@choreDaySun": {
     "description": "Sunday abbreviation"
   },
-  "choreDetailTitle": "Klusdetails",
+  "choreDetailTitle": "Klusje",
   "@choreDetailTitle": {
     "description": "Bottom sheet title for chore detail"
   },
@@ -770,7 +770,7 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Bijgehouden",
+  "choreDetailTracked": "Aantal keer gedaan",
   "@choreDetailTracked": {
     "description": "Detail row: tracking info"
   },

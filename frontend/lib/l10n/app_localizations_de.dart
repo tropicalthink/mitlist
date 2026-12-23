@@ -887,7 +887,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get choreDetailDue => 'Fällig';
 
   @override
-  String get choreDetailTracked => 'Erfasst';
+  String get choreDetailTracked => 'Wie oft erledigt';
 
   @override
   String get choreDetailLastDone => 'Zuletzt erledigt';

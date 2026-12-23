@@ -873,7 +873,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreDaySun => 'Zo';
 
   @override
-  String get choreDetailTitle => 'Klusdetails';
+  String get choreDetailTitle => 'Klusje';
 
   @override
   String get choreDetailAssignee => 'Wie is aan de beurt';
@@ -885,7 +885,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get choreDetailDue => 'Te doen op';
 
   @override
-  String get choreDetailTracked => 'Bijgehouden';
+  String get choreDetailTracked => 'Aantal keer gedaan';
 
   @override
   String get choreDetailLastDone => 'Laatst gedaan';

@@ -1097,9 +1097,9 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Tracked",
+  "choreDetailTracked": "Times done",
   "@choreDetailTracked": {
-    "description": "Detail row: tracking info"
+    "description": "Detail row: how many times it was done"
   },
   "choreDetailLastDone": "Last done",
   "@choreDetailLastDone": {

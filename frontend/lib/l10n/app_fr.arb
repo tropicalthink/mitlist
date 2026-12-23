@@ -770,7 +770,7 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Suivi",
+  "choreDetailTracked": "Nombre de fois",
   "@choreDetailTracked": {
     "description": "Detail row: tracking info"
   },

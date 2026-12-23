@@ -2440,7 +2440,7 @@ void main() {
     );
 
     // Alone in the household: nobody has joined yet.
-    expect(find.text('Sam joined \u00b7 today'), findsNothing);
+    expect(find.text('Joined the household \u00b7 today'), findsNothing);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -2482,7 +2482,7 @@ void main() {
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival starts the activity feed, read again without a reload.
-    expect(find.text('Sam joined \u00b7 today'), findsOneWidget);
+    expect(find.text('Joined the household \u00b7 today'), findsOneWidget);
   });
 
   testWidgets(

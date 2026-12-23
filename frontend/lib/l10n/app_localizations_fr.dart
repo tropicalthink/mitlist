@@ -871,7 +871,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreDetailDue => 'Échéance';
 
   @override
-  String get choreDetailTracked => 'Suivi';
+  String get choreDetailTracked => 'Nombre de fois';
 
   @override
   String get choreDetailLastDone => 'Dernière fois';
