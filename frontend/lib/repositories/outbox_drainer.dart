@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../services/api_error_mapper.dart';
 import '../storage/app_database.dart';
 import 'outbox_error_classifier.dart';
+import 'server_answers.dart';
 
 typedef OutboxOpHandler = Future<void> Function(
     OutboxOp op, Map<String, dynamic> payload);
@@ -201,6 +202,10 @@ class OutboxDrainer {
   /// With [batch], the ops it takes go out together in one request, in queue
   /// order; an op it leaves to its handler first sends what was gathered
   /// before it.
+  ///
+  /// [onSecondAnswer] hears of each op a handler finished that had gone out
+  /// before: the answer may be the one the server gave the first time, so
+  /// what it is about must be read again ([ServerAnswers.readAgain]).
   Future<bool> drain<T>({
     required List<String> types,
     required Map<String, OutboxOpHandler> handlers,
@@ -208,6 +213,7 @@ class OutboxDrainer {
     Duration minBackoff = const Duration(seconds: 5),
     bool Function(OutboxOp op)? where,
     OutboxBatch<T>? batch,
+    Future<void> Function(OutboxOp op)? onSecondAnswer,
   }) async {
     var queue = await _db.getOutboxBatchByTypes(types,
         limit: where == null ? limit : 1000, minBackoff: minBackoff);
@@ -312,6 +318,12 @@ class OutboxDrainer {
             op, (jsonDecode(op.payloadJson) as Map).cast<String, dynamic>());
       } catch (e) {
         if (!await _settle(op, e)) return false;
+        continue;
+      }
+      if (onSecondAnswer != null &&
+          op.sent &&
+          await _db.getOutboxOpById(op.id) == null) {
+        await onSecondAnswer(op);
       }
     }
     if (!await send()) return false;

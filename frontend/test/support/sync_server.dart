@@ -100,7 +100,9 @@ class SyncServer {
       });
     }
     final reply = _run(request);
-    if (reply.status < 500) {
+    // A refusal is worked out afresh when it is asked again, as the real one
+    // does (backend/internal/middleware/idempotency.go).
+    if (reply.status < 400) {
       // A copy: the rows change after the answer is kept.
       _answers[key] = (
         hash: hash,
@@ -394,6 +396,10 @@ class RowsApi extends SyncApi {
     final body = request.body ?? const <String, dynamic>{};
     if (request.method == 'GET') {
       if (also?.containsKey(path) ?? false) return SyncReply.ok(also![path]);
+      if (path.startsWith('$base/') && listPath != path) {
+        final row = rows[path.substring(base.length + 1)];
+        return row == null ? notFoundReply : SyncReply.ok(row);
+      }
       if (path != (listPath ?? base)) return null;
       final offset = int.parse(request.query['offset'] ?? '0');
       final limit = int.parse(request.query['limit'] ?? '50');

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -1133,9 +1134,16 @@ FROM recipes_table;
   /// sent the create. Repositories keep their own map of what they sent.
   final Map<String, String> syncedIds = {};
 
-  /// Something made here as [from] is [to] on the server.
-  void noteSyncedId(String from, String to) {
-    syncedIds[from] = to;
+  /// Something made here as [from] is [to] on the server, here and in the
+  /// repository's own map [also]. When the transaction this is noted in fails,
+  /// what is queued still says [from]: the note goes with it.
+  void noteSyncedId(String from, String to, {Map<String, String>? also}) {
+    for (final known in [syncedIds, if (also != null) also]) {
+      final before = known[from];
+      known[from] = to;
+      (Zone.current[#undoNotes] as List<void Function()>?)?.add(
+          () => before == null ? known.remove(from) : known[from] = before);
+    }
     _tellTabs({'from': from, 'to': to});
   }
 
@@ -1163,16 +1171,45 @@ FROM recipes_table;
   @override
   Future<T> transaction<T>(Future<T> Function() action,
       {bool requireNew = false}) {
-    if (!tabsShareDatabase) {
-      return super.transaction(action, requireNew: requireNew);
+    final undoNotes = <void Function()>[];
+    final around = Zone.current[#undoNotes] as List<void Function()>?;
+    Future<T> run() async {
+      try {
+        final result = await _transact(action, requireNew: requireNew);
+        around?.addAll(undoNotes);
+        return result;
+      } catch (_) {
+        for (final undo in undoNotes.reversed) {
+          undo();
+        }
+        rethrow;
+      }
     }
-    return super.transaction(() async {
-      await hearOtherTabs();
-      final result = await action();
-      await _writeUntold();
-      return result;
-    }, requireNew: requireNew);
+
+    return runZoned(run, zoneValues: {
+      #undoNotes: undoNotes,
+      if (Zone.current[#outsideTransaction] == null)
+        #outsideTransaction: Zone.current,
+    });
   }
+
+  Future<T> _transact<T>(Future<T> Function() action,
+          {required bool requireNew}) =>
+      tabsShareDatabase
+          ? super.transaction(() async {
+              await hearOtherTabs();
+              final result = await action();
+              await _writeUntold();
+              return result;
+            }, requireNew: requireNew)
+          : super.transaction(action, requireNew: requireNew);
+
+  /// Starts [work] as if from outside the transaction this is called in. What
+  /// a transaction starts and does not wait for, a timer above all, belongs
+  /// to it for good: every query it makes later fails, the transaction being
+  /// closed by then.
+  T outside<T>(T Function() work) =>
+      ((Zone.current[#outsideTransaction] as Zone?) ?? Zone.current).run(work);
 
   /// Takes in what other tabs of the app did to this database since. Every
   /// transaction starts with it.

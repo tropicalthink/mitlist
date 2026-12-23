@@ -96,11 +96,11 @@ class GroupRepository {
       try {
         // With nothing cached, a stale HTTP-cache answer beats none at all;
         // a forced refresh must hear from the server.
-        final asked = _answers.ask();
-        final fresh = forceRefresh
-            ? await _fetchLive(limit)
-            : await _groups.listGroups(limit: limit);
-        return await _store(fresh, asked);
+        return await _answers.refresh((asked) async => _store(
+            forceRefresh
+                ? await _fetchLive(limit)
+                : await _groups.listGroups(limit: limit),
+            asked));
       } catch (_) {
         // An empty list this device has stored is an answer (the person left
         // or deleted their last household); only a list never fetched is not.
@@ -160,10 +160,8 @@ class GroupRepository {
     if (joinRunning && running != null && running.limit == limit) {
       return running.result;
     }
-    final result = () async {
-      final asked = _answers.ask();
-      return _store(await _fetchLive(limit), asked);
-    }();
+    final result = _answers
+        .refresh((asked) async => _store(await _fetchLive(limit), asked));
     _refreshing = (limit: limit, result: result);
     result.whenComplete(() {
       if (identical(_refreshing?.result, result)) _refreshing = null;
@@ -186,7 +184,7 @@ class GroupRepository {
         // The person this answer is for has signed out.
         if (!_db.isCurrent(asked.since)) return fresh;
         final cached = await getGroupsOnce();
-        if (!_answers.takes(_listKey, asked)) return cached;
+        if (!_answers.takes(_listKey, asked, answer: fresh)) return cached;
         await _persist(keepTouched(
           fresh,
           cached,

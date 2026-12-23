@@ -207,13 +207,15 @@ func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan)
 		return &api.ValidationError{Field: "servings", Message: fmt.Sprintf("servings must be between 1 and %d", maxPlanServings)}
 	}
 	if mp.CookUserID != nil {
-		if err := requireGroupMember(ctx, s.groupRepo, mp.GroupID, *mp.CookUserID); err != nil {
+		cook, err := memberNamed(ctx, s.groupRepo, mp.GroupID, *mp.CookUserID)
+		if err != nil {
 			var denied *api.PermissionDeniedError
 			if errors.As(err, &denied) {
 				return &api.ValidationError{Field: "cook_user_id", Message: "the cook must be a member of the household"}
 			}
 			return err
 		}
+		mp.CookUserID = &cook
 	}
 	return nil
 }

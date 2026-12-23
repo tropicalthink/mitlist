@@ -303,6 +303,71 @@ func TestThatWasMe_APaymentToTheGuestAfterTheMergeIsTheClaimers(t *testing.T) {
 	assert.Equal(t, w.alice.ID, s.ToUserID)
 }
 
+// What a phone made offline before it heard of the merge names the guest
+// still: it is taken as naming the claimer, the guest's share on top of the
+// claimer's own, as the merge does with what it finds. A refusal would leave
+// it on that phone for good.
+func TestThatWasMe_WhatNamesTheGuestAfterTheMergeIsTheClaimers(t *testing.T) {
+	w := newClaimWorld(t)
+	kept := w.expense(t, w.bobTok, w.bob, w.bob)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+	send := func(router http.Handler, method, path string, body map[string]any, out any) {
+		t.Helper()
+		body["group_id"] = w.group.ID
+		if method == http.MethodPatch {
+			delete(body, "group_id")
+		}
+		rec := execRequest(t, router, method, "/api/v1"+path, body, w.bobTok)
+		require.Less(t, rec.Code, 300, rec.Body.String())
+		if out != nil {
+			parseJSONResponse(t, rec, out)
+		}
+	}
+	shares := func(id uuid.UUID) map[uuid.UUID]int64 {
+		splits, err := newTestFinanceRepo().ListSplitsByExpense(context.Background(), id)
+		require.NoError(t, err)
+		out := map[uuid.UUID]int64{}
+		for _, s := range splits {
+			assert.Zero(t, out[s.UserID], "one share each")
+			out[s.UserID] = s.Amount
+		}
+		return out
+	}
+
+	var made models.Expense
+	send(w.money, http.MethodPost, "/expenses", map[string]any{"payer_id": w.alice.ID, "amount": 900, "currency": "EUR",
+		"description": "Shop", "split_user_ids": []uuid.UUID{w.alice.ID, w.bob.ID, w.carol.ID}}, &made)
+	assert.Equal(t, w.carol.ID, made.PayerID)
+	assert.Equal(t, map[uuid.UUID]int64{w.bob.ID: 300, w.carol.ID: 600}, shares(made.ID))
+	assert.Equal(t, map[uuid.UUID]int64{w.bob.ID: -300, w.carol.ID: 300}, w.nets(t))
+
+	send(w.money, http.MethodPatch, "/expenses/"+kept.ID.String(), map[string]any{"split_mode": "amount", "splits": []any{
+		map[string]any{"user_id": w.alice.ID, "amount": 1000}, map[string]any{"user_id": w.bob.ID, "amount": 2000}}}, nil)
+	assert.Equal(t, map[uuid.UUID]int64{w.bob.ID: 2000, w.carol.ID: 1000}, shares(kept.ID))
+
+	var bill models.RecurringExpense
+	send(w.money, http.MethodPost, "/recurring-expenses", map[string]any{"payer_id": w.alice.ID, "amount": 6000, "currency": "EUR",
+		"description": "Internet", "frequency": "monthly", "next_due": time.Now().UTC().Add(72 * time.Hour).Format(time.RFC3339),
+		"split_mode": "exact", "split_inputs": []any{map[string]any{"user_id": w.alice.ID, "amount": 2000},
+			map[string]any{"user_id": w.bob.ID, "amount": 1000}, map[string]any{"user_id": w.carol.ID, "amount": 3000}}}, &bill)
+	assert.Equal(t, w.carol.ID, bill.PayerID)
+	assert.ElementsMatch(t, []models.RecurringSplitInput{{UserID: w.bob.ID, Amount: 1000}, {UserID: w.carol.ID, Amount: 5000}}, bill.SplitInputs)
+
+	var chore models.Chore
+	send(w.chores, http.MethodPost, "/chores", map[string]any{"name": "Bins", "frequency": "daily", "assignment_type": "round-robin",
+		"assignment_config": []uuid.UUID{w.alice.ID, w.bob.ID}}, &chore)
+	assert.ElementsMatch(t, []uuid.UUID{w.carol.ID, w.bob.ID}, chore.AssignmentConfig)
+	send(w.chores, http.MethodPatch, "/chores/"+chore.ID.String()+"/pending", map[string]any{"assignee_id": w.alice.ID}, nil)
+	assert.Equal(t, w.carol.ID, pendingTurn(t, w.chores, w.bobTok, w.group.ID, chore.ID).UserID)
+
+	// Someone the household does not know is still refused.
+	rec := execRequest(t, w.money, http.MethodPost, "/api/v1/expenses", map[string]any{"group_id": w.group.ID, "payer_id": w.bob.ID,
+		"amount": 900, "currency": "EUR", "description": "Shop", "split_user_ids": []uuid.UUID{uuid.New()}}, w.bobTok)
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
 // The awkward sums: both in one expense split by exact amounts, shares and
 // percentages, another currency with a rounded rate, the guest paying what
 // the claimer owes alone, and payments still waiting.

@@ -3,6 +3,7 @@ import 'dart:convert' show jsonDecode, jsonEncode;
 
 import 'package:dio/dio.dart' show DioException;
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -111,6 +112,13 @@ class RecipeRepository {
   /// repository is rebuilt with its provider, while the screens outlive that.
   static final Map<String, String> _syncedRecipeIds = {};
   static final Map<String, String> _syncedCollectionIds = {};
+
+  /// A new start of the app, in a test that has several.
+  @visibleForTesting
+  static void startAnew() {
+    _syncedRecipeIds.clear();
+    _syncedCollectionIds.clear();
+  }
 
   /// The id [recipeId] now has on the server, if its create has synced.
   String resolveRecipeId(String recipeId) =>
@@ -901,8 +909,7 @@ class RecipeRepository {
               idempotencyKey: op.idempotencyKey,
             );
             await _db.transaction(() async {
-              _syncedCollectionIds[localId] = created.id;
-              _db.noteSyncedId(localId, created.id);
+              _db.noteSyncedId(localId, created.id, also: _syncedCollectionIds);
               if (await _db.getOutboxOpById(op.id) == null) return;
               await _db.rewriteOutboxPayloadIds(
                   oldId: localId, newId: created.id);
@@ -954,9 +961,32 @@ class RecipeRepository {
             await _db.deleteOutboxOp(op.id);
           },
         },
+        onSecondAnswer: (op) async {
+          final id = op.entityId;
+          if (id == null || !recipeOpTypes.contains(op.type)) return;
+          unawaited(_answers.readAgain(() => _rereadRecipe(id)));
+        },
       )) {}
     } finally {
       _isDraining = false;
+    }
+  }
+
+  /// Takes the server's copy of [recipeId] as it is now, or takes the recipe
+  /// off this device when it was deleted there.
+  Future<void> _rereadRecipe(String recipeId) async {
+    final id = resolveRecipeId(recipeId);
+    if (await getRecipeOnce(id) == null) return;
+    final asked = _answers.ask();
+    try {
+      final recipe =
+          await ResponseCacheInterceptor.liveOnly(() => _remote.getRecipe(id));
+      await _cacheSkippingPending([recipe], asked);
+    } catch (e) {
+      if (!isGoneError(e)) rethrow;
+      if (!_db.isCurrent(asked.since)) return;
+      _answers.overtake(_answerKey(id));
+      await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(id))).go();
     }
   }
 
@@ -977,8 +1007,7 @@ class RecipeRepository {
       idempotencyKey: idempotencyKey,
     );
     await _db.transaction(() async {
-      _syncedRecipeIds[tempId] = created.id;
-      _db.noteSyncedId(tempId, created.id);
+      _db.noteSyncedId(tempId, created.id, also: _syncedRecipeIds);
       // Gone while the request was out: another tab synced it, or the person
       // signed out. Nothing here is left to change.
       if (await _db.getOutboxOpById(opId) == null) return;

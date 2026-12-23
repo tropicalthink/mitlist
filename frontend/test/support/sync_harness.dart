@@ -21,6 +21,9 @@ import 'package:mitlist/services/list_service.dart' show listSyncClientId;
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
+import 'package:uuid/data.dart';
+import 'package:uuid/rng.dart';
+import 'package:uuid/uuid.dart';
 
 import 'sync_server.dart';
 
@@ -33,16 +36,26 @@ import 'sync_server.dart';
 ///
 ///     MITLIST_FUZZ_SEEDS=417 flutter test test/offline/never_lost_...
 ///     MITLIST_FUZZ_SEEDS=1-2000 flutter test test/offline/never_lost_...
+///     MITLIST_FUZZ_SEEDS=417x50 flutter test test/offline/never_lost_...
 ///
-/// A failure prints its seed and what happened up to it.
+/// The last plays one seed in 50 takes: each draws the network, the device's
+/// pace and the ids made on it anew (the first take is the seed itself). A
+/// failure prints its seed and what happened up to it.
 Iterable<int> fuzzSeeds(int committed) {
   final asked = Platform.environment['MITLIST_FUZZ_SEEDS'];
   if (asked == null || asked.isEmpty) {
     return Iterable.generate(committed, (i) => i + 1);
   }
+  if (asked.contains('x')) {
+    final [seed, takes] = asked.split('x').map(int.parse).toList();
+    return Iterable.generate(takes, (take) => seed + take * _take);
+  }
   final ends = asked.split('-').map(int.parse).toList();
   return Iterable.generate(ends.last - ends.first + 1, (i) => ends.first + i);
 }
+
+/// What a take adds to its seed.
+const _take = 1000000;
 
 /// What the network is doing to requests now.
 class Weather {
@@ -150,7 +163,7 @@ class _SlowDevice extends QueryInterceptor {
 
   Future<T> _go<T>(Future<T> Function() statement) async {
     final device = _run.device;
-    final random = device.scenario.random;
+    final random = device.scenario.timing;
     if (random.nextInt(4) == 0) {
       await Future<void>.delayed(
           Duration(milliseconds: random.nextInt(3 + device.slowness)));
@@ -226,7 +239,7 @@ class _Network implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final scenario = _run.device.scenario;
-    final random = scenario.random;
+    final random = scenario.timing;
     Map<String, dynamic>? body;
     if (requestStream != null) {
       final bytes = await requestStream
@@ -293,11 +306,25 @@ class _Network implements HttpClientAdapter {
 /// One seeded run. A test builds the [server], says what must hold at every
 /// committed state ([invariant]) and drives [device] from [play].
 class SyncScenario {
-  SyncScenario(this.seed, this.server) : random = Random(seed);
+  SyncScenario(this.seed, this.server) : random = Random(seed % _take);
 
   final int seed;
   final SyncServer server;
+
+  /// What people do.
   final Random random;
+
+  /// How long things take: its own in a further take (see [fuzzSeeds]).
+  late final Random timing = seed < _take ? random : Random(seed);
+
+  /// The ids the app makes. Rows of one moment are ordered by them. Another
+  /// [mode] of a seed makes others: the app remembers for good what became of
+  /// each.
+  late final Uuid uuid = Uuid(
+      goptions: GlobalOptions(MathRNG(
+          seed: mode.codeUnits.fold<int>(
+              seed, (sum, unit) => (sum * 31 + unit) & 0x3fffffff))));
+  String mode = '';
   late final SyncDevice device = SyncDevice(this);
   Weather weather = Weather.good;
 
@@ -336,7 +363,7 @@ class SyncScenario {
   void deliverEvents() {
     server.listeners.add((event) {
       Future<void> deliver() async {
-        await wait(5 + random.nextInt(400));
+        await wait(5 + timing.nextInt(400));
         while (weather.offline) {
           await wait(500);
         }
