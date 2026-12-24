@@ -46,11 +46,11 @@ func TestJudge(t *testing.T) {
 		{"a throw-away address, never used", Signals{Mailbox: MailboxThrowaway, Created: days(5), LastSeen: days(5), DaysSeen: 1}, Spam, Guess, "throw-away"},
 		{"a throw-away address in a flood", Signals{Mailbox: MailboxThrowaway, Burst: 60, BurstUsual: 0.2, Created: days(5), LastSeen: days(5), DaysSeen: 1}, Spam, Fairly, "One of 60 accounts"},
 		{"a careful person with a throw-away address", Signals{Mailbox: MailboxThrowaway, Created: days(30), LastSeen: days(1), DaysSeen: 9, LargestHome: 2, Items: 50}, Real, Sure, "throw-away"},
-		{"a flood of guests that did nothing", Signals{Guest: true, Burst: 45, BurstUsual: 0.1, Created: days(2), LastSeen: days(2), DaysSeen: 1}, Spam, Guess, "One of 45 accounts"},
 		{"a file dump", Signals{StorageBytes: 800 << 20, Created: days(4), LastSeen: days(1), DaysSeen: 3, LargestHome: 1, Items: 1}, Spam, Guess, "Stores 800 MB"},
 		{"an invite machine", Signals{Invites: 90, Created: days(4), LastSeen: days(3), DaysSeen: 1, LargestHome: 1}, Spam, Guess, "90 invites"},
 
 		// What must not be called spam.
+		{"a crowd sent by an article, most of whom only look", Signals{Guest: true, Burst: 90, BurstUsual: 0.1, Created: days(5), LastSeen: days(5), DaysSeen: 1}, Trying, Guess, "One of 90 accounts"},
 		{"a class starting together", Signals{Burst: 25, BurstUsual: 0.5, Created: days(1.2), LastSeen: days(1.1), DaysSeen: 1, LargestHome: 1, Items: 3}, Early, "", "One of 25 accounts"},
 		{"a busy evening is not a flood", Signals{Burst: 40, BurstUsual: 20, Created: days(5), LastSeen: days(5), DaysSeen: 1}, Trying, Guess, "Never came back"},
 		{"a big family with many photos", Signals{StorageBytes: 700 << 20, Created: days(300), LastSeen: days(1), DaysSeen: 80, LargestHome: 5, Items: 900}, Real, Sure, "4 other people"},

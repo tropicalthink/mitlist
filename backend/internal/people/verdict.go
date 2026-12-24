@@ -58,7 +58,6 @@ const (
 	// Accounts started within ten minutes of each other, either side.
 	burstWindow = 10 * time.Minute
 	burstOdd    = 10 // and at least burstTimes the usual
-	burstFlood  = 30
 	burstTimes  = 6.0
 
 	bigStorage  = 300 << 20 // of the 1 GB a household has
@@ -208,10 +207,9 @@ func spamPoints(s *Signals, age time.Duration, deeds int, say func(Is, string, .
 		say(Spam, "Uses a throw-away address")
 	}
 	if s.Burst >= burstOdd && float64(s.Burst) >= burstTimes*s.BurstUsual {
+		// Never enough with an empty account alone: a good article sends a
+		// crowd too, most of whom only look.
 		points += 2
-		if s.Burst >= burstFlood {
-			points++
-		}
 		say(Spam, "One of %d accounts started within 20 minutes", s.Burst)
 	}
 	if deeds == 0 && s.DaysSeen <= 1 && age >= day {

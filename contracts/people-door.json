@@ -1,0 +1,15 @@
+{
+  "about": "One request to mitlist's people routes, signed as Staffroom signs it. The key is made up for this file and opens nothing. Staffroom keeps a copy (apps/api/tests/people-door.json); a change here is a new version line in the text.",
+  "secret_seed": "YW4gZXhhbXBsZSBrZXkgdGhhdCBvcGVucyBub3RoaW4",
+  "public_key": "J50qIcX9QVhDN/l4lYE4Fsqh5QUDdGGeBOHXk801lMU=",
+  "host": "api.example.test",
+  "method": "POST",
+  "path": "/api/v1/people/list",
+  "query": "",
+  "body": "{\"search\":\"müller@\",\"page\":2}",
+  "time": "1766600000",
+  "nonce": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYX",
+  "asker": "owner@studio.test",
+  "text": "staffroom-people-v1\napi.example.test\nPOST\n/api/v1/people/list\n\nda61a1eb4291dbde2a37bc8727a5459f40e8cdbbb2690798bca1a1390230ea98\n1766600000\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYX\nowner@studio.test",
+  "signature": "R6guG4EfFJsdo4MhJ482OM1F1FV5qHfCOna5IHNCt8uQrHme0UIYCH4Wegy4lA9L4Mj8iGrAtY1zBkrj7ugfAg"
+}

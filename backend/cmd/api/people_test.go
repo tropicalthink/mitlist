@@ -21,6 +21,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/jobs"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // staffroom signs requests as Staffroom's Worker does.
@@ -421,6 +423,23 @@ func TestPeopleSwitchOffAndOn(t *testing.T) {
 	require.Equal(t, 1, f.count(`SELECT count(*) FROM users WHERE id = $1 AND NOT is_active`, guestID), "coming back does not switch them on")
 	f.act(guestID, "switch_on", "was a mistake")
 	require.Equal(t, http.StatusOK, refresh().status)
+}
+
+// A guest switched off has no date to be retired by; they go when they would
+// have gone anyway.
+func TestSwitchedOffGuestIsRetiredInTheEnd(t *testing.T) {
+	f := newStaffroom(t, nil)
+	guest := func(seen string) uuid.UUID {
+		r := f.s.do("POST", "/api/v1/auth/guest", map[string]any{}, "").json()
+		id := uuid.MustParse(r["user"].(map[string]any)["id"].(string))
+		f.act(id, "switch_off", "looks like abuse")
+		f.exec(`UPDATE users SET guest_last_seen_at = now() - $2::interval, created_at = now() - interval '300 days' WHERE id = $1`, id, seen)
+		return id
+	}
+	old, recent := guest("211 days"), guest("209 days")
+	jobs.NewGuestCleanup(f.s.pool, logger.New("test", logger.WithLevel("error"))).Run()
+	require.Equal(t, 1, f.count(`SELECT count(*) FROM users WHERE id = $1 AND deleted_at IS NOT NULL`, old))
+	require.Equal(t, 0, f.count(`SELECT count(*) FROM users WHERE id = $1 AND deleted_at IS NOT NULL`, recent))
 }
 
 func TestPeopleDeleteIsTheirOwnDelete(t *testing.T) {

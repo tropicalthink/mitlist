@@ -198,6 +198,9 @@ func main() {
 			}
 		})
 	}
+	if numbers := people.NewNumbers(cfg, pool, log); numbers != nil {
+		runner.RegisterDailyNumbers(numbers.Run)
+	}
 	runner.RegisterBillingWebhookPrune(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
