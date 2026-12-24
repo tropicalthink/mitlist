@@ -40,7 +40,7 @@ Also in it:
 
 - Expenses split equally, by shares, percentages, exact amounts or item by item, in any currency
 - A pinwall for notes, photos and reminders
-- Android, iPhone and the web, with home screen widgets and a [Home Assistant integration](home_assistant/README.md)
+- Android, iPhone and the web, with home screen widgets and a [Home Assistant integration](https://github.com/tropicalthink/mitlist-home-assistant)
 - English, German, Spanish, French and Dutch
 
 ## It runs on your terms
@@ -83,7 +83,6 @@ mitlist has no bank import, pantry stock, barcode lookup or chat. If one of thos
 | [`backend/`](backend) | The server: Go and PostgreSQL |
 | [`selfhost/`](selfhost) | The installer, the compose file and the `mitlist` command |
 | [`intelligence/`](intelligence) | How the grocery words and their 1 MB model are made |
-| [`home_assistant/`](home_assistant) | The Home Assistant integration |
 | [`landing/`](landing) | [mitlist.me](https://mitlist.me) |
 
 You need Docker and Flutter 3.44 or newer.

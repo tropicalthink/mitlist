@@ -203,7 +203,7 @@ func (h *NotificationHandler) ListNotifications(w http.ResponseWriter, r *http.R
 	if notifications == nil {
 		notifications = []models.Notification{}
 	}
-	api.RespondJSON(w, http.StatusOK, notifications)
+	api.RespondJSON(w, http.StatusOK, notificationsFor(r, notifications))
 }
 
 func (h *NotificationHandler) GetNotification(w http.ResponseWriter, r *http.Request) {
@@ -224,7 +224,8 @@ func (h *NotificationHandler) GetNotification(w http.ResponseWriter, r *http.Req
 		api.RespondError(w, err)
 		return
 	}
-	if !middleware.CredentialAllowsGroup(r.Context(), n.GroupID) {
+	if !middleware.CredentialAllowsGroup(r.Context(), n.GroupID) ||
+		(models.IsMoneyNotification(n.Type) && !mayReadMoney(r)) {
 		api.RespondError(w, &api.PermissionDeniedError{Action: "access notification"})
 		return
 	}

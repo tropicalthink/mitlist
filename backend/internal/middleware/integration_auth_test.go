@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http/httptest"
 	"testing"
 
@@ -20,6 +21,13 @@ func TestIntegrationCredentialScopesAndGroups(t *testing.T) {
 	}
 	if HasScope(ctx, "lists:write") {
 		t.Fatal("read scope must not authorize writes")
+	}
+	readOnly := WithIntegrationCredential(context.Background(), &services.CredentialIdentity{Scopes: []string{"read"}})
+	if !HasScope(readOnly, "finance:read") || HasScope(readOnly, "finance:write") {
+		t.Fatal("a read-only credential reads everything and writes nothing")
+	}
+	if HasScope(ctx, "finance:read") || !HasScope(context.Background(), "finance:read") {
+		t.Fatal("finance needs its own scope, except in the person's own app")
 	}
 	if !AllowsGroup(ctx, group) || AllowsGroup(ctx, uuid.New()) {
 		t.Fatal("group scope was not enforced")

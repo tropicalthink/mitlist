@@ -1,17 +1,17 @@
 # Two-phone check
 
-For a person with two phones, before a store release. The tests cover the logic; this covers what they cannot: whether it looks, feels and arrives right. Last written for 1.1.2 (22).
+For a person with two phones, before a store release: whether it looks, feels and arrives right.
 
-**Report** a problem as: step number, which phone, what you saw. A screen recording is best for anything that moves.
+**Report** a problem as step number, which phone, and what you saw. Record the screen for anything that moves.
 
-Two things that are *not* bugs:
+Not bugs:
 
-- **Missing words.** The small lines ("Pinned.", "All 5 done…") are limited to 3 per app launch and 5 a day per person. The ink and motion still play without them.
-- **No buzz for someone else's action.** A phone buzzes only for what you do on it. The one exception is a housemate joining.
+- **Missing words.** Small lines like "Pinned." show at most 3 times per launch and 5 times a day.
+- **No buzz for someone else's action.** Only a housemate joining buzzes.
 
 ## Part 1: the update (phone A, before it has the new version)
 
-Do this first: once the phone is updated, it cannot be repeated without reinstalling the store version. On Android the new version must come from Google Play (a test track), since a copied APK may not install over the store one.
+Do this first: it cannot be repeated without reinstalling the store version. On Android the new version must come from Google Play (a test track).
 
 | # | Do | You should see |
 |---|---|---|
@@ -22,7 +22,7 @@ Do this first: once the phone is updated, it cannot be repeated without reinstal
 
 ## Part 2: a new household (both phones on the new version)
 
-On both phones sign out, delete the app and install the new version, so they start fresh. Only do this with an account you can sign in to again: a guest that signs out is gone.
+On both phones sign out, delete the app and install the new version. Use an account you can sign in to again: a guest who signs out is gone.
 
 | # | Do | You should see |
 |---|---|---|

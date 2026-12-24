@@ -120,3 +120,9 @@ type CalendarExpense struct {
 	Currency  string    `json:"currency"`
 	Category  string    `json:"category"`
 }
+
+// IsMoney reports whether the event is about the household's money, which a
+// connection without the finance right does not get.
+func (t CalendarEventType) IsMoney() bool {
+	return t == EventTypeExpense || t == EventTypeRecurringExpense
+}
