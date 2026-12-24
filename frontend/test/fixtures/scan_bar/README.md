@@ -107,7 +107,9 @@ They were sealed before anyone tuned on anything like them and scored once, with
 Item by item, new household: both right 113, only now 169, only the first 25, neither 275.
 By photo: 44 better, 5 worse, 14 level. With months of history the lists get to two thirds
 because of what the household wrote before (74% of the items it knows, 46% of the rest).
-@@WEB@@
+
+In Chromium, the same photos: every line above comes out the same, item by item.
+
 ### The receipts and recipes kept back
 
 110 receipts, 1,005 lines. This half has been scored five times in all, always for totals
@@ -177,7 +179,24 @@ moment, while the lines are found.
 | WebKit | 1,557 / 604 MB | **771** / 658 MB |
 | Firefox | 675 / 513 MB | **554 / 474 MB** |
 | Chromium | 629 / 470 MB | **552 / 458 MB** |
-@@TIMES@@
+
+Longest time the page itself stood still: 34 ms.
+
+### Time and size
+
+A laptop at 2,200 pixels, median of 28 receipts and 23 lists. Another project kept it busy
+(load 5 to 7) all the while, so compare the columns, not the seconds:
+
+| | first | now | now in Chromium |
+|---|---|---|---|
+| A receipt | 7.9 s | **1.8 s** | 8.9 s |
+| A list | 10.1 s | **1.4 s** | 6.3 s |
+
+The arm64 Android app is 63.4 MB instead of 99.5 MB (release APK, 24 December; 5 MB of the
+old one were these models, not yet switched on). A browser fetches about 11 MB with the first
+scan and nothing before it, but for the worker's script (0.25 MB compressed), which is
+saved with the app for use without a connection.
+
 **Not proven:** real phones (the live camera at 1,920 pixels among it), Safari on an iPhone,
 and handwriting in French, Spanish and Dutch.
 
