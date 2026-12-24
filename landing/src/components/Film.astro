@@ -1,0 +1,72 @@
+---
+// The film of the app (landing/film). It plays by itself while it is in view, unless the visitor paused it or asked for less motion.
+import { film, filmCopy, hasFilm, seconds, starts } from "../data/film";
+import type { SiteLanguage } from "../data/site";
+import { versioned } from "../data/versioned";
+interface Props { language: SiteLanguage; }
+const { language } = Astro.props;
+const copy = filmCopy[language];
+const tall = "(max-width: 720px)";
+---
+<figure class="film" data-film={JSON.stringify({ play: copy.play, pause: copy.pause })}>
+  <div class="film__picture">
+    <picture>
+      <source srcset={versioned(film.tall.webp)} media={tall} width="1080" height="1350" />
+      <img src={versioned(film.wide.webp)} width="1920" height="1080" alt={copy.shows} loading="lazy" decoding="async" />
+    </picture>
+    {hasFilm && (
+      <video muted loop playsinline preload="none" aria-label={copy.shows}>
+        {(["tall", "wide"] as const).map((cut) => (
+          <Fragment>
+            <source src={film[cut].av1} type={cut === "wide" ? 'video/mp4; codecs="av01.0.09M.10"' : 'video/mp4; codecs="av01.0.08M.10"'} media={cut === "tall" ? tall : undefined} />
+            <source src={film[cut].h264} type="video/mp4" media={cut === "tall" ? tall : undefined} />
+          </Fragment>
+        ))}
+      </video>
+    )}
+  </div>
+  {hasFilm && (
+    <div class="film__bar" hidden>
+      <button type="button" data-film-play aria-label={copy.play}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="play" d="M5.5 3.5v13l11-6.5z" /><path class="pause" d="M5 3.5h3.4v13H5zM11.6 3.5H15v13h-3.4z" /></svg></button>
+      <ol>
+        {copy.chapters.map((name, i) => (
+          <li style={`--long: ${((starts[i + 1] ?? seconds) - starts[i]).toFixed(1)}`}><button type="button" data-at={starts[i]} data-to={starts[i + 1] ?? seconds}><i></i><span>{name}</span></button></li>
+        ))}
+      </ol>
+      <button type="button" data-film-full aria-label={copy.full}><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="line" d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" /></svg></button>
+    </div>
+  )}
+</figure>
+
+<style>
+  .film { margin: 0; }
+  .film__picture { position: relative; aspect-ratio: 16 / 9; background: #e2762f; overflow: hidden; }
+  .film__picture img, .film__picture video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .film__picture video { opacity: 0; }
+  .film[data-shown] video { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) { .film video { transition: opacity 400ms var(--ease-enter); } }
+  .film video:fullscreen { object-fit: contain; opacity: 1; background: #000; }
+  .film__bar { display: flex; align-items: stretch; min-height: 56px; margin-top: .5rem; }
+  /* The room is kept, so nothing moves when the buttons come. */
+  .film__bar[hidden] { display: flex; visibility: hidden; }
+  .film button { padding: 0; border: 0; background: none; color: var(--text); }
+  .film__bar > button { display: grid; place-items: center; flex: none; width: 48px; }
+  .film__bar > button:first-child { margin-left: -14px; }
+  .film__bar > button:last-child { margin-right: -14px; }
+  .film svg { fill: currentColor; }
+  .film .line { fill: none; stroke: currentColor; stroke-width: 2; }
+  .film .pause, .film[data-playing] .play { display: none; }
+  .film[data-playing] .pause { display: block; }
+  .film ol { flex: 1; display: flex; gap: .5rem; min-width: 0; margin: 0 .5rem; padding: 0; list-style: none; }
+  .film li { flex: var(--long) 1 0; min-width: 0; display: grid; }
+  .film li button { display: grid; align-content: center; gap: .55rem; min-width: 0; text-align: start; font-size: .9375rem; line-height: 1.2; color: var(--text-2); }
+  .film li button:hover, .film li button[aria-current] { color: var(--text); }
+  .film li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .film i { display: block; height: 3px; background: linear-gradient(var(--text) 0 0) 0 0 / calc(var(--done, 0) * 100%) 100% no-repeat var(--hairline); }
+  @media (max-width: 720px) {
+    .film__picture { aspect-ratio: 4 / 5; margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.5rem)); }
+    .film ol { gap: .3rem; }
+    .film li { flex-grow: 1; }
+    .film li span { position: absolute; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); }
+  }
+</style>

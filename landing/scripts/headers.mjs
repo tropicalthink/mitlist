@@ -56,6 +56,9 @@ https://mitlist.pages.dev/*
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+/film/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /fonts/*
   Cache-Control: public, max-age=2592000
 
