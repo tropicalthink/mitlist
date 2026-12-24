@@ -224,6 +224,7 @@ type node struct {
 	base string
 	log  *syncBuffer
 	done chan struct{} // closed when the process has ended
+	old  bool          // the version in production
 }
 
 type syncBuffer struct {

@@ -62,6 +62,9 @@ apps() {
   server '' 'route.sh both'
   server PHONE=from-store 'apps.sh store queue' && server PHONE=from-store 'apps.sh new send LOSE=1' || rc=1
   server PHONE=from-live 'apps.sh old queue' && server PHONE=from-live 'apps.sh new send LOSE=1' || rc=1
+  # The live version lets one address make only a few guests in a while, and
+  # the runs before this one made them.
+  ssh "$HOST" docker restart mitlist-build-reh-old-backend >/dev/null
   server '' 'route.sh new old'
   server '' 'apps.sh new all LOSE=1 SERVER=live' || rc=1
   server '' 'route.sh new self'

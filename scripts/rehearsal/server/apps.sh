@@ -2,7 +2,7 @@
 # apps.sh <store|old|new> <all|queue|send> [LOSE=1 ...]: apps_test.dart with that
 # version's own app code. PHONE names the database it leaves or finds.
 . "$(dirname "$0")/common.sh"
-which=$1 mode=$2 log=$R/out/app-$1-$2.log; shift 2
+which=$1 mode=$2 log=$R/out/app-$1-$2-${PHONE:-$(date +%H%M%S)}.log; shift 2
 slot
 mkdir -p "$R/$which/frontend/test/rehearsal" "$R/phones"
 cp "$R/apps_test.dart" "$R/$which/frontend/test/rehearsal/"

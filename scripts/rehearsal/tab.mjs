@@ -117,6 +117,9 @@ const before = people();
 route('old');
 await page.goto('http://app.mitlist.test/');
 await see(/What do you need/);
+// The live app makes its list on the visit and moves to it by itself; with a
+// screen reader on, words typed during that move are lost there.
+for (let i = 0; i < 60 && !page.url().includes('/lists/'); i++) await sleep(500);
 await sleep(3000);
 await step('the live app', 'tea', false);
 broken = [];

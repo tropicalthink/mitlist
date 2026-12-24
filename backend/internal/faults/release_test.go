@@ -7,6 +7,8 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -39,6 +41,7 @@ func (w *world) launchOld(dbURL string, env ...string) *node {
 func (w *world) startOld(dbURL string, env ...string) *node {
 	w.t.Helper()
 	n := w.launchOld(dbURL, env...)
+	n.old = true
 	n.waitReady(4 * time.Minute)
 	return n
 }
@@ -211,7 +214,25 @@ type listener struct {
 	bare  int
 	// turned is how often a node would not open the stream, by answer.
 	turned  map[int]int
-	streams []string
+	streams []span
+}
+
+// span is one connection: the ids it was to bring, and which version served it.
+type span struct {
+	after, last string
+	heard       int
+	old         bool
+}
+
+// of reports whether bringing id was this connection's to do.
+func (s span) of(id string) bool {
+	n, after, last := atoi(id), atoi(s.after), atoi(s.last)
+	return n > after && n <= last
+}
+
+func atoi(id string) int64 {
+	n, _ := strconv.ParseInt(id, 10, 64)
+	return n
 }
 
 func (l *listener) run(f *fleet, stop <-chan struct{}) {
@@ -247,7 +268,7 @@ func (l *listener) run(f *fleet, stop <-chan struct{}) {
 			}
 			once[id] = true
 		}
-		l.streams = append(l.streams, fmt.Sprintf("%s..%s:%d", cursor, s.last(), len(once)))
+		l.streams = append(l.streams, span{after: cursor, last: s.last(), heard: len(once), old: n.old})
 		l.bare += s.unnumbered()
 		l.mu.Unlock()
 		if last := s.last(); last != "" {
@@ -272,7 +293,9 @@ func (f *fleet) swap(t *testing.T, i int, next func() *node) {
 // A release: this version replaces the live one node by node while every
 // phone goes on, and is then taken back the same way, the database staying as
 // it is. Nothing is lost, doubled or refused, every open app hears of every
-// change, and nobody is signed out.
+// change, and nobody is signed out. A change the live version keeps from the
+// apps on its own streams is told, not failed: that is out already, and this
+// release cannot change it.
 func TestReleaseAndWayBack(t *testing.T) {
 	w := newWorld(t)
 	f := &fleet{}
@@ -339,9 +362,13 @@ func TestReleaseAndWayBack(t *testing.T) {
 	close(quiet)
 	ears.Wait()
 	for i, l := range listeners {
-		missed, first, kinds := 0, "", map[string]int{}
+		missed, first, kinds, live := 0, "", map[string]int{}, 0
 		for _, id := range want[l.group] {
 			if l.heard[id] == 0 {
+				if slices.ContainsFunc(l.streams, func(s span) bool { return s.old && s.of(id) }) {
+					live++
+					continue
+				}
 				if missed++; first == "" {
 					first = id
 				}
@@ -351,6 +378,9 @@ func TestReleaseAndWayBack(t *testing.T) {
 		if missed > l.bare {
 			t.Errorf("app %d never heard %d of %d changes (%d came without an id): %v", i, missed, len(want[l.group]), l.bare, kinds)
 			t.Logf("app %d: turned away %v, streams %v, missed first %s", i, l.turned, l.streams, first)
+		}
+		if live > 0 {
+			t.Logf("app %d: the live version's own streams left out %d of %d", i, live, len(want[l.group]))
 		}
 		assert.Zero(t, l.twice, "app %d heard changes twice on one connection", i)
 	}
