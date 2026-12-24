@@ -2,9 +2,10 @@ import { localizedAlternates, site } from "../data/site";
 
 type Entry = { path: string; alternates?: { language: string; path: string }[]; xDefault?: string };
 
-const group = (path: string, xDefault: string): Entry[] => {
+// The English page is also the one for every other language (x-default).
+const group = (path: string): Entry[] => {
   const alternates = localizedAlternates(path);
-  return [xDefault, ...alternates.map((alternate) => alternate.path)].map((url) => ({ path: url, alternates, xDefault }));
+  return alternates.map((alternate) => ({ path: alternate.path, alternates, xDefault: alternates[0].path }));
 };
 const pair = (en: string, de: string): Entry[] => {
   const alternates = [{ language: "en", path: en }, { language: "de", path: de }];
@@ -13,11 +14,11 @@ const pair = (en: string, de: string): Entry[] => {
 
 // Every indexable page; pages in several languages list each other, as their hreflang links do.
 const entries: Entry[] = [
-  ...group("", "/"),
-  ...group("mobile-beta", "/mobile-beta/"),
-  ...group("hosting", "/hosting/"),
-  ...group("transparency", "/transparency/"),
-  ...group("security", "/security/"),
+  ...group(""),
+  ...group("mobile-beta"),
+  ...group("hosting"),
+  ...group("transparency"),
+  ...group("security"),
   ...pair("/terms/", "/agb/"),
   ...pair("/privacy/", "/datenschutz/"),
   { path: "/impressum/" },

@@ -139,5 +139,12 @@ void main() {
     expect(uploads.of(noteId).where((p) => p.failed), isEmpty,
         reason: 'the photo gave up while its note was still on its way');
     expect(service.attached, [(_serverNote, 'att-1')]);
+
+    // This server answers no reads, so the refresh after the sync tries a few
+    // more times before it leaves it to the next visit.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(minutes: 3));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
   });
 }

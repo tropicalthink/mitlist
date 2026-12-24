@@ -1,0 +1,68 @@
+---
+// The household's week, where the rest of the page meets: dinners whose shopping
+// flies onto the list, the bins with whoever's turn it is, and what the shop cost.
+import { liveCopy, onList, receipt, thing, week, weekdays } from "../data/live";
+import { household } from "../data/household";
+import type { SiteLanguage } from "../data/site";
+interface Props { language: SiteLanguage; bins: number; }
+const { language, bins } = Astro.props;
+const copy = liveCopy[language];
+const people = household(language);
+const open = onList.filter((line) => !line.ticked).map((line) => thing(line.id, language));
+const total = new Intl.NumberFormat(language, { style: "currency", currency: "EUR" }).format(receipt.reduce((sum, line) => sum + line.cents, 0) / 100);
+---
+<div class="week" data-week data-words={JSON.stringify({ shop: copy.weekShop, undo: copy.undo, onList: copy.onList })}>
+  <ol class="days">
+    {week.map(({ dinner, shop = [] }, i) => (
+      <li class="day">
+        <span class="day__name">{weekdays[language][i]}</span>
+        <div class="day__dinner">
+          {dinner ? <span>{copy.dinners[dinner]}</span> : <span class="day__free">{copy.free}</span>}
+          {shop.length > 0 && <span class="day__shop" aria-hidden="true">{shop.map((id) => { const it = thing(id, language); return <span class="item" data-buy={id} data-buy-name={it.name}>{it.glyph}</span>; })}</span>}
+        </div>
+        {i === 3 && <p class="day__also"><span class:list={["face", people[bins].ink]} aria-hidden="true">{people[bins].initials}</span><span data-week-bins>{copy.bins}</span></p>}
+        {i === 5 && <p class="day__also"><span class:list={["face", people[0].ink]} aria-hidden="true">{people[0].initials}</span><span>{copy.shop} <span class="day__sum" data-week-sum>{total}</span></span></p>}
+      </li>
+    ))}
+  </ol>
+  <div class="shelf">
+    <div class="shelf__list">
+      <p data-week-count aria-live="polite">{copy.onList.replace("{n}", String(open.length))}</p>
+      <p class="shelf__items" aria-hidden="true" data-shelf>{open.map((it) => <span class="item" data-on={it.id}>{it.glyph}</span>)}</p>
+    </div>
+    <button class="btn btn--ink" type="button" data-week-shop>{copy.weekShop}</button>
+  </div>
+</div>
+
+<style>
+  .week { display: grid; gap: 1.5rem; }
+  .days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--paper); }
+  .day { display: flex; flex-direction: column; gap: .5rem; min-height: 15rem; padding: 1rem .9rem 1.1rem; border-left: 1px solid var(--hairline); hyphens: auto; }
+  .day:first-child { border-left: 0; }
+  .day__name { font-size: .9375rem; color: var(--text-2); text-transform: capitalize; }
+  .day__dinner { display: grid; gap: .6rem; font-weight: 600; line-height: 1.3; }
+  .day__free { font-weight: 400; color: var(--text-3); }
+  .day__shop { display: flex; gap: .45rem; }
+  .day__shop .item { font-size: 1.35rem; color: var(--text-2); transition: opacity 200ms var(--ease-exit); }
+  .is-bought .day__shop .item { opacity: .3; }
+  .day__also { display: flex; align-items: start; gap: .5rem; margin-top: auto; padding-top: .8rem; font-size: .875rem; line-height: 1.35; }
+  .day__also .face { --size: 24px; }
+  .day__sum { display: block; font: 600 .875rem/1.4 var(--font-mono); }
+  .day__also :global(.is-done) { text-decoration: line-through; color: var(--text-3); }
+
+  .shelf { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; }
+  .shelf__list { display: grid; gap: .5rem; min-width: 0; font-weight: 600; }
+  .shelf__items { display: flex; flex-wrap: wrap; gap: .55rem .7rem; min-height: 1.75rem; }
+  .shelf__items :global(.item) { font-size: 1.6rem; }
+  .shelf .btn { flex: none; }
+
+  @media (max-width: 860px) {
+    .days { grid-template-columns: 1fr; }
+    .day { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: .1rem .75rem; min-height: 0; padding: .8rem 1rem; border-left: 0; border-top: 1px solid var(--hairline); }
+    .day:first-child { border-top: 0; }
+    .day__dinner { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; row-gap: .25rem; }
+    .day__also { grid-column: 2; padding-top: .35rem; align-items: center; }
+    .day__sum { display: inline; margin-left: .35rem; }
+    .shelf { flex-direction: column; align-items: stretch; }
+  }
+</style>

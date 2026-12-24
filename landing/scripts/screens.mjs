@@ -13,12 +13,15 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const input = path.resolve(process.argv[2] ?? path.join(here, "../../frontend/build/site_shots"));
 const output = path.join(here, "../public/screens");
 
+// Drawn by the harness, but the page does these moments live.
+const unused = /^(list-before|chores-before|money-receipt)-/;
+
 let total = 0;
 for (const lang of fs.readdirSync(input)) {
   const dir = path.join(input, lang);
   if (!fs.statSync(dir).isDirectory()) continue;
   fs.mkdirSync(path.join(output, lang), { recursive: true });
-  for (const file of fs.readdirSync(dir).filter((name) => name.endsWith(".png"))) {
+  for (const file of fs.readdirSync(dir).filter((name) => name.endsWith(".png") && !unused.test(name))) {
     const target = path.join(output, lang, file.replace(/\.png$/, ".webp"));
     const info = await sharp(path.join(dir, file))
       .resize({ width: 680 })

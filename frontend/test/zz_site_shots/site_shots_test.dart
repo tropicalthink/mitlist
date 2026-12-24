@@ -31,6 +31,8 @@ import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/screens/money/receipt_scan.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/canonical_display.dart'
+    show setGroceryDisplayLang;
 import 'package:mitlist/services/prompt_budget.dart';
 import 'package:mitlist/services/scan/receipt_parser.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
@@ -896,6 +898,9 @@ class _App {
     // decimal mark.
     tester.platformDispatcher.localeTestValue = Locale(lang);
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    // As in the app (app.dart): grocery names in the app's language.
+    setGroceryDisplayLang(lang);
+    addTearDown(() => setGroceryDisplayLang(null));
     final router = GoRouter(
       initialLocation: '/',
       routes: [GoRoute(path: '/', builder: (_, __) => screen)],

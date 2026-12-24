@@ -1,0 +1,10 @@
+/* The website's colours and type (landing/src/styles/global.css). */
+@font-face { font-family: "Space Grotesk"; src: url("../../frontend/assets/fonts/SpaceGrotesk.ttf"); font-weight: 300 700; }
+@font-face { font-family: "Inter"; src: url("../../frontend/assets/fonts/InterVariable.ttf"); font-weight: 100 900; }
+:root { --surface: #fffcf7; --text: #1a1714; --text-2: #5a5147; --hairline: #dcd6c7; --bezel: #26211d; }
+:root[data-theme="dark"] { --surface: #1a1714; --text: #fffcf7; --text-2: #dcd6c7; --hairline: #453d36; --bezel: #453d36; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; }
+body { color: var(--text); font-family: "Inter", sans-serif; }
+.phone { padding: 8px; border-radius: 36px; background: var(--bezel); }
+.phone img { display: block; width: 100%; border-radius: 28px; }

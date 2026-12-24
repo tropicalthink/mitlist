@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") ?? "light";</script>
+<div class="phone" style="width: 300px"><img id="screen" alt=""></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById("screen").src = `../../frontend/build/site_shots/en/${q.get("screen")}-${q.get("theme")}.png`;
+</script>

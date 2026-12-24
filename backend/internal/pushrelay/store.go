@@ -2,7 +2,6 @@ package pushrelay
 
 import (
 	"crypto/ed25519"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"os"
@@ -73,8 +72,8 @@ func openStore(dir string, max int, ttl idleTTL, now time.Time) (*store, error) 
 		return nil, err
 	}
 	for id, rec := range s.instances {
-		pub, err := base64.RawURLEncoding.DecodeString(rec.PublicKey)
-		if err != nil || len(pub) != ed25519.PublicKeySize {
+		pub, ok := decodeKey(rec.PublicKey)
+		if !ok {
 			return nil, errors.New("pushrelay: instances.json holds a malformed key")
 		}
 		s.keys[id] = pub
@@ -160,7 +159,7 @@ func (s *store) register(pub ed25519.PublicKey, now time.Time) (id string, added
 	if s.max > 0 && len(s.keys) >= s.max && s.forgetIdle(now) == 0 {
 		return "", false, errStoreFull
 	}
-	s.instances[id] = instanceRecord{PublicKey: base64.RawURLEncoding.EncodeToString(pub), CreatedAt: now.UTC()}
+	s.instances[id] = instanceRecord{PublicKey: encodeKey(pub), CreatedAt: now.UTC()}
 	if err := s.save(); err != nil {
 		delete(s.instances, id)
 		return "", false, err

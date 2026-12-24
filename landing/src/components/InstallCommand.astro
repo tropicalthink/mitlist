@@ -2,11 +2,11 @@
 import { site } from "../data/site";
 
 // The self-host install command with a copy button.
-interface Props { copy: string; copied: string; }
-const { copy, copied } = Astro.props;
+interface Props { copy: string; copied: string; large?: boolean; }
+const { copy, copied, large = false } = Astro.props;
 ---
 
-<div class="command">
+<div class:list={["command", { "command--large": large }]}>
   <pre><code>{site.selfHostInstall}</code></pre>
   <button class="btn" type="button" data-copy={site.selfHostInstall} data-copied={copied} aria-live="polite" hidden>{copy}</button>
 </div>
@@ -28,8 +28,13 @@ const { copy, copied } = Astro.props;
 <style>
   .command { display: flex; align-items: stretch; gap: .75rem; margin-block: 1.5rem; }
   .command pre { flex: 1; min-width: 0; margin: 0; padding: .8rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raised); border: 1px solid var(--control); }
-  .command code { font: 500 .9375rem/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .command code { font: 500 .9375rem/1.6 var(--font-mono); }
   .command .btn { flex: none; min-width: 7.5rem; }
   .command .btn[hidden] { display: none; }
+  .command--large { gap: 0; border: 1px solid var(--control); background: var(--paper); }
+  .command--large pre { padding: clamp(1.1rem, 2.4vw, 2rem) clamp(1.1rem, 2.4vw, 2rem); border: 0; background: none; }
+  .command--large code { font-size: clamp(.875rem, .45rem + 2.1vw, 2.05rem); line-height: 1.5; letter-spacing: -.04em; }
+  .command--large .btn { min-width: 9rem; border: 0; background: var(--text); color: var(--surface); }
+  .command--large .btn:hover { background: color-mix(in srgb, var(--text) 84%, var(--surface)); }
   @media (max-width: 720px) { .command { flex-direction: column; } }
 </style>

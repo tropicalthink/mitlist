@@ -1,0 +1,41 @@
+---
+// One line of the working list; empty, it is the one the script copies.
+import { hands, penTick } from "../data/pen";
+interface Props { id?: string; name?: string; glyph?: string; amount?: string; ticked?: boolean; by?: number; }
+const { id, name, glyph, amount, ticked = false, by = 0 } = Astro.props;
+const tick = penTick(hands[by], 26);
+---
+<li class:list={["line", `ink-${by}`]} data-line={id ?? ""}>
+  <label>
+    <input class="visually-hidden" type="checkbox" checked={ticked} />
+    <svg class="line__box" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+      <rect x=".75" y=".75" width="18.5" height="18.5" />
+      <path class="line__tick" d={tick.ink} transform="translate(-.2 -5.4)" />
+    </svg>
+    <span class="item" aria-hidden="true" data-glyph>{glyph}</span>
+    <span class="line__name"><span data-name>{name}</span></span>
+    <span class="line__amount" data-amount>{amount}</span>
+  </label>
+</li>
+
+<style>
+  .line { position: relative; height: var(--row); border-top: 1px solid var(--hairline); }
+  label { display: grid; grid-template-columns: 20px 1.5rem minmax(0, 1fr) auto auto; align-items: center; column-gap: .8rem; height: 100%; padding-inline: 1.15rem; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  label:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+  label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+  .line__box { overflow: visible; transition: transform 160ms var(--ease-enter); }
+  .line__box rect { fill: none; stroke: var(--control); stroke-width: 1.5; }
+  label:active .line__box { transform: scale(.86); }
+  .line__tick { fill: var(--ink); clip-path: inset(-20% 110% -20% -20%); transition: clip-path 90ms var(--ease-exit); }
+  .item { font-size: 1.3rem; color: var(--text-2); transition: opacity 200ms var(--ease-exit) 200ms; }
+  .line__name { position: relative; min-width: 0; font-weight: 500; white-space: nowrap; }
+  .line__name [data-name] { position: relative; display: inline-block; max-width: 100%; vertical-align: top; overflow: hidden; text-overflow: ellipsis; transition: color 200ms var(--ease-exit); }
+  .line__name :global(svg) { position: absolute; left: 0; top: 50%; height: 14px; margin-top: -6px; max-width: none; overflow: visible; fill: var(--ink); clip-path: inset(-50% 102% -50% -2%); transition: clip-path 110ms var(--ease-exit); pointer-events: none; }
+  .line__amount { font-size: .9375rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  :checked ~ .line__box .line__tick { clip-path: inset(-20% -20% -20% -20%); transition: clip-path 240ms cubic-bezier(.45, .1, .4, 1); }
+  :checked ~ .line__name :global(svg) { clip-path: inset(-50% -2% -50% -2%); transition: clip-path 340ms var(--pen, var(--ease-enter)) 170ms; }
+  :checked ~ .line__name [data-name], :checked ~ .line__amount { color: var(--text-3); }
+  :checked ~ .item { opacity: .45; }
+  @media (scripting: none) { :checked ~ .line__name [data-name] { text-decoration: line-through; } }
+  @media (prefers-reduced-motion: reduce) { .line * { transition: none !important; } }
+</style>

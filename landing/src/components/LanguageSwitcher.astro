@@ -6,10 +6,11 @@ const { language = "en", path = "" } = Astro.props;
 ---
 
 <label class="language-picker">
-  <span class="visually-hidden">Language</span>
+  <span class="language-picker__now" aria-hidden="true">{language.toUpperCase()}</span>
+  <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" /></svg>
   <select aria-label="Language" data-language-picker>
     {supportedLanguages.map((code) => (
-      <option value={localizedPath(code, path)} selected={code === language}>{languageNames[code]}</option>
+      <option value={localizedPath(code, path)} data-language={code} selected={code === language}>{languageNames[code]}</option>
     ))}
   </select>
 </label>
@@ -17,13 +18,17 @@ const { language = "en", path = "" } = Astro.props;
 <script>
   document.querySelectorAll<HTMLSelectElement>("[data-language-picker]").forEach((picker) => {
     picker.addEventListener("change", () => {
-      document.cookie = `mitlist-language=${picker.value.split("/")[1]};path=/;max-age=31536000;SameSite=Lax`;
+      document.cookie = `mitlist-language=${picker.selectedOptions[0].dataset.language};path=/;max-age=31536000;SameSite=Lax`;
       window.location.assign(picker.value);
     });
   });
 </script>
 
 <style>
-  .language-picker { display: inline-flex; }
-  select { min-height: 44px; border: 1px solid var(--control); border-radius: 0; padding: .5rem 2rem .5rem .7rem; background: var(--surface); color: var(--text); font: 500 .9375rem var(--font-body); cursor: pointer; }
+  /* The system's own menu, behind two quiet letters. */
+  .language-picker { position: relative; display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding-inline: .6rem; font-weight: 500; font-size: .9375rem; color: var(--text-2); }
+  .language-picker:hover { color: var(--text); }
+  .language-picker:focus-within:has(:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: 500 1rem var(--font-body); background: var(--surface); color: var(--text); }
 </style>

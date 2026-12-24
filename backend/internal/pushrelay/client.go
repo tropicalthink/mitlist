@@ -196,7 +196,7 @@ func (c *Client) ensureRegistered(ctx context.Context) error {
 	if c.registered {
 		return nil
 	}
-	body, err := json.Marshal(RegisterRequest{PublicKey: base64.RawURLEncoding.EncodeToString(c.priv.Public().(ed25519.PublicKey))})
+	body, err := json.Marshal(RegisterRequest{PublicKey: encodeKey(c.priv.Public().(ed25519.PublicKey))})
 	if err != nil {
 		return err
 	}
@@ -234,6 +234,7 @@ func (c *Client) post(ctx context.Context, req PushRequest) (int, string, error)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set(HeaderInstance, c.instance)
+	httpReq.Header.Set(HeaderKey, encodeKey(c.priv.Public().(ed25519.PublicKey)))
 	httpReq.Header.Set(HeaderTimestamp, strconv.FormatInt(unix, 10))
 	httpReq.Header.Set(HeaderSignature, base64.RawURLEncoding.EncodeToString(ed25519.Sign(c.priv, signingInput(PathPush, unix, body))))
 	resp, err := c.http.Do(httpReq)

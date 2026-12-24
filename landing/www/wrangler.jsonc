@@ -1,0 +1,8 @@
+// Published once by hand: npx wrangler deploy --config www/wrangler.jsonc
+{
+  "name": "mitlist-www",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "www.mitlist.me/*", "zone_name": "mitlist.me" }]
+}

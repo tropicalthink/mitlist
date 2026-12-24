@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -22,6 +23,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/observability"
+	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/selfhost"
 	"github.com/mitlist-app/mitlist/internal/server"
@@ -44,6 +46,15 @@ func main() {
 	if err := selfhost.LeaveRoot(); err != nil {
 		selfhost.ExplainStart(err).Print(os.Stderr, notStarted)
 		os.Exit(1)
+	}
+	// The hosted service runs the push relay for self-hosts from this image too.
+	if len(os.Args) == 2 && os.Args[1] == "push-relay" {
+		log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+		if err := pushrelay.Run(log); err != nil {
+			log.Error("push relay stopped", "err", err)
+			os.Exit(1)
+		}
+		return
 	}
 	// "mitlist doctor", "mitlist backup" and the like.
 	if code, ran := selfhost.RunCommand(os.Args[1:], version, os.Stdout); ran {

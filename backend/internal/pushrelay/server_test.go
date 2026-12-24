@@ -202,6 +202,52 @@ func TestRegister_OneIPv6NetworkSharesOneAllowance(t *testing.T) {
 	require.Equal(t, http.StatusOK, from("[2001:db8:1:3::1]:4000"), "another network has its own allowance")
 }
 
+// Behind a proxy every request comes from the proxy: the allowance follows
+// the address the proxy names, and nobody else's header counts.
+func TestRegister_AllowanceFollowsTheProxysHeader(t *testing.T) {
+	r := newRelay(t, func(c *Config) {
+		c.Limits.RegisterPerHour = 1
+		c.ClientIPHeader = "CF-Connecting-IP"
+	})
+	from := func(header, addr string) int {
+		pub, _, _ := ed25519.GenerateKey(rand.Reader)
+		req := registerRequest(pub)
+		req.Header.Set(header, addr)
+		return r.do(req).Code
+	}
+	require.Equal(t, http.StatusOK, from("CF-Connecting-IP", "198.51.100.1"))
+	require.Equal(t, http.StatusOK, from("CF-Connecting-IP", "198.51.100.2"))
+	require.Equal(t, http.StatusTooManyRequests, from("CF-Connecting-IP", "198.51.100.1"))
+	require.Equal(t, http.StatusTooManyRequests, from("X-Real-IP", "198.51.100.3"), "counted as the proxy, whose allowance newRelay spent")
+}
+
+// A push that brings its instance's key makes the instance known, but only
+// when it is that instance's key and the push is signed with it.
+func TestPush_WithItsKeyNeedsNoRegistration(t *testing.T) {
+	r := newRelay(t, nil)
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	send := func(signer ed25519.PrivateKey, key ed25519.PublicKey) *httptest.ResponseRecorder {
+		p := alert("device-a")
+		p.ID = newID()
+		body, err := json.Marshal(p)
+		require.NoError(t, err)
+		req := signed(signer, InstanceID(pub), r.clock.now(), body)
+		if key != nil {
+			req.Header.Set(HeaderKey, encodeKey(key))
+		}
+		return r.do(req)
+	}
+	require.Equal(t, CodeUnknownInstance, errorCode(t, send(priv, nil)))
+	require.Equal(t, CodeUnknownInstance, errorCode(t, send(r.priv, r.priv.Public().(ed25519.PublicKey))), "another instance's key")
+	require.Equal(t, CodeBadSignature, errorCode(t, send(r.priv, pub)), "signed by someone else")
+	require.Equal(t, 1, r.srv.Instances(), "none of these registered anything")
+
+	require.Equal(t, http.StatusNoContent, send(priv, pub).Code)
+	require.Equal(t, 2, r.srv.Instances())
+	require.Equal(t, http.StatusNoContent, send(priv, nil).Code, "known from now on")
+}
+
 func TestPush_AlertShowsOnlyThePlaceholder(t *testing.T) {
 	r := newRelay(t, nil)
 	rec := r.push(PushRequest{Kind: KindAlert, Platform: "ios", Token: "device-a", Lang: "de", Ciphertext: "c2VhbGVk", Collapse: "0123abcd"})

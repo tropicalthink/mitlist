@@ -12,6 +12,8 @@
 #
 # A new GHCR package is private: make mitlist public once, in the package
 # settings, after the first run.
+#
+# Then docker-hub.yml copies the version to Docker Hub.
 name: release-images
 
 on:
@@ -30,6 +32,8 @@ permissions:
 jobs:
   images:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.settings.outputs.version }}
     steps:
       - name: Settings
         id: settings
@@ -95,3 +99,11 @@ jobs:
             echo "::error::$IMAGE is not public. Make it public once: the package's settings, Danger zone, Change visibility."
             exit 1
           }
+
+  docker-hub:
+    needs: images
+    uses: ./.github/workflows/docker-hub.yml
+    with:
+      version: ${{ needs.images.outputs.version }}
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

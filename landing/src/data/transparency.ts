@@ -37,10 +37,10 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
     smallTitle: "How hosting stays small",
     small: [
       "The hosted service runs across infrastructure we operate in Eygelshoven, the Netherlands, and Nuremberg, Germany. PostgreSQL is self-managed and replicated, Cloudflare fronts the service, and Cloudflare R2 stores attachments under our EU data-location configuration. Each household has 1 GB of file storage, with atomic quota reservations and cleanup of abandoned uploads.",
-      "Mobile list recognition runs on iOS and Android devices. No hosted AI service is called for a scan.",
+      "Lists, receipts and recipes are read on the device itself, on phones and in browsers alike. No hosted AI service is called for a scan.",
       "Encrypted PostgreSQL backups are taken twice daily. A rolling 30-day retention policy and a separate recovery copy for R2 attachments are public-beta launch work; until those controls are verified, we do not claim a zero recovery point or independent attachment backup.",
     ],
-    services: "Other services in the loop: Amazon SES in Frankfurt for transactional email, Firebase for push notifications and app attestation, Cloudflare Turnstile for web guest sign-up and testing-list signups, and a self-run GlitchTip for crash reports.",
+    services: "Other services in the loop: Amazon SES in Frankfurt for transactional email, Firebase for push notifications and app attestation, Cloudflare Turnstile for web guest sign-up, and a self-run GlitchTip for crash reports.",
     servicesLink: "The privacy policy lists each one with what it receives.",
     moneyTitle: "How the money works",
     money: [
@@ -66,10 +66,10 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
     smallTitle: "Wie das Hosting klein bleibt",
     small: [
       "Der gehostete Dienst läuft auf Infrastruktur, die wir in Eygelshoven (Niederlande) und Nürnberg betreiben. PostgreSQL betreiben wir selbst und repliziert, Cloudflare steht vor dem Dienst, und Cloudflare R2 speichert Anhänge mit unserer Einstellung für Datenhaltung in der EU. Jeder Haushalt hat 1 GB Dateispeicher, mit atomaren Kontingent-Reservierungen und dem Aufräumen abgebrochener Uploads.",
-      "Die Listenerkennung auf dem Handy läuft auf iOS- und Android-Geräten. Für einen Scan wird kein gehosteter KI-Dienst aufgerufen.",
+      "Listen, Belege und Rezepte werden auf dem Gerät selbst gelesen, auf dem Handy genauso wie im Browser. Für einen Scan wird kein gehosteter KI-Dienst aufgerufen.",
       "Verschlüsselte PostgreSQL-Backups entstehen zweimal täglich. Eine rollierende Aufbewahrung von 30 Tagen und eine separate Wiederherstellungskopie der R2-Anhänge gehören zur Arbeit für den Start der öffentlichen Beta; bis diese Vorkehrungen geprüft sind, versprechen wir weder eine Wiederherstellung ohne Datenverlust noch ein unabhängiges Backup der Anhänge.",
     ],
-    services: "Weitere beteiligte Dienste: Amazon SES in Frankfurt für Transaktions-E-Mails, Firebase für Push-Benachrichtigungen und App-Attestierung, Cloudflare Turnstile für Gastkonten im Web und Anmeldungen zur Testliste sowie ein selbst betriebenes GlitchTip für Absturzberichte.",
+    services: "Weitere beteiligte Dienste: Amazon SES in Frankfurt für Transaktions-E-Mails, Firebase für Push-Benachrichtigungen und App-Attestierung, Cloudflare Turnstile für Gastkonten im Web sowie ein selbst betriebenes GlitchTip für Absturzberichte.",
     servicesLink: "Die Datenschutzerklärung nennt jeden Dienst und was er erhält.",
     moneyTitle: "Wie das Geld funktioniert",
     money: [
@@ -95,10 +95,10 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
     smallTitle: "Cómo se mantiene pequeño el alojamiento",
     small: [
       "El servicio alojado funciona en infraestructura que gestionamos en Eygelshoven (Países Bajos) y Núremberg (Alemania). PostgreSQL lo administramos nosotros y está replicado, Cloudflare está delante del servicio y Cloudflare R2 guarda los adjuntos con nuestra configuración de ubicación de datos en la UE. Cada hogar tiene 1 GB de almacenamiento de archivos, con reservas de cuota atómicas y limpieza de subidas abandonadas.",
-      "El reconocimiento de listas en el teléfono se hace en los dispositivos iOS y Android. Ningún escaneo llama a un servicio de IA alojado.",
+      "Las listas, los tiques y las recetas se leen en el propio dispositivo, tanto en el teléfono como en el navegador. Ningún escaneo llama a un servicio de IA alojado.",
       "Las copias de seguridad cifradas de PostgreSQL se hacen dos veces al día. Una retención continua de 30 días y una copia de recuperación aparte para los adjuntos de R2 son trabajo pendiente para el lanzamiento de la beta pública; hasta que esas medidas estén verificadas, no prometemos una recuperación sin pérdida de datos ni una copia independiente de los adjuntos.",
     ],
-    services: "Otros servicios que intervienen: Amazon SES en Fráncfort para el correo transaccional, Firebase para las notificaciones push y la verificación de la app, Cloudflare Turnstile para las cuentas de invitado en la web y las inscripciones a la lista de pruebas, y un GlitchTip propio para los informes de errores.",
+    services: "Otros servicios que intervienen: Amazon SES en Fráncfort para el correo transaccional, Firebase para las notificaciones push y la verificación de la app, Cloudflare Turnstile para las cuentas de invitado en la web, y un GlitchTip propio para los informes de errores.",
     servicesLink: "La política de privacidad (en inglés) indica cada uno y lo que recibe.",
     moneyTitle: "Cómo funciona el dinero",
     money: [
@@ -124,10 +124,10 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
     smallTitle: "Comment l’hébergement reste léger",
     small: [
       "Le service hébergé tourne sur une infrastructure que nous exploitons à Eygelshoven (Pays-Bas) et à Nuremberg (Allemagne). PostgreSQL est géré par nos soins et répliqué, Cloudflare se place devant le service et Cloudflare R2 stocke les pièces jointes avec notre configuration de localisation des données dans l’UE. Chaque foyer dispose de 1 Go de stockage de fichiers, avec des réservations de quota atomiques et le nettoyage des envois abandonnés.",
-      "La reconnaissance des listes sur mobile s’exécute sur les appareils iOS et Android. Aucun service d’IA hébergé n’est appelé pour un scan.",
+      "Les listes, les tickets et les recettes sont lus sur l’appareil lui-même, sur le téléphone comme dans le navigateur. Aucun service d’IA hébergé n’est appelé pour un scan.",
       "Des sauvegardes PostgreSQL chiffrées sont faites deux fois par jour. Une rétention glissante de 30 jours et une copie de récupération séparée pour les pièces jointes R2 font partie du travail de lancement de la bêta publique ; tant que ces mesures ne sont pas vérifiées, nous ne promettons ni restauration sans perte ni sauvegarde indépendante des pièces jointes.",
     ],
-    services: "Autres services impliqués : Amazon SES à Francfort pour les e-mails transactionnels, Firebase pour les notifications push et l’attestation de l’application, Cloudflare Turnstile pour les comptes invités sur le Web et les inscriptions à la liste de test, et une instance GlitchTip que nous gérons pour les rapports de plantage.",
+    services: "Autres services impliqués : Amazon SES à Francfort pour les e-mails transactionnels, Firebase pour les notifications push et l’attestation de l’application, Cloudflare Turnstile pour les comptes invités sur le Web, et une instance GlitchTip que nous gérons pour les rapports de plantage.",
     servicesLink: "La politique de confidentialité (en anglais) indique chacun d’eux et ce qu’il reçoit.",
     moneyTitle: "Comment fonctionne l’argent",
     money: [
@@ -153,10 +153,10 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
     smallTitle: "Hoe de hosting klein blijft",
     small: [
       "De gehoste dienst draait op infrastructuur die we beheren in Eygelshoven en in Neurenberg (Duitsland). PostgreSQL beheren we zelf en is gerepliceerd, Cloudflare staat voor de dienst en Cloudflare R2 bewaart bijlagen met onze instelling voor gegevensopslag in de EU. Elk huishouden heeft 1 GB bestandsopslag, met atomaire quotumreserveringen en opruiming van afgebroken uploads.",
-      "Lijstherkenning op je telefoon gebeurt op iOS- en Android-apparaten zelf. Voor een scan wordt geen gehoste AI-dienst aangeroepen.",
+      "Lijsten, bonnen en recepten worden op het apparaat zelf gelezen, op je telefoon en in de browser. Voor een scan wordt geen gehoste AI-dienst aangeroepen.",
       "Versleutelde PostgreSQL-back-ups worden twee keer per dag gemaakt. Een doorlopende bewaartermijn van 30 dagen en een aparte herstelkopie van de R2-bijlagen horen bij het werk voor de lancering van de openbare bèta; tot die maatregelen gecontroleerd zijn, beloven we geen herstel zonder gegevensverlies en geen onafhankelijke back-up van bijlagen.",
     ],
-    services: "Andere diensten die meedoen: Amazon SES in Frankfurt voor transactionele e-mail, Firebase voor pushmeldingen en app-attestatie, Cloudflare Turnstile voor gastaccounts op het web en aanmeldingen voor de testlijst, en een eigen GlitchTip voor crashrapporten.",
+    services: "Andere diensten die meedoen: Amazon SES in Frankfurt voor transactionele e-mail, Firebase voor pushmeldingen en app-attestatie, Cloudflare Turnstile voor gastaccounts op het web, en een eigen GlitchTip voor crashrapporten.",
     servicesLink: "Het privacybeleid (in het Engels) noemt elke dienst en wat die ontvangt.",
     moneyTitle: "Hoe het geld werkt",
     money: [

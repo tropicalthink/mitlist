@@ -1,9 +1,9 @@
 ---
 import HostingPage from "../../components/HostingPage.astro";
-import { supportedLanguages, type SiteLanguage } from "../../data/site";
+import { prefixedLanguages, type SiteLanguage } from "../../data/site";
 
 export function getStaticPaths() {
-  return supportedLanguages.map((lang) => ({ params: { lang }, props: { language: lang } }));
+  return prefixedLanguages.map((lang) => ({ params: { lang }, props: { language: lang } }));
 }
 
 interface Props { language: SiteLanguage; }

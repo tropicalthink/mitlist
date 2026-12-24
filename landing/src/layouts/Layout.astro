@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { versioned } from "../data/versioned";
 import { ogLocale, site, type SiteLanguage } from "../data/site";
 
 export interface Alternate { language: SiteLanguage; path: string; }
@@ -35,7 +36,7 @@ const {
 } = Astro.props;
 
 const absolute = (path: string) => new URL(path, site.origin).href;
-const socialImage = absolute(image ?? `/social/${language}.png`);
+const socialImage = absolute(image ?? versioned(`/social/${language}.png`));
 const socialAlt = imageAlt ?? title;
 const skipLabel = {
   en: "Skip to content",
@@ -53,7 +54,7 @@ const skipLabel = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="robots" content={noindex ? "noindex" : "max-image-preview:large"} />
     {canonical && <link rel="canonical" href={absolute(canonical)} />}
     {alternates.map((alternate) => <link rel="alternate" hreflang={alternate.language} href={absolute(alternate.path)} />)}
     {xDefault && <link rel="alternate" hreflang="x-default" href={absolute(xDefault)} />}

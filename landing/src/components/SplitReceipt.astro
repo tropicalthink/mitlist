@@ -1,0 +1,66 @@
+---
+// A receipt that splits itself, line by line, between the four of them. A tap
+// takes somebody off a line; what the visitor put on the list above is on it too.
+import ReceiptLine from "./ReceiptLine.astro";
+import { liveCopy, receipt, thing } from "../data/live";
+import { household } from "../data/household";
+import type { SiteLanguage } from "../data/site";
+interface Props { language: SiteLanguage; }
+const { language } = Astro.props;
+const copy = liveCopy[language];
+const people = household(language);
+const euro = new Intl.NumberFormat(language, { style: "currency", currency: "EUR" });
+const plain = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const lines = receipt.map((line) => ({ ...line, ...thing(line.id, language), price: plain.format(line.cents / 100) }));
+const total = receipt.reduce((sum, line) => sum + line.cents, 0);
+// Every cent has an owner: the odd ones go to the first on the line, as in the app.
+const shares = people.map((_, i) => receipt.reduce((sum, { cents, who = [0, 1, 2, 3] }) => {
+  const place = who.indexOf(i);
+  return place < 0 ? sum : sum + Math.floor(cents / who.length) + (place < cents % who.length ? 1 : 0);
+}, 0));
+---
+<div class="split" data-receipt data-words={JSON.stringify({ language, share: copy.takeOff })}>
+  <div class="paper">
+    <p class="paper__shop">{copy.shop}</p>
+    <ul data-receipt-lines>
+      {lines.map((line, i) => <ReceiptLine {...line} index={i} people={people} say={copy.takeOff} />)}
+    </ul>
+    <p class="paper__total"><span>{copy.total}</span><span data-receipt-total>{euro.format(total / 100)}</span></p>
+    <span class="paper__light" aria-hidden="true"></span>
+  </div>
+  <ul class="owed">
+    {people.map((person, i) => (
+      <li>
+        <span class:list={["face", person.ink]} aria-hidden="true">{person.initials}</span>
+        <span class="owed__name">{person.name}</span>
+        <span class="owed__sum" data-owed>{euro.format(shares[i] / 100)}</span>
+      </li>
+    ))}
+  </ul>
+  <template data-receipt-template><ReceiptLine people={people} say={copy.takeOff} /></template>
+</div>
+
+<style>
+  .split { display: grid; gap: 1.75rem; }
+  .paper { --tooth: 9px; position: relative; padding: 1.4rem 1.5rem calc(1.2rem + var(--tooth)); background: var(--paper); font-variant-numeric: tabular-nums;
+    mask: conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 100% / calc(var(--tooth) * 2) var(--tooth) repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth)) no-repeat; }
+  .paper__shop { font: 600 .9375rem/1.4 var(--font-mono); color: var(--text-2); margin-bottom: .6rem; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .paper__total { display: flex; justify-content: space-between; padding-top: .9rem; font: 700 1.125rem/1.4 var(--font-mono); }
+  .owed { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .owed li { display: grid; justify-items: center; gap: .1rem; text-align: center; }
+  .owed .face { --size: clamp(2.75rem, 2.4rem + 1vw, 3.25rem); margin-bottom: .4rem; }
+  .owed__name { font-size: .9375rem; color: var(--field-text); }
+  .owed__sum { font: 700 clamp(1rem, .9rem + .4vw, 1.25rem)/1.3 var(--font-mono); letter-spacing: -.03em; white-space: nowrap; }
+
+  /* Read once when it comes into view: a light goes down the paper and each line finds its people. */
+  .paper__light { position: absolute; inset: 0 0 auto; height: 3px; background: var(--solid); opacity: 0; pointer-events: none; }
+  .split :global(.sharers .face) { transition: transform 260ms var(--ease-enter), opacity 160ms var(--ease-exit); transition-delay: calc(var(--at, 0) * 130ms + var(--who, 0) * 35ms + 120ms); }
+  [data-state="paper"] :global(.sharers .face) { opacity: 0 !important; transform: scale(.4); transition: none; }
+  [data-state="paper"] .owed { opacity: 0; transform: translateY(8px); }
+  [data-state="read"] .owed { transition: opacity 260ms var(--ease-enter) 900ms, transform 420ms var(--ease-enter) 900ms; }
+  [data-state="read"] .paper__light { animation: light 980ms cubic-bezier(.45, .05, .55, .95); }
+  [data-state="done"] :global(.sharers .face) { transition-delay: 0ms; }
+  @keyframes light { 0% { top: 0; opacity: 1; } 92% { opacity: 1; } 100% { top: calc(100% - var(--tooth)); opacity: 0; } }
+  @media (max-width: 480px) { .paper { padding-inline: 1.1rem; } }
+</style>

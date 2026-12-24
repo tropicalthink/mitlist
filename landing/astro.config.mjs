@@ -8,4 +8,6 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://mitlist.me',
   trailingSlash: 'always',
+  // The styles come with the page: no second trip before the first paint.
+  build: { inlineStylesheets: 'always' },
 });

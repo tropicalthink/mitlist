@@ -89,7 +89,7 @@ Keyboard (scripted Tab walk on /en/): every link, the language picker, the three
    - Final redraw on 2026-12-12 with the fixes for those five (languages ce632fe2e, 728b96782; lists b366cf43c, e274f2850, 834abda1c): all five are gone. Held back at the previous screens, still wrong: Spanish and French cherry tomatoes drawn as cherries and Spanish spaghetti with no picture (lists screens), French "Hay Milk" and "Condensed Milk" in English among the suggestions, and French "1 tâches sur 4 en cours sont pour toi" (chores after).
    - Last redraw on 2026-12-12 with lists 3db36de60, bee8b01f0 and languages 42822b85c, 6a6f1ecb3, d6b7e43a8: every screen in all five languages checked by eye, nothing held back; social cards rebuilt.
 2. **Dutch:** the app speaks Dutch (`app_nl.arb`). The harness simply had no Dutch household, so it now has one ("havermelk" typed in the list), and Dutch pages use the Dutch screens.
-3. **Google Play badge:** the official badge, see below. The iPhone beta stays a text link ("iPhone? Join the beta").
+3. **Google Play badge:** the official badge, see below. The iPhone beta stays a text link ("iPhone? Join the beta"). *Replaced 2026-12-24 (user): the ways to get mitlist are one list with the app's checkbox, pen tick and spring (`GetList.astro`); the badge files are gone.*
 4. The cork-board hero and the console easter egg stay out.
 5. The moment wording is confirmed.
 6. The harness stays, gated by `SITE_SHOTS=1`. Its header says how to pin the clock.
@@ -176,3 +176,19 @@ Best practices stays 96 only because the analytics beacon refuses a localhost or
 - The home page's self-host row linked docs.mitlist.me, which answers 522 (the header's "Docs" link still does; not fixed here). It now opens the hosting page in the reader's language.
 - `npm run check:seo`: 36 pages, no problems. Under `wrangler pages dev`: no CSP violations on the new pages, language detection lands on /de/hosting/ etc., /hosting redirects to /hosting/.
 - Lighthouse (same setup as above), 12 runs: performance 99–100, accessibility 100, best practices 96 (the analytics beacon on localhost), SEO 100, LCP 1.2–1.7 s mobile, CLS 0.
+
+## One address per page (2026-12-24)
+- English pages have no prefix (`/`, `/hosting/`); `/en/…` answers 301. Before, `/` and `/en/` held the same text, each with itself as the canonical, so search engines had to choose.
+- `www.mitlist.me` answered 522 (a wildcard DNS record with nothing behind it); a small Worker (`landing/www/`) now sends it to the same address on mitlist.me. `mitlist.pages.dev` says noindex.
+- Hosting titles lead with what self-hosters type ("self-hosted shopping list"). Info pages carry a BreadcrumbList. `npm run indexnow` tells Bing and others about a publish.
+- The footer no longer links status.mitlist.me (522, no status page exists) and no longer carries Google's trademark line (the badge is gone); the Impressum names the trademark.
+
+## Half the words (2026-12-24)
+- "Too much blabla": the home page went from 696 to about 360 words. The FAQ is gone (all five answers stood elsewhere on the page) with its FAQPage data, which gave no rich result anyway; intros that repeated their title are gone; features and terms are one line each.
+- Pricing asks "How many of you live together?" (`HouseholdPrice.astro`) instead of showing two price blocks.
+
+## One household, working (2026-12-24)
+- "I want it to feel like it was built by a studio": the page showed screenshots of the app in one repeated layout. It now is a household you can use: a list with the app's words and pictures, a receipt split by tapping, a chore wheel that turns, a week that shops for itself. All read one list, so each shows what was done in the others.
+- Colour has one meaning: a field is in the ink of the person it is about. The one solid orange field is the end of the page.
+- The app's real screens moved from the hero into one rail that carries the feature list. The before/after screens and "Play again" are gone.
+- Header: the language is two letters over the system's menu; the line under the header appears once something scrolls beneath it.

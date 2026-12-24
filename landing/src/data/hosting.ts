@@ -30,6 +30,8 @@ export interface HostingCopy {
   /** The small section on the home page. */
   homeTitle: string;
   homeBody: string;
+  /** What it runs on, under the command. */
+  homeNeeds: string;
   quickSteps: { title: string; body: string }[];
   quickAfter: string;
   /** What update, doctor and backup do, in that order. */
@@ -41,7 +43,7 @@ export interface HostingCopy {
 
 export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
   en: {
-    title: "Hosted or self-hosted household app — mitlist",
+    title: "Self-hosted shopping list and household app | mitlist",
     description: "Use mitlist on the official hosted service, free for up to four people, or self-host the complete open-source app with Docker Compose on your own server.",
     eyebrow: "Two good doors",
     heading: "Hosted for ease. Self-hosted for control.",
@@ -52,7 +54,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "10 MB maximum per uploaded file",
       "No ads and no sale of household data",
-      "On-device text recognition in the iOS and Android apps, so scans do not spend a hosted AI allowance",
+      "Text recognition on the device itself, in the apps and in the browser, so scans do not spend a hosted AI allowance",
       "Households with 5 or more members need one Premium subscription: €3.99 monthly or €29.99 yearly, cancellable any time",
       "Limits may be adjusted if real usage makes the free service unsustainable; changes will be explained on the transparency page first",
     ],
@@ -74,9 +76,10 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownCta: "Read the self-hosting guide",
     quick: "Quick start",
     quickTitle: "One command, one question",
-    quickNeeds: "On a computer that stays on, with 1 GB of memory: a Raspberry Pi 4 or 5, an old laptop, a NAS or a small rented server.",
+    quickNeeds: "It runs in Docker on 64-bit Linux (Debian, Ubuntu, Raspberry Pi OS and the like), Intel/AMD or ARM. A Raspberry Pi 4 or 5, an old laptop, a NAS or a small rented server with 1 GB of memory is enough, as long as it stays on. Windows and Mac are not supported yet.",
     homeTitle: "Or run it yourself",
-    homeBody: "The whole app on your own computer, free for any number of people. One command, one question.",
+    homeBody: "Free forever, for any number of people.",
+    homeNeeds: "Runs in Docker on 64-bit Linux, from a Raspberry Pi 4 up, with 1 GB of memory.",
     quickSteps: [
       { title: "Run the command", body: "It offers to install Docker if it is missing, and asks how your household will open mitlist." },
       { title: "Open the address it shows", body: "Make the first account. It is yours, and after it only people you invite get in." },
@@ -93,7 +96,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Copied",
   },
   de: {
-    title: "Haushalts-App selbst hosten oder gehostet nutzen — mitlist",
+    title: "Einkaufsliste und Haushalts-App selbst hosten | mitlist",
     description: "Nutze mitlist im offiziellen Hosting, kostenlos für bis zu vier Personen, oder betreib die komplette Open-Source-App mit Docker Compose auf deinem Server.",
     eyebrow: "Zwei gute Wege",
     heading: "Bequem gehostet. Oder selbst gehostet, mit voller Kontrolle.",
@@ -104,7 +107,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "Höchstens 10 MB pro hochgeladener Datei",
       "Keine Werbung und kein Verkauf von Haushaltsdaten",
-      "Texterkennung direkt auf dem Gerät in den iOS- und Android-Apps, Scans verbrauchen also kein gehostetes KI-Kontingent",
+      "Texterkennung direkt auf dem Gerät, in den Apps und im Browser, Scans verbrauchen also kein gehostetes KI-Kontingent",
       "Haushalte mit 5 oder mehr Mitgliedern brauchen ein Premium-Abo: 3,99 € monatlich oder 29,99 € jährlich, jederzeit kündbar",
       "Die Grenzen können sich ändern, falls die tatsächliche Nutzung den kostenlosen Dienst untragbar macht; Änderungen erklären wir vorher auf der Transparenzseite",
     ],
@@ -126,9 +129,10 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownCta: "Zur Self-Hosting-Anleitung",
     quick: "Schnellstart",
     quickTitle: "Ein Befehl, eine Frage",
-    quickNeeds: "Auf einem Rechner, der anbleibt und 1 GB Arbeitsspeicher hat: ein Raspberry Pi 4 oder 5, ein alter Laptop, ein NAS oder ein kleiner gemieteter Server.",
+    quickNeeds: "mitlist läuft in Docker auf 64-Bit-Linux (Debian, Ubuntu, Raspberry Pi OS und ähnliche), auf Intel/AMD oder ARM. Ein Raspberry Pi 4 oder 5, ein alter Laptop, ein NAS oder ein kleiner gemieteter Server mit 1 GB Arbeitsspeicher reicht, solange er anbleibt. Windows und Mac werden noch nicht unterstützt.",
     homeTitle: "Oder du betreibst es selbst",
-    homeBody: "Die ganze App auf deinem eigenen Rechner, kostenlos für beliebig viele Personen. Ein Befehl, eine Frage.",
+    homeBody: "Für immer kostenlos, für beliebig viele Personen.",
+    homeNeeds: "Läuft in Docker auf 64-Bit-Linux, ab einem Raspberry Pi 4, mit 1 GB Arbeitsspeicher.",
     quickSteps: [
       { title: "Befehl ausführen", body: "Fehlt Docker, bietet er an, es zu installieren. Dann fragt er, wie dein Haushalt mitlist öffnen soll." },
       { title: "Die angezeigte Adresse öffnen", body: "Leg das erste Konto an. Es gehört dir, danach kommen nur Leute rein, die du einlädst." },
@@ -145,7 +149,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Kopiert",
   },
   es: {
-    title: "App del hogar: alojamiento oficial o self-hosted — mitlist",
+    title: "Lista de la compra y app del hogar self-hosted | mitlist",
     description: "Usa mitlist en el alojamiento oficial, gratis hasta cuatro personas, o instala la app completa de código abierto en tu servidor con Docker Compose.",
     eyebrow: "Dos buenas opciones",
     heading: "Alojado, sin preocupaciones. Autoalojado, con todo el control.",
@@ -156,7 +160,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "Máximo 10 MB por archivo subido",
       "Sin anuncios y sin venta de datos del hogar",
-      "Reconocimiento de texto en el propio dispositivo en las apps de iOS y Android, así que los escaneos no gastan una cuota de IA alojada",
+      "Reconocimiento de texto en el propio dispositivo, en las apps y en el navegador, así que los escaneos no gastan una cuota de IA alojada",
       "Los hogares de 5 o más miembros necesitan una suscripción Premium: 3,99 € al mes o 29,99 € al año, cancelable en cualquier momento",
       "Los límites pueden ajustarse si el uso real hace insostenible el servicio gratuito; los cambios se explicarán antes en la página de transparencia",
     ],
@@ -179,9 +183,10 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownCta: "Leer la guía de self-hosting",
     quick: "Inicio rápido",
     quickTitle: "Un comando, una pregunta",
-    quickNeeds: "En un ordenador que se quede encendido, con 1 GB de memoria: una Raspberry Pi 4 o 5, un portátil viejo, un NAS o un pequeño servidor alquilado.",
+    quickNeeds: "mitlist funciona en Docker sobre Linux de 64 bits (Debian, Ubuntu, Raspberry Pi OS y similares), con Intel/AMD o ARM. Basta una Raspberry Pi 4 o 5, un portátil viejo, un NAS o un pequeño servidor alquilado con 1 GB de memoria, siempre que se quede encendido. Windows y Mac aún no son compatibles.",
     homeTitle: "O instálalo tú",
-    homeBody: "Toda la app en tu propio ordenador, gratis para cualquier número de personas. Un comando, una pregunta.",
+    homeBody: "Gratis para siempre, para cuantas personas quieras.",
+    homeNeeds: "Funciona en Docker sobre Linux de 64 bits, desde una Raspberry Pi 4, con 1 GB de memoria.",
     quickSteps: [
       { title: "Ejecuta el comando", body: "Si falta Docker, te ofrece instalarlo, y te pregunta cómo abrirá mitlist tu hogar." },
       { title: "Abre la dirección que muestra", body: "Crea la primera cuenta. Es la tuya, y después solo entra quien tú invites." },
@@ -198,7 +203,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Copiado",
   },
   fr: {
-    title: "Application du foyer hébergée ou auto-hébergée — mitlist",
+    title: "Liste de courses et app du foyer auto-hébergées | mitlist",
     description: "Utilise mitlist sur l’hébergement officiel, gratuit jusqu’à quatre personnes, ou auto-héberge l’application open source complète avec Docker Compose.",
     eyebrow: "Deux bonnes options",
     heading: "Hébergé pour la simplicité. Auto-hébergé pour le contrôle.",
@@ -209,7 +214,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "10 Mo maximum par fichier envoyé",
       "Pas de publicité, pas de vente des données du foyer",
-      "Reconnaissance de texte sur l’appareil dans les applications iOS et Android : les scans ne consomment aucun quota d’IA hébergée",
+      "Reconnaissance de texte sur l’appareil, dans les applications et dans le navigateur : les scans ne consomment aucun quota d’IA hébergée",
       "Les foyers de 5 membres ou plus ont besoin d’un abonnement Premium : 3,99 € par mois ou 29,99 € par an, résiliable à tout moment",
       "Les limites peuvent évoluer si l’usage réel rend le service gratuit intenable ; tout changement sera d’abord expliqué sur la page Transparence",
     ],
@@ -232,9 +237,10 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownCta: "Lire le guide d’auto-hébergement",
     quick: "Démarrage rapide",
     quickTitle: "Une commande, une question",
-    quickNeeds: "Sur un ordinateur qui reste allumé, avec 1 Go de mémoire : un Raspberry Pi 4 ou 5, un vieux portable, un NAS ou un petit serveur loué.",
+    quickNeeds: "mitlist tourne dans Docker sous Linux 64 bits (Debian, Ubuntu, Raspberry Pi OS et similaires), sur Intel/AMD ou ARM. Un Raspberry Pi 4 ou 5, un vieux portable, un NAS ou un petit serveur loué avec 1 Go de mémoire suffit, s’il reste allumé. Windows et Mac ne sont pas encore pris en charge.",
     homeTitle: "Ou héberge-le toi-même",
-    homeBody: "Toute l’application sur ton propre ordinateur, gratuite quel que soit le nombre de personnes. Une commande, une question.",
+    homeBody: "Gratuit pour toujours, pour autant de personnes que tu veux.",
+    homeNeeds: "Tourne dans Docker sous Linux 64 bits, à partir d’un Raspberry Pi 4, avec 1 Go de mémoire.",
     quickSteps: [
       { title: "Lance la commande", body: "Si Docker manque, elle propose de l’installer, puis demande comment ton foyer ouvrira mitlist." },
       { title: "Ouvre l’adresse affichée", body: "Crée le premier compte. C’est le tien, et ensuite seules les personnes que tu invites peuvent entrer." },
@@ -251,7 +257,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Copié",
   },
   nl: {
-    title: "Huishoud-app: officiële hosting of zelf hosten — mitlist",
+    title: "Boodschappenlijst en huishoud-app zelf hosten | mitlist",
     description: "Gebruik mitlist op de officiële hosting, gratis tot vier personen, of host de complete opensource-app zelf met Docker Compose op je eigen server.",
     eyebrow: "Twee goede wegen",
     heading: "Gehost voor gemak. Zelf gehost voor controle.",
@@ -262,7 +268,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "Maximaal 10 MB per geüpload bestand",
       "Geen advertenties en geen verkoop van huishoudgegevens",
-      "Tekstherkenning op het apparaat zelf in de iOS- en Android-apps, dus scans kosten geen gehost AI-tegoed",
+      "Tekstherkenning op het apparaat zelf, in de apps en in de browser, dus scans kosten geen gehost AI-tegoed",
       "Huishoudens met 5 of meer leden hebben één Premium-abonnement nodig: € 3,99 per maand of € 29,99 per jaar, op elk moment opzegbaar",
       "De limieten kunnen veranderen als het echte gebruik de gratis dienst onhoudbaar maakt; wijzigingen leggen we eerst uit op de transparantiepagina",
     ],
@@ -285,9 +291,10 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownCta: "Lees de handleiding voor zelf hosten",
     quick: "Snel beginnen",
     quickTitle: "Eén opdracht, één vraag",
-    quickNeeds: "Op een computer die aan blijft staan, met 1 GB geheugen: een Raspberry Pi 4 of 5, een oude laptop, een NAS of een kleine gehuurde server.",
+    quickNeeds: "mitlist draait in Docker op 64-bits Linux (Debian, Ubuntu, Raspberry Pi OS en dergelijke), op Intel/AMD of ARM. Een Raspberry Pi 4 of 5, een oude laptop, een NAS of een kleine gehuurde server met 1 GB geheugen is genoeg, zolang hij aan blijft staan. Windows en Mac worden nog niet ondersteund.",
     homeTitle: "Of draai het zelf",
-    homeBody: "De hele app op je eigen computer, gratis voor hoeveel mensen je ook wilt. Eén opdracht, één vraag.",
+    homeBody: "Voor altijd gratis, voor zoveel mensen als je wilt.",
+    homeNeeds: "Draait in Docker op 64-bits Linux, vanaf een Raspberry Pi 4, met 1 GB geheugen.",
     quickSteps: [
       { title: "Voer de opdracht uit", body: "Als Docker ontbreekt, biedt hij aan het te installeren. Daarna vraagt hij hoe je huishouden mitlist gaat openen." },
       { title: "Open het adres dat je ziet", body: "Maak het eerste account. Dat is van jou, daarna komen alleen mensen binnen die jij uitnodigt." },
