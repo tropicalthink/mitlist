@@ -1,66 +1,41 @@
-# Mitlist for Home Assistant
+# mitlist for Home Assistant
 
-Mitlist is a household coordination service for shopping lists, chores,
-recipes, meal plans, expenses, and reminders. This custom integration exposes
-each configured household as native Home Assistant todo and calendar entities,
-plus counters, due-state, live update, and connection entities.
+Your household's shopping lists and chores as to-do lists, its week as a calendar, and sensors for what is due. Changes show up live in both directions.
 
-## Installation
+## Install
 
-For a tagged release, add `https://github.com/tropicalthink/mitlist` to HACS as an
-**Integration** custom repository and install Mitlist. You can also copy
-`custom_components/mitlist` into Home Assistant's `config/custom_components`
-directory and restart Home Assistant. Add **Mitlist** from Settings → Devices
-& services. In Mitlist, open **You → Integrations → Home Assistant**, create a
-connection, and copy the one-time integration token. Use that token and the API URL (normally
-`https://api.mitlist.me`).
+In a terminal, in Home Assistant's `config` folder:
 
-Release archives are built from this directory as `mitlist.zip`; HACS never
-downloads the Flutter or Go application sources.
+```sh
+curl -fsSL https://github.com/tropicalthink/mitlist/archive/new-main-fr.tar.gz |
+  tar xz --strip-components=2 mitlist-new-main-fr/home_assistant/custom_components
+```
 
-The options dialog selects households, domains, polling interval, and SSE live
-updates. Tokens are kept in the config entry and are sent only over HTTPS when
-SSL verification is enabled.
+Or copy [`custom_components/mitlist`](custom_components/mitlist) there by hand. To update, do it again. HACS cannot install it yet.
 
-## Data updates
+Then:
 
-Mitlist opens one durable Server-Sent Events stream per selected household.
-Event cursors survive Home Assistant restarts, so retained events are replayed
-after a disconnect. Each event schedules a coordinator refresh. A configurable
-five-minute poll is the default safety net when the stream is unavailable.
+1. Restart Home Assistant.
+2. In mitlist, open **You → Integrations** and create a connection. Copy the token; it is shown once.
+3. In Home Assistant, open **Settings → Devices & services**, add **mitlist**, and enter the token with your server's address: `https://api.mitlist.me`, or your own if you run it yourself.
 
-## Actions
+The integration's options choose households, what to include and how often to check when live updates are not available (every five minutes).
 
-The `mitlist` action namespace includes list, item, chore, recipe, meal-plan,
-expense, settlement, notification, and `refresh` actions. Every action accepts
-an optional `entry_id` when more than one Mitlist account is configured.
+## Automations
 
-## Known limitations
+Besides the to-do lists, there are actions to skip or move a chore, put a recipe or the week's meals on a shopping list, add an expense and answer a payment. Find them under `mitlist.` in the action picker; with more than one account, set `entry_id`.
 
-- Recipes belong to the connected Mitlist account rather than a household, so
-  recipe actions still require a selected household for credential scoping.
-- The integration is targeting Home Assistant's Platinum engineering rules;
-  it has not been reviewed or awarded a tier by the Home Assistant project.
+## When something is off
 
-## Troubleshooting
+- **Nothing updates.** Look at the connection sensor. `auth_failed` means the token was revoked: create a new one in mitlist and sign in again from the integration. `disconnected` recovers by itself.
+- **Still stuck.** Download the diagnostics from the integration's page and [open an issue](https://github.com/tropicalthink/mitlist/issues).
 
-If entities stop updating, download diagnostics from the integration page and
-check the connection sensor. An `auth_failed` state means the integration token
-was revoked; create a replacement token in Mitlist and use the integration's
-reauthentication flow. A `disconnected` state falls back to polling and normally
-recovers without intervention.
+Removing the integration deletes nothing in mitlist.
 
-## Removal
-
-Remove the integration from Settings → Devices & services. This removes its
-entities and local options; it does not delete Mitlist data.
-
-## Development
-
-Install `requirements_test.txt`, then run:
+## Work on it
 
 ```bash
-ruff format --check custom_components tests
+pip install -r requirements_test.txt
 ruff check custom_components tests
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. pytest -q tests
 ```

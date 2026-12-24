@@ -1,12 +1,12 @@
 {
   "domain": "mitlist",
   "name": "mitlist",
-  "codeowners": ["@mitlist"],
+  "codeowners": ["@tropicalthink"],
   "config_flow": true,
-  "documentation": "https://github.com/mitlist/mitlist/tree/main/home_assistant",
+  "documentation": "https://github.com/tropicalthink/mitlist/tree/new-main-fr/home_assistant",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/mitlist/mitlist/issues",
+  "issue_tracker": "https://github.com/tropicalthink/mitlist/issues",
   "requirements": [],
   "version": "1.0.0"
 }

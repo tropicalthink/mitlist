@@ -1,10 +1,8 @@
 # Run mitlist yourself
 
-The whole app on your own machine: every feature, no member limit, free
-forever. It runs in Docker on 64-bit Linux (Debian, Ubuntu, Raspberry Pi OS and
-the like; Intel/AMD or ARM) and needs a computer that stays on, with 1 GB of
-memory and about 2 GB of free disk: a Raspberry Pi 4 or 5, an old laptop, a NAS
-or a small rented server. Windows and Mac are not supported yet.
+The whole app on your own machine, for as many people as you like.
+
+You need 64-bit Linux (Debian, Ubuntu, Raspberry Pi OS and the like; Intel/AMD or ARM) on a computer that stays on, with 1 GB of memory and 2 GB of free disk. A Raspberry Pi 4 or 5, an old laptop, a NAS or a small rented server will do. Not Windows or Mac yet.
 
 ## Install
 
@@ -39,24 +37,6 @@ The same check is in the app, for the owner's account alone: **You → About and
 support → Server**.
 
 ## Questions
-
-- [Which address should I choose?](#which-address-should-i-choose)
-- [What does not work without https?](#what-does-not-work-without-https)
-- [How do I change the address later?](#how-do-i-change-the-address-later)
-- [How do I use my own proxy?](#how-do-i-use-my-own-proxy)
-- [How do I run it on a NAS, in Portainer, or with only a compose file?](#how-do-i-run-it-on-a-nas-in-portainer-or-with-only-a-compose-file)
-- [How do phones get notifications?](#how-do-phones-get-notifications)
-- [How do I update?](#how-do-i-update)
-- [Where are my backups, and how do I put one back?](#where-are-my-backups-and-how-do-i-put-one-back)
-- [How do I move to another machine?](#how-do-i-move-to-another-machine)
-- [Can I move my household from app.mitlist.me, or to it?](#can-i-move-my-household-from-appmitlistme-or-to-it)
-- [Who can sign up?](#who-can-sign-up)
-- [Someone forgot their password](#someone-forgot-their-password)
-- [Do I need email?](#do-i-need-email)
-- [Something is wrong](#something-is-wrong)
-- [What does it send out?](#what-does-it-send-out)
-- [Every other setting](#every-other-setting)
-- [Build it yourself](#build-it-yourself)
 
 ### Which address should I choose?
 
