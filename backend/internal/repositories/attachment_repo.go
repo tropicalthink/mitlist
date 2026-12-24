@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
@@ -19,10 +18,10 @@ var (
 )
 
 type AttachmentRepository struct {
-	db *pgxpool.Pool
+	db DBTX
 }
 
-func NewAttachmentRepository(db *pgxpool.Pool) *AttachmentRepository {
+func NewAttachmentRepository(db DBTX) *AttachmentRepository {
 	return &AttachmentRepository{db: db}
 }
 

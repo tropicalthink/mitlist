@@ -22,13 +22,14 @@ import (
 	pushservice "github.com/mitlist-app/mitlist/internal/services/push"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // Container owns application infrastructure and lazily-created singletons.
 type Container struct {
 	cfg    *config.Config
-	db     *pgxpool.Pool
+	db     *trip.DB
 	logger *logger.Logger
 
 	passwordOnce    sync.Once
@@ -226,11 +227,11 @@ type Container struct {
 
 // New wires shared infrastructure into a dependency container.
 func New(cfg *config.Config, dbPool *pgxpool.Pool, log *logger.Logger) *Container {
-	return &Container{
-		cfg:    cfg,
-		db:     dbPool,
-		logger: log,
+	c := &Container{cfg: cfg, logger: log}
+	if dbPool != nil {
+		c.db = trip.New(dbPool)
 	}
+	return c
 }
 
 // Config returns the application configuration.
@@ -238,9 +239,18 @@ func (c *Container) Config() *config.Config {
 	return c.cfg
 }
 
-// DB returns the PostgreSQL connection pool.
-func (c *Container) DB() *pgxpool.Pool {
+// DB returns the database as repositories use it: the pool, with queries that
+// can travel together.
+func (c *Container) DB() *trip.DB {
 	return c.db
+}
+
+// Pool returns the PostgreSQL connection pool itself.
+func (c *Container) Pool() *pgxpool.Pool {
+	if c.db == nil {
+		return nil
+	}
+	return c.db.Pool()
 }
 
 // Logger returns the application logger.
@@ -259,7 +269,7 @@ func (c *Container) Password() *passwordservice.Service {
 // JWT returns the singleton JWT service.
 func (c *Container) JWT() *jwtservice.Service {
 	c.jwtOnce.Do(func() {
-		c.jwtService = jwtservice.New(c.cfg, c.db)
+		c.jwtService = jwtservice.New(c.cfg, c.Pool())
 	})
 	return c.jwtService
 }
@@ -923,7 +933,7 @@ func (c *Container) SSEHub() *sse.Hub {
 		// local-only, while production instances get durable replay and
 		// PostgreSQL LISTEN/NOTIFY fan-out automatically.
 		if c.db != nil {
-			c.sseHub.SetStore(sse.NewPostgresStore(c.db, ""))
+			c.sseHub.SetStore(sse.NewPostgresStore(c.Pool(), ""))
 		}
 	})
 	return c.sseHub

@@ -7,16 +7,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 type PinwallRepository struct {
-	db *pgxpool.Pool
+	db DBTX
 }
 
-func NewPinwallRepository(db *pgxpool.Pool) *PinwallRepository {
+func NewPinwallRepository(db DBTX) *PinwallRepository {
 	return &PinwallRepository{db: db}
 }
 

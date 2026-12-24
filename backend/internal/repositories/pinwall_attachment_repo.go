@@ -6,16 +6,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 type PinwallAttachmentRepository struct {
-	db *pgxpool.Pool
+	db DBTX
 }
 
-func NewPinwallAttachmentRepository(db *pgxpool.Pool) *PinwallAttachmentRepository {
+func NewPinwallAttachmentRepository(db DBTX) *PinwallAttachmentRepository {
 	return &PinwallAttachmentRepository{db: db}
 }
 
