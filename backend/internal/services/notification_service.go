@@ -275,6 +275,7 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 // leaves the list screen after adding items; a no-op when nothing is queued.
 // Only the caller's own batches are affected, so no membership check is needed.
 func (s *NotificationService) FlushListItemDigest(ctx context.Context, userID, listID uuid.UUID) error {
+	told(ctx, userID)
 	return s.notificationRepo.FlushListNotificationBatches(ctx, userID, listID)
 }
 
@@ -287,6 +288,7 @@ func (s *NotificationService) FlushActivityDigest(ctx context.Context, userID, g
 	if !coalescedNotificationTypes[nType] {
 		return &api.ValidationError{Field: "type", Message: "not a batched notification type"}
 	}
+	told(ctx, userID)
 	return s.notificationRepo.FlushActivityNotificationBatches(ctx, userID, groupID, nType)
 }
 
@@ -296,6 +298,7 @@ func (s *NotificationService) FlushActivityDigest(ctx context.Context, userID, g
 // household gets its one summary right away instead of after the fallback
 // window. A no-op when nothing is queued.
 func (s *NotificationService) FlushAllDigests(ctx context.Context, userID uuid.UUID) error {
+	told(ctx, userID)
 	return s.notificationRepo.FlushAllNotificationBatches(ctx, userID)
 }
 

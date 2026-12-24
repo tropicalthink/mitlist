@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
@@ -23,11 +24,11 @@ func NewPinwallHandler(service *services.PinwallService) *PinwallHandler {
 }
 
 func (h *PinwallHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/pinwall/posts", h.CreatePost)
+	r.Post("/pinwall/posts", middleware.Hasty(h.CreatePost))
 	r.Get("/pinwall/posts", h.ListPosts)
-	r.Delete("/pinwall/posts/{id}", h.DeletePost)
-	r.Put("/pinwall/posts/{id}", h.UpdatePost)
-	r.Put("/pinwall/posts/{id}/position", h.UpdatePostPosition)
+	r.Delete("/pinwall/posts/{id}", middleware.Hasty(h.DeletePost))
+	r.Put("/pinwall/posts/{id}", middleware.Hasty(h.UpdatePost))
+	r.Put("/pinwall/posts/{id}/position", middleware.Hasty(h.UpdatePostPosition))
 }
 
 type createPinwallPostRequest struct {

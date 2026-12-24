@@ -210,7 +210,7 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		len(plans)+len(assignments)+len(recurring)+len(pinwallPosts)+len(listsDue)+len(expenses))
 
 	// Meal plans
-	language := languageOf(ctx, user)
+	language := theirs(ctx, user).Language
 	for i := range plans {
 		p := &plans[i]
 		// A recipe the reader may not read (a housemate's private one) leaves

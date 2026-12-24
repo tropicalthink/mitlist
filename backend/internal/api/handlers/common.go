@@ -57,6 +57,9 @@ func RequireUser(w http.ResponseWriter, r *http.Request) uuid.UUID {
 
 // getUserID extracts the user ID from the request context (set by auth middleware).
 func getUserID(r *http.Request) (uuid.UUID, error) {
+	if !middleware.Settled(r) {
+		return uuid.Nil, api.ErrUnauthorized
+	}
 	idStr := middleware.UserIDFromContext(r.Context())
 	if idStr == "" {
 		return uuid.Nil, api.ErrUnauthorized

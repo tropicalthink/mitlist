@@ -25,11 +25,13 @@ import (
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	mailservice "github.com/mitlist-app/mitlist/internal/services/mail"
 	passwordservice "github.com/mitlist-app/mitlist/internal/services/password"
 	pushservice "github.com/mitlist-app/mitlist/internal/services/push"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -172,7 +174,9 @@ func clearTables(t *testing.T) {
 func newTestUserRepo() *repositories.UserRepository   { return repositories.NewUserRepository(testDB) }
 func newTestAuthRepo() *repositories.AuthRepository   { return repositories.NewAuthRepository(testDB) }
 func newTestGroupRepo() *repositories.GroupRepository { return repositories.NewGroupRepository(testDB) }
-func newTestListRepo() *repositories.ListRepository   { return repositories.NewListRepository(testDB) }
+func newTestListRepo() *repositories.ListRepository {
+	return repositories.NewListRepository(trip.New(testDB))
+}
 func newTestTemplateRepo() *repositories.TemplateRepository {
 	return repositories.NewTemplateRepository(testDB)
 }
@@ -499,4 +503,13 @@ func newShareRouter(t *testing.T) (chi.Router, *ShareHandler) {
 	r.Use(testAuthMiddleware)
 	h.RegisterRoutes(r)
 	return r, h
+}
+
+// newsSaved waits for what requests save and send after their answer
+// (events, notifications, digests), so a test can look at it.
+func newsSaved(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	require.True(t, safego.Wait(ctx), "the news of a request was not saved in 30 s")
 }

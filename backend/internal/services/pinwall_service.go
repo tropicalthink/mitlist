@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // maxNoteLength is the most characters a note's text holds, as the app's
@@ -45,9 +46,26 @@ func (s *PinwallService) SetMedia(m *PinwallMediaService) { s.media = m }
 // listWithMedia lists a household's posts with their photos. The photos are
 // best effort: without them a client asks per note, which beats no board.
 func (s *PinwallService) listWithMedia(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
-	posts, err := s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	var posts []models.PinwallPost
+	var photos map[uuid.UUID][]models.Attachment
+	var noPhotos error
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			posts, err = s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+			return err
+		},
+		func(ctx context.Context) error {
+			if s.media != nil {
+				photos, noPhotos = s.media.photosOfPage(ctx, groupID, limit, offset)
+			}
+			return nil
+		})
 	if err != nil || s.media == nil {
 		return posts, err
+	}
+	if noPhotos == nil && photos != nil {
+		s.media.setPostMedia(posts, photos)
+		return posts, nil
 	}
 	if err := s.media.fillPostMedia(ctx, posts); err != nil {
 		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("pinwall list without photos")

@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // RecipeService implements business logic for recipes and cookbooks.
@@ -337,24 +338,41 @@ func (s *RecipeService) recipesOfMealsForMember(ctx context.Context, userID, gro
 // ListRecipes returns the user's own recipes and, when filter.GroupID names a
 // household they belong to, everything shared with that household.
 func (s *RecipeService) ListRecipes(ctx context.Context, userID uuid.UUID, filter repositories.RecipeFilter) ([]models.Recipe, error) {
-	if filter.GroupID != nil {
-		if err := s.requireMembership(ctx, userID, *filter.GroupID); err != nil {
-			return nil, err
-		}
+	var recipes []models.Recipe
+	err := s.readWithGroup(ctx, userID, filter.GroupID, func(ctx context.Context) (err error) {
+		recipes, err = s.recipeRepo.ListRecipes(ctx, userID, filter)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	return s.recipeRepo.ListRecipes(ctx, userID, filter)
+	return recipes, nil
+}
+
+// readWithGroup runs read beside the check that userID lives in groupID, when
+// one is named, whose refusal comes first.
+func (s *RecipeService) readWithGroup(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, read func(context.Context) error) error {
+	return trip.Together(ctx, func(ctx context.Context) error {
+		if groupID == nil {
+			return nil
+		}
+		return s.requireMembership(ctx, userID, *groupID)
+	}, read)
 }
 
 // ListTags returns the tags in use across the recipes the caller can see, so
 // the client can render a filter bar over the whole library rather than over
 // whichever page it happens to have loaded.
 func (s *RecipeService) ListTags(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, limit int) ([]models.RecipeTagCount, error) {
-	if groupID != nil {
-		if err := s.requireMembership(ctx, userID, *groupID); err != nil {
-			return nil, err
-		}
+	var tags []models.RecipeTagCount
+	err := s.readWithGroup(ctx, userID, groupID, func(ctx context.Context) (err error) {
+		tags, err = s.recipeRepo.ListDistinctTags(ctx, userID, groupID, limit)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	return s.recipeRepo.ListDistinctTags(ctx, userID, groupID, limit)
+	return tags, nil
 }
 
 // CreateIngredient adds an ingredient to an existing recipe.
@@ -369,18 +387,36 @@ func (s *RecipeService) CreateStep(ctx context.Context, step *models.RecipeStep)
 }
 
 func (s *RecipeService) ListIngredientsForRecipe(ctx context.Context, userID, recipeID uuid.UUID) ([]models.RecipeIngredient, error) {
-	if _, err := s.GetRecipe(ctx, userID, recipeID); err != nil {
+	var ings []models.RecipeIngredient
+	err := s.readWithRecipe(ctx, userID, recipeID, func(ctx context.Context) (err error) {
+		ings, err = s.recipeRepo.ListIngredients(ctx, recipeID)
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
-	ings, err := s.recipeRepo.ListIngredients(ctx, recipeID)
-	return withRanges(ings), err
+	return withRanges(ings), nil
+}
+
+// readWithRecipe runs read beside the check that userID may open the recipe,
+// whose refusal comes first: what was read is not to be given out then.
+func (s *RecipeService) readWithRecipe(ctx context.Context, userID, recipeID uuid.UUID, read func(context.Context) error) error {
+	return trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.GetRecipe(ctx, userID, recipeID)
+		return err
+	}, read)
 }
 
 func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID uuid.UUID) ([]models.RecipeStep, error) {
-	if _, err := s.GetRecipe(ctx, userID, recipeID); err != nil {
+	var steps []models.RecipeStep
+	err := s.readWithRecipe(ctx, userID, recipeID, func(ctx context.Context) (err error) {
+		steps, err = s.recipeRepo.ListSteps(ctx, recipeID)
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
-	return s.recipeRepo.ListSteps(ctx, recipeID)
+	return steps, nil
 }
 
 // UpdateRecipe updates a recipe (owner only).

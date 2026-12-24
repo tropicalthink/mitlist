@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 func normalizeJSONText(s string, fallback string) string {
@@ -204,11 +205,10 @@ func insertRecipe(ctx context.Context, db DBTX, rec *models.Recipe) error {
 	imageOptions := mustJSONArrayText(rec.ImageOptions)
 	tags := mustJSONArrayText(rec.Tags)
 
-	_, err := db.Exec(ctx, `
+	return later(ctx, db, `
 		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at, total_time)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22, $23)
 	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt, rec.TotalTime)
-	return err
 }
 
 // GetRecipesByIDs returns recipes keyed by ID (id, title, servings only).
@@ -493,7 +493,7 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 		return err
 	}
 	if ingredients != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, rec.ID); err != nil {
+		if err := trip.Later(ctx, tx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, rec.ID); err != nil {
 			return err
 		}
 		for i := range *ingredients {
@@ -505,7 +505,7 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 		}
 	}
 	if steps != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, rec.ID); err != nil {
+		if err := trip.Later(ctx, tx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, rec.ID); err != nil {
 			return err
 		}
 		for i := range *steps {
@@ -529,19 +529,19 @@ func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.M
 	}
 	defer tx.Rollback(ctx)
 
-	_, err = tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
+	err = trip.Later(ctx, tx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
 	if err != nil {
 		return nil, err
 	}
 
-	_, err = tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
+	err = trip.Later(ctx, tx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
 	if err != nil {
 		return nil, err
 	}
 
 	// A leftovers night outlives the recipe it reused: it lets go of the
 	// recipe before the meals planned with it are deleted below.
-	_, err = tx.Exec(ctx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
+	err = trip.Later(ctx, tx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -590,11 +590,10 @@ func (r *RecipeRepo) CreateIngredient(ctx context.Context, ing *models.RecipeIng
 		ing.ID = uuid.New()
 	}
 
-	_, err := r.pool.Exec(ctx, `
+	return later(ctx, r.pool, `
 		INSERT INTO recipe_ingredients (id, recipe_id, name, quantity, unit, raw_text, position, note, section)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`, ing.ID, ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.Note, ing.Section)
-	return err
 }
 
 // ListIngredients returns all ingredients for a recipe ordered by position.
@@ -677,11 +676,10 @@ func (r *RecipeRepo) CreateStep(ctx context.Context, step *models.RecipeStep) er
 		step.ID = uuid.New()
 	}
 
-	_, err := r.pool.Exec(ctx, `
+	return later(ctx, r.pool, `
 		INSERT INTO recipe_steps (id, recipe_id, name, description, position)
 		VALUES ($1, $2, $3, $4, $5)
 	`, step.ID, step.RecipeID, step.Name, step.Description, step.Position)
-	return err
 }
 
 // ListSteps returns all steps for a recipe ordered by position.

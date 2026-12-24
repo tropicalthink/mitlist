@@ -458,7 +458,7 @@ func TestGroupService_JoinGroup(t *testing.T) {
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
+		groupRepo.On("GetGroupByID", mock.Anything, groupID).Return(&models.Group{ID: groupID}, nil)
 
 		g, err := svc.JoinGroup(ctx, userID, "CODE123")
 		require.NoError(t, err)
@@ -475,7 +475,7 @@ func TestGroupService_JoinGroup(t *testing.T) {
 		groupRepo.On("GetInviteByCode", ctx, "SHARED").Return(invite, nil)
 		groupRepo.On("GetMembership", ctx, groupID, mock.Anything).Return(nil, pgx.ErrNoRows)
 		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
+		groupRepo.On("GetGroupByID", mock.Anything, groupID).Return(&models.Group{ID: groupID}, nil)
 
 		first := uuid.New()
 		second := uuid.New()
@@ -497,7 +497,7 @@ func TestGroupService_JoinGroup(t *testing.T) {
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
+		groupRepo.On("GetGroupByID", mock.Anything, groupID).Return(&models.Group{ID: groupID}, nil)
 
 		g, err := svc.JoinGroup(ctx, userID, "  code123  ")
 		require.NoError(t, err)
@@ -689,7 +689,7 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
 		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(nil, pgx.ErrNoRows)
 		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
+		groupRepo.On("GetGroupByID", mock.Anything, groupID).Return(&models.Group{ID: groupID}, nil)
 
 		_, err := svc.JoinGroup(ctx, flatmate, "CODE123")
 		require.NoError(t, err)
@@ -750,7 +750,7 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
 		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(nil, pgx.ErrNoRows)
 		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
+		groupRepo.On("GetGroupByID", mock.Anything, groupID).Return(&models.Group{ID: groupID}, nil)
 
 		g, err := svc.JoinGroup(ctx, flatmate, "CODE123")
 		require.NoError(t, err)

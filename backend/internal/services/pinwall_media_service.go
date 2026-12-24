@@ -64,6 +64,16 @@ func (s *PinwallMediaService) fillPostMedia(ctx context.Context, posts []models.
 	if err != nil {
 		return err
 	}
+	s.setPostMedia(posts, byPost)
+	return nil
+}
+
+// photosOfPage reads the photos of a page of notes beside the page itself.
+func (s *PinwallMediaService) photosOfPage(ctx context.Context, groupID uuid.UUID, limit, offset int) (map[uuid.UUID][]models.Attachment, error) {
+	return s.postAttachRepo.ListReadyAttachmentsOfPage(ctx, groupID, limit, offset)
+}
+
+func (s *PinwallMediaService) setPostMedia(posts []models.PinwallPost, byPost map[uuid.UUID][]models.Attachment) {
 	for i := range posts {
 		atts := byPost[posts[i].ID]
 		media := make([]models.PinwallPostMedia, 0, len(atts))
@@ -85,7 +95,6 @@ func (s *PinwallMediaService) fillPostMedia(ctx context.Context, posts []models.
 			posts[i].Media = &media
 		}
 	}
-	return nil
 }
 
 func (s *PinwallMediaService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {

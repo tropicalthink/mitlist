@@ -46,6 +46,11 @@ func (s *MealPlanService) notifyChanged(ctx context.Context, userID uuid.UUID, m
 	if s.dispatcher == nil {
 		return
 	}
+	changed := *mp
+	tellAfter(ctx, userID, func(ctx context.Context) { s.tellChanged(ctx, userID, &changed) })
+}
+
+func (s *MealPlanService) tellChanged(ctx context.Context, userID uuid.UUID, mp *models.MealPlan) {
 	payload := models.NotificationPayload{
 		Screen:     models.ScreenMealPlan,
 		EntityType: models.EntityTypeMealPlan,

@@ -22,6 +22,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/safego"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -562,11 +563,11 @@ func seenLongAgo(at *time.Time) bool { return at == nil || time.Since(*at) > tim
 // touch notes that someone used the app, beside the request: nobody waits
 // for it, and one that fails is due again with the next request.
 func (s *UserService) touch(ctx context.Context, id uuid.UUID, note func(context.Context, uuid.UUID) error) {
-	ctx = context.WithoutCancel(ctx)
+	ctx = trip.Alone(ctx)
 	safego.Go("note activity", func() {
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
-		_ = note(ctx, id)
+		_ = note(trip.Unhurried(ctx), id)
 	})
 }
 

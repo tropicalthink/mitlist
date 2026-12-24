@@ -13,6 +13,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // "That was me" (plans/071, D-83): someone who came back says a lost guest was
@@ -115,15 +116,21 @@ func pairOnly(st standing, c models.MemberClaim) bool {
 // ListClaims answers GET /groups/{id}/claims for reader.
 func (s *MemberClaimService) ListClaims(ctx context.Context, reader, groupID uuid.UUID) (models.MemberClaims, error) {
 	out := models.MemberClaims{Claims: []models.MemberClaimView{}, Claimable: []uuid.UUID{}}
-	members, err := s.repo.ListMemberStanding(ctx, groupID)
-	if err != nil {
-		return out, err
-	}
-	st := newStanding(members, s.now())
-	if st.rank(reader) < 0 {
-		return out, &api.PermissionDeniedError{Message: "not a member of this group"}
-	}
-	claims, err := s.repo.ListOpenClaims(ctx, groupID)
+	var st standing
+	var claims []models.MemberClaim
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		members, err := s.repo.ListMemberStanding(ctx, groupID)
+		if err != nil {
+			return err
+		}
+		if st = newStanding(members, s.now()); st.rank(reader) < 0 {
+			return &api.PermissionDeniedError{Message: "not a member of this group"}
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		claims, err = s.repo.ListOpenClaims(ctx, groupID)
+		return err
+	})
 	if err != nil {
 		return out, err
 	}

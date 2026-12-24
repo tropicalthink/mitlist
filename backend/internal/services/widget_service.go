@@ -310,7 +310,7 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 	}
 	// Widgets show the title as written, so leftovers and eating out come
 	// in the reader's language ("Leftovers", "Eating out").
-	meal.Title = mealTitle(&chosen, recipeTitle, languageOf(ctx, user))
+	meal.Title = mealTitle(&chosen, recipeTitle, theirs(ctx, user).Language)
 	if meal.Title == "" {
 		// A plan whose recipe is gone, or one the caller may not open, has
 		// nothing worth showing.

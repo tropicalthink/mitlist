@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -34,24 +35,24 @@ func (h *FinanceHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/finance/export/csv", h.ExportExpensesCSV)
 	r.Get("/finance/settlements", h.ListSettlements)
 	r.Get("/finance/former-households", h.ListFormerHouseholds)
-	r.Post("/finance/settlements", h.CreateGroupSettlement)
-	r.Post("/finance/settlements/{id}/confirm", h.ConfirmSettlement)
-	r.Post("/finance/settlements/{id}/decline", h.DeclineSettlement)
-	r.Delete("/finance/settlements/{id}", h.DeleteSettlement)
-	r.Post("/expenses", h.CreateExpense)
+	r.Post("/finance/settlements", middleware.Hasty(h.CreateGroupSettlement))
+	r.Post("/finance/settlements/{id}/confirm", middleware.Hasty(h.ConfirmSettlement))
+	r.Post("/finance/settlements/{id}/decline", middleware.Hasty(h.DeclineSettlement))
+	r.Delete("/finance/settlements/{id}", middleware.Hasty(h.DeleteSettlement))
+	r.Post("/expenses", middleware.Hasty(h.CreateExpense))
 	r.Get("/expenses", h.ListExpenses)
 	r.Get("/expenses/{id}", h.GetExpense)
-	r.Patch("/expenses/{id}", h.UpdateExpense)
-	r.Delete("/expenses/{id}", h.DeleteExpense)
-	r.Post("/expenses/{id}/splits", h.CreateSplit)
+	r.Patch("/expenses/{id}", middleware.Hasty(h.UpdateExpense))
+	r.Delete("/expenses/{id}", middleware.Hasty(h.DeleteExpense))
+	r.Post("/expenses/{id}/splits", middleware.Hasty(h.CreateSplit))
 	r.Get("/expenses/{id}/splits", h.ListExpenseSplits)
-	r.Patch("/expenses/{id}/splits/{split_id}", h.UpdateSplit)
-	r.Delete("/expenses/{id}/splits/{split_id}", h.DeleteSplit)
-	r.Post("/recurring-expenses", h.CreateRecurringExpense)
+	r.Patch("/expenses/{id}/splits/{split_id}", middleware.Hasty(h.UpdateSplit))
+	r.Delete("/expenses/{id}/splits/{split_id}", middleware.Hasty(h.DeleteSplit))
+	r.Post("/recurring-expenses", middleware.Hasty(h.CreateRecurringExpense))
 	r.Get("/recurring-expenses", h.ListRecurringExpenses)
 	r.Get("/recurring-expenses/{id}", h.GetRecurringExpense)
-	r.Patch("/recurring-expenses/{id}", h.UpdateRecurringExpense)
-	r.Delete("/recurring-expenses/{id}", h.DeleteRecurringExpense)
+	r.Patch("/recurring-expenses/{id}", middleware.Hasty(h.UpdateRecurringExpense))
+	r.Delete("/recurring-expenses/{id}", middleware.Hasty(h.DeleteRecurringExpense))
 }
 
 func (h *FinanceHandler) userID(r *http.Request) (uuid.UUID, bool) {

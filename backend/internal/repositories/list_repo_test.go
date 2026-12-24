@@ -131,7 +131,7 @@ func TestListRepository_ListCardsByListIDs(t *testing.T) {
 		AddRow(lid, "bread", 5)
 
 	mock.ExpectQuery("WITH ranked AS").
-		WithArgs(4, lid).
+		WithArgs(4, ids).
 		WillReturnRows(rows)
 
 	m, err := repo.ListCardsByListIDs(context.Background(), ids, 4)

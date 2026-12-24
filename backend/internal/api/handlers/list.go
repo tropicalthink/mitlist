@@ -10,18 +10,26 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
 // userFromContext retrieves the current user from context using the api package key.
 func userFromContext(r *http.Request) (*models.User, bool) {
+	if !middleware.Settled(r) {
+		return nil, false
+	}
 	return api.UserFromContext(r.Context())
 }
 
 // readerFromContext is userFromContext for a handler that needs only to know
-// who it is: it does not wait for the session's check.
+// who it is: it does not wait for the session's check where it only reads or
+// is middleware.Hasty.
 func readerFromContext(r *http.Request) (*models.User, bool) {
+	if !middleware.Settled(r) {
+		return nil, false
+	}
 	return api.ReaderFromContext(r.Context())
 }
 
@@ -38,33 +46,33 @@ func NewListHandler(service *services.ListService, financeService *services.Fina
 
 // RegisterRoutes mounts all list, shopping, and product routes.
 func (h *ListHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/lists", h.CreateList)
+	r.Post("/lists", middleware.Hasty(h.CreateList))
 	r.Get("/lists", h.ListLists)
-	r.Post("/shopping-locations", h.CreateShoppingLocation)
+	r.Post("/shopping-locations", middleware.Hasty(h.CreateShoppingLocation))
 	r.Get("/shopping-locations", h.ListShoppingLocations)
-	r.Post("/products", h.CreateProduct)
+	r.Post("/products", middleware.Hasty(h.CreateProduct))
 	r.Get("/products", h.ListProducts)
 	r.Get("/lists/{id}", h.GetList)
-	r.Patch("/lists/{id}", h.UpdateList)
-	r.Put("/lists/{id}/reminder", h.SetListReminder)
-	r.Delete("/lists/{id}", h.DeleteList)
-	r.Post("/lists/{id}/items", h.CreateItem)
+	r.Patch("/lists/{id}", middleware.Hasty(h.UpdateList))
+	r.Put("/lists/{id}/reminder", middleware.Hasty(h.SetListReminder))
+	r.Delete("/lists/{id}", middleware.Hasty(h.DeleteList))
+	r.Post("/lists/{id}/items", middleware.Hasty(h.CreateItem))
 	r.Get("/lists/{id}/items", h.ListItems)
-	r.Post("/lists/{id}/items/clear", h.ClearItems)
-	r.Post("/lists/{id}/items/add", h.AddItemAmount)
-	r.Post("/lists/{id}/items/remove", h.RemoveItemAmount)
-	r.Patch("/lists/{id}/items/{item_id}", h.UpdateItem)
-	r.Delete("/lists/{id}/items/{item_id}", h.DeleteItem)
-	r.Post("/lists/{id}/items/{item_id}/restore", h.RestoreItem)
-	r.Post("/lists/{id}/reorder", h.ReorderItems)
+	r.Post("/lists/{id}/items/clear", middleware.Hasty(h.ClearItems))
+	r.Post("/lists/{id}/items/add", middleware.Hasty(h.AddItemAmount))
+	r.Post("/lists/{id}/items/remove", middleware.Hasty(h.RemoveItemAmount))
+	r.Patch("/lists/{id}/items/{item_id}", middleware.Hasty(h.UpdateItem))
+	r.Delete("/lists/{id}/items/{item_id}", middleware.Hasty(h.DeleteItem))
+	r.Post("/lists/{id}/items/{item_id}/restore", middleware.Hasty(h.RestoreItem))
+	r.Post("/lists/{id}/reorder", middleware.Hasty(h.ReorderItems))
 	r.Get("/lists/{id}/cost-summary", h.GetCostSummary)
-	r.Post("/lists/{id}/generate-expense", h.GenerateExpense)
+	r.Post("/lists/{id}/generate-expense", middleware.Hasty(h.GenerateExpense))
 	r.Get("/shopping/trip", h.GetShoppingTrip)
-	r.Post("/shopping/complete", h.BulkCompleteItems)
-	r.Post("/lists/{id}/archive", h.ArchiveList)
-	r.Post("/lists/{id}/unarchive", h.UnarchiveList)
-	r.Post("/lists/{id}/items/{item_id}/claim", h.ClaimItem)
-	r.Post("/lists/{id}/items/{item_id}/unclaim", h.UnclaimItem)
+	r.Post("/shopping/complete", middleware.Hasty(h.BulkCompleteItems))
+	r.Post("/lists/{id}/archive", middleware.Hasty(h.ArchiveList))
+	r.Post("/lists/{id}/unarchive", middleware.Hasty(h.UnarchiveList))
+	r.Post("/lists/{id}/items/{item_id}/claim", middleware.Hasty(h.ClaimItem))
+	r.Post("/lists/{id}/items/{item_id}/unclaim", middleware.Hasty(h.UnclaimItem))
 }
 
 // CreateList handles POST /api/v1/lists.
@@ -431,6 +439,9 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "item_id", Message: "invalid UUID"})
 		return
 	}
+	// An item is found by its own id; the list named beside it is only where
+	// to look first.
+	listID, _ := uuid.Parse(chi.URLParam(r, "id"))
 
 	var req struct {
 		Name       *string    `json:"name,omitempty"`
@@ -466,7 +477,7 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 
 	// The edit applies to the item as it is now, read once.
 	var conflict *models.ListItem
-	item, err := h.service.PatchItem(r.Context(), user, itemID, func(existing *models.ListItem) error {
+	item, err := h.service.PatchItem(r.Context(), user, listID, itemID, func(existing *models.ListItem) error {
 		// Optimistic-concurrency check. Compared at second granularity: the client
 		// stores updated_at in Drift, whose default DateTime storage is unix
 		// SECONDS, so the round-tripped base loses sub-second precision. Truncating
@@ -675,8 +686,11 @@ func (h *ListHandler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "item_id", Message: "invalid UUID"})
 		return
 	}
+	// An item is found by its own id; the list named beside it is only where
+	// to look first.
+	listID, _ := uuid.Parse(chi.URLParam(r, "id"))
 
-	if err := h.service.DeleteItem(r.Context(), user, itemID); err != nil {
+	if err := h.service.DeleteItem(r.Context(), user, listID, itemID); err != nil {
 		api.RespondError(w, err)
 		return
 	}

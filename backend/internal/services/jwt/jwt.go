@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 const (
@@ -176,7 +177,7 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	// gets a sibling: the server keeps no token strings to hand the successor
 	// out again, and a sibling leaves each racer holding a token of its own.
 	if active || late {
-		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2 WHERE jti = $1`, oldJTI, replacement.JTI); err != nil {
+		if err = trip.Later(ctx, tx, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2 WHERE jti = $1`, oldJTI, replacement.JTI); err != nil {
 			return time.Time{}, fmt.Errorf("consume refresh session: %w", err)
 		}
 	}

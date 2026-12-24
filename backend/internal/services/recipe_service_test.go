@@ -267,7 +267,7 @@ func TestRecipeService_ListRecipes(t *testing.T) {
 		svc, recipeRepo, groupRepo, _ := newRecipeSvc()
 		memberOf(groupRepo, groupID, userID)
 		filter := repositories.RecipeFilter{GroupID: &groupID, Tags: []string{"dessert"}, Limit: 50}
-		recipeRepo.On("ListRecipes", ctx, userID, filter).Return([]models.Recipe{{Title: "Cake"}}, nil)
+		recipeRepo.On("ListRecipes", mock.Anything, userID, filter).Return([]models.Recipe{{Title: "Cake"}}, nil)
 
 		out, err := svc.ListRecipes(ctx, userID, filter)
 		require.NoError(t, err)

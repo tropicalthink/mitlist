@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -28,7 +29,14 @@ func TestCreateExpense_StatementsDoNotGrowWithItsPeople(t *testing.T) {
 		tr.take()
 		h.expense("ana", 120000, between...)
 		require.True(t, safego.Wait(context.Background()), "its news is saved after the answer")
-		return len(tr.take())
+		n := 0
+		for _, stmt := range tr.take() {
+			// The live events' listener starts and reads on its own time.
+			if !strings.HasPrefix(stmt.SQL, "LISTEN") && !strings.Contains(stmt.SQL, "FROM sse_events") {
+				n++
+			}
+		}
+		return n
 	}
 	statements(names[:3]) // warm the prepared statements
 	three, twelve := statements(names[:3]), statements(names)

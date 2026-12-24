@@ -34,12 +34,14 @@ func TestFinanceSettlementToFormerMemberTellsWhoCanConfirm(t *testing.T) {
 	requireStatus(t, rec, http.StatusCreated)
 	rec = execRequest(t, groups, "DELETE", "/api/v1/groups/"+h.group.ID.String()+"/members/"+h.other.ID.String(), nil, otherTok)
 	requireStatus(t, rec, http.StatusNoContent)
+	newsSaved(t)
 	sent.sent = nil
 
 	code, s := recordSettlement(t, router, h.group.ID, h.member.ID, h.other.ID, 3000, memberTok)
 	require.Equal(t, http.StatusCreated, code)
 	require.Equal(t, models.SettlementStatusPending, s.Status)
 
+	newsSaved(t)
 	require.Len(t, sent.sent, 2, "the receiver and the longest-standing member hear about it")
 	require.Equal(t, []uuid.UUID{h.other.ID}, sent.sent[0].to)
 	require.Equal(t, []uuid.UUID{h.admin.ID}, sent.sent[1].to)
@@ -78,6 +80,7 @@ func TestFinanceSettlementAnswerSkipsARecorderWhoLeft(t *testing.T) {
 	require.Equal(t, http.StatusCreated, code)
 	rec = execRequest(t, groups, "DELETE", "/api/v1/groups/"+h.group.ID.String()+"/members/"+h.member.ID.String(), nil, memberTok)
 	requireStatus(t, rec, http.StatusNoContent)
+	newsSaved(t)
 	sent.sent = nil
 
 	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, otherTok)

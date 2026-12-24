@@ -32,8 +32,8 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("CreatePost", ctx, &models.PinwallPost{
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("CreatePost", mock.Anything, &models.PinwallPost{
 			GroupID: groupID,
 			UserID:  userID,
 			Content: "Hello household!",
@@ -76,7 +76,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.CreatePost(ctx, user, groupID, "Hi", "", nil, nil)
 		require.Error(t, err)
@@ -88,8 +88,8 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("CreatePost", ctx, mock.MatchedBy(func(p *models.PinwallPost) bool { return p.Content == "" })).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("CreatePost", mock.Anything, mock.MatchedBy(func(p *models.PinwallPost) bool { return p.Content == "" })).Return(nil)
 
 		_, err := svc.CreatePost(ctx, user, groupID, "   ", "", nil, nil)
 		require.NoError(t, err)
@@ -111,8 +111,8 @@ func TestPinwallService_ListPosts(t *testing.T) {
 			{ID: uuid.New(), GroupID: groupID, UserID: userID, Content: "Post A"},
 			{ID: uuid.New(), GroupID: groupID, UserID: userID, Content: "Post B"},
 		}
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("ListPostsByGroup", ctx, groupID, 20, 0).Return(posts, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("ListPostsByGroup", mock.Anything, groupID, 20, 0).Return(posts, nil)
 
 		result, err := svc.ListPosts(ctx, user, groupID, 20, 0)
 		require.NoError(t, err)
@@ -125,7 +125,7 @@ func TestPinwallService_ListPosts(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.ListPosts(ctx, user, groupID, 20, 0)
 		require.Error(t, err)
@@ -144,9 +144,9 @@ func TestPinwallService_DeletePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
-		pinwallRepo.On("DeletePost", ctx, postID).Return(nil, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
+		pinwallRepo.On("DeletePost", mock.Anything, postID).Return(nil, nil)
 
 		err := svc.DeletePost(ctx, user, groupID, postID)
 		require.NoError(t, err)
@@ -157,8 +157,8 @@ func TestPinwallService_DeletePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(nil, pgx.ErrNoRows)
 
 		err := svc.DeletePost(ctx, user, groupID, postID)
 		require.Error(t, err)
@@ -172,8 +172,8 @@ func TestPinwallService_DeletePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		otherGroupID := uuid.New()
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID}, nil)
 
 		err := svc.DeletePost(ctx, user, groupID, postID)
 		require.Error(t, err)
@@ -194,9 +194,9 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
-		pinwallRepo.On("UpdatePostPosition", ctx, postID, 120.5, 340.0).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
+		pinwallRepo.On("UpdatePostPosition", mock.Anything, postID, 120.5, 340.0).Return(nil)
 
 		post, err := svc.UpdatePostPosition(ctx, user, groupID, postID, 120.5, 340.0)
 		require.NoError(t, err)
@@ -215,9 +215,9 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		hub, events := recordEvents(t)
 		svc.SetHub(hub)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
-		pinwallRepo.On("UpdatePostPosition", ctx, postID, 10.0, 20.0).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
+		pinwallRepo.On("UpdatePostPosition", mock.Anything, postID, 10.0, 20.0).Return(nil)
 
 		_, err := svc.UpdatePostPosition(ctx, user, groupID, postID, 10, 20)
 		require.NoError(t, err)
@@ -232,7 +232,7 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		_, err := svc.UpdatePostPosition(ctx, user, groupID, postID, math.Inf(1), 0)
 		require.Error(t, err)
@@ -245,7 +245,7 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		_, err := svc.UpdatePostPosition(ctx, user, groupID, postID, -5, 10)
 		require.Error(t, err)
@@ -259,8 +259,8 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		otherGroupID := uuid.New()
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID}, nil)
 
 		_, err := svc.UpdatePostPosition(ctx, user, groupID, postID, 10, 10)
 		require.Error(t, err)
@@ -273,7 +273,7 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.UpdatePostPosition(ctx, user, groupID, postID, 10, 10)
 		require.Error(t, err)
@@ -292,9 +292,9 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "new text", strPtr("mint"), strPtr("large"), (*models.PinwallReminderEdit)(nil)).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
+		pinwallRepo.On("UpdatePost", mock.Anything, postID, "new text", strPtr("mint"), strPtr("large"), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
 		post, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("  new text  "), strPtr("mint"), strPtr("large"), nil)
 		require.NoError(t, err)
@@ -312,9 +312,9 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		existingColor := "sky"
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "keep me", Color: &existingColor}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "keep me", &existingColor, (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "keep me", Color: &existingColor}, nil)
+		pinwallRepo.On("UpdatePost", mock.Anything, postID, "keep me", &existingColor, (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
 		post, err := svc.UpdatePost(ctx, user, groupID, postID, nil, nil, strPtr(""), nil)
 		require.NoError(t, err)
@@ -330,9 +330,9 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		existingColor := "blush"
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "note", Color: &existingColor}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "note", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "note", Color: &existingColor}, nil)
+		pinwallRepo.On("UpdatePost", mock.Anything, postID, "note", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
 		post, err := svc.UpdatePost(ctx, user, groupID, postID, nil, strPtr(""), nil, nil)
 		require.NoError(t, err)
@@ -345,9 +345,9 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
+		pinwallRepo.On("UpdatePost", mock.Anything, postID, "", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
 		post, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("   "), nil, nil, nil)
 		require.NoError(t, err)
@@ -359,8 +359,8 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
 
 		_, err := svc.UpdatePost(ctx, user, groupID, postID, nil, strPtr("chartreuse"), nil, nil)
 		require.Error(t, err)
@@ -373,8 +373,8 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
 
 		_, err := svc.UpdatePost(ctx, user, groupID, postID, nil, nil, strPtr("huge"), nil)
 		require.Error(t, err)
@@ -388,8 +388,8 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		otherGroupID := uuid.New()
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID, Content: "old"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", mock.Anything, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID, Content: "old"}, nil)
 
 		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("new"), nil, nil, nil)
 		require.Error(t, err)
@@ -402,7 +402,7 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("new"), nil, nil, nil)
 		require.Error(t, err)

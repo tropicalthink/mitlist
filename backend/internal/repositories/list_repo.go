@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ListRepository provides data access for lists and list items.
@@ -118,33 +119,36 @@ func (r *ListRepository) ListCardsByListIDs(ctx context.Context, listIDs []uuid.
 	if len(listIDs) == 0 {
 		return out, nil
 	}
-	// build placeholders
-	placeholders := ""
-	for i := range listIDs {
-		if i > 0 {
-			placeholders += ","
-		}
-		placeholders += "$" + fmt.Sprintf("%d", i+2)
+	return r.listCards(ctx, "$2::uuid[]", perList, listIDs)
+}
+
+// ListCardsOfPage is ListCardsByListIDs for the lists ListListsByGroup
+// answers for the same page.
+func (r *ListRepository) ListCardsOfPage(ctx context.Context, groupID uuid.UUID, limit, offset, perList int) (map[uuid.UUID]models.ListCard, error) {
+	if limit <= 0 {
+		limit = 50
 	}
-	query := fmt.Sprintf(`
+	return r.listCards(ctx, `ARRAY(SELECT id FROM lists WHERE group_id = $2 AND archived_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4)`,
+		perList, groupID, limit, offset)
+}
+
+// listCards reads the cards of the lists that listIDs, an SQL array over the
+// args behind perList, names.
+func (r *ListRepository) listCards(ctx context.Context, listIDs string, perList int, args ...any) (map[uuid.UUID]models.ListCard, error) {
+	out := make(map[uuid.UUID]models.ListCard)
+	query := `
 		WITH ranked AS (
 			SELECT list_id, name, checked,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY checked ASC, position ASC, id ASC) AS rn,
 			       BOOL_AND(checked) OVER (PARTITION BY list_id) AS all_checked,
 			       COUNT(*) OVER (PARTITION BY list_id) AS item_count
 			FROM list_items
-			WHERE list_id IN (%s) AND deleted_at IS NULL
+			WHERE list_id = ANY(` + listIDs + `) AND deleted_at IS NULL
 		)
 		SELECT list_id, name, item_count FROM ranked WHERE rn <= $1 AND (all_checked OR NOT checked)
 		ORDER BY list_id, rn
-	`, placeholders)
-
-	args := []any{perList}
-	for _, id := range listIDs {
-		args = append(args, id)
-	}
-
-	rows, err := r.pool.Query(ctx, query, args...)
+	`
+	rows, err := r.pool.Query(ctx, query, append([]any{perList}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("preview lines: %w", err)
 	}
@@ -727,8 +731,9 @@ func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name
 }
 
 func lockItemName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string) error {
-	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`, listID.String(), name, unit)
-	return err
+	// Its own statement, which goes out with the next one: that one sees what
+	// whoever held the lock before has saved.
+	return trip.Later(ctx, tx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`, listID.String(), name, unit)
 }
 
 // AddAmountByName adds add.Quantity to the open line of add's name and unit
@@ -916,10 +921,9 @@ func noteAmountAdded(ctx context.Context, tx pgx.Tx, add *models.ListItem, line 
 	if add.ID == uuid.Nil || add.AddedBy == nil {
 		return nil
 	}
-	_, err := tx.Exec(ctx, `
+	return trip.Later(ctx, tx, `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state, completed_at)
 		VALUES ($1, $2, $3, 'completed', NOW())`, *add.AddedBy, amountAdded(add), line.String())
-	return err
 }
 
 // amountAlreadyAdded reads the line add's request put its amount onto before,
@@ -1269,7 +1273,7 @@ func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UU
 	// The household before its list, as leaving takes them: create holds the
 	// household on its own connection, where the database cannot see the two
 	// waiting for each other.
-	if _, err := tx.Exec(ctx, `
+	if err := trip.Later(ctx, tx, `
 		SELECT 1 FROM groups g JOIN lists l ON l.group_id = g.id WHERE l.id = $1 FOR SHARE OF g
 	`, listID); err != nil {
 		return uuid.Nil, false, err
@@ -1315,12 +1319,12 @@ func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UU
 	// The expense is saved: marking what it charged finishes even when the
 	// phone has gone, or its next try would charge the same items again.
 	ctx = context.WithoutCancel(ctx)
-	if _, err := tx.Exec(ctx, `
+	if err := trip.Later(ctx, tx, `
 		UPDATE list_items SET generated_expense_id = $2 WHERE id = ANY($1)
 	`, items, id); err != nil {
 		return uuid.Nil, false, err
 	}
-	if _, err := tx.Exec(ctx, `
+	if err := trip.Later(ctx, tx, `
 		UPDATE lists SET generated_expense_id = $2 WHERE id = $1
 	`, listID, id); err != nil {
 		return uuid.Nil, false, err

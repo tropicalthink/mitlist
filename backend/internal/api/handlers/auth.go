@@ -612,7 +612,7 @@ func (h *AuthHandler) PasswordResetConfirm(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *AuthHandler) GetMe(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := userFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

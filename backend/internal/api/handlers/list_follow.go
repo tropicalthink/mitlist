@@ -34,8 +34,8 @@ func NewListFollowHandler(store listFollowStore) *ListFollowHandler {
 }
 
 func (h *ListFollowHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/lists/{id}/notifications/opened", h.Opened)
-	r.Put("/lists/{id}/notifications/follow", h.Put)
+	r.Post("/lists/{id}/notifications/opened", middleware.Hasty(h.Opened))
+	r.Put("/lists/{id}/notifications/follow", middleware.Hasty(h.Put))
 }
 
 type listFollowResponse struct {

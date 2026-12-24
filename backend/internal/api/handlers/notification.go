@@ -47,13 +47,13 @@ func (h *NotificationHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/notifications", h.ListNotifications)
 	r.Get("/notifications/unread-count", h.CountUnreadNotifications)
 	r.Get("/notifications/{id}", h.GetNotification)
-	r.Patch("/notifications/{id}/read", h.MarkAsRead)
-	r.Patch("/notifications/read-all", h.MarkAllAsRead)
-	r.Delete("/notifications/{id}", h.DeleteNotification)
+	r.Patch("/notifications/{id}/read", middleware.Hasty(h.MarkAsRead))
+	r.Patch("/notifications/read-all", middleware.Hasty(h.MarkAllAsRead))
+	r.Delete("/notifications/{id}", middleware.Hasty(h.DeleteNotification))
 	r.Get("/notifications/preferences", h.GetPreferences)
-	r.Patch("/notifications/preferences", h.UpdatePreferences)
-	r.Post("/lists/{id}/notifications/flush", h.FlushListDigest)
-	r.Post("/notifications/flush", h.FlushActivityDigest)
+	r.Patch("/notifications/preferences", middleware.Hasty(h.UpdatePreferences))
+	r.Post("/lists/{id}/notifications/flush", middleware.Hasty(h.FlushListDigest))
+	r.Post("/notifications/flush", middleware.Hasty(h.FlushActivityDigest))
 }
 
 type flushActivityDigestRequest struct {

@@ -107,6 +107,7 @@ func TestListFollow_BigHouseDigestReachesFollowers(t *testing.T) {
 
 	rec := &followDigestRecorder{}
 	noon := time.Now().UTC().AddDate(0, 0, 1).Truncate(24 * time.Hour).Add(12 * time.Hour)
+	newsSaved(t)
 	jobs.NewListNotificationDigest(testDB, rec, logger.New("test")).RunAt(noon)
 
 	assert.Zero(t, rec.group, "a big household's digest is not sent to everyone")

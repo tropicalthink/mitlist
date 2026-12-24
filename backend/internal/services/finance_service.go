@@ -136,6 +136,10 @@ func (s *FinanceService) requireMembers(ctx context.Context, groupID uuid.UUID, 
 	if err != nil {
 		return err
 	}
+	return requireAmong(members, userIDs)
+}
+
+func requireAmong(members []models.GroupMembership, userIDs []uuid.UUID) error {
 	in := make(map[uuid.UUID]bool, len(members))
 	for i := range members {
 		if isGroupMember(&members[i]) {
@@ -202,19 +206,26 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 }
 
 func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, splitInputs []ExpenseSplitInput) error {
-	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
-		return err
-	}
-	if err := s.checkPayer(ctx, expense.GroupID, &expense.PayerID); err != nil {
-		return err
-	}
-	if err := checkAmount(expense.Amount); err != nil {
-		return err
-	}
-	if expense.Currency == "" {
-		return api.ErrValidation
-	}
-	if err := s.normalizeBaseAmount(ctx, expense); err != nil {
+	var members []models.GroupMembership
+	err := trip.Together(ctx,
+		func(ctx context.Context) error { return s.requireMember(ctx, expense.GroupID, userID) },
+		func(ctx context.Context) error { return s.checkPayer(ctx, expense.GroupID, &expense.PayerID) },
+		func(ctx context.Context) error {
+			if err := checkAmount(expense.Amount); err != nil {
+				return err
+			}
+			if expense.Currency == "" {
+				return api.ErrValidation
+			}
+			return s.normalizeBaseAmount(ctx, expense)
+		},
+		func(ctx context.Context) (err error) {
+			if len(splitInputs) > 0 {
+				members, err = s.groupRepo.ListMembershipsByGroup(ctx, expense.GroupID)
+			}
+			return err
+		})
+	if err != nil {
 		return err
 	}
 
@@ -222,7 +233,7 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 	if err != nil {
 		return err
 	}
-	if splits, err = s.splitsOfMembers(ctx, expense.GroupID, expense.PayerID, splits); err != nil {
+	if splits, err = s.splitsOfMembers(ctx, expense.GroupID, expense.PayerID, splits, members); err != nil {
 		return err
 	}
 	splitUsers := make([]uuid.UUID, len(splits))
@@ -256,6 +267,14 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 	expense.Splits = splits
 	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
 	if s.dispatcher != nil && expense.ID != uuid.Nil {
+		s.tellOfExpense(ctx, *expense, userID, splitUsers)
+	}
+	return nil
+}
+
+// tellOfExpense tells the people in a new expense about it.
+func (s *FinanceService) tellOfExpense(ctx context.Context, expense models.Expense, userID uuid.UUID, splitUsers []uuid.UUID) {
+	tellAfter(ctx, userID, func(ctx context.Context) {
 		actorName := s.memberDisplayName(ctx, expense.GroupID, userID)
 		householdName := s.householdName(ctx, expense.GroupID)
 		notifPayload := models.NotificationPayload{
@@ -275,8 +294,7 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 		}
 		_ = s.dispatcher.DispatchToGroup(ctx, expense.GroupID, userID, models.NotificationTypeExpenseCreated,
 			"Expense added", actorName+" added "+expense.Description+" in "+householdName+".", notifPayload)
-	}
-	return nil
+	})
 }
 
 // moneyWriteError answers money put on a guest who has just turned out to be
@@ -308,12 +326,18 @@ func (s *FinanceService) checkPayer(ctx context.Context, groupID uuid.UUID, paye
 // splitsOfMembers is splits with everyone in them a member of the household.
 // The share of a guest who is another member now is that member's, on top of
 // their own, as the merge does with the expenses it finds.
-func (s *FinanceService) splitsOfMembers(ctx context.Context, groupID, payerID uuid.UUID, splits []models.Split) ([]models.Split, error) {
+// members are who lives there, nil when nobody read that yet.
+func (s *FinanceService) splitsOfMembers(ctx context.Context, groupID, payerID uuid.UUID, splits []models.Split, members []models.GroupMembership) ([]models.Split, error) {
 	people := make([]uuid.UUID, len(splits))
 	for i, split := range splits {
 		people[i] = split.UserID
 	}
-	err := s.requireMembers(ctx, groupID, people)
+	var err error
+	if members != nil {
+		err = requireAmong(members, people)
+	} else {
+		err = s.requireMembers(ctx, groupID, people)
+	}
 	var stranger *api.ValidationError
 	if err == nil || !errors.As(err, &stranger) {
 		return splits, err
@@ -416,6 +440,12 @@ func (s *FinanceService) GetExpense(ctx context.Context, userID, expenseID uuid.
 	return expense, nil
 }
 
+// splitsPager reads the splits of a page of expenses without being told
+// which expenses are on it, so both are asked together.
+type splitsPager interface {
+	ListSplitsOfPage(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Split, error)
+}
+
 // ListExpenses returns paginated expenses for a group: all of them to a
 // member, to someone who used to live there only those they are in (D-82).
 func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.UUID, limit, offset int) ([]models.Expense, error) {
@@ -424,7 +454,19 @@ func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.
 		return nil, err
 	}
 	var expenses []models.Expense
-	if former {
+	var splits []models.Split
+	pages, ok := s.financeRepo.(splitsPager)
+	if ok && !former {
+		err = trip.Together(ctx,
+			func(ctx context.Context) (err error) {
+				expenses, err = s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
+				return err
+			},
+			func(ctx context.Context) (err error) {
+				splits, err = pages.ListSplitsOfPage(ctx, groupID, limit, offset)
+				return err
+			})
+	} else if former {
 		expenses, err = s.financeRepo.ListExpensesInvolving(ctx, groupID, userID, limit, offset)
 	} else {
 		expenses, err = s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
@@ -432,13 +474,14 @@ func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.
 	if err != nil || len(expenses) == 0 {
 		return expenses, err
 	}
-	ids := make([]uuid.UUID, len(expenses))
-	for i := range expenses {
-		ids[i] = expenses[i].ID
-	}
-	splits, err := s.financeRepo.ListSplitsByExpenseIDs(ctx, ids)
-	if err != nil {
-		return nil, err
+	if splits == nil {
+		ids := make([]uuid.UUID, len(expenses))
+		for i := range expenses {
+			ids[i] = expenses[i].ID
+		}
+		if splits, err = s.financeRepo.ListSplitsByExpenseIDs(ctx, ids); err != nil {
+			return nil, err
+		}
 	}
 	byExpense := make(map[uuid.UUID][]models.Split, len(expenses))
 	for _, split := range splits {
@@ -671,32 +714,37 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 }
 
 func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, newSplits []ExpenseSplitInput) error {
-	existing, err := s.financeRepo.GetExpenseByID(ctx, expense.ID)
+	// The expense answers with its splits, so the app's "you owe" line is
+	// right as soon as the edit lands.
+	existing, splits, err := s.expenseAndSplits(ctx, expense.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return api.ErrNotFound
 		}
 		return err
 	}
-	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
-		return err
-	}
-	if expense.PayerID != existing.PayerID {
-		if err := s.checkPayer(ctx, existing.GroupID, &expense.PayerID); err != nil {
+	var members []models.GroupMembership
+	err = trip.Together(ctx,
+		func(ctx context.Context) error { return s.requireMember(ctx, existing.GroupID, userID) },
+		func(ctx context.Context) error {
+			if expense.PayerID == existing.PayerID {
+				return nil
+			}
+			return s.checkPayer(ctx, existing.GroupID, &expense.PayerID)
+		},
+		func(ctx context.Context) error {
+			if err := checkAmount(expense.Amount); err != nil {
+				return err
+			}
+			expense.GroupID = existing.GroupID
+			return s.normalizeBaseAmount(ctx, expense)
+		},
+		func(ctx context.Context) (err error) {
+			if len(newSplits) > 0 {
+				members, err = s.groupRepo.ListMembershipsByGroup(ctx, existing.GroupID)
+			}
 			return err
-		}
-	}
-	if err := checkAmount(expense.Amount); err != nil {
-		return err
-	}
-	expense.GroupID = existing.GroupID
-	if err := s.normalizeBaseAmount(ctx, expense); err != nil {
-		return err
-	}
-
-	// The expense answers with its splits, so the app's "you owe" line is
-	// right as soon as the edit lands.
-	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
+		})
 	if err != nil {
 		return err
 	}
@@ -709,7 +757,7 @@ func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, ex
 		if len(replaced) == 0 {
 			return &api.ValidationError{Field: "splits", Message: "at least one split participant is required"}
 		}
-		if replaced, err = s.splitsOfMembers(ctx, existing.GroupID, expense.PayerID, replaced); err != nil {
+		if replaced, err = s.splitsOfMembers(ctx, existing.GroupID, expense.PayerID, replaced, members); err != nil {
 			return err
 		}
 		edit := expenseEdit(existing, expense, userID)
@@ -876,7 +924,22 @@ func rescaleSplits(splits []models.Split, newTotal int64) ([]models.Split, error
 // payer, or someone in its split) may, and so may whoever added it (D-82);
 // the feed keeps the deletion (D-76).
 func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uuid.UUID) error {
-	existing, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	var existing *models.Expense
+	// The list lines it covered are free again once it is gone.
+	var freed []uuid.UUID
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			existing, err = s.financeRepo.GetExpenseByID(ctx, expenseID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			if charger, ok := s.financeRepo.(listItemCharger); ok {
+				if freed, err = charger.ListsChargedIn(ctx, expenseID); err != nil {
+					log.Warn().Err(err).Str("expense_id", expenseID.String()).Msg("lists of a deleted expense")
+				}
+			}
+			return nil
+		})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return api.ErrNotFound
@@ -889,13 +952,6 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 	if existing.CreatedBy == nil || *existing.CreatedBy != userID {
 		if err := s.requireInExpense(ctx, existing, userID); err != nil {
 			return err
-		}
-	}
-	// The list lines it covered are free again once it is gone.
-	var freed []uuid.UUID
-	if charger, ok := s.financeRepo.(listItemCharger); ok {
-		if freed, err = charger.ListsChargedIn(ctx, expenseID); err != nil {
-			log.Warn().Err(err).Str("expense_id", expenseID.String()).Msg("lists of a deleted expense")
 		}
 	}
 	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID, userID)
@@ -1142,6 +1198,16 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	}
 
 	if s.dispatcher != nil && settlement.Status == models.SettlementStatusPending {
+		s.tellOfPayment(ctx, *settlement, userID, counterpartyLeft)
+	}
+	s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
+	return nil
+}
+
+// tellOfPayment asks the other side of a new payment to confirm it.
+func (s *FinanceService) tellOfPayment(ctx context.Context, made models.Settlement, userID uuid.UUID, counterpartyLeft bool) {
+	tellAfter(ctx, userID, func(ctx context.Context) {
+		settlement := &made
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.Counterparty()))
@@ -1160,12 +1226,10 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 			settlementCopyParams(creatorName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
 			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
-	}
-	if s.dispatcher != nil && counterpartyLeft && settlement.Status == models.SettlementStatusPending {
-		s.notifyInPlaceOfFormerMember(ctx, settlement)
-	}
-	s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
-	return nil
+		if counterpartyLeft {
+			s.notifyInPlaceOfFormerMember(ctx, settlement)
+		}
+	})
 }
 
 // notifyInPlaceOfFormerMember tells the household's longest-standing member
@@ -1253,10 +1317,22 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	settlement.Status = status
 	settlement.RespondedAt = &now
 
-	// A recorder who has since moved out is not told: the household is not
-	// theirs any more, as on creation.
-	if s.dispatcher != nil && settlement.CreatedBy != userID &&
-		s.requireMember(ctx, settlement.GroupID, settlement.CreatedBy) == nil {
+	if s.dispatcher != nil && settlement.CreatedBy != userID {
+		s.tellOfAnswer(ctx, *settlement, userID, approve)
+	}
+	s.publishSettlement("settlement:updated", settlement.GroupID, settlement.ID)
+	return settlement, nil
+}
+
+// tellOfAnswer tells who recorded a payment what userID answered to it.
+func (s *FinanceService) tellOfAnswer(ctx context.Context, answered models.Settlement, userID uuid.UUID, approve bool) {
+	tellAfter(ctx, userID, func(ctx context.Context) {
+		settlement := &answered
+		// A recorder who has since moved out is not told: the household is not
+		// theirs any more, as on creation.
+		if s.requireMember(ctx, settlement.GroupID, settlement.CreatedBy) != nil {
+			return
+		}
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.CreatedBy))
@@ -1275,9 +1351,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 			settlementCopyParams(responderName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.CreatedBy}, settlement.GroupID,
 			nType, title, body, payload)
-	}
-	s.publishSettlement("settlement:updated", settlement.GroupID, settlement.ID)
-	return settlement, nil
+	})
 }
 
 // DeleteSettlement removes a settlement. Only its two sides may (D-82): the
@@ -1718,7 +1792,7 @@ func inRecurring(re *models.RecurringExpense, userID uuid.UUID) bool {
 
 // ListExpenseSplits returns all splits for an expense.
 func (s *FinanceService) ListExpenseSplits(ctx context.Context, userID, expenseID uuid.UUID) ([]models.Split, error) {
-	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	expense, splits, err := s.expenseAndSplits(ctx, expenseID)
 	if err != nil {
 		return nil, err
 	}
@@ -1731,7 +1805,22 @@ func (s *FinanceService) ListExpenseSplits(ctx context.Context, userID, expenseI
 			return nil, err
 		}
 	}
-	return s.financeRepo.ListSplitsByExpense(ctx, expenseID)
+	return splits, nil
+}
+
+// expenseAndSplits reads an expense and who shares it. Nobody has checked
+// yet who may see it.
+func (s *FinanceService) expenseAndSplits(ctx context.Context, expenseID uuid.UUID) (expense *models.Expense, splits []models.Split, err error) {
+	err = trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			expense, err = s.financeRepo.GetExpenseByID(ctx, expenseID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			splits, err = s.financeRepo.ListSplitsByExpense(ctx, expenseID)
+			return err
+		})
+	return expense, splits, err
 }
 
 func calculateBalances(expenses []models.Expense, splits []models.Split, settlements []models.Settlement) []models.BalanceEntry {

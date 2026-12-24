@@ -44,16 +44,6 @@ func requireGroupMember(ctx context.Context, groups GroupMembershipChecker, grou
 	return nil
 }
 
-// languageOf is the language user reads the app in, nil when none is known.
-// A handler that runs beside its session's check (api.ReaderFromContext)
-// does not have it on user yet; this waits for it.
-func languageOf(ctx context.Context, user *models.User) *string {
-	if known, ok := api.UserFromContext(ctx); ok && known.ID == user.ID {
-		return known.Language
-	}
-	return user.Language
-}
-
 // memberProfiler reads a household's members, former ones too
 // (repositories.GroupRepository).
 type memberProfiler interface {

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
@@ -26,29 +27,29 @@ func NewChoreHandler(service *services.ChoreService) *ChoreHandler {
 
 // RegisterRoutes mounts all chore routes.
 func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/chores", h.CreateChore)
+	r.Post("/chores", middleware.Hasty(h.CreateChore))
 	r.Get("/chores", h.ListChores)
 	r.Get("/chores/current", h.ListCurrentChores)
 	r.Get("/chores/load", h.GetChoreLoad)
 	r.Get("/chores/away", h.ListAway)
-	r.Put("/chores/away", h.SetAway)
-	r.Delete("/chores/away", h.ClearAway)
+	r.Put("/chores/away", middleware.Hasty(h.SetAway))
+	r.Delete("/chores/away", middleware.Hasty(h.ClearAway))
 	r.Get("/chores/{id}/details", h.GetChoreDetails)
 	r.Get("/chores/{id}", h.GetChore)
-	r.Patch("/chores/{id}", h.UpdateChore)
-	r.Delete("/chores/{id}", h.DeleteChore)
-	r.Post("/chores/{id}/rotate", h.RotateChore)
-	r.Post("/chores/{id}/complete", h.CompleteChore)
-	r.Post("/chores/{id}/skip", h.SkipChore)
-	r.Patch("/chores/{id}/pending", h.RescheduleChore)
-	r.Post("/chores/{id}/undo", h.UndoLastChoreExecution)
+	r.Patch("/chores/{id}", middleware.Hasty(h.UpdateChore))
+	r.Delete("/chores/{id}", middleware.Hasty(h.DeleteChore))
+	r.Post("/chores/{id}/rotate", middleware.Hasty(h.RotateChore))
+	r.Post("/chores/{id}/complete", middleware.Hasty(h.CompleteChore))
+	r.Post("/chores/{id}/skip", middleware.Hasty(h.SkipChore))
+	r.Patch("/chores/{id}/pending", middleware.Hasty(h.RescheduleChore))
+	r.Post("/chores/{id}/undo", middleware.Hasty(h.UndoLastChoreExecution))
 	r.Get("/chores/{id}/assignments", h.GetAssignments)
 	r.Get("/chores/{id}/subtasks", h.ListSubtasks)
-	r.Post("/chores/{id}/subtasks", h.CreateSubtask)
-	r.Put("/chores/{id}/subtasks/reorder", h.ReorderSubtasks)
-	r.Patch("/chores/subtasks/{subtask_id}", h.UpdateSubtask)
-	r.Delete("/chores/subtasks/{subtask_id}", h.DeleteSubtask)
-	r.Post("/chores/{id}/add-supplies-to-list", h.AddSuppliesToList)
+	r.Post("/chores/{id}/subtasks", middleware.Hasty(h.CreateSubtask))
+	r.Put("/chores/{id}/subtasks/reorder", middleware.Hasty(h.ReorderSubtasks))
+	r.Patch("/chores/subtasks/{subtask_id}", middleware.Hasty(h.UpdateSubtask))
+	r.Delete("/chores/subtasks/{subtask_id}", middleware.Hasty(h.DeleteSubtask))
+	r.Post("/chores/{id}/add-supplies-to-list", middleware.Hasty(h.AddSuppliesToList))
 }
 
 // CreateChore POST /api/v1/chores

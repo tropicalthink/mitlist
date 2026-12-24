@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -624,20 +625,33 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 		}
 		return nil, err
 	}
-	s.syncMemberOrders(ctx, invite.GroupID)
-
+	var group *models.Group
+	err = trip.Together(ctx, func(ctx context.Context) error {
+		s.syncMemberOrders(ctx, invite.GroupID)
+		return nil
+	}, func(ctx context.Context) (err error) {
+		group, err = s.groupRepo.GetGroupByID(ctx, invite.GroupID)
+		return err
+	})
 	publishDomainEvent(s.hub, "member:joined", invite.GroupID, map[string]string{"user_id": userID.String()})
-	return s.groupRepo.GetGroupByID(ctx, invite.GroupID)
+	return group, err
 }
 
 // NewestOpenListID is the list someone who just joined the household is
 // shown first (D-79: an invitee lands in the list that was shared): its
 // newest list that is not archived, or nil. The caller must be a member.
 func (s *GroupService) NewestOpenListID(ctx context.Context, userID, groupID uuid.UUID) (*uuid.UUID, error) {
-	if err := s.requireMembership(ctx, userID, groupID); err != nil {
+	var list *uuid.UUID
+	err := trip.Together(ctx,
+		func(ctx context.Context) error { return s.requireMembership(ctx, userID, groupID) },
+		func(ctx context.Context) (err error) {
+			list, err = s.groupRepo.NewestOpenListID(ctx, groupID)
+			return err
+		})
+	if err != nil {
 		return nil, err
 	}
-	return s.groupRepo.NewestOpenListID(ctx, groupID)
+	return list, nil
 }
 
 // SetInviteGuessGuard holds back guessing of spoken invite codes.

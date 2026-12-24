@@ -13,6 +13,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // FinanceRepo handles raw SQL operations for financial domain entities.
@@ -47,16 +48,24 @@ var ErrMemberMerged = errors.New("this guest is another member now")
 // so what is written here lands wholly before or after them; after a merge,
 // money on the guest it ended is refused with ErrMemberMerged.
 func holdHousehold(ctx context.Context, tx pgx.Tx, groupID uuid.UUID, people ...uuid.UUID) (currency string, err error) {
-	if err := tx.QueryRow(ctx, `SELECT currency FROM groups WHERE id = $1 FOR SHARE`, groupID).Scan(&currency); err != nil {
-		return "", err
-	}
+	b := &pgx.Batch{}
+	b.Queue(`SELECT currency FROM groups WHERE id = $1 FOR SHARE`, groupID)
 	// Its own statement: one that waited for the row still sees the
 	// memberships as they were before the wait.
-	var merged bool
-	if err := tx.QueryRow(ctx, `
+	b.Queue(`
 		SELECT EXISTS (SELECT 1 FROM group_memberships
 			WHERE group_id = $1 AND user_id = ANY($2) AND left_at IS NOT NULL AND merged_into IS NOT NULL)
-	`, groupID, people).Scan(&merged); err != nil {
+	`, groupID, people)
+	results := trip.Ask(ctx, tx, b)
+	defer results.Close()
+	if err := results.QueryRow().Scan(&currency); err != nil {
+		return "", err
+	}
+	var merged bool
+	if err := results.QueryRow().Scan(&merged); err != nil {
+		return "", err
+	}
+	if err := results.Close(); err != nil {
 		return "", err
 	}
 	if merged {
@@ -172,6 +181,27 @@ func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Expense])
 }
 
+// ListSplitsOfPage returns the splits of the expenses ListExpensesByGroup
+// answers for the same page.
+func (r *FinanceRepo) ListSplitsOfPage(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Split, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, expense_id, user_id, amount, is_settled, created_at
+		FROM splits
+		WHERE expense_id = ANY(ARRAY(
+			SELECT id FROM expenses
+			WHERE group_id = $1
+			ORDER BY date DESC, created_at DESC, id DESC
+			LIMIT $2 OFFSET $3))
+		ORDER BY created_at ASC
+	`, groupID, clampLimit(limit), offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
+}
+
 // ListExpensesInvolving returns, paginated like ListExpensesByGroup, the
 // group's expenses userID paid or shares: what a former member still reads
 // (D-82).
@@ -284,13 +314,12 @@ func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit,
 	if currencyBefore == "" {
 		currencyBefore = edit.Currency
 	}
-	_, err := tx.Exec(ctx, `
+	return trip.Later(ctx, tx, `
 		INSERT INTO expense_edits (expense_id, group_id, edited_by, edited_at, changed,
 			amount_before, amount_after, currency_before, currency_after)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`, edit.ExpenseID, edit.GroupID, edit.EditedBy, at, edit.Changed,
 		edit.AmountBefore, edit.AmountAfter, currencyBefore, edit.Currency)
-	return err
 }
 
 // UpdateExpenseWithSplits updates an expense and replaces all of its splits
@@ -313,7 +342,7 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 		return err
 	}
 
-	if _, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, e.ID); err != nil {
+	if err = trip.Later(ctx, tx, `DELETE FROM splits WHERE expense_id = $1`, e.ID); err != nil {
 		return err
 	}
 	for i := range splits {
@@ -326,7 +355,7 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 			s.CreatedAt = e.UpdatedAt
 		}
 	}
-	if err := InsertSplits(ctx, tx, splits); err != nil {
+	if err := insertSplitsLater(ctx, tx, splits); err != nil {
 		return err
 	}
 	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
@@ -349,7 +378,7 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID
 
 	// The expense first, then its splits, as an edit does: the other way
 	// round, an edit and a delete at the same moment waited for each other.
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM expenses WHERE id = $1 FOR UPDATE`, id); err != nil {
+	if err := trip.Later(ctx, tx, `SELECT 1 FROM expenses WHERE id = $1 FOR UPDATE`, id); err != nil {
 		return nil, err
 	}
 
@@ -362,12 +391,12 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID
 		return nil, err
 	}
 
-	_, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, id)
+	err = trip.Later(ctx, tx, `DELETE FROM splits WHERE expense_id = $1`, id)
 	if err != nil {
 		return nil, err
 	}
 
-	_, err = tx.Exec(ctx, `
+	err = trip.Later(ctx, tx, `
 		INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by)
 		SELECT id, group_id, description, amount, currency, payer_id, created_at, $2 FROM expenses WHERE id = $1`, id, deletedBy)
 	if err != nil {
@@ -413,6 +442,27 @@ func InsertSplits(ctx context.Context, db DBTX, splits []models.Split) error {
 	if len(splits) == 0 {
 		return nil
 	}
+	_, err := db.Exec(ctx, insertSplits, splitColumns(splits)...)
+	return err
+}
+
+// insertSplitsLater is InsertSplits, told of a failure by the commit.
+func insertSplitsLater(ctx context.Context, tx pgx.Tx, splits []models.Split) error {
+	if len(splits) == 0 {
+		return nil
+	}
+	return trip.Later(ctx, tx, insertSplits, splitColumns(splits)...)
+}
+
+const insertSplits = `
+		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
+		SELECT s.id, s.expense_id, s.user_id, s.amount, s.is_settled, s.created_at,
+		       (SELECT group_id FROM expenses WHERE id = s.expense_id)
+		FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::bigint[], $5::boolean[], $6::timestamptz[])
+		     AS s(id, expense_id, user_id, amount, is_settled, created_at)
+	`
+
+func splitColumns(splits []models.Split) []any {
 	ids := make([]uuid.UUID, len(splits))
 	expenseIDs := make([]uuid.UUID, len(splits))
 	userIDs := make([]uuid.UUID, len(splits))
@@ -423,14 +473,7 @@ func InsertSplits(ctx context.Context, db DBTX, splits []models.Split) error {
 		ids[i], expenseIDs[i], userIDs[i] = s.ID, s.ExpenseID, s.UserID
 		amounts[i], settled[i], created[i] = s.Amount, s.IsSettled, s.CreatedAt
 	}
-	_, err := db.Exec(ctx, `
-		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-		SELECT s.id, s.expense_id, s.user_id, s.amount, s.is_settled, s.created_at,
-		       (SELECT group_id FROM expenses WHERE id = s.expense_id)
-		FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::bigint[], $5::boolean[], $6::timestamptz[])
-		     AS s(id, expense_id, user_id, amount, is_settled, created_at)
-	`, ids, expenseIDs, userIDs, amounts, settled, created)
-	return err
+	return []any{ids, expenseIDs, userIDs, amounts, settled, created}
 }
 
 // ListSplitsByExpense returns all splits for an expense.
@@ -517,7 +560,7 @@ func (r *FinanceRepo) CreateSettlement(ctx context.Context, s *models.Settlement
 		return err
 	}
 	// Lock existing settlements in this group to prevent race conditions.
-	_, err = tx.Exec(ctx, `
+	err = trip.Later(ctx, tx, `
 		SELECT id FROM settlements WHERE group_id = $1 FOR UPDATE
 	`, s.GroupID)
 	if err != nil {
@@ -527,7 +570,7 @@ func (r *FinanceRepo) CreateSettlement(ctx context.Context, s *models.Settlement
 	if s.Status == "" {
 		s.Status = models.SettlementStatusPending
 	}
-	_, err = tx.Exec(ctx, `
+	err = trip.Later(ctx, tx, `
 		INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at, responded_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`, s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt, s.RespondedAt)
@@ -1034,7 +1077,7 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		}
 	}
 
-	_, err = tx.Exec(ctx, `
+	err = trip.Later(ctx, tx, `
 		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 	`, e.ID, e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.CreatedAt, e.UpdatedAt, e.CreatedBy)
@@ -1050,7 +1093,7 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		s.ExpenseID = e.ID
 		s.CreatedAt = now
 	}
-	if err := InsertSplits(ctx, tx, splits); err != nil {
+	if err := insertSplitsLater(ctx, tx, splits); err != nil {
 		return err
 	}
 

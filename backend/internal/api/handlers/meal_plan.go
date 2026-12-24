@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
@@ -23,12 +24,12 @@ func NewMealPlanHandler(service *services.MealPlanService) *MealPlanHandler {
 }
 
 func (h *MealPlanHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/meal-plans", h.CreateMealPlan)
+	r.Post("/meal-plans", middleware.Hasty(h.CreateMealPlan))
 	r.Get("/meal-plans", h.ListMealPlans)
 	r.Get("/meal-plans/{id}", h.GetMealPlan)
-	r.Patch("/meal-plans/{id}", h.UpdateMealPlan)
-	r.Delete("/meal-plans/{id}", h.DeleteMealPlan)
-	r.Post("/meal-plans/generate-shopping-list", h.GenerateShoppingList)
+	r.Patch("/meal-plans/{id}", middleware.Hasty(h.UpdateMealPlan))
+	r.Delete("/meal-plans/{id}", middleware.Hasty(h.DeleteMealPlan))
+	r.Post("/meal-plans/generate-shopping-list", middleware.Hasty(h.GenerateShoppingList))
 }
 
 // createMealPlanRequest: an app that predates kinds sends only recipe_id, a

@@ -11,6 +11,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ChoreRepository handles chore persistence.
@@ -677,6 +678,31 @@ func (r *ChoreRepository) GetRotationStatesByChoreIDs(ctx context.Context, chore
 	return states, nil
 }
 
+// GetRotationStatesByGroup retrieves the rotation states of a household's
+// chores.
+func (r *ChoreRepository) GetRotationStatesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.ChoreRotationState, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT s.id, s.chore_id, s.member_order, s.current_index
+		FROM chore_rotation_states s
+		JOIN chores c ON c.id = s.chore_id
+		WHERE c.group_id = $1
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get rotation states: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (s models.ChoreRotationState, err error) {
+		err = row.Scan(&s.ID, &s.ChoreID, &s.MemberOrder, &s.CurrentIndex)
+		return s, err
+	})
+}
+
+// TimeZoneOfChore is the time zone of a chore's household.
+func (r *ChoreRepository) TimeZoneOfChore(ctx context.Context, choreID uuid.UUID) (string, error) {
+	var zone string
+	err := r.pool.QueryRow(ctx, `SELECT household_time_zone(group_id) FROM chores WHERE id = $1`, choreID).Scan(&zone)
+	return zone, err
+}
+
 // UpdateRotationState updates a rotation state.
 func (r *ChoreRepository) UpdateRotationState(ctx context.Context, state *models.ChoreRotationState) error {
 	query := `
@@ -856,6 +882,10 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 	})
 }
 
+const lockTurnsOf = `
+	SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
+	WHERE c.id = $1 FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`
+
 // LockTurnsOf holds a chore against its deletion, and its household against
 // someone leaving it, until the transaction ends, and returns the household.
 // One at a time per household: passing on a former member's turns touches
@@ -863,9 +893,7 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 // leaving does.
 func LockTurnsOf(ctx context.Context, tx DBTX, choreID uuid.UUID) (uuid.UUID, error) {
 	var groupID uuid.UUID
-	err := tx.QueryRow(ctx, `
-		SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
-		WHERE c.id = $1 FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`, choreID).Scan(&groupID)
+	err := tx.QueryRow(ctx, lockTurnsOf, choreID).Scan(&groupID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("lock household of chore: %w", err)
 	}
@@ -909,59 +937,79 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 	}
 	defer tx.Rollback(ctx)
 
-	var groupID uuid.UUID
-	if nextState != nil && nextAssignment != nil {
-		if groupID, err = LockTurnsOf(ctx, tx, nextAssignment.ChoreID); err != nil {
-			return false, err
-		}
+	advance := nextState != nil && nextAssignment != nil
+	// The household's turns are locked before anything is written, and all of
+	// it goes in one round trip; what each says is read in turn.
+	b := &pgx.Batch{}
+	if advance {
+		b.Queue(lockTurnsOf, nextAssignment.ChoreID)
 	}
-
-	tag, err := tx.Exec(ctx, `
+	b.Queue(`
 		UPDATE chore_assignments
 		SET status = $1, completed_at = $2, skip_reason = $3
 		WHERE id = $4 AND status = 'pending'
 	`, status, completedAt, skipReason, assignmentID)
-	if err != nil {
-		return false, fmt.Errorf("failed to complete assignment: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return false, nil // already processed; rollback is a no-op
-	}
-
 	if completion != nil {
 		if completion.ID == uuid.Nil {
 			completion.ID = uuid.New()
 		}
-		if _, err = tx.Exec(ctx, insertChoreCompletion, completion.ID, completion.AssignmentID, completion.CompletedBy,
-			completion.CompletedAt, completion.Notes); err != nil {
-			return false, fmt.Errorf("failed to record completion: %w", err)
-		}
+		b.Queue(insertChoreCompletion, completion.ID, completion.AssignmentID, completion.CompletedBy,
+			completion.CompletedAt, completion.Notes)
 	}
-
-	if nextState != nil && nextAssignment != nil {
-		ut, err := tx.Exec(ctx, `
+	if advance {
+		if nextAssignment.ID == uuid.Nil {
+			nextAssignment.ID = uuid.New()
+		}
+		b.Queue(`
 			UPDATE chore_rotation_states
 			SET member_order = $1, current_index = $2
 			WHERE id = $3
 		`, nextState.MemberOrder, nextState.CurrentIndex, nextState.ID)
-		if err != nil {
-			return false, fmt.Errorf("failed to update rotation state: %w", err)
-		}
-		if ut.RowsAffected() == 0 {
-			return false, notFound("rotation state")
-		}
-		if nextAssignment.ID == uuid.Nil {
-			nextAssignment.ID = uuid.New()
-		}
-		if _, err = tx.Exec(ctx, `
+		b.Queue(`
 			INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		`, nextAssignment.ID, nextAssignment.ChoreID, nextAssignment.UserID,
 			nextAssignment.Status, nextAssignment.DueDate, nextAssignment.AssignedAt,
-			nextAssignment.CompletedAt, nextAssignment.SkipReason); err != nil {
+			nextAssignment.CompletedAt, nextAssignment.SkipReason)
+	}
+	results := trip.Ask(ctx, tx, b)
+	defer results.Close()
+
+	var groupID uuid.UUID
+	if advance {
+		if err := results.QueryRow().Scan(&groupID); err != nil {
+			return false, fmt.Errorf("lock household of chore: %w", err)
+		}
+	}
+	tag, err := results.Exec()
+	if err != nil {
+		return false, fmt.Errorf("failed to complete assignment: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil // already processed; the rest is rolled back
+	}
+	if completion != nil {
+		if _, err := results.Exec(); err != nil {
+			return false, fmt.Errorf("failed to record completion: %w", err)
+		}
+	}
+	if advance {
+		moved, err := results.Exec()
+		if err != nil {
+			return false, fmt.Errorf("failed to update rotation state: %w", err)
+		}
+		if moved.RowsAffected() == 0 {
+			return false, notFound("rotation state")
+		}
+		if _, err := results.Exec(); err != nil {
 			return false, fmt.Errorf("failed to create assignment: %w", err)
 		}
-		if err = PassOnNewTurn(ctx, tx, groupID, nextAssignment.UserID); err != nil {
+	}
+	if err := results.Close(); err != nil {
+		return false, fmt.Errorf("failed to complete chore: %w", err)
+	}
+	if advance {
+		if err := PassOnNewTurn(ctx, tx, groupID, nextAssignment.UserID); err != nil {
 			return false, err
 		}
 	}

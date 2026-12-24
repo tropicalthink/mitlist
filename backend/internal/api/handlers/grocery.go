@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -51,10 +52,10 @@ func NewGroceryHandler(svc *services.GroceryService) *GroceryHandler {
 // RegisterRoutes mounts grocery routes under the authenticated group.
 func (h *GroceryHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/groups/{groupID}/grocery/graph", h.GetGraph)
-	r.Post("/groups/{groupID}/grocery/corrections", h.RecordCorrection)
-	r.Delete("/groups/{groupID}/grocery/corrections/{correctionID}", h.WithdrawCorrection)
-	r.Patch("/groups/{groupID}/grocery/aisles", h.UpdateAisles)
-	r.Post("/groups/{groupID}/grocery/purchases", h.RecordPurchases)
+	r.Post("/groups/{groupID}/grocery/corrections", middleware.Hasty(h.RecordCorrection))
+	r.Delete("/groups/{groupID}/grocery/corrections/{correctionID}", middleware.Hasty(h.WithdrawCorrection))
+	r.Patch("/groups/{groupID}/grocery/aisles", middleware.Hasty(h.UpdateAisles))
+	r.Post("/groups/{groupID}/grocery/purchases", middleware.Hasty(h.RecordPurchases))
 }
 
 // RecordPurchases ingests idempotent household purchase signals.

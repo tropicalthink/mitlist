@@ -369,7 +369,7 @@ func TestUserService_GetMeForAccessToken(t *testing.T) {
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
 			Return(user, true, nil)
-		userRepo.On("TouchActivity", ctx, userID).Return(errors.New("write failed"))
+		userRepo.On("TouchActivity", mock.Anything, userID).Return(errors.New("write failed"))
 
 		got, err := svc.GetMeForAccessToken(ctx, userID, "access-jti", issuedAt)
 		require.NoError(t, err)

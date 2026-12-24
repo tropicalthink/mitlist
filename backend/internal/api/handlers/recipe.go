@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -48,35 +49,35 @@ func (h *RecipeHandler) SetCookService(svc *services.RecipeCookService) {
 }
 
 func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/recipes", h.CreateRecipe)
+	r.Post("/recipes", middleware.Hasty(h.CreateRecipe))
 	r.Get("/recipes", h.ListRecipes)
 	r.Get("/recipes/tags", h.ListRecipeTags)
 	r.Get("/recipes/{id}", h.GetRecipe)
-	r.Patch("/recipes/{id}", h.UpdateRecipe)
-	r.Delete("/recipes/{id}", h.DeleteRecipe)
+	r.Patch("/recipes/{id}", middleware.Hasty(h.UpdateRecipe))
+	r.Delete("/recipes/{id}", middleware.Hasty(h.DeleteRecipe))
 	r.Post("/recipes/{id}/share", h.ShareRecipe)
 	r.Post("/recipes/{id}/share-link", h.CreateShareLink)
 	r.Delete("/recipes/{id}/share-link", h.RevokeShareLink)
 	r.Post("/shared-recipes/{token}/save", h.SaveSharedRecipe)
 	r.Get("/recipes/{id}/ingredients", h.GetRecipeIngredients)
 	r.Get("/recipes/{id}/steps", h.GetRecipeSteps)
-	r.Post("/recipes/{id}/add-to-list", h.AddToList)
-	r.Post("/recipes/{id}/add-missing-to-list", h.AddMissingToList)
+	r.Post("/recipes/{id}/add-to-list", middleware.Hasty(h.AddToList))
+	r.Post("/recipes/{id}/add-missing-to-list", middleware.Hasty(h.AddMissingToList))
 	r.Post("/recipes/clip", h.ClipRecipe)
 	if h.cooks != nil {
 		r.Get("/recipes/cooks", h.ListCooks)
-		r.Post("/recipes/{id}/cooks", h.RecordCook)
-		r.Delete("/recipes/{id}/cooks/{cook_id}", h.UndoCook)
+		r.Post("/recipes/{id}/cooks", middleware.Hasty(h.RecordCook))
+		r.Delete("/recipes/{id}/cooks/{cook_id}", middleware.Hasty(h.UndoCook))
 	}
 
-	r.Post("/collections", h.CreateCollection)
+	r.Post("/collections", middleware.Hasty(h.CreateCollection))
 	r.Get("/collections", h.ListCollections)
 	r.Get("/collections/{id}", h.GetCollection)
-	r.Patch("/collections/{id}", h.UpdateCollection)
-	r.Delete("/collections/{id}", h.DeleteCollection)
+	r.Patch("/collections/{id}", middleware.Hasty(h.UpdateCollection))
+	r.Delete("/collections/{id}", middleware.Hasty(h.DeleteCollection))
 	r.Get("/collections/{id}/recipes", h.GetCollectionRecipes)
-	r.Post("/collections/{id}/recipes", h.AddToCollection)
-	r.Delete("/collections/{id}/recipes/{recipe_id}", h.RemoveFromCollection)
+	r.Post("/collections/{id}/recipes", middleware.Hasty(h.AddToCollection))
+	r.Delete("/collections/{id}/recipes/{recipe_id}", middleware.Hasty(h.RemoveFromCollection))
 }
 
 // ------------------------------------------------------------------
