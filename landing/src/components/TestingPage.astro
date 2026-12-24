@@ -6,7 +6,7 @@ import PlayBadge from "./PlayBadge.astro";
 import { localizedAlternates, localizedPath, site, type SiteLanguage } from "../data/site";
 interface Props { language?: SiteLanguage; detectLanguage?: boolean; }
 const { language = "en", detectLanguage = false } = Astro.props;
-const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "";
+const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || site.turnstileSiteKey;
 // Tester signups live in Staffroom (reqtrack), not the mitlist API, so the
 // form talks to Cloudflare directly. The app slug identifies mitlist there.
 const signupEndpoint =

@@ -115,10 +115,10 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
     ],
     scannerNote:
-      "Scanning is mobile-only during the public beta. Images are processed on the device.",
+      "Receipts, lists and recipes are read on your phone or in your browser, not on a server.",
     syncTitle: "Together, even when the signal is patchy.",
     syncBody:
-      "Connected households update in real time. mitlist also keeps useful information on your device and queues many changes when your connection drops; offline support continues to improve during the beta.",
+      "Connected households update in real time. When the connection drops, lists, money, chores and meals still open, and your changes go out when you are back.",
     pricingTitle: "Every feature is included.",
     pricingBody:
       "Premium pays for a larger household—not a better version of the app.",
@@ -169,7 +169,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       {
         question: "Does the scanner upload my list?",
         answer:
-          "No. Mobile text recognition and grocery matching run on your device. The scanner is not available in the web app during beta.",
+          "No. The text is read on your phone or in your browser, and the photo of a list is not uploaded.",
       },
       {
         question: "Can I self-host it?",
@@ -179,7 +179,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       {
         question: "Does it work offline?",
         answer:
-          "mitlist caches household information and queues many edits when you lose your connection. Coverage is still being hardened, so offline operation is not yet presented as an absolute guarantee.",
+          "Mostly, yes. Lists, money, chores and meals open without a connection, in the app and in a browser you have used before, and your changes go out later. Some things, like a new invite, need a connection.",
       },
     ],
     finalTitle: "Bring the household together.",
@@ -190,13 +190,13 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     moments: [
       {
         "title": "Start typing. It knows what you mean.",
-        "body": "Type “oat milk” and mitlist suggests it with its aisle, recognised on your device. One tap puts it on the shared list.",
-        "beforeAlt": "A shopping list with “oat milk” typed in the add line and suggestions, each with its aisle.",
+        "body": "Type “oat milk” and mitlist suggests it at once, recognised on your device. One tap puts it on the shared list.",
+        "beforeAlt": "A shopping list with “oat milk” typed in the add line and the matching suggestion below it.",
         "afterAlt": "Oat milk added to the shopping list."
       },
       {
         "title": "Snap the receipt. The expense fills itself in.",
-        "body": "The store, total, date and items are read on your phone, and the expense is ready to split equally or any way you like.",
+        "body": "The store, total, date and items are read on your device, and the expense is ready to split equally or any way you like.",
         "beforeAlt": "The Money tab with recent expenses and what each person owes or lent.",
         "afterAlt": "A new expense filled in from a photographed receipt: store, amount, category, split equally, date and the items."
       },
@@ -214,7 +214,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       "calendar": "A week in the household calendar with meals, chores and an expense.",
       "home": "The household’s Home screen: what needs you, the pinwall and recent activity."
     },
-    proofScanTitle: "Scanning stays on your phone",
+    proofScanTitle: "Scanning stays on your device",
   },
   de: {
     metaTitle: "Gemeinsame Einkaufsliste, Putzplan & Kosten teilen | mitlist",
@@ -280,10 +280,10 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
     ],
     scannerNote:
-      "Der Scanner ist während der Beta nur mobil verfügbar. Bilder werden auf dem Gerät verarbeitet.",
+      "Belege, Listen und Rezepte werden auf deinem Handy oder in deinem Browser gelesen, nicht auf einem Server.",
     syncTitle: "Gemeinsam—auch bei wackeligem Empfang.",
     syncBody:
-      "Verbundene Haushalte aktualisieren sich in Echtzeit. Viele Änderungen werden bei Verbindungsabbrüchen vorgemerkt; die Offline-Unterstützung wird in der Beta weiter verbessert.",
+      "Verbundene Haushalte aktualisieren sich in Echtzeit. Bricht die Verbindung ab, öffnen sich Listen, Geld, Aufgaben und Mahlzeiten trotzdem, und deine Änderungen gehen raus, sobald du wieder online bist.",
     pricingTitle: "Alle Funktionen sind inklusive.",
     pricingBody: "Premium bezahlt einen größeren Haushalt—keine bessere App.",
     free: "Kostenlos",
@@ -332,7 +332,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       {
         question: "Wird meine gescannte Liste hochgeladen?",
         answer:
-          "Nein. Mobile Texterkennung und Zuordnung laufen auf dem Gerät. Im Web ist der Scanner während der Beta nicht verfügbar.",
+          "Nein. Der Text wird auf deinem Handy oder in deinem Browser gelesen, und das Foto einer Liste wird nicht hochgeladen.",
       },
       {
         question: "Kann ich mitlist selbst hosten?",
@@ -342,7 +342,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       {
         question: "Funktioniert mitlist offline?",
         answer:
-          "mitlist speichert Haushaltsinformationen lokal und reiht viele Änderungen bei Verbindungsverlust ein. Die Abdeckung wird noch weiter gehärtet.",
+          "Größtenteils ja. Listen, Geld, Aufgaben und Mahlzeiten öffnen sich ohne Verbindung, in der App und in einem Browser, den du schon benutzt hast, und deine Änderungen gehen später raus. Manches, etwa eine neue Einladung, braucht eine Verbindung.",
       },
     ],
     finalTitle: "Bring deinen Haushalt zusammen.",
@@ -353,13 +353,13 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     moments: [
       {
         "title": "Losschreiben. Es weiß, was gemeint ist.",
-        "body": "Gib „Hafermilch“ ein, und mitlist schlägt sie mit ihrem Gang im Laden vor, erkannt auf deinem Gerät. Ein Tipp, und sie steht auf der gemeinsamen Liste.",
-        "beforeAlt": "Eine Einkaufsliste mit „Hafermilch“ in der Eingabezeile und Vorschlägen, jeweils mit ihrem Gang.",
+        "body": "Gib „Hafermilch“ ein, und mitlist schlägt sie sofort vor, erkannt auf deinem Gerät. Ein Tipp, und sie steht auf der gemeinsamen Liste.",
+        "beforeAlt": "Eine Einkaufsliste mit „Hafermilch“ in der Eingabezeile und dem passenden Vorschlag darunter.",
         "afterAlt": "Hafermilch steht jetzt auf der Einkaufsliste."
       },
       {
         "title": "Beleg fotografieren. Die Ausgabe füllt sich selbst aus.",
-        "body": "Laden, Summe, Datum und Positionen werden auf deinem Handy gelesen, und die Ausgabe ist bereit, gleichmäßig oder beliebig aufgeteilt zu werden.",
+        "body": "Laden, Summe, Datum und Positionen werden auf deinem Gerät gelesen, und die Ausgabe ist bereit, gleichmäßig oder beliebig aufgeteilt zu werden.",
         "beforeAlt": "Der Bereich Geld mit den letzten Ausgaben und dem, was jede Person schuldet oder ausgelegt hat.",
         "afterAlt": "Eine neue Ausgabe, aus einem fotografierten Beleg ausgefüllt: Laden, Betrag, Kategorie, gleichmäßig aufgeteilt, Datum und Positionen."
       },
@@ -453,10 +453,10 @@ derived("es", {
     },
   ],
   scannerNote:
-    "Durante la beta, el escáner solo está disponible en el teléfono. Las imágenes se procesan en el dispositivo.",
+    "Los tiques, las listas y las recetas se leen en tu teléfono o en tu navegador, no en un servidor.",
   syncTitle: "Juntos, incluso con poca cobertura.",
   syncBody:
-    "Los hogares conectados se actualizan en tiempo real. mitlist conserva información útil y pone en cola muchos cambios cuando falla la conexión; el modo sin conexión sigue mejorando durante la beta.",
+    "Los hogares conectados se actualizan en tiempo real. Si se corta la conexión, las listas, el dinero, las tareas y las comidas se siguen abriendo, y tus cambios se envían cuando vuelves.",
   pricingTitle: "Todas las funciones están incluidas.",
   pricingBody:
     "Premium paga por un hogar más grande, no por una versión mejor de la app.",
@@ -506,7 +506,7 @@ derived("es", {
     {
       question: "¿Se sube mi lista escaneada?",
       answer:
-        "No. El reconocimiento móvil se ejecuta en el dispositivo. El escáner no está disponible en la web durante la beta.",
+        "No. El texto se lee en tu teléfono o en tu navegador, y la foto de una lista no se sube.",
     },
     {
       question: "¿Puedo alojarlo yo?",
@@ -516,7 +516,7 @@ derived("es", {
     {
       question: "¿Funciona sin conexión?",
       answer:
-        "mitlist guarda información localmente y pone en cola muchos cambios. Esta cobertura continúa reforzándose.",
+        "En gran parte, sí. Las listas, el dinero, las tareas y las comidas se abren sin conexión, en la app y en un navegador que ya hayas usado, y tus cambios se envían después. Algunas cosas, como una invitación nueva, necesitan conexión.",
     },
   ],
   finalTitle: "Reúne a tu hogar.",
@@ -527,13 +527,13 @@ derived("es", {
   moments: [
     {
       "title": "Empieza a escribir. Sabe lo que quieres decir.",
-      "body": "Escribe «leche de avena» y mitlist la sugiere con su pasillo, reconocida en tu dispositivo. Un toque y está en la lista compartida.",
-      "beforeAlt": "Una lista de la compra con «leche de avena» escrita en la línea para añadir y sugerencias, cada una con su pasillo.",
+      "body": "Escribe «leche de avena» y mitlist la sugiere al momento, reconocida en tu dispositivo. Un toque y está en la lista compartida.",
+      "beforeAlt": "Una lista de la compra con «leche de avena» escrita en la línea para añadir y la sugerencia que corresponde debajo.",
       "afterAlt": "La leche de avena añadida a la lista de la compra."
     },
     {
       "title": "Haz una foto del tique. El gasto se rellena solo.",
-      "body": "La tienda, el total, la fecha y los artículos se leen en tu teléfono, y el gasto queda listo para repartirlo a partes iguales o como quieras.",
+      "body": "La tienda, el total, la fecha y los artículos se leen en tu dispositivo, y el gasto queda listo para repartirlo a partes iguales o como quieras.",
       "beforeAlt": "La pestaña Dinero con los últimos gastos y lo que debe o ha prestado cada persona.",
       "afterAlt": "Un gasto nuevo rellenado a partir de un tique fotografiado: tienda, importe, categoría, a partes iguales, fecha y artículos."
     },
@@ -551,7 +551,7 @@ derived("es", {
     "calendar": "Una semana en el calendario del hogar con comidas, tareas y un gasto.",
     "home": "La pantalla de inicio del hogar: lo que te toca, el tablón y la actividad reciente."
   },
-  proofScanTitle: "Los escaneos se quedan en tu teléfono",
+  proofScanTitle: "Los escaneos se quedan en tu dispositivo",
 });
 derived("fr", {
   metaTitle: "Liste de courses partagée, tâches et dépenses | mitlist",
@@ -616,10 +616,10 @@ derived("fr", {
     },
   ],
   scannerNote:
-    "Pendant la bêta, le scanner est réservé au mobile. Les images sont traitées sur l’appareil.",
+    "Les tickets, les listes et les recettes sont lus sur ton téléphone ou dans ton navigateur, pas sur un serveur.",
   syncTitle: "Ensemble, même quand le réseau vacille.",
   syncBody:
-    "Les foyers connectés se mettent à jour en temps réel. mitlist conserve les informations utiles et met de nombreuses modifications en attente hors connexion; cette prise en charge continue de progresser.",
+    "Les foyers connectés se mettent à jour en temps réel. Si la connexion tombe, les listes, l’argent, les tâches et les repas s’ouvrent quand même, et tes modifications partent à ton retour.",
   pricingTitle: "Toutes les fonctions sont incluses.",
   pricingBody:
     "Premium finance un foyer plus grand, pas une meilleure version de l’app.",
@@ -670,7 +670,7 @@ derived("fr", {
     {
       question: "Ma liste scannée est-elle envoyée ?",
       answer:
-        "Non. La reconnaissance mobile s’effectue sur l’appareil. Le scanner Web n’est pas disponible pendant la bêta.",
+        "Non. Le texte est lu sur ton téléphone ou dans ton navigateur, et la photo d’une liste n’est pas envoyée.",
     },
     {
       question: "Puis-je l’auto-héberger ?",
@@ -680,7 +680,7 @@ derived("fr", {
     {
       question: "Fonctionne-t-il hors connexion ?",
       answer:
-        "mitlist conserve des informations localement et met de nombreuses modifications en attente. Cette couverture est encore renforcée.",
+        "En grande partie, oui. Les listes, l’argent, les tâches et les repas s’ouvrent sans connexion, dans l’application et dans un navigateur déjà utilisé, et tes modifications partent plus tard. Certaines choses, comme une nouvelle invitation, demandent une connexion.",
     },
   ],
   finalTitle: "Rassemble ton foyer.",
@@ -691,13 +691,13 @@ derived("fr", {
   moments: [
     {
       "title": "Commence à taper. Il comprend.",
-      "body": "Tape « lait d’avoine » et mitlist le propose avec son rayon, reconnu sur ton appareil. Un geste et il est sur la liste commune.",
-      "beforeAlt": "Une liste de courses avec « lait d’avoine » saisi dans la ligne d’ajout et des suggestions, chacune avec son rayon.",
+      "body": "Tape « lait d’avoine » et mitlist le propose aussitôt, reconnu sur ton appareil. Un geste et il est sur la liste commune.",
+      "beforeAlt": "Une liste de courses avec « lait d’avoine » saisi dans la ligne d’ajout et la suggestion correspondante en dessous.",
       "afterAlt": "Le lait d’avoine ajouté à la liste de courses."
     },
     {
       "title": "Photographie le ticket. La dépense se remplit seule.",
-      "body": "Le magasin, le total, la date et les articles sont lus sur ton téléphone, et la dépense est prête à être partagée à parts égales ou comme tu veux.",
+      "body": "Le magasin, le total, la date et les articles sont lus sur ton appareil, et la dépense est prête à être partagée à parts égales ou comme tu veux.",
       "beforeAlt": "L’onglet Argent avec les dernières dépenses et ce que chacun doit ou a avancé.",
       "afterAlt": "Une nouvelle dépense remplie à partir d’un ticket photographié : magasin, montant, catégorie, parts égales, date et articles."
     },
@@ -715,7 +715,7 @@ derived("fr", {
     "calendar": "Une semaine dans le calendrier du foyer avec des repas, des tâches et une dépense.",
     "home": "L’écran d’accueil du foyer : ce qui t’attend, le tableau et l’activité récente."
   },
-  proofScanTitle: "Les scans restent sur ton téléphone",
+  proofScanTitle: "Les scans restent sur ton appareil",
 });
 derived("nl", {
   metaTitle: "Gedeelde boodschappenlijst, taken en kosten | mitlist",
@@ -780,10 +780,10 @@ derived("nl", {
     },
   ],
   scannerNote:
-    "Tijdens de bèta werkt de scanner alleen op mobiel. Afbeeldingen worden op het apparaat verwerkt.",
+    "Bonnen, lijsten en recepten worden op je telefoon of in je browser gelezen, niet op een server.",
   syncTitle: "Samen, ook bij slecht bereik.",
   syncBody:
-    "Verbonden huishoudens worden realtime bijgewerkt. mitlist bewaart nuttige informatie en zet veel wijzigingen in de wachtrij als de verbinding wegvalt; offline ondersteuning blijft verbeteren.",
+    "Verbonden huishoudens worden realtime bijgewerkt. Valt de verbinding weg, dan openen lijsten, geld, klusjes en maaltijden nog steeds, en je wijzigingen gaan weg zodra je terug bent.",
   pricingTitle: "Elke functie is inbegrepen.",
   pricingBody:
     "Premium betaalt voor een groter huishouden, niet voor een betere app.",
@@ -834,7 +834,7 @@ derived("nl", {
     {
       question: "Wordt mijn scan geüpload?",
       answer:
-        "Nee. Mobiele tekstherkenning draait op het apparaat. De scanner is tijdens de bèta niet beschikbaar op het web.",
+        "Nee. De tekst wordt op je telefoon of in je browser gelezen, en de foto van een lijst wordt niet geüpload.",
     },
     {
       question: "Kan ik het zelf hosten?",
@@ -844,7 +844,7 @@ derived("nl", {
     {
       question: "Werkt het offline?",
       answer:
-        "mitlist bewaart huishoudinformatie lokaal en zet veel wijzigingen in de wachtrij. Deze dekking wordt nog versterkt.",
+        "Grotendeels wel. Lijsten, geld, klusjes en maaltijden openen zonder verbinding, in de app en in een browser die je al eerder gebruikte, en je wijzigingen gaan later weg. Sommige dingen, zoals een nieuwe uitnodiging, hebben verbinding nodig.",
     },
   ],
   finalTitle: "Breng je huishouden samen.",
@@ -855,13 +855,13 @@ derived("nl", {
   moments: [
     {
       "title": "Begin te typen. Het snapt wat je bedoelt.",
-      "body": "Typ een product en mitlist stelt het voor met het schap waar het ligt, herkend op je apparaat. Eén tik en het staat op de gedeelde lijst.",
-      "beforeAlt": "Een boodschappenlijst met een product getypt in de invoerregel en suggesties, elk met hun schap.",
+      "body": "Typ een product en mitlist stelt het meteen voor, herkend op je apparaat. Eén tik en het staat op de gedeelde lijst.",
+      "beforeAlt": "Een boodschappenlijst met een product getypt in de invoerregel en de passende suggestie eronder.",
       "afterAlt": "Het product toegevoegd aan de boodschappenlijst."
     },
     {
       "title": "Fotografeer de bon. De uitgave vult zichzelf in.",
-      "body": "Winkel, totaal, datum en producten worden op je telefoon gelezen, en de uitgave staat klaar om gelijk of anders te verdelen.",
+      "body": "Winkel, totaal, datum en producten worden op je apparaat gelezen, en de uitgave staat klaar om gelijk of anders te verdelen.",
       "beforeAlt": "Het tabblad Geld met de laatste uitgaven en wat ieder verschuldigd is of heeft voorgeschoten.",
       "afterAlt": "Een nieuwe uitgave ingevuld vanaf een gefotografeerde bon: winkel, bedrag, categorie, gelijk verdeeld, datum en producten."
     },
@@ -879,5 +879,5 @@ derived("nl", {
     "calendar": "Een week in de huishoudagenda met maaltijden, klusjes en een uitgave.",
     "home": "Het startscherm van het huishouden: wat op je wacht, het prikbord en recente activiteit."
   },
-  proofScanTitle: "Scans blijven op je telefoon",
+  proofScanTitle: "Scans blijven op je apparaat",
 });

@@ -52,7 +52,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "10 MB maximum per uploaded file",
       "No ads and no sale of household data",
-      "On-device text recognition in the iOS and Android apps, so scans do not spend a hosted AI allowance",
+      "Text recognition on the device itself, in the apps and in the browser, so scans do not spend a hosted AI allowance",
       "Households with 5 or more members need one Premium subscription: €3.99 monthly or €29.99 yearly, cancellable any time",
       "Limits may be adjusted if real usage makes the free service unsustainable; changes will be explained on the transparency page first",
     ],
@@ -104,7 +104,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "Höchstens 10 MB pro hochgeladener Datei",
       "Keine Werbung und kein Verkauf von Haushaltsdaten",
-      "Texterkennung direkt auf dem Gerät in den iOS- und Android-Apps, Scans verbrauchen also kein gehostetes KI-Kontingent",
+      "Texterkennung direkt auf dem Gerät, in den Apps und im Browser, Scans verbrauchen also kein gehostetes KI-Kontingent",
       "Haushalte mit 5 oder mehr Mitgliedern brauchen ein Premium-Abo: 3,99 € monatlich oder 29,99 € jährlich, jederzeit kündbar",
       "Die Grenzen können sich ändern, falls die tatsächliche Nutzung den kostenlosen Dienst untragbar macht; Änderungen erklären wir vorher auf der Transparenzseite",
     ],
@@ -156,7 +156,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "Máximo 10 MB por archivo subido",
       "Sin anuncios y sin venta de datos del hogar",
-      "Reconocimiento de texto en el propio dispositivo en las apps de iOS y Android, así que los escaneos no gastan una cuota de IA alojada",
+      "Reconocimiento de texto en el propio dispositivo, en las apps y en el navegador, así que los escaneos no gastan una cuota de IA alojada",
       "Los hogares de 5 o más miembros necesitan una suscripción Premium: 3,99 € al mes o 29,99 € al año, cancelable en cualquier momento",
       "Los límites pueden ajustarse si el uso real hace insostenible el servicio gratuito; los cambios se explicarán antes en la página de transparencia",
     ],
@@ -209,7 +209,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "10 Mo maximum par fichier envoyé",
       "Pas de publicité, pas de vente des données du foyer",
-      "Reconnaissance de texte sur l’appareil dans les applications iOS et Android : les scans ne consomment aucun quota d’IA hébergée",
+      "Reconnaissance de texte sur l’appareil, dans les applications et dans le navigateur : les scans ne consomment aucun quota d’IA hébergée",
       "Les foyers de 5 membres ou plus ont besoin d’un abonnement Premium : 3,99 € par mois ou 29,99 € par an, résiliable à tout moment",
       "Les limites peuvent évoluer si l’usage réel rend le service gratuit intenable ; tout changement sera d’abord expliqué sur la page Transparence",
     ],
@@ -262,7 +262,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     officialList: [
       "Maximaal 10 MB per geüpload bestand",
       "Geen advertenties en geen verkoop van huishoudgegevens",
-      "Tekstherkenning op het apparaat zelf in de iOS- en Android-apps, dus scans kosten geen gehost AI-tegoed",
+      "Tekstherkenning op het apparaat zelf, in de apps en in de browser, dus scans kosten geen gehost AI-tegoed",
       "Huishoudens met 5 of meer leden hebben één Premium-abonnement nodig: € 3,99 per maand of € 29,99 per jaar, op elk moment opzegbaar",
       "De limieten kunnen veranderen als het echte gebruik de gratis dienst onhoudbaar maakt; wijzigingen leggen we eerst uit op de transparantiepagina",
     ],

@@ -34,6 +34,11 @@ export const site = {
     legal: "legal@mitlist.me",
     security: "security@mitlist.me",
   },
+  /**
+   * The bot check of the tester signup (Cloudflare Turnstile). Public, like
+   * every site key; without it the server refuses each signup.
+   */
+  turnstileSiteKey: "0x4AAAAAAFALTLLEoDQQhMqY",
   analytics: {
     cloudflareToken: "cd937df3e2e24407a59ff8f4fe7d5fcf",
   },

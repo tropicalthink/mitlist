@@ -78,9 +78,9 @@ Tester signups go straight to Cloudflare, not the mitlist API:
 The app slug is the public identifier there; the team works the list under
 Apps → mitlist → Testers. No backend deploy is involved in a signup.
 
-The form submits a Cloudflare Turnstile token in the request body when the
-site is built with `PUBLIC_TURNSTILE_SITE_KEY` — the same site key as the web
-app, whose widget's hostname list must include the landing host. The matching
+The form submits a Cloudflare Turnstile token in the request body. The site key
+is `turnstileSiteKey` in `src/data/site.ts` (`PUBLIC_TURNSTILE_SITE_KEY` at build
+time replaces it); its widget's hostname list must include the landing host. The matching
 secret lives in Staffroom's `TURNSTILE_SECRETS` Wrangler secret, keyed by the
 app slug; an app with no entry rejects public signups. Attestation fails
 closed, so the site key must be configured before relying on signups.
