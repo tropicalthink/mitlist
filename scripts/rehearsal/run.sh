@@ -54,6 +54,9 @@ images() {
   server '' 'image.sh self backend' || rc=1
   return $rc
 }
+# The live version lets one address make only a few guests in a while, and the
+# runs before used them up. Route again after it: its address may change.
+fresh_guests() { ssh "$HOST" docker restart mitlist-build-reh-old-backend >/dev/null; }
 apps() {
   local rc=0
   server '' 'route.sh new'
@@ -61,10 +64,10 @@ apps() {
   server '' 'apps.sh old all LOSE=1' || rc=1
   server '' 'route.sh both'
   server PHONE=from-store 'apps.sh store queue' && server PHONE=from-store 'apps.sh new send LOSE=1' || rc=1
+  fresh_guests
+  server '' 'route.sh both'
   server PHONE=from-live 'apps.sh old queue' && server PHONE=from-live 'apps.sh new send LOSE=1' || rc=1
-  # The live version lets one address make only a few guests in a while, and
-  # the runs before this one made them.
-  ssh "$HOST" docker restart mitlist-build-reh-old-backend >/dev/null
+  fresh_guests
   server '' 'route.sh new old'
   server '' 'apps.sh new all LOSE=1 SERVER=live' || rc=1
   server '' 'route.sh new self'
