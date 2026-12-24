@@ -20,7 +20,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  onnxruntime: a031a5ca39a6f2d92531c13476b8731619dd24be
+  onnxruntime: f297f59a33f5c9fef5f2f9c03d9fe06559b5c6e8
   onnxruntime-c: 78b4fa8caa0dcc2ee94577ddfc2e76ad49fa42d7
 
 PODFILE CHECKSUM: 814b037a5ab184fa1ad7fe775cc8818c2a7e3524
