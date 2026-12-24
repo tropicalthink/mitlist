@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -444,6 +445,13 @@ func (c *Config) LogIntegrationStatus() {
 		log.Warn().Strs("disabled_integrations", disabled).
 			Msg("some optional integrations are disabled; features depending on them will not work")
 	}
+	if guestOn && c.TurnstileSecretKey != "" && !appCheckOn {
+		log.Warn().Msg("phones cannot start as guests: TURNSTILE_SECRET_KEY asks every new guest for a browser's proof, which a phone cannot give, and FIREBASE_APP_CHECK_REQUIRED, which takes the phone's own, is off")
+	}
+	for _, name := range misnamedSettings(os.Environ()) {
+		log.Warn().Str("setting", name[0]).Str("read_as", name[1]).
+			Msg("a setting is set under a name nothing reads")
+	}
 	if passwordOn && !emailOn {
 		log.Warn().Msg("email verification and password reset are disabled because no email provider is configured: new password accounts are signed in straight away without proving their address, and a forgotten password cannot be reset from the app. Set SMTP_HOST (or another email provider) to turn them on")
 	}
@@ -454,6 +462,35 @@ func (c *Config) LogIntegrationStatus() {
 			log.Warn().Msg("no way to create an account is configured: guests are off and there is no sign-in method. Set PASSWORD_AUTH_ENABLED=true, configure Google/Apple OAuth, or set GUEST_AUTH_ENABLED=true")
 		}
 	}
+}
+
+// misnamedSettings finds environment variables that end in the name of a
+// setting that is not set itself, such as PRODUCTION_FIREBASE_PROJECT_NUMBER:
+// the value is there and the server runs without it. Each is the name found
+// and the one that is read.
+func misnamedSettings(environ []string) [][2]string {
+	set := make(map[string]bool, len(environ))
+	for _, entry := range environ {
+		if name, value, _ := strings.Cut(entry, "="); value != "" {
+			set[name] = true
+		}
+	}
+	var found [][2]string
+	t := reflect.TypeFor[Config]()
+	for i := range t.NumField() {
+		read := t.Field(i).Tag.Get("env")
+		// A short name (PORT) ends many that have nothing to do with it.
+		if strings.Count(read, "_") < 2 || set[read] {
+			continue
+		}
+		for name := range set {
+			if strings.HasSuffix(name, "_"+read) {
+				found = append(found, [2]string{name, read})
+			}
+		}
+	}
+	slices.SortFunc(found, func(a, b [2]string) int { return strings.Compare(a[0], b[0]) })
+	return found
 }
 
 // MaskSecrets returns a copy of the config with every field tagged

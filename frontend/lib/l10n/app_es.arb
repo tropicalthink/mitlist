@@ -5926,6 +5926,7 @@
   "coldStartHaveInvite": "Invitación",
   "coldStartSignIn": "Entrar",
   "coldStartOffline": "Guardado en este móvil. Llegará a tu hogar en cuanto tengas conexión.",
+  "coldStartRefused": "Esta lista solo está en este móvil. Con una cuenta la conservas y puedes compartirla.",
   "stapleMilk": "Leche",
   "stapleBread": "Pan",
   "stapleEggs": "Huevos",

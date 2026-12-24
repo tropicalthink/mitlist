@@ -9021,6 +9021,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guardado en este móvil. Llegará a tu hogar en cuanto tengas conexión.';
 
   @override
+  String get coldStartRefused =>
+      'Esta lista solo está en este móvil. Con una cuenta la conservas y puedes compartirla.';
+
+  @override
   String get stapleMilk => 'Leche';
 
   @override

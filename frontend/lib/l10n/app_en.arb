@@ -11081,6 +11081,10 @@
   "@coldStartOffline": {
     "description": "Under the first list while the server cannot be reached yet."
   },
+  "coldStartRefused": "This list is only on this phone. With an account you keep it and can share it.",
+  "@coldStartRefused": {
+    "description": "Under the first list when this device cannot start without an account; a Create account button follows."
+  },
   "stapleMilk": "Milk",
   "@stapleMilk": {
     "description": "A staple offered on an empty shopping list."

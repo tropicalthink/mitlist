@@ -9021,6 +9021,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Opgeslagen op deze telefoon. Het komt in je huishouden zodra je online bent.';
 
   @override
+  String get coldStartRefused =>
+      'Deze lijst staat alleen op deze telefoon. Met een account bewaar je hem en kun je hem delen.';
+
+  @override
   String get stapleMilk => 'Melk';
 
   @override

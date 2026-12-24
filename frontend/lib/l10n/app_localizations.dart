@@ -14079,6 +14079,12 @@ abstract class AppLocalizations {
   /// **'Saved on this phone. It reaches your household once you\'re online.'**
   String get coldStartOffline;
 
+  /// Under the first list when this device cannot start without an account; a Create account button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'This list is only on this phone. With an account you keep it and can share it.'**
+  String get coldStartRefused;
+
   /// A staple offered on an empty shopping list.
   ///
   /// In en, this message translates to:
