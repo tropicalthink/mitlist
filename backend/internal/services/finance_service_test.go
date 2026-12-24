@@ -489,12 +489,12 @@ func TestFinanceService_GetFinanceSummary(t *testing.T) {
 	//              → Paid=1000,  Owed=3334, Total=-2334
 	//   thirdID:   ExpensePaid=0,     SplitOwed=3333, SettledOut=0,    SettledIn=0
 	//              → Paid=0,     Owed=3333, Total=-3333
-	financeRepo.On("GetGroupBalanceAggregates", ctx, groupID).Return([]models.BalanceAggregate{
+	financeRepo.On("GetGroupBalanceAggregates", mock.Anything, groupID).Return([]models.BalanceAggregate{
 		{UserID: payerID, ExpensePaid: 10001, SplitOwed: 3334, SettledOut: 0, SettledIn: 1000},
 		{UserID: secondID, ExpensePaid: 0, SplitOwed: 3334, SettledOut: 1000, SettledIn: 0},
 		{UserID: thirdID, ExpensePaid: 0, SplitOwed: 3333, SettledOut: 0, SettledIn: 0},
 	}, nil)
-	groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{
+	groupRepo.On("ListMemberProfilesByGroup", mock.Anything, groupID).Return([]models.GroupMemberProfile{
 		{UserID: payerID, DisplayName: "Ada Lovelace", Role: "member"},
 		{UserID: secondID, DisplayName: "Grace Hopper", Role: "member"},
 		{UserID: thirdID, DisplayName: "Katherine Johnson", Role: "member"},

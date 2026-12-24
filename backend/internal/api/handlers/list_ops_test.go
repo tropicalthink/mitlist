@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // countingMemberships counts the household membership lookups list writes make.
@@ -45,9 +46,9 @@ func newListOpsRouter(t *testing.T, groups repositories.GroupRepo, hub *sse.Hub)
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(middleware.Idempotency(testDB))
+		r.Use(middleware.Idempotency(trip.New(testDB)))
 		h.RegisterRoutes(r)
-		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(testDB)).RegisterRoutes(r)
+		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(trip.New(testDB))).RegisterRoutes(r)
 	})
 	return r
 }

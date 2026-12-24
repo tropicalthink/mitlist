@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,7 +10,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
-	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // CalendarService aggregates meal plans, chores, expenses and reminders into calendar events.
@@ -131,26 +130,16 @@ func (s *CalendarService) GetCalendarWithOptions(ctx context.Context, user *mode
 	}
 	// Members' calendars are read beside the household's own events rather
 	// than after them.
-	var (
-		external    []models.CalendarEvent
-		externalErr error
-		done        = make(chan struct{})
-	)
-	go func() {
-		defer close(done)
-		if err := safego.Run("calendar external events", func() {
-			external, externalErr = s.external.HouseholdEvents(ctx, groupID, rng.Start, rng.End)
-		}); err != nil {
-			externalErr = err
-		}
-	}()
-	events, err := s.householdEvents(ctx, user, groupID, rng)
-	<-done
+	var events, external []models.CalendarEvent
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		events, err = s.householdEvents(ctx, user, groupID, rng)
+		return err
+	}, func(ctx context.Context) (err error) {
+		external, err = s.external.HouseholdEvents(ctx, groupID, rng.Start, rng.End)
+		return err
+	})
 	if err != nil {
 		return nil, err
-	}
-	if externalErr != nil {
-		return nil, externalErr
 	}
 	return append(events, external...), nil
 }
@@ -173,8 +162,6 @@ func (s *CalendarService) GetCalendar(ctx context.Context, user *models.User, gr
 // End.
 func (s *CalendarService) householdEvents(ctx context.Context, user *models.User, groupID uuid.UUID, rng CalendarRange) ([]models.CalendarEvent, error) {
 	from, end := rng.Start, rng.End
-	queryCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	var (
 		plans        []models.MealPlan
 		recipeTitles map[uuid.UUID]*models.Recipe
@@ -183,84 +170,47 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		pinwallPosts []models.PinwallPost
 		listsDue     []models.List
 		expenses     []models.Expense
-		wg           sync.WaitGroup
-		errOnce      sync.Once
-		firstErr     error
 	)
-	run := func(query func() error) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			var err error
-			if panicked := safego.Run("calendar events", func() { err = query() }); panicked != nil {
-				err = panicked
-			}
-			if err != nil {
-				errOnce.Do(func() {
-					firstErr = err
-					cancel()
-				})
-			}
-		}()
-	}
-
-	// Meal plans and their recipe titles form one dependent query branch.
-	run(func() error {
+	err := trip.Together(ctx, func(ctx context.Context) error {
 		var err error
-		plans, err = s.mealPlanRepo.ListMealPlansByGroup(queryCtx, groupID, rng.FirstDay, rng.LastDay)
-		if err != nil {
-			return err
-		}
-		recipeIDs := make([]uuid.UUID, 0, len(plans))
-		seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
-		for _, p := range plans {
-			if p.RecipeID == nil {
-				continue
-			}
-			if _, ok := seenRecipes[*p.RecipeID]; !ok {
-				seenRecipes[*p.RecipeID] = struct{}{}
-				recipeIDs = append(recipeIDs, *p.RecipeID)
-			}
-		}
+		plans, err = s.mealPlanRepo.ListMealPlansByGroup(ctx, groupID, rng.FirstDay, rng.LastDay)
+		return err
+	}, func(ctx context.Context) error {
 		// A plan is the household's; its recipe title shows only to a
 		// reader who may open the recipe.
-		recipeTitles, err = s.recipeRepo.GetReadableRecipesByIDs(queryCtx, recipeIDs, user.ID, groupID)
-		return err
-	})
-	run(func() error {
 		var err error
-		assignments, err = s.choreRepo.ListDueAssignmentsByGroup(queryCtx, groupID, from, end.Add(-time.Microsecond))
+		recipeTitles, err = s.recipeRepo.GetReadableRecipesOfMeals(ctx, user.ID, groupID, rng.FirstDay, rng.LastDay)
 		return err
-	})
-	run(func() error {
+	}, func(ctx context.Context) error {
 		var err error
-		recurring, err = s.financeRepo.ListRecurringExpensesByDateRange(queryCtx, groupID, from, end)
+		assignments, err = s.choreRepo.ListDueAssignmentsByGroup(ctx, groupID, from, end.Add(-time.Microsecond))
 		return err
-	})
-	run(func() error {
+	}, func(ctx context.Context) error {
 		var err error
-		pinwallPosts, err = s.pinwallRepo.ListPostsByGroupAndRemindAtRange(queryCtx, groupID, from, end)
+		recurring, err = s.financeRepo.ListRecurringExpensesByDateRange(ctx, groupID, from, end)
 		return err
-	})
-	run(func() error {
+	}, func(ctx context.Context) error {
 		var err error
-		expenses, err = s.financeRepo.ListExpensesByDateRange(queryCtx, groupID, from, end)
+		pinwallPosts, err = s.pinwallRepo.ListPostsByGroupAndRemindAtRange(ctx, groupID, from, end)
 		return err
-	})
-	run(func() error {
+	}, func(ctx context.Context) error {
 		var err error
-		listsDue, err = s.listRepo.ListListsByGroupAndRemindAtRange(queryCtx, groupID, from, end)
+		expenses, err = s.financeRepo.ListExpensesByDateRange(ctx, groupID, from, end)
+		return err
+	}, func(ctx context.Context) error {
+		var err error
+		listsDue, err = s.listRepo.ListListsByGroupAndRemindAtRange(ctx, groupID, from, end)
 		return err
 	})
-	wg.Wait()
-	if firstErr != nil {
-		return nil, firstErr
+	if err != nil {
+		return nil, err
 	}
 
 	events := make([]models.CalendarEvent, 0,
 		len(plans)+len(assignments)+len(recurring)+len(pinwallPosts)+len(listsDue)+len(expenses))
 
 	// Meal plans
+	language := languageOf(ctx, user)
 	for i := range plans {
 		p := &plans[i]
 		// A recipe the reader may not read (a housemate's private one) leaves
@@ -273,7 +223,7 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 				recipeTitle = recipe.Title
 			}
 		}
-		title := mealTitle(p, recipeTitle, user.Language)
+		title := mealTitle(p, recipeTitle, language)
 		events = append(events, models.CalendarEvent{
 			ID:      p.ID.String(),
 			Type:    models.EventTypeMealPlan,

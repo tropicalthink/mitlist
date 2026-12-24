@@ -211,7 +211,7 @@ func (s *GroupService) ListGroups(ctx context.Context, userID uuid.UUID, limit, 
 // Each member carries what the reader may do about them (D-82): can_remove,
 // can_ask_moved_out and, for a former member, can_restore.
 func (s *GroupService) ListMemberProfiles(ctx context.Context, userID, groupID uuid.UUID, includeFormer bool) ([]models.GroupMemberProfile, error) {
-	if _, err := s.requireMembership(ctx, userID, groupID); err != nil {
+	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return nil, err
 	}
 	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
@@ -283,7 +283,7 @@ func (in UpdateGroupInput) onlyChoreZones() bool {
 // the name, description, currency or time zone is a feed line, so everyone
 // sees who changed it. Chore zones are upkeep and make no line.
 func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUID, input UpdateGroupInput) (*models.Group, error) {
-	if _, err := s.requireMembership(ctx, userID, groupID); err != nil {
+	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return nil, err
 	}
 
@@ -388,7 +388,7 @@ func (s *GroupService) recordChange(ctx context.Context, c models.HouseholdChang
 // anyone else lives there, the household is theirs too, and leaving is how
 // someone goes.
 func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUID) error {
-	if _, err := s.requireMembership(ctx, userID, groupID); err != nil {
+	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return err
 	}
 	// Read before the delete: afterwards nobody can tell who was in it, and
@@ -434,7 +434,7 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 // A full household therefore gets a PaymentRequiredError before any code is
 // minted, and the app turns that into the premium flow.
 func (s *GroupService) InviteMember(ctx context.Context, userID, groupID uuid.UUID, role string) (*models.GroupInvite, error) {
-	if _, err := s.requireMembership(ctx, userID, groupID); err != nil {
+	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return nil, err
 	}
 	if role == "" {
@@ -634,7 +634,7 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 // shown first (D-79: an invitee lands in the list that was shared): its
 // newest list that is not archived, or nil. The caller must be a member.
 func (s *GroupService) NewestOpenListID(ctx context.Context, userID, groupID uuid.UUID) (*uuid.UUID, error) {
-	if _, err := s.requireMembership(ctx, userID, groupID); err != nil {
+	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return nil, err
 	}
 	return s.groupRepo.NewestOpenListID(ctx, groupID)
@@ -1096,9 +1096,15 @@ func (s *GroupService) addMember(ctx context.Context, groupID, userID uuid.UUID)
 	})
 }
 
-// requireMembership returns the membership or permission denied.
-func (s *GroupService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) (*models.GroupMembership, error) {
-	return requireMembership(ctx, s.groupRepo, userID, groupID)
+// requireMembership refuses who does not live in the household. Inside a
+// transaction that holds the household's lock, use the function of the same
+// name: it reads the membership as it is under the lock.
+func (s *GroupService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
+	if api.CallerLivesIn(ctx, userID, groupID) {
+		return nil
+	}
+	_, err := requireMembership(ctx, s.groupRepo, userID, groupID)
+	return err
 }
 
 func requireMembership(ctx context.Context, repo repositories.GroupRepo, userID, groupID uuid.UUID) (*models.GroupMembership, error) {

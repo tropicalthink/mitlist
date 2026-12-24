@@ -87,7 +87,7 @@ func (h *GroupHandler) PreviewInvitePublic(w http.ResponseWriter, r *http.Reques
 
 // CreateGroup handles POST /api/v1/groups.
 func (h *GroupHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -109,7 +109,7 @@ func (h *GroupHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 
 // ListGroups handles GET /api/v1/groups.
 func (h *GroupHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -126,7 +126,7 @@ func (h *GroupHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 
 // GetGroup handles GET /api/v1/groups/{id}.
 func (h *GroupHandler) GetGroup(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -148,7 +148,7 @@ func (h *GroupHandler) GetGroup(w http.ResponseWriter, r *http.Request) {
 
 // UpdateGroup handles PATCH /api/v1/groups/{id}.
 func (h *GroupHandler) UpdateGroup(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -176,7 +176,7 @@ func (h *GroupHandler) UpdateGroup(w http.ResponseWriter, r *http.Request) {
 
 // DeleteGroup handles DELETE /api/v1/groups/{id}.
 func (h *GroupHandler) DeleteGroup(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -197,7 +197,7 @@ func (h *GroupHandler) DeleteGroup(w http.ResponseWriter, r *http.Request) {
 
 // InviteMember handles POST /api/v1/groups/{id}/members.
 func (h *GroupHandler) InviteMember(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -227,7 +227,7 @@ func (h *GroupHandler) InviteMember(w http.ResponseWriter, r *http.Request) {
 
 // ListMembers handles GET /api/v1/groups/{id}/members.
 func (h *GroupHandler) ListMembers(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -251,7 +251,7 @@ func (h *GroupHandler) ListMembers(w http.ResponseWriter, r *http.Request) {
 // PreviewInvite handles GET /api/v1/groups/invites/{code}. It describes the
 // household behind an invite code without joining it.
 func (h *GroupHandler) PreviewInvite(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -277,7 +277,7 @@ func (h *GroupHandler) PreviewInvite(w http.ResponseWriter, r *http.Request) {
 
 // JoinGroup handles POST /api/v1/groups/join.
 func (h *GroupHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -316,7 +316,7 @@ type joinAnswer struct {
 
 // RemoveMember handles DELETE /api/v1/groups/{id}/members/{user_id}.
 func (h *GroupHandler) RemoveMember(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -370,7 +370,7 @@ func memberPath(w http.ResponseWriter, r *http.Request) (groupID, targetUserID u
 // the same path ("I still live here" from the member themselves, or the
 // asker taking it back; answers 204). D-82.
 func (h *GroupHandler) MovedOut(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -398,7 +398,7 @@ func (h *GroupHandler) MovedOut(w http.ResponseWriter, r *http.Request) {
 // RestoreMember handles POST /api/v1/groups/{id}/members/{user_id}/restore:
 // the 24-hour Undo of a removal (D-82). Answers 204.
 func (h *GroupHandler) RestoreMember(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -419,7 +419,7 @@ func (h *GroupHandler) RestoreMember(w http.ResponseWriter, r *http.Request) {
 // path (they stay). Answers {"user_id", "leaves_on"}, leaves_on null when
 // cleared.
 func (h *GroupHandler) SetMemberStay(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

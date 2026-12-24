@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // newWidgetRouter mounts the real auth and idempotency middleware, so the
@@ -46,7 +47,7 @@ func newWidgetRouter(t *testing.T) chi.Router {
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.AuthWithCredentials(testJWT, userSvc, credentialSvc))
-			r.Use(middleware.Idempotency(testDB))
+			r.Use(middleware.Idempotency(trip.New(testDB)))
 			NewWidgetHandler(widgetSvc, repositories.NewWidgetDeviceRepository(testDB)).RegisterRoutes(r)
 			NewListHandler(listSvc, nil).RegisterRoutes(r)
 		})

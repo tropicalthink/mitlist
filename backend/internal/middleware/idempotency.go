@@ -27,6 +27,9 @@ const maxIdempotencyBodyBytes = 2 << 20
 type idempotencyDB interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	// WriteRow is QueryRow for a write that travels beside the session's
+	// check (trip.DB).
+	WriteRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
 type idempotencyRecord struct {
@@ -40,7 +43,13 @@ type idempotencyRecord struct {
 // Idempotency makes authenticated mutations replay-safe. Clients send a stable
 // Idempotency-Key for an outbox operation; the first response is persisted and
 // later attempts receive that exact result without executing the handler again.
+//
+// What it keeps for itself is written with synchronous_commit off, and the
+// record after the answer: the claim is in the log before the change it
+// guards, so whatever keeps the change keeps the claim, and a record that is
+// lost leaves the key as a node that died does (see staleClaim).
 func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
+	later := &records{db: db, open: map[recordKey]chan struct{}{}}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
@@ -66,13 +75,24 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			digest := sha256.Sum256(append([]byte(r.Method+"\n"+r.URL.RequestURI()+"\n"), body...))
 			requestHash := hex.EncodeToString(digest[:])
 
+			later.wait(r.Context(), recordKey{userID, key})
 			claimed, again, err := claimIdempotency(r.Context(), db, userID, key, requestHash)
-			if err != nil {
-				api.WriteError(w, fmt.Errorf("reserve idempotent request: %w", err))
+			if sessionStands(r.Context()) != nil {
+				// Asked together with the claim: the answer is the refusal
+				// (heldAnswer), and the key is free again.
+				if claimed {
+					releaseIdempotency(r.Context(), db, userID, key)
+				}
 				return
 			}
-			if !claimed {
-				replayIdempotency(w, r, db, userID, key, requestHash)
+			if err == nil && !claimed {
+				claimed, again, err = replayIdempotency(w, r, db, userID, key, requestHash)
+				if err == nil && !claimed {
+					return
+				}
+			}
+			if err != nil {
+				api.WriteError(w, fmt.Errorf("reserve idempotent request: %w", err))
 				return
 			}
 
@@ -102,19 +122,11 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			// each time: it may have been about the moment (over a limit,
 			// signed out, a household not joined yet), and "Try again" on the
 			// phone sends the same key.
-			if status < 400 {
-				err = afterAnswer(r.Context(), func(ctx context.Context) error {
-					_, err := db.Exec(ctx, `
-						UPDATE request_idempotency
-						SET state = 'completed', response_status = $3, response_content_type = $4,
-						    response_body = $5, completed_at = NOW()
-						WHERE user_id = $1 AND idempotency_key = $2
-					`, userID, key, status, recorder.header.Get("Content-Type"), recorder.body.Bytes())
-					return err
-				})
-				// The change is saved either way, so the phone is told so.
-				answered = err == nil
-			}
+			answered = true
+			later.add(r.Context(), record{
+				recordKey: recordKey{userID, key}, status: status,
+				contentType: recorder.header.Get("Content-Type"), body: recorder.body.Bytes(),
+			})
 			recorder.copyTo(w, status)
 		})
 	}
@@ -176,9 +188,9 @@ func releaseIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID,
 func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) (claimed, again bool, err error) {
 	// An expired row is claimed afresh here; the daily dead-row-prune job
 	// deletes the rest.
-	err = db.QueryRow(ctx, `
+	err = db.WriteRow(ctx, `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash)
-		VALUES ($1, $2, $3)
+		SELECT $1::uuid, $2, $3 FROM set_config('synchronous_commit', 'off', true)
 		ON CONFLICT (user_id, idempotency_key) DO UPDATE SET
 			request_hash = EXCLUDED.request_hash, state = 'processing', created_at = NOW(),
 			response_status = NULL, response_content_type = NULL, response_body = NULL,
@@ -194,25 +206,51 @@ func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, k
 	return err == nil, again, err
 }
 
-func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB, userID uuid.UUID, key, requestHash string) {
+// replayPatience is how long a repeated request waits for the first one's
+// record: it is written just after the answer, and through the other server
+// a phone can be quicker than that.
+var replayPatience = []time.Duration{0, 30 * time.Millisecond, 70 * time.Millisecond, 150 * time.Millisecond, 250 * time.Millisecond, 500 * time.Millisecond}
+
+// replayIdempotency answers a request whose key is taken with what its first
+// try was answered. When that try left nothing to repeat it claims the key
+// for this one instead.
+func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB, userID uuid.UUID, key, requestHash string) (claimed, again bool, err error) {
 	var record idempotencyRecord
-	err := db.QueryRow(r.Context(), `
-		SELECT request_hash, state, COALESCE(response_status, 0),
-		       COALESCE(response_content_type, ''), COALESCE(response_body, ''::bytea)
-		FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2
-	`, userID, key).Scan(&record.requestHash, &record.state, &record.status, &record.contentType, &record.body)
-	if err != nil {
-		api.WriteError(w, fmt.Errorf("replay idempotent request: %w", err))
-		return
+	for _, wait := range replayPatience {
+		if wait > 0 {
+			select {
+			case <-time.After(wait):
+			case <-r.Context().Done():
+				return false, false, r.Context().Err()
+			}
+		}
+		var released bool
+		err := db.QueryRow(r.Context(), `
+			SELECT request_hash, state, COALESCE(response_status, 0),
+			       COALESCE(response_content_type, ''), COALESCE(response_body, ''::bytea), created_at = 'epoch'
+			FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2
+		`, userID, key).Scan(&record.requestHash, &record.state, &record.status, &record.contentType, &record.body, &released)
+		if err != nil {
+			return false, false, err
+		}
+		if released {
+			if claimed, again, err = claimIdempotency(r.Context(), db, userID, key, requestHash); claimed || err != nil {
+				return claimed, again, err
+			}
+			continue
+		}
+		if record.requestHash != requestHash || record.state == "completed" {
+			break
+		}
 	}
 	if record.requestHash != requestHash {
 		http.Error(w, "idempotency key was already used for a different request", http.StatusConflict)
-		return
+		return false, false, nil
 	}
 	if record.state != "completed" {
 		w.Header().Set("Retry-After", "2")
 		http.Error(w, "request with this idempotency key is still processing", http.StatusConflict)
-		return
+		return false, false, nil
 	}
 	if record.contentType != "" {
 		w.Header().Set("Content-Type", record.contentType)
@@ -220,6 +258,7 @@ func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB,
 	w.Header().Set("Idempotency-Replayed", "true")
 	w.WriteHeader(record.status)
 	_, _ = w.Write(record.body)
+	return false, false, nil
 }
 
 func isMutation(method string) bool {

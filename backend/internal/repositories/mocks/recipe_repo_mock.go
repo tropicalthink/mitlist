@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -40,8 +41,8 @@ func (m *MockRecipeRepo) GetRecipesByIDs(ctx context.Context, ids []uuid.UUID) (
 	return nil, args.Error(1)
 }
 
-func (m *MockRecipeRepo) GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
-	args := m.Called(ctx, ids, userID, groupID)
+func (m *MockRecipeRepo) GetReadableRecipesOfMeals(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error) {
+	args := m.Called(ctx, userID, groupID, from, to)
 	if r := args.Get(0); r != nil {
 		return r.(map[uuid.UUID]*models.Recipe), args.Error(1)
 	}

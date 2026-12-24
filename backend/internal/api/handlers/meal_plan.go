@@ -46,7 +46,7 @@ type createMealPlanRequest struct {
 }
 
 func (h *MealPlanHandler) CreateMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -84,7 +84,7 @@ func (h *MealPlanHandler) CreateMealPlan(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *MealPlanHandler) ListMealPlans(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -127,7 +127,7 @@ func (h *MealPlanHandler) ListMealPlans(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *MealPlanHandler) GetMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -167,7 +167,7 @@ type updateMealPlanRequest struct {
 }
 
 func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -231,7 +231,7 @@ func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *MealPlanHandler) DeleteMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -253,7 +253,7 @@ func (h *MealPlanHandler) DeleteMealPlan(w http.ResponseWriter, r *http.Request)
 
 // GenerateShoppingList handles POST /api/v1/meal-plans/generate-shopping-list.
 func (h *MealPlanHandler) GenerateShoppingList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

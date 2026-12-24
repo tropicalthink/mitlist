@@ -27,7 +27,7 @@ func (h *AttachmentHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *AttachmentHandler) GetStorageUsage(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -47,7 +47,7 @@ func (h *AttachmentHandler) GetStorageUsage(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *AttachmentHandler) CreateUploadIntent(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -68,7 +68,7 @@ func (h *AttachmentHandler) CreateUploadIntent(w http.ResponseWriter, r *http.Re
 }
 
 func (h *AttachmentHandler) Finalize(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -97,7 +97,7 @@ func (h *AttachmentHandler) Finalize(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AttachmentHandler) GetURL(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -129,7 +129,7 @@ func (h *AttachmentHandler) GetURL(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AttachmentHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

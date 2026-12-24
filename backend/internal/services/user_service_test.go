@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 func TestUserService_Register(t *testing.T) {
@@ -319,11 +320,12 @@ func TestUserService_GetMe(t *testing.T) {
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true, IsGuest: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
-		userRepo.On("TouchGuestActivity", ctx, userID).Return(nil)
+		userRepo.On("TouchGuestActivity", mock.Anything, userID).Return(nil)
 
 		u, err := svc.GetMe(ctx, userID)
 		require.NoError(t, err)
 		assert.Equal(t, userID, u.ID)
+		require.True(t, safego.Wait(ctx))
 		userRepo.AssertExpectations(t)
 	})
 }
@@ -339,10 +341,11 @@ func TestUserService_GetMeForAccessToken(t *testing.T) {
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
 			Return(user, true, nil)
-		userRepo.On("TouchActivity", ctx, userID).Return(nil)
+		userRepo.On("TouchActivity", mock.Anything, userID).Return(nil)
 
 		got, err := svc.GetMeForAccessToken(ctx, userID, "access-jti", issuedAt)
 		require.NoError(t, err)
+		require.True(t, safego.Wait(ctx))
 		assert.Same(t, user, got)
 		userRepo.AssertExpectations(t)
 	})

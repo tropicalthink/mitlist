@@ -375,13 +375,15 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 
 		// Protected feature routes
 		r.Group(func(r chi.Router) {
+			r.Use(middleware.Together)
 			r.Use(middleware.AuthWithCredentials(cnt.JWT(), cnt.UserService(), cnt.IntegrationCredentialService()))
 			r.Use(middleware.UserRateLimit())
-			r.Use(middleware.Idempotency(cnt.DB()))
+			idempotency := middleware.Idempotency(cnt.DB())
+			r.Use(idempotency)
 
 			// How the server is doing, for its owner only (self-host)
 			if cfg.ServerStatus {
-				handlers.NewServerStatusHandler(selfhost.New(cfg, version), cnt.DB()).RegisterRoutes(r)
+				handlers.NewServerStatusHandler(selfhost.New(cfg, version), cnt.Pool()).RegisterRoutes(r)
 			}
 
 			// Notifications
@@ -440,7 +442,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			listHandler := handlers.NewListHandler(cnt.ListService(), cnt.FinanceService())
 			listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
 			listHandler.RegisterRoutes(r)
-			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
+			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", idempotency).RegisterRoutes(r)
 			// "Sam is shopping now": held in the SSE hub's memory, never stored
 			handlers.NewShoppingPresenceHandler(services.NewShoppingPresenceService(cnt.ListRepo(), cnt.GroupRepo(), cnt.SSEHub())).RegisterRoutes(r)
 			listItemPhotoHandler.RegisterRoutes(r)

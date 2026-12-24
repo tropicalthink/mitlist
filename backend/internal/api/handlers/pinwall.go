@@ -44,7 +44,7 @@ type createPinwallPostRequest struct {
 }
 
 func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -84,7 +84,7 @@ func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PinwallHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -111,7 +111,7 @@ func (h *PinwallHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PinwallHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -179,7 +179,7 @@ func (req updatePinwallPostRequest) reminderEdit() (*models.PinwallReminderEdit,
 }
 
 func (h *PinwallHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -222,7 +222,7 @@ type updatePinwallPositionRequest struct {
 }
 
 func (h *PinwallHandler) UpdatePostPosition(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/replay"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 type memoryIdempotencyDB struct {
@@ -28,21 +29,25 @@ func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any)
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.execs++
-	key := args[0].(uuid.UUID).String() + ":" + args[1].(string)
-	switch {
-	case strings.Contains(sql, "SET state = 'completed'"):
+	if strings.Contains(sql, "SET state = 'completed'") {
 		// A real pool refuses work on a cancelled context; mirror that so a
 		// test can prove the finalisation survives a client disconnect.
 		if err := ctx.Err(); err != nil {
 			return pgconn.CommandTag{}, err
 		}
-		record := d.records[key]
-		record.state = "completed"
-		record.status = args[2].(int)
-		record.contentType = args[3].(string)
-		record.body = append([]byte(nil), args[4].([]byte)...)
-		d.records[key] = record
+		for i, userID := range args[0].([]uuid.UUID) {
+			key := userID.String() + ":" + args[1].([]string)[i]
+			record := d.records[key]
+			record.state = "completed"
+			record.status = int(args[2].([]int32)[i])
+			record.contentType = args[3].([]string)[i]
+			record.body = append([]byte(nil), args[4].([][]byte)[i]...)
+			d.records[key] = record
+		}
 		return pgconn.NewCommandTag("UPDATE 1"), nil
+	}
+	key := args[0].(uuid.UUID).String() + ":" + args[1].(string)
+	switch {
 	case strings.Contains(sql, "SET created_at = 'epoch'"):
 		record := d.records[key]
 		record.state = "released"
@@ -51,6 +56,10 @@ func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any)
 	default:
 		return pgconn.CommandTag{}, errors.New("unexpected query")
 	}
+}
+
+func (d *memoryIdempotencyDB) WriteRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	return d.QueryRow(ctx, sql, args...)
 }
 
 func (d *memoryIdempotencyDB) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
@@ -95,6 +104,7 @@ func (r idempotencyRow) Scan(dest ...any) error {
 	*(dest[2].(*int)) = r.record.status
 	*(dest[3].(*string)) = r.record.contentType
 	*(dest[4].(*[]byte)) = append([]byte(nil), r.record.body...)
+	*(dest[5].(*bool)) = r.record.state == "released"
 	return nil
 }
 
@@ -175,6 +185,7 @@ func TestIdempotency_ClaimsAndFinalisesInTwoWrites(t *testing.T) {
 	handler.ServeHTTP(response, req)
 
 	require.Equal(t, http.StatusOK, response.Code)
+	require.True(t, safego.Wait(context.Background()))
 	assert.Equal(t, 2, db.execs)
 }
 

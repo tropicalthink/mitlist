@@ -513,7 +513,7 @@ type addToListRequest struct {
 }
 
 func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -616,7 +616,7 @@ type addMissingToListRequest struct {
 }
 
 func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

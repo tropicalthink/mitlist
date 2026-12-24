@@ -530,8 +530,8 @@ func (s *UserService) GetMeForAccessToken(
 	// keep a lapsed account looking active forever. The row already says when
 	// the last touch was, so most requests skip the write. A failed touch is
 	// bookkeeping for the re-engagement email and never fails the request.
-	if !user.IsGuest && (user.LastActiveAt == nil || time.Since(*user.LastActiveAt) > time.Hour) {
-		_ = s.userRepo.TouchActivity(ctx, user.ID)
+	if !user.IsGuest && seenLongAgo(user.LastActiveAt) {
+		s.touch(ctx, user.ID, s.userRepo.TouchActivity)
 	}
 	return user, nil
 }
@@ -540,12 +540,10 @@ func (s *UserService) validateCurrentUser(ctx context.Context, user *models.User
 	if !user.IsActive {
 		return nil, &api.ValidationError{Message: "account is inactive"}
 	}
-	if user.IsGuest {
+	if user.IsGuest && seenLongAgo(user.GuestLastSeenAt) {
 		// Activity is deliberately refreshed only after the account has passed
 		// the active checks above. A stale token cannot revive a locked guest.
-		if err := s.userRepo.TouchGuestActivity(ctx, user.ID); err != nil {
-			return nil, err
-		}
+		s.touch(ctx, user.ID, s.userRepo.TouchGuestActivity)
 	}
 	// A guest that has supplied an email but has not completed verification may
 	// continue the guest session long enough to enter the emailed code. It does
@@ -555,6 +553,21 @@ func (s *UserService) validateCurrentUser(ctx context.Context, user *models.User
 	}
 
 	return user, nil
+}
+
+// seenLongAgo reports whether a note of when someone last used the app is due
+// again; the note itself is written at most hourly.
+func seenLongAgo(at *time.Time) bool { return at == nil || time.Since(*at) > time.Hour }
+
+// touch notes that someone used the app, beside the request: nobody waits
+// for it, and one that fails is due again with the next request.
+func (s *UserService) touch(ctx context.Context, id uuid.UUID, note func(context.Context, uuid.UUID) error) {
+	ctx = context.WithoutCancel(ctx)
+	safego.Go("note activity", func() {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		_ = note(ctx, id)
+	})
 }
 
 // ReactivateGuestForRefresh unlocks an inactive guest after the JWT layer has

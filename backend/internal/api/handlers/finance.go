@@ -55,7 +55,7 @@ func (h *FinanceHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *FinanceHandler) userID(r *http.Request) (uuid.UUID, bool) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		return uuid.Nil, false
 	}

@@ -7,6 +7,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -325,11 +326,12 @@ func canReadRecipe(ctx context.Context, groups GroupMembershipChecker, shares re
 	return err
 }
 
-// getRecipesForMember batches recipe enrichment for a composite household
-// read whose caller has already proved membership in groupID. The repository
-// still enforces owner, household-visibility, and explicit-share rules.
-func (s *RecipeService) getRecipesForMember(ctx context.Context, userID, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
-	return s.recipeRepo.GetReadableRecipesByIDs(ctx, recipeIDs, userID, groupID)
+// recipesOfMealsForMember are the recipes of the household's meals of some
+// days, for a composite read whose caller proves membership in groupID. The
+// repository still enforces owner, household-visibility and explicit-share
+// rules.
+func (s *RecipeService) recipesOfMealsForMember(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error) {
+	return s.recipeRepo.GetReadableRecipesOfMeals(ctx, userID, groupID, from, to)
 }
 
 // ListRecipes returns the user's own recipes and, when filter.GroupID names a

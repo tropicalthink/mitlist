@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // storeOnly is a PostgresStore without its LISTEN relay, so a test sees only
@@ -99,9 +100,9 @@ func TestListOps_StatementBudget(t *testing.T) {
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(middleware.Idempotency(pool))
+		r.Use(middleware.Idempotency(trip.New(pool)))
 		h.RegisterRoutes(r)
-		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(pool)).RegisterRoutes(r)
+		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(trip.New(pool))).RegisterRoutes(r)
 	})
 
 	const n = 20

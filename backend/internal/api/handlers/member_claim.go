@@ -32,7 +32,7 @@ func (h *MemberClaimHandler) RegisterRoutes(r chi.Router) {
 // List handles GET /groups/{id}/claims: the household's open claims with what
 // the reader may do, and the guests the reader may say were them.
 func (h *MemberClaimHandler) List(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -53,7 +53,7 @@ func (h *MemberClaimHandler) List(w http.ResponseWriter, r *http.Request) {
 // Preview handles GET /groups/{id}/members/{user_id}/claim: what a merge of
 // that guest would move, their balance, and the move-in date kept.
 func (h *MemberClaimHandler) Preview(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -74,7 +74,7 @@ func (h *MemberClaimHandler) Preview(w http.ResponseWriter, r *http.Request) {
 // that guest was them. Answers 201 with the claim; 409 not_a_guest,
 // seen_recently, already_claimed or claimed_recently.
 func (h *MemberClaimHandler) Claim(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -95,7 +95,7 @@ func (h *MemberClaimHandler) Claim(w http.ResponseWriter, r *http.Request) {
 // housemate says yes and the guest becomes the claimer (204); 409 not_claimed
 // or guest_returned.
 func (h *MemberClaimHandler) Confirm(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -115,7 +115,7 @@ func (h *MemberClaimHandler) Confirm(w http.ResponseWriter, r *http.Request) {
 // takes it back, anyone else (the guest included) says it was not them (204);
 // 409 not_claimed.
 func (h *MemberClaimHandler) Refuse(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // FinanceService implements business logic for expenses, splits, settlements
@@ -528,11 +529,15 @@ func (s *FinanceService) GetFinanceSummary(ctx context.Context, userID, groupID 
 		return nil, err
 	}
 
-	aggregates, err := s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
+	var aggregates []models.BalanceAggregate
+	var profiles []models.GroupMemberProfile
+	err = trip.Together(ctx, func(ctx context.Context) (err error) {
+		aggregates, err = s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		profiles, err = s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -582,18 +587,14 @@ func (s *FinanceService) FormerHouseholds(ctx context.Context, userID uuid.UUID)
 	return households, nil
 }
 
-// GetFinanceSummaryWithRoster is GetFinanceSummary for a caller that has
-// already read the household's member profiles (the widget snapshot): members
-// are named from roster instead of a second read of it.
-func (s *FinanceService) GetFinanceSummaryWithRoster(ctx context.Context, userID, groupID uuid.UUID, roster []models.GroupMemberProfile) (*models.FinanceSummary, error) {
+// BalancesOf is what GetFinanceSummary reads of a household's money, for a
+// caller that reads the member profiles itself (the widget snapshot) and
+// puts the two together with financeSummary.
+func (s *FinanceService) BalancesOf(ctx context.Context, userID, groupID uuid.UUID) ([]models.BalanceAggregate, error) {
 	if err := s.requireMember(ctx, groupID, userID); err != nil {
 		return nil, err
 	}
-	aggregates, err := s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	return financeSummary(aggregates, roster), nil
+	return s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
 }
 
 func financeSummary(aggregates []models.BalanceAggregate, profiles []models.GroupMemberProfile) *models.FinanceSummary {

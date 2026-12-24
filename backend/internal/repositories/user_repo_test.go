@@ -129,17 +129,19 @@ func TestUserRepository_GetByAccessToken(t *testing.T) {
 	repo := NewUserRepository(mock)
 	id := fixedUUID()
 	issuedAt := fixedTime()
+	home := uuid.New()
 
 	rows := pgxmock.NewRows([]string{
 		"id", "email", "password_hash", "first_name", "last_name", "avatar_url",
 		"is_active", "is_verified", "is_guest", "tips_emails_enabled", "language", "created_at", "updated_at",
-		"last_active_at", "access_active",
+		"last_active_at", "access_active", "households", "guest_last_seen_at",
 	}).AddRow(
 		id, "test@example.com", "hash", "Test", "User", nil,
 		true, true, false, true, nil, fixedTime(), fixedTime(), nil, true,
+		[]uuid.UUID{home}, nil,
 	)
 
-	mock.ExpectQuery("SELECT id, email, .* auth_access_revocations").
+	mock.ExpectQuery("SELECT id, email, .* auth_access_revocations.*group_memberships").
 		WithArgs(id, "access-jti", issuedAt).
 		WillReturnRows(rows)
 
@@ -147,6 +149,7 @@ func TestUserRepository_GetByAccessToken(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, accessActive)
 	assert.Equal(t, id, user.ID)
+	assert.Equal(t, []uuid.UUID{home}, user.Households)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

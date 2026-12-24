@@ -38,7 +38,7 @@ type issueWidgetCredentialRequest struct {
 // revokes the one they had. The app calls it while it is signed in and in the
 // foreground; the token is returned once.
 func (h *IntegrationCredentialHandler) IssueWidget(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -59,7 +59,7 @@ func (h *IntegrationCredentialHandler) IssueWidget(w http.ResponseWriter, r *htt
 // RevokeWidget ends this device's widget credential, e.g. on sign-out. It
 // succeeds whether or not the device had one.
 func (h *IntegrationCredentialHandler) RevokeWidget(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -83,7 +83,7 @@ type createIntegrationCredentialResponse struct {
 }
 
 func (h *IntegrationCredentialHandler) List(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -97,7 +97,7 @@ func (h *IntegrationCredentialHandler) List(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *IntegrationCredentialHandler) Create(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -118,7 +118,7 @@ func (h *IntegrationCredentialHandler) Create(w http.ResponseWriter, r *http.Req
 }
 
 func (h *IntegrationCredentialHandler) Revoke(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

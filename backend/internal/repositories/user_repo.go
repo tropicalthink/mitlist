@@ -122,7 +122,12 @@ func (r *UserRepository) GetByAccessToken(
 			AND NOT EXISTS (
 				SELECT 1 FROM auth_access_revocations r
 				WHERE r.jti = $2 AND r.expires_at > NOW()
-			) AS access_active
+			) AS access_active,
+			ARRAY(
+				SELECT gm.group_id FROM group_memberships gm
+				WHERE gm.user_id = users.id AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
+			) AS households,
+			guest_last_seen_at
 		FROM users
 		WHERE id = $1
 	`
@@ -144,6 +149,8 @@ func (r *UserRepository) GetByAccessToken(
 		&user.UpdatedAt,
 		&user.LastActiveAt,
 		&accessActive,
+		&user.Households,
+		&user.GuestLastSeenAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // WidgetSnapshotVersion is the schema version of WidgetSnapshot. Readers
@@ -128,11 +129,11 @@ type widgetMealReader interface {
 // recipe's title is its owner's. The meal plans were already read through a
 // membership check.
 type widgetRecipeTitles interface {
-	GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
+	GetReadableRecipesOfMeals(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error)
 }
 
 type widgetFinanceReader interface {
-	GetFinanceSummaryWithRoster(ctx context.Context, userID, groupID uuid.UUID, roster []models.GroupMemberProfile) (*models.FinanceSummary, error)
+	BalancesOf(ctx context.Context, userID, groupID uuid.UUID) ([]models.BalanceAggregate, error)
 }
 
 // WidgetService builds the widget snapshot from the feature services, so
@@ -188,70 +189,84 @@ func (s *WidgetService) GetSnapshot(ctx context.Context, user *models.User, allo
 		GeneratedAt: widgetTime(s.now()),
 		Source:      "server",
 		UserID:      user.ID,
-		Households:  make([]WidgetHousehold, 0, len(groups)),
+		Households:  make([]WidgetHousehold, len(groups)),
 	}
-	for _, group := range groups {
-		household, err := s.household(ctx, user, group)
-		if err != nil {
-			return nil, err
+	reads := make([]func(context.Context) error, len(groups))
+	for i, group := range groups {
+		reads[i] = func(ctx context.Context) error {
+			household, err := s.household(ctx, user, group)
+			if err == nil {
+				snapshot.Households[i] = *household
+			}
+			return err
 		}
-		snapshot.Households = append(snapshot.Households, *household)
+	}
+	if err := trip.Together(ctx, reads...); err != nil {
+		return nil, err
 	}
 	snapshot.Defaults = widgetDefaults(snapshot.Households)
 	return snapshot, nil
 }
 
 func (s *WidgetService) household(ctx context.Context, user *models.User, group models.Group) (*WidgetHousehold, error) {
-	// Former members stay in the roster so "added by" keeps resolving.
-	profiles, err := s.groups.ListMemberProfiles(ctx, user.ID, group.ID, true)
-	if err != nil {
+	var (
+		profiles []models.GroupMemberProfile
+		lists    []models.List
+		items    map[uuid.UUID]models.OpenListItems
+		current  []models.CurrentChore
+		meal     *WidgetMeal
+		balances []models.BalanceAggregate
+	)
+	reads := []func(context.Context) error{func(ctx context.Context) (err error) {
+		// Former members stay in the roster so "added by" keeps resolving.
+		profiles, err = s.groups.ListMemberProfiles(ctx, user.ID, group.ID, true)
+		return err
+	}, func(ctx context.Context) (err error) {
+		lists, err = s.lists.ListListsWithoutPreviews(ctx, user, group.ID, widgetMaxLists, 0)
+		if err != nil {
+			return err
+		}
+		listIDs := make([]uuid.UUID, len(lists))
+		for i, list := range lists {
+			listIDs[i] = list.ID
+		}
+		items, err = s.lists.OpenItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit, widgetMaxItemsPerList)
+		return err
+	}, func(ctx context.Context) (err error) {
+		current, err = s.chores.ListCurrentChores(ctx, user, group.ID, widgetChoreFetchLimit, 0, 1)
+		return err
+	}}
+	if s.meals != nil {
+		reads = append(reads, func(ctx context.Context) (err error) {
+			meal, err = s.tonightMeal(ctx, user, group)
+			return err
+		})
+	}
+	if s.finance != nil {
+		reads = append(reads, func(ctx context.Context) (err error) {
+			balances, err = s.finance.BalancesOf(ctx, user.ID, group.ID)
+			return err
+		})
+	}
+	if err := trip.Together(ctx, reads...); err != nil {
 		return nil, err
 	}
+
 	names := make(map[uuid.UUID]string, len(profiles))
 	for _, p := range profiles {
 		names[p.UserID] = p.DisplayName
 	}
-
-	lists, err := s.lists.ListListsWithoutPreviews(ctx, user, group.ID, widgetMaxLists, 0)
-	if err != nil {
-		return nil, err
-	}
 	household := &WidgetHousehold{
 		ID: group.ID, Name: group.Name,
-		Lists:  make([]WidgetList, 0, len(lists)),
-		Chores: []WidgetChore{},
-	}
-	listIDs := make([]uuid.UUID, len(lists))
-	for i, list := range lists {
-		listIDs[i] = list.ID
-	}
-	items, err := s.lists.OpenItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit, widgetMaxItemsPerList)
-	if err != nil {
-		return nil, err
+		Lists:       make([]WidgetList, 0, len(lists)),
+		Chores:      widgetChores(current, names),
+		TonightMeal: meal,
 	}
 	for _, list := range lists {
 		household.Lists = append(household.Lists, widgetList(list, items[list.ID], names))
 	}
-
-	current, err := s.chores.ListCurrentChores(ctx, user, group.ID, widgetChoreFetchLimit, 0, 1)
-	if err != nil {
-		return nil, err
-	}
-	household.Chores = widgetChores(current, names)
-
-	if s.meals != nil {
-		meal, err := s.tonightMeal(ctx, user, group)
-		if err != nil {
-			return nil, err
-		}
-		household.TonightMeal = meal
-	}
 	if s.finance != nil {
-		summary, err := s.finance.GetFinanceSummaryWithRoster(ctx, user.ID, group.ID, profiles)
-		if err != nil {
-			return nil, err
-		}
-		household.Balance = widgetBalance(summary, user.ID, group.Currency, names)
+		household.Balance = widgetBalance(financeSummary(balances, profiles), user.ID, group.Currency, names)
 	}
 	return household, nil
 }
@@ -261,7 +276,17 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 	groupID := group.ID
 	now := s.now().In(householdtime.Location(group.TimeZone))
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	plans, err := s.meals.ListMealPlans(ctx, user, groupID, today, today)
+	var plans []models.MealPlan
+	var recipes map[uuid.UUID]*models.Recipe
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		plans, err = s.meals.ListMealPlans(ctx, user, groupID, today, today)
+		return err
+	}, func(ctx context.Context) (err error) {
+		if s.recipes != nil {
+			recipes, err = s.recipes.GetReadableRecipesOfMeals(ctx, user.ID, groupID, today, today)
+		}
+		return err
+	})
 	if err != nil || len(plans) == 0 {
 		return nil, err
 	}
@@ -274,18 +299,12 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 	}
 	meal := &WidgetMeal{Slot: chosen.Slot, RecipeID: chosen.RecipeID}
 	recipeTitle := ""
-	if s.recipes != nil && chosen.RecipeID != nil {
-		recipes, err := s.recipes.GetReadableRecipesByIDs(ctx, []uuid.UUID{*chosen.RecipeID}, user.ID, groupID)
-		if err != nil {
-			return nil, err
-		}
-		if recipe := recipes[*chosen.RecipeID]; recipe != nil {
-			recipeTitle = recipe.Title
-		}
+	if chosen.RecipeID != nil && recipes[*chosen.RecipeID] != nil {
+		recipeTitle = recipes[*chosen.RecipeID].Title
 	}
 	// Widgets show the title as written, so leftovers and eating out come
 	// in the reader's language ("Leftovers", "Eating out").
-	meal.Title = mealTitle(&chosen, recipeTitle, user.Language)
+	meal.Title = mealTitle(&chosen, recipeTitle, languageOf(ctx, user))
 	if meal.Title == "" {
 		// A plan whose recipe is gone, or one the caller may not open, has
 		// nothing worth showing.

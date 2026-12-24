@@ -73,7 +73,7 @@ func (h *ShoppingPresenceHandler) Done(w http.ResponseWriter, r *http.Request) {
 // person is the signed-in person; a shopping trip is a person's, never an
 // integration's or a widget's.
 func (h *ShoppingPresenceHandler) person(w http.ResponseWriter, r *http.Request) (*models.User, bool) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return nil, false

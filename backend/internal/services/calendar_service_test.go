@@ -40,7 +40,7 @@ func TestCalendarService_GetCalendar_BatchesRecipeAndChoreLookups(t *testing.T) 
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return([]models.MealPlan{{
 		ID: planID, GroupID: groupID, Date: from, RecipeID: &recipeID,
 	}}, nil)
-	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}, mock.Anything, mock.Anything).Return(map[uuid.UUID]*models.Recipe{
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, mock.Anything, groupID, from, to).Return(map[uuid.UUID]*models.Recipe{
 		recipeID: {ID: recipeID, Title: "Pasta"},
 	}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, mock.Anything).Return([]models.ChoreAssignment{{
@@ -92,7 +92,7 @@ func TestCalendarService_MealFromAPrivateRecipeHasNoEnglishTitle(t *testing.T) {
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return([]models.MealPlan{{
 		ID: uuid.New(), GroupID: groupID, Date: from, Slot: "dinner", RecipeID: &recipeID,
 	}}, nil)
-	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}, mock.Anything, mock.Anything).
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, mock.Anything, groupID, from, to).
 		Return(map[uuid.UUID]*models.Recipe{}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
 	financeRepo.On("ListRecurringExpensesByDateRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
@@ -136,7 +136,7 @@ func TestCalendarService_RunsIndependentQueriesConcurrently(t *testing.T) {
 	}
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).
 		Run(block("meals")).Return([]models.MealPlan{}, nil)
-	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{}, mock.Anything, mock.Anything).
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, mock.Anything, groupID, from, to).
 		Return(map[uuid.UUID]*models.Recipe{}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, mock.Anything).
 		Run(block("chores")).Return([]models.ChoreAssignment{}, nil)
@@ -201,7 +201,7 @@ func TestCalendarService_GetCalendar_IncludesListReminders(t *testing.T) {
 
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return(nil, nil)
-	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{}, mock.Anything, mock.Anything).Return(map[uuid.UUID]*models.Recipe{}, nil)
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, mock.Anything, groupID, from, to).Return(map[uuid.UUID]*models.Recipe{}, nil)
 	choreRepo.On("ListDueAssignmentsByGroup", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
 	financeRepo.On("ListRecurringExpensesByDateRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
 	pinwallRepo.On("ListPostsByGroupAndRemindAtRange", mock.Anything, groupID, from, mock.Anything).Return(nil, nil)
