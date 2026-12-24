@@ -220,7 +220,9 @@ func TestValidateAppCheckRequiresProjectAndAppAllowlist(t *testing.T) {
 		{name: "disabled needs no Firebase config"},
 		{name: "missing project number", allowedAppIDs: "1:123:android:abc", wantErr: true},
 		{name: "missing app allowlist", projectNumber: "123", wantErr: true},
-		{name: "fully configured", projectNumber: "123", allowedAppIDs: "1:123:android:abc,1:123:ios:def"},
+		{name: "fully configured", projectNumber: "123", allowedAppIDs: "1:123:android:abc, 1:123:ios:def,"},
+		{name: "project number with a digit missing", projectNumber: "12", allowedAppIDs: "1:123:android:abc", wantErr: true},
+		{name: "one app of another project", projectNumber: "123", allowedAppIDs: "1:123:android:abc,1:456:ios:def", wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

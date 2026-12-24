@@ -100,7 +100,7 @@ func (h *IAPWebhookHandler) ServeGoogle(w http.ResponseWriter, r *http.Request) 
 
 func (h *IAPWebhookHandler) authenticateGooglePush(r *http.Request) error {
 	if h.googleAudience == "" || h.googleServiceAccount == "" {
-		return errors.New("Google Pub/Sub OIDC is not configured")
+		return errors.New("no Google Pub/Sub OIDC audience or service account is set")
 	}
 	header := r.Header.Get("Authorization")
 	if !strings.HasPrefix(header, "Bearer ") {

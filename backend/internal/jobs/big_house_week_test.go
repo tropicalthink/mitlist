@@ -83,7 +83,6 @@ func newBigHouse() bigHouse {
 type bigHouseQueue struct {
 	house   bigHouse
 	members int
-	now     time.Time
 	pending map[uuid.UUID]*listNotificationBatch
 	due     map[uuid.UUID]time.Time
 	first   map[uuid.UUID]time.Time

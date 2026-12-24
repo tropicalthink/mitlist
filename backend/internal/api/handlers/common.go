@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,32 +17,11 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/middleware"
-	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 // ---------------------------------------------------------------------------
 // Context helpers
 // ---------------------------------------------------------------------------
-
-type contextKey int
-
-const userContextKey contextKey = iota
-
-// WithUser stores a user in the request context.
-func WithUser(r *http.Request, user *models.User) *http.Request {
-	return r.WithContext(WithUserContext(r.Context(), user))
-}
-
-// WithUserContext stores a user in a context.
-func WithUserContext(ctx context.Context, user *models.User) context.Context {
-	return context.WithValue(ctx, userContextKey, user)
-}
-
-// UserFromContext retrieves the current user from context.
-func UserFromContext(ctx context.Context) *models.User {
-	u, _ := ctx.Value(userContextKey).(*models.User)
-	return u
-}
 
 // RequireUser returns the authenticated user ID or responds with 401 if missing.
 func RequireUser(w http.ResponseWriter, r *http.Request) uuid.UUID {
