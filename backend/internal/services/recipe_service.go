@@ -470,7 +470,7 @@ func (s *RecipeService) ShareRecipe(ctx context.Context, userID, recipeID, share
 	// Confirm the recipient exists. Without this the endpoint happily stored a
 	// share row for any UUID posted at it.
 	if _, err := s.userRepo.GetByID(ctx, sharedWithUserID); err != nil {
-		return &api.ValidationError{Field: "shared_with_user_id", Message: "unknown user"}
+		return refusal(err, &api.ValidationError{Field: "shared_with_user_id", Message: "unknown user"})
 	}
 	if permission == "" {
 		permission = "view"

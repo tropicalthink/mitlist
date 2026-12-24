@@ -214,7 +214,7 @@ func (s *BillingService) GetPlans(ctx context.Context) []Plan {
 // client can offer "move your premium here" rather than a second checkout.
 func (s *BillingService) GetHouseholdEntitlement(ctx context.Context, userID, groupID uuid.UUID) (*models.HouseholdEntitlement, error) {
 	if _, err := s.groupRepo.GetMembership(ctx, groupID, userID); err != nil {
-		return nil, &api.PermissionDeniedError{Action: "view household billing"}
+		return nil, refusal(err, &api.PermissionDeniedError{Action: "view household billing"})
 	}
 	return s.householdEntitlement(ctx, groupID, userID)
 }
@@ -263,7 +263,7 @@ func (s *BillingService) householdEntitlement(ctx context.Context, groupID, view
 func (s *BillingService) SetPremiumHousehold(ctx context.Context, userID, groupID uuid.UUID) (*models.BillingSubscription, error) {
 	if groupID != uuid.Nil {
 		if _, err := s.groupRepo.GetMembership(ctx, groupID, userID); err != nil {
-			return nil, &api.PermissionDeniedError{Action: "set premium household"}
+			return nil, refusal(err, &api.PermissionDeniedError{Action: "set premium household"})
 		}
 	}
 
@@ -332,7 +332,7 @@ func (s *BillingService) StartCheckout(ctx context.Context, userID uuid.UUID, in
 	// resulting entitlement would cover nothing.
 	if in.GroupID != uuid.Nil {
 		if _, err := s.groupRepo.GetMembership(ctx, in.GroupID, userID); err != nil {
-			return "", &api.PermissionDeniedError{Action: "buy premium for this household"}
+			return "", refusal(err, &api.PermissionDeniedError{Action: "buy premium for this household"})
 		}
 	}
 	// One subscription covers one household and can be moved; a second one

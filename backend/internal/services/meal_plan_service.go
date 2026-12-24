@@ -350,8 +350,8 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 		}
 		seenRecipes[id] = struct{}{}
 		recipe, err := s.readableRecipe(ctx, user.ID, id)
-		if errors.Is(err, api.ErrPermissionDenied) {
-			continue
+		if errors.Is(err, api.ErrPermissionDenied) || errors.Is(err, api.ErrNotFound) {
+			continue // not theirs to read, or deleted while we looked
 		}
 		if err != nil {
 			return nil, nil, err
@@ -400,7 +400,7 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	if listID != nil {
 		targetList, err = s.listRepo.GetListByID(ctx, *listID)
 		if err != nil {
-			return nil, nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
+			return nil, nil, refusal(err, &api.NotFoundError{Resource: "list", ID: listID.String()})
 		}
 		if targetList.GroupID != groupID {
 			return nil, nil, &api.PermissionDeniedError{Message: "list does not belong to this group"}

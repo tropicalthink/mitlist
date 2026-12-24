@@ -1062,7 +1062,7 @@ func (s *FinanceService) checkSplit(ctx context.Context, expense *models.Expense
 		return errAmountTooLarge
 	}
 	if err := s.requireMember(ctx, expense.GroupID, split.UserID); err != nil {
-		return &api.ValidationError{Message: "split user must be a member of this group"}
+		return refusal(err, &api.ValidationError{Message: "split user must be a member of this group"})
 	}
 	return nil
 }
@@ -1583,7 +1583,7 @@ func (s *FinanceService) updateRecurringExpense(ctx context.Context, userID uuid
 		// The job pauses a rule whose payer has left and would pause it again
 		// at its next due date. (The split's members are checked below.)
 		if err := s.requireMember(ctx, existing.GroupID, re.PayerID); err != nil {
-			return &api.ValidationError{Message: "payer must be a member of this group"}
+			return refusal(err, &api.ValidationError{Message: "payer must be a member of this group"})
 		}
 	}
 	re.GroupID = existing.GroupID
