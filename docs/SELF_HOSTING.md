@@ -277,6 +277,7 @@ All optional, all in `.env`, applied with `./mitlist start`.
 | Limits for guests and spoken invite codes | `GUEST_*` and `INVITE_CODE_*` |
 | Old guest-only households deleted | `ABANDONED_HOUSEHOLD_CLEANUP=delete` |
 | Error reports to your own Sentry or GlitchTip | `SENTRY_DSN` |
+| The image from Docker Hub | `MITLIST_IMAGE=tropicalthink/mitlist`: the same image as the default on `ghcr.io` |
 | Your own images | `MITLIST_IMAGE` and `MITLIST_TAG`; [release-images.yml](../.github/workflows/release-images.yml) builds them in a fork |
 | Build from source | see [below](#build-it-yourself) |
 
