@@ -104,7 +104,12 @@ func (j *Reengagement) run(ctx context.Context) (sent, failed int) {
 		return 0, 0
 	}
 
+	inARow := 0
 	for _, c := range candidates {
+		if mailDown() || inARow >= maxFailedInARow {
+			j.log.Warn().Msg("reengagement: stopped, email is not going out")
+			return sent, failed
+		}
 		claimed, err := j.repo.Claim(ctx, c.ID, c.LastActiveAt)
 		if err != nil {
 			j.log.WithError(err).Error().Str("user_id", c.ID.String()).Msg("reengagement: claim failed")
@@ -115,6 +120,7 @@ func (j *Reengagement) run(ctx context.Context) (sent, failed int) {
 		}
 		if err := j.send(c); err != nil {
 			failed++
+			inARow++
 			j.log.WithError(err).Warn().Str("user_id", c.ID.String()).Msg("reengagement: send failed")
 			if merr := j.repo.MarkFailed(ctx, c.ID, c.LastActiveAt, err.Error()); merr != nil {
 				j.log.WithError(merr).Error().Str("user_id", c.ID.String()).Msg("reengagement: mark failed failed")
@@ -127,6 +133,7 @@ func (j *Reengagement) run(ctx context.Context) (sent, failed int) {
 			j.log.WithError(err).Error().Str("user_id", c.ID.String()).Msg("reengagement: record success failed")
 		}
 		sent++
+		inARow = 0
 	}
 	return sent, failed
 }

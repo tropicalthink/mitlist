@@ -77,7 +77,7 @@ func (r *PinwallReminder) Run() {
 		if !ok {
 			members, err := r.repo.ListGroupMembers(ctx, p.GroupID)
 			if err != nil {
-				r.log.Warn().Err(err).Str("group_id", p.GroupID.String()).Msg("failed to list group members")
+				r.log.Error().Err(err).Str("group_id", p.GroupID.String()).Msg("failed to list group members")
 				continue
 			}
 			prefs, err := r.repo.GetPreferencesByGroup(ctx, p.GroupID)
@@ -94,7 +94,7 @@ func (r *PinwallReminder) Run() {
 			continue
 		}
 		if err := r.sendForPost(ctx, p, cache); err != nil {
-			r.log.Warn().Err(err).Str("post_id", p.ID.String()).Msg("failed to process pinwall reminder")
+			r.log.Error().Err(err).Str("post_id", p.ID.String()).Msg("failed to process pinwall reminder")
 		}
 	}
 }

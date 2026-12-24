@@ -79,7 +79,7 @@ func (r *ListReminder) Run() {
 		if !ok {
 			members, err := r.repo.ListGroupMembers(ctx, d.List.GroupID)
 			if err != nil {
-				r.log.Warn().Err(err).Str("group_id", d.List.GroupID.String()).Msg("failed to list group members")
+				r.log.Error().Err(err).Str("group_id", d.List.GroupID.String()).Msg("failed to list group members")
 				continue
 			}
 			prefs, err := r.repo.GetPreferencesByGroup(ctx, d.List.GroupID)
@@ -97,7 +97,7 @@ func (r *ListReminder) Run() {
 			continue
 		}
 		if err := r.sendForList(ctx, d, cache); err != nil {
-			r.log.Warn().Err(err).Str("list_id", d.List.ID.String()).Msg("failed to process list reminder")
+			r.log.Error().Err(err).Str("list_id", d.List.ID.String()).Msg("failed to process list reminder")
 		}
 	}
 }

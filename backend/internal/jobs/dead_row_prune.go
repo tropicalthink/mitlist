@@ -18,6 +18,14 @@ var deadRows = []struct{ table, where string }{
 	{"auth_access_revocations", "expires_at < NOW() - INTERVAL '1 day'"},
 	// A reset link is consumed only before it expires, used or not.
 	{"password_reset_tokens", "expires_at < NOW() - INTERVAL '1 day'"},
+	// So is a sign-up's code; its row holds an address and a password hash.
+	// The day leaves room for a letter still waiting to renew it.
+	{"email_verification_tokens", "expires_at < NOW() - INTERVAL '1 day'"},
+	// A letter ended long ago says nothing any more (services/letters.go).
+	{"letters", "done_at < NOW() - INTERVAL '14 days'"},
+	// The hourly counts and the ended outages of the watch (internal/watch).
+	{"gate_counts", "hour < NOW() - INTERVAL '60 days'"},
+	{"outages", "closed_at < NOW() - INTERVAL '12 months'"},
 	// A window past its length restarts at one attempt, as a missing row
 	// does; the longest window is 30 days (a guest install's quota).
 	{"auth_login_limits", "window_started_at < NOW() - INTERVAL '31 days'"},
