@@ -7,7 +7,7 @@ plus counters, due-state, live update, and connection entities.
 
 ## Installation
 
-For a tagged release, add `https://github.com/mitlist/mitlist` to HACS as an
+For a tagged release, add `https://github.com/tropicalthink/mitlist` to HACS as an
 **Integration** custom repository and install Mitlist. You can also copy
 `custom_components/mitlist` into Home Assistant's `config/custom_components`
 directory and restart Home Assistant. Add **Mitlist** from Settings → Devices
