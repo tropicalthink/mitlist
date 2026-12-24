@@ -30,6 +30,12 @@ paths = [
 ]
 
 [[allowlists]]
+description = "The IndexNow key of mitlist.me is public by design: the site serves it as a file (reviewed 2026-12-24)"
+paths = [
+  '''^landing/scripts/indexnow\.mjs$''',
+]
+
+[[allowlists]]
 description = "Synthetic fixtures in tests and retired CI files: alphabet-sequence Polar webhook secrets, a throwaway VAPID key, and a literal 'test' secret key"
 regexTarget = "match"
 regexes = [

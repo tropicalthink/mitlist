@@ -111,8 +111,9 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+PathRegister, s.handleRegister)
 	mux.HandleFunc("POST "+PathPush, s.handlePush)
+	// 200, not 204: it is what the check of a self-host up to 1.2.0 asks for.
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
+		_, _ = io.WriteString(w, "ok")
 	})
 	return mux
 }
