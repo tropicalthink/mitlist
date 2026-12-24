@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/services/mail"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -52,7 +54,90 @@ func (s *Server) Status(ctx context.Context, updates *Updates) []Check {
 	if clock, ok := checkClock(updates); ok {
 		checks = append(checks, clock)
 	}
-	return append(checks, s.checkMail(), s.checkPhonePush(ctx), s.checkWebPush(), s.checkSignup())
+	checks = append(checks, s.checkMail(), s.checkPhonePush(ctx), s.checkWebPush(), s.checkSignup())
+	return withOutages(checks, s.outages(ctx))
+}
+
+// ---- what has not been working (internal/watch) ----
+
+// outages reads what the running server has found not to work. Nothing when
+// the database cannot be asked: its own check says that.
+func (s *Server) outages(ctx context.Context) []watch.Outage {
+	conn, err := pgx.Connect(ctx, s.cfg.DatabaseURL)
+	if err != nil {
+		return nil
+	}
+	defer conn.Close(context.Background())
+	now, err := watch.ReadNow(ctx, conn)
+	if err != nil {
+		return nil
+	}
+	return slices.DeleteFunc(now.Open, func(o watch.Outage) bool { return !o.Still })
+}
+
+// withOutages puts what has not been working into the line it belongs to,
+// or a line of its own. What a check found itself just now, and can give a
+// reason for, stays.
+func withOutages(checks []Check, open []watch.Outage) []Check {
+	mailWays := slices.ContainsFunc(checks, func(c Check) bool { return c.ID == "mail" && c.State != Off })
+	for _, o := range open {
+		c, ok := outageCheck(o)
+		if !ok || c.ID == "mail" && !mailWays {
+			continue
+		}
+		at := slices.IndexFunc(checks, func(have Check) bool { return have.ID == c.ID })
+		own := c.ID == "signin" || c.ID == "people" || c.ID == "jobs" || c.ID == "helpers"
+		switch {
+		case own || at < 0:
+			checks = append(checks, c)
+		case checks[at].State != Fail:
+			checks[at] = c
+		}
+	}
+	return checks
+}
+
+func outageCheck(o watch.Outage) (Check, bool) {
+	data := map[string]any{"at": o.OpenedAt.UTC(), "why": string(o.Kind)}
+	if job := o.Service.JobName(); job != "" {
+		data["job"] = job
+		return Check{"jobs", Warn, "failing", data}, true
+	}
+	switch o.Service {
+	case watch.MailSES, watch.MailSMTP, watch.MailSendGrid, watch.MailBrevo:
+		return Check{"mail", Fail, "not_sending", data}, true
+	case watch.PushFCM, watch.PushRelay:
+		return Check{"phone_push", Fail, "not_arriving", data}, true
+	case watch.PushWeb:
+		return Check{"web_push", Fail, "not_arriving", data}, true
+	case watch.Storage:
+		return Check{"storage", Fail, "not_saving", data}, true
+	case watch.SignInGoogle:
+		return Check{"signin", Fail, "google", data}, true
+	case watch.SignInApple:
+		return Check{"signin", Fail, "apple", data}, true
+	case watch.Turnstile, watch.AppCheck:
+		return Check{"helpers", Fail, "guest_check", data}, true
+	case watch.YouTube, watch.FlareSolverr:
+		return Check{"helpers", Warn, "recipes", data}, true
+	case watch.FXRates:
+		return Check{"helpers", Warn, "rates", data}, true
+	case watch.ErrorReports:
+		return Check{"helpers", Warn, "reports", data}, true
+	case watch.PushAPNs:
+		return Check{"helpers", Warn, "widgets", data}, true
+	case watch.GateGuestPhone.Service(), watch.GateGuestWeb.Service():
+		return Check{"people", Warn, "guests", data}, true
+	case watch.GateSignInPass.Service(), watch.GateSignInGoogle.Service(), watch.GateSignInApple.Service(), watch.GateRefresh.Service():
+		return Check{"people", Warn, "signin", data}, true
+	case watch.GateEmailProven.Service():
+		return Check{"people", Warn, "codes", data}, true
+	case watch.GateUpload.Service():
+		return Check{"people", Warn, "photos", data}, true
+	case watch.GatePush.Service():
+		return Check{"people", Warn, "pushes", data}, true
+	}
+	return Check{}, false // backups have their own check
 }
 
 // ---- address, HTTPS and live updates ----
@@ -382,6 +467,7 @@ func (c Check) Title() string {
 		"storage": "Photos and disk", "backup": "Backups", "version": "Version", "clock": "Clock",
 		"mail": "Email", "phone_push": "Phone notifications", "web_push": "Browser notifications",
 		"signup": "New accounts", "owner": "Owner",
+		"signin": "Google and Apple", "people": "Getting in", "jobs": "Its own work", "helpers": "Other services",
 	}[c.ID]
 }
 
@@ -390,6 +476,24 @@ func (c Check) text(key string) string { return fmt.Sprint(c.Data[key]) }
 func (c Check) bytes(key string) string {
 	n, _ := c.Data[key].(int64)
 	return humanBytes(n)
+}
+
+func (c Check) since() string {
+	at, ok := c.Data["at"].(time.Time)
+	if !ok {
+		return "an unknown time"
+	}
+	return at.Local().Format("2 January, 15:04")
+}
+
+func (c Check) why() string { return watch.Kind(c.text("why")).Why() }
+
+// mend is look, except for what passes by itself.
+func (c Check) mend(look string) string {
+	if watch.Kind(c.text("why")) == watch.Unreachable {
+		return "Often passes by itself. If not, check that this machine can reach the internet. " + look
+	}
+	return look
 }
 
 func (c Check) ago(key string) string {
@@ -505,6 +609,39 @@ func (c Check) Say() (line, fix string) {
 		return "Off: there are no web push keys.", "Leave both VAPID_ keys empty in .env and use the compose file from the guide: the server makes them."
 	case "web_push/needs_https":
 		return "Off: browsers allow them only over HTTPS.", ""
+	case "mail/not_sending":
+		return "No email has gone out since " + c.since() + ": " + c.why() + ".",
+			"Fix the email settings in .env, run docker compose up -d, then ./mitlist test-mail you@example.org. Codes people still wait for go out by themselves."
+	case "phone_push/not_arriving", "web_push/not_arriving":
+		return "Notifications have not gone out since " + c.since() + ": " + c.why() + ".", c.mend("Look at the push settings in .env.")
+	case "storage/not_saving":
+		return "Photos have not been saved since " + c.since() + ": " + c.why() + ".", c.mend("Look at the S3_ and AWS_ lines in .env, or at the storage folder and the disk.")
+	case "signin/google":
+		return "Nobody can sign in with Google since " + c.since() + ": " + c.why() + ".", c.mend("Look at the GOOGLE_ lines in .env and at the client in Google's console.")
+	case "signin/apple":
+		return "Nobody can sign in with Apple since " + c.since() + ": " + c.why() + ".", c.mend("Look at the APPLE_ lines in .env and at the key in Apple's developer account.")
+	case "helpers/guest_check":
+		return "New guests cannot be checked since " + c.since() + ", so none can start: " + c.why() + ".", c.mend("Look at TURNSTILE_SECRET_KEY and the FIREBASE_APP_CHECK_ lines in .env.")
+	case "helpers/recipes":
+		return "Some recipe links cannot be read since " + c.since() + ": " + c.why() + ".", c.mend("Look at YOUTUBE_API_KEY and SCRAPER_FLARESOLVER_URL in .env.")
+	case "helpers/rates":
+		return "No exchange rates since " + c.since() + ": " + c.why() + ".", c.mend("Look at FX_RATE_API_URL in .env (for Frankfurter https://api.frankfurter.dev/v1).")
+	case "helpers/reports":
+		return "Error reports have not arrived since " + c.since() + ": " + c.why() + ".", c.mend("Look at SENTRY_DSN or GLITCHTIP_DSN in .env.")
+	case "helpers/widgets":
+		return "iPhone widgets are not refreshed since " + c.since() + ": " + c.why() + ".", c.mend("Look at the APNS_ lines in .env.")
+	case "people/guests":
+		return "Since " + c.since() + " hardly anyone gets in as a guest.", "Try it on a phone. docker compose logs mitlist says why under \"guest refused\"."
+	case "people/signin":
+		return "Since " + c.since() + " hardly anyone gets signed in.", "Try it yourself, then look at docker compose logs mitlist."
+	case "people/codes":
+		return "Since " + c.since() + " hardly anyone gets through with an emailed code.", "Run ./mitlist test-mail you@example.org and see whether it arrives, also under spam."
+	case "people/photos":
+		return "Since " + c.since() + " hardly any photo arrives.", "Try adding one, then look at docker compose logs mitlist."
+	case "people/pushes":
+		return "Since " + c.since() + " hardly any notification reaches a phone.", "Look at docker compose logs mitlist."
+	case "jobs/failing":
+		return "The job " + c.text("job") + " has not done its work since " + c.since() + ".", "docker compose logs mitlist says why. If it says nothing, restart the server."
 	case "signup/open":
 		return "Anyone who can open the address can make one.", "Optional: SIGNUP_MODE=invite in .env lets in only people someone invited."
 	case "signup/invite":
