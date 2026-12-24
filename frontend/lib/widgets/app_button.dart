@@ -3,6 +3,7 @@ import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
+import 'focus_ring.dart';
 
 enum AppButtonVariant { solid, outline, ghost, soft }
 
@@ -23,6 +24,9 @@ class AppButton extends StatefulWidget {
   final String? tooltip;
   final String? semanticLabel;
 
+  /// After these the words are cut.
+  final int maxLines;
+
   const AppButton({
     super.key,
     this.variant = AppButtonVariant.solid,
@@ -36,6 +40,7 @@ class AppButton extends StatefulWidget {
     this.isSuccess = false,
     this.tooltip,
     this.semanticLabel,
+    this.maxLines = 2,
   });
 
   @override
@@ -176,17 +181,28 @@ class _AppButtonState extends State<AppButton> {
     }
   }
 
-  Widget _buildLeading(Color foreground, Duration duration) {
-    Widget current;
-    if (widget.isLoading) {
-      current = SizedBox(
-        key: const ValueKey('loading'),
+  /// The spinner stands over the label rather than beside it, so a button
+  /// does not grow, and shove its neighbours, while it works.
+  bool get _spinsOverLabel =>
+      widget.isLoading && widget.icon == null && widget.text != null;
+
+  Widget _spinner(Color foreground) => SizedBox(
         width: MitlistSpacing.space4,
         height: MitlistSpacing.space4,
         child: CircularProgressIndicator(
           strokeWidth: MitlistSpacing.space1 / 2,
           valueColor: AlwaysStoppedAnimation<Color>(foreground),
         ),
+      );
+
+  Widget _buildLeading(Color foreground, Duration duration) {
+    Widget current;
+    if (widget.isLoading && !_spinsOverLabel) {
+      // In the icon's own box.
+      current = SizedBox.square(
+        key: const ValueKey('loading'),
+        dimension: MitlistSpacing.space5,
+        child: Center(child: _spinner(foreground)),
       );
     } else if (widget.isSuccess) {
       current = AppIcon(
@@ -226,8 +242,9 @@ class _AppButtonState extends State<AppButton> {
   }
 
   Widget _buildLeadingWithGap(Color foreground, Duration duration) {
-    final bool hasVisible =
-        widget.isLoading || widget.isSuccess || widget.icon != null;
+    final bool hasVisible = (widget.isLoading && !_spinsOverLabel) ||
+        widget.isSuccess ||
+        widget.icon != null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -304,9 +321,12 @@ class _AppButtonState extends State<AppButton> {
         Flexible(
           child: Text(
             widget.text!,
+            // Named by [AppButton.semanticLabel] when that says more ("Remove
+            // Alex" where the row beside it says who).
+            semanticsLabel: widget.semanticLabel == null ? null : '',
             style: textStyle,
             textAlign: TextAlign.center,
-            maxLines: 2,
+            maxLines: widget.maxLines,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -336,11 +356,14 @@ class _AppButtonState extends State<AppButton> {
       // A keyboard focus ring drawn over the button, so focusing it never
       // changes its size.
       foregroundDecoration: _focused
-          ? BoxDecoration(
-              border: Border.all(
-                color: MitlistTones.of(context).primaryText,
-                width: 3,
-              ),
+          ? ShapeDecoration(
+              // A line of the page's colour inside it, or an orange ring is
+              // lost on an orange button.
+              shape: Border.all(color: colorScheme.surface, width: 2) +
+                  Border.all(
+                    color: MitlistTones.of(context).primaryText,
+                    width: 3,
+                  ),
             )
           : null,
       child: ConstrainedBox(
@@ -350,10 +373,20 @@ class _AppButtonState extends State<AppButton> {
         ),
         child: Padding(
           padding: padding,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: rowChildren,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: _spinsOverLabel ? 0 : 1,
+                alwaysIncludeSemantics: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: rowChildren,
+                ),
+              ),
+              if (_spinsOverLabel) _spinner(foreground),
+            ],
           ),
         ),
       ),
@@ -376,9 +409,11 @@ class _AppButtonState extends State<AppButton> {
       container: true,
       button: true,
       enabled: _isInteractive,
-      label: isIconOnly ? effectiveTooltip : null,
+      label: isIconOnly ? effectiveTooltip : widget.semanticLabel,
       child: FocusableActionDetector(
-        enabled: _isInteractive,
+        // Still where the keyboard is while it works: the focus stays, or it
+        // would jump to some other control and not come back.
+        enabled: _isInteractive || widget.isLoading || widget.isSuccess,
         mouseCursor: _isInteractive
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
@@ -387,7 +422,11 @@ class _AppButtonState extends State<AppButton> {
         },
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => widget.onPressed?.call(),
+            onInvoke: (_) => _isInteractive ? widget.onPressed?.call() : null,
+          ),
+          // A browser sends Enter as this one, and Space as the one above.
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) => _isInteractive ? widget.onPressed?.call() : null,
           ),
         },
         child: Listener(
@@ -400,7 +439,11 @@ class _AppButtonState extends State<AppButton> {
           child: GestureDetector(
             onTap: _isInteractive ? widget.onPressed : null,
             behavior: HitTestBehavior.translucent,
-            child: button,
+            // A label of its own says more than the words shown ("Keep").
+            child: ExcludeSemantics(
+              excluding: !isIconOnly && widget.semanticLabel != null,
+              child: button,
+            ),
           ),
         ),
       ),
@@ -409,10 +452,15 @@ class _AppButtonState extends State<AppButton> {
     if (effectiveTooltip != null && effectiveTooltip.isNotEmpty) {
       result = Tooltip(
         message: effectiveTooltip,
+        // An icon button's name is this same text, and a worded one is named
+        // by its words: said again it is only noise.
+        excludeFromSemantics: isIconOnly ||
+            widget.semanticLabel != null ||
+            effectiveTooltip == widget.text,
         child: result,
       );
     }
 
-    return result;
+    return OwnFocusRing(child: result);
   }
 }

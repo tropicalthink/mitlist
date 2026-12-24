@@ -15,9 +15,6 @@ import (
 // ------------------------------------------------------------------
 
 var (
-	// Fractions/quantities (language-agnostic). We include common unicode fractions
-	// as literal runes because Go's regexp does not support \uXXXX escapes.
-	fractionRe         = regexp.MustCompile(`[¼½¾⅓⅔⅛⅜⅝⅞]|\b\d+\s*/\s*\d+\b|\b\d+[.,]\d+\b|\b\d+\b`)
 	ingredientClassRe  = regexp.MustCompile(`(?i)ingredi|zutat|ingrédient|składnik|ingrediens`)
 	instructionClassRe = regexp.MustCompile(`(?i)instruct|direction|\bstep\b|method|preparat|procedure|étape|schritt|istruz|\bpaso\b|\bstap\b|\bkrok\b`)
 )
@@ -48,10 +45,6 @@ var pluginInstructionSelectors = []string{
 	".comp.mntl-sc-block-startgroup li",
 }
 
-// universalUnitRe finds a unit every language writes the same way, as a
-// word of its own (RE2 has no lookbehind, so the edges are matched).
-var universalUnitRe = regexp.MustCompile(`(^|[^A-Za-z0-9_])(g|kg|mg|ml|cl|dl|l|oz|lb|lbs|tsp|tbsp|cup|cups|pt|qt)([^A-Za-z0-9_]|$)`)
-
 func extractHeuristic(doc *goquery.Document, pageURL string) RecipeClipResponse {
 	title := extractTitleHeuristic(doc)
 	imageOptions := extractImageHeuristic(doc, pageURL)
@@ -65,8 +58,9 @@ func extractHeuristic(doc *goquery.Document, pageURL string) RecipeClipResponse 
 	if len(ingredientLines) == 0 {
 		ingredientLines = selectionTexts(findNodesByClassHint(doc, ingredientClassRe, "li"))
 	}
+	afterList := 0
 	if len(ingredientLines) == 0 {
-		ingredientLines = selectionTexts(findIngredientLiCandidates(doc))
+		ingredientLines, afterList = looseIngredients(outline)
 	}
 
 	// A method read under its own heading keeps its short steps
@@ -77,6 +71,9 @@ func extractHeuristic(doc *goquery.Document, pageURL string) RecipeClipResponse 
 	}
 	if len(steps) == 0 {
 		steps = withoutShortSteps(selectionTexts(findNodesByClassHint(doc, instructionClassRe, "li,p")))
+	}
+	if len(steps) == 0 {
+		steps = looseMethod(outline, afterList)
 	}
 	if len(steps) == 0 {
 		steps = selectionTexts(findAllOlItems(doc))
@@ -354,42 +351,12 @@ func findNodesByClassHint(doc *goquery.Document, re *regexp.Regexp, selector str
 	return out
 }
 
-func findIngredientLiCandidates(doc *goquery.Document) []*goquery.Selection {
-	type cand struct {
-		score int
-		sel   *goquery.Selection
-	}
-	cands := []cand{}
-	seenText := map[string]struct{}{}
-
-	doc.Find("li").Each(func(_ int, sel *goquery.Selection) {
-		text := strings.TrimSpace(sel.Text())
-		if text == "" || len(text) > 200 {
-			return
-		}
-		if _, ok := seenText[text]; ok {
-			return
-		}
-		score := scoreIngredientText(text)
-		if score > 20 {
-			seenText[text] = struct{}{}
-			cands = append(cands, cand{score: score, sel: sel})
-		}
-	})
-	sort.SliceStable(cands, func(i, j int) bool { return cands[i].score > cands[j].score })
-	out := []*goquery.Selection{}
-	for i := 0; i < len(cands) && i < 30; i++ {
-		out = append(out, cands[i].sel)
-	}
-	return out
-}
-
 func findAllOlItems(doc *goquery.Document) []*goquery.Selection {
 	out := []*goquery.Selection{}
 	seenText := map[string]struct{}{}
 	doc.Find("ol li").Each(func(_ int, sel *goquery.Selection) {
 		text := strings.TrimSpace(sel.Text())
-		if text == "" || len(text) < 15 {
+		if text == "" || len(text) < 15 || linkOnly(sel.Nodes[0]) || sel.Closest("nav,footer").Length() > 0 {
 			return
 		}
 		if _, ok := seenText[text]; ok {
@@ -567,29 +534,6 @@ func extractServingsHeuristic(doc *goquery.Document) *string {
 		}
 	}
 	return nil
-}
-
-func scoreIngredientText(text string) int {
-	score := 0
-	if len(text) < 60 {
-		score += 20
-	} else if len(text) < 120 {
-		score += 10
-	}
-	if fractionRe.MatchString(text) {
-		score += 30
-	}
-	if universalUnitRe.MatchString(strings.ToLower(text)) {
-		score += 20
-	}
-	score -= strings.Count(text, ".")*8 + strings.Count(text, "!")*8 + strings.Count(text, "?")*8
-	if len(text) > 200 {
-		score -= 30
-	}
-	if score < 0 {
-		return 0
-	}
-	return score
 }
 
 // heuristicParser implements recipeParser as the last-resort, gap-filling

@@ -5,34 +5,41 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/recipe_edit_start.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
+import '../../services/api_error_mapper.dart' show isGoneError;
+import '../../services/sse_service.dart' show SseEvent;
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/plan_recipe_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/cook_mode.dart' show cookScale;
 import '../../utils/cooked_summary.dart';
+import '../../utils/share_text.dart';
 import '../../utils/household_cooks.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_number.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
+import '../../utils/recipe_nutrition.dart';
 import '../../utils/recipe_quantity.dart';
 import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/item_icon.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
@@ -41,7 +48,6 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
-import 'recipe_creation_screen.dart' show RecipeEditStart;
 
 enum _RecipeMenuAction { edit, addToCookbook, delete }
 
@@ -78,6 +84,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   List<RecipeStep> _steps = const [];
   bool _isLoading = true;
   bool _hasError = false;
+
+  /// The server has no such recipe (any more).
+  bool _gone = false;
   bool _isDeleting = false;
   bool _isSharing = false;
 
@@ -95,7 +104,20 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final initial = widget.initial;
     if (initial != null && initial.id == widget.recipeId) _recipe = initial;
     _load();
+    // A housemate changed the recipe being read.
+    _liveSub = ref.read(sseServiceProvider).events.listen((event) {
+      if (event.isResync ||
+          event.type.startsWith('recipe:') &&
+              event.payload['recipe_id'] == widget.recipeId) {
+        _live.schedule(widget.recipeId);
+      }
+    });
   }
+
+  StreamSubscription<SseEvent>? _liveSub;
+  late final CoalescedRefresh<String> _live = CoalescedRefresh((id) async {
+    if (mounted && id == widget.recipeId && !_isDeleting) await _load();
+  });
 
   @override
   void didUpdateWidget(covariant RecipeDetailScreen oldWidget) {
@@ -106,6 +128,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     _ingredients = const [];
     _steps = const [];
     _hasError = false;
+    _gone = false;
     _isDeleting = false;
     _isLoading = true;
     _load();
@@ -113,6 +136,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   @override
   void dispose() {
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
     _loadGuard.dispose();
     super.dispose();
   }
@@ -147,8 +172,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         _steps = steps;
         _isLoading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
+      if (isGoneError(e)) {
+        _liveRequest = request;
+        setState(() {
+          _recipe = null;
+          _isLoading = false;
+          _gone = true;
+        });
+        return;
+      }
       if (_recipe != null) {
         setState(() => _isLoading = false);
         AppToast.error(
@@ -221,14 +255,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       final origin =
           box == null ? null : box.localToGlobal(Offset.zero) & box.size;
       final asLink = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-      await SharePlus.instance.share(
-        ShareParams(
-          uri: asLink ? Uri.parse(link.url) : null,
-          text: asLink ? null : l10n.recipeShareText(recipe.title, link.url),
-          subject: l10n.recipeShareSubject(recipe.title),
-          title: recipe.title,
-          sharePositionOrigin: origin,
-        ),
+      await shareText(
+        context,
+        uri: asLink ? Uri.parse(link.url) : null,
+        text: asLink ? null : l10n.recipeShareText(recipe.title, link.url),
+        subject: l10n.recipeShareSubject(recipe.title),
+        title: recipe.title,
+        sharePositionOrigin: origin,
       );
     } catch (e) {
       if (!mounted) return;
@@ -289,10 +322,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   double get _scale =>
       _scalable ? cookScale(_recipe!.servings, _servings) : 1.0;
 
-  void _startCook() {
+  Future<void> _startCook() async {
     final recipe = _recipe;
     if (recipe == null) return;
-    context.pushNamed(
+    await context.pushNamed(
       'recipeCook',
       pathParameters: {'recipeId': widget.recipeId},
       extra: <String, Object?>{
@@ -303,6 +336,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         'mealPlanId': widget.plannedMealId,
       },
     );
+    // It may have been cooked: the page says how often.
+    _live.schedule(widget.recipeId);
   }
 
   Future<void> _addToList() async {
@@ -486,6 +521,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     if (_isLoading) {
       return _buildLoading();
     }
+    if (_gone) {
+      return Center(
+        child: AppEmptyState(
+          title: l10n.recipeDetailGone,
+          description: l10n.recipeDetailGoneDesc,
+          action: AppButton(
+            text: l10n.navKitchen,
+            variant: AppButtonVariant.outline,
+            onPressed: () => context.go('/recipes'),
+          ),
+        ),
+      );
+    }
     if (_hasError || _recipe == null) {
       return Center(
         child: AppEmptyState(
@@ -530,7 +578,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final nutritionMap = _parseNutrition(recipe.nutritionJson);
+    final nutrition = RecipeNutrition.parse(recipe.nutritionJson);
+    final moreNutrition = nutrition.moreLine(l10n);
     final equipmentList = _parseEquipment(recipe.equipmentJson);
     final cooks = ref.watch(activeHouseholdCooksProvider).valueOrNull ??
         HouseholdCooks.empty;
@@ -554,9 +603,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          recipe.title,
-          style: theme.textTheme.headlineSmall,
+        Semantics(
+          header: true,
+          child: Text(
+            recipe.title,
+            style: theme.textTheme.headlineSmall,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
         // Who sees it and who wrote it, as words under the title rather than
@@ -649,14 +701,18 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ],
           ),
         ],
-        if (nutritionMap.isNotEmpty) ...[
+        if (!nutrition.isEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
-          _SectionHeader(title: l10n.recipeDetailNutrition),
+          _SectionHeader(title: nutrition.heading(l10n)),
           const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            nutritionMap.entries.map((e) => '${e.key}: ${e.value}').join(' · '),
-            style: theme.textTheme.bodyMedium,
-          ),
+          if (nutrition.mainLine(l10n) case final main when main.isNotEmpty)
+            Text(main, style: theme.textTheme.bodyMedium),
+          if (moreNutrition.isNotEmpty)
+            Text(
+              moreNutrition,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
         ],
         if (equipmentList.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
@@ -689,31 +745,29 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
             title: l10n.recipeDetailIngredients,
+            said: l10n.recipeDetailIngredientCount(_ingredients.length),
             count: _ingredients.length,
           ),
           const SizedBox(height: MitlistSpacing.xs),
           _PlainRows(
-            child: Semantics(
-              label: l10n.recipeDetailIngredientCount(_ingredients.length),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final group in groupIngredients(_ingredients)) ...[
-                    if (group.heading.isNotEmpty)
-                      RecipeIngredientGroupHeading(group.heading),
-                    for (final (idx, ing) in group.items.indexed) ...[
-                      _ingredientRow(ing, theme, colorScheme,
-                          scale: _scale, locale: l10n.localeName),
-                      if (idx < group.items.length - 1)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colorScheme.outlineVariant,
-                        ),
-                    ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final group in groupIngredients(_ingredients)) ...[
+                  if (group.heading.isNotEmpty)
+                    RecipeIngredientGroupHeading(group.heading),
+                  for (final (idx, ing) in group.items.indexed) ...[
+                    _ingredientRow(ing, theme, colorScheme,
+                        scale: _scale, locale: l10n.localeName),
+                    if (idx < group.items.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colorScheme.outlineVariant,
+                      ),
                   ],
                 ],
-              ),
+              ],
             ),
           ),
         ],
@@ -721,57 +775,55 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.lg),
           _SectionHeader(
             title: l10n.recipeDetailSteps,
+            said: l10n.recipeDetailStepCount(_steps.length),
             count: _steps.length,
           ),
           const SizedBox(height: MitlistSpacing.xs),
           _PlainRows(
-            child: Semantics(
-              label: l10n.recipeDetailStepCount(_steps.length),
-              child: Column(
-                children: _steps.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final step = entry.value;
-                  final desc = step.description.isNotEmpty
-                      ? step.description
-                      : step.name;
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: MitlistSpacing.lg,
-                              child: Text(
-                                '${idx + 1}',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                desc,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ),
-                          ],
-                        ),
+            child: Column(
+              children: _steps.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final step = entry.value;
+                final desc =
+                    step.description.isNotEmpty ? step.description : step.name;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: MitlistSpacing.sm,
                       ),
-                      if (idx < _steps.length - 1)
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colorScheme.outlineVariant,
-                        ),
-                    ],
-                  );
-                }).toList(),
-              ),
+                      child: MergeSemantics(
+                          child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: MitlistSpacing.lg,
+                            child: Text(
+                              '${idx + 1}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              desc,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      )),
+                    ),
+                    if (idx < _steps.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colorScheme.outlineVariant,
+                      ),
+                  ],
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -806,7 +858,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final amount = formatAmount(ing.quantity, ing.unit,
         quantityMax: ing.quantityMax, scale: scale, locale: locale);
     final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
-    return Padding(
+    // One thing to hear: "Red lentils, 250 g".
+    return MergeSemantics(
+        child: Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
         children: [
@@ -832,20 +886,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           ],
         ],
       ),
-    );
-  }
-
-  static Map<String, String> _parseNutrition(String jsonStr) {
-    if (jsonStr.trim().isEmpty) return {};
-    try {
-      final decoded = jsonDecode(jsonStr);
-      if (decoded is Map) {
-        return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
-      }
-    } catch (_) {
-      // Failed to parse nutrition JSON; return empty map.
-    }
-    return {};
+    ));
   }
 
   static List<String> _parseEquipment(String jsonStr) {
@@ -863,31 +904,38 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.count});
+  const _SectionHeader({required this.title, this.count, this.said});
 
   final String title;
+
+  /// Title and count as one, for a screen reader ("5 ingredients").
+  final String? said;
   final int? count;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(title, style: theme.textTheme.titleSmall),
-        if (count != null) ...[
-          const SizedBox(width: MitlistSpacing.xs),
-          Text(
-            count.toString(),
-            style: MitlistTypography.labelXSmall(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
-    );
+    return Semantics(
+        header: true,
+        label: said,
+        excludeSemantics: said != null,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(title, style: theme.textTheme.titleSmall),
+            if (count != null) ...[
+              const SizedBox(width: MitlistSpacing.xs),
+              Text(
+                count.toString(),
+                style: MitlistTypography.labelXSmall(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ));
   }
 }
 
@@ -957,31 +1005,29 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    return AppTap(
       label: semanticLabel,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-          child: Row(
-            children: [
-              AppIcon(
-                  name: icon,
-                  size: 16,
-                  color: MitlistTones.of(context).primaryText),
-              const SizedBox(width: MitlistSpacing.xs),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: MitlistTones.of(context).primaryText,
-                      ),
-                  overflow: TextOverflow.ellipsis,
-                ),
+      onTap: onTap,
+      ink: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+        child: Row(
+          children: [
+            AppIcon(
+                name: icon,
+                size: 16,
+                color: MitlistTones.of(context).primaryText),
+            const SizedBox(width: MitlistSpacing.xs),
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: MitlistTones.of(context).primaryText,
+                    ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

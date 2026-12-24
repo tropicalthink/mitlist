@@ -27,6 +27,7 @@ func TestGroupService_CreateGroup(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
 		groupRepo.On("CreateGroup", ctx, mock.AnythingOfType("*models.Group")).Return(nil)
 		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
 

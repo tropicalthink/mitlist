@@ -16,6 +16,7 @@ import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/spinner.dart';
 import 'capture_hint_text.dart';
 import 'smart_capture_screen.dart';
@@ -24,9 +25,13 @@ class LiveSmartCaptureScreen extends StatefulWidget {
   const LiveSmartCaptureScreen({
     super.key,
     required this.title,
+    this.look = true,
   });
 
   final String title;
+
+  /// See [pickSmartCapture].
+  final bool look;
 
   @override
   State<LiveSmartCaptureScreen> createState() => _LiveSmartCaptureScreenState();
@@ -114,7 +119,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
       _sensorOrientation = camera.sensorOrientation;
       final controller = CameraController(
         camera,
-        ResolutionPreset.high,
+        // Print reads as well from 1280 pixels, handwriting a little worse.
+        widget.look ? ResolutionPreset.high : ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.yuv420,
       );
@@ -128,10 +134,15 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
       _controller = controller;
       setState(() => _initializing = false);
       await _startQualityStream(controller);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       setState(() {
-        _error = AppLocalizations.of(context)!.liveSmartCaptureCouldNotOpen;
+        // Refused is not broken: say where to allow it, and that a photo from
+        // the gallery does as well.
+        _error = e is CameraException && e.code.startsWith('CameraAccess')
+            ? l10n.liveSmartCaptureRefused
+            : l10n.liveSmartCaptureCouldNotOpen;
         _initializing = false;
       });
     }
@@ -247,6 +258,7 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
   Future<SmartCaptureResult?> _reviewFile(String path,
       {CaptureCropHint? cropHint}) async {
     final originalBytes = Uint8List.fromList(await File(path).readAsBytes());
+    if (!widget.look) return SmartCaptureResult.asTaken(path, originalBytes);
     final processed = await preprocessCaptureInBackground(originalBytes);
     if (!mounted) return null;
     return Navigator.of(context).push<SmartCaptureResult>(
@@ -281,7 +293,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
           fit: StackFit.expand,
           children: [
             AnimatedSwitcher(
-              duration: MitlistAnimations.medium,
+              duration:
+                  MitlistAnimations.resolve(context, MitlistAnimations.medium),
               child: ready
                   ? Stack(
                       key: const ValueKey('camera-preview'),
@@ -383,12 +396,15 @@ class _CameraRoundButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
+      excludeFromSemantics: true,
       child: Material(
         color: Colors.black.withValues(alpha: 0.45),
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: AppTap(
+          ink: true,
           onTap: onTap,
+          label: tooltip,
           child: SizedBox(
             width: diameter,
             height: diameter,
@@ -432,35 +448,32 @@ class _ShutterButton extends StatelessWidget {
         : emphasized
             ? colorScheme.primary
             : Colors.white;
-    return Semantics(
-      button: true,
-      enabled: enabled,
+    return AppTap(
       label: label,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: ringColor, width: 4),
-          ),
-          padding: const EdgeInsets.all(4),
-          child: capturing
-              ? const Center(
-                  child: AppSpinner(
-                    size: AppSpinnerSize.md,
-                    color: Colors.white,
-                  ),
-                )
-              : AnimatedContainer(
-                  duration: MitlistAnimations.micro,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: coreColor,
-                  ),
-                ),
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 68,
+        height: 68,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: ringColor, width: 4),
         ),
+        padding: const EdgeInsets.all(4),
+        child: capturing
+            ? const Center(
+                child: AppSpinner(
+                  size: AppSpinnerSize.md,
+                  color: Colors.white,
+                ),
+              )
+            : AnimatedContainer(
+                duration:
+                    MitlistAnimations.resolve(context, MitlistAnimations.micro),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: coreColor,
+                ),
+              ),
       ),
     );
   }

@@ -66,6 +66,11 @@ class ApiConfig {
 
   static String get baseUrl => _runtimeBaseUrl ?? defaultBaseUrl;
 
+  /// Whether this is the web app of a server someone runs themselves: built
+  /// without API_BASE_URL, so it calls the origin that served it.
+  static bool get servedByItsOwnServer =>
+      isWeb && _baseUrlOverride.isEmpty && _runtimeBaseUrl == null;
+
   /// The API path prefix.
   static const String apiPrefix = '/api/v1';
 
@@ -128,6 +133,9 @@ class ApiConfig {
   /// shared recipe). On web the round-trip is a full page load, so the
   /// in-memory pending navigation does not survive it.
   static const String pendingOAuthNavigationKey = 'pending_oauth_navigation';
+
+  /// A scan left in the middle of its check, by user id. Goes with a sign-out.
+  static const String unfinishedScanPrefix = 'scan_unfinished:';
 
   /// Native-app callback used for browser-based OAuth handoff on mobile.
   static const String nativeOAuthCallbackUri = 'mitlist:///auth/callback';

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +32,44 @@ class _MeAdapter implements HttpClientAdapter {
         'created_at': '2026-01-01T00:00:00Z',
         'updated_at': '2026-01-01T00:00:00Z',
       }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// A guest under the server's placeholder until a `PATCH` names them;
+/// [heldGet] keeps the first `GET` answer back, as read before the rename.
+class _NamingAdapter implements HttpClientAdapter {
+  final heldGet = Completer<void>();
+
+  Map<String, dynamic> _guest(String name, {required bool named}) => {
+        'id': 'g1',
+        'email': '',
+        'first_name': name,
+        'last_name': '',
+        'is_active': true,
+        'is_verified': false,
+        'is_guest': true,
+        'has_name': named,
+        'created_at': '2026-01-01T00:00:00Z',
+        'updated_at': '2026-01-01T00:00:00Z',
+      };
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final renames = options.method == 'PATCH';
+    if (!renames) await heldGet.future;
+    return ResponseBody.fromString(
+      jsonEncode(renames
+          ? _guest('Sam', named: true)
+          : _guest('Happy Otter', named: false)),
       200,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
@@ -71,5 +110,26 @@ void main() {
     ]);
     expect(adapter.meRequests, 1);
     expect(auth.cachedMe?.id, 'u1');
+  });
+
+  test('a guest who gives their name has it on the device at once', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final adapter = _NamingAdapter();
+    final auth = AuthService.forTest(
+        Dio(BaseOptions(baseUrl: 'http://localhost'))
+          ..httpClientAdapter = adapter,
+        prefs,
+        _NoTokens());
+
+    final askedBefore = auth.getMe();
+    await auth.updateMe(const UpdateUserRequest(firstName: 'Sam'));
+    expect(auth.cachedMe?.firstName, 'Sam');
+    expect(auth.cachedMe?.hasName, isTrue);
+
+    // The answer read before the rename does not take it back.
+    adapter.heldGet.complete();
+    await askedBefore;
+    expect(auth.cachedMe?.firstName, 'Sam');
   });
 }

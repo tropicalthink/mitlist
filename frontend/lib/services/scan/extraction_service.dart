@@ -1,3 +1,5 @@
+import '../words/word_list.dart';
+import 'line_decoder.dart' show kWrittenUnits;
 import 'scan_models.dart';
 
 /// Parses qty / unit / price / item name from a raw OCR line.
@@ -6,6 +8,64 @@ class ExtractionService {
   static final _qtyPrefix = RegExp(
     r'^(\d+[,.]?\d*)\s*[xX×]?\s*',
   );
+
+  // "1/2 c sugar", "1 1/2 cups", "½ Zitrone".
+  static final _fractionPrefix = RegExp(
+    r'^(?:(\d{1,2})\s+)?(\d{1,2})\s?/\s?(\d{1,2})(?![\d/.])\s*|^(\d{1,2})?\s?([½¼¾⅓⅔])\s*',
+  );
+  static const _fractions = {
+    '½': 1 / 2,
+    '¼': 1 / 4,
+    '¾': 3 / 4,
+    '⅓': 1 / 3,
+    '⅔': 2 / 3
+  };
+
+  // "12 c scallions": nobody writes twelve of a "c"; the bar of 1/2 was lost.
+  static final _lostBar = RegExp(r'^(1[2348]|2[3]|3[4])(?=\s+c\.?\s+\p{L})',
+      caseSensitive: false, unicode: true);
+
+  // "1200 Tide": the hour printed on the diary page the list was written on.
+  static final _hour = RegExp(
+      r'^(?:[01]?\d|2[0-3]):[0-5]\d\s+(?=\p{L})|^(?:0\d|1\d|2[0-3])[03]0\s+(?=\p{L})',
+      unicode: true);
+
+  /// What the line's amount says, and where the rest begins.
+  static (double, int)? _fraction(String text) {
+    final m = _fractionPrefix.firstMatch(text);
+    if (m == null) return null;
+    if (m[5] case final sign?) {
+      return ((double.tryParse(m[4] ?? '') ?? 0) + _fractions[sign]!, m.end);
+    }
+    final over = int.parse(m[2]!), under = int.parse(m[3]!);
+    // "24/12" is a day.
+    if (over == 0 || over >= under || under > 8) return null;
+    return ((double.tryParse(m[1] ?? '') ?? 0) + over / under, m.end);
+  }
+
+  /// Whether "Bund" in "1 Bund Radieschen" only says how much: not when it is
+  /// part of a name that means something else ("1 pot roast").
+  static bool _countsOnly(String word, String rest) {
+    if (!_countWords.contains(word) || rest.isEmpty) return false;
+    final whole = WordList.shipped.named('$word $rest', 'en');
+    final thing = WordList.shipped.named(rest, 'en');
+    if (whole != null) return whole == thing;
+    // Words that begin names too count only before a thing we know.
+    return thing != null || !_alsoNames.contains(word);
+  }
+
+  static const _alsoNames = {
+    'pot',
+    'tin',
+    'can',
+    'case',
+    'roll',
+    'box',
+    'bag',
+    'c',
+    't'
+  };
+  static final _countWords = kWrittenUnits.toSet()..remove('x');
 
   static final _metricUnits = {
     'g', 'kg', 'ml', 'l', 'liter', 'ltr',
@@ -82,6 +142,16 @@ class ExtractionService {
     // defeats every lookup keyed on the item's first character.
     text = text.replaceFirst(_leadingBullet, '');
     text = text.replaceFirst(_listNumber, '').trim();
+    text = text.replaceFirstMapped(_lostBar, (m) => '${m[1]![0]}/${m[1]![1]}');
+    if (_hour.firstMatch(text) case final hour?) {
+      final rest = text.substring(hour.end);
+      final words = WordList.shipped;
+      // "1000 Island" is a name; "1000 g Mehl" an amount.
+      if (!_metricUnits.contains(rest.split(' ').first.toLowerCase()) &&
+          words.named(text, 'en') == words.named(rest, 'en')) {
+        text = rest;
+      }
+    }
 
     // Price extraction (strip from text before further parsing).
     int? priceCents;
@@ -96,12 +166,18 @@ class ExtractionService {
     double quantity = 1;
     String unit = '';
 
-    final qtyMatch = _qtyPrefix.firstMatch(text);
-    if (qtyMatch != null) {
+    final fraction = _fraction(text);
+    final qtyMatch = fraction == null ? _qtyPrefix.firstMatch(text) : null;
+    var counted = fraction != null;
+    if (fraction != null) {
+      quantity = fraction.$1;
+      text = text.substring(fraction.$2).trim();
+    } else if (qtyMatch != null) {
       final raw = qtyMatch.group(1)!.replaceAll(',', '.');
       final parsed = double.tryParse(raw);
       if (parsed != null && parsed > 0 && parsed < 1000) {
         quantity = parsed;
+        counted = true;
         text = text.substring(qtyMatch.end).trim();
       }
     }
@@ -111,7 +187,8 @@ class ExtractionService {
       final parts = text.split(RegExp(r'\s+'));
       if (parts.isNotEmpty) {
         final candidate = parts.first.toLowerCase().replaceAll('.', '');
-        if (_metricUnits.contains(candidate)) {
+        if (_metricUnits.contains(candidate) ||
+            counted && _countsOnly(candidate, parts.skip(1).join(' '))) {
           unit = parts.first;
           text = parts.skip(1).join(' ').trim();
         }
@@ -156,6 +233,7 @@ class ExtractionService {
       rawText: line.text.trim(),
       itemName: itemName,
       bbox: line.bbox,
+      place: line.place,
       quantity: quantity,
       unit: unit,
       priceCents: priceCents,

@@ -140,8 +140,5 @@ cannot replace the real holdout.
 
 ## Reproduction
 
-Host-only dependencies belong in an isolated environment and are not Flutter
-dependencies. Install `tool/requirements-ocr-benchmark.txt`, then see
-`tool/benchmark_handwriting_recognizer.py` for TrOCR/ONNX HTR candidates and
-`tool/benchmark_ppocr_ctc_lexicon.py` for the constrained CTC experiment. Raw
-JSON results are written under ignored `build/` paths.
+The scripts behind these numbers left with the scanner they measured (2026-12-24);
+git history has them.

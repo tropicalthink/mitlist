@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services/push"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -160,7 +161,7 @@ func (n *WidgetRefreshNotifier) schedule(groupID uuid.UUID, former []uuid.UUID) 
 			delay = wait
 		}
 	}
-	n.afterFunc(delay, func() { n.fire(groupID) })
+	n.afterFunc(delay, func() { _ = safego.Run("widget refresh", func() { n.fire(groupID) }) })
 }
 
 func (n *WidgetRefreshNotifier) fire(groupID uuid.UUID) {

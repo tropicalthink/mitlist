@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
@@ -108,6 +109,7 @@ Future<void> pumpGuestAccount(
   GuestAuth auth, {
   Locale locale = const Locale('en'),
   bool google = false,
+  List<Group> Function()? households,
 }) async {
   await tester.binding.setSurfaceSize(const Size(1200, 2400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -129,7 +131,8 @@ Future<void> pumpGuestAccount(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authStateProvider.overrideWith((ref) => true),
-      cachedGroupsProvider.overrideWith((ref) async => const []),
+      cachedGroupsProvider
+          .overrideWith((ref) async => households?.call() ?? const []),
       appDatabaseProvider.overrideWithValue(db),
       authServiceProviderAsync.overrideWith((ref) async => auth),
       notificationServiceProviderAsync

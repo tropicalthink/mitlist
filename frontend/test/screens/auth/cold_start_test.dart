@@ -19,6 +19,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -112,6 +113,12 @@ class _Lists implements ListRepository {
       updatedAt: DateTime.utc(2026, 1, 1),
     );
   }
+
+  @override
+  String resolveListId(String listId) => listId;
+
+  @override
+  String resolveItemId(String itemId) => itemId;
 
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
@@ -328,6 +335,71 @@ void main() {
     });
   });
 
+  group('typing', () {
+    const server = {'guest_start': true, 'guest': true};
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(EditableText).first, text);
+      await tester.pump();
+    }
+
+    testWidgets('suggests from the first letter, and a tap adds it',
+        (tester) async {
+      final s = await _pump(tester, server: server, inBrowser: true);
+      await type(tester, 'che');
+      expect(find.byKey(const ValueKey('suggestion-cheese')), findsOneWidget);
+      expect(s.auth.guestsAsked, 0);
+      await tester.tap(find.byKey(const ValueKey('suggestion-cheese')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Cheese'), findsOneWidget);
+      expect(_composer(tester).controller.text, isEmpty);
+      expect(_composer(tester).focusNode.hasFocus, isTrue);
+      await _end(tester);
+    });
+
+    testWidgets('the amount stays with the pick', (tester) async {
+      await _pump(tester, server: server, inBrowser: true);
+      await type(tester, '2 mil');
+      await tester.tap(find.byKey(const ValueKey('suggestion-milk')));
+      await tester.pump(const Duration(milliseconds: 300));
+      // As the list will have it: Milk, two of it.
+      final line = find.byKey(const ValueKey('cold-start-line-0'));
+      expect(find.descendant(of: line, matching: find.text('Milk')),
+          findsOneWidget);
+      expect(tester.widget<ListItemLine>(line).item.quantity, 2);
+      await _end(tester);
+    });
+
+    testWidgets('a German word offers the English one, and stays addable',
+        (tester) async {
+      await _pump(tester, server: server, inBrowser: true);
+      await type(tester, '2 kartoffeln');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(milliseconds: 300));
+      ListItem line(int i) => tester
+          .widget<ListItemLine>(find.byKey(ValueKey('cold-start-line-$i')))
+          .item;
+      expect(line(0).name.toLowerCase(), 'kartoffeln');
+      await type(tester, '2 fromage');
+      await tester.tap(find.byKey(const ValueKey('suggestion-cheese')));
+      await tester.pump(const Duration(milliseconds: 300));
+      final cheese = [line(0), line(1)].where((l) => l.name == 'Cheese');
+      expect(cheese.single.quantity, 2);
+      await _end(tester);
+    });
+
+    testWidgets('the same thing twice is one line', (tester) async {
+      await _pump(tester, server: server, inBrowser: true);
+      for (var i = 0; i < 2; i++) {
+        await type(tester, 'Saffron');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.byKey(const ValueKey('cold-start-line-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cold-start-line-1')), findsNothing);
+      await _end(tester);
+    });
+  });
+
   testWidgets('the household and list are named in the device language',
       (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
@@ -358,6 +430,28 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(await ColdStartLines.read(), ['Eggs']);
+    await _end(tester);
+  });
+
+  // The staples were cut to slivers and the note filled what was left, so
+  // nothing that was added could be seen.
+  testWidgets('offline on a small phone, a line just added is in view',
+      (tester) async {
+    await _pump(tester, server: null);
+    // What the keyboard and the offline bar leave of a 533 high screen.
+    await tester.binding.setSurfaceSize(const Size(360, 165));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final word in ['Eggs', 'Milk', 'Rice', 'Tea']) {
+      await tester.enterText(find.byType(EditableText).first, word);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(find.byKey(const ValueKey('staple-Bread')), findsNothing);
+      final line = find.widgetWithText(ListItemLine, word);
+      expect(line, findsOneWidget);
+      expect(tester.getBottomLeft(line).dy, lessThan(168));
+    }
     await _end(tester);
   });
 

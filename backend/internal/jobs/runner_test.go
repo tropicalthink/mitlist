@@ -78,3 +78,30 @@ func TestRunner_RegisterAll_WithDispatcherRegistersListDigest(t *testing.T) {
 	}
 	assert.True(t, found)
 }
+
+// A job still running when it is due again is skipped, and the server lives.
+func TestRunner_SkipsAJobStillRunning(t *testing.T) {
+	for name, r := range map[string]*Runner{
+		"push":       NewRunner(nil, nil, logger.New("test")),
+		"dispatcher": NewRunnerWithDispatcher(nil, nil, logger.New("test")),
+	} {
+		t.Run(name, func(t *testing.T) {
+			started, release := make(chan struct{}), make(chan struct{})
+			runs := 0
+			r.register("slow", "* * * * *", func() {
+				runs++
+				close(started)
+				<-release
+			}, true)
+			job := r.cron.Entries()[0].WrappedJob
+
+			done := make(chan struct{})
+			go func() { job.Run(); close(done) }()
+			<-started
+			assert.NotPanics(t, job.Run)
+			close(release)
+			<-done
+			assert.Equal(t, 1, runs)
+		})
+	}
+}

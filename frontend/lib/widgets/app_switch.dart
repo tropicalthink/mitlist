@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
+import 'app_tap.dart';
 
 class AppSwitch extends StatelessWidget {
   final bool value;
@@ -66,31 +67,39 @@ class AppSwitchListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(title, style: textTheme.bodyMedium),
-              if (subtitle != null) ...[
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  subtitle!,
-                  style: textTheme.bodySmall,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+    final onChanged = this.onChanged;
+    // One switch with the title as its name, and the whole row to hit.
+    return AppTap(
+      button: false,
+      toggled: value,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: textTheme.bodyMedium),
+                if (subtitle != null) ...[
+                  const SizedBox(height: MitlistSpacing.xs),
+                  Text(
+                    subtitle!,
+                    style: textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-        AppSwitch(
-          value: value,
-          onChanged: onChanged,
-        ),
-      ],
+          ExcludeFocus(
+            child: ExcludeSemantics(
+              child: AppSwitch(value: value, onChanged: onChanged),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

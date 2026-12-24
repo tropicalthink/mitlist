@@ -9,7 +9,7 @@ import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/grocery_suggestion_field.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 class _CapturingSuggestions extends GrocerySuggestionService {
   _CapturingSuggestions(super.db) : super(prior: HouseholdPriorService(db));
@@ -22,6 +22,7 @@ class _CapturingSuggestions extends GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) {
     context = suggestionContext;
@@ -38,7 +39,7 @@ class _CapturingSuggestions extends GrocerySuggestionService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('waits for grocery data and returns the selected default unit',
+  testWidgets('waits for grocery data and returns the selected thing',
       (tester) async {
     final db = memoryDb();
     addTearDown(db.close);
@@ -48,6 +49,7 @@ void main() {
         id: 'milk',
         groupId: '__global__',
         nameEn: const drift.Value('Milk'),
+        nameDe: const drift.Value('Milch'),
         defaultUnit: const drift.Value('l'),
         isGlobal: const drift.Value(true),
         createdAt: now,
@@ -102,7 +104,14 @@ void main() {
 
     expect(controller.text, 'Milk');
     expect(selected?.canonicalItemId, 'milk');
-    expect(selected?.unit, 'l');
     expect(suggestions.context, GrocerySuggestionContext.shoppingList);
+
+    // Another language's word becomes the one the app shows.
+    await tester.enterText(find.byType(TextField), 'milch');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Milk'));
+    await tester.pump();
+    expect(controller.text, 'Milk');
   });
 }

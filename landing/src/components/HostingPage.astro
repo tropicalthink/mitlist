@@ -1,5 +1,6 @@
 ---
 import InfoPage from "./InfoPage.astro";
+import InstallCommand from "./InstallCommand.astro";
 import { hostingCopy } from "../data/hosting";
 import { localizedPath, privacyPath, site, termsPath, type SiteLanguage } from "../data/site";
 
@@ -29,7 +30,43 @@ const legalLanguage = language === "de" ? "de" : "en";
       <h3>{copy.ownTitle}</h3>
       <p>{copy.ownBody}</p>
       <ul>{copy.ownList.map((item) => <li>{item}</li>)}</ul>
-      <div class="info-actions"><a class="btn" href={site.selfHostingGuideUrl} rel="noopener" hreflang="en">{copy.ownCta}</a></div>
+      <div class="info-actions"><a class="btn" href="#quick-start">{copy.quick}</a></div>
+    </div>
+  </section>
+
+  <section class="quick" id="quick-start" aria-labelledby="quick-title">
+    <h2 id="quick-title">{copy.quick}</h2>
+    <h3>{copy.quickTitle}</h3>
+    <p>{copy.quickNeeds}</p>
+    <InstallCommand copy={copy.copy} copied={copy.copied} />
+    <ol>{copy.quickSteps.map((step) => <li><h4>{step.title}</h4><p>{step.body}</p></li>)}</ol>
+    <p>{copy.quickAfter}</p>
+    <dl>
+      {["update", "doctor", "backup"].map((name, i) => <div><dt><code>./mitlist {name}</code></dt><dd>{copy.quickHelper[i]}</dd></div>)}
+    </dl>
+    <div class="info-actions quick__links">
+      <a class="btn" href={site.selfHostingGuideUrl} rel="noopener" hreflang="en">{copy.ownCta}</a>
+      <a class="text-link" href={site.selfHostComposeUrl}>{copy.quickCompose}</a>
     </div>
   </section>
 </InfoPage>
+
+<style>
+  .quick { grid-column: 1 / -1; min-width: 0; padding-top: 2.5rem; border-top: 1px solid var(--hairline); scroll-margin-top: 5rem; }
+  .quick h2 { color: var(--accent-text); font: 600 .9375rem/1.4 var(--font-body); letter-spacing: 0; margin-bottom: .6rem; }
+  .quick h3 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); margin-bottom: .7rem; }
+  .quick p, .quick dd { color: var(--text-2); max-width: 65ch; }
+  .quick code { font: 500 .9375rem/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .quick ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 0 0 2.5rem; padding: 0; list-style: none; counter-reset: step; }
+  .quick li { counter-increment: step; }
+  .quick h4 { margin: 0 0 .4rem; font: 600 1.0625rem/1.4 var(--font-body); letter-spacing: 0; }
+  .quick h4::before { content: counter(step) ". "; }
+  .quick dl { margin: .75rem 0 0; }
+  .quick dl > div { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding-block: .6rem; border-top: 1px solid var(--hairline); }
+  .quick dd { margin: 0; }
+  .quick__links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+  @media (max-width: 720px) {
+      .quick ol { grid-template-columns: 1fr; gap: 1.25rem; }
+    .quick dl > div { grid-template-columns: 1fr; gap: .15rem; }
+  }
+</style>

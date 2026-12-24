@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+// Only the date format, which is plain Dart: the rest of dart:io throws in a
+// browser (the connection is in sse_connection.dart).
+import 'dart:io' show HttpDate;
 import 'dart:math';
 
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
+import 'sse_connection.dart';
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
 
@@ -98,7 +101,7 @@ final class _SignedOut extends _Attempt {
 /// a keep-alive every 25 s) is dead, typically half-open after the phone
 /// moved between wifi and mobile, and is replaced. Retries back off with
 /// jitter, follow `Retry-After`, and stop entirely while the device is
-/// known to be offline: [wake] restarts them.
+/// known to be offline: [renew] restarts them.
 ///
 /// Call [dispose] when the stream is no longer needed (e.g. screen removed).
 class SseService {
@@ -110,11 +113,14 @@ class SseService {
   final StreamController<SseEvent> _controller =
       StreamController<SseEvent>.broadcast();
 
-  HttpClient? _httpClient;
+  SseConnection? _connection;
   bool _disposed = false;
   String? _currentGroupId;
   int _generation = 0;
   bool _loopRunning = false;
+
+  /// The server's stream is open.
+  bool _streaming = false;
 
   /// Set by [wake]: the retry loop skips what is left of its backoff and
   /// starts again from the shortest one.
@@ -196,8 +202,8 @@ class SseService {
       return;
     }
     _currentGroupId = groupId;
-    _httpClient?.close(force: true);
-    _httpClient = null;
+    _connection?.close();
+    _connection = null;
     final gen = ++_generation;
     _endNap();
     if (_suspended) return;
@@ -214,6 +220,15 @@ class SseService {
         if (_isKnownOffline()) {
           // Nothing to try until the network is back: the app wakes this on
           // the connectivity flip, on resume and when a screen connects.
+          // Nobody can be said to be here meanwhile; the server names them
+          // all again on connect.
+          final here = lastEvent('presence:state', groupId)?.payload;
+          if ((here?['user_ids'] as List?)?.isNotEmpty ?? false) {
+            _emit(SseEvent(
+                type: 'presence:state',
+                groupId: groupId,
+                payload: const {'user_ids': <String>[]}));
+          }
           if (await _wait(null, gen)) failures = 0;
           continue;
         }
@@ -308,56 +323,55 @@ class SseService {
       '&presence=delta',
     );
     final cursor = _cursors[groupId];
-    final client = HttpClient()..connectionTimeout = _connectTimeout;
-    _httpClient = client;
+    final client = SseConnection(connectTimeout: _connectTimeout);
+    _connection = client;
     var frames = 0;
+    var answered = false;
     try {
-      final request = await client.getUrl(uri);
-      request.headers.set('Authorization', 'Bearer $token');
-      request.headers.set('Accept', 'text/event-stream');
-      request.headers.set('Cache-Control', 'no-cache');
-      if (cursor != null) request.headers.set('Last-Event-ID', cursor);
-
-      final response = await request.close().timeout(_responseTimeout);
-      final status = response.statusCode;
-      if (status == HttpStatus.unauthorized) return const _Unauthorized();
-      if (status == HttpStatus.forbidden &&
-          response.headers.contentType?.mimeType == 'application/json') {
+      final response = await client.open(uri, {
+        'Authorization': 'Bearer $token',
+        'Accept': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        if (cursor != null) 'Last-Event-ID': cursor,
+      }).timeout(_connectTimeout + _responseTimeout);
+      answered = true;
+      final status = response.status;
+      if (status == 401) return const _Unauthorized();
+      if (status == 403 && response.mime == 'application/json') {
         return const _NotAMember();
       }
-      if (cursor != null &&
-          (status == HttpStatus.conflict || status == HttpStatus.badRequest)) {
+      if (cursor != null && (status == 409 || status == 400)) {
         // cursor_expired (or a cursor this server cannot read): start over
         // from now, and resync once the new stream is open.
         _cursors.remove(groupId);
         return const _CursorRefused();
       }
-      if (status != HttpStatus.ok) {
+      if (status != 200) {
         return _Failed(
-          status == HttpStatus.tooManyRequests ||
-                  status == HttpStatus.serviceUnavailable
-              ? _retryAfter(response.headers)
+          status == 429 || status == 503
+              ? _retryAfter(response.retryAfter)
               : null,
         );
       }
-      final mime = response.headers.contentType?.mimeType;
+      final mime = response.mime;
       if (mime != null && mime != 'text/event-stream') {
         // A captive portal or a proxy answered in the server's place.
         return const _Failed();
       }
 
       _log.i('SSE connected for group $groupId');
+      _streaming = true;
       if (cursor == null && !_streamedGroups.add(groupId)) {
         _emit(SseEvent(
             type: SseEvent.resyncType, groupId: groupId, payload: const {}));
       }
 
       // The watchdog: closing the client ends the stream below with an error.
-      void silenceEndsIt() => client.close(force: true);
+      void silenceEndsIt() => client.close();
       var idle = Timer(_readIdleTimeout, silenceEndsIt);
       try {
         final decoder = _FrameDecoder();
-        await for (final chunk in response.transform(utf8.decoder)) {
+        await for (final chunk in utf8.decoder.bind(response.body)) {
           idle.cancel();
           idle = Timer(_readIdleTimeout, silenceEndsIt);
           if (!_isCurrent(gen)) break;
@@ -377,18 +391,25 @@ class SseService {
       // A connect error, a timeout (connect, first answer, read-idle), or
       // the connection closed under the stream.
       _log.w('SSE disconnected: $e');
+      if (cursor != null && !answered && client.cursorMayBeRefusedUnread) {
+        // Start over from now; the new stream resyncs once.
+        _cursors.remove(groupId);
+      }
       return frames > 0 ? const _Streamed() : const _Failed();
     } finally {
       // Every attempt gets a fresh client; close this one whether the stream
       // ended or the connect failed, so a long offline stretch does not pile
       // up one abandoned client per retry.
-      client.close(force: true);
-      if (identical(_httpClient, client)) _httpClient = null;
+      client.close();
+      if (identical(_connection, client)) {
+        _connection = null;
+        _streaming = false;
+      }
     }
   }
 
-  Duration? _retryAfter(HttpHeaders headers) {
-    final raw = headers.value('retry-after')?.trim();
+  Duration? _retryAfter(String? header) {
+    final raw = header?.trim();
     if (raw == null || raw.isEmpty) return null;
     final seconds = int.tryParse(raw);
     Duration wait;
@@ -443,6 +464,19 @@ class SseService {
     );
   }
 
+  /// The network is back after being known gone. A stream that outlived the
+  /// outage brought events whose reads failed, and nothing sends those again:
+  /// start over from now, so every live screen reads once. A stream that
+  /// ended is replayed from its cursor.
+  void backOnline() {
+    final groupId = _currentGroupId;
+    if (groupId != null && _streaming) {
+      _cursors.remove(groupId);
+      _connection?.close();
+    }
+    wake();
+  }
+
   /// Call on app resume. After [suspend] this opens the stream again, and
   /// its cursor replays what happened while it was closed. Otherwise it
   /// force-closes the current connection so the retry loop re-establishes
@@ -455,8 +489,8 @@ class SseService {
       unawaited(_run(groupId, ++_generation));
       return;
     }
-    _httpClient?.close(force: true);
-    _httpClient = null;
+    _connection?.close();
+    _connection = null;
     // A loop sitting out a long backoff (the app was offline for a while)
     // would otherwise stay disconnected for up to a minute after resume.
     wake();
@@ -470,8 +504,8 @@ class SseService {
     _suspended = true;
     _generation++;
     _loopRunning = false;
-    _httpClient?.close(force: true);
-    _httpClient = null;
+    _connection?.close();
+    _connection = null;
     _endNap();
   }
 
@@ -483,11 +517,19 @@ class SseService {
     _endNap();
   }
 
+  /// The network came back or changed (wifi to mobile): replaces the stream,
+  /// whose socket may be dead without saying so, instead of waiting out
+  /// [_readIdleTimeout]. The cursor replays what the gap missed. Nothing
+  /// while [suspend]ed.
+  void renew() {
+    if (!_suspended) reconnect();
+  }
+
   /// Stop the SSE connection and free resources.
   void dispose() {
     _disposed = true;
-    _httpClient?.close(force: true);
-    _httpClient = null;
+    _connection?.close();
+    _connection = null;
     _endNap();
     _controller.close();
   }

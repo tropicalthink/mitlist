@@ -43,7 +43,7 @@ var captionHeadings = map[captionPart][]string{
 		"einkaufsliste", "benodigdheden", "lo que necesitas", "il vous faut",
 	},
 	partMethod: {
-		"instructions", "method", "steps", "directions", "how to make it", "how to make", "preparation",
+		"instructions", "methods", "method", "steps", "directions", "how to make it", "how to make", "preparation",
 		"zubereitung", "anleitung", "so geht's", "so gehts", "etapes", "deroulement",
 		"preparacion", "elaboracion", "instrucciones", "pasos", "modo de preparacion", "procedimiento",
 		"bereiding", "bereidingswijze", "werkwijze", "instructies",
@@ -52,7 +52,7 @@ var captionHeadings = map[captionPart][]string{
 		"notes", "note", "tips", "tip", "tipp", "tipps", "hinweis", "astuce", "astuces", "conservation",
 		"nota", "notas", "consejo", "consejos", "nutrition", "nutrition facts", "macros", "nahrwerte",
 		"valeurs nutritionnelles", "voedingswaarde", "storage", "aufbewahrung", "bewaren", "equipment",
-		"chapters", "timestamps",
+		"chapters", "timestamps", "per serving", "pro portion", "par portion", "por racion", "per portie",
 	},
 }
 
@@ -163,10 +163,28 @@ var captionRecipeBreak = regexp.MustCompile(`(?i)(^|[\s.!?])((?:recipe|rezept|re
 // captionHeadingBeforeAmount: "ingrédients 500g de farine".
 var captionHeadingBeforeAmount = regexp.MustCompile(`(?i)(^|[\s.!?])(ingredients|ingrédients|zutaten|ingredientes|ingrediënten|ingredienten)\s+(\d)`)
 
+// captionCapsHeading: "Serves 4 INGREDIENTS ➡️ …", "… to serve METHOD 1. Slice".
+var captionCapsHeading = regexp.MustCompile(`(^|\s)(INGREDIENTS|METHOD|INSTRUCTIONS|DIRECTIONS|ZUTATEN|ZUBEREITUNG|ANLEITUNG|INGRÉDIENTS|PRÉPARATION|ÉTAPES|INGREDIENTES|PREPARACIÓN|ELABORACIÓN|INGREDIËNTEN|BEREIDING|BEREIDINGSWIJZE)( *(?:[^\p{L}\s(:;]|\n|$))`)
+
+// captionHeadingBeforeStep: "… for serving Instructions 1.Bring a pot".
+var captionHeadingBeforeStep = regexp.MustCompile(`([\s.!?)])(Instructions|Method|Directions|Steps|Preparation|Zubereitung|Anleitung|Préparation|Étapes|Preparación|Elaboración|Pasos|Bereiding|Bereidingswijze|Werkwijze)\s+(1\s?[.)])`)
+
+// zeroWidth: planners end lines with a word joiner and pad blank ones with
+// zero width spaces.
+var zeroWidth = strings.NewReplacer("\u2060", "\n", "\u200b", "", "\ufeff", "")
+
+// eachRe: "1/2 tsp EACH: paprika, salt" is no heading.
+var eachRe = regexp.MustCompile(`(?i)\beach\s*:`)
+
+// numberedAmountRe is an ingredient in a numbered list: "2. 1 tsp salt".
+var numberedAmountRe = regexp.MustCompile(`^\d{1,2}\s?[.)]\s+((?:\d|[½¼¾⅓⅔⅛]).*)$`)
+
 type captionLine struct {
 	text     string
 	bulleted bool
 	link     bool
+	// numbered: an amount that stood in a numbered list.
+	numbered bool
 }
 
 // cleanCaption drops what is not text: entities, hashtags, the @ of
@@ -174,6 +192,7 @@ type captionLine struct {
 func cleanCaption(text string) string {
 	text = html.UnescapeString(text)
 	text = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\u2028", "\n", "\u2029", "\n", "\u0085", "\n", "\t", " ", "@", "").Replace(text)
+	text = eachRe.ReplaceAllString(zeroWidth.Replace(text), "each")
 	return hashtagRe.ReplaceAllString(text, " ")
 }
 
@@ -183,6 +202,8 @@ func cleanCaption(text string) string {
 func captionLines(text string) []captionLine {
 	text = cleanCaption(text)
 	text = keycapRe.ReplaceAllString(text, "\n$1. ")
+	text = captionCapsHeading.ReplaceAllString(text, "$1\n$2\n$3")
+	text = captionHeadingBeforeStep.ReplaceAllString(text, "$1\n$2\n$3")
 	text = breakAtHeadings(captionHeadingBreak, text)
 	text = breakAtHeadings(captionRecipeBreak, text)
 	text = softWideRe.ReplaceAllString(text, " $1")
@@ -199,7 +220,16 @@ func captionLines(text string) []captionLine {
 			out = append(out, captionLine{text: strings.TrimSpace(raw), link: true})
 			continue
 		}
+		if m := numberedAmountRe.FindStringSubmatch(strings.TrimSpace(raw)); m != nil && len(strings.Fields(beforeDash(m[1]))) <= 8 {
+			out = append(out, captionLine{text: remarkInBrackets(m[1]), bulleted: true, numbered: true})
+			bullet = false
+			continue
+		}
 		parts := inlineBullet.Split(raw, -1)
+		if len(parts) == 2 && opensWithAmount(parts[0]) && startsLower(parts[1]) {
+			// "3 cloves of garlic - minced": one dash is a remark, not a list.
+			parts = []string{strings.TrimSpace(parts[0]) + ", " + strings.TrimSpace(parts[1])}
+		}
 		wrote := false
 		for _, p := range parts {
 			p = strings.TrimSpace(p)
@@ -215,6 +245,28 @@ func captionLines(text string) []captionLine {
 		}
 	}
 	return out
+}
+
+// beforeDash is a line without the remark after " - ".
+func beforeDash(s string) string {
+	head, _, _ := strings.Cut(s, " - ")
+	return head
+}
+
+// remarkInBrackets keeps "600 g thighs - I used 6 thighs" one ingredient.
+func remarkInBrackets(s string) string {
+	head, remark, ok := strings.Cut(s, " - ")
+	if !ok || strings.ContainsAny(remark, "()") {
+		return s
+	}
+	return head + " (" + strings.TrimSpace(remark) + ")"
+}
+
+func startsLower(s string) bool {
+	for _, r := range strings.TrimSpace(s) {
+		return unicode.IsLower(r)
+	}
+	return false
 }
 
 func hasWordOrNumber(s string) bool {
@@ -404,6 +456,7 @@ var notIngredientAfterAmount = map[string]bool{
 	"grad": true, "degrees": true, "degree": true, "grados": true, "graden": true, "degres": true, "°": true, "°c": true, "°f": true,
 	"min": true, "mins": true, "minute": true, "minutes": true, "minuten": true, "minutos": true, "minuut": true,
 	"h": true, "hr": true, "hrs": true, "hour": true, "hours": true, "std": true, "stunden": true, "heures": true, "horas": true, "uur": true,
+	"side": true, "sides": true,
 	"sec": true, "seconds": true, "sekunden": true, "secondes": true, "segundos": true, "seconden": true,
 }
 
@@ -413,7 +466,35 @@ var amountJoiners = map[string]bool{
 	"to": true, "or": true, "and": true, "x": true, "a": true, "à": true, "ou": true, "o": true, "y": true, "e": true,
 	"und": true, "oder": true, "bis": true, "tot": true, "of": true, "en": true, "n": true, "nr": true, "no": true,
 	"ca": true, "about": true, "approx": true, "environ": true, "etwa": true, "unos": true, "ongeveer": true, "plus": true,
+	"with": true, "mit": true, "avec": true, "con": true, "met": true, "into": true, "on": true, "auf": true,
 }
+
+// saltWords start an ingredient of their own after another one:
+// "1 tsp chilli powder Salt to taste".
+var saltWords = map[string]bool{"salt": true, "salz": true, "sel": true, "sal": true, "zout": true}
+
+// inParens marks the bytes of s inside a pair of brackets.
+func inParens(s string) []bool {
+	mask := make([]bool, len(s))
+	open := -1
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == '(' && open < 0:
+			open = i
+		case s[i] == ')' && open >= 0:
+			for j := open + 1; j < i; j++ {
+				mask[j] = true
+			}
+			open = -1
+		}
+	}
+	return mask
+}
+
+var (
+	timesRe    = regexp.MustCompile(`^\d+[x×]$`) // "2x 250g chicken breasts"
+	rangeEndRe = regexp.MustCompile(`^[-–]\d+`)  // the 5 of "4-5 cloves"
+)
 
 var amountTokRe = regexp.MustCompile(`^(?:\d+(?:[.,/]\d+)?|[½¼¾⅓⅔⅛])`)
 
@@ -424,15 +505,28 @@ func splitAmountRun(s string) []string {
 	if len(words) == 0 {
 		return nil
 	}
+	mask := inParens(strings.Join(words, " "))
+	at := len(words[0]) + 1
 	var out []string
 	start := 0
 	for i := 1; i < len(words); i++ {
-		if startsNewIngredient(words, i) {
+		if !mask[at] && startsNewIngredient(words, i) {
 			out = append(out, strings.Join(words[start:i], " "))
 			start = i
 		}
+		at += len(words[i]) + 1
 	}
 	return append(out, strings.Join(words[start:], " "))
+}
+
+// endsAnIngredient: a word after which "Salt" is the next ingredient, not
+// the one being measured ("1 Prise Salz").
+func endsAnIngredient(word string) bool {
+	r := []rune(word)
+	last := r[len(r)-1]
+	f := strings.Trim(foldWord(word), ".,")
+	return (unicode.IsLower(last) || last == ')') && len(r) > 2 &&
+		!captionUnitWords[f] && !looseUnitWords[f] && !amountJoiners[f] && !amountTokRe.MatchString(word)
 }
 
 func startsNewIngredient(words []string, i int) bool {
@@ -441,7 +535,9 @@ func startsNewIngredient(words []string, i int) bool {
 		// "1 tl kaneel Snuf zout": a pinch needs no number.
 		w := []rune(words[i])
 		p := []rune(words[i-1])
-		return looseUnitWords[strings.Trim(foldWord(words[i]), ".,")] && unicode.IsUpper(w[0]) && unicode.IsLower(p[len(p)-1])
+		last := p[len(p)-1]
+		f := strings.Trim(foldWord(words[i]), ".,")
+		return unicode.IsUpper(w[0]) && (looseUnitWords[f] && unicode.IsLower(last) || saltWords[f] && endsAnIngredient(words[i-1]))
 	}
 	prev := words[i-1]
 	pr := []rune(prev)
@@ -450,10 +546,10 @@ func startsNewIngredient(words []string, i int) bool {
 		return false
 	}
 	prevWord := strings.Trim(foldWord(prev), ".,")
-	if amountJoiners[prevWord] {
+	if amountJoiners[prevWord] || timesRe.MatchString(prevWord) {
 		return false
 	}
-	next := strings.Trim(foldWord(words[i][len(num):]), ".,")
+	next := strings.Trim(foldWord(rangeEndRe.ReplaceAllString(words[i][len(num):], "")), ".,")
 	if next == "" && i+1 < len(words) {
 		next = strings.Trim(foldWord(words[i+1]), ".,")
 	}
@@ -471,8 +567,12 @@ var sentenceBreakRe = regexp.MustCompile(`([\p{L})®])[.!]\s+`)
 func splitIngredientLine(s string) []string {
 	var pieces []string
 	from := 0
+	mask := inParens(s)
 	for _, m := range sentenceBreakRe.FindAllStringSubmatchIndex(s, -1) {
 		end := m[3] // just after the letter before the stop
+		if end < len(mask) && mask[end] {
+			continue
+		}
 		word := strings.Trim(foldWord(s[strings.LastIndex(s[:end], " ")+1:end]), ".,()")
 		if captionUnitWords[word] || len([]rune(word)) <= 2 {
 			continue // an abbreviation: "cdas.", "ca.", "z. B."
@@ -529,8 +629,9 @@ func splitCommaList(s string) []string {
 func splitOnListCommas(s string) []string {
 	var parts []string
 	from := 0
+	mask := inParens(s)
 	for i := 0; i < len(s); i++ {
-		if s[i] != ',' {
+		if s[i] != ',' || mask[i] {
 			continue
 		}
 		if i > 0 && i+1 < len(s) && isASCIIDigit(s[i-1]) && isASCIIDigit(s[i+1]) {
@@ -548,6 +649,8 @@ const ingredientTrim = " \t.,;:!-–—*·"
 
 // ---- the reader ----
 
+type runLine struct{ section, text string }
+
 type captionReader struct {
 	part        captionPart
 	section     string
@@ -558,10 +661,15 @@ type captionReader struct {
 	servings    string
 	// run holds the latest lines that start with an amount, read before any
 	// ingredient heading: a list written without one.
-	run []string
+	run []runLine
+	// runLabel is the group the run is in: "For the curry" over its amounts.
+	runLabel string
 	// named is the short phrase just before the ingredient heading, which
 	// usually names the dish: "One Pot Sausage Pasta 🍝 Ingredients:".
 	named string
+	// label is a group heading seen among the steps ("For the gravy:"),
+	// which names the ingredients when their heading comes next.
+	label string
 }
 
 // ParseRecipeText reads a recipe written as free text: a caption, a video
@@ -576,14 +684,21 @@ func ParseRecipeText(text string) (*RecipeClipResponse, error) {
 	if len(r.ingredients) < 2 {
 		return nil, ErrNoRecipeInText
 	}
+	title := r.title(text)
+	intro := r.intro
+	// The line that named the dish is its title, not also its description.
+	if len(intro) > 0 && foldWord(strings.TrimSpace(intro[0])) == foldWord(title) {
+		intro = intro[1:]
+	}
 	clip := &RecipeClipResponse{
-		Title:           r.title(text),
-		Description:     strings.Join(r.intro, "\n"),
+		Title:           title,
+		Description:     strings.Join(intro, "\n"),
 		InstructionsMD:  strings.Join(r.steps, "\n"),
 		Ingredients:     r.ingredients,
 		PrepTimeMinutes: r.times.prep,
 		CookTimeMinutes: r.times.cook,
 		TotalMinutes:    r.times.total,
+		Nutrition:       captionNutrition(text),
 	}
 	if r.servings != "" {
 		s := r.servings
@@ -632,6 +747,10 @@ func (r *captionReader) read(line captionLine) {
 		}
 		r.part = part
 		r.section = ""
+		if part == partIngredients {
+			r.section = r.label
+		}
+		r.label = ""
 		return
 	}
 	switch r.part {
@@ -640,6 +759,11 @@ func (r *captionReader) read(line captionLine) {
 	case partIngredients:
 		r.readIngredient(line)
 	case partMethod:
+		if line.numbered && r.stepsWereIngredients() {
+			r.readIngredient(line)
+			return
+		}
+		r.label = ""
 		r.readStep(s)
 	case partOther:
 		// A tip between numbered steps: the next step goes on.
@@ -650,13 +774,44 @@ func (r *captionReader) read(line captionLine) {
 	}
 }
 
+// stepsWereIngredients: in a numbered ingredient list a line without an
+// amount ("6. Oil") looked like the first step; the next amount shows it
+// was not.
+func (r *captionReader) stepsWereIngredients() bool {
+	if len(r.ingredients) == 0 || len(r.steps) > 2 {
+		return false
+	}
+	for _, s := range r.steps {
+		if len(strings.Fields(s)) > 6 {
+			return false
+		}
+	}
+	steps := r.steps
+	r.steps = nil
+	r.part = partIngredients
+	for _, s := range steps {
+		if label, _, ok := sectionLabel(s); ok {
+			r.section = label
+			continue
+		}
+		r.addIngredient(s)
+	}
+	return true
+}
+
 func (r *captionReader) readIntro(line captionLine) {
 	s := line.text
 	if opensWithAmount(s) && !numberedRe.MatchString(s) {
 		if pieces := splitIngredientLine(s); !isSentence(pieces[0]) {
-			r.run = append(r.run, pieces...)
+			for _, p := range pieces {
+				r.run = append(r.run, runLine{r.runLabel, p})
+			}
 			return
 		}
+	}
+	if label, rest, ok := sectionLabel(s); ok && rest == "" && sectionLeadRe.MatchString(s) {
+		r.runLabel = label
+		return
 	}
 	if len(r.run) > 0 {
 		r.closeRun()
@@ -679,23 +834,28 @@ func (r *captionReader) readIntro(line captionLine) {
 // closeRun keeps a run of amount lines read before any heading as the
 // ingredient list when it is long enough to be one.
 func (r *captionReader) closeRun() {
-	run := r.run
-	r.run = nil
+	run, label := r.run, r.runLabel
+	r.run, r.runLabel = nil, ""
 	if len(run) == 0 {
 		return
 	}
 	if len(run) < 3 || len(r.ingredients) > 0 {
-		r.intro = append(r.intro, strings.Join(run, " "))
+		for _, l := range run {
+			r.intro = append(r.intro, l.text)
+		}
 		return
 	}
-	for _, p := range run {
-		r.addIngredient(p)
+	for _, l := range run {
+		r.section = l.section
+		r.addIngredient(l.text)
 	}
+	r.section = label
 	r.part = partIngredients
 }
 
-// midLabelRe: one capitalised word and a colon inside a line of amounts.
-var midLabelRe = regexp.MustCompile(`^(.*\S)\s+(\p{Lu}[\p{L}-]+):\s*(\S.*)$`)
+// midLabelRe: "For the rice:" or one capitalised word and a colon inside a
+// line of amounts.
+var midLabelRe = regexp.MustCompile(`^(.*?\S)\s+((?:For|Für|Pour|Para|Voor)(?:\s+\p{L}+){1,3}|\p{Lu}[\p{L}-]+):\s*(\S.*)$`)
 
 var sectionLeadRe = regexp.MustCompile(`(?i)^(?:for|für|fur|pour|para|voor)\s`)
 
@@ -764,8 +924,40 @@ func (r *captionReader) addIngredient(p string) {
 	if ing.Name == "" && ing.Quantity == 0 {
 		return
 	}
+	if n := len(r.ingredients); n > 0 && isBareAmount(p) {
+		// The name came first: "Boneless chicken 1kg".
+		if last := r.ingredients[n-1]; last.Quantity == 0 && last.Section == r.section {
+			named := ParseIngredient(p + " " + last.RawText)
+			named.RawText = last.RawText + " " + p
+			named.Section = r.section
+			r.ingredients[n-1] = named
+			return
+		}
+	}
 	ing.Section = r.section
 	r.ingredients = append(r.ingredients, ing)
+}
+
+// bareCountWords say how big or how many, never what.
+var bareCountWords = map[string]bool{
+	"nos": true, "no": true, "pcs": true, "pc": true, "pieces": true, "piece": true, "medium": true, "large": true,
+	"small": true, "size": true, "sized": true, "big": true, "whole": true, "to": true, "or": true,
+}
+
+var bracketsRe = regexp.MustCompile(`\([^)]*\)`)
+
+// isBareAmount: an amount that names nothing ("2 tbsp", "3-4 medium size").
+func isBareAmount(s string) bool {
+	if !opensWithAmount(s) {
+		return false
+	}
+	for _, w := range strings.Fields(bracketsRe.ReplaceAllString(s, " ")) {
+		w = strings.TrimLeft(strings.Trim(foldWord(w), ".,"), "0123456789.,/-–½¼¾⅓⅔⅛")
+		if w != "" && w != "rd" && w != "th" && !captionUnitWords[w] && !bareCountWords[w] {
+			return false
+		}
+	}
+	return true
 }
 
 func (r *captionReader) readStep(s string) {
@@ -773,7 +965,8 @@ func (r *captionReader) readStep(s string) {
 	if !hasWordOrNumber(s) {
 		return
 	}
-	if _, rest, ok := sectionLabel(s); ok && rest == "" {
+	if label, rest, ok := sectionLabel(s); ok && rest == "" {
+		r.label = label
 		return // "Für den Teig:" over a group of steps
 	}
 	if strings.HasSuffix(s, "?") {
@@ -788,6 +981,9 @@ func (r *captionReader) readStep(s string) {
 func (r *captionReader) title(text string) string {
 	opening := undecoratedTitle(captionOpening(text))
 	named := undecoratedTitle(lastPhrase(r.named))
+	if startsLower(named) && opening != "" {
+		named = "" // the end of a sentence: "… lightly spicy, and comforting"
+	}
 	if n := len(strings.Fields(named)); n > 0 && n <= 5 && !strings.Contains(named, "?") {
 		return named
 	}

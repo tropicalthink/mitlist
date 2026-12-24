@@ -38,6 +38,7 @@ class _RecordingPinwallService implements PinwallService {
     DateTime? remindAt,
     String? linkedEntityType,
     String? linkedEntityId,
+    String? color,
     String? idempotencyKey,
   }) async {
     createdPosts.add((groupId: groupId, content: content));

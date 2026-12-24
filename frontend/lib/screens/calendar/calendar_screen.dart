@@ -38,6 +38,7 @@ import '../../widgets/member_badge.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/skeleton.dart';
@@ -229,6 +230,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return name == null || name.isEmpty ? l10n.calendarExternalSomeone : name;
   }
 
+  /// The name a badge's letters come from: the reader's own badge carries
+  /// their initials like everywhere else, not the "Y" of "You".
+  String _badgeName(String userId, AppLocalizations l10n) {
+    final name = _memberNames[userId];
+    return name == null || name.isEmpty ? _personName(userId, l10n) : name;
+  }
+
   /// Members who share a calendar with this household, in roster order.
   /// Who moved in since this person last opened the calendar and is on the
   /// who's-around card: drawn in their ink there, once (plan 072).
@@ -395,6 +403,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // covers (a weekend away, an overnight shift).
       final x = e.external;
       if (e.type == CalendarEventType.externalEvent && x != null) {
+        // Free time with no title (a public holiday shared as busy only)
+        // would read "Busy · free": there is nothing to tell the household.
+        if (x.free && (x.busyOnly || e.title.trim().isEmpty)) continue;
         for (final d in x.days) {
           map.putIfAbsent(d, () => []).add(e);
         }
@@ -668,10 +679,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             tooltip: l10n.sharedCalendarsTitle,
             onPressed: _openSharedCalendars,
           ),
-          TextButton(
-            onPressed: _goToToday,
-            child: Text(l10n.calendarToday),
-          ),
+          if (_barHoldsTodayInWords(l10n))
+            TextButton(
+              onPressed: _goToToday,
+              child: Text(l10n.calendarToday),
+            )
+          else
+            IconButton(
+              icon: const AppIcon(name: 'today'),
+              tooltip: l10n.calendarToday,
+              onPressed: _goToToday,
+            ),
         ],
       ),
       body: ReInkHost(
@@ -680,6 +698,39 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         child: _buildBody(),
       ),
     );
+  }
+
+  /// Whether the bar has room for "Today" in words beside its whole title. At
+  /// a large text size on a phone it has not, and the button is an icon.
+  bool _barHoldsTodayInWords(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    double width(String text, TextStyle? style, TextScaler scaler) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final scaler = MediaQuery.textScalerOf(context);
+    // Back, the title's spacing on both sides, the share button, the text
+    // button's padding and the end gap.
+    const chrome = kToolbarHeight +
+        2 * NavigationToolbar.kMiddleSpacing +
+        kMinInteractiveDimension +
+        2 * 12 +
+        MitlistSpacing.xs;
+    // An app bar draws its title at no more than 1.34 times the text size.
+    return chrome +
+            width(l10n.calendarAppBarTitle, theme.textTheme.titleLarge,
+                scaler.clamp(maxScaleFactor: 1.34)) +
+            width(l10n.calendarToday, theme.textTheme.labelLarge, scaler) <=
+        MediaQuery.sizeOf(context).width;
   }
 
   Widget _buildBody() {
@@ -993,6 +1044,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   evening: householdEvening(selected, around,
                       now: selected == todayDay ? now : null),
                   nameFor: (id) => _personName(id, l10n),
+                  badgeNameFor: (id) => _badgeName(id, l10n),
                   roster: _roster,
                   drawIn: _drawIn,
                   expanded: ref.watch(whosAroundExpandedProvider),
@@ -1039,6 +1091,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       isSelected: hasAround && day == selected,
                       onSelect: hasAround ? () => _selectDay(day) : null,
                       personName: (id) => _personName(id, l10n),
+                      badgeName: (id) => _badgeName(id, l10n),
                       roster: _roster,
                       onEventTap: (e) => _showEventDetail(context, e),
                       onPlanMeal:
@@ -1161,53 +1214,57 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 
+  /// Where the finger went down on a day of the month.
+  Offset? _pressedAt;
+
   Widget _buildMonthCell(AppLocalizations l10n, int dayNum) {
     final day = DateTime(_monthStart.year, _monthStart.month, dayNum);
     final dayEvents = _eventsByDay[day] ?? const [];
     final isToday = _isToday(day);
     final cs = Theme.of(context).colorScheme;
 
-    return Semantics(
-      button: true,
-      label: dayEvents.isEmpty
-          ? l10n.calendarDayLabel(day.day)
-          : '${l10n.calendarDayLabel(day.day)}, '
-              '${l10n.calendarDayEvents(dayEvents.length)}',
-      hint: l10n.calendarDayMenuHint,
-      child: GestureDetector(
-        // onLongPressStart carries the finger's global position, so the menu
-        // anchors to the pressed cell instead of screen-center.
-        onLongPressStart: (details) =>
-            _showDayMenu(context, day, dayEvents, details.globalPosition),
-        child: InkWell(
-          onTap: () => _openWeekForDay(day),
-          borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-          child: Container(
-            margin: const EdgeInsets.all(MitlistSpacing.space0_5),
-            // No box per day: a grid of outlines reads as a spreadsheet.
-            // Today alone gets a fill.
-            decoration: BoxDecoration(
-              color: isToday ? cs.primaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  '$dayNum',
-                  style: MitlistTypography.labelXSmall(
-                    color: isToday ? cs.onPrimaryContainer : cs.onSurface,
-                  ),
+    return Builder(
+      builder: (cell) => AppTap(
+        label: dayEvents.isEmpty
+            ? l10n.calendarDayLabel(day.day)
+            : '${l10n.calendarDayLabel(day.day)}, '
+                '${l10n.calendarDayEvents(dayEvents.length)}',
+        onTap: () => _openWeekForDay(day),
+        // The menu opens where the finger is, or on the day for whoever
+        // opened it with a key or a screen reader.
+        onTapDown: (details) => _pressedAt = details.globalPosition,
+        onLongPress: () {
+          final box = cell.findRenderObject()! as RenderBox;
+          final at =
+              _pressedAt ?? box.localToGlobal(box.size.center(Offset.zero));
+          _pressedAt = null;
+          _showDayMenu(context, day, dayEvents, at);
+        },
+        longPressHint: l10n.calendarDayMenuHint,
+        child: Container(
+          margin: const EdgeInsets.all(MitlistSpacing.space0_5),
+          // No box per day: a grid of outlines reads as a spreadsheet.
+          // Today alone gets a fill.
+          decoration: BoxDecoration(
+            color: isToday ? cs.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              const SizedBox(height: MitlistSpacing.xs),
+              Text(
+                '$dayNum',
+                style: MitlistTypography.labelXSmall(
+                  color: isToday ? cs.onPrimaryContainer : cs.onSurface,
                 ),
-                if (dayEvents.isNotEmpty)
-                  Padding(
-                    padding:
-                        const EdgeInsets.only(top: MitlistSpacing.space0_5),
-                    child: _MonthDots(events: dayEvents),
-                  ),
-              ],
-            ),
+              ),
+              if (dayEvents.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
+                  child: _MonthDots(events: dayEvents),
+                ),
+            ],
           ),
         ),
       ),
@@ -1399,15 +1456,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ),
                       margin: const EdgeInsets.only(right: MitlistSpacing.sm),
                     ),
-                  Text(
-                    _formatAgendaDate(day, l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: isToday
-                              ? MitlistTones.of(context).primaryText
-                              : Theme.of(context).colorScheme.onSurface,
-                        ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      _formatAgendaDate(day, l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: isToday
+                                ? MitlistTones.of(context).primaryText
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                    ),
                   ),
                 ],
               ),
@@ -1441,6 +1501,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             event: e,
             day: day,
             personName: _personName(e.external!.userId, l10n),
+            badgeName: _badgeName(e.external!.userId, l10n),
             roster: _roster,
             onTap: () => _showEventDetail(context, e),
           ),
@@ -1448,11 +1509,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       }
       final (icon, color, label) = _eventMeta(context, e, l10n);
       return Padding(
-        padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-        child: InkWell(
+        padding: EdgeInsets.zero,
+        child: AppTap(
+          ink: true,
+          inkRadius: BorderRadius.circular(MitlistTheme.radiusSm),
           onTap: () => _showEventDetail(context, e),
-          borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-          child: Padding(
+          child: Container(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
             padding: const EdgeInsets.symmetric(
               vertical: MitlistSpacing.xs,
               horizontal: MitlistSpacing.xs,
@@ -1677,6 +1741,7 @@ class _DayCard extends StatelessWidget {
   /// Shows this day in the "who's around" summary; null when nobody shares.
   final VoidCallback? onSelect;
   final String Function(String userId) personName;
+  final String Function(String userId) badgeName;
   final List<String> roster;
   final void Function(CalendarEvent)? onEventTap;
 
@@ -1689,6 +1754,7 @@ class _DayCard extends StatelessWidget {
     required this.events,
     required this.isToday,
     required this.personName,
+    required this.badgeName,
     required this.roster,
     this.isSelected = false,
     this.onSelect,
@@ -1735,10 +1801,13 @@ class _DayCard extends StatelessWidget {
                         name: 'userGroup',
                         size: 16,
                         color: MitlistTones.of(context).primaryText),
-                  Text(
-                    weekday,
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      weekday,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Text(
@@ -1791,6 +1860,7 @@ class _DayCard extends StatelessWidget {
                       event: e,
                       day: day,
                       personName: personName(e.external!.userId),
+                      badgeName: badgeName(e.external!.userId),
                       roster: roster,
                       onTap: tap,
                     ),
@@ -1813,16 +1883,14 @@ class _DayCard extends StatelessWidget {
       BuildContext context, AppLocalizations l10n, Widget header) {
     final select = onSelect;
     if (select == null) return header;
-    return Semantics(
-      button: true,
+    return AppTap(
       selected: isSelected,
       hint: l10n.calendarWhosAroundSelectDay,
-      child: InkWell(
-        onTap: select,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Align(alignment: Alignment.centerLeft, child: header),
-        ),
+      onTap: select,
+      ink: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Align(alignment: Alignment.centerLeft, child: header),
       ),
     );
   }
@@ -1903,6 +1971,7 @@ class _ExternalEventRow extends StatelessWidget {
     required this.event,
     required this.day,
     required this.personName,
+    required this.badgeName,
     required this.roster,
     this.onTap,
   });
@@ -1910,6 +1979,7 @@ class _ExternalEventRow extends StatelessWidget {
   final CalendarEvent event;
   final DateTime day;
   final String personName;
+  final String badgeName;
   final List<String> roster;
   final VoidCallback? onTap;
 
@@ -1932,58 +2002,56 @@ class _ExternalEventRow extends StatelessWidget {
       if (x.free) l10n.calendarExternalFree,
     ].join(' · ');
 
-    return Semantics(
+    return AppTap(
       label: label,
       button: onTap != null,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: MitlistSpacing.xs,
-              horizontal: MitlistSpacing.xs,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
-                  child: _PersonBadge(
-                      userId: x.userId, name: personName, roster: roster),
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (busyOnly)
-                        const _BusyTag()
-                      else
-                        Text(
-                          what,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: x.free ? cs.onSurfaceVariant : cs.onSurface,
-                            fontWeight:
-                                x.free ? FontWeight.w400 : FontWeight.w600,
-                          ),
-                        ),
-                      const SizedBox(height: MitlistSpacing.space0_5),
+      onTap: onTap,
+      ink: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: MitlistSpacing.xs,
+            horizontal: MitlistSpacing.xs,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
+                child: _PersonBadge(
+                    userId: x.userId, name: badgeName, roster: roster),
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (busyOnly)
+                      const _BusyTag()
+                    else
                       Text(
-                        second,
+                        what,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: MitlistTypography.labelXSmall(
-                            color: cs.onSurfaceVariant),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: x.free ? cs.onSurfaceVariant : cs.onSurface,
+                          fontWeight:
+                              x.free ? FontWeight.w400 : FontWeight.w600,
+                        ),
                       ),
-                    ],
-                  ),
+                    const SizedBox(height: MitlistSpacing.space0_5),
+                    Text(
+                      second,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: MitlistTypography.labelXSmall(
+                          color: cs.onSurfaceVariant),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2017,6 +2085,7 @@ class _WhosAroundCard extends StatelessWidget {
     required this.around,
     required this.evening,
     required this.nameFor,
+    required this.badgeNameFor,
     required this.roster,
     required this.expanded,
     required this.onToggle,
@@ -2033,6 +2102,7 @@ class _WhosAroundCard extends StatelessWidget {
   final List<MemberAround> around;
   final HouseholdEvening? evening;
   final String Function(String userId) nameFor;
+  final String Function(String userId) badgeNameFor;
   final List<String> roster;
 
   @override
@@ -2109,12 +2179,15 @@ class _WhosAroundCard extends StatelessWidget {
     final header = Row(
       children: [
         Expanded(
-          child: Text(
-            l10n.calendarWhosAroundTitle(dayLabel),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600),
+          child: Semantics(
+            header: true,
+            child: Text(
+              l10n.calendarWhosAroundTitle(dayLabel),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
         ),
         IconButton(
@@ -2179,7 +2252,7 @@ class _WhosAroundCard extends StatelessWidget {
                   children: [
                     _PersonBadge(
                         userId: m.userId,
-                        name: nameFor(m.userId),
+                        name: badgeNameFor(m.userId),
                         roster: roster,
                         drawIn: drawIn.contains(m.userId)),
                     Positioned(
@@ -2218,7 +2291,7 @@ class _WhosAroundCard extends StatelessWidget {
               children: [
                 _PersonBadge(
                     userId: m.userId,
-                    name: nameFor(m.userId),
+                    name: badgeNameFor(m.userId),
                     roster: roster,
                     drawIn: drawIn.contains(m.userId)),
                 const SizedBox(width: MitlistSpacing.sm),
@@ -2353,30 +2426,28 @@ class _PlanMealRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              AppIcon(name: 'plus', size: 16, color: muted),
-              const SizedBox(width: MitlistSpacing.sm),
-              Flexible(
-                child: Text(
-                  AppLocalizations.of(context)!.calendarPlanMeal,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: muted),
-                ),
+    return AppTap(
+      ink: true,
+      inkRadius: BorderRadius.circular(MitlistTheme.radiusSm),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          children: [
+            AppIcon(name: 'plus', size: 16, color: muted),
+            const SizedBox(width: MitlistSpacing.sm),
+            Flexible(
+              child: Text(
+                AppLocalizations.of(context)!.calendarPlanMeal,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: muted),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2421,11 +2492,13 @@ class _EventRow extends StatelessWidget {
     final label = _eventLabel(event, l10n);
 
     return Padding(
-      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-      child: InkWell(
+      padding: EdgeInsets.zero,
+      child: AppTap(
+        ink: true,
+        inkRadius: BorderRadius.circular(MitlistTheme.radiusSm),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-        child: Padding(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
           padding: const EdgeInsets.symmetric(
             vertical: MitlistSpacing.xs,
             horizontal: MitlistSpacing.xs,
@@ -2497,30 +2570,28 @@ class _ViewTab extends StatelessWidget {
     final color =
         selected ? MitlistTones.of(context).primaryText : cs.onSurfaceVariant;
 
-    return Semantics(
-      button: true,
+    return AppTap(
       selected: selected,
       label: semanticLabel,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? cs.primary : Colors.transparent,
-                width: 2,
-              ),
+      onTap: onTap,
+      ink: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? cs.primary : Colors.transparent,
+              width: 2,
             ),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: color,
-                ),
-          ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: color,
+              ),
         ),
       ),
     );

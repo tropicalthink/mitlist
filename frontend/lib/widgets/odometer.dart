@@ -34,30 +34,38 @@ class MitlistOdometer extends StatelessWidget {
     final painter = TextPainter(
       text: TextSpan(text: '0', style: textStyle),
       textDirection: TextDirection.ltr,
+      // The digits are drawn at the reader's text size; a wheel measured
+      // without it cut them off.
+      textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     final digitWidth = painter.width;
     final digitHeight = painter.height;
 
     final digits = value.abs().toString().split('');
 
-    return MotionSize(
-      duration: duration,
-      curve: curve,
-      alignment: Alignment.centerRight,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          for (final d in digits)
-            _OdometerWheel(
-              digit: int.parse(d),
-              width: digitWidth,
-              height: digitHeight,
-              style: textStyle,
-              duration: effectiveDuration,
-              curve: curve,
-            ),
-        ],
+    // Each wheel holds all ten digits: a screen reader is told the number.
+    return Semantics(
+      label: '$value',
+      excludeSemantics: true,
+      child: MotionSize(
+        duration: duration,
+        curve: curve,
+        alignment: Alignment.centerRight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (final d in digits)
+              _OdometerWheel(
+                digit: int.parse(d),
+                width: digitWidth,
+                height: digitHeight,
+                style: textStyle,
+                duration: effectiveDuration,
+                curve: curve,
+              ),
+          ],
+        ),
       ),
     );
   }

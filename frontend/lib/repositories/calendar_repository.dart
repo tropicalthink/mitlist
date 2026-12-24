@@ -8,6 +8,7 @@ import '../storage/app_database.dart';
 import '../utils/chore_next_due.dart';
 import 'meal_plan_repository.dart';
 import 'outbox_drainer.dart';
+import 'server_answers.dart';
 import '../utils/silent_failure.dart';
 
 /// Read-through cache for the household calendar.
@@ -25,6 +26,7 @@ import '../utils/silent_failure.dart';
 class CalendarRepository {
   final AppDatabase _db;
   final CalendarService _remote;
+  late final _answers = ServerAnswers(_db);
 
   CalendarRepository({
     required AppDatabase db,
@@ -56,23 +58,35 @@ class CalendarRepository {
     try {
       // Live only: the answer is persisted below, and a stale HTTP body
       // served offline would overwrite a newer cached window.
-      final raw = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.getCalendarRaw(groupId, from, to));
-      await _db.upsertCalendarRange(
-        groupId: groupId,
-        rangeKey: key,
-        eventsJson: jsonEncode(raw),
+      List<dynamic>? raw;
+      await _answers.save(
+        const [...MealPlanRepository.opTypes, ..._choreOpTypes],
+        () => ResponseCacheInterceptor.liveOnly(
+            () => _remote.getCalendarRaw(groupId, from, to)),
+        (answer, asked) async {
+          if (!_answers.takes('calendar:$groupId:$key', asked,
+              answer: answer)) {
+            return;
+          }
+          await _db.upsertCalendarRange(
+            groupId: groupId,
+            rangeKey: key,
+            eventsJson: jsonEncode(answer),
+          );
+          raw = answer;
+        },
       );
+      final saved = raw;
+      if (saved == null) return await getCached(groupId, from, to) ?? const [];
       // Other cached windows overlapping this one must not keep showing a
       // housemate's event the server no longer returns (unshared, hidden,
       // deleted). Best effort: the fresh window is already saved.
       try {
-        await _dropStaleExternal(groupId, key, from, to, raw);
+        await _dropStaleExternal(groupId, key, from, to, saved);
       } catch (e, st) {
         reportSilentFailure(e, st);
       }
-      return await _withPendingMeals(
-          CalendarService.parseCalendarEvents(raw), groupId, from, to);
+      return await getCached(groupId, from, to) ?? const [];
     } catch (_) {
       final cached = await getCached(groupId, from, to);
       if (cached != null) return cached;
@@ -84,19 +98,27 @@ class CalendarRepository {
   /// windows (sent `calendar:external_changed`): what they share has
   /// changed, so nothing cached about it may be shown any more. The next
   /// fetch of each window brings back what is still shared.
-  Future<void> forgetExternal(String groupId) async {
-    for (final row in await _db.getCalendarRanges(groupId)) {
-      final decoded = _decode(row.eventsJson);
-      if (decoded == null) continue;
-      final kept = decoded.where((e) => !_isExternal(e)).toList();
-      if (kept.length == decoded.length) continue;
-      await _db.upsertCalendarRange(
-        groupId: groupId,
-        rangeKey: row.rangeKey,
-        eventsJson: jsonEncode(kept),
-      );
-    }
-  }
+  Future<void> forgetExternal(String groupId) =>
+      _keepEvents(groupId, (_, e) => !_isExternal(e));
+
+  /// Drops the events [keep] refuses from [groupId]'s cached windows, each
+  /// read and written in one step: a window refreshed in between would go
+  /// back to what it was.
+  Future<void> _keepEvents(
+          String groupId, bool Function(String rangeKey, Object? event) keep) =>
+      _db.transaction(() async {
+        for (final row in await _db.getCalendarRanges(groupId)) {
+          final decoded = _decode(row.eventsJson);
+          if (decoded == null) continue;
+          final kept = decoded.where((e) => keep(row.rangeKey, e)).toList();
+          if (kept.length == decoded.length) continue;
+          await _db.upsertCalendarRange(
+            groupId: groupId,
+            rangeKey: row.rangeKey,
+            eventsJson: jsonEncode(kept),
+          );
+        }
+      });
 
   Future<void> _dropStaleExternal(
     String groupId,
@@ -112,24 +134,13 @@ class CalendarRepository {
     // The server returns events overlapping [from, to + 1 day).
     final windowStart = DateTime(from.year, from.month, from.day);
     final windowEnd = DateTime(to.year, to.month, to.day + 1);
-    for (final row in await _db.getCalendarRanges(groupId)) {
-      if (row.rangeKey == freshKey) continue;
-      final decoded = _decode(row.eventsJson);
-      if (decoded == null) continue;
-      final kept = decoded.where((e) {
-        if (!_isExternal(e)) return true;
-        final id = (e as Map)['id'];
-        if (id is String && freshIds.contains(id)) return true;
-        // Outside the fresh window the server said nothing about it.
-        return !_overlaps(e, windowStart, windowEnd);
-      }).toList();
-      if (kept.length == decoded.length) continue;
-      await _db.upsertCalendarRange(
-        groupId: groupId,
-        rangeKey: row.rangeKey,
-        eventsJson: jsonEncode(kept),
-      );
-    }
+    await _keepEvents(groupId, (rangeKey, e) {
+      if (rangeKey == freshKey || !_isExternal(e)) return true;
+      final id = (e as Map)['id'];
+      if (id is String && freshIds.contains(id)) return true;
+      // Outside the fresh window the server said nothing about it.
+      return !_overlaps(e, windowStart, windowEnd);
+    });
   }
 
   static List<dynamic>? _decode(String json) {
@@ -176,18 +187,21 @@ class CalendarRepository {
     String groupId,
     DateTime from,
     DateTime to,
-  ) async {
-    final row = await _db.getCalendarRange(groupId, rangeKey(from, to));
-    if (row == null) return null;
-    try {
-      final decoded = jsonDecode(row.eventsJson);
-      if (decoded is! List) return null;
-      return await _withPendingMeals(
-          CalendarService.parseCalendarEvents(decoded), groupId, from, to);
-    } catch (_) {
-      return null;
-    }
-  }
+  ) =>
+      // In one step: a change that syncs between reading the window and the
+      // queue would be in neither.
+      _db.transaction(() async {
+        final row = await _db.getCalendarRange(groupId, rangeKey(from, to));
+        if (row == null) return null;
+        try {
+          final decoded = jsonDecode(row.eventsJson);
+          if (decoded is! List) return null;
+          return await _withPendingMeals(
+              CalendarService.parseCalendarEvents(decoded), groupId, from, to);
+        } catch (_) {
+          return null;
+        }
+      });
 
   Future<List<CalendarEvent>> _withPendingMeals(
     List<CalendarEvent> events,

@@ -54,6 +54,9 @@ dependencies:
   drift: ^2.27.0
   drift_flutter: ^0.2.0
   sqlite3: ^2.4.0
+  # The channel between a browser page and the database worker
+  # (lib/storage/web/).
+  stream_channel: ^2.1.2
   sqlite3_flutter_libs: ^0.5.42
   uuid: ^4.5.3
   path_provider: ^2.1.5
@@ -78,7 +81,6 @@ dependencies:
   firebase_app_check: ^0.4.5+2
   firebase_messaging: ^16.4.1
   flutter_secure_storage: ^10.3.1
-  tflite_flutter: ^0.12.1
   onnxruntime:
     path: third_party/onnxruntime
   web: ^1.1.1
@@ -113,8 +115,11 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   retrofit_generator: ^10.2.7
   build_runner: ^2.4.8
+  # Hashes of a web build's files (tool/finish_web_build.dart).
+  crypto: ^3.0.0
   flutter_launcher_icons: ^0.14.1
   drift_dev: ^2.27.0
+  fake_async: ^1.3.1
 
 # Launcher icon generation: `dart run flutter_launcher_icons`
 # Source art lives in assets/icon/ (the "m." wordmark on brand orange).
@@ -146,31 +151,13 @@ flutter:
   assets:
     - assets/animations/lottie/
     - assets/fonts/NotoEmoji-OFL.txt
-    # Each grocery file is listed so seed.json (4.7 MB, read only by the web
-    # build's GrocerySeedLoader) stays out of the phone builds and the native
-    # reference database out of the web build.
-    # test/assets_manifest_test.dart fails if a file here is not listed.
-    - assets/grocery/autocomplete.json
-    - assets/grocery/catalog_vectors.json
-    - assets/grocery/embedder_golden.json
-    - assets/grocery/embedder_vocab.json
-    - assets/grocery/off_aliases.json
-    - assets/grocery/store_aisles.json
-    - assets/grocery/seed.version.json
-    - assets/grocery/grocery_ref.version.json
-    - path: assets/grocery/seed.json
-      platforms: [web]
-    - path: assets/grocery/grocery_ref.sqlite.gz
-      platforms: [android, ios, linux, macos, windows]
-    # The grocery classifier (tflite) and the OCR graphs run only in native
-    # builds; web swaps in stubs (grocery_classifier_inference_stub.dart,
-    # ppocr_inference_stub.dart), so the web build leaves them out.
-    - path: assets/models/
-      platforms: [android, ios, linux, macos, windows]
-    - path: assets/models/ocr/ppocrv6_small_det/
-      platforms: [android, ios, linux, macos, windows]
-    - path: assets/models/ocr/ppocrv6_medium_rec/
-      platforms: [android, ios, linux, macos, windows]
+    # The names and the small model behind every word on a list
+    # (lib/services/words/, made by intelligence/words/build.sh).
+    - assets/words/
+    # Where things are in the shops the app knows.
+    - assets/grocery/
+    # The scanner's small models, for phones and browsers alike.
+    - assets/models/scan/
 
   # Plan 072's ink: a fresh mark's wet rim, the paper grain (baked once into a
   # tile), and two inks meeting. Warmed after the first frame when idle

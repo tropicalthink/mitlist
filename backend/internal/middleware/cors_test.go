@@ -106,7 +106,7 @@ func TestCorsMiddlewareAllowsOutboxHeadersOnPreflight(t *testing.T) {
 
 	require.Equal(t, http.StatusNoContent, rec.Code)
 	allowed := strings.ToLower(rec.Header().Get("Access-Control-Allow-Headers"))
-	for _, h := range []string{"idempotency-key", "x-mitlist-turnstile", "x-firebase-appcheck", "x-mitlist-install-id"} {
+	for _, h := range []string{"idempotency-key", "x-mitlist-turnstile", "x-firebase-appcheck", "x-mitlist-install-id", "last-event-id"} {
 		require.Contains(t, allowed, h)
 	}
 	require.Contains(t, rec.Header().Get("Access-Control-Expose-Headers"), "Idempotency-Replayed")

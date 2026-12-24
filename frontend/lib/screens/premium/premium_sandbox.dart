@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_language.dart';
 import '../../l10n/app_localizations.dart';
 
 /// The sample household the premium flow is played on: the same flat the
@@ -264,5 +265,5 @@ class PremiumSandbox extends StateNotifier<PremiumSampleState> {
 /// leaving it throws the sample household away.
 final premiumSandboxProvider = StateNotifierProvider.autoDispose
     .family<PremiumSandbox, PremiumSampleState, Locale>(
-  (ref, locale) => PremiumSandbox(lookupAppLocalizations(locale)),
+  (ref, locale) => PremiumSandbox(appLocalizationsFor(locale)),
 );

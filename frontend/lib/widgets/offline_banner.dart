@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -376,8 +377,8 @@ class _Banner extends ConsumerWidget {
               : l10n.offlineBannerFailedOne,
         ),
       OutboxStatus.conflict => (
-          colorScheme.tertiary,
-          colorScheme.onTertiary,
+          colorScheme.secondary,
+          colorScheme.onSecondary,
           Icons.merge_type,
           state.conflictCount > 1
               ? l10n.offlineBannerConflictCount(state.conflictCount)
@@ -395,7 +396,8 @@ class _Banner extends ConsumerWidget {
 
     return Material(
       color: color,
-      child: InkWell(
+      child: AppTapAround(
+        ink: true,
         onTap: () {
           // The banner lives in MaterialApp.builder, above the Navigator, so
           // its own context cannot open routes — showModalBottomSheet would
@@ -430,45 +432,47 @@ class _Banner extends ConsumerWidget {
                 Icon(icon, size: 16, color: onColor),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
-                  child: Text(
-                    message,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: onColor,
-                        ),
+                  child: TapWords(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        message,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: onColor,
+                            ),
+                      ),
+                    ),
                   ),
                 ),
                 if (state.hasErrors) ...[
-                  Semantics(
-                    container: true,
-                    button: true,
-                    child: InkWell(
-                      onTap: () => _retry(ref),
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minHeight: MitlistSpacing.space11,
-                          minWidth: MitlistSpacing.space11,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.xs,
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              l10n.offlineBannerRetry,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: onColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                            const SizedBox(width: MitlistSpacing.xs),
-                            Icon(Icons.refresh, size: 14, color: onColor),
-                          ],
-                        ),
+                  AppTap(
+                    ink: true,
+                    onTap: () => _retry(ref),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: MitlistSpacing.space11,
+                        minWidth: MitlistSpacing.space11,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MitlistSpacing.xs,
+                      ),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.offlineBannerRetry,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: onColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(width: MitlistSpacing.xs),
+                          Icon(Icons.refresh, size: 14, color: onColor),
+                        ],
                       ),
                     ),
                   ),
@@ -692,37 +696,35 @@ class _RefreshFailedBar extends ConsumerWidget {
 
     return Material(
       color: colorScheme.surfaceContainerHighest,
-      child: InkWell(
+      child: AppTap(
+        ink: true,
         onTap: () => ref.read(initialSyncProvider.notifier).retry(),
-        child: Semantics(
-          button: true,
-          hint: l10n.offlineBannerRetry,
-          child: Padding(
-            padding: EdgeInsets.only(top: topInset),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                horizontal: MitlistSpacing.md,
-                vertical: MitlistSpacing.sm,
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.history, size: 16, color: ink),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      message,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
-                          ?.copyWith(color: ink),
-                    ),
+        hint: l10n.offlineBannerRetry,
+        child: Padding(
+          padding: EdgeInsets.only(top: topInset),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.history, size: 16, color: ink),
+                const SizedBox(width: MitlistSpacing.sm),
+                Expanded(
+                  child: Text(
+                    message,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: ink),
                   ),
-                  Icon(Icons.refresh, size: 14, color: ink),
-                ],
-              ),
+                ),
+                Icon(Icons.refresh, size: 14, color: ink),
+              ],
             ),
           ),
         ),

@@ -225,9 +225,20 @@ type groupWalker struct {
 	groups  []ingredientGroup
 	// inLine counts the unmatched list items being read.
 	inLine int
+	// words is how many words the lines have, which is what comparing
+	// something on the page with them all costs, and left how many more may
+	// be read. No recipe comes near the end of it; a page made to have
+	// thousands of lines in thousands of places would keep the server busy
+	// for minutes.
+	words, left int
 }
 
+// maxWordsCompared is a second or two of work: a long page with fifty lines
+// needs under a tenth of it.
+const maxWordsCompared = 12_000_000
+
 func (w *groupWalker) match(tokens []string) (int, float64) {
+	w.left -= w.words
 	best, bestScore := -1, 0.0
 	for i, l := range w.lines {
 		if w.used[i] {
@@ -241,6 +252,9 @@ func (w *groupWalker) match(tokens []string) (int, float64) {
 }
 
 func (w *groupWalker) visit(n *html.Node) {
+	if w.left <= 0 {
+		return
+	}
 	switch n.Type {
 	case html.TextNode:
 		// Words between a heading and its lines that are not a line
@@ -285,7 +299,8 @@ func (w *groupWalker) visit(n *html.Node) {
 // as well as n does, so a wrapper around a heading and one line is not
 // read as that line. Inline parts of a line (its name) do not count.
 func (w *groupWalker) descendantMatches(n *html.Node, i int, score float64) bool {
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
+	for c := n.FirstChild; c != nil && w.left > 0; c = c.NextSibling {
+		w.left -= len(w.lines[i])
 		if c.Type != html.ElementNode || pageSkipTags[c.Data] {
 			continue
 		}
@@ -338,6 +353,7 @@ func (w *groupWalker) isGroupHeading(n *html.Node, text string) bool {
 // resemblesLine tells an ingredient line the page words differently
 // from its structured data ("Sel fin" for "sel") from a label.
 func (w *groupWalker) resemblesLine(tokens []string) bool {
+	w.left -= w.words
 	for _, l := range w.lines {
 		if lineOverlap(tokens, l) >= 0.5 {
 			return true
@@ -355,6 +371,9 @@ func (w *groupWalker) sectionName(heading string) string {
 	s := strings.TrimSpace(strings.TrimRight(strings.TrimSpace(heading), ":："))
 	if genericIngredientsHeadingRe.MatchString(s) || strings.IndexFunc(s, unicode.IsDigit) >= 0 {
 		return ""
+	}
+	if strings.HasSuffix(s, ".") && len(strings.Fields(s)) >= 4 {
+		return "" // a sentence of prose over the list
 	}
 	if m := ingredientsHeadingRe.FindStringIndex(s); m != nil && namesTitle(lineTokens(s[m[1]:]), w.title) {
 		return ""
@@ -392,12 +411,16 @@ func (w *groupWalker) add(line string) {
 // ingredientGroupsAround reads the groups of a recipe's known ingredient
 // lines from the page that shows them (structured data has no groups).
 func ingredientGroupsAround(doc *goquery.Document, title string, lines []string) []ingredientGroup {
-	w := groupWalker{title: lineTokens(title), lines: make([][]string, len(lines)), used: make([]bool, len(lines))}
+	w := groupWalker{title: lineTokens(title), lines: make([][]string, len(lines)), used: make([]bool, len(lines)), left: maxWordsCompared}
 	for i, l := range lines {
 		w.lines[i] = lineTokens(l)
+		w.words += len(w.lines[i]) + 1
 	}
 	for _, n := range doc.Find("body").Nodes {
 		w.visit(n)
+	}
+	if w.left <= 0 {
+		return nil
 	}
 	// The recipe's own name over its lines heads the whole list, unless
 	// it is one group among others ("Hertenstoof", "Spruitjes").
@@ -421,15 +444,19 @@ func ingredientGroupsAround(doc *goquery.Document, title string, lines []string)
 // sauce", "Para la masa", "Für den Teig", "Pour la pâte", "Voor de saus").
 var groupLeadRe = regexp.MustCompile(`(?i)^(for|to|para|pour|für|zum|zur|voor)\s`)
 
+// isGroupLine tells a group's name among ingredient lines.
+func isGroupLine(t string) bool {
+	if t == "" || strings.IndexFunc(t, unicode.IsDigit) >= 0 || len(strings.Fields(t)) > 8 {
+		return false
+	}
+	return strings.HasSuffix(t, ":") || groupLeadRe.MatchString(t)
+}
+
 // liftHeaderLines turns the group names some sites list among their
 // structured ingredient lines into the following lines' section.
 func liftHeaderLines(ings []RecipeClipIngredient) []RecipeClipIngredient {
 	isHeader := func(ing RecipeClipIngredient) bool {
-		t := strings.TrimSpace(ing.RawText)
-		if ing.Quantity > 0 || t == "" || strings.IndexFunc(t, unicode.IsDigit) >= 0 || len(strings.Fields(t)) > 8 {
-			return false
-		}
-		return strings.HasSuffix(t, ":") || groupLeadRe.MatchString(t)
+		return ing.Quantity == 0 && isGroupLine(strings.TrimSpace(ing.RawText))
 	}
 	found := false
 	for _, ing := range ings {
@@ -535,6 +562,8 @@ type outlineBlock struct {
 	Level int
 	Text  string
 	Items []string
+	// Links counts the items that are nothing but a link.
+	Links int
 }
 
 const boldHeadingLevel = 7
@@ -560,14 +589,18 @@ func pageOutline(doc *goquery.Document) []outlineBlock {
 			return
 		case "ul", "ol":
 			var items []string
+			links := 0
 			for c := n.FirstChild; c != nil; c = c.NextSibling {
 				if c.Type == html.ElementNode && c.Data == "li" {
 					if t, _ := visibleText(c, 1<<12); t != "" {
 						items = append(items, t)
+						if linkOnly(c) {
+							links++
+						}
 					}
 				}
 			}
-			out = append(out, outlineBlock{Kind: outlineList, Items: items})
+			out = append(out, outlineBlock{Kind: outlineList, Items: items, Links: links})
 			return
 		case "p":
 			text, _ := visibleText(n, 1<<14)
@@ -576,6 +609,10 @@ func pageOutline(doc *goquery.Document) []outlineBlock {
 			}
 			if boldOnly(n) && utf8.RuneCountInString(text) <= maxGroupHeadingRunes {
 				out = append(out, outlineBlock{Kind: outlineHeading, Level: boldHeadingLevel, Text: text})
+				return
+			}
+			if blocks := paragraphBlocks(n); blocks != nil {
+				out = append(out, blocks...)
 				return
 			}
 			out = append(out, outlineBlock{Kind: outlineParagraph, Text: text})
@@ -589,6 +626,22 @@ func pageOutline(doc *goquery.Document) []outlineBlock {
 		rec(n)
 	}
 	return out
+}
+
+// linkOnly is true when every word of n sits in a link.
+func linkOnly(n *html.Node) bool {
+	if n.Type == html.TextNode {
+		return strings.TrimSpace(n.Data) == ""
+	}
+	if n.Type == html.ElementNode && (n.Data == "a" || pageSkipTags[n.Data]) {
+		return true
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if !linkOnly(c) {
+			return false
+		}
+	}
+	return true
 }
 
 // boldOnly is true when every word of n sits in bold (<strong>, <b>).
@@ -707,7 +760,7 @@ func stepsUnder(blocks []outlineBlock, ends func(outlineBlock) bool) (steps []st
 				return nil, false
 			}
 		case outlineList:
-			if readsAsSteps(b.Items) {
+			if readsAsSteps(b.Items) && b.Links*2 < len(b.Items) {
 				items = append(items, b.Items...)
 			}
 		case outlineParagraph:

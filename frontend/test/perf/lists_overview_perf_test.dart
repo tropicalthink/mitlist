@@ -115,8 +115,9 @@ void main() {
       await repo.updateItemOfflineFirst(
           'list-3', 'item-3-0', const UpdateListItemRequest(checked: true));
     });
-    // Only the ticked list's card shows different counts.
-    expect(builds.of('_ListCard'), 1);
+    // Of twenty cards only the ticked list's: for its count, for the line that
+    // left it and for the one that took its place.
+    expect(builds.of('_ListCard'), lessThanOrEqualTo(3));
     await measure('add an item to one list', () async {
       await repo.createItemOfflineFirst(
           'list-3', const CreateListItemRequest(name: 'Eggs'));

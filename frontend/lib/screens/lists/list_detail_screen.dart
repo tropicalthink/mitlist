@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
@@ -23,11 +24,15 @@ import '../../moments/moment_director.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/app_dialog.dart';
 import '../../models/section_models.dart';
 import '../../providers/presence_provider.dart' show onlineMemberIdsProvider;
 import '../../providers/section_provider.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_input.dart';
+import '../../widgets/app_tap.dart';
+import '../../widgets/page_keys.dart';
 import '../../widgets/app_toast.dart';
 import '../../sheets/cost_summary_sheet.dart';
 import '../../widgets/list/list_all_done_panel.dart';
@@ -64,8 +69,9 @@ import '../../widgets/list/list_household_lines.dart';
 import '../../widgets/hub/widget_promo_sheet.dart'
     show noteListVisitAndMaybeOfferWidgets;
 import '../../widgets/list/staple_chips.dart';
+import '../scanner/unfinished_scan.dart';
 import 'list_detail_controller.dart';
-import 'list_undo_stack.dart' show listItemWithId;
+import 'list_undo_stack.dart' show ListUndoStep, listItemWithId;
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
@@ -125,6 +131,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The router path this screen was opened at, read when it first built.
   String? _ownPath;
+  Timer? _addressTimer;
 
   /// The line being edited moved to its server id: its fields stay open
   /// while the row rebuilds under the new key, instead of the lost focus
@@ -145,7 +152,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The add line and the suggestions under it are one tap region: a tap on
   /// a suggestion is not a tap outside the field.
-  final Object _composerTapGroup = Object();
+  Object get _composerTapGroup => _handedLine.tapGroup;
   bool _pointerOnSuggestions = false;
   bool _hideSuggestionsAfterPointer = false;
 
@@ -159,6 +166,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ({
           ListItem item,
           bool reorderable,
+          bool left,
           bool collapsing,
           bool enters,
           LineInk ink,
@@ -202,7 +210,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   final Map<String, Offset> _enterFrom = {};
 
   /// The add line, whose place a new line flies from.
-  final GlobalKey _addLineKey = GlobalKey();
+  /// The cold start's add line when it handed one over, else one of ours.
+  HandedAddLine _handedLine = HandedAddLine();
+  GlobalKey get _addLineKey => _handedLine.key;
 
   /// The tempo an entering line settles at.
   final Map<String, double> _enterSpeed = {};
@@ -348,6 +358,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _newItemController.text.trim().isNotEmpty &&
       !_newItemController.text.contains('\n');
 
+  /// The one ask under the list right now ([ListHouseholdLines.askFor]).
+  HouseholdAsk? _householdAsk;
+
   /// "Start shopping" sits at the foot of a shopping list with something
   /// left to buy, where the eye lands once the list is written; it steps
   /// aside while the person is writing or editing.
@@ -361,6 +374,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   // a field of its own, all read once when the edit is committed.
   final TextEditingController _editController = TextEditingController();
   final FocusNode _editFocusNode = FocusNode();
+
+  /// The line whose edit Escape ended: the keyboard goes back to it.
+  final FocusNode _leftLineFocusNode = FocusNode();
+  String? _leftLineId;
   final TextEditingController _editNoteController = TextEditingController();
   final FocusNode _editNoteFocusNode = FocusNode();
   final TextEditingController _editQuantityController = TextEditingController();
@@ -402,10 +419,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         _editUnitFocusNode,
         _editPriceFocusNode,
       ];
-  final TextEditingController _newItemController = TextEditingController();
+  TextEditingController get _newItemController => _handedLine.text;
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _titleFocusNode = FocusNode();
-  final FocusNode _composerFocusNode = FocusNode();
+  FocusNode get _composerFocusNode => _handedLine.focus;
   bool _editingTitle = false;
   bool _showProductSuggestions = false;
   String? _pendingCanonicalId;
@@ -443,16 +460,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       initialListName: widget.initialListName,
       initialList: _fromColdStart ? handoff?.list : null,
       initialItems: _fromColdStart ? handoff!.items : const [],
+      initialSuggestions: _fromColdStart ? handoff!.suggestions : null,
     )
       ..addListener(_onControllerChanged)
-      ..onItemIdAdopted = _onItemIdAdopted;
-    // The add line as the cold start left it, from the first frame.
+      ..onItemIdAdopted = _onItemIdAdopted
+      ..onListIdAdopted = _onListIdAdopted;
+    // The add line as the cold start left it, from the first frame: the very
+    // field, so letters typed during the swap arrive.
+    final handed = _fromColdStart ? handoff!.addLine : null;
+    if (handed != null && handed.take()) {
+      _handedLine.dispose();
+      _handedLine = handed;
+      _showProductSuggestions = handed.focus.hasFocus;
+      _typing.value = _typingAnItem;
+    }
     final carried = _fromColdStart ? handoff!.composerText : '';
-    if (carried.isNotEmpty) {
+    if (carried.isNotEmpty && _newItemController.text.isEmpty) {
       _newItemController.value = TextEditingValue(
         text: carried,
         selection: TextSelection.collapsed(offset: carried.length),
       );
+      // Its suggestions too, not only once the line has its focus back.
+      _showProductSuggestions = true;
+      _typing.value = _typingAnItem;
     }
     _scheduler = ref.read(syncSchedulerProvider);
     _composerFocusNode.addListener(_onComposerFocusChanged);
@@ -514,6 +544,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _liveHandle?.release();
       _liveHandle = null;
     } else {
+      // Left without a tap here (the browser's back, a notification): the
+      // line being edited is saved like by any other way out.
+      if (mounted && _editingItemId != null) unawaited(_commitEdit());
       _releaseOutboxHold();
     }
   }
@@ -552,6 +585,24 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         update(ref.read(onlineMemberIdsProvider(groupId)).valueOrNull);
       });
     }
+  }
+
+  /// The page's address names the list by the id it opened with. Once the
+  /// server has given it one the address does too, so a reload finds it and
+  /// a copied link means something to someone else. Only the browser's own
+  /// address: the router stays where it is.
+  void _onListIdAdopted(String listId) {
+    if (!kIsWeb) return;
+    // The router writes its own address just after it opens a page, which can
+    // be as late as this: the new one goes in after that.
+    _addressTimer?.cancel();
+    _addressTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted || _currentRouterPath() != _ownPath) return;
+      unawaited(SystemNavigator.routeInformationUpdated(
+        uri: Uri(path: '/lists/$listId'),
+        replace: true,
+      ));
+    });
   }
 
   /// The line being edited was created on this device and its create has
@@ -607,8 +658,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _takeColdStartHandoff();
       // A visit counts toward the widget offer (the third list visit of a
       // week, D-79); it waits a moment so the list is read first.
-      Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
+      Future<void>.delayed(const Duration(milliseconds: 900), () async {
+        if (!mounted || await _offerUnfinishedScan() || !mounted) return;
+        unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
       });
     }
     // The row being edited is gone (a housemate removed it, or an undo took
@@ -632,6 +684,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         !_controller.isLoading &&
         !_controller.hasError) {
       _autoFocusDone = true;
+      // The cold start's add line came with its focus and its keyboard.
+      if (_composerFocusNode.hasFocus) {
+        // The page asks for the focus as it is built; asked for again in the
+        // same frame, the line never loses it, nor its keyboard connection.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _composerFocusNode.requestFocus();
+        });
+        return;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _focusComposer();
       });
@@ -655,6 +716,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
     if (handoff.itemIds.isNotEmpty) {
       unawaited(_controller.recognizeItems(handoff.itemIds));
+    }
+    if (handoff.editItemId case final id?) {
+      // By its words when it has the server's id already.
+      final name =
+          handoff.items.where((i) => i.id == id).map((i) => i.name).firstOrNull;
+      if (_itemNow(id) ??
+              _controller.items.where((i) => i.name == name).firstOrNull
+          case final item?) {
+        // The keyboard goes to this line, not to the add line.
+        _autoFocusDone = true;
+        _startEdit(item);
+      }
     }
     unawaited(() async {
       for (final line in handoff.lines) {
@@ -764,6 +837,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// keyboard is asked for again once the app has resumed.
   void _focusComposer() {
     _requestComposerFocus();
+    // A browser has no such window to wait for, and there hiding the
+    // keyboard takes the field's focus, with what is typed at that moment.
+    if (kIsWeb) return;
     void show() {
       if (mounted &&
           _composerFocusNode.hasFocus &&
@@ -827,7 +903,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final controller = _controller;
     await controller.load();
     if (!mounted || !identical(_controller, controller)) return;
-    if (controller.consumeRefreshFailure()) {
+    if (controller.consumeRefreshFailure() && !controller.isGone) {
       final l10n = AppLocalizations.of(context)!;
       AppToast.error(context, l10n.listDetailCouldNotLoad);
     }
@@ -939,7 +1015,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _controller
         ..removeListener(_onControllerChanged)
         ..onItemIdAdopted = null
+        ..onListIdAdopted = null
         ..dispose();
+      _addressTimer?.cancel();
       // A new list is a new visit: the old one's writes go out now.
       _releaseOutboxHold();
       _ownPath = _currentRouterPath();
@@ -950,7 +1028,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         initialListName: widget.initialListName,
       )
         ..addListener(_onControllerChanged)
-        ..onItemIdAdopted = _onItemIdAdopted;
+        ..onItemIdAdopted = _onItemIdAdopted
+        ..onListIdAdopted = _onListIdAdopted;
       if (widget.autoFocusTitle) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _startEditingTitle();
@@ -968,6 +1047,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   @override
   void dispose() {
+    _addressTimer?.cancel();
     // First, so nothing below can keep the visit's writes from going out.
     _router?.routerDelegate.removeListener(_syncOutboxHold);
     _releaseOutboxHold();
@@ -980,18 +1060,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _controller
       ..removeListener(_onControllerChanged)
       ..onItemIdAdopted = null
+      ..onListIdAdopted = null
       ..dispose();
-    _newItemController.dispose();
     _flashTimer?.cancel();
     _flash.dispose();
     _itemsScroll.dispose();
     _typing.dispose();
     _titleController.dispose();
-    _composerFocusNode.dispose();
+    _handedLine.dispose();
     _titleFocusNode.dispose();
     for (final node in _editFocusNodes) {
       node.dispose();
     }
+    _leftLineFocusNode.dispose();
     for (final c in [
       _editController,
       _editNoteController,
@@ -1066,10 +1147,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         : 1.0;
     if (!value) director.touch();
     try {
-      await _controller.toggleItem(item, value,
+      final step = await _controller.toggleItem(item, value,
           disableAnimations: disableAnimations, speed: speed);
       if (offerUndo && mounted) {
         _offerUndo(
+          step,
           AppLocalizations.of(context)!.listItemCheckedToast(item.name),
           haptic: false,
         );
@@ -1109,12 +1191,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final several = splitComposerItems(text);
     if (several.length > 1) {
       try {
-        await _addSeveral(several);
+        await _addSeveral(several, lastIs: _pendingCanonicalId);
       } finally {
         _finishOperation(operation);
       }
       return;
     }
+    // "- milk" is milk.
+    final line = several.isEmpty ? text : several.single;
     final canonicalId = _pendingCanonicalId;
     final typedQuery = _pendingTypedQuery;
     _pendingCanonicalId = null;
@@ -1126,7 +1210,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // Clear only after that publish, so there is never a frame where the value
     // is visible in neither place.
     final addFuture = _controller.addItem(
-      text,
+      line,
       canonicalItemId: canonicalId,
       pickedFromQuery: canonicalId == null ? null : typedQuery,
     );
@@ -1170,13 +1254,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final outcome = await addFuture;
       if (!mounted) return;
-      final parsed = parseComposerItem(text);
-      if (outcome != AddItemOutcome.created) {
-        // The words named a line the list already has: point at it.
-        final match = _controller.matchingLineFor(parsed);
-        if (match != null) _reveal(match.id, flash: true);
-      }
-      _reportAddOutcome(outcome, parsed.name);
+      final parsed = parseAddLine(line);
+      // The words named a line the list already has: point at it.
+      final match = outcome == AddItemOutcome.created
+          ? null
+          : _controller.matchingLineFor(parsed);
+      if (match != null) _reveal(match.id, flash: true);
+      _reportAddOutcome(outcome, match?.name ?? parsed.name);
     } catch (e) {
       if (!mounted) return;
       // Only restore if the field is still empty — the user may have already
@@ -1196,11 +1280,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// A pasted or dictated list: every item lands at once, each through the
   /// same add as a typed one (so "2 kg flour" keeps its amount and a line
   /// already on the list is not doubled), and one toast counts them.
-  Future<void> _addSeveral(List<String> names) async {
+  /// [lastIs] is the item a suggestion picked for the last of them named.
+  Future<void> _addSeveral(List<String> names, {String? lastIs}) async {
     _pendingCanonicalId = null;
     _pendingTypedQuery = null;
     final before = {for (final item in _controller.items) item.id};
-    final adds = [for (final name in names) _controller.addItem(name)];
+    final adds = [
+      for (final (i, name) in names.indexed)
+        _controller.addItem(name,
+            canonicalItemId: i == names.length - 1 ? lastIs : null),
+    ];
     _newItemController.clear();
     final added = _controller.items
         .where((item) => !before.contains(item.id))
@@ -1402,11 +1491,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final operation = _operationKey('item:${item.id}');
     if (!_beginOperation(operation)) return;
     try {
-      await _controller.deleteItem(item);
+      final step = await _controller.deleteItem(item);
       // A swipe sits right beside tap-to-edit: every removal says so and
       // can be taken back (with its id, position and photos).
       if (mounted) {
-        _offerUndo(
+        _offerUndo(step,
             AppLocalizations.of(context)!.listItemRemovedToast(item.name));
       }
     } catch (e) {
@@ -1421,15 +1510,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// A toast for the change just made, whose Undo takes back exactly that
   /// change: nothing, when something newer has been recorded since.
-  void _offerUndo(String message, {bool haptic = true}) {
-    final step = _controller.undoStack.nextUndo;
+  void _offerUndo(ListUndoStep? step, String message, {bool haptic = true}) {
     if (step == null) return;
     AppToast.undo(
       context,
       message: message,
       haptic: haptic,
       onUndo: () {
-        if (!mounted || _controller.undoStack.nextUndo != step) return;
+        if (!mounted || !_controller.undoStack.isNext(step)) return;
         unawaited(_undoOrRedo(undo: true));
       },
     );
@@ -1531,7 +1619,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final listId = _controller.listId;
     final current =
         sections.where((s) => s.listIds.contains(listId)).firstOrNull?.id;
-    Widget option(String label, String? id) => InkWell(
+    Widget option(String label, String? id) => AppTap(
+          ink: true,
+          selected: id == current,
           onTap: () => Navigator.of(context).pop((id: id)),
           child: ConstrainedBox(
             constraints:
@@ -1881,6 +1971,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
+  /// A scan the app was closed in the middle of.
+  Future<bool> _offerUnfinishedScan() async {
+    final groupId = _controller.groupId, userId = _controller.userId;
+    if (groupId == null || userId == null) return false;
+    return UnfinishedScan.offer(
+      context,
+      userId: userId,
+      groupId: groupId,
+      listId: _controller.listId,
+      listName: _controller.listName.isNotEmpty ? _controller.listName : null,
+    );
+  }
+
   Future<void> _launchScan({ImageSource? source}) async {
     final groupId = _controller.groupId;
     final userId = await _controller.ensureUserId();
@@ -1911,28 +2014,76 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // before it may leave the screen, matching the in-app back arrow.
       canPop: !_editingTitle && _editingItemId == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (_editingItemId != null) {
-          _editFocusNode.unfocus();
-          unawaited(_commitEdit());
-        } else if (_editingTitle) {
-          // Drop editing state before unfocusing so the blur listener doesn't
-          // treat this cancel as a submit.
-          setState(() => _editingTitle = false);
-          _titleFocusNode.unfocus();
-        }
+        if (!didPop) _closeEditing();
       },
-      // "That was me" re-inks the guest's ticks here once (plan 072).
-      child: ReInkHost(
-        groupId: _controller.groupId,
-        feature: RippleFeature.lists,
-        ready: _controller.isReady && !_controller.isLoading,
-        child: _buildScaffold(l10n),
+      child: PageKeys(
+        onEscape:
+            _editingTitle || _editingItemId != null ? _closeEditing : null,
+        onUndo: () => _undoOrRedo(undo: true),
+        onRedo: () => _undoOrRedo(undo: false),
+        // "That was me" re-inks the guest's ticks here once (plan 072).
+        child: ReInkHost(
+          groupId: _controller.groupId,
+          feature: RippleFeature.lists,
+          ready: _controller.isReady && !_controller.isLoading,
+          child: _buildScaffold(l10n),
+        ),
+      ),
+    );
+  }
+
+  /// Back and Escape while a line (saved) or the title (dropped) is edited.
+  void _closeEditing() {
+    if (_editingItemId != null) {
+      _leftLineId = _editingItemId;
+      _editFocusNode.unfocus();
+      unawaited(_commitEdit());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _editingItemId == null) {
+          _leftLineFocusNode.requestFocus();
+        }
+      });
+    } else if (_editingTitle) {
+      // Drop editing state before unfocusing so the blur listener doesn't
+      // treat this cancel as a submit.
+      setState(() => _editingTitle = false);
+      _titleFocusNode.unfocus();
+    }
+  }
+
+  /// Someone deleted the list while it was open here, or the link was to one
+  /// that is not there: said once, with the way out, and nothing to type into.
+  Widget _buildGone(AppLocalizations l10n) {
+    return Scaffold(
+      appBar: MitlistAppBar(
+        showStandardActions: false,
+        leading: IconButton(
+          icon: const AppIcon(name: 'arrowLeft'),
+          tooltip: l10n.commonBack,
+          onPressed: () => context.go('/lists'),
+        ),
+        title: Text(
+          _controller.listName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: Center(
+        child: AppEmptyState(
+          title: l10n.listDetailGone,
+          description: l10n.listDetailGoneDesc,
+          action: AppButton(
+            text: l10n.navLists,
+            variant: AppButtonVariant.outline,
+            onPressed: () => context.go('/lists'),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildScaffold(AppLocalizations l10n) {
+    if (_controller.isGone) return _buildGone(l10n);
     _followPresence();
     final hasSections = _sectionsHere().isNotEmpty;
     // A guest alone keeps the first launch's two doors, in the bar where
@@ -1943,6 +2094,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 title: _controller.listName, otherActions: 0)
             ? _GuestDoors.inBar
             : _GuestDoors.inMenu;
+    final roomWithUndo = guestDoors != _GuestDoors.inBar ||
+        ListGuestDoors.fit(context,
+            title: _controller.listName, otherActions: 1);
+    bool inviteInMenu() =>
+        guestDoors == _GuestDoors.inMenu ||
+        !roomWithUndo && _controller.undoStack.hasHistory;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -1960,22 +2117,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 onPressed: () => Navigator.of(context).pop(_controller.dirty),
               ),
               title: _editingTitle
-                  ? TextField(
+                  ? FieldName(
+                      name: l10n.commonListName,
                       controller: _titleController,
-                      focusNode: _titleFocusNode,
-                      autofocus: true,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: const [
-                        RuneLimitFormatter(kMaxListNameRunes),
-                      ],
-                      style: Theme.of(context).textTheme.titleMedium,
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onSubmitted: (_) => _submitTitleEdit(),
-                    )
+                      child: TextField(
+                        controller: _titleController,
+                        focusNode: _titleFocusNode,
+                        autofocus: true,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: const [
+                          RuneLimitFormatter(kMaxListNameRunes),
+                        ],
+                        style: Theme.of(context).textTheme.titleMedium,
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onSubmitted: (_) => _submitTitleEdit(),
+                      ))
                   // How far along and when the house is reminded sit on the
                   // title line, not as bars of their own above the first item.
                   : _buildTitleLine(l10n),
@@ -1988,6 +2148,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     keyPrefix: 'list',
                     onInvite: () => unawaited(_haveInvite()),
                     onSignIn: () => unawaited(_signInInstead()),
+                    changes: _controller.undoStack,
+                    inviteGivesWay: inviteInMenu,
                   ),
                 _buildUndoAction(l10n),
                 PopupMenuButton<String>(
@@ -1997,17 +2159,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   itemBuilder: (context) => [
                     // Where the bar has no room for them (narrow, long
                     // words, large text).
-                    if (guestDoors == _GuestDoors.inMenu) ...[
+                    if (inviteInMenu())
                       PopupMenuItem(
                         value: 'have_invite',
                         child: Text(l10n.coldStartHaveInvite),
                       ),
+                    if (guestDoors == _GuestDoors.inMenu)
                       PopupMenuItem(
                         value: 'sign_in',
                         child: Text(l10n.coldStartSignIn),
                       ),
-                      const PopupMenuDivider(),
-                    ],
+                    if (inviteInMenu()) const PopupMenuDivider(),
                     if (_controller.groupId != null)
                       PopupMenuItem(
                         value: 'share',
@@ -2083,37 +2245,42 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ],
         ),
       ),
-      body: Column(
-        children: [
-          if (_controller.groupId != null)
-            ListGroupBanner(groupId: _controller.groupId!),
-          if (_controller.groupId case final groupId?)
-            ShoppingNowLine(groupId: groupId, listId: _controller.listId),
-          Expanded(child: _buildBody()),
-          if (_offerTrip)
-            SafeArea(
+      // Here and not at the end of the body, so a toast sits above it.
+      bottomNavigationBar: !_offerTrip
+          ? null
+          : SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.md,
+                  vertical: MitlistSpacing.sm,
                 ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    key: const ValueKey('list-start-shopping'),
-                    text: l10n.listDetailStartShopping,
-                    icon: const AppIcon(name: 'shoppingCartOutline'),
-                    onPressed: () => context.pushNamed('shoppingTrip'),
-                  ),
+                child: AppButton(
+                  key: const ValueKey('list-start-shopping'),
+                  text: l10n.listDetailStartShopping,
+                  icon: const AppIcon(name: 'shoppingCartOutline'),
+                  // One solid button on the screen: the share line's, while
+                  // it is up.
+                  variant: _householdAsk == HouseholdAsk.share
+                      ? AppButtonVariant.outline
+                      : AppButtonVariant.solid,
+                  onPressed: () => context.pushNamed('shoppingTrip'),
                 ),
               ),
             ),
-          // The body ends at the keyboard, so this sits right on top of it.
-          if (_editingItem case final item?) _buildEditAccessory(item),
-        ],
+      body: LayoutBuilder(
+        builder: (context, room) => Column(
+          children: [
+            if (_controller.groupId != null)
+              ListGroupBanner(groupId: _controller.groupId!),
+            if (_controller.groupId case final groupId?)
+              ShoppingNowLine(groupId: groupId, listId: _controller.listId),
+            Expanded(child: _buildBody()),
+            // The body ends at the keyboard, so this sits right on top of it.
+            if (_editingItem case final item?)
+              if (_showsEditDetails(room.maxHeight)) _buildEditAccessory(item),
+          ],
+        ),
       ),
     );
   }
@@ -2264,6 +2431,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               currency: _controller.groupCurrency,
               pictures: _shoppingList,
               onArrived: (ids) => setState(() => _arrivedMembers = ids),
+              onAsk: (ask) => setState(() => _householdAsk = ask),
             ),
           ),
         if (open.isEmpty && done.isNotEmpty)
@@ -2309,9 +2477,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
     final scheme = Theme.of(context).colorScheme;
     // The add line stays at the top whatever the scroll, and what matches
-    // the words being typed opens right under it, above the items. With the
-    // keyboard up on a small phone the two scroll on their own rather than
-    // push the list off the screen.
+    // the words being typed opens right under it, over the items: the list
+    // does not move with every letter.
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2328,36 +2495,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildAddLine(),
-                  if (_offerStaples)
-                    StapleChips(
-                      onList: {
-                        for (final i in _controller.items) i.name.toLowerCase(),
-                      },
-                      onAdd: (word) => unawaited(_addStaple(word)),
-                    ),
-                  ListenableBuilder(
-                    listenable: Listenable.merge(
-                        [_controller.suggestionsRevision, _typing]),
-                    builder: (context, _) => _typingAnItem
-                        ? TapRegion(
-                            groupId: _composerTapGroup,
-                            child: Listener(
-                              onPointerDown: (_) =>
-                                  _pointerOnSuggestions = true,
-                              onPointerUp: (_) => _releaseSuggestionPointer(),
-                              onPointerCancel: (_) =>
-                                  _releaseSuggestionPointer(),
-                              child: ListComposerSuggestions(
-                                controller: _newItemController,
-                                onAdd: _addItem,
-                                suggestions: _controller.suggestions,
-                                pictures: _shoppingList,
-                                onSuggestionSelected: (s, typedQuery) {
-                                  _pendingCanonicalId = s.canonicalItemId;
-                                  _pendingTypedQuery = typedQuery;
-                                },
-                              ),
-                            ),
+                  // Out of the way of the suggestions with the first letter.
+                  ValueListenableBuilder(
+                    valueListenable: _typing,
+                    builder: (context, _, __) => _offerStaples &&
+                            constraints.maxHeight >= kStapleChipsRoom
+                        ? StapleChips(
+                            onList: {
+                              for (final i in _controller.items)
+                                i.name.toLowerCase(),
+                            },
+                            onAdd: (word) => unawaited(_addStaple(word)),
                           )
                         : const SizedBox.shrink(),
                   ),
@@ -2366,7 +2514,36 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             ),
           ),
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
-          Expanded(child: items),
+          Expanded(
+            child: SuggestionsOverList(
+              list: items,
+              suggestions: ListenableBuilder(
+                listenable: Listenable.merge(
+                    [_controller.suggestionsRevision, _typing]),
+                builder: (context, _) => _typingAnItem
+                    ? TapRegion(
+                        groupId: _composerTapGroup,
+                        child: Listener(
+                          onPointerDown: (_) => _pointerOnSuggestions = true,
+                          onPointerUp: (_) => _releaseSuggestionPointer(),
+                          onPointerCancel: (_) => _releaseSuggestionPointer(),
+                          child: ListComposerSuggestions(
+                            controller: _newItemController,
+                            onAdd: _addItem,
+                            suggestions: _controller.suggestions,
+                            pictures: _shoppingList,
+                            picker: _handedLine.picker,
+                            onSuggestionSelected: (s, typedQuery) {
+                              _pendingCanonicalId = s.canonicalItemId;
+                              _pendingTypedQuery = typedQuery;
+                            },
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -2388,8 +2565,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       controller: _newItemController,
       focusNode: _composerFocusNode,
       tapRegionGroupId: _composerTapGroup,
+      picker: _handedLine.picker,
       onAdd: _addItem,
-      onScan: () => _launchScan(),
+      // Photos are read on the device, which a browser cannot do.
+      onScan: _launchScan,
       hint: hint,
     );
     _addLine = (pictures: _shoppingList, hint: hint, line: line);
@@ -2407,6 +2586,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final inputs = (
       item: item,
       reorderable: reorderable,
+      left: _leftLineId == item.id,
       collapsing: _controller.isCollapsing(item.id),
       enters: _entering.contains(_controller.rowKeyFor(item.id)),
       ink: _lineInkFor(item),
@@ -2475,7 +2655,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildDismissibleCore(ListItem item, {bool reorderable = false}) {
     final editing = _editingItemId == item.id;
     return Dismissible(
-      key: ValueKey('dismiss-${item.id}'),
+      // The same row when its id becomes the server's: a field being typed in
+      // stays the same field.
+      key: ValueKey('dismiss-${_controller.rowKeyFor(item.id)}'),
       // A line being typed in does not swipe away under the thumb.
       direction: editing ? DismissDirection.none : DismissDirection.endToStart,
       // If another gesture holds the save lock, refuse the dismissal instead
@@ -2509,6 +2691,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final line = ListItemLine(
       item: item,
       editing: editing,
+      fieldKey: _controller.rowKeyFor(item.id),
       editController: editing ? _editController : null,
       editFocusNode: editing ? _editFocusNode : null,
       noteController: editing ? _editNoteController : null,
@@ -2537,6 +2720,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // Up or down a place, for a screen reader: by the line's id, so the
       // line need not be built again when its place changes.
       onMove: reorderable ? (by) => unawaited(_moveLine(item.id, by)) : null,
+      focusNode: _leftLineId == item.id ? _leftLineFocusNode : null,
+      onDelete: () {
+        if (!_isOperationActive(_operationKey('item:${item.id}'))) {
+          unawaited(_deleteItem(item));
+        }
+      },
     );
     if (!editing) return line;
     return TapRegion(
@@ -2566,13 +2755,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     return before == null ? null : listItemWithId(before, id);
   }
 
+  /// A phone on its side with the keyboard up leaves room for the add line
+  /// and one more: the line being edited, not its details over it. They are
+  /// back when the keyboard goes or the phone is turned. One being typed in
+  /// stays.
+  bool _showsEditDetails(double height) =>
+      height >= 160 ||
+      _editQuantityFocusNode.hasFocus ||
+      _editUnitFocusNode.hasFocus ||
+      _editPriceFocusNode.hasFocus;
+
   /// The amount, unit, price, note, photo and delete controls of the line
   /// being edited, pinned above the keyboard.
   Widget _buildEditAccessory(ListItem item) {
     final photos = _controller.photosFor(item.id);
     final hasPhoto = photos != null && photos.isNotEmpty;
     return ListItemEditAccessory(
-      key: ValueKey('list-edit-accessory-${item.id}'),
+      // Not made anew when the line's id becomes the server's: the price
+      // field would go from under the fingers.
+      key: ValueKey('list-edit-accessory-${_controller.rowKeyFor(item.id)}'),
       itemName: item.name,
       quantityController: _editQuantityController,
       quantityFocusNode: _editQuantityFocusNode,

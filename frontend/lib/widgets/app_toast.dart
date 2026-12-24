@@ -8,6 +8,7 @@ import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../utils/haptics.dart';
 import 'app_icon.dart';
+import 'app_tap.dart';
 
 /// What a toast is telling the user. This is the part Material's SnackBar
 /// never had: today a settlement recorded and a settlement that failed produce
@@ -66,9 +67,10 @@ class AppToast {
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
+    Duration? duration,
   }) =>
       _show(context, message, AppToastTone.info,
-          actionLabel: actionLabel, onAction: onAction);
+          duration: duration, actionLabel: actionLabel, onAction: onAction);
 
   /// A success the user can take back. Stays ten seconds, over three times as
   /// long as a plain confirmation, because an undo nobody has time to reach is
@@ -116,7 +118,9 @@ class AppToast {
           padding: EdgeInsets.zero,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(MitlistSpacing.space4),
-          duration: notificationDuration,
+          duration: _long(messenger.context, onAction)
+              ? screenReaderActionDuration
+              : notificationDuration,
           content: _ToastBody(
             message: body,
             title: title,
@@ -135,6 +139,13 @@ class AppToast {
   /// Errors linger: the user has to read them, and often act on them.
   static const Duration errorDuration = Duration(seconds: 5);
   static const Duration undoDuration = Duration(seconds: 10);
+
+  /// With a screen reader on, whoever is told of an Undo still has to find
+  /// it: a toast with something to press waits a minute for them.
+  static const Duration screenReaderActionDuration = Duration(minutes: 1);
+
+  static bool _long(BuildContext context, VoidCallback? onAction) =>
+      onAction != null && MediaQuery.accessibleNavigationOf(context);
 
   static Duration _durationFor(AppToastTone tone) => switch (tone) {
         AppToastTone.success => successDuration,
@@ -184,7 +195,9 @@ class AppToast {
           // It has to float clear of the edges or its ink offset is sheared
           // off against them and it stops reading as an object on the screen.
           margin: const EdgeInsets.all(MitlistSpacing.space4),
-          duration: duration ?? _durationFor(tone),
+          duration: _long(context, onAction)
+              ? screenReaderActionDuration
+              : duration ?? _durationFor(tone),
           content: _ToastBody(
             message: message,
             tone: tone,
@@ -242,8 +255,8 @@ class _ToastBody extends StatelessWidget {
         isDark ? MitlistColors.neutral900 : MitlistColors.surfacePrimary;
 
     // No Semantics wrapper here: SnackBar already declares its content a live
-    // region and merges the subtree into one node, so the message and any
-    // action are announced together. Adding another only duplicated the flag.
+    // region. The action is a button of its own in it, not a part of the
+    // message that happens to react to a press.
     return Container(
         decoration: BoxDecoration(
           color: surface,
@@ -251,55 +264,100 @@ class _ToastBody extends StatelessWidget {
           boxShadow: MitlistShadows.lifted,
         ),
         padding: const EdgeInsets.all(MitlistSpacing.space3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ExcludeSemantics(
-              child: AppIcon(
-                name: _iconName,
-                size: MitlistSpacing.space6,
-                color: _toneColor(isDark),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final action = actionLabel != null && onAction != null
+              ? _ToastAction(
+                  label: actionLabel!,
+                  // Taking the action answers the toast, so it closes; anything
+                  // the action shows next takes its place.
+                  onPressed: () {
+                    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                    onAction!();
+                  },
+                  ink: ink,
+                )
+              : null;
+          // Beside the words while they still read there, in two lines; under
+          // them on a narrow phone, in a long language or with large text.
+          final below = action != null &&
+              !_fitsBeside(context, constraints.maxWidth, theme.textTheme);
+          final row = Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ExcludeSemantics(
+                child: AppIcon(
+                  name: _iconName,
+                  size: MitlistSpacing.space6,
+                  color: _toneColor(isDark),
+                ),
               ),
-            ),
-            const SizedBox(width: MitlistSpacing.space3),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (title != null)
+              const SizedBox(width: MitlistSpacing.space3),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title != null)
+                      Text(
+                        title!,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(color: colorScheme.onSurface),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     Text(
-                      title!,
-                      style: theme.textTheme.titleSmall
+                      message,
+                      style: theme.textTheme.bodyMedium
                           ?.copyWith(color: colorScheme.onSurface),
-                      maxLines: 1,
+                      maxLines: 5,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  Text(
-                    message,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: colorScheme.onSurface),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(width: MitlistSpacing.space3),
-              _ToastAction(
-                label: actionLabel!,
-                // Taking the action answers the toast, so it closes; anything
-                // the action shows next takes its place.
-                onPressed: () {
-                  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-                  onAction!();
-                },
-                ink: ink,
-              ),
+              if (action != null && !below) ...[
+                const SizedBox(width: MitlistSpacing.space3),
+                action,
+              ],
             ],
-          ],
-        ));
+          );
+          if (!below) return row;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              row,
+              const SizedBox(height: MitlistSpacing.space3),
+              action,
+            ],
+          );
+        }));
+  }
+
+  /// Whether the message takes at most two lines next to its action.
+  bool _fitsBeside(BuildContext context, double width, TextTheme text) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    TextPainter painter(String words, TextStyle? style) => TextPainter(
+          text: TextSpan(text: words, style: base.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 2,
+        );
+    final label = painter(actionLabel!, text.labelLarge)..layout();
+    // The button's label, its padding and border, the icon and the gaps.
+    final room = width -
+        label.width -
+        MitlistSpacing.space3 * 2 -
+        2 -
+        MitlistSpacing.space6 -
+        MitlistSpacing.space3 * 2;
+    label.dispose();
+    if (room <= 0) return false;
+    final words = painter(message, text.bodyMedium)..layout(maxWidth: room);
+    final fits = !words.didExceedMaxLines;
+    words.dispose();
+    return fits;
   }
 }
 
@@ -337,16 +395,12 @@ class _ToastActionState extends State<_ToastAction> {
             theme.colorScheme.onSurface.withValues(alpha: 0.12), rest)
         : rest;
 
-    return InkWell(
+    return AppTap(
       onTap: widget.onPressed,
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      splashFactory: NoSplash.splashFactory,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      focusColor: Colors.transparent,
+      // Fades to its pressed colour.
       child: AnimatedContainer(
         duration: disableAnimations ? Duration.zero : MitlistAnimations.micro,
         curve: MitlistAnimations.easeExit,

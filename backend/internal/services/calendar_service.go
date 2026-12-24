@@ -11,6 +11,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 // CalendarService aggregates meal plans, chores, expenses and reminders into calendar events.
@@ -100,8 +101,8 @@ func (s *CalendarService) DayRange(ctx context.Context, groupID uuid.UUID, first
 	}
 	loc := householdtime.Location(zone)
 	return CalendarRange{
-		Start:    time.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, loc),
-		End:      time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day()+1, 0, 0, 0, 0, loc),
+		Start:    householdtime.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, loc),
+		End:      householdtime.Date(lastDay.Year(), lastDay.Month(), lastDay.Day()+1, 0, 0, 0, 0, loc),
 		FirstDay: time.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, time.UTC),
 		LastDay:  time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day(), 0, 0, 0, 0, time.UTC),
 	}, nil
@@ -137,7 +138,11 @@ func (s *CalendarService) GetCalendarWithOptions(ctx context.Context, user *mode
 	)
 	go func() {
 		defer close(done)
-		external, externalErr = s.external.HouseholdEvents(ctx, groupID, rng.Start, rng.End)
+		if err := safego.Run("calendar external events", func() {
+			external, externalErr = s.external.HouseholdEvents(ctx, groupID, rng.Start, rng.End)
+		}); err != nil {
+			externalErr = err
+		}
 	}()
 	events, err := s.householdEvents(ctx, user, groupID, rng)
 	<-done
@@ -186,7 +191,11 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := query(); err != nil {
+			var err error
+			if panicked := safego.Run("calendar events", func() { err = query() }); panicked != nil {
+				err = panicked
+			}
+			if err != nil {
 				errOnce.Do(func() {
 					firstErr = err
 					cancel()

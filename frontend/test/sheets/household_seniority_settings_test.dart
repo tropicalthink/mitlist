@@ -21,7 +21,7 @@ import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 // Household settings without an admin (D-82): who moved in first decides.
 // Each row offers only what the server says the reader may do.
@@ -464,7 +464,9 @@ void main() {
         ]);
       await openSettings(tester, groups, me: _mira, merge: true);
 
-      expect(find.text('Sam says Happy Otter was them, on another phone.'),
+      expect(
+          find.text(
+              'Sam says the guest account Happy Otter was theirs, on another phone.'),
           findsOneWidget);
       expect(
           find.textContaining('Sam Rivera says this was them'), findsOneWidget);
@@ -472,11 +474,11 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('member-claim-review')));
       await tester.pumpAndSettle();
-      expect(find.text('Was Happy Otter Sam?'), findsOneWidget);
+      expect(find.text('Is Sam here twice?'), findsOneWidget);
       await tester.tap(find.text('Yes, it was Sam'));
       await tester.pumpAndSettle();
       expect(groups.calls, ['confirm $_otter']);
-      expect(find.text('Happy Otter is now Sam'), findsOneWidget);
+      expect(find.text('Now one account: Sam'), findsOneWidget);
     });
 
     testWidgets('a housemate says no', (tester) async {

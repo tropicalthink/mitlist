@@ -37,6 +37,12 @@ final cookHouseholdProvider = FutureProvider<String?>((ref) async {
 /// (plans/064). Invalidate it after recording a cook or taking one back.
 final householdCooksProvider = FutureProvider.autoDispose
     .family<HouseholdCooks, String>((ref, groupId) async {
+  // A housemate cooked something, or took it back.
+  final live = ref.watch(sseServiceProvider).events.listen((event) {
+    if (event.groupId != groupId) return;
+    if (event.type == 'recipe:cooked' || event.isResync) ref.invalidateSelf();
+  });
+  ref.onDispose(live.cancel);
   final repo = await ref.watch(recipeRepositoryProvider.future);
   return repo.loadCooks(
     groupId,

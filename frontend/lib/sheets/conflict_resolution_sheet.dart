@@ -16,7 +16,6 @@ import '../utils/format_currency.dart';
 import '../utils/list_item_edit.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
-import '../widgets/app_card.dart';
 
 /// Shows unresolved edit conflicts (someone else changed an item while your
 /// change was queued). Per conflict: keep your version or use theirs.
@@ -36,6 +35,14 @@ class _ConflictBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final conflicts = ref.watch(conflictsProvider).valueOrNull ?? const [];
+    // The last one settled: there is nothing left to ask.
+    ref.listen(conflictsProvider, (before, now) {
+      if ((before?.valueOrNull?.isNotEmpty ?? false) &&
+          (now.valueOrNull?.isEmpty ?? false) &&
+          (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
+    });
 
     if (conflicts.isEmpty) {
       return Padding(
@@ -53,26 +60,25 @@ class _ConflictBody extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-            child: Text(
-              l10n.sheetConflictDescription,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+          Text(
+            l10n.sheetConflictDescription,
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
-          ...conflicts.map((c) => Padding(
-                padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                child: _ConflictCard(conflict: c),
-              )),
+          for (final (i, conflict) in conflicts.indexed) ...[
+            if (i > 0) const Divider(height: MitlistSpacing.lg),
+            _ConflictChoice(key: ValueKey(conflict.id), conflict: conflict),
+          ],
         ],
       ),
     );
   }
 }
 
-class _ConflictCard extends ConsumerWidget {
+/// One thing changed twice: both versions, each with its own Keep. Only what
+/// this person changed is compared; the rest is the same either way.
+class _ConflictChoice extends ConsumerWidget {
   final Conflict conflict;
-  const _ConflictCard({required this.conflict});
+  const _ConflictChoice({super.key, required this.conflict});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,58 +86,43 @@ class _ConflictCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final local = _patchFields(conflict.localPayloadJson);
     final server = _fields(conflict.serverPayloadJson);
+    final changed = {for (final key in local.keys) _snake(key)};
     final String mine;
     final String theirs;
     if (conflict.entityType == 'updateExpense') {
       final currency = server['currency'] as String?;
-      mine = _summarizeExpense(l10n, local, currency);
-      theirs = _summarizeExpense(l10n, server, currency);
+      mine = _summarizeExpense(l10n, local, changed, currency);
+      theirs = _summarizeExpense(l10n, server, changed, currency);
     } else {
       final listId =
           server['list_id'] ?? _fields(conflict.localPayloadJson)['listId'];
       final currency = listId is String
           ? ref.watch(_listCurrencyProvider(listId)).valueOrNull
           : null;
-      mine = _summarizeItem(l10n, local, currency);
-      theirs = _summarizeItem(l10n, server, currency);
+      mine = _summarizeItem(l10n, local, changed, currency);
+      theirs = _summarizeItem(l10n, server, changed, currency);
     }
 
-    return AppCard(
-      variant: AppCardVariant.soft,
-      tint: AppCardTint.warning,
-      padding: AppCardPadding.md,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(_title(l10n, conflict), style: theme.textTheme.bodyMedium),
-          const SizedBox(height: MitlistSpacing.sm),
-          _versionRow(context, l10n.sheetConflictLocal, mine),
-          const SizedBox(height: MitlistSpacing.xs),
-          _versionRow(context, l10n.sheetConflictServer, theirs),
-          const SizedBox(height: MitlistSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  text: l10n.sheetConflictKeepLocal,
-                  size: AppButtonSize.sm,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () => _resolve(ref, keepLocal: true),
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  text: l10n.sheetConflictKeepServer,
-                  size: AppButtonSize.sm,
-                  variant: AppButtonVariant.soft,
-                  onPressed: () => _resolve(ref, keepLocal: false),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: MitlistSpacing.md),
+        Text(_title(l10n, conflict), style: theme.textTheme.titleSmall),
+        _version(
+          context,
+          label: l10n.sheetConflictLocal,
+          value: mine,
+          keep: l10n.sheetConflictKeepLocal,
+          onKeep: () => _resolve(ref, keepLocal: true),
+        ),
+        _version(
+          context,
+          label: l10n.sheetConflictServer,
+          value: theirs,
+          keep: l10n.sheetConflictKeepServer,
+          onKeep: () => _resolve(ref, keepLocal: false),
+        ),
+      ],
     );
   }
 
@@ -152,33 +143,59 @@ class _ConflictCard extends ConsumerWidget {
     }
   }
 
-  Widget _versionRow(BuildContext context, String label, String value) {
+  Widget _version(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required String keep,
+    required VoidCallback onKeep,
+  }) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 88,
-          child: Text(label, style: theme.textTheme.labelSmall),
-        ),
-        Expanded(
-          child: Text(value, style: theme.textTheme.bodySmall),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                Text(value, style: theme.textTheme.bodyLarge),
+              ],
+            ),
+          ),
+          const SizedBox(width: MitlistSpacing.md),
+          AppButton(
+            text: AppLocalizations.of(context)!.sheetConflictKeep,
+            semanticLabel: '$keep: $value',
+            variant: AppButtonVariant.outline,
+            onPressed: onKeep,
+          ),
+        ],
+      ),
     );
   }
 
+  /// What it was called when this person began editing, else what it is now.
   static String _title(AppLocalizations l10n, Conflict c) {
-    final fields = _fields(c.serverPayloadJson);
+    final base = _fields(c.localPayloadJson)['base'];
+    final fields = {
+      ..._fields(c.serverPayloadJson),
+      if (base is Map) ...base.cast<String, dynamic>(),
+    };
     if (c.entityType == 'updateExpense') {
       final desc = fields['description'];
       return desc is String && desc.isNotEmpty
-          ? l10n.sheetConflictExpenseTitle(desc)
+          ? desc
           : l10n.sheetConflictExpenseChanged;
     }
     final name = fields['name'];
     return name is String && name.isNotEmpty
-        ? l10n.sheetConflictItemTitle(name)
+        ? name
         : l10n.sheetConflictItemChanged;
   }
 
@@ -203,10 +220,30 @@ class _ConflictCard extends ConsumerWidget {
   static Object? _field(Map<String, dynamic> fields, String key) =>
       fields[key] ?? fields[_camel(key)];
 
-  /// A version of a list item as its line shows it: "Name: Oat milk,
-  /// Amount: 2 l, Price: €2.50, Bought".
-  static String _summarizeItem(
-      AppLocalizations l10n, Map<String, dynamic> fields, String? currency) {
+  /// The [changed] fields among [all], with those that only read together.
+  static Map<String, dynamic> _only(
+      Map<String, dynamic> all, Set<String> changed) {
+    final keep = {
+      ...changed,
+      if (changed.contains('quantity') || changed.contains('unit')) ...[
+        'quantity',
+        'unit',
+      ],
+      if (changed.contains('amount')) 'currency',
+    };
+    return {
+      for (final e in all.entries)
+        if (keep.contains(_snake(e.key))) e.key: e.value,
+    };
+  }
+
+  /// A version of a list item as its line shows it: "Oat milk" when only the
+  /// name was changed, else "Amount: 2 l, Price: €2.50, Bought".
+  static String _summarizeItem(AppLocalizations l10n, Map<String, dynamic> all,
+      Set<String> changed, String? currency) {
+    final fields = _only(all, changed);
+    final only = _field(fields, 'name');
+    if (fields.length == 1 && only is String && only.isNotEmpty) return only;
     final parts = <String>[];
     void add(String label, String value) =>
         parts.add(l10n.sheetConflictField(label, value));
@@ -222,10 +259,16 @@ class _ConflictCard extends ConsumerWidget {
       add(l10n.listItemUnit, unit);
     }
     final note = _field(fields, 'note');
-    if (note is String && note.isNotEmpty) add(l10n.listItemNoteLabel, note);
+    if (note is String && note.isNotEmpty) {
+      add(l10n.listItemNoteLabel, note);
+    } else if (changed.contains('note')) {
+      add(l10n.listItemNoteLabel, '–');
+    }
     final price = _field(fields, 'price_cents');
     if (price is num) {
       add(l10n.listDetailPriceInput, _money(l10n, price.toInt(), currency));
+    } else if (changed.contains('price_cents')) {
+      add(l10n.listDetailPriceInput, '–');
     }
     final checked = _field(fields, 'checked');
     if (checked is bool) {
@@ -237,7 +280,10 @@ class _ConflictCard extends ConsumerWidget {
 
   /// A version of an expense: "Amount: €12.00, Category: Groceries, ...".
   static String _summarizeExpense(AppLocalizations l10n,
-      Map<String, dynamic> fields, String? serverCurrency) {
+      Map<String, dynamic> all, Set<String> changed, String? serverCurrency) {
+    final fields = _only(all, changed);
+    final only = _field(fields, 'description');
+    if (fields.length == 1 && only is String && only.isNotEmpty) return only;
     final parts = <String>[];
     void add(String label, String value) =>
         parts.add(l10n.sheetConflictField(label, value));
@@ -263,6 +309,8 @@ class _ConflictCard extends ConsumerWidget {
     final notes = _field(fields, 'notes');
     if (notes is String && notes.isNotEmpty) {
       add(l10n.listItemNoteLabel, notes);
+    } else if (changed.contains('notes')) {
+      add(l10n.listItemNoteLabel, '–');
     }
     final date = DateTime.tryParse('${_field(fields, 'date') ?? ''}');
     if (date != null) {
@@ -280,6 +328,9 @@ class _ConflictCard extends ConsumerWidget {
                   locale: l10n.localeName, decimalDigits: 2)
               .format(cents / 100)
           : formatCurrency(cents, currency, locale: l10n.localeName);
+
+  static String _snake(String camel) =>
+      camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
 
   static String _camel(String snake) {
     final parts = snake.split('_');

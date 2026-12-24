@@ -15,7 +15,6 @@ import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
-import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
@@ -54,17 +53,13 @@ class _NoLinks extends CanonicalLinkService {
   _NoLinks(AppDatabase db) : super(CanonicalResolverService(db));
 
   @override
-  Future<ResolutionContext?> prepareContext(
-    String groupId, {
-    List<String> listContext = const [],
-  }) async =>
-      null;
+  Future<ResolutionContext> prepareContext(String groupId) async =>
+      const ResolutionContext();
 
   @override
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     ResolutionContext? context,
   }) async =>
       null;
@@ -118,7 +113,7 @@ Future<_Harness> _harness() async {
       ));
   return _Harness(
     db,
-    ListRepository(db: db, remote: FakeListService(), autoSync: false),
+    ListRepository(db: db, remote: OfflineItemsListService(), autoSync: false),
   );
 }
 
@@ -209,8 +204,8 @@ void main() {
     // Eggs were already on the list; flour for 6 is three times the 200 g
     // written for 2; sugar was unticked.
     expect(await h.listRows(), [
+      ('Flour', 600.0, 'g', false),
       ('eggs', 1.0, '', false),
-      ('flour', 600.0, 'g', false),
     ]);
   });
 
@@ -225,10 +220,10 @@ void main() {
 
     // The bought line keeps its tick; the flour goes on again beside it.
     expect(await h.listRows(), [
-      ('eggs', 2.0, '', false),
+      ('Eggs', 2.0, '', false),
+      ('Flour', 200.0, 'g', false),
+      ('Sugar', 50.0, 'g', false),
       ('flour', 500.0, 'g', true),
-      ('flour', 200.0, 'g', false),
-      ('sugar', 50.0, 'g', false),
     ]);
   });
 
@@ -243,8 +238,8 @@ void main() {
 
     expect(await h.listRows(), [
       ('Eggs', 3.0, '', false),
-      ('flour', 200.0, 'g', false),
-      ('sugar', 50.0, 'g', false),
+      ('Flour', 200.0, 'g', false),
+      ('Sugar', 50.0, 'g', false),
     ]);
   });
 

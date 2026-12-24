@@ -77,7 +77,7 @@ household, not per person. That is what keeps the servers on.
 ⁴ mitlist has a barcode *field* you can type into on a product record. Nothing scans it and nothing resolves it to a product.
 ⁵ mitlist's canonical repo is self-hosted git, so there is no star count to compare — read that as "unproven", not "modest".
 
-**mitlist's honest pitch: among the tools that are free, open source, and self-hosted, it covers money, chores, shopping, and meals in one connected app, with a fully on-device mobile scanner and a locally cached grocery catalog. The public web beta is available now; iOS and Android are rolling out through TestFlight and Google Play testing.**
+**mitlist's honest pitch: among the tools that are free, open source, and self-hosted, it covers money, chores, shopping, and meals in one connected app, with a fully on-device scanner and a locally cached grocery catalog. The public web beta is available now; iOS and Android are rolling out through TestFlight and Google Play testing.**
 
 ### What each does better than us
 
@@ -104,25 +104,22 @@ household, not per person. That is what keeps the servers on.
 
 ## Self-host in 5 minutes
 
-You need a Linux machine with Docker (Compose v2), `git` and `openssl`.
+On a machine that stays on (a Raspberry Pi 4 or 5, a NAS, an old laptop, a
+small server; Intel/AMD or ARM, 1 GB of memory):
 
 ```bash
-git clone https://github.com/tropicalthink/mitlist.git
-cd mitlist
-./scripts/selfhost-setup.sh      # asks for your URL, generates every secret
-docker compose up -d --build     # first build takes 10–20 minutes
+curl -fsSL https://mitlist.me/install.sh | sh
 ```
 
-Open your URL and create an account; the phone apps connect through
-**Choose your server** on the sign-in screen. One URL serves the web app and
-the API, attachments are stored on local disk, and email is optional. Without
-it, sign-up skips the verification code.
+It asks how your household will open mitlist and ends with an address. The
+first account you make there is the owner's; the others come in by invite, and
+the phone app connects by scanning a code. `./mitlist update`, `./mitlist
+backup` and `./mitlist doctor` look after it. Prefer to see what runs? It is
+[one short compose file](selfhost/compose.yaml) and one setting.
 
-The [self-hosting guide](docs/SELF_HOSTING.md) covers HTTPS (bundled Caddy,
-your own proxy, or a Tailscale/Cloudflare tunnel), email, mobile apps and push,
-backups, upgrades and troubleshooting. Every runtime option is documented in
-[backend/.env.example](backend/.env.example) and can go in the same `.env`.
-Crash reporting is [opt-in](backend/README.md#enable-error-reporting-optional).
+The [guide](docs/SELF_HOSTING.md) answers the rest: https, your own proxy, a
+NAS, email, moving machines. Every option is in
+[backend/.env.example](backend/.env.example).
 
 The Flutter app's own build-time settings (`--dart-define`) are listed in
 [docs/build-configuration.md](docs/build-configuration.md). The hosted
@@ -147,8 +144,8 @@ PostgreSQL stores their metadata, household quota counters, and refresh sessions
 | Backend | Go (chi router, pgx) |
 | Database | PostgreSQL 16 |
 | File storage | S3 / Cloudflare R2 |
-| On-device storage | SQLite via Drift (offline outbox + bundled grocery reference DB) |
-| On-device ML | PP-OCRv6 detection + recognition on ONNX Runtime; TFLite grocery classifier |
+| On-device storage | SQLite via Drift (offline outbox and cache) |
+| On-device ML | PP-OCRv6 detection + recognition on ONNX Runtime; a 1 MB word model in plain Dart |
 
 ---
 
@@ -161,8 +158,8 @@ PostgreSQL stores their metadata, household quota counters, and refresh sessions
 - **Pinwall** — Corkboard-style household notices with reminders and entity linking.
 - **Calendar** — Unified view of chores, meal plans, expenses, and reminders.
 - **Offline-first** — Works without internet. Edits queue in an outbox and sync when you're back online; live updates stream over SSE when connected.
-- **Scanner** — Photograph a handwritten or printed shopping list and it becomes list items. Detection and recognition both run locally with bundled PP-OCRv6 models on ONNX Runtime — no cloud OCR, no network needed — followed by an on-device classifier and a review step before anything is added. Crossed-out lines are detected and skipped.
-- **Grocery brain** — An offline catalog of ~3,200 canonical grocery items and ~277k multilingual aliases ships with the app, so autocomplete, aisle ordering, and scan matching work with no server. It also learns the words your household actually uses, on the device.
+- **Scanner** — Photograph a handwritten or printed shopping list and it becomes list items. Receipts become expenses and printed recipes become recipes the same way. It all runs on the device, on phones and in the browser alike, with small PP-OCRv6 models on ONNX Runtime — no cloud OCR; phones need no network, a browser fetches the models at the first scan — followed by the on-device word model and a review step before anything is added.
+- **Grocery words** — A short list of names in five languages and a word model of about 1 MB ship with the app, the same on phones and in the browser, so autocomplete, aisle ordering, and scan matching work with no server. It also learns the words your household actually uses, on the device.
 - **Notifications** — Push to mobile (FCM) and web (VAPID), plus in-app notifications for chores, expenses, and reminders.
 - **Multi-currency** — Record expenses in any currency; balances settle in the group's base currency. Enter the FX rate by hand, or enable an opt-in live rate feed that prefills it.
 - **Multi-household** — Switch between households. One account, many groups.
@@ -176,8 +173,8 @@ PostgreSQL stores their metadata, household quota counters, and refresh sessions
 - **Your server, your data** — Connect the app directly to your instance. Guest mode means you can start without handing over an email.
 - **Export everything** — Download expenses as CSV or JSON anytime from the app.
 - **No lock-in** — Delete your account to revoke every session, remove credentials and personal profile data, and anonymize your shared household history. Export first if you want a copy.
-- **Scans stay on the device** — OCR runs entirely on your phone; list photos are never uploaded for recognition. Correcting a scan can optionally save the corrected line crops locally to improve handwriting recognition — that's off by default, stores no account, household, or list identifiers, and the samples only leave the device if you export them yourself.
-- **No telemetry by default** — mitlist collects no usage data or analytics and never phones home. Crash reporting is **opt-in**: an operator can enable it by configuring a Sentry/GlitchTip DSN (off unless set; point it at a self-hosted GlitchTip to keep crash data on your own infrastructure). See [PRIVACY.md](PRIVACY.md).
+- **Scans stay on the device** — OCR runs entirely on your phone or in your browser; list photos are never uploaded for recognition. Correcting a scan can optionally save the corrected line crops locally to improve handwriting recognition — that's off by default, stores no account, household, or list identifiers, and the samples only leave the device if you export them yourself.
+- **No telemetry by default** — mitlist collects no usage data or analytics. A self-hosted server asks the image registry once a day which versions exist, says nothing about itself, and stops with `UPDATE_CHECK=false`. Crash reporting is **opt-in**: an operator can enable it by configuring a Sentry/GlitchTip DSN (off unless set; point it at a self-hosted GlitchTip to keep crash data on your own infrastructure). See [PRIVACY.md](PRIVACY.md).
 
 ---
 
@@ -198,11 +195,10 @@ mitlist is now in public beta. The hosted web app is open to everyone at [app.mi
 | iOS | Public beta through TestFlight |
 | Android | On [Google Play](https://play.google.com/store/apps/details?id=me.mitlist) |
 | Web | Public beta at `app.mitlist.me`, or point a build at your own instance |
-| Self-host | `./scripts/selfhost-setup.sh && docker compose up -d --build` ([guide](docs/SELF_HOSTING.md)) |
+| Self-host | one command, one image: [guide](docs/SELF_HOSTING.md) |
 
-> The mobile app bundles ~117 MB of assets — the OCR models and the grocery
-> reference database — so that scanning and autocomplete work offline. Build
-> split-per-ABI APKs or an app bundle; a fat APK is much larger than you want.
+> Build split-per-ABI APKs or an app bundle; a fat APK is much larger than you
+> want.
 
 ---
 
@@ -214,12 +210,10 @@ Being honest about what the comparison tables don't show:
 - **Live FX is opt-in.** A self-hosted instance can enable a live rate feed (`FX_RATE_API_URL`) that prefills each expense's exchange rate; without it, you enter the rate by hand. The prefilled rate is advisory, not a bank-grade per-expense rate lock.
 - **No bank import.** Expenses are entered by hand (or scanned via OCR), with optional receipt photos attached per expense. No Plaid/GoCardless bank or card sync.
 - **No pantry/inventory tracking.** Unlike Grocy, mitlist doesn't track what's in your fridge or expiry dates.
-- **Handwriting recognition is good, not solved.** On the current test set the local models read ~98% of legible lines and get ~38% of them exactly right, with messy German handwriting still the weak spot. That's why the scan review screen exists — you check the result before it lands on the list.
+- **Handwriting recognition is good, not solved.** Expect to correct some lines of a handwritten list; it says which ones it is unsure of. That's why the scan review screen exists — you check the result before it lands on the list. How it is measured, with the numbers, is in [the scanner's bar](frontend/test/fixtures/scan_bar/README.md).
 - **No barcode product lookup.** The scanner reads text — printed and handwritten — but it won't resolve a barcode to a product. The bundled grocery catalog matches names, not barcodes.
-- **The app is big.** Shipping the OCR models and the grocery catalog offline costs ~117 MB of assets. That's the price of the scanner working on a plane.
 - **No per-expense comments, search, or charts.** There's a household activity feed, but you can't discuss an individual expense, search your expense history, or see a spending chart. Splitwise Pro does all three.
 - **No chat.** The pinwall is a notice board, not a conversation. Flatastic gives a flat an actual chat; mitlist assumes you already have a group chat somewhere else.
-- **The web app is the junior sibling.** The PWA covers the household, but the scanner is mobile-only — OCR needs the on-device runtime and is unavailable on web.
 - **Recipe clipping is AI-only.** No dedicated per-site parsers like Paprika, so import quality varies by source.
 - **Younger and less battle-tested.** Splitwise, IHateMoney, and Actual Budget have years of edge cases worked out. mitlist doesn't yet.
 
@@ -259,8 +253,7 @@ See [AGENTS.md](AGENTS.md) for architecture and development guidelines.
 # Frontend
 cd frontend
 flutter pub get
-python tool/fetch_ocr_models.py   # ~82 MB of on-device OCR models, kept out of git
-flutter run
+flutter run             # phones; to scan in a browser see web/scan/README.md
 
 # Backend
 cp .env.example .env    # root: docker compose DB creds (dev defaults are fine)
@@ -272,8 +265,8 @@ go run ./cmd/api
 ```
 
 The root `.env.example` ships dev-usable defaults, so `docker compose up` works
-out of the box for local development. A self-host gets strong values from
-`scripts/selfhost-setup.sh` instead (see [Self-host in 5 minutes](#self-host-in-5-minutes)).
+out of the box for local development. To run it for real, see
+[Self-host in 5 minutes](#self-host-in-5-minutes).
 
 ---
 

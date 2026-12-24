@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/spacing.dart';
+import '../utils/calendar_days.dart';
 import '../utils/household_seniority.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -31,7 +32,7 @@ class MovedOutSheet extends StatelessWidget {
       title: l10n.movedOutSheetTitle(name),
       body: MovedOutSheet(
         name: name,
-        lastDay: today.add(const Duration(days: kMovedOutNoticeDays)),
+        lastDay: addDays(today, kMovedOutNoticeDays),
       ),
     );
     return answer == true;

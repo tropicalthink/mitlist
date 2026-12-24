@@ -20,6 +20,8 @@ class AppDialog extends StatelessWidget {
   final Widget body;
   final List<Widget>? actions;
 
+  static const double _maxWidth = 520;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -38,6 +40,8 @@ class AppDialog extends StatelessWidget {
         vertical: MitlistSpacing.lg,
       ),
       child: Container(
+        // On a wide window a line of text stays short enough to read.
+        constraints: const BoxConstraints(maxWidth: _maxWidth),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.all(
@@ -90,9 +94,12 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: textTheme.titleLarge,
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: textTheme.titleLarge,
+              ),
             ),
           ),
           IconButton(
@@ -152,8 +159,9 @@ Future<T?> showAppDialog<T>({
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor:
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    // The scrim, not the ink: in the dark theme the ink is cream, and the
+    // page behind lit up.
+    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.6),
     transitionDuration: MitlistAnimations.medium,
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       if (!MitlistAnimations.enabled(context)) return child;

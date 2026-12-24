@@ -184,8 +184,7 @@ void main() {
     await repo.drainOutboxOnce();
     expect(remote.items, isEmpty);
 
-    await repo.restoreItemsOfflineFirst(_listId, cleared.items,
-        clearOpId: cleared.opId);
+    await repo.restoreItemsOfflineFirst(_listId, cleared.items);
     await afterBackoff(repo.drainOutboxOnce);
 
     expect(remote.items.keys, unorderedEquals(['i-milk', 'i-bread']));

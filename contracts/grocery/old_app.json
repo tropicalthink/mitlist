@@ -1,0 +1,84 @@
+[
+  {
+    "method": "POST",
+    "path": "/purchases",
+    "body": {
+      "events": [
+        {
+          "id": "00000100-0000-4000-8000-000000000000",
+          "canonical_item": {
+            "id": "a691dc6a-04f7-5a9e-a47d-063fc634152f",
+            "name_de": "Milch",
+            "name_en": "Milk",
+            "category": "beverages",
+            "default_unit": "ml"
+          },
+          "quantity": 1.0,
+          "unit": null,
+          "purchased_at": "2026-12-20T17:00:00.000Z",
+          "peers": []
+        },
+        {
+          "id": "00000101-0000-4000-8000-000000000000",
+          "canonical_item": {
+            "id": "fd88ae00-a911-5a57-818b-14f630b0d5bd",
+            "name_de": "Mispel",
+            "name_en": "Medlar",
+            "category": "produce",
+            "default_unit": "piece"
+          },
+          "quantity": 1.0,
+          "unit": null,
+          "purchased_at": "2026-12-20T17:00:00.000Z",
+          "peers": [
+            {
+              "id": "a691dc6a-04f7-5a9e-a47d-063fc634152f",
+              "name_de": "Milch",
+              "name_en": "Milk",
+              "category": "beverages",
+              "default_unit": "ml"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/corrections",
+    "body": {
+      "raw_text": "blubberwasser",
+      "kind": "alias",
+      "scope": "household",
+      "canonical_item_id": "b5ba4068-a65d-5bc2-ae39-1bda097e49cd",
+      "canonical_item": {
+        "id": "b5ba4068-a65d-5bc2-ae39-1bda097e49cd",
+        "name_de": "Mineralwasser",
+        "name_en": "Mineral Water",
+        "category": "beverages",
+        "default_unit": "ml"
+      },
+      "lang": "und",
+      "id": "00000102-0000-4000-8000-000000000000"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/corrections",
+    "body": {
+      "raw_text": "zopf",
+      "kind": "reject",
+      "scope": "household",
+      "canonical_item_id": "36ea45fa-937d-54bc-a343-918a920b2295",
+      "canonical_item": {
+        "id": "36ea45fa-937d-54bc-a343-918a920b2295",
+        "name_de": "Rosinenzopf",
+        "name_en": "Raisin Braid",
+        "category": "bakery",
+        "default_unit": "piece"
+      },
+      "lang": "und",
+      "id": "00000103-0000-4000-8000-000000000000"
+    }
+  }
+]

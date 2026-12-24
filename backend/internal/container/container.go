@@ -9,6 +9,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appstoresvc "github.com/mitlist-app/mitlist/internal/services/appstore"
 	fxsvc "github.com/mitlist-app/mitlist/internal/services/fx"
@@ -958,12 +959,12 @@ func (c *Container) FxService() *fxsvc.RateService {
 		}
 		c.fxService = fxsvc.NewRateService(provider, enabled)
 		if enabled {
-			go func() {
+			safego.Go("check the exchange rate provider", func() {
 				if err := c.fxService.CheckProvider(context.Background()); err != nil {
 					c.logger.Error().Err(err).Str("fx_rate_api_url", c.cfg.FxRateAPIURL).
 						Msg("FX_RATE_API_URL serves no exchange rates, so every live rate reads as unavailable (for Frankfurter use https://api.frankfurter.dev/v1)")
 				}
-			}()
+			})
 		}
 	})
 	return c.fxService

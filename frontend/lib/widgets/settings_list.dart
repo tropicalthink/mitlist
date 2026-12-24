@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
 import 'app_card.dart';
 import 'app_icon.dart';
+import 'app_tap.dart';
 
 /// A settings page's group: an optional small heading over one surface whose
 /// rows are split by hairlines. You, Your data, About and household settings
@@ -78,7 +79,7 @@ class SettingsRow extends StatelessWidget {
     required this.label,
     this.value,
     this.subtitle,
-    this.subtitleLines = 1,
+    this.subtitleLines = 3,
     this.trailing,
     this.onTap,
     this.color,
@@ -116,84 +117,93 @@ class SettingsRow extends StatelessWidget {
       if (value != null) value!,
       if (subtitle != null) subtitle!
     ];
-    return Semantics(
-      button: onTap != null,
-      enabled: onTap != null,
-      selected: selected,
-      label: semanticsLabel ?? parts.join(', '),
-      excludeSemantics: trailing == null,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
-            ),
-            child: LayoutBuilder(
-              builder: (context, constraints) => Row(
-                children: [
-                  if (icon != null) ...[
-                    IconTheme.merge(
-                      data: IconThemeData(color: color),
-                      child: icon!,
+    final trailing = this.trailing;
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              if (icon != null) ...[
+                IconTheme.merge(
+                  data: IconThemeData(color: color),
+                  child: icon!,
+                ),
+                const SizedBox(width: MitlistSpacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: color),
                     ),
-                    const SizedBox(width: MitlistSpacing.md),
-                  ],
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: color),
-                        ),
-                        if (subtitle != null)
-                          Text(
-                            subtitle!,
-                            maxLines: subtitleLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: muted),
-                          ),
-                      ],
-                    ),
-                  ),
-                  // At most a good third of the row, so the name keeps room
-                  // in German and at large text.
-                  if (value != null) ...[
-                    const SizedBox(width: MitlistSpacing.sm),
-                    ConstrainedBox(
-                      constraints:
-                          BoxConstraints(maxWidth: constraints.maxWidth * 0.42),
-                      child: Text(
-                        value!,
-                        maxLines: 1,
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        maxLines: subtitleLines,
                         overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
                         style:
-                            theme.textTheme.bodyMedium?.copyWith(color: muted),
+                            theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
-                    ),
                   ],
-                  if (trailing != null) ...[
-                    const SizedBox(width: MitlistSpacing.sm),
-                    trailing!,
-                  ] else if (onTap != null) ...[
-                    const SizedBox(width: MitlistSpacing.xs),
-                    AppIcon(name: 'chevronRight', color: muted),
-                  ],
-                ],
+                ),
               ),
-            ),
+              // At most a good third of the row, so the name keeps room
+              // in German and at large text.
+              if (value != null) ...[
+                const SizedBox(width: MitlistSpacing.sm),
+                ConstrainedBox(
+                  constraints:
+                      BoxConstraints(maxWidth: constraints.maxWidth * 0.42),
+                  child: Text(
+                    value!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  ),
+                ),
+              ],
+              if (trailing != null) ...[
+                const SizedBox(width: MitlistSpacing.sm),
+                // Part of the row, which works it.
+                ExcludeFocus(child: trailing),
+              ] else if (onTap != null) ...[
+                const SizedBox(width: MitlistSpacing.xs),
+                AppIcon(name: 'chevronRight', color: muted),
+              ],
+            ],
           ),
         ),
       ),
+    );
+    final said = semanticsLabel ?? parts.join(', ');
+    // Nothing to press: words, not a button that is off.
+    if (onTap == null && trailing is! Switch) {
+      return Semantics(
+        container: true,
+        selected: selected,
+        label: said,
+        excludeSemantics: true,
+        child: body,
+      );
+    }
+    return AppTap(
+      ink: true,
+      onTap: onTap,
+      selected: selected,
+      toggled: trailing is Switch ? trailing.value : null,
+      label: said,
+      child: body,
     );
   }
 }

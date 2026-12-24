@@ -3,13 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, DatabaseConnection, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart'
-    show MethodChannel, FontLoader, SystemChannels;
+    show FontLoader, LogicalKeyboardKey, MethodChannel, SystemChannels;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,8 @@ import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/presence_provider.dart'
     show onlineMemberIdsProvider;
 import 'package:mitlist/providers/section_provider.dart';
-import 'package:dio/dio.dart' show Dio;
+import 'package:dio/dio.dart'
+    show Dio, DioException, DioExceptionType, RequestOptions, Response;
 import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -31,11 +33,12 @@ import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/services/restock_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
+import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/storage/web/stored_writes.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/moments/ink_makers.dart';
 import 'package:mitlist/moments/pieces/closing_line.dart';
@@ -43,8 +46,10 @@ import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/moments/pieces/settle_move.dart';
 import 'package:mitlist/widgets/list/list_composer_bar.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/list/list_household_lines.dart';
 import 'package:mitlist/widgets/list/list_line_motion.dart';
 import 'package:mitlist/widgets/list/list_suggestion_line.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/a11y.dart';
@@ -128,6 +133,12 @@ class _Repo implements ListRepository {
   @override
   Stream<({String from, String to})> get listIdChanges => const Stream.empty();
 
+  /// Says a housemate deleted a list.
+  final deletedElsewhere = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get listsDeletedElsewhere => deletedElsewhere.stream;
+
   @override
   void triggerAutoSync() {}
 
@@ -204,8 +215,10 @@ ListItem _item(
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
-class _Bundled extends BundledGrocerySuggestionService {
-  _Bundled({this.gate, this.delay = Duration.zero});
+/// The word list's answer, when a test says when it comes.
+class _Words extends GrocerySuggestionService {
+  _Words(super.db, {this.gate, this.delay = Duration.zero})
+      : super(prior: HouseholdPriorService(db));
 
   /// Typed answers wait for this, like a catalog query still running.
   final Future<void>? gate;
@@ -214,7 +227,14 @@ class _Bundled extends BundledGrocerySuggestionService {
   final Duration delay;
 
   @override
-  Future<List<GrocerySuggestion>> suggest(String query, {int limit = 8}) async {
+  Future<List<GrocerySuggestion>> suggest(
+    String query,
+    String groupId, {
+    required GrocerySuggestionContext suggestionContext,
+    List<String> listContextIds = const [],
+    String? lang,
+    int limit = 8,
+  }) async {
     if (query.trim().isEmpty) return const [];
     if (gate != null) await gate;
     if (delay > Duration.zero) await Future<void>.delayed(delay);
@@ -245,10 +265,12 @@ Future<_Repo> _open(
   bool largeTextGerman = false,
   _Repo? repository,
   _Service? service,
-  _Bundled? bundled,
+  Future<void>? wordsGate,
+  Duration wordsDelay = Duration.zero,
   DateTime? remindAt,
   List<Override> extra = const [],
   List<Group> groups = const [],
+  String listId = _lid,
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -273,8 +295,8 @@ Future<_Repo> _open(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => groups),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
-      bundledGrocerySuggestionServiceProvider
-          .overrideWithValue(bundled ?? _Bundled()),
+      grocerySuggestionServiceProvider
+          .overrideWithValue(_Words(db, gate: wordsGate, delay: wordsDelay)),
       ...extra,
     ],
     child: MaterialApp(
@@ -288,7 +310,7 @@ Future<_Repo> _open(
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const ListDetailScreen(listId: _lid, initialListName: 'Groceries'),
+      home: ListDetailScreen(listId: listId, initialListName: 'Groceries'),
     ),
   ));
   await _settle(tester);
@@ -305,6 +327,16 @@ Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 300));
   }
+}
+
+/// Pumps until [work], which waits on timers, is done.
+Future<void> _until(WidgetTester tester, Future<void> work) async {
+  var done = false;
+  unawaited(work.whenComplete(() => done = true));
+  for (var i = 0; i < 200 && !done; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(done, isTrue);
 }
 
 /// Taps an item's words to edit them in place.
@@ -343,6 +375,56 @@ void main() {
   // A big household (plans/067, D-59): a list's digests reach only the people
   // who follow it, so the list says whether the reader does and lets them
   // change it.
+  testWidgets(
+      'a housemate deletes the list while it is open: the page says so and '
+      'takes no more lines', (tester) async {
+    final repo = await _open(tester, [_item('i1', 'Milk', 0)]);
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add('another-list');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add(_lid);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets(
+      'an address from before a list reached the server, opened on another '
+      'phone: gone, not a nameless list that keeps nothing', (tester) async {
+    await _open(tester, const [],
+        repository: _UnknownListRepo(), listId: 'local-made-elsewhere');
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  for (final refuses in [404, 403]) {
+    testWidgets(
+        'a list the server answers $refuses for is gone, though a copy of it '
+        'is on the phone', (tester) async {
+      final request = RequestOptions(path: '/lists/$_lid');
+      await _open(tester, const [],
+          repository: _SlowRefreshRepo(
+              [_item('i1', 'Milk', 0)],
+              Future.error(DioException(
+                requestOptions: request,
+                type: DioExceptionType.badResponse,
+                response:
+                    Response(requestOptions: request, statusCode: refuses),
+              ))
+                ..ignore()));
+      expect(find.text('This list is gone'), findsOneWidget);
+      expect(find.text('Milk'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
   testWidgets('in a big household the list menu offers Notify me',
       (tester) async {
     final service =
@@ -582,7 +664,8 @@ void main() {
     // Price: the chip opens a numeric field in the row.
     await tester.tap(_key('list-edit-price'));
     await _settle(tester);
-    expect(_key('list-edit-price-field'), findsOneWidget);
+    // It starts at the edge the chips start at, not in the middle.
+    expect(tester.getTopLeft(_key('list-edit-price-field')).dx, lessThan(80));
     await tester.enterText(_key('list-edit-price-field'), '3,5');
     await tester.tap(_key('list-edit-back'));
     await _settle(tester);
@@ -789,23 +872,21 @@ void main() {
     await _settle(tester);
     expect(find.text('Coffee'), findsOneWidget);
 
+    final bananas = tester.getTopLeft(find.text('Bananas'));
     final addLine = find.byKey(const ValueKey('list-add-line'));
     await tester.tap(addLine);
     await tester.enterText(addLine, 'mi');
     await _settle(tester);
 
-    // Typing: matches appear as lines right under the words…
+    // Typing: matches appear as lines right under the words, over the list…
     expect(find.text('Milk'), findsOneWidget);
     expect(find.text('Mint'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Milk')).dy,
       greaterThan(tester.getTopLeft(addLine).dy),
     );
-    // …above the list's own lines.
-    expect(
-      tester.getTopLeft(find.text('Mint')).dy,
-      lessThan(tester.getTopLeft(find.text('Bananas')).dy),
-    );
+    // …whose own lines have not moved.
+    expect(tester.getTopLeft(find.text('Bananas')), bananas);
     // …and the usual buys step aside.
     expect(find.text('Coffee'), findsNothing);
 
@@ -900,6 +981,45 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+        'with keys only: Enter edits a line, Escape saves it and stays on it, '
+        'Alt+arrow moves it, Delete removes it, Ctrl+Z puts it back',
+        (tester) async {
+      final (:repo, :db) = await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+        _row('c', 'Coffee', 2),
+      ]);
+      Future<void> press(LogicalKeyboardKey key,
+          {LogicalKeyboardKey? held}) async {
+        if (held != null) await tester.sendKeyDownEvent(held);
+        await tester.sendKeyEvent(key);
+        if (held != null) await tester.sendKeyUpEvent(held);
+        await _settle(tester);
+      }
+
+      await focusOn(tester, find.text('Bananas'));
+      await press(LogicalKeyboardKey.enter);
+      expect(_key('item-line-edit-b'), findsOneWidget);
+      await tester.enterText(_key('item-line-edit-b'), 'Plantains');
+      await press(LogicalKeyboardKey.escape);
+      expect(_key('item-line-edit-b'), findsNothing);
+      expect((await _stored(repo, 'b'))!.name, 'Plantains');
+
+      // Still on the line: the next key works on it.
+      await press(LogicalKeyboardKey.arrowUp, held: LogicalKeyboardKey.altLeft);
+      expect(
+        tester.getTopLeft(find.text('Plantains')).dy,
+        lessThan(tester.getTopLeft(find.text('Milk')).dy),
+      );
+      await press(LogicalKeyboardKey.delete);
+      expect(await _stored(repo, 'b'), isNull);
+      await press(LogicalKeyboardKey.keyZ,
+          held: LogicalKeyboardKey.controlLeft);
+      expect((await _stored(repo, 'b'))?.name, 'Plantains');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('delete from the edit controls, then undo, puts the row back',
         (tester) async {
       final (:repo, :db) = await _openReal(tester, [
@@ -976,6 +1096,30 @@ void main() {
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('on its side with the keyboard up, the line being edited shows',
+      (tester) async {
+    await _open(
+      tester,
+      [_item('a', 'Milk', 0), _item('b', 'Bananas', 1)],
+      size: const Size(800, 360),
+    );
+    await _startEditing(tester, 'Bananas');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200 * 3);
+    await _settle(tester);
+
+    expect(tester.takeException(), isNull);
+    final line = _key('item-line-edit-b').hitTestable();
+    expect(line, findsOneWidget);
+    expect(tester.getRect(line).bottom, lessThanOrEqualTo(160));
+    expect(_key('list-edit-accessory'), findsNothing);
+
+    // The keyboard put away: the details are back, the edit is still open.
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await _settle(tester);
+    expect(_key('list-edit-accessory'), findsOneWidget);
+    expect(_key('item-line-edit-b'), findsOneWidget);
   });
 
   testWidgets('on a 360dp phone every control is in view without scrolling',
@@ -1071,7 +1215,8 @@ void main() {
       await tester.tap(addLine);
       await tester.enterText(addLine, 'saff');
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('suggestion-Saffron')));
+      await tester
+          .tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1448,7 +1593,8 @@ void main() {
       expect(await _stored(repo, added.id), isNull);
       expect(await _stored(repo, serverId), isNotNull);
 
-      final field = tester.widget<TextField>(_key('item-line-edit-$serverId'));
+      final field =
+          tester.widget<TextField>(_key('item-line-edit-${added.id}'));
       expect(field.controller!.text, 'Eggs large',
           reason: 'still editing, nothing typed was lost');
       expect(_key('list-edit-accessory'), findsOneWidget);
@@ -1457,6 +1603,346 @@ void main() {
       expect((await _stored(repo, serverId))!.name, 'Eggs large');
       expect((await _lastPatch(db, serverId))['name'], 'Eggs large');
     });
+  });
+
+  // The controls were made anew for the new id: the price field went from
+  // under the fingers and the rest was typed into the name ("Milk2.50").
+  testWidgets('a price being typed stays in its field as the new line syncs',
+      (tester) async {
+    final (:repo, db: _) = await _openReal(tester, [_row('a', 'Milk', 0)]);
+    await repo.createItemOfflineFirst(
+        _lid, const CreateListItemRequest(name: 'Eggs'));
+    await _settle(tester);
+    await _startEditing(tester, 'Eggs');
+    final name = tester.state(find.descendant(
+        of: find.byType(ListItemLine), matching: find.byType(EditableText)));
+    await tester.tap(_key('list-edit-price'));
+    await _settle(tester);
+    await tester.enterText(_key('list-edit-price-field'), '2');
+    final price = tester.state(find.descendant(
+        of: _key('list-edit-price-field'),
+        matching: find.byType(EditableText)));
+
+    await repo.drainOutboxOnce();
+    await _settle(tester);
+    expect(await _stored(repo, 'server-item-1'), isNotNull);
+
+    final after = find.descendant(
+        of: _key('list-edit-price-field'), matching: find.byType(EditableText));
+    expect(tester.state(after), same(price));
+    expect(tester.widget<EditableText>(after).focusNode.hasFocus, isTrue);
+    expect(
+        tester.state(find.descendant(
+            of: find.byType(ListItemLine),
+            matching: find.byType(EditableText))),
+        same(name));
+    await tester.enterText(_key('list-edit-price-field'), '2.50');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    final saved = (await _stored(repo, 'server-item-1'))!;
+    expect((saved.name, saved.priceCents), ('Eggs', 250));
+  });
+
+  // A browser shows a write before it answers it (StoredWrites): the line is
+  // on the screen under its new id before anyone has been told of that id.
+  group('an edit while the browser is slow to store', () {
+    late _Storage storage;
+    setUp(() {
+      storage = _Storage();
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    });
+
+    Future<void> typePrice(WidgetTester tester, String price) async {
+      await tester.tap(_key('list-edit-price'));
+      await _settle(tester);
+      await tester.enterText(_key('list-edit-price-field'), price);
+    }
+
+    Future<ListItem> eggs(ListRepository repo, [String listId = _lid]) async =>
+        (await repo.getItemsByListOnce(listId))
+            .singleWhere((i) => i.name == 'Eggs');
+
+    final commits = <String, Future<void> Function(WidgetTester)>{
+      'Enter': (tester) =>
+          tester.testTextInput.receiveAction(TextInputAction.done),
+      'a tap elsewhere': (tester) => tester.tapAt(const Offset(200, 560)),
+      'the add line': (tester) =>
+          tester.tap(find.byKey(const ValueKey('list-add-line'))),
+      'the field losing the focus': (tester) async =>
+          FocusManager.instance.primaryFocus?.unfocus(),
+    };
+    for (final MapEntry(key: how, value: commit) in commits.entries) {
+      for (final wait in const [0, 100]) {
+        testWidgets('is saved by $how $wait ms after the new line has synced',
+            (tester) async {
+          final (:repo, db: _) =
+              await _openReal(tester, [_row('a', 'Milk', 0)], storage: storage);
+          await repo.createItemOfflineFirst(
+              _lid, const CreateListItemRequest(name: 'Eggs'));
+          await _settle(tester);
+          await _startEditing(tester, 'Eggs');
+          await typePrice(tester, '2.50');
+
+          storage.takes = const Duration(milliseconds: 400);
+          final sent = repo.drainOutboxOnce();
+          await tester.pump(Duration(milliseconds: wait));
+          await commit(tester);
+          await _settle(tester);
+          await _until(tester, sent);
+          await _settle(tester);
+
+          expect((await eggs(repo)).priceCents, 250);
+          expect(_key('list-edit-accessory'), findsNothing);
+        });
+      }
+    }
+
+    testWidgets('stays open as a line added a moment ago is stored',
+        (tester) async {
+      final (:repo, db: _) =
+          await _openReal(tester, [_row('a', 'Milk', 0)], storage: storage);
+      storage.takes = const Duration(milliseconds: 400);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Eggs');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      // Once it has grown in, and before it is stored.
+      for (var i = 0; i < 25; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      await tester.tap(find.text('Eggs'));
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.tap(_key('list-edit-price'));
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.enterText(_key('list-edit-price-field'), '2.50');
+      await _settle(tester);
+      expect(_key('list-edit-accessory'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      expect((await eggs(repo)).priceCents, 250);
+    });
+
+    testWidgets('is saved when the line is not on the device yet',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Milk', 0)], storage: storage);
+      // A browser unpacking the catalog keeps the database to itself.
+      final busy = Completer<void>();
+      final unpacking = db.transaction(() => busy.future);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Eggs');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      await _startEditing(tester, 'Eggs');
+      await typePrice(tester, '2.50');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      busy.complete();
+      await _until(tester, unpacking);
+      await _settle(tester);
+      expect((await eggs(repo)).priceCents, 250);
+    });
+
+    testWidgets('stays open as the list itself syncs', (tester) async {
+      const local = '${ListRepository.localListIdPrefix}1';
+      final (:repo, :db) =
+          await _openReal(tester, [], storage: storage, listId: local);
+      await db.enqueueOutbox(
+        id: 'op',
+        type: 'createList',
+        payload: {
+          'tempId': local,
+          'groupId': _gid,
+          'name': 'Groceries',
+          'type': 'todo',
+        },
+        idempotencyKey: 'k',
+        entityType: 'list',
+        entityId: local,
+      );
+      await repo.createItemOfflineFirst(
+          local, const CreateListItemRequest(name: 'Eggs'));
+      await _settle(tester);
+      await _startEditing(tester, 'Eggs');
+      await typePrice(tester, '2.50');
+
+      storage.takes = const Duration(milliseconds: 400);
+      final sent = repo.drainOutboxOnce();
+      // Everything else written meanwhile shows the rows as they are now.
+      final others = <Future<void>>[];
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 90));
+        others.add(db.upsertListItemsRows([_row('b', 'Bread $i', 1)]));
+      }
+      await _until(tester, Future.wait([sent, ...others]));
+      await _settle(tester);
+      expect(repo.resolveListId(local), isNot(local));
+      expect(_key('list-edit-accessory'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      expect((await eggs(repo, repo.resolveListId(local))).priceCents, 250);
+    });
+
+    testWidgets('stays open when a housemate adds a line as the new one syncs',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Milk', 0)], storage: storage);
+      await repo.createItemOfflineFirst(
+          _lid, const CreateListItemRequest(name: 'Eggs'));
+      await _settle(tester);
+      await _startEditing(tester, 'Eggs');
+      await typePrice(tester, '2.50');
+
+      storage.takes = const Duration(milliseconds: 400);
+      final sent = repo.drainOutboxOnce();
+      final others = <Future<void>>[];
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 90));
+        others.add(db.upsertListItemsRows([_row('b', 'Bread $i', 1)]));
+      }
+      await _until(tester, Future.wait([sent, ...others]));
+      await _settle(tester);
+      expect(_key('list-edit-accessory'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      expect((await eggs(repo)).priceCents, 250);
+    });
+  });
+
+  group('a refetch in the middle of an edit', () {
+    late _Storage storage;
+    late _ListServer server;
+    setUp(() {
+      storage = _Storage();
+      server = _ListServer();
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    });
+
+    /// Eggs with 2.50 typed as its price; [synced] when the server has it.
+    Future<ListRepository> editing(WidgetTester tester,
+        {required bool synced}) async {
+      final (:repo, db: _) =
+          await _openReal(tester, [], storage: storage, server: server);
+      await repo.createItemOfflineFirst(
+          _lid, const CreateListItemRequest(name: 'Eggs'));
+      if (synced) await repo.drainOutboxOnce();
+      await _settle(tester);
+      await _startEditing(tester, 'Eggs');
+      await tester.tap(_key('list-edit-price'));
+      await _settle(tester);
+      await tester.enterText(_key('list-edit-price-field'), '2.50');
+      storage.takes = const Duration(milliseconds: 400);
+      return repo;
+    }
+
+    /// The price is still being typed; Enter saves it. The line then.
+    Future<ListItem> save(WidgetTester tester, ListRepository repo) async {
+      final field = find.descendant(
+          of: _key('list-edit-price-field'),
+          matching: find.byType(EditableText));
+      expect(field, findsOneWidget, reason: 'the edit closed');
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      expect(tester.widget<EditableText>(field).controller.text, '2.50');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      storage.takes = Duration.zero;
+      await _until(tester, repo.drainOutboxOnce());
+      await _settle(tester);
+      await _until(tester, repo.refreshItems(_lid));
+      return (await repo.getItemsByListOnce(_lid)).single;
+    }
+
+    testWidgets('that brings nothing new', (tester) async {
+      final repo = await editing(tester, synced: true);
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      expect((await save(tester, repo)).priceCents, 250);
+    });
+
+    testWidgets('that brings a new amount keeps both', (tester) async {
+      final repo = await editing(tester, synced: true);
+      server.change('Eggs', const UpdateListItemRequest(quantity: 6));
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      final eggs = await save(tester, repo);
+      expect((eggs.quantity, eggs.priceCents), (6, 250));
+    });
+
+    testWidgets('that brings a new name keeps both', (tester) async {
+      final repo = await editing(tester, synced: true);
+      server.change('Eggs', const UpdateListItemRequest(name: 'Ten eggs'));
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      final eggs = await save(tester, repo);
+      expect((eggs.name, eggs.priceCents), ('Ten eggs', 250));
+    });
+
+    testWidgets('that brings a tick keeps both', (tester) async {
+      final repo = await editing(tester, synced: true);
+      server.change('Eggs', const UpdateListItemRequest(checked: true));
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      final eggs = await save(tester, repo);
+      expect((eggs.checked, eggs.priceCents), (true, 250));
+    });
+
+    testWidgets('of a line the server does not have yet', (tester) async {
+      final repo = await editing(tester, synced: false);
+      await _until(tester, repo.refreshItems(_lid));
+      await _settle(tester);
+      expect((await save(tester, repo)).priceCents, 250);
+    });
+
+    testWidgets('asked for before the line was sent, answered after',
+        (tester) async {
+      final repo = await editing(tester, synced: false);
+      final gate = server.readGate = Completer<void>();
+      final read = repo.refreshItems(_lid);
+      await _until(tester, repo.drainOutboxOnce());
+      server.readGate = null;
+      gate.complete();
+      await _until(tester, read);
+      await _settle(tester);
+      expect((await save(tester, repo)).priceCents, 250);
+    });
+  });
+
+  // Its id changes while the toast is up.
+  testWidgets("a tick's Undo still works once its new line has synced",
+      (tester) async {
+    final (:repo, db: _) =
+        await _openReal(tester, [_row('a', 'Milk', 0, checked: true)]);
+    await repo.createItemOfflineFirst(
+        _lid, const CreateListItemRequest(name: 'Eggs'));
+    await _settle(tester);
+    await tester.tap(find.textContaining('Checked off'));
+    await _settle(tester);
+    await tester.tap(find.byType(InkCheck).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    await repo.sendQueuedOpsNow((op) => op.type == 'createItem');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(await _stored(repo, 'server-item-1'), isNotNull);
+    await tester.tap(find.text('Undo'));
+    await _settle(tester);
+    expect((await _stored(repo, 'server-item-1'))!.checked, isFalse);
+  });
+
+  testWidgets('leaving by the address (the browser\'s back) saves the edit',
+      (tester) async {
+    final router = await _openRouted(tester, SyncScheduler());
+    router.go('/lists/$_lid');
+    await _settle(tester);
+    final db =
+        ProviderScope.containerOf(tester.element(find.byType(ListDetailScreen)))
+            .read(appDatabaseProvider);
+    await _startEditing(tester, 'Milk');
+    await tester.enterText(_key('item-line-edit-a'), 'Oat milk');
+    router.go('/home');
+    await _settle(tester);
+    expect(find.byType(ListDetailScreen), findsNothing);
+    final rows = await db.select(db.listItemsTable).get();
+    expect(rows.map((r) => r.name), ['Oat milk']);
   });
 
   group('several items at once', () {
@@ -1505,6 +1991,31 @@ void main() {
       await _open(tester, [_item('a', 'Bread', 0)]);
 
       expect(find.text('Start shopping'), findsOneWidget);
+    });
+
+    // One solid button on a screen: while "Share this list" asks, the trip's
+    // is an outline.
+    testWidgets('it steps back while the share line asks', (tester) async {
+      await _openReal(tester, [_row('a', 'Bread', 0), _row('b', 'Milk', 1)],
+          type: 'shopping');
+      AppButtonVariant variant() => tester
+          .widget<AppButton>(find.byKey(const ValueKey('list-start-shopping')))
+          .variant;
+      expect(variant(), AppButtonVariant.solid);
+
+      tester
+          .widget<ListHouseholdLines>(
+              find.byType(ListHouseholdLines, skipOffstage: false))
+          .onAsk!(HouseholdAsk.share);
+      await tester.pump();
+      expect(variant(), AppButtonVariant.outline);
+
+      tester
+          .widget<ListHouseholdLines>(
+              find.byType(ListHouseholdLines, skipOffstage: false))
+          .onAsk!(null);
+      await tester.pump();
+      expect(variant(), AppButtonVariant.solid);
     });
 
     testWidgets('it steps aside while the person writes', (tester) async {
@@ -1652,6 +2163,71 @@ void main() {
       expect(names, contains('Mint'));
     });
 
+    testWidgets('the list stays where it is while suggestions come and go',
+        (tester) async {
+      await _openReal(
+          tester, [for (var i = 0; i < 8; i++) _row('r$i', 'Thing $i', i)],
+          type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await _settle(tester);
+      final before = tester.getTopLeft(find.text('Thing 7'));
+      for (final typed in ['m', 'mi', 'xyzzy']) {
+        await tester.enterText(addLine, typed);
+        await tester.pump();
+        expect(tester.getTopLeft(find.text('Thing 7')), before, reason: typed);
+      }
+    });
+
+    testWidgets('Down and Return take a suggestion without a pointer',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, '3 lemo');
+      await _settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      final lemons = (await repo.getItemsByListOnce(_lid))
+          .singleWhere((i) => i.name == 'Lemons');
+      expect(lemons.quantity, 3);
+      expect(tester.widget<TextField>(addLine).focusNode!.hasFocus, isTrue);
+      expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
+    });
+
+    testWidgets('another word for a line on the list is that line',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Tomatoes', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      for (final typed in ['tomato', '- tomatoes', '2 tomato']) {
+        await tester.enterText(addLine, typed);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await _settle(tester);
+      }
+      final items = await repo.getItemsByListOnce(_lid);
+      expect(items.map((i) => (i.name, i.quantity)), [('Tomatoes', 3.0)]);
+    });
+
+    testWidgets('a pasted recipe line keeps what to do with it as its note',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, '200 g butter, softened');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      final butter = (await repo.getItemsByListOnce(_lid))
+          .singleWhere((i) => i.name == 'butter');
+      expect(
+          (butter.quantity, butter.unit, butter.note), (200, 'g', 'softened'));
+    });
+
     testWidgets(
         'a pick still adds when the field loses focus as the finger lands '
         '(web build, Chrome on Android)', (tester) async {
@@ -1711,7 +2287,7 @@ void main() {
             updatedAt: DateTime.utc(2026, 1, 1),
           ),
         ]),
-        bundled: _Bundled(gate: catalog.future),
+        wordsGate: catalog.future,
       );
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);
@@ -1738,7 +2314,7 @@ void main() {
         tester,
         repo.items,
         repository: repo,
-        bundled: _Bundled(delay: const Duration(milliseconds: 40)),
+        wordsDelay: const Duration(milliseconds: 40),
       );
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);
@@ -1923,6 +2499,16 @@ class _SlowRefreshRepo extends _Repo {
   Future<void> refreshListDetail(String listId) => refreshed;
 }
 
+/// A device that has never had the list.
+class _UnknownListRepo extends _Repo {
+  _UnknownListRepo() : super(const []);
+
+  @override
+  Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
+          String listId) async =>
+      (list: null, items: const <ListItem>[]);
+}
+
 class _NoLinks implements CanonicalLinkService {
   @override
   Future<String?> resolveHighConfidence(
@@ -1960,6 +2546,69 @@ ListItemsTableCompanion _row(
       updatedAt: Value(DateTime.utc(2026, 1, 1)),
     );
 
+/// A browser's storage: what is written shows at once, and the write is
+/// answered after [takes].
+class _Storage {
+  Duration takes = Duration.zero;
+
+  Future<void> call() async {
+    if (takes > Duration.zero) await Future<void>.delayed(takes);
+  }
+}
+
+/// Keeps the lines it is sent, as the server does.
+class _ListServer extends FakeListService {
+  final Map<String, ListItem> _lines = {};
+
+  /// While set, a read of the list waits for it with what it held when asked.
+  Completer<void>? readGate;
+
+  @override
+  Future<List<ListItem>> listItems(String listId,
+      {int limit = 50, int offset = 0}) async {
+    final lines = _lines.values.skip(offset).take(limit).toList();
+    await readGate?.future;
+    return lines;
+  }
+
+  /// A housemate's change.
+  void change(String name, UpdateListItemRequest req) {
+    final line = _lines.values.singleWhere((i) => i.name == name);
+    _lines[line.id] = req.applyTo(line, at: DateTime.utc(2026, 1, 2));
+  }
+
+  @override
+  Future<ListItem> createItem(String listId, CreateListItemRequest req,
+      {String? idempotencyKey}) async {
+    final line =
+        await super.createItem(listId, req, idempotencyKey: idempotencyKey);
+    return _lines[line.id] = line;
+  }
+
+  @override
+  Future<ListItem> updateItem(
+      String listId, String itemId, UpdateListItemRequest req,
+      {String? idempotencyKey}) async {
+    final answer = await super
+        .updateItem(listId, itemId, req, idempotencyKey: idempotencyKey);
+    final line = _lines[itemId];
+    if (line == null) return answer;
+    return _lines[itemId] = req.applyTo(line, at: line.updatedAt);
+  }
+
+  @override
+  Future<ItemList> createList(CreateListRequest req,
+          {String? idempotencyKey}) async =>
+      ItemList(
+        id: 'server-list',
+        groupId: req.groupId,
+        name: req.name,
+        type: req.type,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+}
+
 /// Opens the screen over a real repository and an in-memory database, so
 /// undo and redo run through the same offline-first paths as in the app.
 Future<({ListRepository repo, AppDatabase db})> _openReal(
@@ -1972,19 +2621,26 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   Locale? locale,
   double textScale = 1,
   List<Override> extra = const [],
+  _Storage? storage,
+  _ListServer? server,
+  String listId = _lid,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final db = AppDatabase(
-    DatabaseConnection(NativeDatabase.memory(),
+    DatabaseConnection(
+        storage == null
+            ? NativeDatabase.memory()
+            : NativeDatabase.memory().interceptWith(StoredWrites(storage.call)),
         closeStreamsSynchronously: true),
   );
-  addTearDown(db.close);
+  // A slow storage answers by timers, which nothing moves after the test.
+  if (storage == null) addTearDown(db.close);
   await db.upsertListsRows([
     ListsTableCompanion(
-      id: const Value(_lid),
+      id: Value(listId),
       groupId: const Value(_gid),
       name: Value(listName),
       type: Value(type),
@@ -1994,7 +2650,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   ]);
   await db.upsertListItemsRows(rows);
   final repo =
-      ListRepository(db: db, remote: FakeListService(), autoSync: false);
+      ListRepository(db: db, remote: server ?? _ListServer(), autoSync: false);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
@@ -2003,7 +2659,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => const []),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      grocerySuggestionServiceProvider.overrideWithValue(_Words(db)),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
       ...extra,
@@ -2023,7 +2679,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: ListDetailScreen(listId: _lid, initialListName: listName),
+      home: ListDetailScreen(listId: listId, initialListName: listName),
     ),
   ));
   await _settle(tester);
@@ -2125,7 +2781,7 @@ Future<GoRouter> _openRouted(
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => const []),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      grocerySuggestionServiceProvider.overrideWithValue(_Words(db)),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       syncSchedulerProvider.overrideWithValue(scheduler),
     ],

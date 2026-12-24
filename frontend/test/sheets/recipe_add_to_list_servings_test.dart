@@ -21,7 +21,6 @@ import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
-import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/utils/item_glyph.dart';
@@ -39,17 +38,13 @@ class _Links extends CanonicalLinkService {
   final Map<String, String> ids;
 
   @override
-  Future<ResolutionContext?> prepareContext(
-    String groupId, {
-    List<String> listContext = const [],
-  }) async =>
-      null;
+  Future<ResolutionContext> prepareContext(String groupId) async =>
+      const ResolutionContext();
 
   @override
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     ResolutionContext? context,
   }) async =>
       ids[itemName];
@@ -181,7 +176,7 @@ void main() {
     final items =
         await tester.runAsync(() => lists.getItemsByListOnce(_listId));
     expect([for (final i in items!) (i.name, i.quantity, i.unit)],
-        [('red lentils', 300.0, 'g')]);
+        [('Red lentils', 300.0, 'g')]);
   });
 
   testWidgets('a range shows and adds its top end', (tester) async {
@@ -206,7 +201,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     final items =
         await tester.runAsync(() => lists.getItemsByListOnce(_listId));
-    expect([for (final i in items!) (i.name, i.quantity)], [('potatoes', 6.0)]);
+    expect([for (final i in items!) (i.name, i.quantity)], [('Potatoes', 6.0)]);
   });
 
   testWidgets('amounts read the way the recipe page writes them, in German',

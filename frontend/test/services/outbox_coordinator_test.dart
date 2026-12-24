@@ -416,6 +416,32 @@ void main() {
           reason: 'a tick of an item that was never made cannot be sent');
     });
 
+    test('a discard cut short half way has changed nothing', () async {
+      for (final (id, type) in [
+        ('op-add', 'createExpense'),
+        ('op-edit', 'updateExpense'),
+      ]) {
+        await db.enqueueOutbox(
+          id: id,
+          type: type,
+          payload: {'localId': 'e1', 'expenseId': 'e1', 'groupId': groupId},
+          idempotencyKey: id,
+          entityType: 'expense',
+          entityId: 'e1',
+        );
+      }
+      // The app dies as the last of it is written.
+      await db.customStatement('CREATE TRIGGER killed BEFORE DELETE ON '
+          "outbox_ops WHEN old.id = 'op-edit' "
+          "BEGIN SELECT RAISE(ABORT, 'killed'); END");
+
+      await expectLater(
+          coordinator.discardFailedOp('op-add'), throwsA(anything));
+
+      expect(await db.outboxCount(), 2,
+          reason: 'an edit left alone would name what was never made');
+    });
+
     test('discarding a failed amount add drops its item and what waited on it',
         () async {
       await db.upsertListItemsRows([

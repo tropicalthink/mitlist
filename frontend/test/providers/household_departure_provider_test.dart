@@ -14,7 +14,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 const _flat = '11111111-1111-1111-1111-111111111111';
 const _office = '22222222-2222-2222-2222-222222222222';

@@ -261,9 +261,15 @@ func TestChoreRepository_CreateAssignment(t *testing.T) {
 		AssignedAt: fixedTime(),
 	}
 
+	mock.ExpectBegin()
+	mock.ExpectQuery("FOR NO KEY UPDATE OF g").WithArgs(assignment.ChoreID).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(fixedUUID()))
 	mock.ExpectExec("INSERT INTO chore_assignments").
 		WithArgs(pgxmock.AnyArg(), assignment.ChoreID, assignment.UserID, assignment.Status, pgxmock.AnyArg(), assignment.AssignedAt, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectQuery("FROM group_memberships").WithArgs(fixedUUID(), assignment.UserID).
+		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+	mock.ExpectCommit()
 
 	err := repo.CreateAssignment(context.Background(), assignment)
 	require.NoError(t, err)
@@ -421,6 +427,7 @@ func TestChoreRepository_BulkUpdateRotationStates(t *testing.T) {
 	// Orders of different lengths: the case a single unnest($2::uuid[][])
 	// statement could not express.
 	mock.ExpectBegin()
+	mock.ExpectExec("FOR NO KEY UPDATE OF g").WithArgs(pgxmock.AnyArg()).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectExec("UPDATE chore_rotation_states").
 		WithArgs([]uuid.UUID{memberA}, 0, firstID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -443,6 +450,7 @@ func TestChoreRepository_BulkUpdateRotationStates_RollsBackOnError(t *testing.T)
 	stateID := uuid.New()
 
 	mock.ExpectBegin()
+	mock.ExpectExec("FOR NO KEY UPDATE OF g").WithArgs(pgxmock.AnyArg()).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectExec("UPDATE chore_rotation_states").
 		WithArgs([]uuid.UUID{}, 0, stateID).
 		WillReturnError(assert.AnError)
@@ -499,6 +507,10 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 	}
 
 	mock.ExpectBegin()
+	household := uuid.New()
+	mock.ExpectQuery("SELECT g.id FROM groups g JOIN chores c .* FOR NO KEY UPDATE OF g").
+		WithArgs(nextAssignment.ChoreID).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(household))
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -513,6 +525,9 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 			nextAssignment.Status, nextAssignment.DueDate, nextAssignment.AssignedAt,
 			nextAssignment.CompletedAt, nextAssignment.SkipReason).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectQuery("SELECT EXISTS .* FROM group_memberships").
+		WithArgs(household, nextAssignment.UserID).
+		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
 	mock.ExpectCommit()
 
 	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment)
@@ -527,15 +542,19 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_AlreadyProcessed(t *testin
 
 	assignID := uuid.New()
 
+	completion := &models.ChoreCompletion{AssignmentID: assignID}
+	nextState := &models.ChoreRotationState{ID: uuid.New()}
+	nextAssignment := &models.ChoreAssignment{ChoreID: fixedUUID()}
+
 	mock.ExpectBegin()
+	household := uuid.New()
+	mock.ExpectQuery("SELECT g.id FROM groups g JOIN chores c .* FOR NO KEY UPDATE OF g").
+		WithArgs(nextAssignment.ChoreID).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(household))
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectRollback()
-
-	completion := &models.ChoreCompletion{AssignmentID: assignID}
-	nextState := &models.ChoreRotationState{ID: uuid.New()}
-	nextAssignment := &models.ChoreAssignment{ChoreID: fixedUUID()}
 
 	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment)
 	require.NoError(t, err)

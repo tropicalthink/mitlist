@@ -210,6 +210,7 @@ void main() {
       overrides: [
         recipeRepositoryProvider.overrideWith((ref) async => repo),
         listRepositoryProvider.overrideWith((ref) async => lists),
+        appDatabaseProvider.overrideWithValue(db),
         cachedGroupsProvider.overrideWith((ref) async => [
               Group(id: 'g1', name: 'Home', createdAt: now, updatedAt: now),
             ]),

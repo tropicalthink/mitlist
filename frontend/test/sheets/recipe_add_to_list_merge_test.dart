@@ -21,7 +21,6 @@ import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
-import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 
@@ -37,17 +36,13 @@ class _Links extends CanonicalLinkService {
   final Map<String, String> ids;
 
   @override
-  Future<ResolutionContext?> prepareContext(
-    String groupId, {
-    List<String> listContext = const [],
-  }) async =>
-      null;
+  Future<ResolutionContext> prepareContext(String groupId) async =>
+      const ResolutionContext();
 
   @override
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     ResolutionContext? context,
   }) async =>
       ids[itemName];
@@ -74,7 +69,8 @@ void main() {
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
     ));
-    lists = ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    lists = ListRepository(
+        db: db, remote: OfflineItemsListService(), autoSync: false);
     await db.into(db.listsTable).insert(ListsTableCompanion.insert(
           id: _listId,
           groupId: 'g1',

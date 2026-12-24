@@ -156,7 +156,8 @@
         },
         {
           "text": "PENNY",
-          "status": "active"
+          "status": "active",
+          "heading": true
         },
         {
           "text": "Tomaten",
@@ -208,7 +209,8 @@
         },
         {
           "text": "SPAR",
-          "status": "active"
+          "status": "active",
+          "heading": true
         },
         {
           "text": "Hackfleisch-Lauchsuppe + Zutaten",
@@ -229,7 +231,8 @@
       "lines": [
         {
           "text": "Lidl",
-          "status": "active"
+          "status": "active",
+          "heading": true
         },
         {
           "text": "Schmand!",
@@ -257,7 +260,8 @@
         },
         {
           "text": "Wallnuss",
-          "status": "active"
+          "status": "active",
+          "meant": "Walnuss"
         },
         {
           "text": "Kidney Bohn",
@@ -282,7 +286,8 @@
       "lines": [
         {
           "text": "DM",
-          "status": "active"
+          "status": "active",
+          "heading": true
         },
         {
           "text": "Kerzen",

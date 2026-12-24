@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
+import 'app_tap.dart';
 
 class AnimatedCheckToggle extends StatefulWidget {
   const AnimatedCheckToggle({
@@ -70,12 +71,16 @@ class _AnimatedCheckToggleState extends State<AnimatedCheckToggle>
         ? (widget.semanticLabelOn ?? l10n.checkToggleChecked)
         : (widget.semanticLabelOff ?? l10n.checkToggleNotChecked);
 
-    Widget toggle = SizedBox(
+    final toggle = SizedBox(
       width: MitlistSpacing.space11,
       height: MitlistSpacing.space11,
-      child: GestureDetector(
+      child: AppTap(
         onTap: isInteractive ? () => widget.onChanged!(!widget.value) : null,
-        behavior: HitTestBehavior.opaque,
+        // A checkbox, not a button: its state is the news.
+        button: false,
+        checked: widget.value,
+        label: label,
+        tooltip: isInteractive ? label : null,
         // The fill, border and tick all follow the animation. (The fill used
         // to be read once per build, so a box ticked in place stayed white
         // with a white tick on it until something else rebuilt it.)
@@ -116,17 +121,6 @@ class _AnimatedCheckToggleState extends State<AnimatedCheckToggle>
         ),
       ),
     );
-
-    toggle = Semantics(
-      checked: widget.value,
-      button: isInteractive,
-      label: label,
-      child: toggle,
-    );
-
-    if (isInteractive && label.isNotEmpty) {
-      toggle = Tooltip(message: label, child: toggle);
-    }
 
     return toggle;
   }

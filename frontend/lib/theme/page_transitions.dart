@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../widgets/reading_width.dart';
 import 'animations.dart';
 
 /// Page pushes and pops for every platform the app ships to, each in
@@ -20,6 +21,12 @@ const mitlistPageTransitions = PageTransitionsTheme(
   },
 );
 
+/// On a wide window a page keeps to a width that reads well.
+Widget _readable(PageRoute<Object?> route, Widget child) =>
+    route.settings.arguments == fullWidthPage
+        ? child
+        : ReadingWidth(child: child);
+
 class _PredictiveBack extends PredictiveBackPageTransitionsBuilder {
   const _PredictiveBack();
 
@@ -35,9 +42,9 @@ class _PredictiveBack extends PredictiveBackPageTransitionsBuilder {
     Widget child,
   ) =>
       MitlistAnimations.enabled(context)
-          ? super.buildTransitions(
-              route, context, animation, secondaryAnimation, child)
-          : child;
+          ? super.buildTransitions(route, context, animation,
+              secondaryAnimation, _readable(route, child))
+          : _readable(route, child);
 }
 
 class _Cupertino extends CupertinoPageTransitionsBuilder {
@@ -55,9 +62,9 @@ class _Cupertino extends CupertinoPageTransitionsBuilder {
     Widget child,
   ) =>
       MitlistAnimations.enabled(context)
-          ? super.buildTransitions(
-              route, context, animation, secondaryAnimation, child)
-          : child;
+          ? super.buildTransitions(route, context, animation,
+              secondaryAnimation, _readable(route, child))
+          : _readable(route, child);
 }
 
 class _Zoom extends ZoomPageTransitionsBuilder {
@@ -75,7 +82,7 @@ class _Zoom extends ZoomPageTransitionsBuilder {
     Widget child,
   ) =>
       MitlistAnimations.enabled(context)
-          ? super.buildTransitions(
-              route, context, animation, secondaryAnimation, child)
-          : child;
+          ? super.buildTransitions(route, context, animation,
+              secondaryAnimation, _readable(route, child))
+          : _readable(route, child);
 }

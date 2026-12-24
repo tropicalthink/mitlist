@@ -10,7 +10,7 @@ Go API server for shared household coordination (lists, money, chores, recipes).
 - **Storage**: S3-compatible (Cloudflare R2)
 - **Auth**: JWT (access + refresh tokens), OAuth (Google, Apple)
 - **Push**: Web push (VAPID)
-- **Scanner**: on-device ML Kit OCR in the Flutter app
+- **Scanner**: on-device OCR in the Flutter app, on phones and in browsers
 - **Jobs**: robfig/cron (chore scheduler, reminders, summaries)
 
 Refresh-token rotation and revocation are durable in PostgreSQL. Access-token
@@ -65,42 +65,14 @@ All config via environment variables (see `.env.example`):
 | `FIREBASE_APP_CHECK_ALLOWED_APP_IDS` | When App Check is enabled | — | Comma-separated Firebase App IDs permitted to create guests |
 | `GLITCHTIP_DSN` | No | — | Error reporting DSN |
 
-### Production credentials (docker compose --profile prod)
-
-The prod compose profile reads these variables via docker compose `${...}`
-interpolation, which is sourced from the **root `.env`** (next to
-`docker-compose.yml`) or your shell — **not** from `backend/.env`. A
-service-level `env_file:` only populates the container's environment; it does
-not feed compose interpolation. Copy the root example and set them there:
-
-```bash
-cp .env.example .env   # at the PROJECT ROOT, not backend/
-```
-
-These have **no insecure fallback** — the stack refuses to start if
-`POSTGRES_USER` / `POSTGRES_PASSWORD` are unset.
-
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `POSTGRES_USER` | Yes | DB user for the bundled Postgres |
-| `POSTGRES_PASSWORD` | Yes | Generate with `openssl rand -base64 24` |
-| `POSTGRES_DB` | No | Defaults to `mitlist` |
-| `DB_SSLMODE` | No | Defaults to `disable` (correct for same-host Postgres); set `require` if pointing at a remote Postgres over the public network |
-
-`backend/.env` remains the app's own runtime config (`SECRET_KEY`,
-`SESSION_SECRET_KEY`, OAuth, API keys). In the bundled prod profile,
-`DATABASE_URL` is assembled by compose from the root `.env`, so you do not set
-it in `backend/.env` for that path.
-
-The `dev` profile (`docker compose up`, no profile flag) uses the convenience
-defaults shipped in the root `.env.example` (`mitlist:mitlist`) — intentional
-for local development.
+The development database takes its name and password from the root `.env`
+(`mitlist` without one). A self-host sets everything in its own `.env`:
+[docs/SELF_HOSTING.md](../docs/SELF_HOSTING.md).
 
 ### Hosted PostgreSQL
 
 The official service uses self-operated replicated PostgreSQL. Point
-`DATABASE_URL` at the deployment's PostgreSQL endpoint (the root `.env` for the
-prod Compose profile), retain the required TLS parameters, and run the existing
+`DATABASE_URL` at the deployment's PostgreSQL endpoint, retain the required TLS parameters, and run the existing
 PostgreSQL migrations normally through the Go API's pgx connection.
 
 For this deployment, run only the API service; do not start the bundled

@@ -93,8 +93,11 @@ class _GrocerySuggestionFieldState
     // Preserve the brand/word the user typed ("Pringles") and link the
     // canonical item ("Chips") underneath; only fall back to the canonical
     // name when the typed text is a fragment or typo (see labelForSelection).
-    final label = GrocerySuggestionService.labelForSelection(
-        widget.controller.text, s.name);
+    // A word of another language ("milch") becomes the reader's, as shown.
+    final label = s.matched.isNotEmpty
+        ? s.name
+        : GrocerySuggestionService.labelForSelection(
+            widget.controller.text, s.name);
     widget.controller.text = label;
     widget.controller.selection = TextSelection.collapsed(offset: label.length);
     setState(() => _suggestions = const []);
@@ -109,14 +112,14 @@ class _GrocerySuggestionFieldState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnimatedSize(
-          duration: MitlistAnimations.micro,
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.micro),
           curve: MitlistAnimations.easeEnter,
           child: _suggestions.isEmpty
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
                   child: SizedBox(
-                    height: 32,
+                    height: MitlistSpacing.space11,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: _suggestions.length,
@@ -138,7 +141,7 @@ class _GrocerySuggestionFieldState
           focusNode: widget.focusNode,
           label: widget.label,
           maxLength: widget.maxLength,
-          textInputAction: TextInputAction.done,
+          keepsFocus: true,
           onChanged: _onChanged,
           onSubmitted: widget.onSubmitted,
         ),

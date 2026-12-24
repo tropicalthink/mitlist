@@ -101,10 +101,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Aperçu",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Copier",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -550,10 +546,6 @@
       }
     }
   },
-  "choreAllCaughtUp": "Tu es à jour",
-  "@choreAllCaughtUp": {
-    "description": "Semantics when no chores pending"
-  },
   "choreCarryingShare": "{my, plural, =0{{total, plural, =1{La seule tâche en cours n'est pas pour toi} other{Aucune des {total} tâches en cours n'est pour toi}}} =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
@@ -774,7 +766,7 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Suivi",
+  "choreDetailTracked": "Nombre de fois",
   "@choreDetailTracked": {
     "description": "Detail row: tracking info"
   },
@@ -968,15 +960,6 @@
       }
     }
   },
-  "recipeOpenRecipe": "Ouvrir la recette {title}",
-  "@recipeOpenRecipe": {
-    "description": "Semantics: open recipe",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "recipeAddToList": "Ajouter à la liste",
   "recipeAddOnlyMissing": "Ajouter seulement ce qui manque",
   "recipeAddMissingAdded": "{count, plural, =0{Rien ne manque, tout est là} =1{{count} article manquant ajouté} other{{count} articles manquants ajoutés}}",
@@ -1042,7 +1025,7 @@
   },
   "recipeCreationTypeItInDesc": "Commence avec un titre et ajoute les ingrédients plus tard",
   "recipeCreationFromPhoto": "Lire une photo",
-  "recipeCreationFromPhotoDesc": "Photographie une fiche ou une page de livre de cuisine. Le texte est lu sur ce téléphone et n'est envoyé nulle part",
+  "recipeCreationFromPhotoDesc": "Photographie une fiche ou une page de livre de cuisine. Le texte est lu sur cet appareil et n'est envoyé nulle part",
   "recipePhotoTitle": "Photographier la recette",
   "recipePhotoReading": "Lecture de la recette…",
   "recipePhotoNothingFound": "Aucune recette trouvée sur la photo. Essaie de plus près, bien de face.",
@@ -1187,15 +1170,6 @@
       }
     }
   },
-  "recipeCreationNutrition": "Nutrition : {info}",
-  "@recipeCreationNutrition": {
-    "description": "Nutrition info displayed as description",
-    "placeholders": {
-      "info": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationNotesInput": "Notes",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1331,6 +1305,10 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "Cette recette n’existe plus",
+  "recipeDetailGoneDesc": "Elle a été supprimée ou n’est pas partagée avec toi.",
+  "pageNotFoundTitle": "Cette page n’existe pas",
+  "pageNotFoundDesc": "Le lien est peut-être ancien ou mal écrit.",
   "recipeDetailCouldNotLoad": "Cette recette n'a pas pu être chargée",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -1379,6 +1357,100 @@
   "recipeDetailNutrition": "Nutrition",
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
+  },
+  "recipeNutritionPerServing": "Nutrition par portion",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Nutrition par portion ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Nutrition pour {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} de protéines",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} de glucides",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} de lipides",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} d’acides gras saturés",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} de sucres",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} de fibres",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} de sodium",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} de cholestérol",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "recipeDetailEquipment": "Équipement",
   "@recipeDetailEquipment": {
@@ -1584,6 +1656,8 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Ton solde",
+  "expenseBalanceUncounted": "Tes derniers changements compteront une fois synchronisés",
   "expenseNoOneOwes": "Personne ne doit rien à personne pour le moment",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"
@@ -1705,14 +1779,6 @@
         "type": "num"
       }
     }
-  },
-  "expenseExpandBalances": "Afficher les soldes",
-  "@expenseExpandBalances": {
-    "description": "Semantics: expand balances"
-  },
-  "expenseCollapseBalances": "Masquer les soldes",
-  "@expenseCollapseBalances": {
-    "description": "Semantics: collapse balances"
   },
   "expenseNoBalances": "Pas encore de soldes. Ajoute une dépense partagée pour commencer les comptes.",
   "@expenseNoBalances": {
@@ -2001,6 +2067,8 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
+  "listDetailGone": "Cette liste n’existe plus",
+  "listDetailGoneDesc": "Elle a été supprimée ou n’est pas partagée avec toi.",
   "listDetailCouldNotLoad": "Cette liste n'a pas pu être chargée",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
@@ -2472,15 +2540,6 @@
   "@mealPlanMoreServings": {
     "description": "Tooltip to increase servings"
   },
-  "mealPlanOpenRecipe": "Ouvrir la recette pour {slot}",
-  "@mealPlanOpenRecipe": {
-    "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
   "accountAppBarTitle": "Moi",
   "@accountAppBarTitle": {
     "description": "AppBar title for account/profile screen"
@@ -2633,7 +2692,7 @@
   },
   "accountOpenDataRow": "Données ouvertes",
   "accountOpenDataTitle": "Attribution des données ouvertes",
-  "accountOpenDataBody": "Certaines marques de produits alimentaires proviennent d'Open Food Facts (openfoodfacts.org), utilisées sous la licence Open Database License (ODbL) v1.0. La liste de marques dérivée est conservée séparément des données propres à mitlist.",
+  "accountOpenDataBody": "mitlist reconnaît les noms d’aliments sur ton appareil. Il les a appris de Wikidata (wikidata.org), libre pour tous (CC0), et de la liste d’aliments du ministère américain de l’Agriculture (USDA FoodData Central), qui est dans le domaine public.",
   "accountTermsRow": "Conditions d'utilisation",
   "@accountTermsRow": {
     "description": "Menu row: terms of service"
@@ -2893,15 +2952,7 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerChooseStore": "Choisis ton magasin",
-  "@scannerChooseStore": {
-    "description": "Placeholder for store picker"
-  },
-  "scannerListHint": "Prends en photo une liste de courses, manuscrite ou imprimée. Elle est lue sur ce téléphone.",
-  "scannerAnalyzing": "Analyse en cours…",
-  "@scannerAnalyzing": {
-    "description": "Text shown while AI is analyzing image"
-  },
+  "scannerListHint": "Prends en photo une liste de courses, manuscrite ou imprimée. Elle est lue sur cet appareil.",
   "scannerTakePhoto": "Prendre une photo",
   "@scannerTakePhoto": {
     "description": "Option to take a photo"
@@ -2988,27 +3039,34 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Vérifier les éléments",
+  "scanCheckPick": "Appuie sur ce qui est écrit. Une ligne laissée ouverte ne va pas dans la liste.",
+  "scanCheckRest": "Bien lu",
+  "scanCheckMissing": "Il manque quelque chose ? Appuie dessus sur la photo.",
+  "scanCheckAddLine": "Ajouter une ligne",
+  "scanCheckAddPhoto": "Ajouter une photo",
+  "scanCheckRetake": "Reprendre la photo",
+  "scanCheckHard": "Cette photo est difficile à lire. De plus près et bien éclairée, elle se lira peut-être mieux.",
+  "scanCheckNothing": "Aucune liste trouvée sur cette photo.",
+  "scanCheckProgress": "Ligne {n} sur {count}",
+  "scanCheckOpenLines": "{count, plural, =1{{count} ligne ouverte reste de côté} other{{count} lignes ouvertes restent de côté}}",
+  "scanCheckOnList": "Déjà dans la liste",
+  "scanCheckTopsUp": "S’ajoute à {item} dans la liste",
+  "scanCheckTwice": "Écrit deux fois, ajouté une seule fois",
+  "scanCheckWhat": "Ligne {n} : qu’est-ce qui est écrit ?",
+  "scanCheckWhatField": "Ce qui est écrit",
+  "scanCheckType": "Écrire",
+  "scanCheckPiece": "Photo de la ligne {n}",
+  "scanCheckPhoto": "Photo de la liste",
+  "scanCheckPhotoNumber": "Photo {n}",
+  "scanCheckPutBack": "Remettre {item}",
+  "liveSmartCaptureRefused": "L’appareil photo n’est pas autorisé. Autorise-le dans les réglages du téléphone ou choisis une photo.",
+  "scanReviewReviewItems": "Vérifier la liste",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
   },
-  "scanReviewAcceptAll": "Tout accepter ({count})",
-  "@scanReviewAcceptAll": {
-    "description": "Button to accept all scanned items",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scanReviewStoreLabel": "Magasin",
-  "@scanReviewStoreLabel": {
-    "description": "Store label prefix"
-  },
-  "scanReviewYouMightNeed": "Il te faut peut-être aussi",
-  "@scanReviewYouMightNeed": {
-    "description": "Section label for suggestions"
-  },
+  "scanReviewNotSure": "Lecture incertaine",
+  "scanReviewNotAddedYet": "{count, plural, =1{{count} ligne n'est pas encore dans la liste} other{{count} lignes ne sont pas encore dans la liste}}",
+  "scanReviewLeaveOut": "Laisser de côté",
   "scanReviewIgnored": "Laissé de côté",
   "@scanReviewIgnored": {
     "description": "Section label for ignored items"
@@ -3042,47 +3100,9 @@
       }
     }
   },
-  "scanReviewRestore": "Restaurer",
-  "@scanReviewRestore": {
-    "description": "Button to restore an ignored item"
-  },
   "scanReviewEditItem": "Modifier l'élément",
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
-  },
-  "scanReviewOCRSaw": "Sur le papier : « {text} »",
-  "@scanReviewOCRSaw": {
-    "description": "Original OCR text for reference",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewItemName": "Nom de l'élément",
-  "@scanReviewItemName": {
-    "description": "Input label for item name"
-  },
-  "scanReviewQty": "Qté",
-  "@scanReviewQty": {
-    "description": "Input label for quantity"
-  },
-  "scanReviewUnit": "Unité",
-  "@scanReviewUnit": {
-    "description": "Input label for unit"
-  },
-  "scanReviewDidYouMean": "Tu voulais dire ?",
-  "@scanReviewDidYouMean": {
-    "description": "Label for alternative suggestions"
-  },
-  "scanReviewBestGuess": "Suggestion : {name}",
-  "@scanReviewBestGuess": {
-    "description": "Tentative resolver guess under the user's OCR text on a low-confidence scan-review row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetAppBarTitle": "Enregistrer dans mitlist",
   "@shareTargetAppBarTitle": {
@@ -3110,10 +3130,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Colle le texte ici maintenant, ou envoie du contenu depuis l'extension de partage quand cette intégration sera disponible.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Listes",
   "@shareTargetDestLists": {
@@ -3191,10 +3207,7 @@
   "@expenseCreationNotesHint": {
     "description": "Placeholder for optional notes"
   },
-  "expenseCreationDateLabel": "Date de la dépense. Appuie pour changer.",
   "expenseCreationStartsOn": "À partir du {date}",
-  "expenseCreationNextDueLabel": "Première échéance. Appuie pour changer.",
-  "expenseCreationEditRepeatSemantic": "Récurrence. Appuie pour changer.",
   "expenseCreationRepeatNever": "Ne se répète pas",
   "expenseCreationRepeatNeverOption": "Jamais",
   "expenseCreationRepeatDaily": "Se répète chaque jour",
@@ -3209,9 +3222,6 @@
   "expenseCreationRecurringAdded": "Dépense récurrente ajoutée",
   "expenseCreationRecurringSaved": "Dépense récurrente mise à jour",
   "recurringEditTooltip": "Modifier",
-  "@expenseCreationDateLabel": {
-    "description": "Semantics label for date picker"
-  },
   "expenseCreationSplitMode": "Mode de partage",
   "@expenseCreationSplitMode": {
     "description": "Section label for split mode"
@@ -3288,7 +3298,7 @@
   },
   "expenseCreationRateAutoFilled": "Taux rempli automatiquement, tu peux le modifier.",
   "expenseCreationExpenseAdded": "Dépense ajoutée",
-  "expenseCreationSummaryPaidBySplit": "Payé par {payer} · partagé {how}",
+  "expenseCreationSummaryPaidBySplit": "Payé par {payer} · {how}",
   "expenseCreationSummaryYou": "toi",
   "expenseCreationSplitHowEqual": "à parts égales",
   "expenseCreationSplitHowExact": "par montants exacts",
@@ -3387,10 +3397,6 @@
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
   },
-  "scannerCheckGrocery": "Vérifier la liste de courses",
-  "@scannerCheckGrocery": {
-    "description": "Smart capture review title for grocery list"
-  },
   "accountLanguage": "Langue",
   "@accountLanguage": {
     "description": "Label de ligne de menu pour le sélecteur de langue"
@@ -3420,8 +3426,8 @@
   "initialSyncSavedCopy": "Copie enregistrée · dernière mise à jour : {when}",
   "offlineBannerFailedCount": "{count, plural, =1{Impossible de synchroniser {count} modification} other{Impossible de synchroniser {count} modifications}}",
   "offlineBannerFailedOne": "Impossible de synchroniser une modification",
-  "offlineBannerConflictCount": "{count, plural, =1{{count} modification à vérifier} other{{count} modifications à vérifier}}",
-  "offlineBannerConflictOne": "Une modification à vérifier",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} élément modifié deux fois. Choisis ce qui reste.} other{{count} éléments modifiés deux fois. Choisis ce qui reste.}}",
+  "offlineBannerConflictOne": "Modifié à deux endroits. Choisis ce qui reste.",
   "offlineBannerRetry": "Réessayer",
   "composerScanList": "Scanner la liste",
   "composerAddItem": "Ajouter un élément",
@@ -3442,6 +3448,8 @@
   "listItemUnit": "Unité",
   "listItemMoveUp": "Monter",
   "listItemMoveDown": "Descendre",
+  "pinwallMoveLeft": "Déplacer à gauche",
+  "pinwallMoveRight": "Déplacer à droite",
   "listEditDetailsFor": "Détails de {name}",
   "listEditUnitAdd": "Ajouter une unité",
   "listEditUnitValue": "Unité : {unit}",
@@ -3459,7 +3467,6 @@
   "listEditUnitBottle": "bouteille",
   "listItemOneLess": "Un de moins",
   "listItemOneMore": "Un de plus",
-  "scanCheckListPhoto": "Vérifier la photo de la liste",
   "scanReadingList": "Lecture de ta liste…",
   "scanCouldNotProcess": "Impossible de traiter l'image. Réessaie.",
   "scanSnapYourList": "Prends ta liste en photo",
@@ -3475,8 +3482,8 @@
   "passwordStrengthStrong": "Fort",
   "checkToggleChecked": "Coché",
   "checkToggleNotChecked": "Non coché",
-  "activityAddedToNamedList": "A ajouté {name} à {list} · {when}",
-  "activityAddedItemToList": "A ajouté un élément à une liste · {when}",
+  "activityAddedToNamedList": "Ajouté à {list} : {name} · {when}",
+  "activityAddedItemToList": "Un article ajouté à une liste · {when}",
   "@activityAddedItemToList": {
     "description": "Activity: generic item added to list",
     "placeholders": {
@@ -3485,7 +3492,7 @@
       }
     }
   },
-  "activityAddedToList": "A ajouté {name} à une liste · {when}",
+  "activityAddedToList": "Ajouté à une liste : {name} · {when}",
   "@activityAddedToList": {
     "description": "Activity: item added to list",
     "placeholders": {
@@ -3497,7 +3504,7 @@
       }
     }
   },
-  "activityCompletedChore": "A terminé {name} · {when}",
+  "activityCompletedChore": "Fait : {name} · {when}",
   "@activityCompletedChore": {
     "description": "Activity: chore completed",
     "placeholders": {
@@ -3509,7 +3516,7 @@
       }
     }
   },
-  "activityCompletedChoreGeneric": "A terminé une tâche · {when}",
+  "activityCompletedChoreGeneric": "Une tâche faite · {when}",
   "@activityCompletedChoreGeneric": {
     "description": "Activity: generic chore completed",
     "placeholders": {
@@ -3518,10 +3525,10 @@
       }
     }
   },
-  "activityLoggedExpense": "A enregistré {name} · {when}",
-  "activityChangedExpenseAmount": "A passé {name} de {before} à {after} · {when}",
-  "activityEditedExpense": "A modifié {name} · {when}",
-  "activityEditedExpenseGeneric": "A modifié une dépense · {when}",
+  "activityLoggedExpense": "Dépense ajoutée : {name} · {when}",
+  "activityChangedExpenseAmount": "Dépense modifiée : {name}, de {before} à {after} · {when}",
+  "activityEditedExpense": "Dépense modifiée : {name} · {when}",
+  "activityEditedExpenseGeneric": "Une dépense modifiée · {when}",
   "@activityLoggedExpense": {
     "description": "Activity: expense logged",
     "placeholders": {
@@ -3533,7 +3540,7 @@
       }
     }
   },
-  "activityLoggedExpenseGeneric": "A enregistré une dépense · {when}",
+  "activityLoggedExpenseGeneric": "Une dépense ajoutée · {when}",
   "@activityLoggedExpenseGeneric": {
     "description": "Activity: generic expense logged",
     "placeholders": {
@@ -3546,7 +3553,7 @@
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "activityPlannedMeal": "A planifié {name} · {when}",
+  "activityPlannedMeal": "Repas prévu : {name} · {when}",
   "@activityPlannedMeal": {
     "description": "Activity: meal planned",
     "placeholders": {
@@ -3558,7 +3565,7 @@
       }
     }
   },
-  "activitySavedRecipe": "A enregistré {name} · {when}",
+  "activitySavedRecipe": "Recette enregistrée : {name} · {when}",
   "@activitySavedRecipe": {
     "description": "Activity: recipe saved",
     "placeholders": {
@@ -3570,7 +3577,7 @@
       }
     }
   },
-  "activitySavedRecipeGeneric": "A enregistré une recette · {when}",
+  "activitySavedRecipeGeneric": "Une recette enregistrée · {when}",
   "@activitySavedRecipeGeneric": {
     "description": "Activity: generic recipe saved",
     "placeholders": {
@@ -3579,7 +3586,7 @@
       }
     }
   },
-  "activityUpdatedMealPlan": "A mis à jour le menu · {when}",
+  "activityUpdatedMealPlan": "Menu mis à jour · {when}",
   "@activityUpdatedMealPlan": {
     "description": "Activity: meal plan updated",
     "placeholders": {
@@ -3727,14 +3734,6 @@
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
   },
-  "authLoginRememberMeOff": "Se souvenir de moi : désactivé",
-  "@authLoginRememberMeOff": {
-    "description": "Semantic label for remember me unchecked"
-  },
-  "authLoginRememberMeOn": "Se souvenir de moi : activé",
-  "@authLoginRememberMeOn": {
-    "description": "Semantic label for remember me checked"
-  },
   "authLoginResetCodeHint": "Colle le code de ton e-mail",
   "@authLoginResetCodeHint": {
     "description": "Placeholder for reset code input"
@@ -3759,10 +3758,10 @@
   },
   "authServerLink": "Choisir le serveur",
   "authServerSheetTitle": "Choisis ton serveur",
-  "authServerSheetBody": "mitlist est open source et auto-hébergeable. Connecte l'app à ton propre serveur, ou laisse vide pour utiliser le serveur par défaut.",
-  "authServerUrlLabel": "URL du serveur",
-  "authServerUrlHint": "https://mitlist.example.com",
-  "authServerUrlInvalid": "Saisis une URL complète commençant par http:// ou https://.",
+  "authServerSheetBody": "Saisis l’adresse à laquelle tu ouvres mitlist, ou scanne le code depuis l’appli web (mitlist sur ton téléphone). Laisse vide pour le serveur par défaut.",
+  "authServerUrlLabel": "Adresse du serveur",
+  "authServerUrlHint": "mitlist.example.com",
+  "authServerUrlInvalid": "Saisis l’adresse à laquelle tu ouvres mitlist, par exemple mitlist.example.com. L’appli mobile a besoin de https.",
   "authServerUnreachable": "Aucun serveur mitlist n'a répondu à cette adresse.",
   "authServerSave": "Utiliser ce serveur",
   "authServerReset": "Revenir au serveur par défaut",
@@ -4288,9 +4287,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "Aucun ticket joint. Ajoute-en un en modifiant la dépense.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Ajouter une photo du ticket",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Cette dépense n'est pas encore partagée.",
   "@expenseDetailNotSplitYet": {
@@ -4434,7 +4433,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Quatre lettres, ou un code comme MOT-MOT-X7WM2K9PQ6R8S. Demande-le à qui t'a envoyé l'invitation.",
+  "joinCodeFormatHintSpoken": "Les quatre lettres, ou le code de l’invitation.",
   "oauthMissingParams": "Paramètres de retour OAuth manquants.",
   "@oauthMissingParams": {
     "description": "Error when OAuth callback has missing params"
@@ -4491,7 +4490,7 @@
       }
     }
   },
-  "recipeAddToListTargetList": "Liste cible",
+  "recipeAddToListTargetList": "Liste",
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
@@ -4516,34 +4515,33 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "sheetConflictDescription": "Cet élément a été modifié sur un autre appareil pendant que tu le modifiais. Choisis quelle version garder.",
+  "sheetConflictDescription": "Quelque chose a changé ailleurs pendant que tu le modifiais.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictKeepLocal": "Garder la tienne",
+  "sheetConflictKeepLocal": "Garder ta modification",
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Garder celle du serveur",
+  "sheetConflictKeepServer": "Garder l’autre modification",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
-  "sheetConflictLocal": "Ta version",
+  "sheetConflictLocal": "De ton côté",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Version serveur",
+  "sheetConflictServer": "Ailleurs",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
-  "sheetConflictTitle": "Conflit de synchronisation",
+  "sheetConflictTitle": "Qu’est-ce qui reste ?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictKeep": "Garder",
   "sheetConflictNone": "Rien à régler.",
-  "sheetConflictItemTitle": "Article : {name}",
   "sheetConflictItemChanged": "Un article a changé",
-  "sheetConflictExpenseTitle": "Dépense : {name}",
   "sheetConflictExpenseChanged": "Une dépense a changé",
   "sheetConflictField": "{label} : {value}",
   "sheetConflictNothingShown": "Aucun changement visible",
@@ -4752,7 +4750,7 @@
       }
     }
   },
-  "sheetGroupSettingsLeaveConfirm": "Quitter ce foyer ? Toutes tes données resteront dans le foyer.",
+  "sheetGroupSettingsLeaveConfirm": "Ce que tu as ajouté reste ici pour les autres. L’argent encore dû le reste : tu le retrouves sous « Moi ».",
   "@sheetGroupSettingsLeaveConfirm": {
     "description": "Confirmation for leaving household"
   },
@@ -4913,23 +4911,11 @@
   "@tonightRecipe": {
     "description": "Fallback recipe title for tonight card"
   },
-  "runningLowDaysAgo": "il y a {days} j",
-  "@runningLowDaysAgo": {
-    "description": "Per-chip cadence hint showing how many days since last purchase",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "restockReasonDue": "À racheter",
-  "@restockReasonDue": {
-    "description": "Reason shown when a household suggestion is due based on purchase cadence"
-  },
-  "restockReasonUsual": "Achat habituel",
-  "@restockReasonUsual": {
-    "description": "Reason shown when a household suggestion is a familiar recurring purchase"
-  },
+  "restockEveryDays": "{count, plural, =1{Environ chaque jour} other{Environ tous les {count} jours}}",
+  "restockEveryWeeks": "{count, plural, =1{Environ chaque semaine} other{Environ toutes les {count} semaines}}",
+  "restockEveryMonths": "{count, plural, =1{Environ chaque mois} other{Environ tous les {count} mois}}",
+  "restockReasonRhythm": "{days, plural, =0{{rhythm}, acheté aujourd’hui} =1{{rhythm}, dernier achat hier} other{{rhythm}, dernier achat il y a {days} jours}}",
+  "restockReasonLastYear": "Acheté à la même période l’an dernier",
   "restockReasonGoesWith": "Va avec cette liste",
   "@restockReasonGoesWith": {
     "description": "Reason shown when a household suggestion commonly occurs with current list items"
@@ -5106,7 +5092,6 @@
   "cookbooksPersonalDesc": "Visible uniquement par toi.",
   "cookbooksEditSheetTitle": "Modifier le livre",
   "cookbooksEdit": "Modifier",
-  "cookbooksOpen": "Ouvrir le livre {name}",
   "cookbookAddRecipesSearchHint": "Rechercher des recettes",
   "cookbookAddRecipesSubmit": "{count, plural, =0{Sélectionne des recettes} =1{Ajouter {count} recette} other{Ajouter {count} recettes}}",
   "cookbookAddRecipesNoMatch": "Aucune recette ne correspond",
@@ -5120,6 +5105,7 @@
   "recipeAddToCookbookFailed": "Impossible d’ajouter au livre",
   "sharedRecipeOpenInApp": "Ouvrir dans mitlist",
   "openInAppButton": "Ouvrir dans mitlist",
+  "recipeShareCopied": "Lien copié",
   "recipeShareSubject": "{title} sur mitlist",
   "accountExportCalendar": "Exporter le calendrier (.ics)",
   "billingAutoRenewDisclosure": "Le paiement est débité sur ton compte de la boutique. L'abonnement se renouvelle automatiquement, sauf annulation au moins 24 heures avant la fin de la période en cours. Gère-le ou annule-le dans ton compte App Store ou Google Play.",
@@ -5231,6 +5217,8 @@
   "accentLockedHint": "Les couleurs autres que Clémentine font partie du pack soutien.",
   "accentUnlock": "Débloquer avec le pack soutien",
   "pushPromptDeniedHint": "Les notifications de mitlist sont désactivées. Tu peux les activer dans les réglages de ton téléphone.",
+  "pushPromptDeniedHintBrowser": "Les notifications de mitlist sont bloquées. Tu peux les autoriser dans les réglages de ton navigateur.",
+  "notifPrefBrowserCannot": "Ce navigateur ne peut pas afficher de notifications. Sur iPhone ou iPad, ajoute mitlist à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil ») et ouvre-le depuis là.",
   "notifPrefDeviceOffTitle": "Les notifications sont désactivées sur cet appareil",
   "notifPrefDeviceOffBody": "Les réglages du foyer ci-dessous ne s'appliqueront que lorsque cet appareil pourra afficher des notifications.",
   "notifPrefDeviceOffAction": "Activer",
@@ -5242,6 +5230,7 @@
   "outboxOpAddItemAmount": "Ajouter une quantité",
   "outboxOpClearItems": "Vider la liste",
   "outboxOpClearCheckedItems": "Retirer les éléments cochés",
+  "outboxOpLearn": "Retenir une correction",
   "outboxOpRecordPurchase": "Enregistrer l'achat",
   "outboxOpCreateChore": "Ajouter une tâche",
   "outboxOpCreateSettlement": "Enregistrer un règlement",
@@ -5366,11 +5355,9 @@
   "inviteJoinNameHint": "Comme on t’appelle à la maison",
   "inviteJoinHousehold": "Rejoindre {household}",
   "inviteJoinGuestNote": "Ni e-mail ni mot de passe. Tu pourras les ajouter plus tard.",
-  "activityMemberJoined": "{name} a rejoint le foyer · {when}",
-  "activityMemberRejoined": "{name} est de retour · {when}",
-  "activityYouRejoined": "Tu es de retour · {when}",
-  "activityMemberLeft": "{name} a quitté le foyer · {when}",
-  "activityYouJoined": "Tu as rejoint le foyer · {when}",
+  "activityMemberJoined": "Arrivée dans le foyer · {when}",
+  "activityMemberRejoined": "De retour dans le foyer · {when}",
+  "activityMemberLeft": "Départ du foyer · {when}",
   "appAreasTitle": "Ce que tu utilises",
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
@@ -5725,7 +5712,6 @@
   "authSignupHeading": "Crée ton compte",
   "mealPlanChangeRecipe": "Changer de recette",
   "scanReviewAddItemsTo": "{count, plural, =1{Ajouter {count} article à {list}} other{Ajouter {count} articles à {list}}}",
-  "scanReviewReadAs": "Lu comme « {text} »",
   "recipeDetailIngredientCount": "{count, plural, =1{{count} ingrédient} other{{count} ingrédients}}",
   "expenseRowYouPaid": "Tu as payé",
   "expenseRowYouOwe": "Tu dois {amount}",
@@ -5829,8 +5815,6 @@
   "listPlanAddedAlready": "{count, plural, =1{1 ajouté à {list}, {already} déjà dedans} other{{count} ajoutés à {list}, {already} déjà dedans}}",
   "listPlanAllThere": "Tout est déjà dans {list}",
   "commonOpen": "Ouvrir",
-  "listPlanAddAnyway": "Ajouter {item} quand même",
-  "listPlanLeaveOff": "Laisser {item} de côté",
   "recipePlanForDinner": "Prévoir pour le dîner",
   "recipePlanOn": "Prévoir pour {day}",
   "recipePlanDinnerPlanned": "Dîner prévu",
@@ -5904,28 +5888,28 @@
   "notificationStayEndingHousemateBody": "{actorName} quitte {groupName} bientôt. Réglez ce qui reste avant son départ.",
   "notificationMovedOutTitle": "Tu as quitté {groupName} ?",
   "notificationMovedOutBody": "{actorName} indique que tu as quitté {groupName}. Tu pars le {date}, sauf si tu y vis encore.",
-  "notificationMemberClaimTitle": "{guestName}, c’était {actorName} ?",
+  "notificationMemberClaimTitle": "{actorName} est ici deux fois ?",
   "notificationMemberClaimBody": "{actorName} dit que le compte invité {guestName} dans {groupName} était le sien, sur un autre téléphone. Dis si c’est vrai dans les réglages du foyer.",
   "notificationMemberClaimYouTitle": "C’est encore toi ?",
   "notificationMemberClaimYouBody": "{actorName} dit que ce compte invité dans {groupName} était le sien. S’il est à toi, ouvre mitlist et il reste à toi.",
   "recurringSplitEveryone": "Partagé entre tous ceux qui vivent ici",
-  "activityAddedManyToList": "A ajouté {count, plural, =1{1 article} other{{count} articles}} à {list} · {when}",
-  "activityTickedOff": "A coché {name} sur {list} · {when}",
-  "activityTickedOffMany": "A coché {count, plural, =1{1 article} other{{count} articles}} sur {list} · {when}",
-  "activityDeletedExpense": "A supprimé {name} ({amount}) · {when}",
-  "activityDeletedExpenseGeneric": "A supprimé une dépense · {when}",
-  "activityPaid": "A payé {amount} à {name} · {when}",
-  "activityConfirmedPaymentFrom": "A confirmé {amount} de {name} · {when}",
-  "activityConfirmedPaymentTo": "A confirmé avoir payé {amount} à {name} · {when}",
-  "activityDeclinedPaymentFrom": "A refusé {amount} de {name} · {when}",
-  "activityDeclinedPaymentTo": "A contesté avoir payé {amount} à {name} · {when}",
+  "activityAddedManyToList": "{count, plural, =1{1 article ajouté} other{{count} articles ajoutés}} à {list} · {when}",
+  "activityTickedOff": "Coché sur {list} : {name} · {when}",
+  "activityTickedOffMany": "{count, plural, =1{1 article coché} other{{count} articles cochés}} sur {list} · {when}",
+  "activityDeletedExpense": "Dépense supprimée : {name} ({amount}) · {when}",
+  "activityDeletedExpenseGeneric": "Une dépense supprimée · {when}",
+  "activityPaid": "Payé {amount} à {name} · {when}",
+  "activityConfirmedPaymentFrom": "Confirmé : {amount} de {name} · {when}",
+  "activityConfirmedPaymentTo": "Confirmé : {amount} payés à {name} · {when}",
+  "activityDeclinedPaymentFrom": "Refusé : {amount} de {name} · {when}",
+  "activityDeclinedPaymentTo": "Contesté : {amount} payés à {name} · {when}",
   "activityYouObject": "toi",
-  "activitySkippedChore": "A passé {name} · {when}",
-  "activityMovedChore": "A déplacé {name} au {day} · {when}",
-  "activityHandedOnChore": "A confié {name} à {person} · {when}",
+  "activitySkippedChore": "Tour passé : {name} · {when}",
+  "activityMovedChore": "Déplacé au {day} : {name} · {when}",
+  "activityHandedOnChore": "Confié à {person} : {name} · {when}",
   "activityHandedOnChoreToYou": "T'a confié {name} · {when}",
-  "activityPinnedNote": "A épinglé une note : {text} · {when}",
-  "activityPinnedNoteGeneric": "A épinglé une note · {when}",
+  "activityPinnedNote": "Note épinglée : {text} · {when}",
+  "activityPinnedNoteGeneric": "Une note épinglée · {when}",
   "hubActivitySeeAll": "Tout voir",
   "activityFeedLoadMoreError": "Impossible de charger la suite.",
   "tabIntroChoresTurns": "Les tâches tournent. À qui le tour de sortir les poubelles ?",
@@ -5950,10 +5934,11 @@
   "stapleCoffee": "Café",
   "listStapleAdd": "Ajouter {item}",
   "haveInviteTitle": "J'ai une invitation",
-  "haveInviteBody": "Saisis le code reçu ou scanne son QR code.",
   "haveInviteContinue": "Continuer",
   "joinPreviewHousehold": "Tu vas rejoindre {household} · {count, plural, =1{1 personne} other{{count} personnes}}",
   "joinPreviewInviter": "Tu vas rejoindre le foyer de {inviter} · {count, plural, =1{1 personne} other{{count} personnes}}",
+  "shareCopied": "Copié. Colle-le dans un message.",
+  "shareCopyByHand": "À copier et envoyer",
   "listShareHeader": "Sur notre liste « {list} » :",
   "listShareMore": "{count, plural, =1{…et 1 autre} other{…et {count} autres}}",
   "listShareJoin": "Ajoute des choses avec moi sur mitlist : {link}",
@@ -6016,26 +6001,26 @@
   "formerMoneyPayments": "Paiements",
   "formerMoneyExpenses": "Dépenses qui te concernent",
   "formerHouseholdsSection": "Foyers que tu as quittés",
-  "activityRemovedMember": "A retiré {person} · {when}",
-  "activityRestoredMember": "A réintégré {person} · {when}",
-  "activityAskedMovedOut": "Dit que {person} a déménagé · {when}",
+  "activityRemovedMember": "{person} ne fait plus partie du foyer · {when}",
+  "activityRestoredMember": "{person} fait de nouveau partie du foyer · {when}",
+  "activityAskedMovedOut": "Signalé : {person} a déménagé · {when}",
   "activityAskedMovedOutYou": "Dit que tu as déménagé · {when}",
-  "activityStillLivesHere": "Habite toujours ici · {when}",
+  "activityStillLivesHere": "Toujours là · {when}",
   "activityMovedOutWithdrawn": "{person} reste finalement · {when}",
-  "activityHouseholdRenamed": "A renommé le foyer en {name} · {when}",
-  "activityHouseholdEdited": "A modifié les réglages du foyer · {when}",
-  "activitySectionEdited": "A modifié la section {name} · {when}",
+  "activityHouseholdRenamed": "Foyer renommé : {name} · {when}",
+  "activityHouseholdEdited": "Réglages du foyer modifiés · {when}",
+  "activitySectionEdited": "Section modifiée : {name} · {when}",
   "memberClaimAction": "C’était moi",
   "memberClaimTakeBack": "Annuler",
   "memberClaimReview": "Voir",
   "memberClaimMineWaiting": "Tu as dit que c’était toi, un colocataire le confirme",
   "memberClaimMineOn": "Tu as dit que c’était toi, à toi le {date}",
   "memberClaimTheirs": "{person} dit que c’était son compte",
-  "memberClaimLine": "{person} dit avoir été {guest} sur un autre téléphone.",
+  "memberClaimLine": "{person} dit que le compte invité {guest} était le sien, sur un autre téléphone.",
   "thatWasMeTitle": "{guest}, c’était toi ?",
-  "thatWasMeConfirmTitle": "{guest}, c’était {person} ?",
+  "thatWasMeConfirmTitle": "{person} est ici deux fois ?",
   "thatWasMeIntro": "Si tu as utilisé mitlist en tant que {guest} sur un autre téléphone, tout ce que {guest} a fait ici devient à toi.",
-  "thatWasMeConfirmIntro": "{person} dit avoir utilisé mitlist en tant que {guest} sur un autre téléphone. Si c’est vrai, tout ce que {guest} a fait ici revient à {person}.",
+  "thatWasMeConfirmIntro": "{person} dit que le compte invité {guest} était le sien, sur un autre téléphone. Si c’est vrai, tout ce qui a été fait ici avec ce compte revient à {person}.",
   "thatWasMeMovesLabel": "Ce qui passe",
   "thatWasMeItems": "{count, plural, =1{1 article sur une liste} other{{count} articles sur des listes}}",
   "thatWasMeExpenses": "{count, plural, =1{1 dépense} other{{count} dépenses}}",
@@ -6052,20 +6037,21 @@
   "thatWasMeMovedInThem": "L’arrivée de {person} compte à partir de {date}.",
   "thatWasMeWaits": "Un colocataire le confirme. Si {guest} utilise de nouveau mitlist, c’est annulé.",
   "thatWasMeCompletesOn": "Cela se fait le {date}, sauf si {guest} utilise de nouveau mitlist.",
+  "thatWasMeEarlier": "{name} (avant)",
   "thatWasMeNoUndo": "C’est définitif.",
   "thatWasMeYes": "Oui, c’était moi",
   "thatWasMeConfirmYes": "Oui, c’était {person}",
   "thatWasMeConfirmNo": "Non",
   "thatWasMeAskedToast": "Tes colocataires sont prévenus",
   "thatWasMePairToast": "Cela se fait le {date}",
-  "thatWasMeMergedToast": "{guest} est maintenant {person}",
+  "thatWasMeMergedToast": "Un seul compte maintenant : {person}",
   "thatWasMeRefusedToast": "Rien ne change",
   "thatWasMeTakenBackToast": "Annulé",
   "thatWasMeSeenRecently": "{guest} a utilisé mitlist dans la dernière heure : ce compte sert encore.",
   "thatWasMeReturned": "{guest} a utilisé mitlist depuis : c’est quelqu’un d’autre.",
   "thatWasMeRefusedRecently": "Un colocataire a dit non pour {guest} récemment. Tu pourras redemander dans un mois.",
-  "activityClaimedMember": "Dit avoir été {person} · {when}",
-  "activityMergedMember": "Était {person} sur un autre téléphone · {when}",
+  "activityClaimedMember": "« C’était moi » : {person} · {when}",
+  "activityMergedMember": "La même personne que {person} · {when}",
   "accountGuestSaveRow": "Enregistrer ton compte",
   "accountSwitchHousehold": "Changer de foyer",
   "accountNotificationsRow": "Notifications",
@@ -6119,6 +6105,7 @@
   "momentRippleRotaFrom": "{name} rejoint le roulement dès {day}.",
   "momentRippleRotaNow": "{name} rejoint le roulement.",
   "momentRippleTurnsPassed": "Les tours de {name} passent maintenant aux autres.",
+  "momentRippleAwayLater": "{name} s’absente du {start} au {end} ; ses tours passent aux autres.",
   "momentRippleAway": "{name} s’absente jusqu’au {date} ; ses tours passent aux autres.",
   "momentRippleBillsJoin": "Les factures récurrentes incluent {name} dès la prochaine.",
   "momentRippleBillsLeave": "Les factures récurrentes continuent sans {name} dès la prochaine.",
@@ -6126,5 +6113,77 @@
   "listItemReceiptOpen": "Ouvrir la dépense",
   "momentAwayHandedDay": "{name} s’absente : ce tour-ci est pour toi jusqu’à {day}.",
   "momentAwayHandedDate": "{name} s’absente : ce tour-ci est pour toi jusqu’au {date}.",
-  "momentAwayBack": "Tes tours te reviennent."
+  "momentAwayBack": "Tes tours te reviennent.",
+  "errorServerOlder": "Ce serveur utilise une version de mitlist plus ancienne que l’appli. Demande à la personne qui le gère de le mettre à jour.",
+  "errorAppOlder": "Ce serveur utilise une version de mitlist plus récente que l’appli. Mets l’appli à jour.",
+  "serverOlderNote": "Plus ancien que cette appli : il manque des choses jusqu’à sa mise à jour",
+  "serverAppOlderNote": "Plus récent que cette appli : mets l’appli à jour",
+  "connectTitle": "Utiliser {host} ?",
+  "connectInvite": "On t’y invite dans un foyer.",
+  "connectBody": "C’est un serveur mitlist. L’appli l’utilisera à la place de {current}.",
+  "connectBodyFirst": "C’est un serveur mitlist. L’appli l’utilisera.",
+  "connectSignedIn": "Ta session sur {current} se ferme sur ce téléphone. Ce que tu y as y reste.",
+  "connectGuest": "Tu utilises {current} sans compte : tu ne pourras plus retrouver tes listes là-bas.",
+  "connectNeedsHttps": "L’appli mobile n’utilise que des adresses en https://. Ouvre plutôt {url} dans le navigateur de ton téléphone.",
+  "connectButton": "Se connecter",
+  "connectPhoneTitle": "mitlist sur ton téléphone",
+  "connectPhoneScan": "Installe l’appli mitlist depuis l’App Store ou Google Play. Scanne ensuite ce code avec l’appareil photo du téléphone.",
+  "connectPhoneScanHttp": "Scanne ce code avec l’appareil photo du téléphone pour ouvrir mitlist dans son navigateur. L’appli mobile a besoin d’une adresse en https://.",
+  "connectPhoneHere": "Installe l’appli mitlist depuis l’App Store ou Google Play, puis reviens ici et ouvre-la. Elle utilisera ce serveur.",
+  "connectStayInBrowser": "Continuer dans le navigateur",
+  "serverScanButton": "Scanner un code",
+  "serverStatusTitle": "Ton serveur",
+  "serverStatusAllWell": "Tout va bien.",
+  "serverStatusToLookAt": "{count, plural, =1{Une chose demande ton attention.} other{{count} choses demandent ton attention.}}",
+  "serverStatusOnlyYou": "Personne d’autre ne voit cette page.",
+  "serverStatusFailed": "Impossible d’interroger le serveur.",
+  "serverBackupNow": "Sauvegarder maintenant",
+  "serverBackupStarted": "Sauvegarde lancée.",
+  "serverBackupRefused": "La sauvegarde n’a pas pu démarrer. ./mitlist backup sur le serveur dit pourquoi.",
+  "serverCheckAddress": "Adresse",
+  "serverAddressOk": "On ouvre mitlist à l’adresse {url}.",
+  "serverAddressUnreachable": "Le serveur ne peut pas ouvrir {url} lui-même. Si un téléphone sans Wi-Fi y arrive, tout va bien. Sinon, vérifie MITLIST_URL.",
+  "serverAddressOther": "Autre chose répond à {url}. Vérifie MITLIST_URL et vers où pointe l’adresse.",
+  "serverCheckHttps": "HTTPS",
+  "serverHttpsNone": "Désactivé. L’appli mobile, l’appareil photo et les notifications en ont besoin. Tailscale est le plus rapide.",
+  "serverHttpsBad": "Le certificat n’est pas valide. Regarde du côté du proxy ou du tunnel qui le crée.",
+  "serverHttpsSoon": "{days, plural, =1{Le certificat expire demain et n’a pas été renouvelé. Regarde ce qui le crée.} other{Le certificat expire dans {days} jours et n’a pas été renouvelé. Regarde ce qui le crée.}}",
+  "serverCheckLive": "Mises à jour en direct",
+  "serverLiveOk": "Les changements arrivent aussitôt sur les autres téléphones.",
+  "serverLiveBuffered": "Le proxy placé devant retient les changements. Désactive sa mise en tampon des réponses.",
+  "serverCheckDatabase": "Base de données",
+  "serverDatabaseOk": "En marche, {size}.",
+  "serverDatabaseDown": "En panne. Lance ./mitlist doctor sur le serveur.",
+  "serverCheckStorage": "Photos et disque",
+  "serverStorageOk": "{size} libres.",
+  "serverStorageLow": "Plus que {size} libres. Fais de la place sur le serveur.",
+  "serverStorageS3": "Dans ton stockage S3.",
+  "serverStorageOff": "Les photos ne peuvent pas être enregistrées. Lance ./mitlist doctor sur le serveur.",
+  "serverCheckBackup": "Sauvegardes",
+  "serverBackupOk": "Dernière le {when}, {size}. Copie de temps en temps le dossier backups sur une autre machine.",
+  "serverBackupRunning": "En cours.",
+  "serverBackupNone": "Aucune pour l’instant. La première se fera cette nuit.",
+  "serverBackupOld": "La dernière date du {when}. Lances-en une pour voir ce qui ne va pas.",
+  "serverBackupFailed": "La dernière a échoué. ./mitlist backup sur le serveur dit pourquoi.",
+  "serverBackupOff": "Désactivées. Si le disque lâche, tout est perdu.",
+  "serverCheckVersion": "Version",
+  "serverVersionCurrent": "{version}, la plus récente.",
+  "serverVersionNewer": "{version}. La {latest} est sortie : lance ./mitlist update sur le serveur.",
+  "serverCheckClock": "Horloge",
+  "serverClockWrong": "{minutes, plural, =1{Une minute d’écart : connexions et rappels se passent mal. Active l’heure automatique sur le serveur.} other{{minutes} minutes d’écart : connexions et rappels se passent mal. Active l’heure automatique sur le serveur.}}",
+  "serverCheckMail": "E-mail",
+  "serverMailOff": "Désactivé. Un mot de passe oublié ne se réinitialise que sur le serveur.",
+  "serverMailFailed": "Le serveur de messagerie refuse. Vérifie les lignes SMTP dans .env.",
+  "serverCheckPhonePush": "Notifications sur téléphone",
+  "serverPhonePushOff": "Désactivées. PUSH_RELAY_URL dans .env les active, le guide explique comment.",
+  "serverPhonePushDown": "Le relais ne répond pas pour l’instant. Rien à faire, sauf si ça dure.",
+  "serverCheckWebPush": "Notifications du navigateur",
+  "serverNeedsHttps": "Désactivées tant qu’il n’y a pas de HTTPS.",
+  "serverCheckSignup": "Nouveaux comptes",
+  "serverSignupOpen": "Toute personne qui ouvre l’adresse peut en créer un.",
+  "serverSignupInvite": "Seulement pour les personnes invitées.",
+  "serverSignupClosed": "Personne d’autre ne peut en créer.",
+  "serverCheckOn": "Activé.",
+  "serverCheckOff": "Désactivé.",
+  "serverCheckUnknown": "Impossible à vérifier pour l’instant."
 }

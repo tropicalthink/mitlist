@@ -1,0 +1,106 @@
+# thing|names|language, empty for all
+chocolate_hazelnut_spread|Nutella|
+cola|Coca-Cola|
+cola|Coke Zero/Cola Zero|
+cola|Pepsi|
+lemonade|Fanta|
+lemonade|Sprite|
+energy_drink|Red Bull|
+cream_cheese|Philadelphia|
+potato_chips|Pringles|
+potato_chips|Lay's|
+tortilla_chips|Doritos|
+gummy_bears|Haribo|
+cookies|Oreo|
+chocolate|KitKat|
+chocolate|Snickers|
+chocolate|Twix|
+chocolate|M&M's|
+chocolate|Milka|
+chocolate|Lindt|
+chocolate|Toblerone|
+chocolate|Tony's Chocolonely|
+chocolate|Kinder|
+chocolate|Ferrero Rocher|
+ice_cream|Ben & Jerry's|
+ice_cream|Magnum|
+ketchup|Heinz Ketchup|
+mayonnaise|Hellmann's|
+chili_sauce|Tabasco|
+chili_sauce|Sriracha|
+pasta|Barilla|
+broth|Knorr|
+broth|Maggi|
+soy_sauce|Kikkoman|
+coffee|Nescafé|
+coffee_capsules|Nespresso|
+cocoa|Nesquik|
+breakfast_cereal|Kellogg's|
+oat_milk|Oatly|
+oat_milk|Alpro|
+yogurt|Activia|
+yogurt|Actimel|
+mineral_water|Evian|
+mineral_water|Volvic|
+mineral_water|San Pellegrino|
+mineral_water|Perrier|
+beer|Heineken|
+beer|Corona|
+aperol|Aperol|
+baileys|Baileys|
+babybel|Babybel|
+diapers|Pampers|
+facial_tissue|Kleenex|
+toothpaste|Colgate|
+toothbrush|Oral-B|
+face_cream|Nivea|
+hand_soap|Dove|
+razor_blade|Gillette|
+sanitary_pad|Always|
+tampon|Tampax|
+laundry_detergent|Ariel|
+laundry_detergent|Persil|
+dish_soap|Fairy|
+dishwasher_tablets|Finish|
+cat_food|Whiskas|
+cat_food|Felix|
+dog_food|Pedigree|
+air_freshener|Febreze|
+facial_tissue|Tempo/Tempos|de
+kitchen_roll|Zewa|de
+dish_soap|Pril|de
+chocolate|Ritter Sport|de
+fabric_softener|Lenor|de
+dishwasher_tablets|Somat|de
+cream_cheese|Kiri|fr
+processed_cheese|La Vache qui rit|fr
+herb_cream_cheese|Boursin|fr
+mineral_water|Badoit|fr
+mineral_water|Vittel|fr
+lemonade|Orangina|fr
+lemonade|Oasis|fr
+pastis|Ricard|fr
+cocoa|Cola Cao|es
+sports_drink|Aquarius|es
+diapers|Dodotis|es
+chocolate_hazelnut_spread|Nocilla|es
+beer|Mahou|es
+beer|Estrella Galicia|es
+chocolate_milk|Chocomel|nl
+drinking_yogurt|Optimel|nl
+peanut_butter|Calvé pindakaas|nl
+laundry_detergent|Robijn|nl
+dish_soap|Dreft|nl
+coffee|Douwe Egberts|nl
+water|Spa blauw|nl
+beer|Hertog Jan|nl
+marmite|Marmite|en
+tea|Yorkshire Tea|en
+tea|PG Tips|en
+chocolate|Cadbury|en
+potato_chips|Walkers|en
+breakfast_cereal|Weetabix|en
+breakfast_cereal|Cheerios|en
+syrup|Ribena|en
+cola|Dr Pepper|en
+sports_drink|Gatorade|en

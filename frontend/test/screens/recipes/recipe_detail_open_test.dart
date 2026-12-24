@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
+import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -31,6 +33,11 @@ final _recipe = Recipe(
 
 /// A server one second away on every request, as on a slow mobile link.
 class _SlowRecipeService implements RecipeService {
+  _SlowRecipeService({this.refuses});
+
+  /// Every request is refused with this status: 404 for a recipe a housemate
+  /// deleted, 403 for one of a household the reader does not live in.
+  final int? refuses;
   int requests = 0;
 
   Future<T> _answer<T>(T value) async {
@@ -41,6 +48,14 @@ class _SlowRecipeService implements RecipeService {
     }
     requests++;
     await Future<void>.delayed(_latency);
+    if (refuses != null) {
+      final request = RequestOptions(path: '/recipes/$_id');
+      throw apiException(DioException(
+        requestOptions: request,
+        type: DioExceptionType.badResponse,
+        response: Response(requestOptions: request, statusCode: refuses),
+      ));
+    }
     return value;
   }
 
@@ -116,4 +131,31 @@ void main() {
     expect(fullMs, lessThanOrEqualTo(_latency.inMilliseconds + 16));
     expect(service.requests, 3);
   });
+
+  for (final refuses in [404, 403])
+    testWidgets('a recipe answered $refuses says it is gone, not "offline"',
+        (tester) async {
+      final db = AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
+      addTearDown(db.close);
+      final repo = RecipeRepository(
+          db: db,
+          remote: _SlowRecipeService(refuses: refuses),
+          autoSync: false);
+      await repo.cacheRecipes([_recipe]);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [recipeRepositoryProvider.overrideWith((ref) async => repo)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const RecipeDetailScreen(recipeId: _id),
+        ),
+      ));
+      await pumpUntil(
+          tester, () => find.text('This recipe is gone').evaluate().isNotEmpty);
+      expect(find.text('This recipe is gone'), findsOneWidget);
+      expect(find.text('Lentil soup'), findsNothing);
+    });
 }

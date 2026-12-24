@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../app_tap.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -46,9 +47,13 @@ class ActivityWall extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        // The button goes under the title when large text leaves no room.
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.end,
           children: [
-            Expanded(
+            Semantics(
+              header: true,
               child: Text(
                 l10n.hubActivityTitle,
                 style: textTheme.titleMedium,
@@ -152,9 +157,10 @@ class ActivityRow extends StatelessWidget {
         formatActivityLine(item, l10n, currentUserId: currentUserId);
     final tappable = isNavigableAction(item.entityType);
 
-    return InkWell(
-      onTap: tappable ? () => _onTap(context) : null,
-      child: Padding(
+    return _line(
+      context,
+      tappable,
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,4 +203,8 @@ class ActivityRow extends StatelessWidget {
       ),
     );
   }
+
+  Widget _line(BuildContext context, bool tappable, Widget child) => tappable
+      ? AppTap(ink: true, onTap: () => _onTap(context), child: child)
+      : MergeSemantics(child: child);
 }

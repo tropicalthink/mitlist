@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../models/pinwall_models.dart';
+import '../../utils/note_seed.dart';
 import 'pinwall_board_layout.dart';
 
 /// Writes a note's new place on the board (offline first); throws when it
@@ -109,11 +111,16 @@ class PinwallBoardController extends ChangeNotifier {
     if (!_seeded) {
       _seeded = true;
       _cardScale = scale;
-      for (var i = 0; i < _posts.length; i++) {
-        positions[_posts[i].id] = positionFor(_posts[i], i);
-        orderOf(_posts[i].id);
+      for (final post in _posts) {
+        orderOf(post.id);
+        final saved = _savedPosition(post);
+        if (saved != null) positions[post.id] = saved;
       }
       _persistedPositions.addAll(positions);
+      _placeInFreeSlots([
+        for (final post in _posts)
+          if (!positions.containsKey(post.id)) post
+      ]);
     } else if (scale != _cardScale) {
       _cardScale = scale;
       for (final id in positions.keys.toList()) {
@@ -151,6 +158,7 @@ class PinwallBoardController extends ChangeNotifier {
     final added = <String>[];
     final addedPosts = <PinwallPost>[];
     final moved = <String, Offset>{};
+    final unplaced = <PinwallPost>[];
     for (final p in incoming) {
       final was = adopted[p.id];
       if (was != null) {
@@ -160,16 +168,24 @@ class PinwallBoardController extends ChangeNotifier {
         if (generation != null) _positionGenerations[p.id] = generation;
         _keys[p.id] = keyOf(was);
         if (_activeId == was) _activeId = p.id;
+        if (_nudgedId == was) _nudgedId = p.id;
         final order = _order[was];
         if (order != null) _order[p.id] = order;
         continue;
       }
       if (!positions.containsKey(p.id)) {
-        positions[p.id] = positionFor(p, positions.length);
-        _persistedPositions[p.id] = positions[p.id]!;
+        final saved = _savedPosition(p);
+        if (saved != null) {
+          positions[p.id] = _persistedPositions[p.id] = saved;
+        } else {
+          unplaced.add(p);
+        }
         added.add(p.id);
         addedPosts.add(p);
-      } else if (p.id != _activeId && p.posX != null && p.posY != null) {
+      } else if (p.id != _activeId &&
+          p.id != _nudgedId &&
+          p.posX != null &&
+          p.posY != null) {
         // Adopt a placement made on another device (or the server's confirmed
         // value), but never yank a card the user is actively dragging.
         final confirmed = clamp(Offset(p.posX!, p.posY!), noteWidth(p), cardH);
@@ -180,6 +196,8 @@ class PinwallBoardController extends ChangeNotifier {
       }
     }
     positions.removeWhere((id, _) => !incomingIds.contains(id));
+    // Only once every other note is where it is now.
+    _placeInFreeSlots(unplaced);
     _persistedPositions.removeWhere((id, _) => !incomingIds.contains(id));
     _positionGenerations.removeWhere((id, _) => !incomingIds.contains(id));
 
@@ -209,16 +227,53 @@ class PinwallBoardController extends ChangeNotifier {
     return post == null ? cardW : noteWidth(post);
   }
 
-  /// A note's board position: its saved placement when the server has one,
-  /// otherwise a stable grid slot so never-placed notes still fan out.
-  Offset positionFor(PinwallPost post, int index) {
+  /// Where someone put the note, or null when it was never moved.
+  Offset? _savedPosition(PinwallPost post) {
     final px = post.posX;
     final py = post.posY;
-    if (px != null && py != null) {
-      return clamp(Offset(px, py), noteWidth(post), cardH);
-    }
-    return _gridPosition(index, post.id.hashCode);
+    if (px == null || py == null) return null;
+    return clamp(Offset(px, py), noteWidth(post), cardH);
   }
+
+  /// Oldest first, so a new note never sends the others to other places the
+  /// next time the board opens, here or on a housemate's screen.
+  void _placeInFreeSlots(List<PinwallPost> posts) {
+    posts.sort((a, b) {
+      final byAge = a.createdAt.compareTo(b.createdAt);
+      return byAge != 0 ? byAge : a.id.compareTo(b.id);
+    });
+    for (final post in posts) {
+      positions[post.id] = _persistedPositions[post.id] = _freeSlot(post);
+    }
+  }
+
+  /// The first grid slot no other note lies on, for a note nobody has moved.
+  Offset _freeSlot(PinwallPost post) {
+    final seed = noteSeed(post.id);
+    final width = noteWidth(post);
+    // Neighbouring slots may touch by the jitter; more than that is a pile.
+    final touch = 40.0 * _cardScale;
+    for (var index = 0; index < _gridSlots; index++) {
+      final spot = _gridPosition(index, seed);
+      final covered = positions.entries.any((other) {
+        final dx = other.value.dx - spot.dx;
+        final dy = (other.value.dy - spot.dy).abs();
+        final reach = dx < 0 ? noteWidthById(other.key) : width;
+        return dx.abs() < reach - touch && dy < cardH - touch;
+      });
+      if (!covered) return spot;
+    }
+    return _gridPosition(positions.length % _gridSlots, seed);
+  }
+
+  /// Rows of four down to the cork's lower edge.
+  int get _gridSlots => math.max(
+      1,
+      4 *
+          ((BoardLayout.boardH -
+                  BoardLayout.margin -
+                  BoardLayout.summaryBandH) ~/
+              (cardH + 50.0)));
 
   Offset _gridPosition(int index, int idHash) {
     const cols = 4;
@@ -307,6 +362,37 @@ class PinwallBoardController extends ChangeNotifier {
     }
   }
 
+  /// The note arrow keys or a screen reader are moving, and when it is saved:
+  /// once, after the last step.
+  String? _nudgedId;
+  Timer? _nudgeTimer;
+  static const Duration _nudgeSaveDelay = Duration(milliseconds: 700);
+
+  /// Moves [id] without dragging it. Answers whether it had room to move.
+  bool nudge(String id, Offset by) {
+    if (_nudgedId != id) saveNudge();
+    final from = positions[id];
+    if (from == null) return false;
+    final to = clamp(from + by, noteWidthById(id), cardH);
+    if (to == from) return false;
+    positions[id] = to;
+    _nudgedId = id;
+    _nudgeTimer?.cancel();
+    _nudgeTimer = Timer(_nudgeSaveDelay, saveNudge);
+    notifyListeners();
+    return true;
+  }
+
+  /// Saves where the last nudged note stands now, if that is still owed.
+  void saveNudge() {
+    _nudgeTimer?.cancel();
+    final id = _nudgedId;
+    _nudgedId = null;
+    final pos = positions[id];
+    if (id == null || pos == null) return;
+    unawaited(_persist(id, pos, _persistedPositions[id] ?? pos));
+  }
+
   Future<void> _persist(String postId, Offset pos, Offset previous) async {
     final generation = (_positionGenerations[postId] ?? 0) + 1;
     _positionGenerations[postId] = generation;
@@ -326,6 +412,7 @@ class PinwallBoardController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _nudgeTimer?.cancel();
     _disposed = true;
     super.dispose();
   }

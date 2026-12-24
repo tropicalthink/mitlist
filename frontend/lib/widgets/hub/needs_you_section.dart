@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import '../app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +21,7 @@ import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/home_day_provider.dart';
+import '../../providers/initial_sync_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
@@ -155,7 +157,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     if (core.any((a) => a.hasError && !a.hasValue)) {
       return _NeedsYouCard(child: _LoadError(onRetry: _retry));
     }
-    if (core.any((a) => !a.hasValue)) return const _NeedsYouSkeleton();
+    // Just signed in on this device: with no balance saved yet, "All caught
+    // up" would stand over a debt that is still on its way.
+    final syncing = ref.watch(initialSyncProvider) == InitialSyncStatus.syncing;
+    if (core.any((a) => !a.hasValue) || (syncing && finance.value == null)) {
+      return const _NeedsYouSkeleton();
+    }
 
     // The rest only add rows; they are shown once they answer, never waited on.
     final counts =
@@ -417,7 +424,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       // list whose items this device has not fetched.
       final counted = ref.watch(listItemCountsProvider(_groupId)).hasValue;
       final open = lists.value!.where((l) => !l.isArchived);
-      if (!counted || open.any((l) => (l.itemCount ?? 0) > 0)) return null;
+      final unread = open.any((l) => (l.itemCount ?? 0) > 0);
+      // Just signed in on this device: what the household has is on its way.
+      if ((open.isEmpty || unread) && syncing) {
+        return const _NeedsYouSkeleton();
+      }
+      if (!counted || unread) return null;
       // Someone who does not use lists starts in the first tab they do use.
       if (!areas.contains(AppArea.lists)) {
         final (title, route) = areas.contains(AppArea.chores)
@@ -698,9 +710,12 @@ class _NeedsYouCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.needsYouTitle,
-            style: Theme.of(context).textTheme.titleMedium,
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.needsYouTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: MitlistSpacing.xs),
           // A row that is done (here, on its tab or by a housemate) leaves
@@ -775,7 +790,10 @@ class _StartFrame extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           if (child case final child?) child,
           AppButton(
@@ -806,7 +824,8 @@ class _NeedsYouRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppTapAround(
+      ink: true,
       onTap: () {
         MomentDirector.of(context).touch();
         data.onTap();
@@ -816,45 +835,48 @@ class _NeedsYouRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    data.kind,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: data.accent,
-                      fontWeight: FontWeight.w700,
+              child: TapWords(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      data.kind,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: data.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    data.title,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                    Text(
+                      data.title,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
-                  // German on a small phone, or with large text.
-                  Text(
-                    data.detail,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
+                    // German on a small phone, or with large text.
+                    Text(
+                      data.detail,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (data.action != null) ...[
               const SizedBox(width: MitlistSpacing.sm),
               AppButton(
                 text: data.action,
+                semanticLabel: '${data.action}, ${data.title}',
                 size: AppButtonSize.sm,
                 variant: AppButtonVariant.outline,
                 isLoading: busy,

@@ -1,10 +1,17 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
+import 'package:mitlist/services/learning_service.dart';
 import 'package:mitlist/services/restock_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/list/list_suggestion_line.dart';
 import 'package:mitlist/widgets/list/running_low_lines.dart';
 
 // ---------------------------------------------------------------------------
@@ -35,6 +42,8 @@ Future<void> _pumpStrip(
   Set<String> currentItemNames = const {},
   void Function(RestockSuggestion)? onAdd,
   bool open = true,
+  LearningService? learning,
+  Locale? locale,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -42,8 +51,12 @@ Future<void> _pumpStrip(
         runningLowProvider('g1').overrideWith(
           (ref) async => suggestions,
         ),
+        if (learning != null)
+          learningServiceProvider.overrideWithValue(learning),
       ],
       child: MaterialApp(
+        theme: MitlistTheme.light,
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -69,7 +82,11 @@ Future<void> _pumpStrip(
 // ---------------------------------------------------------------------------
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUpAll(() async {
+    await (FontLoader('Inter')
+          ..addFont(rootBundle.load('assets/fonts/InterVariable.ttf')))
+        .load();
+  });
 
   group('RunningLowLines', () {
     // 1. Renders suggestions
@@ -78,9 +95,10 @@ void main() {
 
       expect(find.text('Milk'), findsOneWidget);
       expect(find.text('Eggs'), findsOneWidget);
-      // Each line says why: the reason, then when it was last bought.
-      expect(find.text('Due again · 9d ago'), findsOneWidget);
-      expect(find.text('Goes with this list · 6d ago'), findsOneWidget);
+      // Each line says why, in words.
+      expect(find.text('Every week or so, last bought 9 days ago'),
+          findsOneWidget);
+      expect(find.text('Goes with this list'), findsOneWidget);
       expect(find.text('2 things running low'), findsOneWidget);
     });
 
@@ -138,20 +156,47 @@ void main() {
       expect(added!.canonicalItemId, 'c2');
     });
 
-    testWidgets('a swiped-away line stays away, even on the next visit',
+    testWidgets('a swiped-away line goes at once, and the household hears it',
         (tester) async {
-      await _pumpStrip(tester, suggestions: [_milk, _eggs]);
+      final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+          closeStreamsSynchronously: true));
+      addTearDown(db.close);
+      final learning = LearningService(db);
+      await _pumpStrip(tester, suggestions: [_milk, _eggs], learning: learning);
 
       await tester.drag(find.text('Milk'), const Offset(-500, 0));
       await tester.pumpAndSettle();
       expect(find.text('Milk'), findsNothing);
-
-      // Leave and come back: the swipe was remembered for the household.
-      await tester.pumpWidget(const SizedBox());
-      await _pumpStrip(tester, suggestions: [_milk, _eggs]);
-      expect(find.text('Milk'), findsNothing);
       expect(find.text('Eggs'), findsOneWidget);
+      expect((await learning.wavedAway('g1')).keys, ['c1']);
+      expect(await db.getOutboxOpsByType(LearningService.outboxType),
+          hasLength(1));
     });
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('the reason fits a phone 360 wide in $locale',
+          (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _pumpStrip(tester, locale: locale, suggestions: const [
+          RestockSuggestion(
+            canonicalItemId: 'c3',
+            name: 'Waschmittel für Buntwäsche',
+            intervalDays: 75,
+            daysSince: 82,
+            reason: RestockReason.due,
+          ),
+        ]);
+        expect(tester.takeException(), isNull);
+        final reason = tester
+            .renderObjectList<RenderParagraph>(find.descendant(
+                of: find.byType(ListSuggestionLine),
+                matching: find.byType(RichText)))
+            .firstWhere((p) => p.text.toPlainText().contains('82'));
+        expect(reason.didExceedMaxLines, isFalse);
+      });
+    }
 
     testWidgets('shows at most three', (tester) async {
       await _pumpStrip(tester, suggestions: [

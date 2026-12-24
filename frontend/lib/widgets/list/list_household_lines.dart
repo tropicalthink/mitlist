@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +29,7 @@ import '../../moments/pieces/ink_ring.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/ripples.dart';
 import '../../utils/list_share.dart';
+import '../../utils/member_names.dart';
 import '../app_toast.dart';
 import '../item_icon.dart';
 import '../member_badge.dart';
@@ -197,11 +199,7 @@ class ListPeopleLine extends ConsumerWidget {
 
 /// The one letter a member's badge shows in these lines: the first of the
 /// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
-String memberInitial(String name) {
-  final first = name.trim().split(RegExp(r'\s+')).first;
-  if (first.isEmpty) return '?';
-  return String.fromCharCode(first.runes.first).toUpperCase();
-}
+String memberInitial(String name) => firstLetter(name);
 
 /// A member's first name, for a line that speaks of them.
 String firstNameOf(GroupMemberProfile? member) {
@@ -228,7 +226,9 @@ String firstNameOf(GroupMemberProfile? member) {
 /// Each sits on the list's columns ([ListQuietLine]); an ask arrives and
 /// leaves in one motion ([QuietLineSlot]).
 ///
-/// [onArrived] tells the screen who arrived, for the people line.
+/// [onArrived] tells the screen who arrived, for the people line. [onAsk]
+/// says which ask is up, so the screen's own button can step back from the
+/// share line's solid one.
 /// The asks [ListHouseholdLines] can make, one at a time
 /// ([ListHouseholdLines.askFor]).
 enum HouseholdAsk { notify, name, saveAccount, share }
@@ -242,6 +242,7 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
     required this.meId,
     this.currency = 'USD',
     this.onArrived,
+    this.onAsk,
     this.pictures = true,
   });
 
@@ -251,6 +252,7 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
   final String? meId;
   final String currency;
   final ValueChanged<Set<String>>? onArrived;
+  final ValueChanged<HouseholdAsk?>? onAsk;
 
   /// The list draws item pictures ([ListQuietLine.pictures]).
   final bool pictures;
@@ -304,6 +306,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   Set<String>? _seen;
   final Set<String> _arrived = {};
   final Map<String, DateTime> _arrivedAt = {};
+  HouseholdAsk? _toldAsk;
   bool _shared = true;
   bool _sharing = false;
 
@@ -520,7 +523,10 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final l10n = AppLocalizations.of(context)!;
     final outcome = await PushPermission.request(ref.read(dioProvider));
     if (outcome == PushPermissionOutcome.denied && mounted) {
-      AppToast.info(context, l10n.pushPromptDeniedHint);
+      AppToast.info(
+        context,
+        kIsWeb ? l10n.pushPromptDeniedHintBrowser : l10n.pushPromptDeniedHint,
+      );
     }
   }
 
@@ -556,11 +562,14 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       _sharing = false;
       if (shared) _shared = true;
     });
+    // Sharing asks a guest their name first.
+    unawaited(_checkName());
   }
 
   Future<void> _showCode() async {
     final l10n = AppLocalizations.of(context)!;
     if (!await ensureShownName(context, ref) || !mounted) return;
+    unawaited(_checkName());
     // As with Share this list: whoever types the code lands in this list.
     sendQueuedChangesNow(ref, reason: 'showing an invite code');
     await InviteCodeScreen.show(
@@ -573,9 +582,11 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final roster = ref.watch(boardMembersProvider(widget.groupId)).valueOrNull;
+    final members = ref.watch(boardMembersProvider(widget.groupId));
+    final roster = members.valueOrNull;
     final memberCount = ref.watch(householdMemberCountProvider(widget.groupId));
     final isGuest = ref.watch(isGuestProvider);
+    final canSave = ref.watch(canSaveAccountProvider);
     final pictures = widget.pictures;
     final news = <Widget>[];
 
@@ -583,6 +594,9 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       if (_quietArrivals.contains(userId)) continue;
       final member = roster?.where((m) => m.userId == userId).firstOrNull;
       final name = firstNameOf(member);
+      // Their name is on its way with the new roster: the line waits for it
+      // rather than say "Someone joined" and change its mind.
+      if (name.isEmpty && members.isLoading) continue;
       final since = _arrivedAt[userId]!;
       final added = widget.items
           .where((i) => i.addedBy == userId && !i.createdAt.isBefore(since))
@@ -609,11 +623,17 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final ask = ListHouseholdLines.askFor(
       notifyAsk: _notifyAsk != null,
       unnamed: _placeholderName != null,
-      isGuest: isGuest,
+      isGuest: isGuest && canSave,
       memberCount: memberCount,
       openItems: widget.items.where((i) => !i.checked).length,
       shared: _shared,
     );
+    if (ask != _toldAsk) {
+      _toldAsk = ask;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onAsk?.call(ask);
+      });
+    }
     final Widget? askLine = switch (ask) {
       null => null,
       HouseholdAsk.notify => ListQuietLine(

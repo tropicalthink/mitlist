@@ -12,6 +12,7 @@ import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
@@ -368,39 +369,42 @@ class _RecipeRow extends StatelessWidget {
     final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
     return PlainRow(
       onTap: isSubmitting ? null : onOpen,
-      semanticLabel: l10n.recipeOpenRecipe(recipe.title),
       child: Row(
         children: [
           if (hasImage) ...[
-            RecipeThumbnail(
-              imageUrl: recipe.imageUrl,
-              title: recipe.title,
-              size: MitlistSpacing.space14,
+            ExcludeSemantics(
+              child: RecipeThumbnail(
+                imageUrl: recipe.imageUrl,
+                title: recipe.title,
+                size: MitlistSpacing.space14,
+              ),
             ),
             const SizedBox(width: MitlistSpacing.md),
           ],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  recipe.title,
-                  style: theme.textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w500),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  _metaLine(l10n),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+            child: TapWords(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    recipe.title,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                  const SizedBox(height: MitlistSpacing.space1),
+                  Text(
+                    _metaLine(l10n),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ),
           if (isSubmitting)

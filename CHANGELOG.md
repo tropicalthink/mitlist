@@ -8,16 +8,22 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Self-hosting works out of the box. `scripts/selfhost-setup.sh` writes the
-  one root `.env` (public URL, generated database password, signing keys and
-  web push keys) and `docker compose up -d --build` builds and starts the
-  stack; the guide is `docs/SELF_HOSTING.md`. One URL serves the web app and
-  the API: a web build made without `API_BASE_URL` calls its own origin, and
-  the web image's nginx proxies `/api`, `/healthz` and `/readyz` to the
-  backend (`MITLIST_API_UPSTREAM`). Attachments are stored on local disk
-  (`STORAGE_LOCAL_PATH`, signed `/api/v1/files/...` URLs) when S3 is not
-  configured. An optional `https` compose profile adds Caddy with automatic
-  certificates.
+- In a browser the app opens without a connection after one visit, on the page
+  of its address, with the saved lists, money, chores and meals, and takes
+  changes that go out later. With a connection the newest version still comes
+  on the next load. It needs https; `MITLIST_WEB_OFFLINE=off` turns it off.
+
+- Running your own mitlist takes one command and one answer. `install.sh` (or
+  `selfhost/compose.yaml` and `MITLIST_URL` alone) runs one published image,
+  the app and its server together; the server makes its own keys. `./mitlist update` backs up first, checks the new
+  version and goes back by itself if it does not start; `backup`, `restore`,
+  `doctor`, `reset-password` and `test-mail` do what they say. A backup is made
+  every night and before an update changes the database. The owner's account
+  sees the same check under You, About and support, Server. The phone app takes
+  a server's address from its code or from an invite link.
+- When the server refuses to start, its last lines name the setting and the
+  fix. When the app and the server are too far apart, the app says which one
+  needs an update.
 
 - List reminders: a list's ⋮ menu now has "Set reminder", which picks a date
   and time; the household then gets a push and inbox notification ("List
@@ -106,6 +112,11 @@ follow [Semantic Versioning](https://semver.org/).
   `docs/iap-subscriptions-plan.md`.
 
 ### Fixed
+
+- On a new server with `SIGNUP_MODE=invite` or `closed` the app hid the sign-up
+  form from the very first account.
+- An invite to someone's own server, opened or scanned in the phone app, was
+  looked up on app.mitlist.me.
 
 - Notification preferences can be changed again. Every toggle under You >
   Notifications had failed with "Couldn't save that preference" since the API

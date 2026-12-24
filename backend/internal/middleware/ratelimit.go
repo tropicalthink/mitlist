@@ -14,17 +14,25 @@ import (
 )
 
 const (
-	maxRateLimitBuckets      = 10_000
-	ipCapacity               = 100
-	ipRefillRate             = 100.0 / 60.0
-	userCapacity             = 1000
-	userRefillRate           = 1000.0 / 3600.0
+	maxRateLimitBuckets = 10_000
+	// An address is a household's wifi, an office or a phone carrier's shared
+	// one, not a person: opening the app is some 20 requests, and every
+	// change a housemate makes is fetched by each phone at home. The per-user
+	// budget below holds a single account.
+	ipCapacity   = 600
+	ipRefillRate = 600.0 / 60.0
+	userCapacity = 1000
+	// One a second, all day: in a busy household every housemate's change is
+	// fetched, and an evening of that used up a budget of 1000 an hour.
+	userRefillRate           = 1.0
 	authIPCapacity           = 10
 	authIPRefillRate         = 10.0 / 60.0
 	authIdentifierCapacity   = 5
 	authIdentifierRefillRate = 5.0 / 300.0
-	guestIPCapacity          = 3
-	guestIPRefillRate        = 3.0 / 600.0
+	// Every page load and app start trades its refresh token in; the token
+	// cannot be guessed, so this only keeps a loop off the database.
+	refreshIPCapacity   = 120
+	refreshIPRefillRate = 120.0 / 60.0
 )
 
 type userContextKey struct{}
@@ -160,6 +168,16 @@ func RateLimit(apiPrefix string) func(next http.Handler) http.Handler {
 			if isAuthEndpoint(r.URL.Path, apiPrefix) {
 				key, capacity, refill = "ratelimit:auth:ip:"+ip, authIPCapacity, authIPRefillRate
 			}
+			switch strings.TrimPrefix(r.URL.Path, apiPrefix) {
+			case "/v1/auth/token/refresh":
+				key, capacity, refill = "ratelimit:refresh:ip:"+ip, refreshIPCapacity, refreshIPRefillRate
+			case "/v1/auth/guest":
+				// Housemates join one after another on the same wifi. How many
+				// guests an address may make is GuestService's to say
+				// (GUEST_CREATE_IP_HOURLY_LIMIT and the rest), which counts
+				// durably and knows a phone's own install from a stranger's.
+				key, capacity, refill = "ratelimit:ip:"+ip, ipCapacity, ipRefillRate
+			}
 			if !defaultLimiter.Allow(key, capacity, refill, now) {
 				writeRateLimitError(w)
 				return
@@ -178,16 +196,6 @@ func RateLimit(apiPrefix string) func(next http.Handler) http.Handler {
 						return
 					}
 				}
-			}
-			if isGuestCreationEndpoint(r.URL.Path, apiPrefix) {
-				guestKey := "ratelimit:guest:ip:" + ip
-				if !defaultLimiter.Allow(guestKey, guestIPCapacity, guestIPRefillRate, now) {
-					writeRateLimitError(w)
-					return
-				}
-				// Do not rate-limit guest creation by X-Mitlist-Install-ID. It is a
-				// caller-controlled header and can be rotated or spoofed. The handler
-				// applies the durable identity budget using verified App Check claims.
 			}
 			next.ServeHTTP(w, r)
 		})
@@ -238,10 +246,6 @@ func isAuthEndpoint(path, apiPrefix string) bool {
 		}
 	}
 	return false
-}
-
-func isGuestCreationEndpoint(path, apiPrefix string) bool {
-	return path == apiPrefix+"/v1/auth/guest"
 }
 
 func endpointName(path, apiPrefix string) string {

@@ -214,6 +214,10 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
 
   void _handleSkip() async {
     final l10n = AppLocalizations.of(context)!;
+    var typed = '';
+    // The sheet lives in its tab's navigator, the dialog in the root one.
+    void close([String? reason]) =>
+        Navigator.of(context, rootNavigator: true).pop(reason);
     final reason = await showAppDialog<String>(
       context: context,
       title: l10n.choreDetailSkipTitle,
@@ -223,8 +227,8 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
           AppInput(
             label: l10n.choreDetailSkipReason,
             hint: l10n.choreDetailSkipReasonHint,
-            onSubmitted: (value) =>
-                Navigator.of(context, rootNavigator: true).pop(value),
+            onChanged: (value) => typed = value,
+            onSubmitted: close,
           ),
           const SizedBox(height: MitlistSpacing.md),
           Row(
@@ -234,15 +238,14 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
                 variant: AppButtonVariant.outline,
                 color: AppButtonColor.neutral,
                 text: l10n.commonCancel,
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).pop(),
+                onPressed: close,
               ),
               const SizedBox(width: MitlistSpacing.sm),
               AppButton(
                 variant: AppButtonVariant.outline,
                 color: AppButtonColor.neutral,
                 text: l10n.commonSkip,
-                onPressed: () => Navigator.of(context).pop(''),
+                onPressed: () => close(typed.trim()),
               ),
             ],
           ),
@@ -317,11 +320,14 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.title,
-          style: textTheme.headlineSmall,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        Semantics(
+          header: true,
+          child: Text(
+            widget.title,
+            style: textTheme.headlineSmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.space1),
         // The state reads as a line under the name, not a filled pill: the
@@ -443,7 +449,10 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
         ),
         if (_subtasks.isNotEmpty || widget.onAddSubtask != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Text(l10n.choreDetailSubtasks, style: textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.choreDetailSubtasks, style: textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           ..._subtasks.map((subtask) => _SubtaskRow(
                 subtask: subtask,
@@ -477,7 +486,10 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
         if (widget.supplies.isNotEmpty ||
             widget.onAddSuppliesToList != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Text(l10n.choreDetailSupplies, style: textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.choreDetailSupplies, style: textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           Wrap(
             spacing: MitlistSpacing.sm,
@@ -607,24 +619,26 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
+      // A long value (a zone's name, large text) takes the next line.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: MitlistSpacing.md,
+          children: [
+            Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-          ),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: MitlistTypography.figure(
-                color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ],
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: MitlistTypography.figure(
+                  color: Theme.of(context).colorScheme.onSurface),
+            ),
+          ],
+        ),
       ),
     );
   }

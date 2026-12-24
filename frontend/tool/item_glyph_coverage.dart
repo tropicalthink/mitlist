@@ -8,13 +8,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mitlist/services/words/word_list.dart';
 import 'package:mitlist/utils/item_glyph.dart';
-import 'package:sqlite3/sqlite3.dart';
 
 const languages = ['en', 'de', 'fr', 'es', 'nl'];
 
-/// One catalog item, with its name in each language ('' when it has none:
-/// the catalog names Dutch through aliases only).
+/// One thing, with its name in each language ('' when it has none).
 class CatalogItem {
   CatalogItem(this.id, this.category, this.names);
   final String id;
@@ -92,40 +91,18 @@ class GlyphCoverage {
   }
 }
 
-/// The catalog as the app ships it (the native reference database), with
-/// each item's first Dutch alias as its Dutch name.
+/// Every thing the app ships a name for (lib/services/words/).
 List<CatalogItem> loadCatalog({String root = '.'}) {
-  final dir = Directory.systemTemp.createTempSync('glyphs');
-  try {
-    final path = '${dir.path}/ref.sqlite';
-    File(path).writeAsBytesSync(gzip.decode(
-        File('$root/assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-    final db = sqlite3.open(path);
-    try {
-      final dutch = <String, String>{};
-      for (final r in db.select(
-          'SELECT canonical_item_id, alias_text FROM item_aliases_table '
-          "WHERE lang = 'nl' ORDER BY rowid")) {
-        dutch.putIfAbsent(
-            r['canonical_item_id'] as String, () => r['alias_text'] as String);
-      }
-      return [
-        for (final r in db.select('SELECT id, name_en, name_de, name_fr, '
-            'name_es, category FROM canonical_items_table ORDER BY rowid'))
-          CatalogItem(r['id'] as String, r['category'] as String, {
-            'en': r['name_en'] as String,
-            'de': r['name_de'] as String,
-            'fr': r['name_fr'] as String,
-            'es': r['name_es'] as String,
-            'nl': dutch[r['id']] ?? '',
-          }),
-      ];
-    } finally {
-      db.dispose();
-    }
-  } finally {
-    dir.deleteSync(recursive: true);
+  final list = WordList.shipped;
+  if (!list.all.any((thing) => thing.kept)) {
+    list.keep(File('$root/assets/words/kept.tsv').readAsStringSync());
   }
+  return [
+    for (final thing in list.all)
+      CatalogItem(thing.id, thing.category, {
+        for (final lang in languages) lang: thing.names(lang).firstOrNull ?? '',
+      }),
+  ];
 }
 
 /// The catalog has no sales counts, so the head is what the shipped store

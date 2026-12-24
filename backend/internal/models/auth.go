@@ -47,6 +47,9 @@ type PushSubscription struct {
 	P256dh    string    `json:"p256dh"`
 	Auth      string    `json:"auth"`
 	CreatedAt time.Time `json:"created_at"`
+	// Language is the owner's app language (users.language), for the words
+	// of a push; "" when they have not reported one.
+	Language string `json:"-"`
 }
 
 // IntegrationCredential is a non-interactive, revocable credential issued to

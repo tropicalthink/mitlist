@@ -1,9 +1,14 @@
 package middleware
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestLimiterTokenBucket(t *testing.T) {
@@ -131,4 +136,33 @@ func TestShouldSkipLocalFiles(t *testing.T) {
 	if shouldSkip("/api/v1/lists", "/api") || shouldSkip("/api/v1/filesx", "/api") {
 		t.Error("only the files route may skip the IP rate limit")
 	}
+}
+
+func statusesFrom(t *testing.T, ip, path string, times int) map[int]int {
+	t.Helper()
+	handler := RateLimit("/api")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	got := map[int]int{}
+	for range times {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader("{}"))
+		req.RemoteAddr = ip + ":1234"
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		got[rec.Code]++
+	}
+	return got
+}
+
+// Housemates on one wifi open the app and join together: a load each trades
+// its refresh token in, and each phone makes a guest. Neither spends the
+// budget that slows password guesses.
+func TestRateLimitLetsAHouseholdInTogether(t *testing.T) {
+	const ip = "203.0.113.77"
+	require.Equal(t, map[int]int{http.StatusOK: 12}, statusesFrom(t, ip, "/api/v1/auth/guest", 12))
+	require.Equal(t, map[int]int{http.StatusOK: 40}, statusesFrom(t, ip, "/api/v1/auth/token/refresh", 40))
+	require.Equal(t, map[int]int{http.StatusOK: 200}, statusesFrom(t, ip, "/api/v1/lists", 200))
+	require.Equal(t,
+		map[int]int{http.StatusOK: authIPCapacity, http.StatusTooManyRequests: 5},
+		statusesFrom(t, ip, "/api/v1/auth/password-reset", authIPCapacity+5))
 }

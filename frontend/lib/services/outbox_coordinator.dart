@@ -371,13 +371,26 @@ class OutboxCoordinator {
   /// server's value locally, so we drop the op and re-fetch the affected
   /// collection from the server (best-effort) to reconcile the local row.
   Future<void> discardFailedOp(String opId) async {
+    final discarded = <OutboxOp>[];
+    // In one step: closed half way, the app would keep a row whose create is
+    // gone, or send a change to what was never made.
+    await _db.transaction(() => _discard(opId, discarded));
+    for (final op in discarded) {
+      if (!_makesSomething(op)) await _reconcileAfterDiscard(op);
+    }
+  }
+
+  static bool _makesSomething(OutboxOp op) =>
+      op.type.startsWith('create') || _isWidgetAdd(op) || _isItemAdd(op);
+
+  Future<void> _discard(String opId, List<OutboxOp> discarded) async {
     final op = await _db.getOutboxOpById(opId);
     if (op == null) return;
+    discarded.add(op);
 
     final entityType = op.entityType;
     final entityId = op.entityId;
-    final isCreate =
-        op.type.startsWith('create') || _isWidgetAdd(op) || _isItemAdd(op);
+    final isCreate = _makesSomething(op);
 
     if (isCreate && entityId != null) {
       await _pinwallRepo.dropLinksTo(entityId);
@@ -391,12 +404,8 @@ class OutboxCoordinator {
       // Changes to what was never made can never be sent.
       await _db.deleteOutboxOpsForEntity(entityId);
       for (final waiting in await _db.getOutboxOpsNaming(entityId)) {
-        await discardFailedOp(waiting.id);
+        await _discard(waiting.id, discarded);
       }
-    }
-
-    if (!isCreate) {
-      await _reconcileAfterDiscard(op);
     }
   }
 

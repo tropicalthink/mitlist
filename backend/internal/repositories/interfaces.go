@@ -21,6 +21,8 @@ type UserRepo interface {
 	TouchGuestActivity(ctx context.Context, id uuid.UUID) error
 	TouchActivity(ctx context.Context, id uuid.UUID) error
 	SetLanguage(ctx context.Context, id uuid.UUID, language *string) error
+	// HouseholdIDs lists the households the user lives in now.
+	HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	// SetTimeZone stores the IANA zone the user's device reported.
 	SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error
 	ReactivateGuest(ctx context.Context, id uuid.UUID) error
@@ -160,7 +162,7 @@ type ListRepo interface {
 	GetListByID(ctx context.Context, id uuid.UUID) (*models.List, error)
 	GetListsByIDs(ctx context.Context, ids []uuid.UUID) ([]models.List, error)
 	ListListsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.List, error)
-	ListItemPreviewLinesByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]string, error)
+	ListCardsByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID]models.ListCard, error)
 	UpdateList(ctx context.Context, list *models.List) error
 	// SetListReminder sets (or clears, with nil) the list's one-time reminder
 	// and resets its delivery state so a new time fires again.
@@ -171,6 +173,7 @@ type ListRepo interface {
 	CreateItems(ctx context.Context, items []models.ListItem) error
 	BulkMarkItemsChecked(ctx context.Context, userID uuid.UUID, itemIDs []uuid.UUID) ([]CheckedItemRef, error)
 	GetItemByID(ctx context.Context, id uuid.UUID) (*models.ListItem, error)
+	GetItemEvenDeleted(ctx context.Context, id uuid.UUID) (*models.ListItem, error)
 	GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error)
 	ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
 	ListItemsByListIDs(ctx context.Context, listIDs []uuid.UUID) (map[uuid.UUID][]models.ListItem, error)
@@ -178,6 +181,7 @@ type ListRepo interface {
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	UpdateItemFields(ctx context.Context, before, after *models.ListItem) error
 	AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error)
+	AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error)
 	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error)
 	HardDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItem(ctx context.Context, id uuid.UUID) error
@@ -226,6 +230,7 @@ type ChoreRepo interface {
 	OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error)
 	RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error)
 	ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error)
+	ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error)
 	ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error)
 	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error
 	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error
@@ -419,6 +424,7 @@ type AttachmentRepo interface {
 	FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error
 	MarkFailed(ctx context.Context, id uuid.UUID) error
 	ListCleanupCandidates(ctx context.Context, expiredBefore, unattachedBefore time.Time, limit int) ([]models.Attachment, error)
+	RetireUnattached(ctx context.Context, id uuid.UUID) (bool, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	DueFileDeletions(ctx context.Context, now time.Time, limit int) ([]string, error)
 	ForgetFileDeletion(ctx context.Context, objectKey string) error

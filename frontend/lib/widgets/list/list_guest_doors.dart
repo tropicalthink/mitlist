@@ -25,8 +25,10 @@ class ListGuestDoors {
 
   /// Whether both doors fit in an app bar of a back arrow, [title], the
   /// doors, [otherActions] icon buttons and the menu. The list's undo arrow
-  /// is not counted: it comes and goes as things are added and undone, and
-  /// the doors stay where they are while the title gives it room.
+  /// comes with the first line added: where it leaves the name too little
+  /// room, "Invite code" makes way for it and waits in the menu
+  /// ([buttons]' inviteGivesWay). Someone who writes a list of their own is
+  /// past the moment of typing in a code.
   static bool fit(
     BuildContext context, {
     required String title,
@@ -68,20 +70,28 @@ class ListGuestDoors {
   }
 
   /// The two buttons, keyed [keyPrefix]-invite and [keyPrefix]-sign-in.
+  /// "Invite code" is left out while [inviteGivesWay] says so.
   static List<Widget> buttons(
     AppLocalizations l10n, {
     required String keyPrefix,
     required VoidCallback onInvite,
     required VoidCallback onSignIn,
+    Listenable? changes,
+    bool Function()? inviteGivesWay,
   }) =>
       [
-        AppButton(
-          key: ValueKey('$keyPrefix-invite'),
-          text: l10n.coldStartHaveInvite,
-          variant: AppButtonVariant.ghost,
-          color: AppButtonColor.neutral,
-          size: AppButtonSize.xs,
-          onPressed: onInvite,
+        ListenableBuilder(
+          listenable: changes ?? const AlwaysStoppedAnimation(0),
+          builder: (context, _) => (inviteGivesWay?.call() ?? false)
+              ? const SizedBox.shrink()
+              : AppButton(
+                  key: ValueKey('$keyPrefix-invite'),
+                  text: l10n.coldStartHaveInvite,
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.neutral,
+                  size: AppButtonSize.xs,
+                  onPressed: onInvite,
+                ),
         ),
         AppButton(
           key: ValueKey('$keyPrefix-sign-in'),

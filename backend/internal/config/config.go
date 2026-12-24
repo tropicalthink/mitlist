@@ -208,6 +208,24 @@ type Config struct {
 	// which must be set. The production image defaults it to /app/data/uploads.
 	StorageLocalPath string `env:"STORAGE_LOCAL_PATH"`
 
+	// Self-host (internal/selfhost). All off unless set; the self-host
+	// compose files set them. BackupPath is the folder backups go to: one a
+	// day (BACKUP_DAILY), the newest BACKUP_KEEP kept, and one before an
+	// update changes the database (BACKUP_BEFORE_UPDATE).
+	BackupPath         string `env:"BACKUP_PATH"`
+	BackupKeep         int    `env:"BACKUP_KEEP" default:"7"`
+	BackupDaily        bool   `env:"BACKUP_DAILY" default:"true"`
+	BackupBeforeUpdate bool   `env:"BACKUP_BEFORE_UPDATE" default:"true"`
+	// ServerStatus opens the status page to the server's owner: the account
+	// with SERVER_OWNER_EMAIL, else the server's first account.
+	ServerStatus     bool   `env:"SERVER_STATUS" default:"false"`
+	ServerOwnerEmail string `env:"SERVER_OWNER_EMAIL"`
+	// UpdateCheck asks the image registry once a day which versions exist
+	// (MITLIST_IMAGE names the image). The request carries nothing about the
+	// server or its people.
+	UpdateCheck bool   `env:"UPDATE_CHECK" default:"false"`
+	Image       string `env:"MITLIST_IMAGE"`
+
 	// Network
 	TrustedProxies string `env:"TRUSTED_PROXIES" default:""`
 

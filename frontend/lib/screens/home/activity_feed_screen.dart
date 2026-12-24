@@ -8,9 +8,13 @@ import '../../models/activity_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/activity_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../router.dart' show currentGroupIdProvider;
+import '../../services/sse_service.dart' show SseEvent;
 import '../../theme/spacing.dart';
+import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/hub/activity_wall.dart';
@@ -50,6 +54,10 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
   bool _moreFailed = false;
   String? _me;
 
+  StreamSubscription<SseEvent>? _liveSub;
+  late final CoalescedRefresh<int> _live =
+      CoalescedRefresh(_loadNews, window: const Duration(seconds: 1));
+
   String? get _groupId => widget.groupId ?? ref.read(currentGroupIdProvider);
 
   @override
@@ -58,6 +66,23 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
     _me = widget.currentUserId;
     if (_me == null) unawaited(_readMe());
     unawaited(_load());
+    _liveSub = ref.read(sseServiceProvider).events.listen((event) {
+      if (event.groupId == _groupId && event.changesFeed) _live.schedule(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
+    super.dispose();
+  }
+
+  /// What just happened joins the top of the feed. Not once older pages are
+  /// loaded: starting over would drop what the person is reading.
+  Future<void> _loadNews(int _) async {
+    if (!mounted || _loading || _events.length > activityFeedPageSize) return;
+    await _load(quiet: true);
   }
 
   Future<void> _readMe() async {
@@ -70,7 +95,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool quiet = false}) async {
     final groupId = _groupId;
     if (groupId == null) {
       setState(() {
@@ -96,7 +121,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         _moreFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || quiet) return;
       setState(() {
         _loading = false;
         _failed = true;

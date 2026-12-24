@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
 )
 
@@ -59,6 +61,7 @@ func TestFinanceService_CreateExpense(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, payerID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 
 		expense := &models.Expense{GroupID: groupID, PayerID: payerID, Amount: 100, Currency: "USD"}
 		err := svc.CreateExpense(ctx, userID, expense, nil)
@@ -975,6 +978,7 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: otherUserID, Amount: 100, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
@@ -1146,6 +1150,7 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: otherUserID, Amount: 100}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)
@@ -1225,6 +1230,7 @@ func TestUpdateRecurringExpense_SplitNamingSomeoneWhoLeftCanBeResumed(t *testing
 	groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{Role: "admin"}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, sam).Return(nil, pgx.ErrNoRows)
 	groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+	groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 	// The household's members are read once (requireMembers): sam has left.
 	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: adminID, Role: "admin"}}, nil)
 	groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "EUR"}, nil)
@@ -1317,6 +1323,8 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}}, nil)
 
 		re := &models.RecurringExpense{
@@ -1334,6 +1342,42 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		require.ErrorAs(t, err, &valErr)
 		assert.Contains(t, valErr.Message, "member of this group")
 	})
+}
+
+// A guest is merged into another member while an expense naming them is being
+// edited: the edit runs again from the same version, not as someone else's.
+func TestFinanceService_UpdateExpense_AMergeInBetweenIsNoConflict(t *testing.T) {
+	ctx := context.Background()
+	userID, groupID, expenseID := uuid.New(), uuid.New(), uuid.New()
+	read := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
+
+	financeRepo := new(mocks.MockFinanceRepo)
+	groupRepo := new(mocks.MockGroupRepo)
+	svc := NewFinanceService(financeRepo, groupRepo)
+	financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{
+		ID: expenseID, GroupID: groupID, PayerID: userID, Amount: 100, BaseAmount: 100, FxRate: 1, Currency: "EUR", UpdatedAt: read,
+	}, nil)
+	groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+	groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "EUR"}, nil)
+	financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return([]models.Split{
+		{ID: uuid.New(), ExpenseID: expenseID, UserID: userID, Amount: 100},
+	}, nil)
+	var from []time.Time
+	write := func(args mock.Arguments) {
+		e := args.Get(1).(*models.Expense)
+		from = append(from, e.UpdatedAt)
+		e.UpdatedAt = time.Now().UTC() // as the repository does before it writes
+	}
+	financeRepo.On("UpdateExpenseWithSplits", ctx, mock.Anything, mock.Anything, mock.Anything).
+		Run(write).Return(repositories.ErrMemberMerged).Once()
+	financeRepo.On("UpdateExpenseWithSplits", ctx, mock.Anything, mock.Anything, mock.Anything).
+		Run(write).Return(nil).Once()
+
+	err := svc.UpdateExpense(ctx, userID, &models.Expense{
+		ID: expenseID, PayerID: userID, Amount: 200, Currency: "EUR", UpdatedAt: read,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []time.Time{read, read}, from)
 }
 
 func TestFinanceService_UpdateExpense_RescalesSplits(t *testing.T) {

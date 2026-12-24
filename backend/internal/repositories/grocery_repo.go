@@ -555,6 +555,91 @@ func (r *GroceryRepository) InsertCorrection(ctx context.Context, c *models.Corr
 	return err
 }
 
+const correctionColumns = `id, group_id, user_id, scope, kind, raw_text,
+	resolved_canonical_item_id, corrected_value, source, version, created_at`
+
+func scanCorrection(row pgx.Row) (*models.Correction, error) {
+	var c models.Correction
+	err := row.Scan(&c.ID, &c.GroupID, &c.UserID, &c.Scope, &c.Kind, &c.RawText,
+		&c.ResolvedCanonicalItemID, &c.CorrectedValue, &c.Source, &c.Version, &c.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &c, nil
+}
+
+// GetCorrection reads one of the household's corrections, nil when it has no
+// such one.
+func (r *GroceryRepository) GetCorrection(ctx context.Context, groupID, id uuid.UUID) (*models.Correction, error) {
+	return scanCorrection(r.pool.QueryRow(ctx,
+		`SELECT `+correctionColumns+` FROM corrections WHERE group_id = $1 AND id = $2`, groupID, id))
+}
+
+// NewestWordCorrection is what the household last said about word and has not
+// taken back, nil when nothing.
+func (r *GroceryRepository) NewestWordCorrection(ctx context.Context, groupID uuid.UUID, word string) (*models.Correction, error) {
+	return scanCorrection(r.pool.QueryRow(ctx, `
+		SELECT `+correctionColumns+`
+		FROM corrections
+		WHERE group_id = $1
+		  AND kind IN ('alias', 'reject')
+		  AND regexp_replace(lower(btrim(raw_text)), '\s+', ' ', 'g') = $2
+		  AND NOT coalesce(corrected_value @> '{"withdrawn": true}', false)
+		ORDER BY version DESC, created_at DESC
+		LIMIT 1`, groupID, word))
+}
+
+// SetCorrectionValue rewrites what a correction keeps, as a new version so
+// every device reads it again.
+func (r *GroceryRepository) SetCorrectionValue(ctx context.Context, groupID, id uuid.UUID, value []byte, version int64) error {
+	_, err := r.pool.Exec(ctx,
+		`UPDATE corrections SET corrected_value = $3, version = $4 WHERE group_id = $1 AND id = $2`,
+		groupID, id, value, version)
+	return err
+}
+
+// RetireAlias ends the household's alias for word; with item, only when it
+// names that.
+func (r *GroceryRepository) RetireAlias(ctx context.Context, groupID uuid.UUID, word string, item *uuid.UUID, version int64) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE item_aliases SET deleted_at = now(), updated_at = now(), version = $4
+		WHERE group_id = $1 AND alias_text = $2 AND deleted_at IS NULL
+		  AND ($3::uuid IS NULL OR canonical_item_id = $3)`,
+		groupID, word, item, version)
+	return err
+}
+
+// RelinkListItems makes the household's shopping lines that say word mean
+// to; with from, only those that meant that. updated_at stays: nothing a
+// person wrote changed, and an edit on its way must not meet a conflict.
+func (r *GroceryRepository) RelinkListItems(ctx context.Context, groupID uuid.UUID, word string, from, to *uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE list_items li SET canonical_item_id = $4
+		FROM lists l
+		WHERE l.id = li.list_id AND l.group_id = $1 AND l.type = 'shopping'
+		  AND regexp_replace(lower(btrim(li.name)), '\s+', ' ', 'g') = $2
+		  AND ($3::uuid IS NULL OR li.canonical_item_id = $3)
+		  AND li.canonical_item_id IS DISTINCT FROM $4`,
+		groupID, word, from, to)
+	return err
+}
+
+// RelinkPurchases makes the household's purchases ids ones of item, as a new
+// version so every device reads them again.
+func (r *GroceryRepository) RelinkPurchases(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID, item *uuid.UUID, version int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := r.pool.Exec(ctx, `
+		UPDATE purchase_history SET canonical_item_id = $3, version = $4
+		WHERE group_id = $1 AND id = ANY($2)`,
+		groupID, ids, item, version)
+	return err
+}
+
 func correctionSourceForDB(source string) string {
 	switch source {
 	case "manual_review", "auto_accept", "import":
@@ -696,7 +781,8 @@ func (r *GroceryRepository) UpsertAlias(ctx context.Context, groupID, canonicalI
 			    source    = EXCLUDED.source,
 			    weight    = item_aliases.weight + 1,
 			    version   = EXCLUDED.version,
-			    updated_at = EXCLUDED.updated_at`
+			    updated_at = EXCLUDED.updated_at,
+			    deleted_at = NULL`
 	_, err := r.pool.Exec(ctx, query,
 		uuid.New(), groupID, canonicalItemID, aliasText, lang, source, version, now,
 	)

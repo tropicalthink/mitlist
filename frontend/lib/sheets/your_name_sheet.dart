@@ -32,6 +32,7 @@ class _YourNameBody extends ConsumerStatefulWidget {
 
 class _YourNameBodyState extends ConsumerState<_YourNameBody> {
   final _name = TextEditingController();
+  final _focus = FocusNode();
   bool _saving = false;
   String? _error;
 
@@ -39,11 +40,16 @@ class _YourNameBodyState extends ConsumerState<_YourNameBody> {
   void initState() {
     super.initState();
     _name.addListener(() => setState(() {}));
+    // The one thing to fill in, so it is ready to type in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     _name.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -89,6 +95,7 @@ class _YourNameBodyState extends ConsumerState<_YourNameBody> {
           label: l10n.inviteJoinNameLabel,
           hint: l10n.inviteJoinNameHint,
           controller: _name,
+          focusNode: _focus,
           enabled: !_saving,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.name],

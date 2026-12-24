@@ -34,6 +34,13 @@ NumberSymbols deviceNumberSymbols() {
   }
 }
 
+/// [value] with [fractionDigits] decimals and the device's decimal point
+/// ("12.50", "12,50"), so a prefilled number reads like one the person types
+/// and the field reads it back.
+String deviceDecimalText(num value, int fractionDigits) => value
+    .toStringAsFixed(fractionDigits)
+    .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
+
 /// "18,02" for 1802 cents on a German phone: an amount as a money field
 /// holds it for editing, with the device's decimal point and no grouping.
 /// [decimalSeparator] defaults to the device's.

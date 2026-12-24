@@ -37,6 +37,36 @@ void main() {
         'card': theme.cardTheme.color!,
       };
 
+      test('$mode: asked for high contrast, text reaches 7:1 and lines 4.5:1',
+          () {
+        final strong = dark
+            ? MitlistTheme.darkWith(accent, highContrast: true)
+            : MitlistTheme.lightWith(accent, highContrast: true);
+        final t = strong.textTheme;
+        final c = strong.colorScheme;
+        final tones = strong.extension<MitlistTones>()!;
+        for (final s in [c.surface, c.surfaceContainerLow]) {
+          for (final (what, ink) in [
+            ('quiet text', c.onSurfaceVariant),
+            ('small text', t.bodySmall!.color!),
+            ('labels', t.labelSmall!.color!),
+            ('accent text', tones.primaryText),
+            ('hint', strong.inputDecorationTheme.hintStyle!.color!),
+          ]) {
+            _expectAtLeast(7, ink, s, what);
+          }
+          for (final (what, ink) in [
+            ('success', c.tertiary),
+            ('error', c.error),
+            ('warning', tones.warningText),
+            ('controls', c.outline),
+            ('dividers', c.outlineVariant),
+          ]) {
+            _expectAtLeast(4.5, ink, s, what);
+          }
+        }
+      });
+
       test('$mode: text reaches 4.5:1 on every surface', () {
         final t = theme.textTheme;
         final inks = {

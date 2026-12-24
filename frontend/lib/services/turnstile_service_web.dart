@@ -10,8 +10,8 @@ import '../config/turnstile_config.dart';
 import 'guest_check.dart';
 import 'turnstile_provider.dart';
 
-/// `window.turnstile`, present once the Cloudflare script in web/index.html has
-/// loaded. Explicit rendering (`?render=explicit`) means the script never hunts
+/// `window.turnstile`, present once the Cloudflare script has loaded
+/// ([TurnstileService.warm]). Explicit rendering (`?render=explicit`) means the script never hunts
 /// the DOM for widgets on its own, so nothing appears until we ask.
 @JS('turnstile')
 external _TurnstileApi? get _turnstileApi;
@@ -31,15 +31,38 @@ class TurnstileService implements TurnstileTokenProvider {
   static final TurnstileService instance = TurnstileService._();
 
   /// How long to wait for the Cloudflare script, then for the challenge. The
-  /// script wait is short because it is either cached or blocked; the
-  /// challenge wait is generous because an invisible widget may still be
+  /// script is small, so one that takes longer is blocked; the challenge wait is generous because an invisible widget may still be
   /// working through a proof.
-  static const Duration _scriptTimeout = Duration(seconds: 5);
+  static const Duration _scriptTimeout = Duration(seconds: 10);
   static const Duration _challengeTimeout = Duration(seconds: 20);
+
+  static const _script =
+      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  web.HTMLScriptElement? _asked;
+
+  /// Starts loading Cloudflare's script. Only a page that is about to make a
+  /// guest asks for it, so nobody else's first load waits for it (and nobody
+  /// else's browser talks to Cloudflare).
+  void warm() {
+    if (!TurnstileConfig.enabled || _turnstileApi != null || _asked != null) {
+      return;
+    }
+    final script = web.document.createElement('script') as web.HTMLScriptElement
+      ..src = _script
+      ..async = true;
+    // Blocked or offline: the next guest asks again.
+    script.onerror = ((JSAny? _) {
+      script.remove();
+      _asked = null;
+    }).toJS;
+    _asked = script;
+    web.document.head!.append(script);
+  }
 
   @override
   Future<String?> getToken() async {
     if (!TurnstileConfig.enabled) return null;
+    warm();
 
     final api = await _waitForScript();
     if (api == null) {
@@ -108,8 +131,7 @@ class TurnstileService implements TurnstileTokenProvider {
     }
   }
 
-  /// The script tag is `async defer`, so `window.turnstile` may not exist yet
-  /// when the first guest sign-up happens on a cold load.
+  /// [warm] only starts the script, so `window.turnstile` may not exist yet.
   Future<_TurnstileApi?> _waitForScript() async {
     const step = Duration(milliseconds: 100);
     var waited = Duration.zero;

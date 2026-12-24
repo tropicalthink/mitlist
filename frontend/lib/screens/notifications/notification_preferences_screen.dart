@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -27,7 +29,10 @@ import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 
 class NotificationPreferencesScreen extends ConsumerStatefulWidget {
-  const NotificationPreferencesScreen({super.key});
+  const NotificationPreferencesScreen({super.key, this.browserCannot});
+
+  /// Overrides [PushPermission.browserCannot] in tests.
+  final bool? browserCannot;
 
   @override
   ConsumerState<NotificationPreferencesScreen> createState() =>
@@ -46,7 +51,9 @@ class _NotificationPreferencesScreenState
   /// False when the OS will not show notifications for mitlist on this
   /// device, in which case the per-household toggles below are moot and a
   /// card at the top offers to turn them on.
-  bool _deviceCanNotify = true;
+  late bool _deviceCanNotify = !_browserCannot;
+  late final bool _browserCannot =
+      widget.browserCannot ?? PushPermission.browserCannot;
   bool _requestingDevicePermission = false;
 
   @override
@@ -79,7 +86,10 @@ class _NotificationPreferencesScreenState
       _deviceCanNotify = outcome == PushPermissionOutcome.granted;
     });
     if (outcome == PushPermissionOutcome.denied) {
-      AppToast.info(context, l10n.pushPromptDeniedHint);
+      AppToast.info(
+        context,
+        kIsWeb ? l10n.pushPromptDeniedHintBrowser : l10n.pushPromptDeniedHint,
+      );
     }
   }
 
@@ -110,20 +120,24 @@ class _NotificationPreferencesScreenState
             ),
             const SizedBox(height: MitlistSpacing.sm),
             Text(
-              l10n.notifPrefDeviceOffBody,
+              _browserCannot
+                  ? l10n.notifPrefBrowserCannot
+                  : l10n.notifPrefDeviceOffBody,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.notifPrefDeviceOffAction,
-              size: AppButtonSize.sm,
-              isLoading: _requestingDevicePermission,
-              onPressed: _requestingDevicePermission
-                  ? null
-                  : _enableDeviceNotifications,
-            ),
+            if (!_browserCannot) ...[
+              const SizedBox(height: MitlistSpacing.md),
+              AppButton(
+                text: l10n.notifPrefDeviceOffAction,
+                size: AppButtonSize.sm,
+                isLoading: _requestingDevicePermission,
+                onPressed: _requestingDevicePermission
+                    ? null
+                    : _enableDeviceNotifications,
+              ),
+            ],
           ],
         ),
       ),
@@ -550,61 +564,66 @@ class _ToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final toggle = onChanged;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: saving || toggle == null ? null : () => toggle(!value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+    return AppTap(
+      ink: true,
+      onTap: saving || toggle == null ? null : () => toggle(!value),
+      toggled: value,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
                       Text(
-                        label,
-                        maxLines: 2,
+                        subtitle!,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle!,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ],
+                      ),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              if (saving)
+                Padding(
+                  padding: const EdgeInsets.all(MitlistSpacing.sm),
+                  child: SizedBox(
+                    width: MitlistSpacing.space4,
+                    height: MitlistSpacing.space4,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation(theme.colorScheme.primary),
+                    ),
+                  ),
+                )
+              else
+                // Part of the row, which works it.
+                ExcludeFocus(
+                  child: ExcludeSemantics(
+                    child: Switch.adaptive(
+                      value: value,
+                      onChanged: onChanged,
+                    ),
                   ),
                 ),
-                const SizedBox(width: MitlistSpacing.sm),
-                if (saving)
-                  Padding(
-                    padding: const EdgeInsets.all(MitlistSpacing.sm),
-                    child: SizedBox(
-                      width: MitlistSpacing.space4,
-                      height: MitlistSpacing.space4,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation(theme.colorScheme.primary),
-                      ),
-                    ),
-                  )
-                else
-                  Switch.adaptive(
-                    value: value,
-                    onChanged: onChanged,
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

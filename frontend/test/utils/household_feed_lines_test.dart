@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -25,6 +28,27 @@ ActivityLogModel _line(String type,
     });
 
 void main() {
+  // The line stands under a name that is also "You": a French or Spanish verb
+  // in the third person ("Toi / A coché le lait") reads wrong there.
+  test('feed lines read right under "You" in French and Spanish', () {
+    for (final (lang, verb) in [
+      ('fr', RegExp(r'^(A|Dit|Était|Habite) ')),
+      ('es', RegExp(r'^(Se |Le )?\S+(ó|jo) ')),
+    ]) {
+      final arb =
+          (jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync()) as Map)
+              .cast<String, dynamic>();
+      expect([
+        for (final MapEntry(:key, :value) in arb.entries)
+          // Said to "you" by someone else, never by you.
+          if (key.startsWith('activity') &&
+              !key.endsWith('You') &&
+              verb.hasMatch('$value'))
+            key,
+      ], isEmpty, reason: lang);
+    }
+  });
+
   final en = lookupAppLocalizations(const Locale('en'));
   final de = lookupAppLocalizations(const Locale('de'));
 
@@ -43,7 +67,7 @@ void main() {
         formatActivityLine(_line('moved_out_asked'), de, currentUserId: 'u3'),
         'Sagt, du bist ausgezogen · heute');
     expect(formatActivityLine(_line('still_lives_here'), en),
-        'Still lives here · today');
+        'Still living here · today');
     expect(formatActivityLine(_line('moved_out_withdrawn'), en),
         'Alex stays after all · today');
   });
@@ -71,10 +95,10 @@ void main() {
       () {
     expect(activityFeedInclude.split(','), contains('member_merge'));
     expect(formatActivityLine(_line('member_claimed'), en),
-        'Said Alex was them · today');
+        '“That was me”: Alex · today');
     expect(formatActivityLine(_line('member_merged'), en),
-        'Was Alex on another phone · today');
+        'The same person as Alex · today');
     expect(formatActivityLine(_line('member_merged'), de),
-        'War Alex auf einem anderen Handy · heute');
+        'Dieselbe Person wie Alex · heute');
   });
 }

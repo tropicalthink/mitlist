@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,10 +17,12 @@ import '../../moments/pieces/ink_strike_text.dart';
 import '../../theme/spacing.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 import '../attachment_image.dart';
 import '../item_icon.dart';
 import '../spinner.dart';
 import 'list_composer_bar.dart' show RuneLimitFormatter, kMaxItemNameRunes;
+import '../app_input.dart';
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
 /// Keep): a checkbox and the words, nothing boxed around them.
@@ -43,6 +44,7 @@ class ListItemLine extends ConsumerWidget {
     required this.onToggle,
     required this.onEdit,
     this.editing = false,
+    this.fieldKey,
     this.editController,
     this.editFocusNode,
     this.onSubmitEdit,
@@ -60,6 +62,8 @@ class ListItemLine extends ConsumerWidget {
     this.currency = 'USD',
     this.claimed = false,
     this.onMove,
+    this.onDelete,
+    this.focusNode,
     this.checked,
     this.showPicture = false,
     this.category = '',
@@ -88,6 +92,10 @@ class ListItemLine extends ConsumerWidget {
   final VoidCallback onEdit;
 
   final bool editing;
+
+  /// Names the fields of the edit; default: the item's id. Kept the same
+  /// while that id changes, so they stay the fields being typed in.
+  final String? fieldKey;
   final TextEditingController? editController;
   final FocusNode? editFocusNode;
   final VoidCallback? onSubmitEdit;
@@ -134,6 +142,13 @@ class ListItemLine extends ConsumerWidget {
   /// down (1) through this. Null where lines don't move.
   final ValueChanged<int>? onMove;
 
+  /// The keyboard's focus on the line, for the list to put it back there.
+  final FocusNode? focusNode;
+
+  /// Deletes the line, for whoever cannot swipe it away: a screen reader's
+  /// action and the Delete key.
+  final VoidCallback? onDelete;
+
   /// Shown ticked state when it runs ahead of [item] (the shopping trip
   /// ticks a line before the cache row it was read from catches up).
   final bool? checked;
@@ -173,7 +188,7 @@ class ListItemLine extends ConsumerWidget {
       text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
+      maxLines: InkStrikeText.linesFor(context),
       ellipsis: '…',
     )..layout(maxWidth: maxWidth);
     final offset = painter.getPositionForOffset(position).offset;
@@ -266,20 +281,23 @@ class ListItemLine extends ConsumerWidget {
 
     Widget words;
     if (editing && editController != null) {
-      words = TextField(
-        key: ValueKey('item-line-edit-${item.id}'),
-        controller: editController,
-        focusNode: editFocusNode,
-        groupId: tapGroup,
-        style: nameStyle,
-        minLines: 1,
-        maxLines: 4,
-        inputFormatters: const [RuneLimitFormatter(kMaxItemNameRunes)],
-        textCapitalization: TextCapitalization.sentences,
-        textInputAction: TextInputAction.done,
-        decoration: bareField,
-        onSubmitted: (_) => onSubmitEdit?.call(),
-      );
+      words = FieldName(
+          name: l10n.commonName,
+          controller: editController!,
+          child: TextField(
+            key: ValueKey('item-line-edit-${fieldKey ?? item.id}'),
+            controller: editController,
+            focusNode: editFocusNode,
+            groupId: tapGroup,
+            style: nameStyle,
+            minLines: 1,
+            maxLines: 4,
+            inputFormatters: const [RuneLimitFormatter(kMaxItemNameRunes)],
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            decoration: bareField,
+            onSubmitted: (_) => onSubmitEdit?.call(),
+          ));
       if (showNoteField && noteController != null) {
         words = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -288,23 +306,26 @@ class ListItemLine extends ConsumerWidget {
             words,
             Padding(
               padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-              child: TextField(
-                key: ValueKey('item-line-note-${item.id}'),
-                controller: noteController,
-                focusNode: noteFocusNode,
-                groupId: tapGroup,
-                style: detailStyle,
-                minLines: 1,
-                maxLines: 3,
-                maxLength: 500,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.done,
-                decoration: bareField.copyWith(
-                  hintText: l10n.listItemNoteLabel,
-                  hintStyle: detailStyle,
-                ),
-                onSubmitted: (_) => onSubmitNote?.call(),
-              ),
+              child: FieldName(
+                  hint: l10n.listItemNoteLabel,
+                  controller: noteController!,
+                  child: TextField(
+                    key: ValueKey('item-line-note-${fieldKey ?? item.id}'),
+                    controller: noteController,
+                    focusNode: noteFocusNode,
+                    groupId: tapGroup,
+                    style: detailStyle,
+                    minLines: 1,
+                    maxLines: 3,
+                    maxLength: 500,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.done,
+                    decoration: bareField.copyWith(
+                      hintText: l10n.listItemNoteLabel,
+                      hintStyle: detailStyle,
+                    ),
+                    onSubmitted: (_) => onSubmitNote?.call(),
+                  )),
             ),
           ],
         );
@@ -313,6 +334,7 @@ class ListItemLine extends ConsumerWidget {
       final struck = checked ?? item.checked;
       words = InkStrikeText(
         text: item.name,
+        maxLines: InkStrikeText.linesFor(context),
         struck: struck,
         style: nameStyle ?? const TextStyle(),
         color: scheme.onSurface,
@@ -348,6 +370,15 @@ class ListItemLine extends ConsumerWidget {
         );
       }
     }
+
+    // While edited the words are fields with names of their own.
+    Widget said(Widget child) => editing
+        ? child
+        : _LineWords(
+            onMove: onMove,
+            onOpenReceipt: receipt == null ? null : openReceipt,
+            child: child,
+          );
 
     final line = Padding(
       // The check brings its own room on the left; amounts end on the page
@@ -386,58 +417,61 @@ class ListItemLine extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (factsText == null)
-                    words
-                  else
-                    Row(
-                      children: [
-                        Expanded(child: words),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        // A long amount gives way before the name does.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.sizeOf(context).width * 0.4,
-                          ),
+                  said(Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (factsText == null)
+                        words
+                      else
+                        Row(
+                          children: [
+                            Expanded(child: words),
+                            const SizedBox(width: MitlistSpacing.sm),
+                            // A long amount gives way before the name does.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.4,
+                              ),
+                              child: Text(
+                                factsText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: detailStyle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (detailText != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            factsText,
-                            maxLines: 1,
+                            detailText,
+                            maxLines: InkStrikeText.linesFor(context),
                             overflow: TextOverflow.ellipsis,
                             style: detailStyle,
                           ),
                         ),
-                      ],
-                    ),
-                  if (detailText != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        detailText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: detailStyle,
-                      ),
-                    ),
+                    ],
+                  )),
                   if (receipt != null)
-                    Semantics(
-                      button: true,
+                    AppTap(
+                      key: ValueKey('item-line-receipt-${item.id}'),
                       hint: l10n.listItemReceiptOpen,
-                      child: GestureDetector(
-                        key: ValueKey('item-line-receipt-${item.id}'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: openReceipt,
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            top: 2,
-                            bottom: MitlistSpacing.sm,
-                          ),
-                          child: Text(
-                            l10n.listItemTickedByReceipt,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            // Quiet as the details; fainter would fail
-                            // contrast on a ticked line.
-                            style: detailStyle,
-                          ),
+                      onTap: openReceipt,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          top: 2,
+                          bottom: MitlistSpacing.sm,
+                        ),
+                        child: Text(
+                          l10n.listItemTickedByReceipt,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          // Quiet as the details; fainter would fail
+                          // contrast on a ticked line.
+                          style: detailStyle,
                         ),
                       ),
                     ),
@@ -446,39 +480,36 @@ class ListItemLine extends ConsumerWidget {
             ),
           ),
           if (photo != null || photoBytes != null)
-            Semantics(
-              button: true,
+            AppTap(
               label: photoFailed
                   ? l10n.listItemRetryPhotoFor(item.name)
                   : l10n.listItemViewPhotoFor(item.name),
-              child: GestureDetector(
-                onTap: onPhotoTap,
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Center(
-                    child: ClipRect(
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            _thumbnail(context),
-                            if (photoFailed)
-                              Center(
-                                child: AppIcon(
-                                  name: 'exclamationTriangle',
-                                  size: 18,
-                                  color: scheme.error,
-                                ),
-                              )
-                            else if (photoSending)
-                              const Center(
-                                child: AppSpinner(size: AppSpinnerSize.sm),
+              onTap: onPhotoTap,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: ClipRect(
+                    child: SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _thumbnail(context),
+                          if (photoFailed)
+                            Center(
+                              child: AppIcon(
+                                name: 'exclamationTriangle',
+                                size: 18,
+                                color: scheme.error,
                               ),
-                          ],
-                        ),
+                            )
+                          else if (photoSending)
+                            const Center(
+                              child: AppSpinner(size: AppSpinnerSize.sm),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -488,10 +519,13 @@ class ListItemLine extends ConsumerWidget {
           if (failedToSync)
             Padding(
               padding: const EdgeInsets.only(left: MitlistSpacing.sm),
-              child: AppIcon(
-                name: 'exclamationTriangle',
-                size: 18,
-                color: scheme.error,
+              child: Semantics(
+                label: l10n.listItemFailedSave,
+                child: AppIcon(
+                  name: 'exclamationTriangle',
+                  size: 18,
+                  color: scheme.error,
+                ),
               ),
             ),
         ],
@@ -505,8 +539,11 @@ class ListItemLine extends ConsumerWidget {
       groupId: tapGroup,
       child: Material(
         color: editing ? scheme.surfaceContainerLow : Colors.transparent,
-        child: InkWell(
+        child: AppTapAround(
+          ink: true,
           onTap: editing ? null : onEdit,
+          onRemove: editing ? null : onDelete,
+          focusNode: focusNode,
           child: line,
         ),
       ),
@@ -523,15 +560,6 @@ class ListItemLine extends ConsumerWidget {
         ink: lineInk.ink,
         show: true,
         announcement: lineInk.announcement,
-        child: body,
-      );
-    }
-
-    if (receipt != null) {
-      body = Semantics(
-        customSemanticsActions: {
-          CustomSemanticsAction(label: l10n.listItemReceiptOpen): openReceipt,
-        },
         child: body,
       );
     }
@@ -567,8 +595,40 @@ class LinePlace extends InheritedWidget {
       old.slot != slot || old.first != first || old.last != last;
 }
 
+/// The line's words, which a screen reader presses to edit it, with what a
+/// drag does: move it a place up or down.
+class _LineWords extends StatelessWidget {
+  const _LineWords({
+    required this.onMove,
+    required this.onOpenReceipt,
+    required this.child,
+  });
+
+  final ValueChanged<int>? onMove;
+  final VoidCallback? onOpenReceipt;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final move = onMove;
+    final place = move == null ? null : LinePlace.maybeOf(context);
+    return TapWords(
+      actions: {
+        if (move != null && place != null && !place.first)
+          CustomSemanticsAction(label: l10n.listItemMoveUp): () => move(-1),
+        if (move != null && place != null && !place.last)
+          CustomSemanticsAction(label: l10n.listItemMoveDown): () => move(1),
+        if (onOpenReceipt case final open?)
+          CustomSemanticsAction(label: l10n.listItemReceiptOpen): open,
+      },
+      child: child,
+    );
+  }
+}
+
 /// A line that moves: long-press drags it (unless it is being edited), and
-/// a screen reader can move it a place up or down.
+/// Alt with an arrow key moves it a place up or down.
 class _PlacedLine extends StatelessWidget {
   const _PlacedLine({
     required this.onMove,
@@ -584,17 +644,19 @@ class _PlacedLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final place = LinePlace.maybeOf(context);
     if (place == null) return child;
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      customSemanticsActions: {
-        if (!place.first)
-          CustomSemanticsAction(label: l10n.listItemMoveUp): () => onMove(-1),
-        if (!place.last)
-          CustomSemanticsAction(label: l10n.listItemMoveDown): () => onMove(1),
+    // The same widgets while it is edited, so the line under them (and its
+    // place in the keyboard's way) is kept.
+    return CallbackShortcuts(
+      bindings: {
+        if (drag && !place.first)
+          const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () =>
+              onMove(-1),
+        if (drag && !place.last)
+          const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () =>
+              onMove(1),
       },
-      child: drag
-          ? ReorderableDelayedDragStartListener(index: place.slot, child: child)
-          : child,
+      child: ReorderableDelayedDragStartListener(
+          index: place.slot, enabled: drag, child: child),
     );
   }
 }

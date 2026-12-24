@@ -174,7 +174,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       {
         question: "Can I self-host it?",
         answer:
-          "Yes. The complete app is open source and self-hostable. It is intended for technically comfortable operators, and the documentation is being expanded for launch.",
+          "Yes, all of it, with one command on a computer that stays on. The hosting page has the quick start.",
       },
       {
         question: "Does it work offline?",
@@ -337,7 +337,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       {
         question: "Kann ich mitlist selbst hosten?",
         answer:
-          "Ja. Die vollständige App ist Open Source und selbst hostbar. Zum Betrieb ist derzeit technisches Wissen sinnvoll.",
+          "Ja, komplett, mit einem Befehl auf einem Rechner, der anbleibt. Den Schnellstart findest du auf der Hosting-Seite.",
       },
       {
         question: "Funktioniert mitlist offline?",
@@ -511,7 +511,7 @@ derived("es", {
     {
       question: "¿Puedo alojarlo yo?",
       answer:
-        "Sí. La app completa es de código abierto y autoalojable; por ahora conviene tener conocimientos técnicos.",
+        "Sí, entera, con un solo comando en un ordenador que se quede encendido. El inicio rápido está en la página de alojamiento.",
     },
     {
       question: "¿Funciona sin conexión?",
@@ -675,7 +675,7 @@ derived("fr", {
     {
       question: "Puis-je l’auto-héberger ?",
       answer:
-        "Oui. L’application complète est open source et auto-hébergeable; des connaissances techniques restent utiles.",
+        "Oui, en entier, avec une seule commande sur un ordinateur qui reste allumé. Le démarrage rapide est sur la page hébergement.",
     },
     {
       question: "Fonctionne-t-il hors connexion ?",
@@ -839,7 +839,7 @@ derived("nl", {
     {
       question: "Kan ik het zelf hosten?",
       answer:
-        "Ja. De volledige app is open source en zelf te hosten; technische ervaring is momenteel handig.",
+        "Ja, helemaal, met één opdracht op een computer die aan blijft staan. Op de hostingpagina staat hoe je snel begint.",
     },
     {
       question: "Werkt het offline?",

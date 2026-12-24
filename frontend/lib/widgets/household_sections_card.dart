@@ -60,10 +60,13 @@ class HouseholdSectionsCard extends ConsumerWidget {
           children: [
             Expanded(
               child: framed
-                  ? Text(l10n.sectionsTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall)
+                  ? Semantics(
+                      header: true,
+                      child: Text(l10n.sectionsTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall),
+                    )
                   : Text(l10n.sectionsHint, style: textTheme.bodySmall),
             ),
             if (isAdmin)

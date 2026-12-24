@@ -22,6 +22,7 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_icon.dart';
+import '../utils/list_composer_parser.dart';
 import '../widgets/mitlist_app_bar.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/recipe_import_queue_listener.dart';
@@ -63,6 +64,20 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
   @override
   void initState() {
     super.initState();
+    _takeShared();
+  }
+
+  /// Something else was shared while this screen was still open.
+  @override
+  void didUpdateWidget(covariant ShareTargetScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialText == oldWidget.initialText || _isSaving) return;
+    _selectedDestination = null;
+    _error = null;
+    _takeShared();
+  }
+
+  void _takeShared() {
     final text = widget.initialText?.trim() ?? '';
     if (text.isEmpty) return;
     _textController.text = text;
@@ -106,7 +121,6 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
             variant: AppCardVariant.outlined,
             interactive: true,
             onTap: () => Navigator.of(context).pop(g.id),
-            semanticLabel: g.name,
             padding: AppCardPadding.md,
             child: Row(
               children: [
@@ -275,25 +289,38 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
     }
   }
 
-  /// Files shared text as a new shopping list: the first line names it, every
-  /// other line becomes an item (what the server's share endpoint did). Built
-  /// from the offline-first list and item writes, so sharing into the app
-  /// works without a connection.
+  /// Files shared text as a new shopping list, every line an item. Only a
+  /// heading ("Groceries:", or a line with a gap under it) or a link's title
+  /// names the list: taking the first line for a name left the first thing to
+  /// buy off the list. Built from the offline-first list and item writes, so
+  /// sharing into the app works without a connection.
   Future<void> _saveAsList(String groupId, String text) async {
     final l10n = AppLocalizations.of(context)!;
     final shared = SharedText.parse(text,
         linkTitle: l10n.shareTargetSharedLinkTitle,
         itemsTitle: l10n.shareTargetSharedItemsTitle);
+    final headed = shared.url != null ||
+        RegExp(r'^[^\n]*(:[ \t]*\n|\n[ \t]*\n)').hasMatch(text);
     final repo = await ref.read(listRepositoryProvider.future);
     final list = await repo.createListOfflineFirst(CreateListRequest(
       groupId: groupId,
-      name: _clip(shared.title, 100),
+      name: headed
+          ? _clip(shared.title.replaceFirst(RegExp(r':$'), ''), 100)
+          : l10n.shareTargetSharedItemsTitle,
     ));
     final userId = await _currentUserIdOrNull();
-    for (final line in shared.lines) {
+    // As pasted into a list's add line: amounts read, bullets gone.
+    final lines = [if (!headed) shared.title, ...shared.lines];
+    for (final line in splitComposerItems(lines.join('\n'))) {
+      final item = parseAddLine(line);
       await repo.createItemOfflineFirst(
         list.id,
-        CreateListItemRequest(name: _clip(line, 200)),
+        CreateListItemRequest(
+          name: _clip(item.name, 200),
+          quantity: item.quantity,
+          unit: item.unit,
+          note: item.note,
+        ),
         deferImmediateSync: true,
         addedBy: userId,
       );
@@ -403,33 +430,6 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
               ),
               const SizedBox(height: MitlistSpacing.md),
             ],
-            AppCard(
-              variant: AppCardVariant.outlined,
-              padding: AppCardPadding.md,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.commonPreview,
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: MitlistSpacing.sm),
-                  Row(
-                    children: [
-                      const AppIcon(name: 'share', size: MitlistSpacing.space6),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          l10n.shareTargetPreviewPlaceholder,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: MitlistSpacing.md),
             Expanded(
               child: ListView.separated(
                 itemCount: _options.length,
@@ -448,7 +448,6 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
                         isSelected ? AppCardTint.primary : AppCardTint.neutral,
                     interactive: true,
                     onTap: () => _onDestinationTapped(option.id),
-                    semanticLabel: '${option.label}, ${option.description}',
                     selected: isSelected,
                     padding: AppCardPadding.md,
                     child: Row(

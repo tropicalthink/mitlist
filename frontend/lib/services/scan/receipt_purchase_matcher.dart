@@ -1,6 +1,9 @@
 import '../../storage/app_database.dart';
+import '../canonical_display.dart' show groceryDisplayLang;
+import '../words/words.dart';
 import 'canonical_link_service.dart';
 import 'receipt_parser.dart';
+import 'resolution/string_sim.dart';
 
 /// A receipt line recognised as one of the household's own grocery items.
 class ReceiptPurchase {
@@ -69,11 +72,12 @@ class ReceiptPurchaseMatcher {
     final names = <String, String>{};
     final counts = <String, double>{};
     for (final item in products) {
-      final id = await _linker.resolveHighConfidence(
+      final linked = await _linker.resolveHighConfidence(
         item.name,
         groupId,
         context: context,
       );
+      final id = linked ?? await _shorthand(item.name, groupId, known);
       if (id == null || !known.contains(id)) continue;
       names.putIfAbsent(id, () => item.name);
       counts[id] = (counts[id] ?? 0) + 1;
@@ -88,6 +92,21 @@ class ReceiptPurchaseMatcher {
     ];
   }
 
+  /// Which of the [known] things a line links to nothing for its extra words
+  /// ("APPLE PINK LADY"), unless the household said it is not that.
+  Future<String?> _shorthand(
+      String line, String groupId, Set<String> known) async {
+    final words = Words.shipped, lang = groceryDisplayLang;
+    final thing = words.list.onReceipt(line, known, lang);
+    if (thing == null) return null;
+    // An apple crumble is no apple: the letters say another kind of thing.
+    final guess = words.model?.guess(line);
+    if (guess != null && guess.chances[thing.category]! < 0.1) return null;
+    final lesson =
+        await _db.newestWordLesson(groupId: groupId, word: normaliseText(line));
+    return lesson?.kind == 'reject' ? null : thing.id;
+  }
+
   /// The open shopping-list items [purchases] account for: an item counts
   /// when it is linked to the same grocery item as a receipt line, which is
   /// the household's own vocabulary agreeing with the receipt, so names alone
@@ -95,10 +114,14 @@ class ReceiptPurchaseMatcher {
   /// item; when a thing is on several lists, the list the receipt covers
   /// most wins (the one that was being shopped), then the most recent one.
   /// An item added after [boughtBy] cannot have been on this receipt.
+  ///
+  /// [complete] fetches a list's lines first: one nobody opened on this device
+  /// may hold only a preview (ListRepository.getItemsToMergeWith).
   Future<List<ReceiptListItem>> openListItems(
     List<ReceiptPurchase> purchases,
     String groupId, {
     required DateTime boughtBy,
+    Future<void> Function(String listId)? complete,
   }) async {
     if (purchases.isEmpty) return const [];
     final wanted = {for (final p in purchases) p.canonicalItemId: p.quantity};
@@ -106,6 +129,9 @@ class ReceiptPurchaseMatcher {
       for (final list in await _db.getListsByGroupOnce(groupId))
         if (list.type == 'shopping') list,
     ];
+    if (complete != null) {
+      await Future.wait([for (final list in lists) complete(list.id)]);
+    }
     final candidates = <(ListsTableData, ListItemsTableData)>[];
     for (final list in lists) {
       for (final item in await _db.getItemsByListOnce(list.id)) {

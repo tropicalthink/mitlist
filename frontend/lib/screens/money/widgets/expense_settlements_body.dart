@@ -9,6 +9,7 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_tap.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/member_badge.dart';
 import '../expense_format.dart';
@@ -99,6 +100,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
         onAddExpense: onAddExpense,
       );
     }
+    final settled = balances.every((b) => b.amount == 0);
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: onRefresh,
@@ -132,12 +134,15 @@ class ExpenseSettlementsBody extends StatelessWidget {
               const SizedBox(height: MitlistSpacing.md),
             ],
             if (stayLine case final line?) _StayLine(text: line),
-            _SectionTitle(
-              l10n.expenseSuggestedPaymentsTitle,
-              detail: suggestions.isEmpty
-                  ? null
-                  : l10n.expenseSuggestedPaymentsDesc,
-            ),
+            // With nothing to suggest while a balance is open, a payment is
+            // on its way: neither a heading over nothing nor "All settled".
+            if (suggestions.isNotEmpty || settled)
+              _SectionTitle(
+                l10n.expenseSuggestedPaymentsTitle,
+                detail: suggestions.isEmpty
+                    ? null
+                    : l10n.expenseSuggestedPaymentsDesc,
+              ),
             if (suggestions.isNotEmpty)
               _Rows(
                 children: [
@@ -153,13 +158,14 @@ class ExpenseSettlementsBody extends StatelessWidget {
                     ),
                 ],
               )
-            else
+            else if (settled)
               AppEmptyState(
                 title: l10n.expenseAllSettled,
                 description: l10n.expenseNoOneOwesRight,
               ),
             if (awaitingOthers.isNotEmpty) ...[
-              const SizedBox(height: MitlistSpacing.lg),
+              if (suggestions.isNotEmpty || settled)
+                const SizedBox(height: MitlistSpacing.lg),
               _SectionTitle(l10n.expenseSettlementWaiting),
               _Rows(
                 children: [
@@ -230,7 +236,10 @@ class _SectionTitle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(title, style: textTheme.titleMedium),
+          ),
           if (detail != null) ...[
             const SizedBox(height: MitlistSpacing.space1),
             Text(
@@ -621,44 +630,40 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
 
     return Column(
       children: [
-        Semantics(
-          button: true,
-          label: _expanded
-              ? l10n.expenseCollapseBalances
-              : l10n.expenseExpandBalances,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MitlistSpacing.md,
-                vertical: MitlistSpacing.sm,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.expenseBalances,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
+        AppTap(
+          onTap: () => setState(() => _expanded = !_expanded),
+          expanded: _expanded,
+          child: Container(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.expenseBalances,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium,
                   ),
-                  Text(
-                    l10n.expenseBalancesOpen(widget.openCount),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: disableAnimations
-                        ? Duration.zero
-                        : MitlistAnimations.fast,
-                    curve: MitlistAnimations.easeMove,
-                    child: AppIcon(name: 'chevronDown', size: 18),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  l10n.expenseBalancesOpen(widget.openCount),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(width: MitlistSpacing.sm),
+                AnimatedRotation(
+                  turns: _expanded ? 0.5 : 0,
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : MitlistAnimations.fast,
+                  curve: MitlistAnimations.easeMove,
+                  child: AppIcon(name: 'chevronDown', size: 18),
+                ),
+              ],
             ),
           ),
         ),

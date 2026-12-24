@@ -80,6 +80,12 @@ ItemGlyphFound? _lookUp(String? id, String name, String category) {
       if (identical(pinned, _kindOnly)) return _byCategory(category);
       return (glyph: pinned, match: ItemGlyphMatch.item);
     }
+    // The name exactly as the table has it knows better than a catalog item it
+    // was only near to ("Rosinen", linked to raisin bread).
+    final named = index.named(name);
+    if (named != null && _fits(named, category)) {
+      return (glyph: named, match: ItemGlyphMatch.item);
+    }
     final found = index.phrase(id.replaceAll(_idSeparators, ' '));
     if (identical(found, _kindOnly)) return _byCategory(category);
     if (found != null && _fits(found, category)) {
@@ -220,6 +226,14 @@ class _GlyphIndex {
   final Map<String, ItemGlyph> _phrases = {};
   final Map<String, ItemGlyph> _words = {};
   final Set<String> _forms = {};
+
+  /// The picture of the thing called exactly [text], if the table has it.
+  ItemGlyph? named(String text) {
+    final folded = foldItemWords(text);
+    if (_modifiers.contains(folded) || _accented.hasMatch(text)) return null;
+    final glyph = _words[folded] ?? _phrases[folded];
+    return identical(glyph, _kindOnly) ? null : glyph;
+  }
 
   /// The picture [text] names: [_kindOnly] when its words say it is
   /// something no picture fits, null when they say nothing.

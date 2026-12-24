@@ -165,7 +165,7 @@ void main() {
     await pumpEventQueue();
 
     await repo.drainOutboxOnce();
-    expect(server.clearItemsCalls, hasLength(1), reason: 'precondition: sent');
+    expect(server.deleteItemCalls, ['a'], reason: 'precondition: sent');
     server.stored.remove('a');
     server.release();
     await refresh;

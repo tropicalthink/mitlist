@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,14 +9,14 @@ import '../l10n/app_localizations.dart';
 import '../models/group_models.dart';
 import '../providers/group_provider.dart';
 import '../providers/oauth_provider.dart' show serverFeaturesProvider;
-import '../screens/scanner/invite_qr_scan_screen.dart';
+import '../screens/auth/link_scan_screen.dart';
 import '../services/product_events.dart';
 import '../theme/spacing.dart';
-import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
 import '../utils/haptics.dart';
 import '../utils/invite_link.dart';
 import '../utils/open_joined_household.dart';
+import '../utils/server_link.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -49,7 +48,11 @@ class JoinHouseholdSheet extends ConsumerStatefulWidget {
 }
 
 class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
+  /// What a code read out loud looks like.
+  static const _spokenExample = 'KRMP';
+
   final _codeController = TextEditingController();
+  final _codeFocus = FocusNode();
   bool _joining = false;
   String? _error;
   Timer? _previewTimer;
@@ -61,8 +64,18 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
   bool get _canJoin => _code.length >= 4 && !_joining;
 
   @override
+  void initState() {
+    super.initState();
+    // The one thing to fill in, so it is ready to type in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _codeFocus.requestFocus();
+    });
+  }
+
+  @override
   void dispose() {
     _previewTimer?.cancel();
+    _codeFocus.dispose();
     _codeController.dispose();
     super.dispose();
   }
@@ -138,13 +151,27 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     }
   }
 
+  /// A link of another mitlist server: its household is not on this one, so
+  /// the page that asks about that server takes over.
+  bool _openElsewhere(String text) {
+    final link = linkToAnotherServer(
+        ProviderScope.containerOf(context, listen: false), text);
+    if (link == null) return false;
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(router.push(link.path));
+    return true;
+  }
+
   /// Fills the code field from the clipboard: a bare code, a link, or the
   /// message the app shares.
   Future<void> _pasteCode() async {
     final l10n = AppLocalizations.of(context)!;
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted) return;
-    final code = data?.text == null ? null : extractInviteCode(data!.text!);
+    final text = data?.text;
+    if (text != null && _openElsewhere(text)) return;
+    final code = text == null ? null : extractInviteCode(text);
     if (code == null) {
       unawaited(Haptics.failure());
       AppToast.info(context, l10n.joinPasteNoCode);
@@ -163,15 +190,11 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     _schedulePreview();
   }
 
-  /// The in-app QR scanner only exists on the mobile platforms.
-  bool get _canScan =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
-
   Future<void> _scanCode() async {
-    final code = await InviteQrScanScreen.show(context);
-    if (!mounted || code == null) return;
+    final text = await LinkScanScreen.show(context);
+    if (!mounted || text == null || _openElsewhere(text)) return;
+    final code = extractInviteCode(text);
+    if (code == null) return;
     _setCode(code);
     await _onJoin();
   }
@@ -194,56 +217,63 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final previewLine = _previewLine(l10n);
+    final spoken =
+        ref.watch(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!widget.signedIn) ...[
-          Text(
-            l10n.haveInviteBody,
-            style: textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-        ],
         if (_error != null) ...[
           AppAlert(type: AppAlertType.error, message: _error!),
           const SizedBox(height: MitlistSpacing.md),
         ],
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.sheetJoinCodeLabel,
-                style: textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+        // One line where it fits; with large text the buttons go under.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ExcludeSemantics(
+                child: Text(
+                  l10n.sheetJoinCodeLabel,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            if (_canScan)
-              AppButton(
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.primary,
-                size: AppButtonSize.sm,
-                text: l10n.joinScanButton,
-                icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                onPressed: _joining ? null : _scanCode,
+              Wrap(
+                children: [
+                  if (canScanLinks)
+                    AppButton(
+                      variant: AppButtonVariant.ghost,
+                      color: AppButtonColor.primary,
+                      size: AppButtonSize.sm,
+                      text: l10n.joinScanButton,
+                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                      onPressed: _joining ? null : _scanCode,
+                    ),
+                  AppButton(
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.primary,
+                    size: AppButtonSize.sm,
+                    text: l10n.joinPasteButton,
+                    icon: const Icon(Icons.content_paste_rounded, size: 16),
+                    onPressed: _joining ? null : _pasteCode,
+                  ),
+                ],
               ),
-            AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.primary,
-              size: AppButtonSize.sm,
-              text: l10n.joinPasteButton,
-              icon: const Icon(Icons.content_paste_rounded, size: 16),
-              onPressed: _joining ? null : _pasteCode,
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
         AppInput(
-          hint: l10n.sheetJoinCodeExample,
+          hint: spoken ? _spokenExample : l10n.sheetJoinCodeExample,
+          semanticLabel: l10n.sheetJoinCodeLabel,
           controller: _codeController,
+          focusNode: _codeFocus,
+          // A code is no word: a keyboard that "corrects" it breaks it.
+          autocorrect: false,
           enabled: !_joining,
           textInputAction: TextInputAction.done,
           // Codes are ADJ-NOUN-<13 chars> (up to 29 chars today), or the four
@@ -266,10 +296,8 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
         ),
         const SizedBox(height: MitlistSpacing.xs),
         Text(
-          ref.watch(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false
-              ? l10n.joinCodeFormatHintSpoken
-              : l10n.joinCodeFormatHint,
-          style: MitlistTypography.labelXSmall(
+          spoken ? l10n.joinCodeFormatHintSpoken : l10n.joinCodeFormatHint,
+          style: textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),

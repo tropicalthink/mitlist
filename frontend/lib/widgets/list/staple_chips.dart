@@ -23,6 +23,11 @@ List<String> stapleWords(AppLocalizations l10n) => [
 /// How many staples the row offers at once.
 const kStapleChipCount = 3;
 
+/// The height under the app bar from which the row is offered: the add line,
+/// the row and one line of the list. With less (a small phone's keyboard, the
+/// offline bar) it would be cut off, over a list with nothing to see.
+const kStapleChipsRoom = 150.0;
+
 /// The first [kStapleChipCount] [stapleWords] not already on the list
 /// ([onList], compared without case).
 List<String> staplesToOffer(AppLocalizations l10n, Set<String> onList) => [
@@ -75,16 +80,12 @@ class _StapleChipsState extends State<StapleChips> {
             _FadeIn(
               key: ValueKey('staple-slot-$word'),
               animate: !_first!.contains(word),
-              child: Semantics(
-                label: l10n.listStapleAdd(word),
-                excludeSemantics: true,
-                button: true,
-                child: AppChip(
-                  key: ValueKey('staple-$word'),
-                  label: word,
-                  leading: ItemIcon(name: word, size: 16),
-                  onSelected: (_) => widget.onAdd(word),
-                ),
+              child: AppChip(
+                semanticLabel: l10n.listStapleAdd(word),
+                key: ValueKey('staple-$word'),
+                label: word,
+                leading: ItemIcon(name: word, size: 16),
+                onSelected: (_) => widget.onAdd(word),
               ),
             ),
         ],

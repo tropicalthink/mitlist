@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'canonical_resolver_service.dart';
-import 'resolution/resolution_features.dart';
 
 /// Applies the conservative acceptance rule used when linking ordinary typed
 /// list text to the local canonical grocery graph.
@@ -14,23 +13,17 @@ class CanonicalLinkService {
 
   final CanonicalResolverService _resolver;
 
-  Future<ResolutionContext?> prepareContext(
-    String groupId, {
-    List<String> listContext = const [],
-  }) {
-    return _resolver.prepareContext(groupId, listContext: listContext);
-  }
+  Future<ResolutionContext> prepareContext(String groupId) =>
+      _resolver.prepareContext(groupId);
 
   Future<String?> resolveHighConfidence(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     ResolutionContext? context,
   }) async {
     final result = await resolveHighConfidenceResult(
       itemName,
       groupId,
-      listContext: listContext,
       context: context,
     );
     return result?.canonicalItemId;
@@ -39,29 +32,25 @@ class CanonicalLinkService {
   Future<ResolveResult?> resolveHighConfidenceResult(
     String itemName,
     String groupId, {
-    List<String> listContext = const [],
     ResolutionContext? context,
   }) async {
     final result = await _resolver.resolve(
       itemName,
       groupId,
-      listContext: listContext,
       context: context,
     );
-    return acceptedCanonicalId(result) == null ? null : result;
+    final id = acceptedCanonicalId(result);
+    return id == null ? null : result;
   }
 
   /// Links the names of one batch (a recipe's ingredients, a week of
-  /// meals) with one household context built up front: purchase history and
-  /// [listContext], the canonical ids already on the list. A name that
+  /// meals) with the household's purchase history read once. A name that
   /// cannot be linked confidently, or fails, stays unlinked.
   Future<Future<String?> Function(String name)> batchLinker(
-    String groupId, {
-    List<String> listContext = const [],
-  }) async {
+      String groupId) async {
     ResolutionContext? context;
     try {
-      context = await prepareContext(groupId, listContext: listContext);
+      context = await prepareContext(groupId);
     } catch (_) {
       // Each name is then resolved without the shared context.
     }
@@ -71,7 +60,6 @@ class CanonicalLinkService {
         return await resolveHighConfidence(
           name,
           groupId,
-          listContext: listContext,
           context: context,
         );
       } catch (_) {
@@ -83,7 +71,9 @@ class CanonicalLinkService {
   @visibleForTesting
   static String? acceptedCanonicalId(ResolveResult result) {
     final id = result.canonicalItemId;
-    if (id == null || result.score < (result.autoThreshold ?? 0.85)) {
+    if (id == null ||
+        result.score <
+            (result.autoThreshold ?? CanonicalResolverService.links)) {
       return null;
     }
     return id;

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 void main() {
   test('autocomplete and restock share the same household prior instance', () {

@@ -319,4 +319,19 @@ void main() {
       });
     }
   });
+
+  test('a picked suggestion keeps the amount typed before it', () {
+    expect(composerQuery('2 mil'), 'mil');
+    expect(composerWithName('2 mil', 'Milk'), '2 Milk');
+    expect(composerWithName('500 g flo', 'Flour'), '500 g Flour');
+    expect(composerWithName('eg x6', 'Eggs'), 'Eggs x6');
+    expect(composerWithName('oat mil', 'Oat milk'), 'Oat milk');
+    expect(composerWithName('', 'Milk'), 'Milk');
+    // Of several, the one being typed.
+    expect(composerQuery('milk, eggs, 2 bre'), 'bre');
+    expect(composerQuery('milk, '), '');
+    expect(composerQuery('1,5 kg flo'), 'flo');
+    expect(
+        composerWithName('milk, eggs, 2 bre', 'Bread'), 'milk, eggs, 2 Bread');
+  });
 }

@@ -61,7 +61,12 @@ class TokenRefreshCoordinator {
 
   Future<TokenRefreshOutcome>? _inFlight;
 
-  TokenRefreshCoordinator(this._store, this._dio);
+  /// A request without an answer is given up after this long; null: after the
+  /// client's own limit.
+  final Duration? _patience;
+
+  TokenRefreshCoordinator(this._store, this._dio, {Duration? patience})
+      : _patience = patience;
 
   /// The shared instance used by production code paths.
   ///
@@ -132,6 +137,7 @@ class TokenRefreshCoordinator {
       final response = await _dio.post(
         '/auth/token/refresh',
         data: {'refresh_token': attemptedRefresh},
+        options: _patience == null ? null : Options(receiveTimeout: _patience),
       );
       final data = response.data;
       if (response.statusCode == 200 && data is Map<String, dynamic>) {

@@ -16,6 +16,7 @@ import '../../providers/finance_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/home_provider.dart';
+import '../../providers/oauth_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../providers/onboarding_provider.dart';
@@ -37,6 +38,7 @@ import '../../widgets/fitting_title.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/hub/activity_wall.dart';
 import '../../widgets/hub/hub_skeleton.dart';
 import '../../widgets/list/save_account_line.dart';
@@ -52,6 +54,9 @@ import '../../sheets/create_household_sheet.dart';
 import '../../sheets/invite_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
+import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
+import '../../utils/member_names.dart';
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
@@ -74,13 +79,6 @@ class HouseholdHubScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<HouseholdHubScreen> createState() => _HouseholdHubScreenState();
 }
-
-/// Live events that change who is in the household.
-const Set<String> _kMembershipEvents = {
-  'member:joined',
-  'member:left',
-  'member:removed',
-};
 
 class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   /// The calendar button: the shared calendars tour starts there.
@@ -121,23 +119,49 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     _groupSub?.cancel();
     _activitySub?.cancel();
     _liveSub?.cancel();
+    _feedLive.cancel();
     super.dispose();
   }
 
-  /// Someone joined or left this household (plans/048 stage 7): the member
-  /// count behind the solo invite card and the checklist's invite step is
-  /// stale, and the feed has a new "Sam joined". Refreshes both without
-  /// putting the skeleton back up.
+  /// The feed tells what the housemates do as they do it, and a join, a
+  /// departure or a rename reaches the household list too. While another tab
+  /// is open the feed only notes that it is behind ([_feedOwed]) and catches
+  /// up in one request when Home shows again.
   void _onLiveEvent(SseEvent event) {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
-    if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
-    unawaited(refreshCachedGroups(ref).then<void>((_) {},
-        onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
-    unawaited(
-      _hubRepo?.refresh(groupId, activityLimit: 10).then<void>((_) {},
-          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
-    );
+    if (event.changesMembers || event.type == 'group:updated') {
+      unawaited(refreshCachedGroups(ref).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
+    }
+    if (!event.changesFeed) return;
+    if (_visible) {
+      _feedLive.schedule(groupId);
+    } else {
+      _feedOwed = true;
+    }
+  }
+
+  bool _visible = true;
+  bool _feedOwed = false;
+  late final CoalescedRefresh<String> _feedLive = CoalescedRefresh(
+    (groupId) async {
+      if (!mounted || groupId != _resolvedGroupId) return;
+      await _hubRepo?.refresh(groupId, activityLimit: 10);
+    },
+    // Whoever is busy does several things in a row.
+    window: const Duration(seconds: 1),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.valuesOf(context).enabled;
+    final groupId = _resolvedGroupId;
+    if (_visible && _feedOwed && groupId != null) {
+      _feedOwed = false;
+      _feedLive.schedule(groupId);
+    }
   }
 
   @override
@@ -561,31 +585,29 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             required String label,
             required VoidCallback onTap,
           }) {
-            return Semantics(
-              button: true,
+            return AppTap(
               label: label,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.zero,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: MitlistSpacing.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      AppIcon(name: iconName, size: 22, color: iconColor),
-                      const SizedBox(width: MitlistSpacing.md),
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              rowStyle?.copyWith(fontWeight: FontWeight.w500),
-                        ),
+              onTap: onTap,
+              ink: true,
+              child: Container(
+                constraints:
+                    const BoxConstraints(minHeight: MitlistSpacing.space11),
+                padding: const EdgeInsets.symmetric(
+                  vertical: MitlistSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    AppIcon(name: iconName, size: 22, color: iconColor),
+                    const SizedBox(width: MitlistSpacing.md),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: rowStyle?.copyWith(fontWeight: FontWeight.w500),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -601,40 +623,40 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                     final accent = ListTileAccent.fromSeed(
                         h.id, Theme.of(context).brightness);
                     final isActive = h.id == _resolvedGroupId;
-                    final trimmed = h.name.trim();
-                    final initial = trimmed.isEmpty
-                        ? '?'
-                        : trimmed.substring(0, 1).toUpperCase();
-                    return Semantics(
-                      button: true,
-                      selected: isActive,
-                      label: AppLocalizations.of(context)!
-                          .hubSwitchToHousehold(h.name),
-                      child: Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: MitlistSpacing.xs),
-                        child: Material(
-                          color: isActive
-                              ? cs.surfaceContainerHighest
-                              : Colors.transparent,
-                          borderRadius:
+                    final initial = firstLetter(h.name);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
+                      child: Material(
+                        color: isActive
+                            ? cs.surfaceContainerHighest
+                            : Colors.transparent,
+                        borderRadius:
+                            BorderRadius.circular(MitlistTheme.radiusMd),
+                        child: AppTap(
+                          ink: true,
+                          label: [
+                            l10n.hubSwitchToHousehold(h.name),
+                            if (h.memberCount != null)
+                              l10n.commonMember(h.memberCount!),
+                          ].join(', '),
+                          selected: isActive,
+                          onTap: groups.length >= 2
+                              ? () {
+                                  Navigator.of(sheetContext).pop();
+                                  if (isActive) return;
+                                  MomentDirector.of(context).touch();
+                                  _switchGroup(h.id);
+                                }
+                              : null,
+                          inkRadius:
                               BorderRadius.circular(MitlistTheme.radiusMd),
-                          child: InkWell(
-                            onTap: groups.length >= 2
-                                ? () {
-                                    Navigator.of(sheetContext).pop();
-                                    if (isActive) return;
-                                    MomentDirector.of(context).touch();
-                                    _switchGroup(h.id);
-                                  }
-                                : null,
-                            borderRadius:
-                                BorderRadius.circular(MitlistTheme.radiusMd),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: MitlistSpacing.sm,
-                                horizontal: MitlistSpacing.sm,
-                              ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: MitlistSpacing.sm,
+                              horizontal: MitlistSpacing.sm,
+                            ),
+                            // Its name and size are in the label.
+                            child: ExcludeSemantics(
                               child: Row(
                                 children: [
                                   // Household initial chip, colour-seeded from
@@ -774,44 +796,42 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final titleTextStyle = Theme.of(context).appBarTheme.titleTextStyle ??
         Theme.of(context).textTheme.titleLarge;
 
-    return Semantics(
-      button: true,
-      label: l10n.hubHouseholdsCurrent(name),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: InkWell(
-          onTap: () => _openHouseholdSwitcher(context),
-          borderRadius: BorderRadius.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: ExcludeSemantics(
-                    child: FittingTitle(
-                      name,
-                      style: titleTextStyle,
-                      onHeight: (height) {
-                        final needed = height + 2 * MitlistSpacing.sm;
-                        if (!mounted ||
-                            (needed - (_titleBarHeight ?? 0)).abs() < 0.5) {
-                          return;
-                        }
-                        setState(() => _titleBarHeight = needed);
-                      },
-                    ),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: AppTap(
+        ink: true,
+        label: l10n.hubHouseholdsCurrent(name),
+        onTap: () => _openHouseholdSwitcher(context),
+        inkRadius: BorderRadius.zero,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: ExcludeSemantics(
+                  child: FittingTitle(
+                    name,
+                    style: titleTextStyle,
+                    onHeight: (height) {
+                      final needed = height + 2 * MitlistSpacing.sm;
+                      if (!mounted ||
+                          (needed - (_titleBarHeight ?? 0)).abs() < 0.5) {
+                        return;
+                      }
+                      setState(() => _titleBarHeight = needed);
+                    },
                   ),
                 ),
-                const SizedBox(width: MitlistSpacing.xs),
-                AppIcon(
-                  name: 'chevronDown',
-                  size: 24,
-                  color: titleTextStyle?.color ??
-                      Theme.of(context).colorScheme.onSurface,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: MitlistSpacing.xs),
+              AppIcon(
+                name: 'chevronDown',
+                size: 24,
+                color: titleTextStyle?.color ??
+                    Theme.of(context).colorScheme.onSurface,
+              ),
+            ],
           ),
         ),
       ),
@@ -969,12 +989,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   ),
                                   // A guest in a shared household: one quiet
                                   // line to save the account (D-79).
-                                  SaveAccountLine(
-                                    groupId: _resolvedGroupId!,
-                                    inList: false,
-                                    padding: const EdgeInsets.only(
-                                        bottom: MitlistSpacing.md),
-                                  ),
+                                  if (ref.watch(canSaveAccountProvider))
+                                    SaveAccountLine(
+                                      groupId: _resolvedGroupId!,
+                                      inList: false,
+                                      padding: const EdgeInsets.only(
+                                          bottom: MitlistSpacing.md),
+                                    ),
                                   PinwallSection(
                                     groupId: _resolvedGroupId!,
                                     me: _me,

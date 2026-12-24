@@ -14,6 +14,7 @@ import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'list_repository.dart' show ListRepository, UnsentSumChanges;
 import 'outbox_drainer.dart';
+import 'server_answers.dart';
 import 'outbox_error_classifier.dart';
 import '../utils/silent_failure.dart';
 import '../utils/uuid_validation.dart';
@@ -85,7 +86,7 @@ class FinanceRepository {
 
   /// The server id [id] ended up with if it was a temp id that has synced,
   /// otherwise [id] itself.
-  String resolveId(String id) => _syncedIds[id] ?? id;
+  String resolveId(String id) => _syncedIds[id] ?? _db.syncedIds[id] ?? id;
 
   /// True while [expenseId] exists only on this device (its create is still
   /// queued). Such an expense has no server-side splits or receipts yet.
@@ -112,20 +113,14 @@ class FinanceRepository {
   /// nothing here moved either and skip rewriting them (plans/064).
   final Map<String, int> _rowsAfterRefresh = {};
 
-  Future<int> refreshGroup(String groupId,
-      {int limit = 50, int offset = 0}) async {
-    // Rows that reach this device while the GET is in flight (a queued create
-    // that syncs meanwhile) are newer than the server's answer, so only rows
-    // already here when it was sent can be dropped for being absent from it.
+  Future<int> refreshGroup(String groupId, {int limit = 50, int offset = 0}) =>
+      _answers.refresh((asked) =>
+          _refreshGroup(groupId, asked, limit: limit, offset: offset));
+
+  Future<int> _refreshGroup(String groupId, Asked asked,
+      {required int limit, required int offset}) async {
     final localRows =
         offset == 0 ? await _db.getExpensesByGroupOnce(groupId) : null;
-    final before = localRows == null
-        ? const <String>{}
-        : {for (final row in localRows) row.id};
-    // Likewise an edit or delete that syncs while the GET is in flight: the
-    // answer may predate it, and with the op gone nothing would lay it back
-    // over that answer, so the row stays as this device has it.
-    final queuedBefore = await _queuedEditOrDeleteIds();
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
     final expenses = await ResponseCacheInterceptor.liveOnly(
@@ -141,60 +136,46 @@ class FinanceRepository {
     final unchanged = offset == 0 &&
         isUnchangedAnswer(expenses) &&
         _rowsAfterRefresh[groupId] == Object.hashAll(localRows!);
-    if (unchanged) {
-      // Nothing to write.
-    } else if (offset == 0) {
+    if (!unchanged) {
       // A server snapshot must not erase optimistic rows while their outbox
       // operations are still pending, nor resurrect rows the user deleted
       // offline. The merge reads only local state, so it runs inside the
       // transaction: a write queued mid-refresh can't fall between the read
       // and the replace.
       await _db.transaction(() async {
+        final first = offset == 0;
+        if (first
+            ? !_answers.takes('expenses:$groupId', asked, answer: expenses)
+            : !_db.isCurrent(asked.since)) {
+          return;
+        }
         final previous = await _db.getExpensesByGroupOnce(groupId);
-        final merged = await _keepSyncedDuring(
-          queuedBefore,
-          await _mergePending(
-            groupId,
-            server: expenses,
-            previous: previous.map(_toExpense).toList(growable: false),
-          ),
-          previous,
+        final merged = await _mergePending(
+          groupId,
+          server: _keepSyncedDuring(asked, expenses, previous),
+          previous: previous.map(_toExpense).toList(growable: false),
         );
+        if (!first) {
+          await _db.upsertExpensesRows(merged.map(_toExpensesRow));
+          return;
+        }
         final mergedIds = {for (final expense in merged) expense.id};
         // A full page is only the newest part of the history (the server
         // lists newest first): rows past its end are still the server's.
         final oldest = expenses.length >= limit ? expenses.last : null;
-        bool keep(ExpensesTableData row) {
-          if (mergedIds.contains(row.id)) return false;
-          if (!before.contains(row.id)) return true;
-          return oldest != null && _listedAfter(row, oldest);
-        }
-
         await _db.clearExpensesForGroup(groupId);
         await _db.upsertExpensesRows([
           ...merged.map(_toExpensesRow),
-          ...previous.where(keep).map((row) => row.toCompanion(false)),
+          if (oldest != null)
+            for (final row in previous)
+              if (!mergedIds.contains(row.id) && _listedAfter(row, oldest))
+                row.toCompanion(false),
         ]);
         _rowsAfterRefresh[groupId] =
             Object.hashAll(await _db.getExpensesByGroupOnce(groupId));
       });
-    } else {
-      final previous = await _db.getExpensesByGroupOnce(groupId);
-      final merged = await _keepSyncedDuring(
-        queuedBefore,
-        await _mergePending(
-          groupId,
-          server: expenses,
-          previous: previous.map(_toExpense).toList(growable: false),
-        ),
-        previous,
-      );
-      await _db.upsertExpensesRows(merged.map(_toExpensesRow));
     }
-    if (summary != null) {
-      await _db.upsertFinanceSummary(
-          groupId: groupId, summaryJson: summary.toJson());
-    }
+    if (summary != null) await _storeSummary(groupId, summary, asked);
     return expenses.length;
   }
 
@@ -206,32 +187,47 @@ class FinanceRepository {
         (byDate == 0 && row.createdAt.isBefore(oldest.createdAt));
   }
 
-  /// Ids of expenses with a queued edit or delete.
-  Future<Set<String>> _queuedEditOrDeleteIds() async => {
-        for (final type in const ['updateExpense', 'deleteExpense'])
-          for (final op in await _db.getOutboxOpsByType(type))
-            if (_decode(op.payloadJson)?['expenseId'] case final String id) id,
-      };
+  /// Household money the server gave, by when it was asked for.
+  late final _answers = ServerAnswers(_db);
 
-  /// [merged] with each expense whose edit or delete was queued before the
-  /// GET ([queuedBefore]) and has synced since kept as this device has it:
-  /// the synced row from [previous], or gone when it was deleted.
-  Future<List<api.Expense>> _keepSyncedDuring(
-    Set<String> queuedBefore,
-    List<api.Expense> merged,
+  Future<void> _storeSummary(
+          String groupId, api.FinanceSummary summary, Asked asked) =>
+      _db.transaction(() async {
+        if (!_answers.takes('summary:$groupId', asked, answer: summary)) {
+          return;
+        }
+        await _db.upsertFinanceSummary(
+            groupId: groupId, summaryJson: summary.toJson());
+      });
+
+  /// [server] with each expense this device added, edited or deleted while
+  /// that answer was on its way as the device has it since ([previous]): the
+  /// synced row, or gone. The answer may be from before the change, and with
+  /// the op gone nothing else would lay it back over it. One that holds a
+  /// later version of the row knows it, and stands.
+  List<api.Expense> _keepSyncedDuring(
+    Asked asked,
+    List<api.Expense> server,
     List<ExpensesTableData> previous,
-  ) async {
-    if (queuedBefore.isEmpty) return merged;
-    final stillQueued = await _queuedEditOrDeleteIds();
-    final synced = queuedBefore.difference(stillQueued);
-    if (synced.isEmpty) return merged;
-    final local = {for (final row in previous) row.id: _toExpense(row)};
-    return [
-      for (final expense in merged)
-        if (!synced.contains(expense.id)) expense,
-      for (final id in synced)
-        if (local[id] case final api.Expense row) row,
+  ) {
+    final touched = {
+      for (final op in _answers.answeredWhile(
+          asked, const ['createExpense', 'updateExpense', 'deleteExpense']))
+        if (op.entityId case final id?) resolveId(id),
+    };
+    if (touched.isEmpty) return server;
+    final local = [
+      for (final row in previous)
+        if (touched.contains(row.id)) _toExpense(row),
     ];
+    final versions = {for (final e in local) e.id: e.updatedAt};
+    for (final expense in server) {
+      final version = versions[expense.id];
+      if (version != null && isLaterVersion(expense.updatedAt, version)) {
+        touched.remove(expense.id);
+      }
+    }
+    return keepTouched(server, local, touched, (e) => e.id);
   }
 
   /// How many of [groupId]'s cached expenses came from the server, which is
@@ -257,8 +253,21 @@ class FinanceRepository {
     required List<api.Expense> server,
     required List<api.Expense> previous,
   }) async {
-    final byId = {for (final expense in server) expense.id: expense};
     final previousById = {for (final expense in previous) expense.id: expense};
+    final listed = hideTwins(
+      server,
+      await _db.getOutboxOpsByType('createExpense'),
+      known: previousById.keys.toSet(),
+      idOf: (e) => e.id,
+      isTwin: (e, payload) {
+        final request = payload['request'];
+        return request is Map &&
+            request['description'] == e.description &&
+            request['amount'] == e.amount &&
+            request['payer_id'] == e.payerId;
+      },
+    );
+    final byId = {for (final expense in listed) expense.id: expense};
     final deleted = <String>{};
     for (final op in await _db.getOutboxOpsByType('deleteExpense')) {
       // Refused, it waits in the sync sheet; the expense stays as the server
@@ -408,7 +417,18 @@ class FinanceRepository {
         final queued = (await cachedExpense(id))?.splits;
         if (queued != null) return queued;
       }
-      return _remote.listExpenseSplits(id);
+      // The answer saved for this expense can be older than its row, which
+      // every read of the list renews.
+      final row = (await cachedExpense(id))?.splits;
+      if (row == null) return _remote.listExpenseSplits(id);
+      if (ResponseCacheInterceptor.inSavedOnly) return row;
+      try {
+        return await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listExpenseSplits(id));
+      } catch (e) {
+        if (_statusCode(e) != null) rethrow;
+        return row;
+      }
     }
     final request = _decode(create.payloadJson)?['request'];
     if (request is! Map) return const [];
@@ -682,24 +702,26 @@ class FinanceRepository {
     String settlementId, {
     required bool approve,
   }) async {
-    final current = await getSettlementsOnce(groupId);
-    final before = current.firstWhere((s) => s.id == settlementId);
-    final answered = _answered(before, approve: approve);
-    await _db.transaction(() async {
+    final answered = await _db.transaction(() async {
+      final id = resolveId(settlementId);
+      final before =
+          (await getSettlementsOnce(groupId)).firstWhere((s) => s.id == id);
+      final answered = _answered(before, approve: approve);
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'respondSettlement',
         payload: {
           'groupId': groupId,
-          'settlementId': settlementId,
+          'settlementId': id,
           'approve': approve,
           'before': before.toJson(),
         },
-        idempotencyKey: 'respondSettlement:$settlementId',
+        idempotencyKey: 'respondSettlement:$id',
         entityType: 'settlement',
-        entityId: settlementId,
+        entityId: id,
       );
       await _putSettlement(groupId, answered);
+      return answered;
     });
     _afterLocalWrite();
     return answered;
@@ -718,37 +740,70 @@ class FinanceRepository {
         createdBy: s.createdBy,
         respondedAt: DateTime.now(),
         createdAt: s.createdAt,
+        uncounted: approve,
       );
 
   /// Replaces the cached row of [settlement] with it.
-  Future<void> _putSettlement(String groupId, api.Settlement settlement) async {
-    final current = await getSettlementsOnce(groupId);
-    await _db.upsertSettlements(
-      groupId: groupId,
-      settlementsJson: jsonEncode([
-        for (final s in current) s.id == settlement.id ? settlement : s,
-      ].map((s) => s.toJson()).toList()),
-    );
-  }
+  Future<void> _putSettlement(String groupId, api.Settlement settlement) =>
+      _editSettlements(
+          groupId,
+          (all) => [
+                for (final s in all) s.id == settlement.id ? settlement : s,
+              ]);
+
+  /// Applies [change] to the cached settlements, which are one blob: read and
+  /// written in one step, or a payment stored in between is lost.
+  Future<void> _editSettlements(
+    String groupId,
+    List<api.Settlement> Function(List<api.Settlement> all) change,
+  ) =>
+      _db.transaction(() async {
+        final next = change(await getSettlementsOnce(groupId));
+        await _db.upsertSettlements(
+          groupId: groupId,
+          settlementsJson: jsonEncode([for (final s in next) s.toJson()]),
+        );
+      });
 
   /// Fetches settlements and persists them, re-splicing any still-queued local
   /// ones. Returns the cache instead of throwing when the network fails, so the
   /// tab keeps rendering offline.
   Future<List<api.Settlement>> loadSettlements(String groupId) async {
     try {
-      // Live only, like refreshGroup: the blob is the offline copy.
-      final fresh = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listSettlements(groupId));
-      final merged = await _withPendingSettlements(groupId, fresh);
-      await _db.upsertSettlements(
-        groupId: groupId,
-        settlementsJson: jsonEncode(merged.map((s) => s.toJson()).toList()),
-      );
-      return merged;
+      await _refreshSettlements(groupId);
     } catch (_) {
-      return getSettlementsOnce(groupId);
+      // Offline: what is saved stands.
     }
+    return getSettlementsOnce(groupId);
   }
+
+  Future<void> _refreshSettlements(String groupId) =>
+      _answers.refresh((asked) async {
+        // Live only, like refreshGroup: the blob is the offline copy.
+        final fresh = await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listSettlements(groupId));
+        await _db.transaction(() async {
+          if (!_answers.takes('settlements:$groupId', asked, answer: fresh)) {
+            return;
+          }
+          final touched = {
+            for (final op in _answers.answeredWhile(asked, const [
+              'createSettlement',
+              'cancelSettlement',
+              'respondSettlement',
+            ]))
+              if (op.entityId case final id?) resolveId(id),
+          };
+          final merged = await _withPendingSettlements(
+              groupId,
+              keepTouched(fresh, await getSettlementsOnce(groupId), touched,
+                  (s) => s.id));
+          await _db.upsertSettlements(
+            groupId: groupId,
+            settlementsJson: jsonEncode(merged.map((s) => s.toJson()).toList()),
+          );
+        });
+      });
 
   /// Re-adds queued local settlements onto a server snapshot. Same reasoning as
   /// the chore cache: the blob is overwritten wholesale, so without this a
@@ -775,8 +830,21 @@ class FinanceRepository {
 
     // A cancel or an answer still queued must not be undone by the server
     // snapshot.
+    final listed = hideTwins(
+      server,
+      ops,
+      known: {for (final s in await getSettlementsOnce(groupId)) s.id},
+      idOf: (s) => s.id,
+      isTwin: (s, payload) {
+        final request = payload['request'];
+        return request is Map &&
+            request['amount'] == s.amount &&
+            request['from_user_id'] == s.fromUserId &&
+            request['to_user_id'] == s.toUserId;
+      },
+    );
     final merged = [
-      for (final s in server)
+      for (final s in listed)
         if (!cancelled.contains(s.id))
           answers.containsKey(s.id) && s.status == api.SettlementStatus.pending
               ? _answered(s, approve: answers[s.id]!)
@@ -790,7 +858,10 @@ class FinanceRepository {
         final local = api.Settlement.fromJson(
           (payload['settlement'] as Map).cast<String, dynamic>(),
         );
-        if (merged.any((s) => s.id == local.id)) continue;
+        if (cancelled.contains(local.id) ||
+            merged.any((s) => s.id == local.id)) {
+          continue;
+        }
         merged.add(local);
       } catch (_) {
         // Malformed ops are the drainer's problem.
@@ -816,25 +887,21 @@ class FinanceRepository {
       createdAt: DateTime.now(),
     );
 
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'createSettlement',
-      payload: {
-        'groupId': groupId,
-        'request': req.toJson(),
-        'settlement': local.toJson(),
-      },
-      idempotencyKey: 'createSettlement:${local.id}',
-      entityType: 'settlement',
-      entityId: local.id,
-    );
-
-    final current = await getSettlementsOnce(groupId);
-    await _db.upsertSettlements(
-      groupId: groupId,
-      settlementsJson:
-          jsonEncode([...current, local].map((s) => s.toJson()).toList()),
-    );
+    await _db.transaction(() async {
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: 'createSettlement',
+        payload: {
+          'groupId': groupId,
+          'request': req.toJson(),
+          'settlement': local.toJson(),
+        },
+        idempotencyKey: 'createSettlement:${local.id}',
+        entityType: 'settlement',
+        entityId: local.id,
+      );
+      await _editSettlements(groupId, (all) => [...all, local]);
+    });
     _afterLocalWrite();
     return local;
   }
@@ -844,53 +911,39 @@ class FinanceRepository {
   /// Cancelling a settlement the server cannot have must never send anything,
   /// so this removes the op and the optimistic row. One whose create went
   /// out unanswered may be on the server: the cancel is queued behind it.
-  Future<void> cancelLocalSettlement(
-      String groupId, String settlementId) async {
-    final synced = _syncedIds[settlementId];
-    if (synced != null) {
-      // It reached the server after the screen captured its local id.
-      return cancelSettlementOfflineFirst(groupId, synced);
-    }
-    for (final op in await _db.getOutboxOpsByType('createSettlement')) {
-      if (op.entityId == settlementId && !await dropCreateIfUnsent(_db, op)) {
-        return _queueCancelSettlement(groupId, settlementId);
-      }
-    }
-    final remaining = (await getSettlementsOnce(groupId))
-        .where((s) => s.id != settlementId)
-        .toList();
-    await _db.upsertSettlements(
-      groupId: groupId,
-      settlementsJson: jsonEncode(remaining.map((s) => s.toJson()).toList()),
-    );
-  }
+  Future<void> cancelLocalSettlement(String groupId, String settlementId) =>
+      cancelSettlementOfflineFirst(groupId, settlementId);
 
   /// Cancels one of the user's own settlements: removed from the list now,
   /// `DELETE` queued for the sync session. One that never synced is simply
   /// dropped — see [cancelLocalSettlement].
   Future<void> cancelSettlementOfflineFirst(
       String groupId, String settlementId) async {
-    final id = resolveId(settlementId);
-    if (id.startsWith('local-')) return cancelLocalSettlement(groupId, id);
-    return _queueCancelSettlement(groupId, id);
-  }
-
-  Future<void> _queueCancelSettlement(String groupId, String id) async {
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'cancelSettlement',
-      payload: {'groupId': groupId, 'settlementId': id},
-      idempotencyKey: 'cancelSettlement:$id',
-      entityType: 'settlement',
-      entityId: id,
-    );
-    final remaining =
-        (await getSettlementsOnce(groupId)).where((s) => s.id != id).toList();
-    await _db.upsertSettlements(
-      groupId: groupId,
-      settlementsJson: jsonEncode(remaining.map((s) => s.toJson()).toList()),
-    );
-    _afterLocalWrite();
+    var queued = false;
+    await _db.transaction(() async {
+      // It may have reached the server after the screen read its local id.
+      final id = resolveId(settlementId);
+      await _editSettlements(
+          groupId,
+          (all) => [
+                for (final s in all)
+                  if (s.id != id) s
+              ]);
+      if (id.startsWith('local-')) {
+        final create = await _pendingCreateOp('createSettlement', id);
+        if (create == null || await dropCreateIfUnsent(_db, create)) return;
+      }
+      queued = true;
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: 'cancelSettlement',
+        payload: {'groupId': groupId, 'settlementId': id},
+        idempotencyKey: 'cancelSettlement:$id',
+        entityType: 'settlement',
+        entityId: id,
+      );
+    });
+    if (queued) _afterLocalWrite();
   }
 
   List<api.Settlement> _decodeSettlements(String? raw) {
@@ -950,95 +1003,74 @@ class FinanceRepository {
     return local;
   }
 
+  Future<ExpensesTableData?> _expenseRow(String id) =>
+      (_db.select(_db.expensesTable)..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+
   Future<api.Expense> updateExpenseOfflineFirst(
       String requestedId, api.UpdateExpenseRequest req) async {
-    final expenseId = resolveId(requestedId);
-    // Optimistic patch from current cached row if present.
-    final existingRows = await (_db.select(_db.expensesTable)
-          ..where((t) => t.id.equals(expenseId)))
-        .get();
-
-    // Optimistic-concurrency base: the server updated_at this edit was based
-    // on. Skipped when an edit is already queued for this expense — that chain
-    // is all ours, so there is no foreign server base to guard against — and
-    // when the row has no known server version (created locally, or cached
-    // before the column existed), where the edit falls back to last-write-wins.
-    final hasPendingEdit =
-        await _db.pendingOpCountForEntity('updateExpense', expenseId) > 0;
-    final base = existingRows.isEmpty ? null : existingRows.first.updatedAt;
-    final expectedUpdatedAt = hasPendingEdit ? null : base;
-    // The expense as the server has it (and the balance counts it) until the
-    // edit syncs: the row before the first queued edit of a synced expense.
-    final before = hasPendingEdit ||
-            existingRows.isEmpty ||
-            await _pendingCreateOp('createExpense', expenseId) != null
-        ? null
-        : _toExpense(existingRows.first);
-
-    if (existingRows.isNotEmpty) {
-      // The server rescales (or replaces) the splits as it applies the edit;
-      // the row shows its answer now.
-      final patched =
-          _applyExpensePatch(_toExpense(existingRows.first), req.toJson());
-      await _db.transaction(() async {
-        await _db.upsertExpensesRows([_toExpensesRow(patched)]);
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: 'updateExpense',
-          payload: {
-            'expenseId': expenseId,
-            'groupId': patched.groupId,
-            'patch': req.toJson(),
-            if (expectedUpdatedAt != null)
-              'expectedUpdatedAt': expectedUpdatedAt.toUtc().toIso8601String(),
-            if (before != null) 'before': before.toJson(),
-          },
-          idempotencyKey:
-              'updateExpense:$expenseId:${DateTime.now().toIso8601String()}',
-          entityType: 'expense',
-          entityId: expenseId,
-        );
-      });
-    } else {
+    api.Expense? edited;
+    // Read and written in one step, by the id the expense has by then: it may
+    // reach the server, or a refresh may land, between the two.
+    await _db.transaction(() async {
+      final expenseId = resolveId(requestedId);
+      final row = await _expenseRow(expenseId);
+      // Optimistic-concurrency base: the server updated_at this edit was based
+      // on. Skipped when an edit is already queued for this expense — that
+      // chain is all ours, so there is no foreign server base to guard against
+      // — and when the row has no known server version (created locally, or
+      // cached before the column existed), where the edit falls back to
+      // last-write-wins.
+      final hasPendingEdit =
+          await _db.pendingOpCountForEntity('updateExpense', expenseId) > 0;
+      final expectedUpdatedAt = hasPendingEdit ? null : row?.updatedAt;
+      // The expense as the server has it (and the balance counts it) until the
+      // edit syncs: the row before the first queued edit of a synced expense.
+      final before = hasPendingEdit ||
+              row == null ||
+              await _pendingCreateOp('createExpense', expenseId) != null
+          ? null
+          : _toExpense(row);
+      if (row != null) {
+        // The server rescales (or replaces) the splits as it applies the edit;
+        // the row shows its answer now.
+        await _db.upsertExpensesRows([
+          _toExpensesRow(
+              edited = _applyExpensePatch(_toExpense(row), req.toJson())),
+        ]);
+      }
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'updateExpense',
         payload: {
           'expenseId': expenseId,
+          if (row != null) 'groupId': row.groupId,
           'patch': req.toJson(),
           if (expectedUpdatedAt != null)
             'expectedUpdatedAt': expectedUpdatedAt.toUtc().toIso8601String(),
+          if (before != null) 'before': before.toJson(),
         },
-        idempotencyKey:
-            'updateExpense:$expenseId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'updateExpense:$expenseId:${_uuid.v4()}',
         entityType: 'expense',
         entityId: expenseId,
       );
-    }
+    });
 
     _afterLocalWrite();
 
-    final row = (await (_db.select(_db.expensesTable)
-          ..where((t) => t.id.equals(expenseId)))
-        .getSingleOrNull());
-    return row == null
-        ? throw const NotFoundException('Expense not found')
-        : _toExpense(row);
+    return edited ?? (throw const NotFoundException('Expense not found'));
   }
 
   Future<void> deleteExpenseOfflineFirst(String requestedId) async {
-    final expenseId = resolveId(requestedId);
-    final unsyncedCreate = await _pendingCreateOp('createExpense', expenseId);
-    final row = await (_db.select(_db.expensesTable)
-          ..where((t) => t.id.equals(expenseId)))
-        .getSingleOrNull();
-    // The expense as the server has it until the delete syncs: what a queued
-    // edit kept of it, else the row itself.
-    final before = (await _serverCopiesOfQueuedEdits())[expenseId] ??
-        (row == null || unsyncedCreate != null ? null : _toExpense(row));
-
     var queued = false;
     await _db.transaction(() async {
+      final expenseId = resolveId(requestedId);
+      final unsyncedCreate = await _pendingCreateOp('createExpense', expenseId);
+      final row = await _expenseRow(expenseId);
+      // The expense as the server has it until the delete syncs: what a queued
+      // edit kept of it, else the row itself.
+      final before = (await _serverCopiesOfQueuedEdits())[expenseId] ??
+          (row == null || unsyncedCreate != null ? null : _toExpense(row));
       await (_db.delete(_db.expensesTable)
             ..where((t) => t.id.equals(expenseId)))
           .go();
@@ -1047,10 +1079,9 @@ class FinanceRepository {
       if (unsyncedCreate != null &&
           await dropCreateIfUnsent(_db, unsyncedCreate)) {
         // The server cannot have it, so there is nothing to DELETE: dropping
-        // the queued create is the whole delete. (If its POST is in flight
-        // right now, `_syncCreateExpense` sees the op gone and finishes the
-        // delete against the real id.) A create that went out unanswered
-        // stays, and the delete below follows it under the temp id.
+        // the queued create is the whole delete. A create that went out (its
+        // POST in flight right now, or unanswered) stays, and the delete below
+        // follows it under the temp id.
         return;
       }
       queued = true;
@@ -1145,45 +1176,74 @@ class FinanceRepository {
   static String _recurringCacheKey(String groupId) =>
       'finance:recurring-expenses:$groupId';
 
+  Future<void> _refreshRecurring(String groupId) =>
+      _answers.refresh((asked) async {
+        // Live only: our stored list is spliced on every sync, so it is newer
+        // than the last raw response the API client may have kept.
+        final fresh = await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listRecurringExpenses(groupId));
+        await _db.transaction(() async {
+          if (!_answers.takes('recurring:$groupId', asked, answer: fresh)) {
+            return;
+          }
+          final touched = {
+            for (final op in _answers.answeredWhile(asked, _recurringOpTypes))
+              if (op.entityId case final id?) resolveId(id),
+          };
+          final cached = await _readRecurringCache(groupId) ?? const [];
+          await _writeRecurringCache(
+              groupId,
+              hideTwins(
+                keepTouched(fresh, cached, touched, (r) => r.id),
+                await _db.getOutboxOpsByType('createRecurringExpense'),
+                known: {for (final r in cached) r.id},
+                idOf: (r) => r.id,
+                isTwin: (r, payload) {
+                  final made = payload['recurring'];
+                  return made is Map &&
+                      made['description'] == r.description &&
+                      made['amount'] == r.amount &&
+                      made['payer_id'] == r.payerId;
+                },
+              ));
+        });
+      });
+
   /// The household's recurring rules: fresh from the server when reachable,
   /// the last stored list otherwise, with queued local changes applied.
   /// Throws only when there is nothing at all to show.
   Future<List<api.RecurringExpense>> loadRecurringExpenses(
       String groupId) async {
-    List<api.RecurringExpense> base;
     try {
-      // Live only: our stored list is spliced on every sync, so it is newer
-      // than the last raw response the API client may have kept.
-      base = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listRecurringExpenses(groupId));
-      await _writeRecurringCache(groupId, base);
+      await _refreshRecurring(groupId);
     } catch (_) {
-      final cached = await _readRecurringCache(groupId);
-      if (cached != null) {
-        base = cached;
-      } else {
+      if (await _readRecurringCache(groupId) == null) {
         try {
           // Never stored here yet (first offline visit after an update):
           // the API client's last raw response is still better than nothing.
-          base = await _remote.listRecurringExpenses(groupId);
+          final last = await _remote.listRecurringExpenses(groupId);
+          return await _db
+              .transaction(() => _withPendingRecurring(groupId, last));
         } catch (_) {
           // Nothing cached anywhere. Rules added on this device still show
           // instead of an error page.
           if (!await _hasPendingRecurring(groupId)) rethrow;
-          base = const [];
         }
       }
     }
-    return _withPendingRecurring(groupId, base);
+    return await getRecurringExpensesOnce(groupId) ?? const [];
   }
 
   /// Cache-only read, for painting before the network answers.
   Future<List<api.RecurringExpense>?> getRecurringExpensesOnce(
-      String groupId) async {
-    final cached = await _readRecurringCache(groupId);
-    if (cached == null && !await _hasPendingRecurring(groupId)) return null;
-    return _withPendingRecurring(groupId, cached ?? const []);
-  }
+          String groupId) =>
+      // In one step: a change that syncs between the two reads would be in
+      // neither the stored list nor the queue.
+      _db.transaction(() async {
+        final cached = await _readRecurringCache(groupId);
+        if (cached == null && !await _hasPendingRecurring(groupId)) return null;
+        return _withPendingRecurring(groupId, cached ?? const []);
+      });
 
   Future<api.RecurringExpense> createRecurringExpenseOfflineFirst(
       api.CreateRecurringExpenseRequest req) async {
@@ -1224,25 +1284,27 @@ class FinanceRepository {
     String requestedId,
     api.UpdateRecurringExpenseRequest req,
   ) async {
-    final id = resolveId(requestedId);
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'updateRecurringExpense',
-      payload: {'groupId': groupId, 'id': id, 'patch': req.toJson()},
-      idempotencyKey:
-          'updateRecurringExpense:$id:${DateTime.now().toIso8601String()}',
-      entityType: 'recurringExpense',
-      entityId: id,
-    );
+    await _db.transaction(() async {
+      final id = resolveId(requestedId);
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: 'updateRecurringExpense',
+        payload: {'groupId': groupId, 'id': id, 'patch': req.toJson()},
+        idempotencyKey: 'updateRecurringExpense:$id:${_uuid.v4()}',
+        entityType: 'recurringExpense',
+        entityId: id,
+      );
+    });
     _afterLocalWrite();
   }
 
   Future<void> deleteRecurringExpenseOfflineFirst(
       String groupId, String requestedId) async {
-    final id = resolveId(requestedId);
-    final unsyncedCreate = await _pendingCreateOp('createRecurringExpense', id);
     var queued = false;
     await _db.transaction(() async {
+      final id = resolveId(requestedId);
+      final unsyncedCreate =
+          await _pendingCreateOp('createRecurringExpense', id);
       await _db.deleteOutboxOpsByTypeAndEntity('updateRecurringExpense', id);
       if (unsyncedCreate != null &&
           await dropCreateIfUnsent(_db, unsyncedCreate)) {
@@ -1274,10 +1336,7 @@ class FinanceRepository {
     String groupId,
     List<api.RecurringExpense> base,
   ) async {
-    final ops = <OutboxOp>[
-      for (final type in _recurringOpTypes)
-        ...await _db.getOutboxOpsByType(type),
-    ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final ops = await _db.getOutboxOpsByTypes(_recurringOpTypes);
     if (ops.isEmpty) return base;
 
     final byId = {for (final r in base) r.id: r};
@@ -1369,10 +1428,11 @@ class FinanceRepository {
   Future<void> _editRecurringCache(
     String groupId,
     List<api.RecurringExpense> Function(List<api.RecurringExpense>) change,
-  ) async {
-    final cached = await _readRecurringCache(groupId) ?? const [];
-    await _writeRecurringCache(groupId, change(cached));
-  }
+  ) =>
+      _db.transaction(() async {
+        final cached = await _readRecurringCache(groupId) ?? const [];
+        await _writeRecurringCache(groupId, change(cached));
+      });
 
   // ---------------------------------------------------------------------------
   // Drain
@@ -1434,8 +1494,22 @@ class FinanceRepository {
         'deleteRecurringExpense': (op, payload) =>
             _syncDeleteRecurring(op.id, payload, op.idempotencyKey),
       },
+      onSecondAnswer: _readAgain,
     );
     await _refreshDirtySummaries();
+  }
+
+  /// Reads what [op], answered on a second try, is about.
+  Future<void> _readAgain(OutboxOp op) async {
+    final id = op.entityId;
+    final groupId = _decode(op.payloadJson)?['groupId'] ??
+        (id == null ? null : await _expenseRow(resolveId(id)))?.groupId;
+    if (groupId is! String) return;
+    unawaited(_answers.readAgain(() => _recurringOpTypes.contains(op.type)
+        ? _refreshRecurring(groupId)
+        : op.type.endsWith('Settlement')
+            ? _refreshSettlements(groupId)
+            : refreshGroup(groupId)));
   }
 
   /// Re-fetches the balances of households a drained op changed. Best-effort:
@@ -1446,13 +1520,34 @@ class FinanceRepository {
     _summaryDirty.clear();
     for (final groupId in groups) {
       try {
-        final summary = await _remote.getFinanceSummary(groupId);
-        await _db.upsertFinanceSummary(
-            groupId: groupId, summaryJson: summary.toJson());
+        await _answers.refresh((asked) async {
+          final summary = await _remote.getFinanceSummary(groupId);
+          await _db.transaction(() async {
+            await _storeSummary(groupId, summary, asked);
+            await _markPaymentsCounted(groupId);
+          });
+        });
       } catch (e, st) {
         reportSilentFailure(e, st);
       }
     }
+  }
+
+  /// The balances just read count every answer that reached the server.
+  Future<void> _markPaymentsCounted(String groupId) async {
+    final settlements = await getSettlementsOnce(groupId);
+    if (!settlements.any((s) => s.uncounted)) return;
+    final queued = {
+      for (final op in await _db.getOutboxOpsByType('respondSettlement'))
+        op.entityId,
+    };
+    await _db.upsertSettlements(
+      groupId: groupId,
+      settlementsJson: jsonEncode([
+        for (final s in settlements)
+          (queued.contains(s.id) ? s : s.withUncounted(false)).toJson(),
+      ]),
+    );
   }
 
   /// Sends a queued settlement, then swaps the optimistic row for the server's.
@@ -1483,41 +1578,32 @@ class FinanceRepository {
       ),
       idempotencyKey: idempotencyKey,
     );
-    if (localId != null) _syncedIds[localId] = created.id;
-
-    if (await _db.getOutboxOpById(opId) == null) {
-      // Cancelled while the POST was in flight: the server has it now, so
-      // finish the user's cancel against the real id.
-      await _db.enqueueOutbox(
-        id: _uuid.v4(),
-        type: 'cancelSettlement',
-        payload: {'groupId': groupId, 'settlementId': created.id},
-        idempotencyKey: 'cancelSettlement:${created.id}',
-        entityType: 'settlement',
-        entityId: created.id,
-      );
-      _afterLocalWrite();
-      return;
-    }
-
-    // Cancelled since its create went out unanswered: the queued cancel
-    // follows, under the server id from here on.
-    final cancelled = localId != null &&
-        await _db.pendingOpCountForEntity('cancelSettlement', localId) > 0;
-    final updated = [
-      for (final s in await getSettlementsOnce(groupId))
-        if (s.id != localId) s,
-      if (!cancelled) created,
-    ];
-    await _db.upsertSettlements(
-      groupId: groupId,
-      settlementsJson: jsonEncode(updated.map((s) => s.toJson()).toList()),
-    );
-    if (localId != null) {
-      await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
-      await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
-    }
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      // Known from the moment this is written: whoever writes next resolves
+      // to the server's id.
+      if (localId != null) {
+        _db.noteSyncedId(localId, created.id, also: _syncedIds);
+      }
+      // Dropped while the POST was in flight (a sign-out, or another tab that
+      // sent it too): nothing here is this answer's to change any more.
+      if (await _db.getOutboxOpById(opId) == null) return;
+      // Cancelled since its create went out unanswered: the queued cancel
+      // follows, under the server id from here on.
+      final cancelled = localId != null &&
+          await _db.pendingOpCountForEntity('cancelSettlement', localId) > 0;
+      await _editSettlements(
+          groupId,
+          (all) => [
+                for (final s in all)
+                  if (s.id != localId && s.id != created.id) s,
+                if (!cancelled) created,
+              ]);
+      if (localId != null) {
+        await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
+        await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
+      }
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   /// Sends a queued confirm or decline. The server's answer replaces the
@@ -1575,7 +1661,8 @@ class FinanceRepository {
     }
     _summaryDirty.add(groupId);
     await _db.transaction(() async {
-      await _putSettlement(groupId, answered);
+      // Counted once the balances are read again, at the end of this pass.
+      await _putSettlement(groupId, answered.withUncounted(approve));
       await _db.deleteOutboxOp(opId);
     });
   }
@@ -1604,16 +1691,19 @@ class FinanceRepository {
     }
     if (groupId is String) {
       _summaryDirty.add(groupId);
-      // Back on screen if a refusal had put it there before a Retry.
-      await _db.upsertSettlements(
-        groupId: groupId,
-        settlementsJson: jsonEncode([
-          for (final s in await getSettlementsOnce(groupId))
-            if (s.id != settlementId) s.toJson(),
-        ]),
-      );
     }
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      if (groupId is String) {
+        // Back on screen if a refusal had put it there before a Retry.
+        await _editSettlements(
+            groupId,
+            (all) => [
+                  for (final s in all)
+                    if (s.id != settlementId) s
+                ]);
+      }
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   /// [payload] of the create [op] with the shopping trip's lines the server
@@ -1721,25 +1811,15 @@ class FinanceRepository {
                 expenseId: answered.id,
                 request: requestRaw.cast<String, dynamic>(),
                 createdAt: answered.createdAt)));
-    _syncedIds[tempId] = created.id;
     _summaryDirty.add(created.groupId);
 
-    if (await _db.getOutboxOpById(opId) == null) {
-      // Deleted locally while the POST was in flight: the server has it now,
-      // so finish the user's delete against the real id.
-      await _db.enqueueOutbox(
-        id: _uuid.v4(),
-        type: 'deleteExpense',
-        payload: {'expenseId': created.id, 'groupId': created.groupId},
-        idempotencyKey: 'deleteExpense:${created.id}',
-        entityType: 'expense',
-        entityId: created.id,
-      );
-      _afterLocalWrite();
-      return;
-    }
-
     await _db.transaction(() async {
+      // Known from the moment this is written: whoever writes next resolves
+      // to the server's id.
+      _db.noteSyncedId(tempId, created.id, also: _syncedIds);
+      // Dropped while the POST was in flight (a sign-out, or another tab that
+      // sent it too): nothing here is this answer's to change any more.
+      if (await _db.getOutboxOpById(opId) == null) return;
       await (_db.delete(_db.expensesTable)..where((t) => t.id.equals(tempId)))
           .go();
       // Follow-up ops queued against the temp id now target the real one.
@@ -1814,23 +1894,23 @@ class FinanceRepository {
       return;
     }
     _summaryDirty.add(updated.groupId);
-    // A server that predates splits in its answer: the row's own stand. The
-    // edits made here already rescaled them, the queued ones included.
-    final cached = updated.splits != null
-        ? null
-        : await (_db.select(_db.expensesTable)
-              ..where((t) => t.id.equals(expenseId)))
-            .getSingleOrNull();
-    await _db.deleteOutboxOp(opId);
-    // Deleted locally since: don't bring the row back.
-    if (await _db.pendingOpCountForEntity('deleteExpense', expenseId) > 0) {
-      return;
-    }
-    final next = await _withQueuedEdits(updated);
-    await _db.upsertExpensesRows([
-      _toExpensesRow(
-          cached == null ? next : _withSplits(next, _toExpense(cached).splits)),
-    ]);
+    await _db.transaction(() async {
+      await _db.deleteOutboxOp(opId);
+      // Deleted since, here or (a refresh says) by a housemate, or read again
+      // since in a newer version: this answer brings nothing back.
+      final row = await _expenseRow(expenseId);
+      if (row == null || isLaterVersion(row.updatedAt, updated.updatedAt)) {
+        return;
+      }
+      final next = await _withQueuedEdits(updated);
+      await _db.upsertExpensesRows([
+        // A server that predates splits in its answer: the row's own stand.
+        // The edits made here already rescaled them, the queued ones included.
+        _toExpensesRow(updated.splits != null
+            ? next
+            : _withSplits(next, _toExpense(row).splits)),
+      ]);
+    });
   }
 
   Future<void> _syncCreateRecurring(
@@ -1857,35 +1937,25 @@ class FinanceRepository {
         splitMode: json['split_mode'] as String? ?? 'payer_only',
         splitInputs:
             _recurringSplitInputs((json['split_inputs'] as List?) ?? const []),
+        anchorDay: (json['anchor_day'] as num?)?.toInt(),
       ),
       idempotencyKey: idempotencyKey,
     );
-    _syncedIds[tempId] = created.id;
-
-    if (await _db.getOutboxOpById(opId) == null) {
-      // Deleted locally while the POST was in flight.
-      await _db.enqueueOutbox(
-        id: _uuid.v4(),
-        type: 'deleteRecurringExpense',
-        payload: {'groupId': groupId, 'id': created.id},
-        idempotencyKey: 'deleteRecurringExpense:${created.id}',
-        entityType: 'recurringExpense',
-        entityId: created.id,
-      );
-      _afterLocalWrite();
-      return;
-    }
-
-    await _editRecurringCache(
-        groupId,
-        (items) => [
-              for (final r in items)
-                if (r.id != tempId && r.id != created.id) r,
-              created,
-            ]);
-    await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
-    await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      _db.noteSyncedId(tempId, created.id, also: _syncedIds);
+      // As in [_syncCreateExpense].
+      if (await _db.getOutboxOpById(opId) == null) return;
+      await _editRecurringCache(
+          groupId,
+          (items) => [
+                for (final r in items)
+                  if (r.id != tempId && r.id != created.id) r,
+                created,
+              ]);
+      await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
+      await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   Future<void> _syncUpdateRecurring(
@@ -1923,21 +1993,25 @@ class FinanceRepository {
     } catch (e) {
       if (!_isNotFound(e)) rethrow;
       // A housemate deleted the rule meanwhile: nothing left to edit.
+      await _db.transaction(() async {
+        await _editRecurringCache(
+            groupId,
+            (items) => [
+                  for (final r in items)
+                    if (r.id != id) r
+                ]);
+        await _db.deleteOutboxOp(opId);
+      });
+      return;
+    }
+    await _db.transaction(() async {
       await _editRecurringCache(
           groupId,
           (items) => [
-                for (final r in items)
-                  if (r.id != id) r
+                for (final r in items) r.id == id ? updated : r,
               ]);
       await _db.deleteOutboxOp(opId);
-      return;
-    }
-    await _editRecurringCache(
-        groupId,
-        (items) => [
-              for (final r in items) r.id == id ? updated : r,
-            ]);
-    await _db.deleteOutboxOp(opId);
+    });
   }
 
   Future<void> _syncDeleteRecurring(
@@ -1950,13 +2024,15 @@ class FinanceRepository {
     }
     await _ignoringNotFound(() =>
         _remote.deleteRecurringExpense(id, idempotencyKey: idempotencyKey));
-    await _editRecurringCache(
-        groupId,
-        (items) => [
-              for (final r in items)
-                if (r.id != id) r
-            ]);
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      await _editRecurringCache(
+          groupId,
+          (items) => [
+                for (final r in items)
+                  if (r.id != id) r
+              ]);
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   /// Runs a queued delete, treating "already gone" as done: a replay after a
@@ -1996,12 +2072,30 @@ class FinanceRepository {
     try {
       final server = (jsonDecode(conflict.serverPayloadJson) as Map)
           .cast<String, dynamic>();
-      await _db
-          .upsertExpensesRows([_toExpensesRow(api.Expense.fromJson(server))]);
+      var theirs = api.Expense.fromJson(server);
+      final before = _decode(conflict.localPayloadJson)?['before'];
+      if (theirs.splits == null && before is Map) {
+        // A server that sends no splits with a conflict: what they were
+        // before my edit, moved to the new amount. Without any the row could
+        // not say what I owe until the next read.
+        theirs = _withSplits(
+            theirs,
+            splitsAfterEdit(
+                api.Expense.fromJson(before.cast<String, dynamic>()), theirs));
+      }
+      await _db.transaction(() async {
+        // Deleted here since: that is the person's last word on it.
+        if (await _expenseRow(theirs.id) == null) return;
+        await _db.upsertExpensesRows(
+            [_toExpensesRow(await _withQueuedEdits(theirs))]);
+      });
+      _summaryDirty.add(theirs.groupId);
     } catch (_) {
       // If the server payload can't be parsed, still clear the conflict.
     }
     await _db.resolveConflict(conflict.id);
+    // The balance counts their version, which may not have been read since.
+    unawaited(_refreshDirtySummaries());
   }
 
   /// "Keep mine": re-apply the local edit on top of the server's version by
@@ -2042,13 +2136,16 @@ class FinanceRepository {
     }
     await _ignoringNotFound(
         () => _remote.deleteExpense(expenseId, idempotencyKey: idempotencyKey));
-    // Back on screen if a refusal had put it there before a Retry.
-    await (_db.delete(_db.expensesTable)..where((t) => t.id.equals(expenseId)))
-        .go();
-    await _db.freeListItemsCharged(expenseId);
     final groupId = payload['groupId'];
     if (groupId is String) _summaryDirty.add(groupId);
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      // Back on screen if a refusal had put it there before a Retry.
+      await (_db.delete(_db.expensesTable)
+            ..where((t) => t.id.equals(expenseId)))
+          .go();
+      await _db.freeListItemsCharged(expenseId);
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   // ---------------------------------------------------------------------------

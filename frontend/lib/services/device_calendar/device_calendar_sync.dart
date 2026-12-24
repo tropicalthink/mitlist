@@ -304,8 +304,9 @@ class DeviceCalendarSync {
     final now = _now();
     if (!force) {
       final last = prefs.getInt(lastSyncKey(userId));
+      // Either way: a time from when the clock ran ahead is not recent.
       if (last != null &&
-          now.difference(DateTime.fromMillisecondsSinceEpoch(last)) <
+          now.difference(DateTime.fromMillisecondsSinceEpoch(last)).abs() <
               minInterval) {
         return DeviceSyncOutcome.throttled;
       }

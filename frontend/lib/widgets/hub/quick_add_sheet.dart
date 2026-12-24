@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,10 +75,8 @@ Future<void> showQuickAddSheet(
             null,
             () => PinwallComposer.show(context, groupId: groupId, me: me),
           ),
-          // On-device OCR ships on iOS and Android only; it reads receipts
-          // and lists.
-          if (!kIsWeb &&
-              (areas.contains(AppArea.money) || areas.contains(AppArea.lists)))
+          // On-device OCR reads receipts and lists.
+          if (areas.contains(AppArea.money) || areas.contains(AppArea.lists))
             (
               l10n.hubQuickAddScan,
               const Icon(Icons.document_scanner_outlined),

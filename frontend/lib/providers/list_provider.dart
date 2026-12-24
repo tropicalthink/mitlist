@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/list_models.dart';
 import '../repositories/list_repository.dart';
-import '../services/grocery_reference_installer.dart';
 import '../services/list_service.dart';
 import '../services/scan/local_item_promotion_service.dart';
 import '../services/sse_service.dart';
 import '../services/sync_scheduler.dart';
+import '../services/canonical_display.dart' show groceryDisplayLang;
+import '../services/words/word_assets.dart';
+import '../services/words/words.dart';
 import '../storage/app_database.dart';
 import 'grocery_provider.dart';
 import 'oauth_provider.dart';
@@ -34,23 +36,16 @@ final listServiceProviderAsync = FutureProvider<ListService>((ref) async {
 final syncSchedulerProvider = Provider<SyncScheduler>((ref) => SyncScheduler());
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase();
+  final db = AppDatabase()..attachReference(wordReference);
   ref.onDispose(() => db.close());
   return db;
 });
 
-/// Makes the bundled global grocery reference data available to [AppDatabase].
-/// Native installs the prebuilt read-only SQLite file; web ingests the same
-/// catalog, aliases, and aisle data into Drift's SQLite/WASM database.
-///
-/// Named `grocerySeedProvider` for continuity with its existing watch sites.
-/// Kept alive so its `AsyncData` state persists for the app's lifetime.
+/// Reads what the app knows about words from its files ([loadWords]): the
+/// model and the rarer names. The commoner names are code and there before.
 final grocerySeedProvider = FutureProvider<void>((ref) async {
   ref.keepAlive();
-  final db = ref.watch(appDatabaseProvider);
-  final reference = await GroceryReferenceInstaller(db).installAndOpen();
-  db.attachReference(reference);
-  ref.onDispose(reference.close);
+  await loadWords(ref.watch(appDatabaseProvider));
 });
 
 /// Live per-list (open, total) item counts for the hub cards' "N left" label.
@@ -77,7 +72,6 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
   final db = ref.watch(appDatabaseProvider);
   final service = await ref.read(listServiceProviderAsync.future);
   final groceryRepo = await ref.read(groceryRepositoryProvider.future);
-  final bundledNames = ref.read(bundledGrocerySuggestionServiceProvider);
   final repo = ListRepository(
     db: db,
     remote: service,
@@ -85,17 +79,10 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
     onLocalWrite: ref.watch(syncSchedulerProvider).noteLocalWrite,
     promotionService: LocalItemPromotionService(
       db,
-      // A word the catalog lacks still shelves like its closest spelling.
-      // The bundled name index is in memory, so this stays cheap inside the
-      // check-off transaction that mints the item.
+      // A word the list lacks shelves with its kind, where that is sure.
       shelfHint: (name) async {
-        final matches = await bundledNames.nearest(
-          name,
-          limit: 1,
-          minimumSimilarity: 0.75,
-        );
-        if (matches.isEmpty || matches.first.category.isEmpty) return null;
-        return (category: matches.first.category, unit: matches.first.unit);
+        final kind = Words.shipped.kindOf(name, lang: groceryDisplayLang);
+        return kind.isEmpty ? null : (category: kind, unit: '');
       },
     ),
   );

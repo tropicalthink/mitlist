@@ -333,6 +333,10 @@ class FakeListService implements ListService {
     );
   }
 
+  /// The open line of the server's an added amount goes onto; a new one when
+  /// null.
+  ({String id, double quantity})? amountGoesOnto;
+
   @override
   Future<ListItem> addItemAmount(String listId, AddListItemAmountRequest req,
       {String? idempotencyKey}) async {
@@ -343,10 +347,10 @@ class FakeListService implements ListService {
     _counter++;
     final now = DateTime.utc(2026, 1, 1);
     return ListItem(
-      id: '$serverItemIdPrefix$_counter',
+      id: amountGoesOnto?.id ?? '$serverItemIdPrefix$_counter',
       listId: listId,
       name: req.name,
-      quantity: total,
+      quantity: (amountGoesOnto?.quantity ?? 0) + total,
       unit: req.unit,
       note: req.note,
       checked: false,
@@ -674,4 +678,13 @@ DioException fakeDioException({int statusCode = 500, Object? data}) {
     ),
     type: DioExceptionType.badResponse,
   );
+}
+
+/// A [FakeListService] whose list items cannot be read: the rows a test
+/// wrote to the device are what there is.
+class OfflineItemsListService extends FakeListService {
+  @override
+  Future<List<ListItem>> listItems(String listId,
+          {int limit = 50, int offset = 0}) async =>
+      throw StateError('offline');
 }

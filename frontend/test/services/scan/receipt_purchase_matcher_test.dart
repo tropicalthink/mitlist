@@ -1,13 +1,10 @@
-// Which receipt lines become purchases, on the real shipped catalog.
+// Which receipt lines become purchases, on the shipped words.
 //
-// Receipt text is shorthand, and the catalog alone links some of it
-// confidently to the wrong product ("TUNA STEAKS" -> Tuna Salad, "ORANGE NET"
-// -> Orange Zest). The matcher only accepts items the household already
+// Receipt text is shorthand ("ORANGE NET", "TUNA STEAKS"). The matcher only accepts items the household already
 // keeps track of. This runs the six Commons receipts against a simulated
 // household that has bought everyday versions of what is on them.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -16,43 +13,10 @@ import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/receipt_parser.dart';
 import 'package:mitlist/services/scan/receipt_purchase_matcher.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
-import 'package:mitlist/services/scan/static_embedding_service.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 
-import '../../support/grocery_seed_test_helper.dart';
-
-String _installReferenceDb() {
-  final dir = Directory.systemTemp.createTempSync('gold-ref');
-  final path = '${dir.path}/grocery_ref.sqlite';
-  final gz = File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync();
-  File(path).writeAsBytesSync(gzip.decode(gz));
-  return path;
-}
-
-StaticEmbeddingService _realEmbedder() {
-  final vocab =
-      jsonDecode(File('assets/grocery/embedder_vocab.json').readAsStringSync())
-          as Map<String, dynamic>;
-  final catalog =
-      jsonDecode(File('assets/grocery/catalog_vectors.json').readAsStringSync())
-          as Map<String, dynamic>;
-  List<Float32List> dequantise(List rows, int dim, double scale) => [
-        for (final row in rows)
-          Float32List.fromList([
-            for (var i = 0; i < dim; i++) ((row as List)[i] as num) * scale,
-          ]),
-      ];
-  return StaticEmbeddingService()
-    ..seedForTest(
-      vocab: (vocab['vocab'] as List).cast<String>(),
-      vocabVectors: dequantise(vocab['vectors_int8'] as List,
-          vocab['dim'] as int, (vocab['scale'] as num).toDouble()),
-      itemIds: (catalog['item_ids'] as List).cast<String>(),
-      catalogVectors: dequantise(catalog['vectors_int8'] as List,
-          catalog['dim'] as int, (catalog['scale'] as num).toDouble()),
-    );
-}
+import '../../support/memory_db.dart';
+import '../../support/words.dart';
 
 ReceiptReading _receipt(String id) {
   final json = jsonDecode(
@@ -104,11 +68,10 @@ void main() {
 
   setUpAll(() async {
     db = memoryDb();
-    db.attachReference(GroceryReferenceDatabase.open(_installReferenceDb()));
+    attachWords(db);
     matcher = ReceiptPurchaseMatcher(
       db,
-      CanonicalLinkService(CanonicalResolverService(db,
-          embedder: _realEmbedder(), useEnsemble: true)),
+      CanonicalLinkService(CanonicalResolverService(db)),
     );
     var n = 0;
     for (final id in _household) {
@@ -131,12 +94,18 @@ void main() {
       };
 
   test('receipt lines become the household\'s own items', () async {
-    expect(await bought('aldi_2006'),
-        {'apple_spritzer': 2, 'grape_juice': 3, 'granola_bar': 1});
+    // Three bottles of "Apfeldirektsaft" are the household's apple juice.
+    expect(await bought('aldi_2006'), {
+      'apple_spritzer': 2,
+      'grape_juice': 3,
+      'apple_juice': 3,
+      'granola_bar': 1
+    });
     expect(await bought('lidl_aurich_2019'), {'milk_roll': 1});
     // "ORANGE NET" is the household's oranges, not orange zest; "TUNA
     // STEAKS" links to tuna salad, which this household never buys.
-    expect(await bought('tesco_1994'), {'cookies': 1, 'rice': 1, 'orange': 1});
+    expect(await bought('tesco_1994'),
+        {'cookies': 1, 'bread_roll': 1, 'rice': 1, 'orange': 1});
     expect(await bought('woolworths'), {'apple': 1, 'banana': 1});
     expect(await bought('savemart_2010'), isEmpty);
     expect(await bought('italian_iva'), isEmpty);
@@ -209,5 +178,26 @@ void main() {
     expect(await ticked(DateTime(2026, 10, 29)), isEmpty);
     expect(await matcher.openListItems(const [], 'home', boughtBy: listed),
         isEmpty);
+
+    // A line this device had not read yet: its list is read first.
+    final asked = <String>[];
+    final found = await matcher.openListItems(
+      purchases,
+      'home',
+      boughtBy: DateTime(2026, 10, 31),
+      complete: (listId) async {
+        asked.add(listId);
+        if (listId == 'party') {
+          await db.upsertListItemsRows([
+            item('p-apples', 'party', 'Apples', 'apple'),
+            item('p-more', 'party', 'Bananas', 'banana'),
+            item('p-most', 'party', 'Apples', 'apple'),
+          ]);
+        }
+      },
+    );
+    expect(asked, unorderedEquals(['weekly', 'party']));
+    expect(found.map((item) => item.itemId),
+        unorderedEquals(['p-apples', 'p-bananas']));
   });
 }

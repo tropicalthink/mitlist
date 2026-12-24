@@ -2,12 +2,14 @@ package image
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	_ "image/jpeg" // registered for image.Decode
 	"image/png"
 	"os"
 	"os/exec"
+	"time"
 
 	"github.com/rwcarlsen/goexif/exif"
 	"golang.org/x/image/draw"
@@ -25,6 +27,14 @@ func New() *Service {
 // Decoding is bounded before any pixels are allocated: a small header can
 // declare a multi-gigabyte bitmap, and this runs on user uploads.
 const maxDecodePixels = 50_000_000
+
+// working holds one slot: a 50-megapixel photo takes some 400 MB while it is
+// turned and scaled, and a household uploading an album at once must not
+// take the server's memory with it.
+var working = make(chan struct{}, 1)
+
+// encodeLimit bounds the cwebp run.
+const encodeLimit = 30 * time.Second
 
 // CompressToWebP decodes an image (JPEG, PNG or WebP), applies any EXIF
 // orientation, scales it down so neither side exceeds maxDim, and encodes it
@@ -46,6 +56,9 @@ func (s *Service) CompressToWebP(data []byte, maxDim, quality int) ([]byte, erro
 	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > maxDecodePixels {
 		return nil, fmt.Errorf("image dimensions %dx%d out of bounds", cfg.Width, cfg.Height)
 	}
+
+	working <- struct{}{}
+	defer func() { <-working }()
 
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
@@ -88,7 +101,9 @@ func (s *Service) CompressToWebP(data []byte, maxDim, quality int) ([]byte, erro
 	outFile.Close()
 	defer os.Remove(outName)
 
-	cmd := exec.Command("cwebp", "-quiet", "-metadata", "none",
+	ctx, cancel := context.WithTimeout(context.Background(), encodeLimit)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "cwebp", "-quiet", "-metadata", "none",
 		"-q", fmt.Sprintf("%d", quality), inName, "-o", outName)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("cwebp failed: %w (output: %s)", err, string(out))

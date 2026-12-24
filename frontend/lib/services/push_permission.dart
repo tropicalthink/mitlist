@@ -22,7 +22,13 @@ enum PushPermissionOutcome {
 /// One door to the platform-specific push permission: FCM on Android and
 /// iOS, VAPID subscriptions on web, nothing elsewhere.
 class PushPermission {
-  static bool get isSupported => kIsWeb || FcmService.isSupported;
+  static bool get isSupported =>
+      kIsWeb ? PushSubscriptionService.isSupported : FcmService.isSupported;
+
+  /// A browser without notifications, as a Safari tab on an iPhone is: there
+  /// is nothing to ask and nothing to turn on in its settings.
+  static bool get browserCannot =>
+      kIsWeb && !PushSubscriptionService.isSupported;
 
   /// Whether this device can already receive push, read without prompting.
   static Future<bool> isGranted() async {
@@ -32,6 +38,7 @@ class PushPermission {
 
   /// Shows the platform prompt and enrols the device when allowed.
   static Future<PushPermissionOutcome> request(Dio dio) async {
+    if (!isSupported) return PushPermissionOutcome.unsupported;
     if (kIsWeb) {
       final web = PushSubscriptionService();
       await web.init();
@@ -39,7 +46,6 @@ class PushPermission {
           ? PushPermissionOutcome.granted
           : PushPermissionOutcome.denied;
     }
-    if (!FcmService.isSupported) return PushPermissionOutcome.unsupported;
     final status = await FcmService.requestPermission(dio);
     return switch (status) {
       AuthorizationStatus.authorized ||

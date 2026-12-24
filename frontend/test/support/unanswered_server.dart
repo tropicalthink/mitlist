@@ -140,6 +140,7 @@ class PinwallServer implements PinwallService {
     DateTime? remindAt,
     String? linkedEntityType,
     String? linkedEntityId,
+    String? color,
     String? idempotencyKey,
   }) =>
       server.write('/groups/$groupId/pinwall', idempotencyKey, {

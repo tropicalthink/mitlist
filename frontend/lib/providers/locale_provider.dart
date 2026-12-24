@@ -11,7 +11,7 @@ final localeProvider = StateNotifierProvider<LocaleNotifier, Locale?>(
 );
 
 class LocaleNotifier extends StateNotifier<Locale?> {
-  LocaleNotifier() : super(_read(loadedPrefs)) {
+  LocaleNotifier() : super(saved(loadedPrefs)) {
     _load();
   }
 
@@ -36,13 +36,14 @@ class LocaleNotifier extends StateNotifier<Locale?> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      state = _read(prefs);
+      state = saved(prefs);
     } finally {
       if (!_loaded.isCompleted) _loaded.complete();
     }
   }
 
-  static Locale? _read(SharedPreferences? prefs) =>
+  /// The language chosen under You; null follows the device.
+  static Locale? saved(SharedPreferences? prefs) =>
       switch (prefs?.getString(_key)) {
         'en' => const Locale('en'),
         'de' => const Locale('de'),

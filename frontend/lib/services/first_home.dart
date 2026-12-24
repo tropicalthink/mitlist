@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/app_language.dart';
 import '../l10n/app_localizations.dart';
 import '../models/group_models.dart';
 import '../models/list_models.dart';
@@ -10,9 +11,11 @@ import '../providers/list_provider.dart';
 import '../providers/locale_provider.dart';
 import '../repositories/list_repository.dart' show ListRepository;
 import '../router.dart' show currentGroupIdProvider;
-import '../utils/list_composer_parser.dart' show parseComposerItem;
+import '../utils/list_composer_parser.dart' show parseAddLine;
 import '../widgets/app_currency_dropdown.dart' show deviceCurrency;
+import '../widgets/list/list_composer_bar.dart' show SuggestionPicker;
 import 'response_cache_interceptor.dart';
+import 'scan/household_suggestion_engine.dart';
 import 'server_language_sync.dart' show effectiveLanguageCode;
 
 /// The lines typed into the first list before it exists on the server
@@ -67,6 +70,36 @@ abstract final class ColdStartLines {
   }
 }
 
+/// The cold start's add line itself, which the list goes on with: the same
+/// field (by its key), words and focus. A field of the list's own would open
+/// a new connection to the keyboard, and letters typed while that happens
+/// are lost, in a browser for good.
+class HandedAddLine {
+  final key = GlobalKey(debugLabel: 'first list add line');
+  final text = TextEditingController();
+  final focus = FocusNode();
+  final picker = SuggestionPicker();
+  final tapGroup = Object();
+  bool _taken = false;
+  bool _disposed = false;
+
+  /// The list's from here on, to dispose too; false when it is gone already.
+  bool take() => !_disposed && (_taken = true);
+
+  /// The cold start is done with it.
+  void leave() {
+    if (!_taken) dispose();
+  }
+
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    text.dispose();
+    focus.dispose();
+    picker.dispose();
+  }
+}
+
 /// What the first list screen picks up when the cold start hands over: the
 /// lines typed before the list existed (already written to it by
 /// [writeFirstLines], so the list opens with them; it recognises and
@@ -79,9 +112,23 @@ class ColdStartHandoff {
     this.composerText = '',
     this.list,
     this.items = const [],
+    this.suggestions,
+    this.addLine,
+    this.editItemId,
   });
 
+  /// The line whose words were tapped before the list could edit it: the
+  /// list opens with it being edited.
+  final String? editItemId;
+
+  /// The add line, moved over as it is; the list makes its own without one.
+  final HandedAddLine? addLine;
+
   final String listId;
+
+  /// What was being suggested for [composerText]: the list goes on from it,
+  /// so the lines under the add line do not blink at the hand-over.
+  final HouseholdSuggestionEngine? suggestions;
 
   /// The list and its rows as written, read right before the hand-over: the
   /// list screen shows them on its first frame (title, lines, the shopping
@@ -176,7 +223,7 @@ Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
   ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   if (homes.isEmpty) return;
   await read(localeProvider.notifier).ready;
-  final l10n = lookupAppLocalizations(Locale(effectiveLanguageCode(
+  final l10n = appLocalizationsFor(Locale(effectiveLanguageCode(
     read(localeProvider),
     WidgetsBinding.instance.platformDispatcher.locales,
   )));
@@ -186,8 +233,15 @@ Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
     for (final i in (await repo.getListWithItemsOnce(list.id)).items)
       i.name.trim().toLowerCase(),
   ];
+  final typed = <String>{};
   for (final (i, line) in lines.indexed) {
-    if (!there.remove(parseComposerItem(line).name.trim().toLowerCase())) {
+    final parsed = parseAddLine(line);
+    final name = parsed.name.trim().toLowerCase();
+    // As [writeFirstLines]: typed twice it is one line, unless with another
+    // amount.
+    final repeat =
+        !typed.add(name) && parsed.quantity == 1 && parsed.unit.isEmpty;
+    if (!there.remove(name) && !repeat) {
       await writeFirstLine(repo, list.id, line,
           addedBy: userId, deferImmediateSync: false);
     }
@@ -209,7 +263,7 @@ Future<String?> writeFirstLine(
   String? addedBy,
   bool deferImmediateSync = true,
 }) async {
-  final parsed = parseComposerItem(line);
+  final parsed = parseAddLine(line);
   if (parsed.name.trim().isEmpty) return null;
   final item = await repo.createItemOfflineFirst(
     listId,
@@ -217,6 +271,7 @@ Future<String?> writeFirstLine(
       name: parsed.name,
       quantity: parsed.quantity,
       unit: parsed.unit,
+      note: parsed.note,
     ),
     // The list recognises them (and sends them) once it is open.
     deferImmediateSync: deferImmediateSync,
@@ -235,15 +290,19 @@ Future<List<String>> writeFirstLines(
   final seen = <String>{};
   final ids = <String>[];
   for (final line in lines) {
-    final parsed = parseComposerItem(line);
+    final parsed = parseAddLine(line);
     if (parsed.name.trim().isEmpty) continue;
-    if (!seen.add(parsed.name.trim().toLowerCase())) continue;
+    final bare = parsed.quantity == 1 && parsed.unit.isEmpty;
+    final name = parsed.name.trim().toLowerCase();
+    // "2 milk" after "milk" is another amount, not a repeat.
+    if (!seen.add(name) && bare) continue;
     final item = await repo.createItemOfflineFirst(
       listId,
       CreateListItemRequest(
         name: parsed.name,
         quantity: parsed.quantity,
         unit: parsed.unit,
+        note: parsed.note,
       ),
       // The list recognises them (and sends them) once it is open.
       deferImmediateSync: true,

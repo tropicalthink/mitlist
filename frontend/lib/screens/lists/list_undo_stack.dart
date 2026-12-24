@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../models/list_models.dart';
+import '../../services/learning_service.dart';
 
 /// The editable values of one list item, as a step saw them before or after
 /// a change. Data only: undo and redo compare these against the live row and
@@ -88,6 +91,23 @@ sealed class ListUndoStep {
   ListUndoStep remapItemId(String from, String to);
 }
 
+/// A change still being written. It holds the change's place, so an undo right
+/// after takes back this change and not the one before it.
+final class ChangeUnderwayStep extends ListUndoStep {
+  ChangeUnderwayStep();
+
+  final Completer<ListUndoStep?> _done = Completer();
+
+  /// What the change came to; null when nothing changed, or it failed.
+  Future<ListUndoStep?> get done => _done.future;
+
+  @override
+  Iterable<String> get itemIds => const [];
+
+  @override
+  ChangeUnderwayStep remapItemId(String from, String to) => this;
+}
+
 /// Name, quantity, unit, price, note (one inline edit session or one sheet
 /// save), or a ticked item brought back by re-adding it.
 final class ItemFieldsChangedStep extends ListUndoStep {
@@ -95,18 +115,21 @@ final class ItemFieldsChangedStep extends ListUndoStep {
     required this.itemId,
     required this.before,
     required this.after,
+    this.taught,
   });
 
   final String itemId;
   final ListItemFields before;
   final ListItemFields after;
+  final Taught? taught;
 
   @override
   Iterable<String> get itemIds => [itemId];
 
   @override
   ItemFieldsChangedStep remapItemId(String from, String to) => itemId == from
-      ? ItemFieldsChangedStep(itemId: to, before: before, after: after)
+      ? ItemFieldsChangedStep(
+          itemId: to, before: before, after: after, taught: taught)
       : this;
 }
 
@@ -117,18 +140,21 @@ final class QuantityMergedStep extends ListUndoStep {
     required this.itemId,
     required this.before,
     required this.after,
+    this.taught,
   });
 
   final String itemId;
   final ListItemFields before;
   final ListItemFields after;
+  final Taught? taught;
 
   @override
   Iterable<String> get itemIds => [itemId];
 
   @override
   QuantityMergedStep remapItemId(String from, String to) => itemId == from
-      ? QuantityMergedStep(itemId: to, before: before, after: after)
+      ? QuantityMergedStep(
+          itemId: to, before: before, after: after, taught: taught)
       : this;
 }
 
@@ -170,16 +196,20 @@ final class ItemsCheckedStep extends ListUndoStep {
 /// A new row. [item] is the row as the add left it, so redo can put it back
 /// exactly (same id, position, canonical link).
 final class ItemAddedStep extends ListUndoStep {
-  const ItemAddedStep({required this.item});
+  const ItemAddedStep({required this.item, this.taught});
 
   final ListItem item;
+
+  /// What the add taught the household, taken back with it.
+  final Taught? taught;
 
   @override
   Iterable<String> get itemIds => [item.id];
 
   @override
-  ItemAddedStep remapItemId(String from, String to) =>
-      item.id == from ? ItemAddedStep(item: listItemWithId(item, to)) : this;
+  ItemAddedStep remapItemId(String from, String to) => item.id == from
+      ? ItemAddedStep(item: listItemWithId(item, to), taught: taught)
+      : this;
 }
 
 /// One row removed (swipe, emptied name, remove button). [item] is the row
@@ -197,19 +227,15 @@ final class ItemDeletedStep extends ListUndoStep {
       item.id == from ? ItemDeletedStep(item: listItemWithId(item, to)) : this;
 }
 
-/// "Clear checked" or "Clear all". [items] are the rows removed; [clearOpId]
-/// the queued clear op that will tell the server, so an undo made before it
-/// syncs can simply withdraw it.
+/// "Clear checked" or "Clear all". [items] are the rows removed.
 final class ItemsClearedStep extends ListUndoStep {
   const ItemsClearedStep({
     required this.items,
     required this.onlyChecked,
-    this.clearOpId,
   });
 
   final List<ListItem> items;
   final bool onlyChecked;
-  final String? clearOpId;
 
   @override
   Iterable<String> get itemIds => items.map((item) => item.id);
@@ -223,7 +249,6 @@ final class ItemsClearedStep extends ListUndoStep {
                   item.id == from ? listItemWithId(item, to) : item,
               ],
               onlyChecked: onlyChecked,
-              clearOpId: clearOpId,
             )
           : this;
 }
@@ -382,8 +407,49 @@ class ListUndoStack extends ChangeNotifier {
     if (from == to) return;
     for (final stack in [_undo, _redo]) {
       for (var i = 0; i < stack.length; i++) {
-        stack[i] = stack[i].remapItemId(from, to);
+        final before = stack[i], after = before.remapItemId(from, to);
+        if (identical(before, after)) continue;
+        _recordedAs[after] = _recordedAs[before] ?? before;
+        stack[i] = after;
       }
+    }
+  }
+
+  /// The step a remapped one was recorded as.
+  final Expando<ListUndoStep> _recordedAs = Expando();
+
+  /// Takes [step] out of the history.
+  void drop(ListUndoStep step) {
+    if (_undo.remove(step)) _changed();
+  }
+
+  /// Whether the next undo takes back [step], whatever ids it has by now.
+  bool isNext(ListUndoStep step) {
+    final next = nextUndo;
+    return next != null &&
+        identical(_recordedAs[next] ?? next, _recordedAs[step] ?? step);
+  }
+
+  /// [underway] was written and came to [step]; null when to nothing.
+  void settle(ChangeUnderwayStep underway, ListUndoStep? step) {
+    final at = _undo.indexOf(underway);
+    if (at >= 0) {
+      step == null ? _undo.removeAt(at) : _undo[at] = step;
+      _changed();
+    }
+    underway._done.complete(step);
+  }
+
+  /// The add recorded under [itemId] turned out to be [step] (its line got
+  /// its stored id, or it topped up another line), or came to nothing.
+  void settleAdded(String itemId, ListUndoStep? step) {
+    for (final stack in [_undo, _redo]) {
+      final at =
+          stack.indexWhere((it) => it is ItemAddedStep && it.item.id == itemId);
+      if (at < 0) continue;
+      step == null ? stack.removeAt(at) : stack[at] = step;
+      _changed();
+      return;
     }
   }
 

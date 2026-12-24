@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/outbox_provider.dart';
+import 'package:mitlist/moments/ink.dart';
+import 'package:mitlist/moments/pieces/ink_strike_text.dart';
+import 'package:mitlist/moments/pieces/ink_stroke.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/list/list_item_line.dart';
 
@@ -69,6 +73,45 @@ double _height(WidgetTester tester, String name) =>
     tester.getSize(find.byKey(ValueKey('item-$name'))).height;
 
 void main() {
+  // "Hafermilch un…" is no help in the shop.
+  testWidgets('a long name is read whole, on a second line', (tester) async {
+    const long = 'Tomaten passiert ohne Salz';
+    await _pump(tester, [_item('Milk'), _item(long)]);
+
+    final painted = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(long), matching: find.byType(RichText)));
+    expect(painted.didExceedMaxLines, isFalse);
+    expect(_height(tester, long), greaterThan(_height(tester, 'Milk') + 10));
+  });
+
+  testWidgets('a long name that is done is struck on both lines',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Center(
+        child: SizedBox(
+          width: 160,
+          child: InkStrikeText(
+            text: 'Wholegrain bread from the market',
+            struck: true,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 16),
+            hand: InkHand.plain,
+            ink: Colors.black,
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final strokes = tester.widgetList<InkStroke>(find.byType(InkStroke));
+    expect(strokes, hasLength(2));
+    expect(strokes.every((s) => s.drawn && (s.size?.width ?? 0) > 0), isTrue);
+    final tops = [
+      for (final e in find.byType(InkStroke).evaluate())
+        tester.getTopLeft(find.byWidget(e.widget)).dy,
+    ];
+    expect(tops[1], greaterThan(tops[0]));
+  });
+
   testWidgets('amount and price sit on the name\'s row, at its end', (
     tester,
   ) async {

@@ -121,8 +121,8 @@ void main() {
             at: DateTime.utc(2026)))
         ..push(ItemsReorderedStep(
             before: const ['other', 'temp'], after: const ['temp', 'other']))
-        ..push(ItemsClearedStep(
-            items: [temp, _item('other')], onlyChecked: true, clearOpId: 'op'));
+        ..push(
+            ItemsClearedStep(items: [temp, _item('other')], onlyChecked: true));
       stack.pushRedo(stack.takeUndo()!);
 
       stack.remapItemId('temp', 'server-1');
@@ -131,7 +131,6 @@ void main() {
       expect(cleared.items.map((i) => i.id), ['server-1', 'other']);
       expect(cleared.items.first.canonicalItemId, 'canon-temp',
           reason: 'only the id moves');
-      expect(cleared.clearOpId, 'op');
       final reordered = stack.takeUndo()! as ItemsReorderedStep;
       expect(reordered.before, ['other', 'server-1']);
       expect(reordered.after, ['server-1', 'other']);

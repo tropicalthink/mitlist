@@ -133,6 +133,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   /// What the household taught about staples ([HouseholdStaples]), and the
   /// "Probably have" staples it buys after all, by id: these start ticked.
   Set<String> _lessons = const {};
+  late final _staples = HouseholdStaples(ref.read(learningServiceProvider));
   final Set<String> _learned = {};
 
   /// The household's grocery item each linked ingredient is, by id.
@@ -173,7 +174,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       if (groupId != null) {
         final prefs = await SharedPreferences.getInstance();
         lastUsed = prefs.getString(_lastListPref(groupId));
-        _lessons = await HouseholdStaples.read(groupId);
+        _lessons = await _staples.read(groupId);
       }
       List<ItemList> lists = [];
       if (groupId != null) {
@@ -348,7 +349,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       final listRepo = await ref.read(listRepositoryProvider.future);
       final scale = _scale;
       final open = [
-        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
+        for (final item in await listRepo.getItemsToMergeWith(_selectedListId!))
           if (!item.checked) GroceryLine.of(item),
       ];
       final plan = await _plan(
@@ -399,7 +400,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       // added offline that the server has not seen yet.
       final listRepo = await ref.read(listRepositoryProvider.future);
       final open = [
-        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
+        for (final item in await listRepo.getItemsToMergeWith(_selectedListId!))
           if (!item.checked) GroceryLine.of(item),
       ];
       final plan = await _plan(
@@ -481,7 +482,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         (name: ingredientListName(ing), canonicalItemId: _canonicalIds[ing.id]);
     final staples =
         _ingredients.where((i) => _probablyHave[i.id] is PantryStaple);
-    await HouseholdStaples.update(
+    await _staples.update(
       groupId,
       bought: [
         for (final ing in staples)
@@ -521,14 +522,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     } catch (_) {
       // Without the catalog only names already on the list match.
     }
-    return ref.read(canonicalLinkServiceProvider).batchLinker(
-          groupId,
-          listContext: lines
-              .map((l) => l.canonicalItemId)
-              .whereType<String>()
-              .toSet()
-              .toList(growable: false),
-        );
+    return ref.read(canonicalLinkServiceProvider).batchLinker(groupId);
   }
 
   @override
@@ -620,7 +614,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
             onChanged: (value) => setState(() => _selectedListId = value),
           ),
         const SizedBox(height: MitlistSpacing.md),
-        Text(l10n.recipeDetailIngredients, style: textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child:
+              Text(l10n.recipeDetailIngredients, style: textTheme.titleSmall),
+        ),
         const SizedBox(height: MitlistSpacing.sm),
         if (_ingredients.isEmpty)
           AppEmptyState(

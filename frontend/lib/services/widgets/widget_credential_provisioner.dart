@@ -61,7 +61,8 @@ class WidgetCredentialProvisioner {
     final stored = await _bridge.hasCredential();
     final issuedAt = prefs.getInt(issuedAtKey);
     final fresh = issuedAt != null &&
-        _now().difference(DateTime.fromMillisecondsSinceEpoch(issuedAt)) <
+        // Either way: one issued while the clock ran ahead is not new.
+        _now().difference(DateTime.fromMillisecondsSinceEpoch(issuedAt)).abs() <
             renewAfter;
     if (!authFailed && stored && fresh && prefs.getString(scopeKey) == scope) {
       return false;

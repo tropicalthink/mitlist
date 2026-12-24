@@ -50,9 +50,9 @@ void main() {
     expect(canonicalDisplayName(onlyDe, lang: 'es'), 'Erdbeere');
   });
 
-  test('unshipped UI language (nl) gets the most universal label (en first)',
-      () {
-    expect(canonicalDisplayName(full, lang: 'nl'), 'Strawberry');
+  test('Dutch, which the catalog lacks, has names of its own', () {
+    expect(canonicalDisplayName(full, lang: 'nl'), 'Aardbeien');
+    expect(canonicalDisplayName(full, lang: 'it'), 'Strawberry');
   });
 
   test('falls back to id when no name exists', () {

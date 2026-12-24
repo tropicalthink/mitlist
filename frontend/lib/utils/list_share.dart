@@ -19,9 +19,20 @@ import '../widgets/app_toast.dart';
 import '../widgets/list/list_share_card.dart';
 import 'friendly_error.dart';
 import 'invite_link.dart';
+import 'list_item_edit.dart' show formatItemAmount;
+import 'share_text.dart';
 
 /// How many open items a shared list names before "…and N more".
 const kListShareShownItems = 5;
+
+/// "Bread 2×", "Milk 2 l": an item as the message names it.
+String sharedLine(ListItem item, {String? locale}) {
+  if (item.quantity <= 1 && item.unit.isEmpty) return item.name;
+  final amount = formatItemAmount(item.quantity, locale: locale);
+  return item.unit.isEmpty
+      ? '${item.name} $amount×'
+      : '${item.name} $amount ${item.unit}';
+}
 
 /// The message sharing a list sends (D-79): the list's open items (the first
 /// [shown], then "…and N more"), the invite link and, from a server with
@@ -161,7 +172,9 @@ Future<bool> shareList(
     final message = listShareMessage(
       l10n,
       listName: listName,
-      openItems: [for (final i in openItems) i.name],
+      openItems: [
+        for (final i in openItems) sharedLine(i, locale: l10n.localeName),
+      ],
       link: buildWebInviteLink(invite.code, base: base),
       spokenCode: spokenInvites ? invite.spokenCode : null,
     );
@@ -180,11 +193,8 @@ Future<bool> shareList(
         ];
       }
     }
-    await SharePlus.instance.share(ShareParams(
-      text: message,
-      subject: listName,
-      files: files,
-    ));
+    if (!context.mounted) return false;
+    await shareText(context, text: message, subject: listName, files: files);
     await ListShareStore.markDone(groupId);
     return true;
   } catch (e) {

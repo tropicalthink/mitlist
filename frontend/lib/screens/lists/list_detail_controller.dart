@@ -4,6 +4,7 @@ import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../../utils/thread_ledger.dart';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -20,14 +21,20 @@ import '../../providers/list_provider.dart';
 import '../../providers/outbox_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
+import '../../services/api_error_mapper.dart' show isGoneError;
 import '../../services/background_uploads.dart';
 import '../../services/group_service.dart';
 import '../../services/list_service.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
-import '../../services/scan/correction_memory_service.dart';
+import '../../services/canonical_display.dart' show groceryDisplayLang;
+import '../../services/learning_service.dart';
+import '../../services/scan/everyday_groceries.dart';
+import '../../services/sse_service.dart';
+import '../../utils/live_events.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
+import '../../services/words/words.dart';
 import '../../theme/animations.dart';
 import '../../moments/ink_makers.dart';
 import '../../moments/moment.dart';
@@ -114,7 +121,9 @@ class ListDetailController extends ChangeNotifier {
     String? initialListName,
     ItemList? initialList,
     List<ListItem> initialItems = const [],
+    HouseholdSuggestionEngine? initialSuggestions,
   })  : _listId = listId,
+        _suggestionEngine = initialSuggestions ?? HouseholdSuggestionEngine(),
         _listName = (initialListName != null && initialListName.isNotEmpty)
             ? initialListName
             : '' {
@@ -139,6 +148,7 @@ class ListDetailController extends ChangeNotifier {
   String get listId => _listId;
   String _listId;
   StreamSubscription<ListIdChange>? _listIdSub;
+  StreamSubscription<String>? _deletedSub;
 
   /// Undo / redo history of this visit (the app bar arrows). Dropped with the
   /// controller when the person leaves the list.
@@ -148,6 +158,10 @@ class ListDetailController extends ChangeNotifier {
   /// create synced, e.g. in the flush when the app is paused), synchronously
   /// and before the items stream shows the row under the new id.
   void Function(String from, String to)? onItemIdAdopted;
+
+  /// Told the list's server id once it has one in place of the id this
+  /// device made it under.
+  void Function(String listId)? onListIdAdopted;
   final Map<String, String> _adoptedItemIds = {};
 
   /// When this visit ticked each item it still shows ticked, so taking the
@@ -178,11 +192,20 @@ class ListDetailController extends ChangeNotifier {
 
   bool _isLoading = true;
   bool _hasError = false;
+  bool _gone = false;
   bool _hasLocalSnapshot = false;
   bool _refreshFailed = false;
   String _listName;
   final List<ListItem> _items = [];
   final Map<String, ListItem> _pendingCreates = {};
+
+  /// The adds not stored yet, by the id their line is shown under. Storing can
+  /// take many seconds (a browser still unpacking the catalog).
+  final Map<String, Completer<ListUndoStep?>> _storing = {};
+
+  /// Lines whose add is being undone: gone from the screen, not yet from the
+  /// device.
+  final Set<String> _takenBack = {};
 
   /// The id a row was first shown under, for rows whose id has since moved
   /// (a pending add saved locally, a local create synced to the server id).
@@ -202,8 +225,7 @@ class ListDetailController extends ChangeNotifier {
   String? _listType;
   DateTime? _remindAt;
   DateTime? _reminderSentAt;
-  final HouseholdSuggestionEngine _suggestionEngine =
-      HouseholdSuggestionEngine();
+  final HouseholdSuggestionEngine _suggestionEngine;
   Future<List<Product>>? _productCatalogFuture;
   Timer? _suggestDebounce;
   final Map<String, List<ListItemPhoto>> _photosByItemId = {};
@@ -373,6 +395,9 @@ class ListDetailController extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get hasError => _hasError;
+
+  /// The server has no such list (any more): deleted, or not this person's.
+  bool get isGone => _gone;
   String get listName => _listName;
   List<ListItem> get items => List.unmodifiable(_items);
   bool get dirty => _dirty;
@@ -395,9 +420,12 @@ class ListDetailController extends ChangeNotifier {
       userId == null ? null : _memberNames[userId];
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
 
-  /// The catalog category of [item]'s linked canonical, '' until known.
-  String categoryFor(ListItem item) =>
-      _categoryByCanonicalId[item.canonicalItemId] ?? '';
+  /// The category of [item]: its linked thing's, else what its words say; ''
+  /// until known.
+  String categoryFor(ListItem item) => _listType != 'shopping'
+      ? ''
+      : _categoryByCanonicalId[item.canonicalItemId] ??
+          Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
 
@@ -490,7 +518,9 @@ class ListDetailController extends ChangeNotifier {
       unawaited(_service?.flushListNotifications(listId));
     }
     unawaited(_listIdSub?.cancel());
+    unawaited(_deletedSub?.cancel());
     unawaited(_itemIdSub?.cancel());
+    unawaited(_peopleSub?.cancel());
     _uploads?.removeListener(_notify);
     undoStack.dispose();
     for (final timer in _settleTimers.values) {
@@ -534,6 +564,7 @@ class ListDetailController extends ChangeNotifier {
     // indicator already communicates activity when content is on screen.
     _isLoading = !_hasLocalSnapshot && _items.isEmpty;
     _hasError = false;
+    _gone = false;
     _refreshFailed = false;
     _notify();
 
@@ -543,7 +574,7 @@ class ListDetailController extends ChangeNotifier {
     // those first (deep link, hub shortcut) would otherwise never seed it and
     // suggestions would silently stay empty forever. Idempotent + no-op once
     // seeded, so firing it unconditionally here is cheap.
-    unawaited(ref.read(grocerySeedProvider.future));
+    unawaited(ref.read(grocerySeedProvider.future).catchError((Object _) {}));
 
     try {
       final service = await ref.read(listServiceProviderAsync.future);
@@ -563,12 +594,16 @@ class ListDetailController extends ChangeNotifier {
       ).wait;
       if (_disposed) return;
       final cachedList = cached.list;
-      _hasLocalSnapshot = _hasLocalSnapshot || cachedList != null;
+      final shownBefore = _hasLocalSnapshot;
+      _hasLocalSnapshot = shownBefore || cachedList != null;
       _sectionsDirty = true;
       _items
         ..clear()
         ..addAll(cached.items);
-      _isLoading = cached.items.isEmpty && !_hasLocalSnapshot;
+      // A list this device has not read yet (just joined, a new phone) is
+      // loading, not empty: only a count of 0 says there is nothing on it.
+      _isLoading =
+          cached.items.isEmpty && !shownBefore && cachedList?.itemCount != 0;
       _listType = cachedList?.type;
       if (cachedList != null) {
         if (cachedList.name.isNotEmpty) _listName = cachedList.name;
@@ -586,7 +621,10 @@ class ListDetailController extends ChangeNotifier {
         // Created on this device and not on the server yet: the cache is the
         // whole list, and there is nothing to fetch until its create syncs.
         _isLoading = false;
-        _hasLocalSnapshot = true;
+        // An address from another phone, or from before a sign-out: nothing
+        // here has such a list, and nothing written on it could be kept.
+        _gone = cachedList == null && !shownBefore;
+        _hasLocalSnapshot = !_gone;
         _notify();
         final groupId = _groupId;
         if (groupId != null) await _loadHouseholdContext(repo, groupId);
@@ -599,6 +637,7 @@ class ListDetailController extends ChangeNotifier {
         await repo.refreshListDetail(listId);
         list = await service.getList(listId);
       } catch (e) {
+        _gone = isGoneError(e);
         // Offline with the list cached: keep showing the cache, quietly.
         // Anything else (or offline with nothing to show) is a real failure.
         if (!isConnectionTrouble(e) ||
@@ -644,16 +683,31 @@ class ListDetailController extends ChangeNotifier {
   void _followListId(ListRepository repo) {
     if (_listIdSub != null) return;
     try {
-      _listId = repo.resolveListId(_listId);
+      final now = repo.resolveListId(_listId);
+      if (now != _listId) {
+        _listId = now;
+        onListIdAdopted?.call(now);
+      }
       _listIdSub = repo.listIdChanges.listen((change) {
         if (_disposed || change.from != _listId) return;
-        _listId = change.to;
-        unawaited(_watchItems(repo));
+        _moveToListId(repo, change.to);
+      });
+      _deletedSub = repo.listsDeletedElsewhere.listen((id) {
+        if (_disposed || id != _listId) return;
+        _gone = true;
         _notify();
       });
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
+  }
+
+  void _moveToListId(ListRepository repo, String to) {
+    _listId = to;
+    _gone = false;
+    onListIdAdopted?.call(to);
+    unawaited(_watchItems(repo));
+    _notify();
   }
 
   /// Keeps the undo history pointing at items whose temporary id moved to
@@ -664,31 +718,81 @@ class ListDetailController extends ChangeNotifier {
     try {
       _itemIdSub = repo.itemIdChanges.listen((change) {
         if (_disposed) return;
-        undoStack.remapItemId(change.from, change.to);
-        _adoptedItemIds[change.from] = change.to;
-        _rowKeys[change.to] = rowKeyFor(change.from);
-        final tickedAt = _tickedAt.remove(change.from);
-        if (tickedAt != null) _tickedAt[change.to] = tickedAt;
-        final photos = _photosByItemId.remove(change.from);
-        if (photos != null) _photosByItemId[change.to] = photos;
-        // Created just now: the server has no photos for it that this
-        // screen did not attach itself.
-        _photoLoadAttempted.add(change.to);
-        // Before the watch stream drops the old row: the screen moves an
-        // open edit over to the new id instead of closing it.
-        onItemIdAdopted?.call(change.from, change.to);
+        _adoptItemId(change.from, change.to);
       });
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
   }
 
+  void _adoptItemId(String from, String to) {
+    if (_adoptedItemIds[from] == to) return;
+    undoStack.remapItemId(from, to);
+    _adoptedItemIds[from] = to;
+    _rowKeys[to] = rowKeyFor(from);
+    _moveMarks(from, to);
+    final tickedAt = _tickedAt.remove(from);
+    if (tickedAt != null) _tickedAt[to] = tickedAt;
+    final photos = _photosByItemId.remove(from);
+    if (photos != null) _photosByItemId[to] = photos;
+    // Created just now: the server has no photos for it that this
+    // screen did not attach itself.
+    _photoLoadAttempted.add(to);
+    // Before the watch stream drops the old row: the screen moves an
+    // open edit over to the new id instead of closing it.
+    onItemIdAdopted?.call(from, to);
+  }
+
+  /// A line ticked just now keeps its ink and its place under its new id.
+  void _moveMarks(String from, String to) {
+    for (final ids in [_ownMarks, _stillMarks, _settling, _collapsing, _held]) {
+      if (ids.remove(from)) ids.add(to);
+    }
+    if (_markSpeed.remove(from) case final speed?) _markSpeed[to] = speed;
+    if (_settleTimers.remove(from) case final timer?) _settleTimers[to] = timer;
+  }
+
+  /// The add shown as [pendingId] is the stored row [id]: an edit opened on it
+  /// meanwhile goes with it.
+  void _adoptPending(String pendingId, String id) {
+    if (_adoptedItemIds[pendingId] == id) return;
+    _adoptedItemIds[pendingId] = id;
+    InkMakers.instance.moved(pendingId, id);
+    _moveMarks(pendingId, id);
+    if (!_disposed) onItemIdAdopted?.call(pendingId, currentItemId(id));
+  }
+
+  /// Follows what in [items] moved to the server's id before that was
+  /// announced: a browser shows a write before it has stored it, and only
+  /// then answers whoever wrote it. False when the list itself moved, and
+  /// [items] are those of its old id.
+  bool _followMovedRows(ListRepository repo, List<ListItem> items) {
+    final here = {for (final item in items) item.id};
+    final gone = [
+      for (final item in _items)
+        if (!here.contains(item.id) && !_pendingCreates.containsKey(item.id))
+          item.id,
+    ];
+    if (gone.isEmpty) return true;
+    final listNow = repo.resolveListId(_listId);
+    if (listNow != _listId) {
+      _moveToListId(repo, listNow);
+      return false;
+    }
+    for (final id in gone) {
+      final now = repo.resolveItemId(id);
+      if (now != id) _adoptItemId(id, now);
+    }
+    return true;
+  }
+
   Future<void> _watchItems(ListRepository repo) async {
     await _itemsSub?.cancel();
     _itemsSub = repo.watchItemsByList(listId).listen((items) {
-      if (_disposed) return;
+      if (_disposed || !_followMovedRows(repo, items)) return;
       _sectionsDirty = true;
       _noticeArrivals(_items, items);
+      if (items.isNotEmpty) _isLoading = false;
       _items
         ..clear()
         ..addAll(items);
@@ -696,16 +800,24 @@ class ListDetailController extends ChangeNotifier {
       // Match on content + creation time because the repository owns the
       // durable temp id. Drift keeps whole seconds, so the stored row can
       // read as up to a second older than the pending one it replaces.
+      _items.removeWhere((item) => _takenBack.contains(item.id));
       for (final pending in _pendingCreates.values) {
         final since = pending.createdAt.subtract(Duration(
             microseconds: pending.createdAt.microsecondsSinceEpoch %
                 Duration.microsecondsPerSecond));
-        final landed = items.any((item) =>
+        bool isIt(ListItem item) =>
             !item.createdAt.isBefore(since) &&
             item.name == pending.name &&
             item.quantity == pending.quantity &&
-            item.unit == pending.unit);
-        if (!landed) _items.add(pending);
+            item.unit == pending.unit;
+        if (_takenBack.contains(pending.id)) {
+          _items.removeWhere(isIt);
+        } else if (items.where(isIt).firstOrNull case final stored?) {
+          _rowKeys.putIfAbsent(stored.id, () => pending.id);
+          _adoptPending(pending.id, stored.id);
+        } else {
+          _items.add(pending);
+        }
       }
       _notify();
       unawaited(_loadPhotosForItems(repo, items));
@@ -756,6 +868,13 @@ class ListDetailController extends ChangeNotifier {
     // Attach SSE so edits from other household members appear in real time.
     final sseService = ref.read(sseServiceProvider);
     repo.attachSse(sseService, groupId);
+    // Someone who moves in while the list is open ticks and adds here at
+    // once: with their own name and colour.
+    _peopleSub ??= sseService.events.listen((e) {
+      if (e.changesMembers && (e.isResync || e.groupId == groupId)) {
+        unawaited(_loadRoster(groupId));
+      }
+    });
     // Grocery graph shares the same SSE stream: corrections/aisles from
     // other members invalidate the local graph live.
     Future<void> attachGrocerySse() async {
@@ -776,6 +895,7 @@ class ListDetailController extends ChangeNotifier {
     unawaited(_loadPhotosForItems(repo, _items));
   }
 
+  StreamSubscription<SseEvent>? _peopleSub;
   Future<void>? _peopleLoad;
   String? _peopleGroupId;
 
@@ -791,7 +911,11 @@ class ListDetailController extends ChangeNotifier {
         (service) => service.getGroup(groupId),
         (group) => _groupCurrency = group.currency,
       ),
-      _savedThenLive(
+      _loadRoster(groupId),
+    ]);
+  }
+
+  Future<void> _loadRoster(String groupId) => _savedThenLive(
         (service) => service.listMembers(groupId),
         (members) {
           _memberNames = {for (final m in members) m.userId: m.displayName};
@@ -801,9 +925,7 @@ class ListDetailController extends ChangeNotifier {
           };
           _activeMemberCount = members.where((m) => m.isActive).length;
         },
-      ),
-    ]);
-  }
+      );
 
   /// Names the signed-in user from the profile saved on this device.
   /// Who is adding: known once the load has read the saved user, else the
@@ -878,10 +1000,13 @@ class ListDetailController extends ChangeNotifier {
 
   Future<void> _ensureGroceryCategories() async {
     if (_disposed || _listType != 'shopping') return;
-    if (!_items.any((item) => item.canonicalItemId != null)) return;
+    if (_items.isEmpty) return;
     try {
+      final unread = Words.shipped.model == null;
       await ref.read(grocerySeedProvider.future);
       if (_disposed) return;
+      if (unread && Words.shipped.model != null) _notify();
+      if (!_items.any((item) => item.canonicalItemId != null)) return;
       _groceryRepo ??= await ref.read(groceryRepositoryProvider.future);
       if (_disposed) return;
       await _loadGroceryCategories(_items);
@@ -1133,12 +1258,36 @@ class ListDetailController extends ChangeNotifier {
 
   // ---- Mutations (throw on failure) -----------------------------------------
 
-  Future<void> toggleItem(
+  /// Runs [write], which returns the undo step it made. The step has its place
+  /// in the history from the start ([ChangeUnderwayStep]). Returns it too.
+  Future<ListUndoStep?> _change(Future<ListUndoStep?> Function() write) async {
+    final underway = ChangeUnderwayStep();
+    _record(underway);
+    ListUndoStep? step;
+    try {
+      return step = await write();
+    } finally {
+      undoStack.settle(underway, _disposed ? null : step);
+    }
+  }
+
+  /// [item] once its add is on the device, under the id it has there: until
+  /// then there is no row to change.
+  Future<ListItem> _onceStored(ListItem item) async {
+    await _storing[item.id]?.future;
+    return listItemWithId(item, currentItemId(item.id));
+  }
+
+  Future<ListUndoStep?> toggleItem(
     ListItem item,
     bool value, {
     required bool disableAnimations,
     double speed = 1,
-  }) async {
+  }) =>
+      _change(() => _toggleItem(item, value, disableAnimations, speed));
+
+  Future<ListUndoStep?> _toggleItem(
+      ListItem item, bool value, bool disableAnimations, double speed) async {
     // The mark is this person's, in their hand (plan 072).
     if (value) {
       _ownMarks.add(item.id);
@@ -1161,7 +1310,7 @@ class ListDetailController extends ChangeNotifier {
       _settleTimers[item.id] = Timer(_settleHoldAt(speed), () {
         if (_disposed) return;
         _sectionsDirty = true;
-        _collapsing.add(item.id);
+        _collapsing.add(currentItemId(item.id));
         _notify();
       });
     } else {
@@ -1174,33 +1323,36 @@ class ListDetailController extends ChangeNotifier {
       }
     }
     // The box ticks on this frame; the write and its re-emit follow.
-    final undoShown =
-        _showPatched(item.id, UpdateListItemRequest(checked: value));
+    final edit = UpdateListItemRequest(checked: value);
+    var undoShown = _showPatched(item.id, edit);
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
-      final at = DateTime.now();
+      if (_storing.containsKey(item.id)) {
+        item = await _onceStored(item);
+        undoShown = _showPatched(item.id, edit);
+      }
+      final at = clock.now();
       await repo.updateItemOfflineFirst(
         listId,
         item.id,
-        UpdateListItemRequest(checked: value),
+        edit,
       );
+      final id = currentItemId(item.id);
       final takenBack =
-          value ? const <String>[] : await _takeBackTicks(repo, [item.id]);
-      if (item.checked != value) {
-        _record(ItemsCheckedStep(
-          itemIds: [item.id],
-          checked: value,
-          at: at,
-          purchasesTakenBack: takenBack,
-        ));
-        if (value) _noteTicked([item.id], at);
-      }
-      if (_disposed) return;
+          value ? const <String>[] : await _takeBackTicks(repo, [id]);
+      if (value && item.checked != value) _noteTicked([id], at);
       _dirty = true;
+      if (item.checked == value) return null;
+      return ItemsCheckedStep(
+        itemIds: [id],
+        checked: value,
+        at: at,
+        purchasesTakenBack: takenBack,
+      );
     } catch (e) {
-      if (_disposed) return;
-      _cancelSettle(item.id);
+      if (_disposed) return null;
+      _cancelSettle(currentItemId(item.id));
       undoShown?.call();
       rethrow;
     }
@@ -1227,9 +1379,9 @@ class ListDetailController extends ChangeNotifier {
     };
   }
 
-  Future<void> completeAll() => _setAllChecked(true);
+  Future<void> completeAll() => _change(() => _setAllChecked(true));
 
-  Future<void> _setAllChecked(bool checked) async {
+  Future<ListUndoStep?> _setAllChecked(bool checked) async {
     // One write, one moment: the ticks land without a stroke each, in this
     // person's ink.
     if (checked) {
@@ -1240,24 +1392,22 @@ class ListDetailController extends ChangeNotifier {
       }
     }
     final repo = await ref.read(listRepositoryProvider.future);
-    final at = DateTime.now();
+    final at = clock.now();
     final changed = await repo.setAllCheckedOfflineFirst(
       listId,
       checked: checked,
     );
-    if (changed.isNotEmpty) {
-      final takenBack =
-          checked ? const <String>[] : await _takeBackTicks(repo, changed);
-      _record(ItemsCheckedStep(
-        itemIds: changed,
-        checked: checked,
-        at: at,
-        purchasesTakenBack: takenBack,
-      ));
-      if (checked) _noteTicked(changed, at);
-    }
-    if (_disposed) return;
     _dirty = true;
+    if (changed.isEmpty) return null;
+    final takenBack =
+        checked ? const <String>[] : await _takeBackTicks(repo, changed);
+    if (checked) _noteTicked(changed, at);
+    return ItemsCheckedStep(
+      itemIds: changed,
+      checked: checked,
+      at: at,
+      purchasesTakenBack: takenBack,
+    );
   }
 
   void _noteTicked(Iterable<String> itemIds, DateTime at) {
@@ -1304,7 +1454,7 @@ class ListDetailController extends ChangeNotifier {
     // No wait for the list's load: an add is written on the device first, so
     // a line typed on the first frame (the cold start handing over, a quick
     // add from a widget) lands like any other.
-    final parsed = parseComposerItem(text);
+    final parsed = parseAddLine(text);
     final bareAdd = parsed.quantity == 1 && parsed.unit.isEmpty;
     final match = matchingLineFor(parsed);
     if (bareAdd && match != null) {
@@ -1312,13 +1462,14 @@ class ListDetailController extends ChangeNotifier {
       await _restoreCheckedItem(match);
       return AddItemOutcome.restored;
     }
-    final now = DateTime.now();
+    final now = clock.now();
     final pending = ListItem(
       id: const Uuid().v4(),
       listId: listId,
       name: parsed.name,
       quantity: parsed.quantity,
       unit: parsed.unit,
+      note: parsed.note,
       checked: false,
       position: _items.fold(
               -1, (max, item) => item.position > max ? item.position : max) +
@@ -1332,6 +1483,16 @@ class ListDetailController extends ChangeNotifier {
     _items.add(pending);
     _sectionsDirty = true;
     _dirty = true;
+    final stored = _storing[pending.id] = Completer<ListUndoStep?>();
+    var added = false;
+    // Learned once the add is on the device, and never from one that failed.
+    final taught = canonicalItemId != null && pickedFromQuery != null
+        ? Taught(stored.future.then((_) => added
+            ? _learnFromPick(pickedFromQuery, canonicalItemId, parsed.name)
+            : null))
+        : null;
+    // On screen is when it can be taken back, however long storing it takes.
+    _record(ItemAddedStep(item: pending, taught: taught));
     _notify();
 
     try {
@@ -1344,6 +1505,7 @@ class ListDetailController extends ChangeNotifier {
           listId,
           CreateListItemRequest(
             name: parsed.name,
+            note: parsed.note,
             canonicalItemId: canonicalItemId,
           ),
           deferImmediateSync: shouldResolve,
@@ -1356,21 +1518,37 @@ class ListDetailController extends ChangeNotifier {
           name: match?.name ?? parsed.name,
           amount: parsed.quantity,
           unit: parsed.unit,
+          note: parsed.note,
           canonicalItemId: canonicalItemId,
           deferImmediateSync: shouldResolve,
           addedBy: author,
         );
       }
       _itemsAddedThisSession = true;
+      // What the repository did: topped up the matched line, or made one.
+      String idNow(String id) => repo.resolveItemId(currentItemId(id));
+      final merged = match == null || idNow(created.id) != idNow(match.id)
+          ? null
+          : created.id == match.id
+              ? match
+              // The line was not stored yet: the row it became, before this.
+              : UpdateListItemRequest(quantity: match.quantity)
+                  .applyTo(created, at: created.updatedAt);
+      added = true;
+      stored.complete(
+          _showStored(pending, created, merged: merged, taught: taught));
       if (shouldResolve) {
         try {
           final resolvedId = await _resolveHighConfidence(parsed.name);
           if (resolvedId != null) {
+            // Recognising it can outlast its sync: the line may have the
+            // server's id by now. Undone meanwhile, there is no line.
             created = await repo.setCanonicalItemIdLocal(
               listId,
-              created.id,
+              currentItemId(created.id),
               resolvedId,
             );
+            _showRecognised(created, merged: merged != null);
           }
         } catch (_) {
           // Enrichment is fail-soft; the durable list write still succeeds.
@@ -1378,56 +1556,89 @@ class ListDetailController extends ChangeNotifier {
           repo.triggerAutoSync();
         }
       }
-      // What the repository did: topped up the matched line, or made one.
-      final merged = match != null && created.id == match.id ? match : null;
-      _record(merged != null
-          ? QuantityMergedStep(
-              itemId: created.id,
-              before: ListItemFields.of(merged),
-              after: ListItemFields.of(created),
-            )
-          : ItemAddedStep(item: created));
       final outcome = merged == null
           ? AddItemOutcome.created
           : (merged.checked
               ? AddItemOutcome.restored
               : AddItemOutcome.increased);
-      if (canonicalItemId != null && pickedFromQuery != null) {
-        unawaited(_learnFromPick(pickedFromQuery, canonicalItemId));
-      }
-      if (_disposed) return outcome;
-      _pendingCreates.remove(pending.id);
-      if (created.id != pending.id && match == null) {
-        _rowKeys[created.id] = pending.id;
-      }
-      _items.removeWhere((item) => item.id == pending.id);
-      final idx = _items.indexWhere((item) => item.id == created.id);
-      if (idx >= 0) {
-        _items[idx] = created;
-      } else {
-        _items.add(created);
-      }
-      _sectionsDirty = true;
-      _notify();
       return outcome;
     } catch (_) {
-      _pendingCreates.remove(pending.id);
-      _items.removeWhere((item) => item.id == pending.id);
-      _sectionsDirty = true;
-      _notify();
+      if (!stored.isCompleted) {
+        _pendingCreates.remove(pending.id);
+        _items.removeWhere((item) => item.id == pending.id);
+        if (!_disposed) undoStack.settleAdded(pending.id, null);
+        _sectionsDirty = true;
+        _notify();
+        stored.complete(null);
+      }
       rethrow;
+    } finally {
+      _storing.remove(pending.id);
     }
+  }
+
+  /// [pending]'s add is on the device as [created]: the line and its undo step
+  /// move over to it. [merged] is the line it topped up, if it did.
+  ListUndoStep? _showStored(ListItem pending, ListItem created,
+      {ListItem? merged, Taught? taught}) {
+    _pendingCreates.remove(pending.id);
+    // It may have the server's id already.
+    final id = currentItemId(created.id);
+    if (_disposed) {
+      _adoptPending(pending.id, created.id);
+      return null;
+    }
+    final row = id == created.id ? created : listItemWithId(created, id);
+    final step = merged != null
+        ? QuantityMergedStep(
+            itemId: id,
+            before: ListItemFields.of(merged),
+            after: ListItemFields.of(created),
+            taught: taught,
+          )
+        : ItemAddedStep(item: row, taught: taught);
+    undoStack.settleAdded(pending.id, step);
+    // A tick or a drag made on it meanwhile.
+    undoStack.remapItemId(pending.id, id);
+    _items.removeWhere((item) => item.id == pending.id);
+    if (merged == null) _rowKeys[id] = pending.id;
+    _adoptPending(pending.id, created.id);
+    if (_takenBack.contains(pending.id)) {
+      if (merged == null) {
+        _takenBack.add(id);
+        _items.removeWhere((item) => item.id == id);
+      }
+      return step;
+    }
+    final at = _items.indexWhere((item) => item.id == id);
+    at >= 0 ? _items[at] = row : _items.add(row);
+    _sectionsDirty = true;
+    _notify();
+    return step;
+  }
+
+  /// The catalog knows [item]: redoing its add brings that back too.
+  void _showRecognised(ListItem item, {required bool merged}) {
+    if (_disposed) return;
+    if (!merged) undoStack.settleAdded(item.id, ItemAddedStep(item: item));
+    final at = _items.indexWhere((it) => it.id == item.id);
+    if (at < 0) return;
+    _items[at] = item;
+    _sectionsDirty = true;
+    _notify();
   }
 
   /// The line an add of [parsed] lands on, as [addItem] and the repository
   /// match it: a bare name finds its line in any unit, open before ticked (a
   /// ticked one comes back); an amount finds only an open line of its unit,
-  /// since a bought line never takes an amount.
+  /// since a bought line never takes an amount. On a shopping list "tomato"
+  /// is the line "Tomatoes"; on a to-do list only the same words are.
   ListItem? matchingLineFor(ParsedComposerItem parsed) {
+    final matching = _isShoppingList ? matchingThing : matchingLine;
     if (parsed.quantity == 1 && parsed.unit.isEmpty) {
-      return matchingLine(_items, parsed.name);
+      return matching(_items, parsed.name);
     }
-    return matchingLine(
+    return matching(
       _items.where((item) => !item.checked),
       parsed.name,
       unit: parsed.unit,
@@ -1438,50 +1649,64 @@ class ListDetailController extends ChangeNotifier {
   /// ("nutella" → chocolate hazelnut spread), so the next time it is typed and
   /// submitted without tapping the suggestion it still links.
   ///
-  /// Only words the catalog could not have matched by spelling are learned. A
-  /// fragment ("mi" before tapping Milk) or a near-spelling of the item's own
-  /// name would teach a misleading household alias.
-  Future<void> _learnFromPick(String typedQuery, String canonicalItemId) async {
+  /// Only words that do not say it already are learned. A fragment ("mi"
+  /// before tapping Milk) or a near-spelling of one of its names, or of
+  /// [pickedName], would teach a misleading household alias.
+  Future<Lesson?> _learnFromPick(
+      String typedQuery, String canonicalItemId, String pickedName) async {
     final groupId = _groupId;
     final typed = normaliseText(parseComposerItem(typedQuery).name);
-    if (groupId == null || typed.isEmpty) return;
-    try {
-      final db = ref.read(appDatabaseProvider);
-      final items = await db.getCanonicalItemsByIds([canonicalItemId]);
-      if (items.isEmpty) return;
-      final item = items.single;
-      if (!CorrectionMemoryService.isLearnablePick(
-          typed, [item.nameEn, item.nameDe, item.nameFr, item.nameEs])) {
-        return;
-      }
-      await ref.read(correctionMemoryProvider).recordAlias(
-            groupId: groupId,
-            userId: _userId ?? '',
-            rawText: typed,
-            canonicalItemId: canonicalItemId,
-            source: 'suggestion_pick',
-          );
-      final groceryRepo = await ref.read(groceryRepositoryProvider.future);
-      unawaited(groceryRepo.uploadCorrection(
-        groupId: groupId,
-        rawText: typed,
-        canonicalItemId: canonicalItemId,
-      ));
-    } catch (_) {
-      // Learning is best-effort; the add itself already succeeded.
+    if (groupId == null || typed.isEmpty) return null;
+    final db = ref.read(appDatabaseProvider);
+    final item =
+        (await db.getCanonicalItemsByIds([canonicalItemId])).firstOrNull;
+    if (item == null ||
+        !LearningService.isLearnablePick(typed, [
+          item.nameEn, item.nameDe, item.nameFr, item.nameEs, //
+          everydayName(item.id, 'nl') ?? '',
+          pickedName,
+        ])) {
+      return null;
     }
+    return ref.read(learningServiceProvider).wordMeans(
+          groupId: groupId,
+          userId: _userId ?? '',
+          word: typed,
+          canonicalItemId: canonicalItemId,
+          source: 'suggestion_pick',
+        );
+  }
+
+  /// A line respelled by hand ("mlk" to "Milk") says what the old spelling
+  /// means, so it links from then on.
+  Future<Lesson?> _learnFromRename(
+      String from, String to, String canonicalItemId) async {
+    final groupId = _groupId;
+    if (groupId == null || !LearningService.isRespelling(from, to)) return null;
+    if (await _resolveHighConfidence(from) == canonicalItemId) return null;
+    return ref.read(learningServiceProvider).wordMeans(
+          groupId: groupId,
+          userId: _userId ?? '',
+          word: from,
+          canonicalItemId: canonicalItemId,
+          source: 'rename',
+        );
   }
 
   /// Brings a checked-off row back into the open section and parks it at the
   /// bottom, where a freshly added item would have landed — otherwise the
   /// restore happens somewhere off-screen in a long list and reads as a no-op.
-  Future<void> _restoreCheckedItem(ListItem item) async {
+  Future<void> _restoreCheckedItem(ListItem item) =>
+      _change(() => _uncheckAtTheEnd(item));
+
+  Future<ListUndoStep?> _uncheckAtTheEnd(ListItem item) async {
     _cancelSettle(item.id);
     final maxPosition = _items.fold<int>(
       -1,
       (max, candidate) => candidate.position > max ? candidate.position : max,
     );
     final repo = await ref.read(listRepositoryProvider.future);
+    item = await _onceStored(item);
     final restored = await repo.updateItemOfflineFirst(
       listId,
       item.id,
@@ -1490,16 +1715,15 @@ class ListDetailController extends ChangeNotifier {
         position: item.position == maxPosition ? null : maxPosition + 1,
       ),
     );
-    _record(ItemFieldsChangedStep(
-      itemId: item.id,
-      before: ListItemFields.of(item),
-      after: ListItemFields.of(restored),
-    ));
     // Housemates see a restored row exactly as they see a new one, so it feeds
     // the same end-of-session item-added digest.
     _itemsAddedThisSession = true;
-    if (_disposed) return;
     _dirty = true;
+    return ItemFieldsChangedStep(
+      itemId: currentItemId(item.id),
+      before: ListItemFields.of(item),
+      after: ListItemFields.of(restored),
+    );
   }
 
   /// Adds a restock suggestion via the same offline-first create path as
@@ -1509,46 +1733,48 @@ class ListDetailController extends ChangeNotifier {
   /// row is exactly the case this has to avoid duplicating.
   Future<AddItemOutcome> addRestockSuggestion(
       RestockSuggestion suggestion) async {
-    final match = matchingLine(_items, suggestion.name);
+    final match = matchingThing(_items, suggestion.name);
     if (match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);
       return AddItemOutcome.restored;
     }
-    final repo = await ref.read(listRepositoryProvider.future);
-    final created = await repo.createItemOfflineFirst(
-      listId,
-      CreateListItemRequest(
-        name: suggestion.name,
-        canonicalItemId: suggestion.canonicalItemId,
-      ),
-      addedBy: _userId,
-    );
-    _record(ItemAddedStep(item: created));
-    _itemsAddedThisSession = true;
-    if (_disposed) return AddItemOutcome.created;
-    _dirty = true;
+    await _change(() async {
+      final repo = await ref.read(listRepositoryProvider.future);
+      final created = await repo.createItemOfflineFirst(
+        listId,
+        CreateListItemRequest(
+          name: suggestion.name,
+          canonicalItemId: suggestion.canonicalItemId,
+        ),
+        addedBy: _userId,
+      );
+      _itemsAddedThisSession = true;
+      _dirty = true;
+      return ItemAddedStep(item: created);
+    });
     return AddItemOutcome.created;
   }
 
-  Future<void> clearItems({required bool onlyChecked}) async {
+  Future<void> clearItems({required bool onlyChecked}) =>
+      _change(() => _clearItems(onlyChecked: onlyChecked));
+
+  Future<ListUndoStep?> _clearItems({required bool onlyChecked}) async {
     final repo = await ref.read(listRepositoryProvider.future);
     final cleared = await repo.clearItemsOfflineFirst(
       listId,
       onlyChecked: onlyChecked,
     );
-    if (cleared.items.isNotEmpty) {
-      _record(ItemsClearedStep(
-        items: cleared.items,
-        onlyChecked: onlyChecked,
-        clearOpId: cleared.opId,
-      ));
-    }
-    if (_disposed) return;
     _dirty = true;
+    return cleared.items.isEmpty
+        ? null
+        : ItemsClearedStep(items: cleared.items, onlyChecked: onlyChecked);
   }
 
-  Future<void> deleteItem(ListItem item) async {
+  Future<ListUndoStep?> deleteItem(ListItem item) =>
+      _change(() => _deleteItem(item));
+
+  Future<ListUndoStep?> _deleteItem(ListItem item) async {
     _cancelSettle(item.id);
     // Optimistic removal so the row disappears instantly; the offline-first
     // delete + background sync follow. On failure the screen surfaces the error
@@ -1560,11 +1786,23 @@ class ListDetailController extends ChangeNotifier {
     _sectionsDirty = true;
     if (removedIndex >= 0) _items.removeAt(removedIndex);
     _dirty = true;
+    final storing = _storing[item.id];
+    if (storing != null) _takenBack.add(item.id);
     _notify();
     try {
       final repo = await ref.read(listRepositoryProvider.future);
-      await repo.deleteItemOfflineFirst(listId, item.id);
-      _record(ItemDeletedStep(item: removedItem ?? item));
+      if (await storing?.future case final QuantityMergedStep added) {
+        // It was more of a line that is there already, which stays.
+        await _applyStep(repo, added, undo: true);
+        undoStack.drop(added);
+        return null;
+      }
+      final id = currentItemId(item.id);
+      // Its add came to nothing: there is no line to delete.
+      if (storing != null && id == item.id) return null;
+      await repo.deleteItemOfflineFirst(listId, id);
+      return ItemDeletedStep(
+          item: listItemWithId(removedItem ?? item, currentItemId(id)));
     } catch (_) {
       if (!_disposed &&
           removedItem != null &&
@@ -1575,8 +1813,13 @@ class ListDetailController extends ChangeNotifier {
         _notify();
       }
       rethrow;
+    } finally {
+      if (storing != null) _showAgain(item.id);
     }
   }
+
+  void _showAgain(String pendingId) =>
+      _takenBack.removeAll([pendingId, currentItemId(pendingId)]);
 
   /// Patches name/quantity/unit/note/price on an item through the
   /// offline-first path, as one write. Only non-null fields
@@ -1588,23 +1831,34 @@ class ListDetailController extends ChangeNotifier {
     String? unit,
     String? note,
     int? priceCents,
-  }) async {
+  }) =>
+      _change(() => _updateItemFields(
+          item,
+          UpdateListItemRequest(
+            name: name,
+            quantity: quantity,
+            unit: unit,
+            note: note,
+            priceCents: priceCents,
+          )));
+
+  Future<ListUndoStep?> _updateItemFields(
+      ListItem item, UpdateListItemRequest edit) async {
     final repo = await ref.read(listRepositoryProvider.future);
     // The row as this edit found it, for the undo step: the live copy when
     // the list shows one (the caller's may be a stale capture).
-    final before = ListItemFields.of(
-      _items.firstWhere((i) => i.id == item.id, orElse: () => item),
-    );
-    final edit = UpdateListItemRequest(
-      name: name,
-      quantity: quantity,
-      unit: unit,
-      note: note,
-      priceCents: priceCents,
-    );
+    ListItemFields fieldsNow() => ListItemFields.of(
+          _items.firstWhere((i) => i.id == item.id, orElse: () => item),
+        );
+    var before = fieldsNow();
     // The closed line shows the new words on the frame it closes on, not the
     // old ones until the write's re-emit.
-    final undoShown = _showPatched(item.id, edit);
+    var undoShown = _showPatched(item.id, edit);
+    if (_storing.containsKey(item.id)) {
+      item = await _onceStored(item);
+      before = fieldsNow();
+      undoShown = _showPatched(item.id, edit);
+    }
     ListItem after;
     try {
       after = await repo.updateItemOfflineFirst(listId, item.id, edit);
@@ -1612,11 +1866,14 @@ class ListDetailController extends ChangeNotifier {
       undoShown?.call();
       rethrow;
     }
+    Taught? taught;
+    final name = edit.name;
     if (name != null &&
         name.trim().toLowerCase() != item.name.trim().toLowerCase()) {
       try {
         final canonicalId = await _resolveHighConfidence(name);
         if (canonicalId != null) {
+          taught = Taught(_learnFromRename(item.name, name, canonicalId));
           after =
               await repo.setCanonicalItemIdLocal(listId, item.id, canonicalId);
         }
@@ -1625,16 +1882,16 @@ class ListDetailController extends ChangeNotifier {
         // unlinked instead of restoring the stale canonical id.
       }
     }
-    final afterFields = ListItemFields.of(after);
-    if (afterFields != before) {
-      _record(ItemFieldsChangedStep(
-        itemId: item.id,
-        before: before,
-        after: afterFields,
-      ));
-    }
-    if (_disposed) return;
     _dirty = true;
+    final afterFields = ListItemFields.of(after);
+    if (afterFields == before) return null;
+    return ItemFieldsChangedStep(
+      // Its create may have synced while this was stored.
+      itemId: currentItemId(item.id),
+      before: before,
+      after: afterFields,
+      taught: taught,
+    );
   }
 
   /// Lines written to this list before its screen opened (the first
@@ -1659,27 +1916,13 @@ class ListDetailController extends ChangeNotifier {
     repo.triggerAutoSync();
   }
 
-  Future<String?> _resolveHighConfidence(
-    String name, {
-    List<String>? listContext,
-  }) async {
+  Future<String?> _resolveHighConfidence(String name) async {
     final groupId = _groupId;
     if (groupId == null || name.trim().isEmpty) return null;
-    // Ensure the global grocery reference DB is installed+attached before
-    // resolving. This is now a fast, version-gated file copy (not the old
-    // ~280k-row runtime seed), so awaiting it no longer stalls the add.
     await ref.read(grocerySeedProvider.future);
-    final context = listContext ??
-        _items
-            .map((item) => item.canonicalItemId)
-            .whereType<String>()
-            .toSet()
-            .toList(growable: false);
-    return ref.read(canonicalLinkServiceProvider).resolveHighConfidence(
-          name,
-          groupId,
-          listContext: context,
-        );
+    return ref
+        .read(canonicalLinkServiceProvider)
+        .resolveHighConfidence(name, groupId);
   }
 
   /// Opportunistically enriches only the currently-open list and caps work so
@@ -1693,11 +1936,6 @@ class ListDetailController extends ChangeNotifier {
     try {
       await ref.read(grocerySeedProvider.future);
       final snapshot = await repo.getItemsByListOnce(listId);
-      final context = snapshot
-          .map((item) => item.canonicalItemId)
-          .whereType<String>()
-          .toSet()
-          .toList();
       final unlinked = snapshot
           .where((item) => item.canonicalItemId == null)
           .take(_canonicalBackfillLimit);
@@ -1706,14 +1944,9 @@ class ListDetailController extends ChangeNotifier {
         try {
           final canonicalId = await ref
               .read(canonicalLinkServiceProvider)
-              .resolveHighConfidence(
-                item.name,
-                groupId,
-                listContext: context,
-              );
+              .resolveHighConfidence(item.name, groupId);
           if (canonicalId == null) continue;
           await repo.setCanonicalItemIdLocal(listId, item.id, canonicalId);
-          context.add(canonicalId);
         } catch (_) {
           // One malformed/ambiguous row must not stop the bounded backfill.
         }
@@ -1726,36 +1959,40 @@ class ListDetailController extends ChangeNotifier {
   /// Renames the list offline-first: the cache (and so the lists grid,
   /// whatever route the user takes back) changes at once, the server when the
   /// queued edit syncs.
-  Future<void> renameList(String newName) async {
-    if (_service == null) return;
+  Future<void> renameList(String newName) =>
+      _change(() => _renameList(newName));
+
+  Future<ListUndoStep?> _renameList(String newName) async {
+    if (_service == null) return null;
     final before = _listName;
     final repo = await ref.read(listRepositoryProvider.future);
     await repo.updateListOfflineFirst(listId, UpdateListRequest(name: newName));
-    if (before != newName) {
-      _record(ListRenamedStep(before: before, after: newName));
-    }
-    if (_disposed) return;
     _listName = newName;
     _notify();
+    return before == newName
+        ? null
+        : ListRenamedStep(before: before, after: newName);
   }
 
   /// Schedules (or clears, with null) the household reminder for this list.
   /// Queued through the outbox, so it works offline. Throws on failure so the
   /// screen can show its own message.
-  Future<void> setReminder(DateTime? remindAt) async {
-    if (_service == null) return;
+  Future<void> setReminder(DateTime? remindAt) =>
+      _change(() => _setReminder(remindAt));
+
+  Future<ListUndoStep?> _setReminder(DateTime? remindAt) async {
+    if (_service == null) return null;
     final before = hasPendingReminder ? _remindAt : null;
     final repo = await ref.read(listRepositoryProvider.future);
     await repo.setListReminderOfflineFirst(listId, remindAt);
     _sendReminderNow(repo);
-    if (!_sameInstant(before, remindAt)) {
-      _record(ReminderChangedStep(before: before, after: remindAt));
-    }
-    if (_disposed) return;
     _reminderQueued = true;
     _remindAt = remindAt;
     _reminderSentAt = null;
     _notify();
+    return _sameInstant(before, remindAt)
+        ? null
+        : ReminderChangedStep(before: before, after: remindAt);
   }
 
   /// The server schedules the reminder, so it cannot wait for the person to
@@ -1904,7 +2141,7 @@ class ListDetailController extends ChangeNotifier {
             note: ShopThreadNote(
               expenseId: generated.id,
               listName: listName,
-              at: DateTime.now(),
+              at: clock.now(),
             ),
           );
         }
@@ -1996,7 +2233,7 @@ class ListDetailController extends ChangeNotifier {
             attachmentId: attachmentId,
             contentType: sentContentType ?? contentType,
             byteSize: bytes.length,
-            createdAt: DateTime.now(),
+            createdAt: clock.now(),
             // Painted from [_sentPhotoBytes]; the server's list brings the
             // URL for the viewer.
             url: '',
@@ -2074,13 +2311,16 @@ class ListDetailController extends ChangeNotifier {
 
   /// Moves the open item at [oldIndex] to [newIndex], counted in the list
   /// without it (what onReorderItem reports).
-  Future<void> reorderOpen(int oldIndex, int newIndex) async {
+  Future<void> reorderOpen(int oldIndex, int newIndex) =>
+      _change(() => _reorderOpen(oldIndex, newIndex));
+
+  Future<ListUndoStep?> _reorderOpen(int oldIndex, int newIndex) async {
     // The line was let go: it lands (tier 1, plan 072).
     ref.read(momentDirectorProvider).contact();
 
     final open = openItemsSorted;
     final done = doneItemsSorted;
-    final originalPositions = {
+    var originalPositions = {
       for (final item in _items) item.id: item.position,
     };
     final wasDirty = _dirty;
@@ -2088,51 +2328,40 @@ class ListDetailController extends ChangeNotifier {
     final moved = reorderedOpen.removeAt(oldIndex);
     reorderedOpen.insert(newIndex, moved);
 
-    final itemIdsInOrder = [
+    var itemIdsInOrder = [
       ...reorderedOpen.map((i) => i.id),
       ...done.map((i) => i.id),
     ];
 
-    _sectionsDirty = true;
-    var pos = 0;
-    for (final id in itemIdsInOrder) {
-      final idx = _items.indexWhere((i) => i.id == id);
-      if (idx < 0) continue;
-      final item = _items[idx];
-      _items[idx] = ListItem(
-        id: item.id,
-        listId: item.listId,
-        name: item.name,
-        quantity: item.quantity,
-        unit: item.unit,
-        note: item.note,
-        checked: item.checked,
-        position: pos++,
-        priceCents: item.priceCents,
-        canonicalItemId: item.canonicalItemId,
-        claimedBy: item.claimedBy,
-        addedBy: item.addedBy,
-        forMealPlanId: item.forMealPlanId,
-        forChoreId: item.forChoreId,
-        tickedByExpenseId: item.tickedByExpenseId,
-        generatedExpenseId: item.generatedExpenseId,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-      );
-    }
+    _placeInOrder(itemIdsInOrder);
     _dirty = true;
     _notify();
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
+      final storing = [
+        for (final id in itemIdsInOrder)
+          if (_storing[id] case final storing?) storing.future,
+      ];
+      if (storing.isNotEmpty) {
+        await Future.wait(storing);
+        itemIdsInOrder = {...itemIdsInOrder.map(currentItemId)}.toList();
+        originalPositions = {
+          for (final MapEntry(key: id, value: position)
+              in originalPositions.entries)
+            currentItemId(id): position,
+        };
+        _placeInOrder(itemIdsInOrder);
+        _notify();
+      }
       await repo.reorderItemsOfflineFirst(listId, itemIdsInOrder);
       final before = (originalPositions.entries.toList()
             ..sort((a, b) => a.value.compareTo(b.value)))
           .map((entry) => entry.key)
           .toList(growable: false);
-      if (!listEquals(before, itemIdsInOrder)) {
-        _record(ItemsReorderedStep(before: before, after: itemIdsInOrder));
-      }
+      return listEquals(before, itemIdsInOrder)
+          ? null
+          : ItemsReorderedStep(before: before, after: itemIdsInOrder);
     } catch (_) {
       if (!_disposed) {
         for (var index = 0; index < _items.length; index++) {
@@ -2148,6 +2377,15 @@ class ListDetailController extends ChangeNotifier {
       }
       rethrow;
     }
+  }
+
+  void _placeInOrder(List<String> itemIds) {
+    var position = 0;
+    for (final id in itemIds) {
+      final at = _items.indexWhere((i) => i.id == id);
+      if (at >= 0) _items[at] = _withPosition(_items[at], position++);
+    }
+    _sectionsDirty = true;
   }
 
   ListItem _withPosition(ListItem item, int position) => ListItem(
@@ -2193,10 +2431,39 @@ class ListDetailController extends ChangeNotifier {
   Future<ListUndoResult> redo() => _replay(undo: false);
 
   Future<ListUndoResult> _replay({required bool undo}) async {
-    if (_replaying || _service == null) return ListUndoResult.nothing;
-    final step = undo ? undoStack.takeUndo() : undoStack.takeRedo();
-    if (step == null) return ListUndoResult.nothing;
+    if (_replaying) return ListUndoResult.nothing;
     _replaying = true;
+    final step = undo ? undoStack.takeUndo() : undoStack.takeRedo();
+    try {
+      return await _replayStep(
+          switch (step) {
+            ChangeUnderwayStep() => await step.done,
+            ItemAddedStep() when undo => await _addStored(step),
+            _ => step,
+          },
+          undo: undo);
+    } finally {
+      if (step is ItemAddedStep) _showAgain(step.item.id);
+      _replaying = false;
+    }
+  }
+
+  /// [step] once its add is on the device: its line leaves the screen now, and
+  /// the add is taken back when there is one. Null when it came to nothing.
+  Future<ListUndoStep?> _addStored(ItemAddedStep step) async {
+    final id = step.item.id;
+    final storing = _storing[id];
+    if (storing == null || storing.isCompleted) return step;
+    _takenBack.add(id);
+    _items.removeWhere((item) => item.id == id);
+    _sectionsDirty = true;
+    _notify();
+    return storing.future;
+  }
+
+  Future<ListUndoResult> _replayStep(ListUndoStep? step,
+      {required bool undo}) async {
+    if (step == null) return ListUndoResult.nothing;
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       final applied = await _applyStep(repo, step, undo: undo);
@@ -2207,9 +2474,9 @@ class ListDetailController extends ChangeNotifier {
         return ListUndoResult.changedElsewhere;
       }
       if (undo) {
-        undoStack.pushRedo(applied.step);
+        undoStack.pushRedo(_withIdsNow(repo, applied.step));
       } else {
-        undoStack.pushUndo(applied.step);
+        undoStack.pushUndo(_withIdsNow(repo, applied.step));
       }
       if (!_disposed) {
         _dirty = true;
@@ -2226,9 +2493,17 @@ class ListDetailController extends ChangeNotifier {
         undoStack.returnRedo(step);
       }
       rethrow;
-    } finally {
-      _replaying = false;
     }
+  }
+
+  /// [step] naming its lines by the ids they have now: off the history, it
+  /// does not hear of a line that syncs.
+  ListUndoStep _withIdsNow(ListRepository repo, ListUndoStep step) {
+    for (final id in step.itemIds.toList()) {
+      final now = repo.resolveItemId(currentItemId(id));
+      if (now != id) step = step.remapItemId(id, now);
+    }
+    return step;
   }
 
   /// Applies [step] backwards ([undo]) or forwards, through the same
@@ -2243,17 +2518,31 @@ class ListDetailController extends ChangeNotifier {
   }) async {
     final rows = await repo.getItemsByListOnce(listId);
     final byId = {for (final row in rows) row.id: row};
-    final startedAt = DateTime.now();
+    final startedAt = clock.now();
+    step = _withIdsNow(repo, step);
 
     switch (step) {
-      case ItemFieldsChangedStep(:final itemId, :final before, :final after):
-      case QuantityMergedStep(:final itemId, :final before, :final after):
+      case ChangeUnderwayStep():
+        return null;
+      case ItemFieldsChangedStep(
+          :final itemId,
+          :final before,
+          :final after,
+          :final taught,
+        ):
+      case QuantityMergedStep(
+          :final itemId,
+          :final before,
+          :final after,
+          :final taught,
+        ):
         final from = undo ? after : before;
         final to = undo ? before : after;
         final current = byId[itemId];
         if (current == null || !_holdsFields(current, from, to)) return null;
         _cancelSettle(itemId);
         await _writeFields(repo, current, from, to);
+        await _taughtBy(taught, undo: undo);
         if (to.checked && !current.checked) {
           // Going back to ticked is not a new purchase.
           await repo.withdrawQueuedPurchases([itemId], since: startedAt);
@@ -2311,7 +2600,7 @@ class ListDetailController extends ChangeNotifier {
           restored: 0,
         );
 
-      case ItemAddedStep(:final item):
+      case ItemAddedStep(:final item, :final taught):
         if (undo) {
           final current = byId[item.id];
           if (current == null ||
@@ -2321,10 +2610,15 @@ class ListDetailController extends ChangeNotifier {
           }
           _cancelSettle(item.id);
           await repo.deleteItemOfflineFirst(listId, item.id);
-          return (step: ItemAddedStep(item: current), restored: 0);
+          await _taughtBy(taught, undo: true);
+          return (
+            step: ItemAddedStep(item: current, taught: taught),
+            restored: 0
+          );
         }
         if (byId.containsKey(item.id)) return null;
         await repo.restoreItemOfflineFirst(_onThisList(item));
+        await _taughtBy(taught, undo: false);
         return (step: step, restored: 0);
 
       case ItemDeletedStep(:final item):
@@ -2343,18 +2637,14 @@ class ListDetailController extends ChangeNotifier {
         await repo.deleteItemOfflineFirst(listId, item.id);
         return (step: ItemDeletedStep(item: current), restored: 0);
 
-      case ItemsClearedStep(:final items, :final onlyChecked, :final clearOpId):
+      case ItemsClearedStep(:final items, :final onlyChecked):
         if (undo) {
           final missing = [
             for (final item in items)
               if (!byId.containsKey(item.id)) _onThisList(item),
           ];
           if (missing.isEmpty) return null;
-          await repo.restoreItemsOfflineFirst(
-            listId,
-            missing,
-            clearOpId: clearOpId,
-          );
+          await repo.restoreItemsOfflineFirst(listId, missing);
           return (
             step: ItemsClearedStep(items: missing, onlyChecked: onlyChecked),
             restored: missing.length,
@@ -2417,7 +2707,7 @@ class ListDetailController extends ChangeNotifier {
         final current = hasPendingReminder ? _remindAt : null;
         if (!_sameInstant(current, from)) return null;
         // A time that has passed since cannot be scheduled again.
-        if (to != null && !to.isAfter(DateTime.now())) to = null;
+        if (to != null && !to.isAfter(clock.now())) to = null;
         await repo.setListReminderOfflineFirst(listId, to);
         _sendReminderNow(repo);
         if (!_disposed) {
@@ -2477,6 +2767,17 @@ class ListDetailController extends ChangeNotifier {
       return false;
     }
     return true;
+  }
+
+  /// An undone change was a slip, and a slip teaches nothing.
+  Future<void> _taughtBy(Taught? taught, {required bool undo}) async {
+    if (taught == null) return;
+    try {
+      final learning = ref.read(learningServiceProvider);
+      await (undo ? taught.undo(learning) : taught.redo(learning));
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Writes the fields the step changed back to [to], as one edit, and puts
@@ -2549,14 +2850,16 @@ class ListDetailController extends ChangeNotifier {
     // Invalidate already-running work immediately. Waiting until the debounce
     // fires leaves a window where results for the previous text can repaint.
     final generation = ++_suggestGeneration;
-    // Suggestions query the database; wait out a quick burst of keys, no
-    // longer than a person notices.
+    // The everyday words and the list's own lines answer with the keystroke.
+    _answerAtOnce(composerQuery(query));
+    // The rest query the database; wait out a quick burst of keys, no longer
+    // than a person notices.
     _suggestDebounce = Timer(const Duration(milliseconds: 100),
         () => _refreshSuggestions(query, generation));
   }
 
-  /// Refreshes both suggestion sources for the given composer text: the offline
-  /// canonical grocery seed (alias-powered) and the backend product history. A
+  /// Refreshes both suggestion sources for the given composer text: the
+  /// household's things with the word list, and the backend product history. A
   /// generation counter ensures stale results from a prior keystroke are
   /// silently discarded if a newer query has already started.
   Future<void> refreshSuggestions([String? query]) async {
@@ -2564,26 +2867,54 @@ class ListDetailController extends ChangeNotifier {
     return _refreshSuggestions(query, ++_suggestGeneration);
   }
 
-  Future<void> _refreshSuggestions(String? query, int generation) async {
-    if (_disposed || _suggestGeneration != generation) return;
-    final q = (query ?? '').trim();
-    final gen = generation;
-
+  /// What is known without asking anything: nothing to wait for, so the lines
+  /// under the add line change in the frame of the keystroke.
+  void _answerAtOnce(String q) {
+    if (_disposed) return;
     _suggestionEngine.beginQuery(q);
     _setListItemSuggestions(q);
+    if (_isShoppingList) {
+      _suggestionEngine
+          .setEveryday(everydayGroceries(q, lang: groceryDisplayLang));
+      final repertoire = _repertoire;
+      if (repertoire != null) {
+        _suggestionEngine.setHousehold(repertoire.matching(q));
+      }
+    }
     _bumpSuggestions();
+  }
+
+  /// What this household buys, read between two adds so that it is there with
+  /// the first letter of the next.
+  HouseholdRepertoire? _repertoire;
+
+  Future<void> _readRepertoire(String groupId) async {
+    try {
+      final read = await ref
+          .read(grocerySuggestionServiceProvider)
+          .repertoire(groupId, listContextIds: _openCanonicalContextIds);
+      if (!_disposed && groupId == _groupId) _repertoire = read;
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
+  }
+
+  Future<void> _refreshSuggestions(String? query, int generation) async {
+    if (_disposed || _suggestGeneration != generation) return;
+    // "2 mil" asks for "mil".
+    final q = composerQuery(query ?? '');
+    if (_isShoppingList && (q.isEmpty || _repertoire == null)) {
+      if (_groupId case final groupId?) unawaited(_readRepertoire(groupId));
+    }
+    final gen = generation;
+
+    _answerAtOnce(q);
 
     // These sources are independent. In particular, product history and
-    // restock predictions must not wait for the large one-time grocery seed to
-    // finish before they can appear in the composer.
-    final bundled = _refreshBundledGrocerySuggestions(q, gen);
+    // restock predictions must not wait for the word files.
     final groupId = _groupId;
-    if (groupId == null) {
-      await bundled;
-      return;
-    }
+    if (groupId == null) return;
     await Future.wait([
-      bundled,
       _refreshGrocerySuggestions(q, groupId, gen),
       _refreshProductSuggestions(q, groupId, gen),
       if (q.isEmpty && _isShoppingList)
@@ -2593,34 +2924,13 @@ class ListDetailController extends ChangeNotifier {
     ]);
   }
 
-  Future<void> _refreshBundledGrocerySuggestions(
-    String query,
-    int generation,
-  ) async {
-    try {
-      final suggestions = await ref
-          .read(bundledGrocerySuggestionServiceProvider)
-          .suggest(query);
-      if (_disposed || _suggestGeneration != generation) return;
-      _suggestionEngine.setGrocerySuggestions(
-        HouseholdSuggestionSource.bundled,
-        suggestions,
-      );
-      _bumpSuggestions();
-    } catch (e, st) {
-      reportSilentFailure(e, st);
-    }
-  }
-
   Future<void> _refreshGrocerySuggestions(
     String query,
     String groupId,
     int generation,
   ) async {
-    // Query the currently available aliases first so autocomplete can appear
-    // while the one-time seed is still loading, then query once more after the
-    // seed completes for the full result set. Once the seed is done (every
-    // keystroke after the first launch) the first query is the full result.
+    // What is known already answers first; the rarer names join in once they
+    // are read, in the first moments after a launch.
     final seedDone = !ref.read(grocerySeedProvider).isLoading;
     await _queryGrocerySuggestions(query, groupId, generation);
     if (seedDone || _disposed || _suggestGeneration != generation) return;
@@ -2704,7 +3014,7 @@ class ListDetailController extends ChangeNotifier {
           .where((it) => !it.checked)
           .map((it) => it.name.toLowerCase())
           .toSet();
-      final restock = await ref.read(restockServiceProvider).due(
+      final restock = await ref.read(restockServiceProvider).next(
             groupId: groupId,
             currentItemNames: currentNames,
             currentCanonicalIds: _openCanonicalContextIds.toSet(),
@@ -2727,24 +3037,10 @@ class ListDetailController extends ChangeNotifier {
   /// Checked rows come first — an open row is already visible above the
   /// composer, so its card only exists to head off the duplicate.
   void _setListItemSuggestions(String query) {
-    final q = normaliseText(query);
-    if (q.isEmpty) {
-      _suggestionEngine.setListItemSuggestions(const []);
-      return;
-    }
-    final matches = <ListItem>[];
-    for (final item in _items) {
-      if (normaliseText(item.name).contains(q)) matches.add(item);
-    }
-    matches.sort((a, b) {
-      if (a.checked != b.checked) return a.checked ? -1 : 1;
-      final aPrefix = normaliseText(a.name).startsWith(q);
-      final bPrefix = normaliseText(b.name).startsWith(q);
-      if (aPrefix != bPrefix) return aPrefix ? -1 : 1;
-      return a.position.compareTo(b.position);
-    });
     _suggestionEngine.setListItemSuggestions(
-      matches.take(_listItemSuggestionLimit).toList(growable: false),
+      linesLike(_items, query)
+          .take(_listItemSuggestionLimit)
+          .toList(growable: false),
     );
   }
 
