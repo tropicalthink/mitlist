@@ -1,7 +1,6 @@
 package oauth
 
 import (
-	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -19,6 +18,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // AppleUser represents the claims extracted from an Apple identity token.
@@ -106,13 +106,19 @@ func (c *AppleClient) Configured() bool {
 
 // ExchangeCode exchanges an authorization code for an OAuth2 token.
 func (c *AppleClient) ExchangeCode(code string, verifier ...string) (*oauth2.Token, error) {
+	token, err := c.exchange(code, verifier...)
+	watch.Note(watch.SignInApple, err)
+	return token, err
+}
+
+func (c *AppleClient) exchange(code string, verifier ...string) (*oauth2.Token, error) {
 	if c.clientID == "" || c.teamID == "" || c.keyID == "" || c.privateKey == "" {
 		return nil, fmt.Errorf("apple oauth not fully configured")
 	}
 
 	clientSecret, err := c.generateClientSecret()
 	if err != nil {
-		return nil, fmt.Errorf("generate apple client secret: %w", err)
+		return nil, watch.As(watch.Credentials, fmt.Errorf("generate apple client secret: %w", err))
 	}
 
 	redirectURI := c.redirectURI
@@ -131,7 +137,8 @@ func (c *AppleClient) ExchangeCode(code string, verifier ...string) (*oauth2.Tok
 	if len(verifier) > 0 && verifier[0] != "" {
 		options = append(options, oauth2.VerifierOption(verifier[0]))
 	}
-	return conf.Exchange(context.Background(), code, options...)
+	token, err := conf.Exchange(bounded(), code, options...)
+	return token, exchanged(err)
 }
 
 // ValidateIdentityToken verifies an Apple ID token (JWT) and returns the user.

@@ -28,6 +28,9 @@ type Outage struct {
 	Kind     Kind
 	OpenedAt time.Time
 	ClosedAt *time.Time
+	// Still is set by ReadNow while a server finds it down: an outage stays
+	// open for some minutes after the service answers again.
+	Still bool
 }
 
 // Report tells a person about an outage: once when it opens, once (with
@@ -88,7 +91,7 @@ func (w *Watcher) leave() {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if w.gates != nil {
-		_ = w.gates.flush(ctx, w.db, true)
+		_ = w.gates.flush(ctx, w.db)
 	}
 	_, _ = w.db.Exec(ctx, "DELETE FROM service_states WHERE node = $1", w.node)
 }
@@ -101,7 +104,7 @@ func (w *Watcher) Step(ctx context.Context) {
 	defer cancel()
 	err := w.share(ctx)
 	if err == nil && w.gates != nil {
-		err = w.gates.flush(ctx, w.db, false)
+		err = w.gates.flush(ctx, w.db)
 	}
 	if err == nil {
 		err = w.settle(ctx)
@@ -289,6 +292,9 @@ type Now struct {
 	Heard *time.Time
 }
 
+// Watched reports whether a server has looked lately.
+func (n Now) Watched() bool { return n.Heard != nil && time.Since(*n.Heard) < freshFor }
+
 // ReadNow reads what is down now from the shared tables, so a command run
 // beside the server sees what the server sees.
 func ReadNow(ctx context.Context, db interface {
@@ -299,13 +305,17 @@ func ReadNow(ctx context.Context, db interface {
 	if err := db.QueryRow(ctx, "SELECT max(seen_at) FROM service_states").Scan(&n.Heard); err != nil {
 		return n, err
 	}
-	rows, err := db.Query(ctx, "SELECT id, service, kind, opened_at, closed_at FROM outages WHERE closed_at IS NULL ORDER BY opened_at")
+	rows, err := db.Query(ctx, `
+		SELECT id, service, kind, opened_at, closed_at, service LIKE 'gate\_%' OR EXISTS (
+			SELECT 1 FROM service_states s WHERE s.service = o.service AND s.down
+			AND s.seen_at > now() - make_interval(secs => $1))
+		FROM outages o WHERE closed_at IS NULL ORDER BY opened_at`, freshFor.Seconds())
 	if err != nil {
 		return n, err
 	}
 	n.Open, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (Outage, error) {
 		var o Outage
-		err := row.Scan(&o.ID, &o.Service, &o.Kind, &o.OpenedAt, &o.ClosedAt)
+		err := row.Scan(&o.ID, &o.Service, &o.Kind, &o.OpenedAt, &o.ClosedAt, &o.Still)
 		return o, err
 	})
 	return n, err

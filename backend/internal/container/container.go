@@ -9,7 +9,6 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
-	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appstoresvc "github.com/mitlist-app/mitlist/internal/services/appstore"
 	fxsvc "github.com/mitlist-app/mitlist/internal/services/fx"
@@ -22,6 +21,7 @@ import (
 	pushservice "github.com/mitlist-app/mitlist/internal/services/push"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -286,7 +286,8 @@ func (c *Container) PushRelay() *pushrelay.Client {
 		}
 		client, err := pushrelay.NewClient(c.cfg.PushRelayURL, c.cfg.SecretKey)
 		if err != nil {
-			c.logger.Error().Err(err).Msg("push relay is misconfigured; mobile push is off")
+			c.logger.Warn().Err(err).Msg("push relay is misconfigured; mobile push is off")
+			watch.Here().Broken(watch.PushRelay, err)
 			return
 		}
 		if c.cfg.FirebaseServiceAccount != "" || c.cfg.APNSKeyP8 != "" {
@@ -826,7 +827,9 @@ func (c *Container) WidgetRefreshNotifier() *services.WidgetRefreshNotifier {
 			client, err := pushservice.NewAPNSClient(c.cfg.APNSKeyP8, c.cfg.APNSKeyID, c.cfg.APNSTeamID, c.cfg.APNSBundleID, c.cfg.APNSSandbox)
 			if err != nil {
 				c.logger.Warn().Err(err).Msg("APNs is misconfigured; WidgetKit push is off")
+				watch.Here().Broken(watch.PushAPNs, err)
 			} else if client != nil {
+				client.Watch()
 				widgetKit = client
 			}
 		}
@@ -946,7 +949,7 @@ func (c *Container) GroceryService() *services.GroceryService {
 // FxService returns the singleton FX-rate advisory service.
 // The feature is opt-in: when FX_RATE_API_URL is empty the service is created
 // in "disabled" mode and no outbound calls are ever made. When it is set, the
-// feed is checked once at startup and a URL that serves no rates is logged.
+// feed is checked at startup and now and then (WatchServices).
 func (c *Container) FxService() *fxsvc.RateService {
 	c.fxServiceOnce.Do(func() {
 		enabled := c.cfg.FxRateAPIURL != ""
@@ -955,14 +958,6 @@ func (c *Container) FxService() *fxsvc.RateService {
 			provider = fxsvc.NewFrankfurterProvider(c.cfg.FxRateAPIURL, c.cfg.FxRateAPIKey)
 		}
 		c.fxService = fxsvc.NewRateService(provider, enabled)
-		if enabled {
-			safego.Go("check the exchange rate provider", func() {
-				if err := c.fxService.CheckProvider(context.Background()); err != nil {
-					c.logger.Error().Err(err).Str("fx_rate_api_url", c.cfg.FxRateAPIURL).
-						Msg("FX_RATE_API_URL serves no exchange rates, so every live rate reads as unavailable (for Frankfurter use https://api.frankfurter.dev/v1)")
-				}
-			})
-		}
 	})
 	return c.fxService
 }

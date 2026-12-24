@@ -17,6 +17,8 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // validCurrency matches 3-letter ISO-4217-ish currency codes (uppercase A–Z only).
@@ -82,7 +84,7 @@ func (p *frankfurterProvider) FetchRate(ctx context.Context, from, to, day strin
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return 0, false, fmt.Errorf("GET %s: %s", url, resp.Status)
+		return 0, false, watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("GET %s: %s", url, resp.Status))
 	}
 
 	var body frankfurterResponse
@@ -144,6 +146,13 @@ func (s *RateService) CheckProvider(ctx context.Context) error {
 	return nil
 }
 
+// Watch has the feed looked at a few times a day.
+func (s *RateService) Watch() {
+	if s.enabled {
+		watch.Here().InUse(watch.FXRates, 6*time.Hour, s.CheckProvider)
+	}
+}
+
 // GetRate returns the exchange rate from → to on the UTC day of on; a day
 // after today reads today's rate.
 // Returns (rate, true, nil) on a hit, (0, false, nil) when unavailable or
@@ -182,6 +191,7 @@ func (s *RateService) GetRate(ctx context.Context, from, to string, on time.Time
 
 	// Provider fetch.
 	rate, available, err := s.provider.FetchRate(ctx, from, to, asked)
+	watch.Note(watch.FXRates, err)
 	if err != nil || !available || rate <= 0 {
 		return 0, false, nil // fail-soft
 	}

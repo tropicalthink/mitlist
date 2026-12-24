@@ -158,7 +158,7 @@ func (g *Gates) sweep(now time.Time) {
 }
 
 // flush adds the counts to the shared ones and judges the gates they are of.
-func (g *Gates) flush(ctx context.Context, db DB, leaving bool) error {
+func (g *Gates) flush(ctx context.Context, db DB) error {
 	g.mu.Lock()
 	g.sweep(g.now())
 	ready := g.ready

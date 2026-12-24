@@ -151,6 +151,12 @@ func (b *Board) InUse(s Service, every time.Duration, check Check) {
 	e.nextLook = b.now()
 }
 
+// Broken says a service is set up here in a way that cannot work, such as a
+// key that is no key: it is down until the next start.
+func (b *Board) Broken(s Service, err error) {
+	b.InUse(s, time.Hour, func(context.Context) error { return As(Credentials, err) })
+}
+
 // OnRecovery adds work to do as soon as a service that was down is back.
 func (b *Board) OnRecovery(fn func(Service)) {
 	b.mu.Lock()

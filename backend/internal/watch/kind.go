@@ -119,6 +119,8 @@ func awsKind(code, message string) Kind {
 	case "ServiceUnavailable", "ServiceUnavailableException", "InternalServiceErrorException", "InternalError",
 		"InternalFailure", "InternalServerError":
 		return Unreachable
+	case "NotFound", "NoSuchKey":
+		return Recipient
 	case "BadRequestException":
 		m := strings.ToLower(message)
 		if strings.Contains(m, "address") || strings.Contains(m, "recipient") || strings.Contains(m, "domain contains") {

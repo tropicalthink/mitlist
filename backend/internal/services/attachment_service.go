@@ -22,6 +22,7 @@ import (
 	imagesvc "github.com/mitlist-app/mitlist/internal/services/image"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 var allowedContentTypes = map[string]bool{
@@ -256,6 +257,7 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 
 	realSize, err := s.storage.HeadObjectSize(ctx, a.ObjectKey)
 	if err != nil {
+		watch.Tried(watch.GateUpload, user.ID.String(), false)
 		return nil, err
 	}
 	if s.cfg != nil && s.cfg.MaxFileSizeBytes > 0 && realSize > int64(s.cfg.MaxFileSizeBytes) {
@@ -295,6 +297,7 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 	}
 	a.Status = models.AttachmentStatusReady
 	a.ByteSize = realSize
+	watch.Tried(watch.GateUpload, user.ID.String(), true)
 	publishDomainEvent(s.hub, "attachment:ready", groupID, map[string]string{"attachment_id": attachmentID.String()})
 	return a, nil
 }
@@ -398,6 +401,9 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 				}
 				return cleaned, err
 			}
+			// Begun and never finished: the file went nowhere, or the person
+			// did. The phone uploads past this server, so this is all it sees.
+			watch.Tried(watch.GateUpload, a.UserID.String(), false)
 		}
 		if a.Status == models.AttachmentStatusReady {
 			// Attached since it was listed: its file is in use.

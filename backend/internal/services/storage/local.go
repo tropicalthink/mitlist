@@ -22,6 +22,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
+
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // Local disk storage for self-hosts without S3.
@@ -479,6 +481,7 @@ func (l *LocalStore) servePut(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, errSizeMismatch), errors.Is(err, io.ErrUnexpectedEOF):
 			http.Error(w, errSizeMismatch.Error(), http.StatusBadRequest)
 		default:
+			watch.Note(watch.Storage, diskNews(err))
 			log.Error().Err(err).Str("key", key).Msg("local storage: upload failed")
 			http.Error(w, "upload failed", http.StatusInternalServerError)
 		}
