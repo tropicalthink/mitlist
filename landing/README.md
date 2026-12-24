@@ -52,6 +52,10 @@ Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
   list, `GetList.astro`, on the home and download pages. Its pen tick and spring
   are the app's, worked out at build time in `src/data/pen.ts`; a phone's own
   line comes first.
+- The price is a question, `HouseholdPrice.astro`: eight seats, four free, and the
+  split to the cent from the fifth. Amounts come from `site.price` and `home.ts`.
+- The home page says a thing once. Before adding a sentence, check that a title,
+  a screenshot or another section does not already say it.
 - `/mobile-beta` is the download page: Google Play (`playStoreUrl`) and the
   public TestFlight beta (`testFlightUrl`). It has no form and collects nothing.
   `/testing` remains available for old links.

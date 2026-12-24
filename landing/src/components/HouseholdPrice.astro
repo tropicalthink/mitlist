@@ -1,0 +1,213 @@
+---
+// What mitlist costs, asked the way it is priced: how many of you live together.
+// Eight seats, four of them free. Someone new is drawn in as the app draws them,
+// a badge ringed in their own ink, and from the fifth on the price is split
+// between everyone to the cent, as the app splits a bill. The note under it says
+// the same in one sentence; without script only that and the four seats show.
+import { homeCopy } from "../data/home";
+import { site, type SiteLanguage } from "../data/site";
+import { hands, penRing, spring } from "../data/pen";
+interface Props { language: SiteLanguage; }
+const { language } = Astro.props;
+const copy = homeCopy[language].price;
+const free = site.price.freeMembers;
+const zero = copy.monthlyAmount.replace(/[\d.,]+/, "0");
+const say = (n: number) => (n === 1 ? copy.one : n === 2 ? copy.two : copy.all.replace("{n}", String(n)));
+// The people of the screens above, then four who might move in; colours are the app's six, in turn.
+const people = [[copy.you, "MB"], ["Jonas", "JW"], ["Sam", "SO"], ["Lea", "LK"], ["Noor", "NA"], ["Tom", "TV"], ["Mia", "MR"], ["Eva", "EH"]]
+  .map(([name, initials], i) => ({ name, initials, n: i + 1, color: i % 6, ring: penRing(hands[i % hands.length], 72) }));
+const groups = [{ id: "free", name: copy.free, people: people.slice(0, free) }, { id: "premium", name: copy.premium, people: people.slice(free) }];
+const words = { language, free, zero, one: copy.one, two: copy.two, all: copy.all, each: copy.each, month: copy.month, year: copy.year, monthly: copy.monthlyAmount, yearly: copy.yearlyAmount,
+  cents: { month: Math.round(Number(site.price.monthlyEuro) * 100), year: Math.round(Number(site.price.yearlyEuro) * 100) } };
+const settle = spring();
+---
+<div class="home-price" data-home-price data-plan="free" data-words={JSON.stringify(words)} style={`--settle: ${settle.ms}ms ${settle.easing}`}>
+  <fieldset class="seats">
+    <legend class="visually-hidden">{copy.title}</legend>
+    {groups.map((group) => (
+      <div class="group" data-group={group.id}>
+        <p class="group__name" aria-hidden="true">{group.name}</p>
+        <div class="group__seats">
+          {group.people.map(({ name, initials, n, color, ring }) => (
+            <label class:list={["seat", `seat--${color}`, { "is-home": n <= free, "is-next": n === free + 1 }]} style={`--pen: ${ring.easing}`}>
+              <input class="visually-hidden" type="radio" name="people" value={n} checked={n === free} aria-label={n === 1 ? copy.onePerson : copy.people.replace("{n}", String(n))} />
+              <svg class="badge" viewBox="0 0 72 72" aria-hidden="true">
+                <mask id={`ring-${n}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="84" height="84"><path class="badge__pen" d={ring.line} pathLength="1" /></mask>
+                <circle class="badge__empty" cx="36" cy="36" r="32" />
+                <path class="badge__plus" d="M36 28v16M28 36h16" />
+                <circle class="badge__disc" cx="36" cy="36" r="32" />
+                <path class="badge__ring" d={ring.ink} mask={`url(#ring-${n})`} />
+                <text class="badge__name" x="36" y="43" text-anchor="middle">{initials}</text>
+              </svg>
+              <span class="seat__name" aria-hidden="true">{name}</span>
+              <span class="seat__share" aria-hidden="true" data-share></span>
+            </label>
+          ))}
+        </div>
+      </div>
+    ))}
+  </fieldset>
+  <div class="total">
+    <output class="total__words">
+      <span class="total__amount" data-amount>{zero}</span>
+      <span class="total__for" data-for>{say(free)}</span>
+      <span class="visually-hidden" data-each></span>
+    </output>
+    <fieldset class="pace">
+      <legend class="visually-hidden">{copy.pace}</legend>
+      <label><input class="visually-hidden" type="radio" name="pace" value="month" checked /><span>{copy.monthly}</span></label>
+      <label><input class="visually-hidden" type="radio" name="pace" value="year" /><span>{copy.yearly}</span></label>
+    </fieldset>
+  </div>
+  <p class="terms">{copy.note}</p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-home-price]").forEach((root) => {
+    const words = JSON.parse(root.dataset.words!);
+    const seats = [...root.querySelectorAll<HTMLElement>(".seat")];
+    const amount = root.querySelector<HTMLElement>("[data-amount]")!;
+    const forWhom = root.querySelector<HTMLElement>("[data-for]")!;
+    const each = root.querySelector<HTMLElement>("[data-each]")!;
+    const euro = new Intl.NumberFormat(words.language, { style: "currency", currency: "EUR" });
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let count = words.free;
+    let pace: "month" | "year" = "month";
+
+    /** Who is home, each new one a moment after the one before. */
+    const seat = (n: number, from: number) => seats.forEach((element, i) => {
+      element.style.setProperty("--wait", `${Math.max(0, i - from) * 70}ms`);
+      element.classList.toggle("is-home", i < n);
+      element.classList.toggle("is-next", i === n);
+    });
+    const show = () => {
+      const paid = count > words.free;
+      const whom = count === 1 ? words.one : count === 2 ? words.two : words.all.replace("{n}", count);
+      const price = !paid ? words.zero : pace === "year" ? words.yearly : words.monthly;
+      root.dataset.plan = paid ? "premium" : "free";
+      // Split as the app splits: every cent has an owner, the odd ones go to the first.
+      const cents = words.cents[pace];
+      const share = Math.floor(cents / count);
+      seats.forEach((element, i) => {
+        element.querySelector("[data-share]")!.textContent = paid && i < count ? euro.format((share + (i < cents - share * count ? 1 : 0)) / 100) : "";
+      });
+      forWhom.textContent = paid ? `${words[pace]} ${whom}` : whom;
+      each.textContent = paid ? words.each.replace("{amount}", euro.format(cents / count / 100)) : "";
+      if (amount.textContent === price) return;
+      amount.textContent = price;
+      if (!still.matches) amount.animate([{ opacity: 0, transform: "translateY(.18em)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
+    };
+    const live = (n: number) => {
+      const from = count;
+      count = n;
+      seat(n, from);
+      show();
+    };
+
+    let pressed = false;
+    root.addEventListener("pointerdown", () => (pressed = true));
+    root.addEventListener("keydown", () => (pressed = false));
+    seats.forEach((element, i) => {
+      const input = element.querySelector("input")!;
+      input.addEventListener("change", () => live(i + 1));
+      // A tap on the last one home sends them out again.
+      input.addEventListener("click", () => {
+        if (!pressed || count !== i + 1 || i === 0) return;
+        seats[i - 1].querySelector("input")!.checked = true;
+        live(i);
+      });
+    });
+    root.querySelectorAll<HTMLInputElement>('[name="pace"]').forEach((input) => input.addEventListener("change", () => {
+      pace = input.value as "month" | "year";
+      show();
+    }));
+
+    // Browsers put back what was chosen before a reload.
+    const chosen = Number(root.querySelector<HTMLInputElement>('[name="people"]:checked')?.value ?? words.free);
+    pace = (root.querySelector<HTMLInputElement>('[name="pace"]:checked')?.value ?? "month") as "month" | "year";
+    live(chosen);
+    if (still.matches || !("IntersectionObserver" in window)) return;
+    // They move in when the section comes into view, once.
+    seat(0, 0);
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      seat(count, 0);
+    }, { threshold: 0.5 });
+    seen.observe(root.querySelector(".seats")!);
+  });
+</script>
+
+<style>
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .home-price { display: grid; gap: clamp(2rem, 4vw, 3rem); }
+
+  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(1.5rem, 4vw, 3rem); }
+  .group { position: relative; border-top: 1px solid var(--hairline); padding-top: .8rem; }
+  /* The orange line lies over the plan you are on and passes from one to the other. */
+  .group::before { content: ""; position: absolute; inset: -2px 0 auto; height: 3px; background: var(--solid); transform: scaleX(0); transition: transform var(--settle); }
+  .group[data-group="free"]::before { transform-origin: right; }
+  .group[data-group="premium"]::before { transform-origin: left; }
+  [data-plan="free"] .group[data-group="free"]::before, [data-plan="premium"] .group[data-group="premium"]::before { transform: none; }
+  .group__name { font-weight: 600; color: var(--text-2); margin-bottom: 1.1rem; }
+  .group__seats { --size: clamp(3.5rem, 2.9rem + 2vw, 4.75rem); display: grid; grid-template-columns: repeat(4, var(--size)); justify-content: space-between; }
+
+  .seat { --badge: #fff9c4; --ink: #9e8e00; display: grid; justify-items: center; align-content: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .seat--1 { --badge: #ffe0b2; --ink: #cc7a00; }
+  .seat--2 { --badge: #c8e6c9; --ink: #339936; }
+  .seat--3 { --badge: #b3e5fc; --ink: #0889c4; }
+  .seat--4 { --badge: #f8bbd0; --ink: #b9134c; }
+  .seat--5 { --badge: #e1bee7; --ink: #8a3399; }
+  @media (prefers-color-scheme: dark) {
+    .seat { --badge: #6b5d3a; --ink: #dac181; }
+    .seat--1 { --badge: #7a5a3a; --ink: #daad81; }
+    .seat--2 { --badge: #3a5a40; --ink: #81da91; }
+    .seat--3 { --badge: #3a5a6b; --ink: #81bbda; }
+    .seat--4 { --badge: #6b3a4a; --ink: #da819e; }
+    .seat--5 { --badge: #5a4a6b; --ink: #ac81da; }
+  }
+  .badge { width: var(--size); height: auto; overflow: visible; border-radius: 50%; transition: transform 160ms var(--ease-enter); }
+  .badge__empty { fill: transparent; stroke: var(--control); stroke-width: 1.5; stroke-dasharray: 4.4 5.65; opacity: .6; transition: opacity 150ms var(--ease-exit); }
+  .badge__plus { fill: none; stroke: var(--accent-text); stroke-width: 2.5; opacity: 0; transition: opacity 150ms var(--ease-exit); }
+  .badge__disc { fill: var(--badge); transform: scale(0); transform-origin: 36px 36px; transition: transform 140ms var(--ease-exit); }
+  .badge__ring { fill: var(--ink); }
+  .badge__pen { fill: none; stroke: #fff; stroke-width: 10; stroke-dasharray: 1 2; stroke-dashoffset: 1.05; transition: stroke-dashoffset 140ms var(--ease-exit); }
+  .badge__name { fill: var(--text); font: 600 20px var(--font-body); opacity: 0; transition: opacity 100ms var(--ease-exit); }
+  .seat__name { margin-top: .5rem; font-weight: 600; font-size: .9375rem; line-height: 1.4; opacity: 0; transition: opacity 100ms var(--ease-exit); }
+  .seat__share { min-height: 1.4em; font: 500 .875rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--text-2); white-space: nowrap; }
+
+  .is-home .badge__empty { opacity: 0; }
+  .is-home .badge__disc { transform: none; transition: transform var(--settle) var(--wait, 0ms); }
+  .is-home .badge__pen { stroke-dashoffset: 0; transition: stroke-dashoffset 520ms var(--pen) calc(var(--wait, 0ms) + 90ms); }
+  .is-home .badge__name, .is-home .seat__name { opacity: 1; transition: opacity 200ms var(--ease-enter) calc(var(--wait, 0ms) + 60ms); }
+  .is-next .badge__plus, .seat:hover .badge__plus { opacity: 1; }
+  .is-next .badge__empty, .seat:hover:not(.is-home) .badge__empty { opacity: 1; }
+  .is-home .badge__plus, .seat.is-home:hover .badge__plus { opacity: 0; }
+  .seat:active .badge { transform: scale(.94); }
+  .seat:has(input:focus-visible) .badge { outline: 2px solid var(--accent-text); outline-offset: 4px; }
+
+  .total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+  .total__words { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; }
+  .total__amount { display: inline-block; font: 700 clamp(3.5rem, 2.6rem + 4.4vw, 6rem)/1 var(--font-title); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .total__for { font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); color: var(--text-2); }
+
+  .pace { display: flex; border: 1px solid var(--control); border-radius: 999px; padding: 3px; transition: opacity 180ms var(--ease-exit), visibility 180ms; }
+  [data-plan="free"] .pace { opacity: 0; visibility: hidden; }
+  .pace label { cursor: pointer; }
+  .pace label span { display: flex; align-items: center; min-height: 44px; padding-inline: 1.1rem; border-radius: 999px; font-weight: 600; font-size: .9375rem; transition: background-color 150ms var(--ease-exit), color 150ms var(--ease-exit); }
+  .pace input:checked + span { background: var(--text); color: var(--surface); }
+  .pace input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+  .terms { color: var(--text-2); font-size: .9375rem; max-width: 68ch; }
+
+  @media (max-width: 720px) {
+    .seats { grid-template-columns: 1fr; }
+    .total { align-items: start; flex-direction: column; gap: 0; }
+    .total__words { flex-direction: column; row-gap: .3rem; }
+    /* The choice opens with the fifth person instead of leaving a hole before. */
+    .pace { margin-top: 1.25rem; max-height: 52px; transition: opacity 180ms var(--ease-exit), max-height 260ms var(--ease-enter), margin-top 260ms var(--ease-enter), visibility 180ms; }
+    [data-plan="free"] .pace { max-height: 0; margin-top: 0; overflow: hidden; padding-block: 0; border-block-width: 0; }
+  }
+  @media (scripting: none) { .group[data-group="premium"], .pace { display: none; } .seat { pointer-events: none; } }
+  @media (prefers-reduced-motion: reduce) { .home-price *, .home-price *::before { transition: none !important; } }
+</style>

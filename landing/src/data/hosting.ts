@@ -78,7 +78,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "One command, one question",
     quickNeeds: "It runs in Docker on 64-bit Linux (Debian, Ubuntu, Raspberry Pi OS and the like), Intel/AMD or ARM. A Raspberry Pi 4 or 5, an old laptop, a NAS or a small rented server with 1 GB of memory is enough, as long as it stays on. Windows and Mac are not supported yet.",
     homeTitle: "Or run it yourself",
-    homeBody: "The whole app on your own computer, free forever, for any number of people. One command, one question.",
+    homeBody: "Free forever, for any number of people.",
     homeNeeds: "Runs in Docker on 64-bit Linux, from a Raspberry Pi 4 up, with 1 GB of memory.",
     quickSteps: [
       { title: "Run the command", body: "It offers to install Docker if it is missing, and asks how your household will open mitlist." },
@@ -131,7 +131,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Ein Befehl, eine Frage",
     quickNeeds: "mitlist läuft in Docker auf 64-Bit-Linux (Debian, Ubuntu, Raspberry Pi OS und ähnliche), auf Intel/AMD oder ARM. Ein Raspberry Pi 4 oder 5, ein alter Laptop, ein NAS oder ein kleiner gemieteter Server mit 1 GB Arbeitsspeicher reicht, solange er anbleibt. Windows und Mac werden noch nicht unterstützt.",
     homeTitle: "Oder du betreibst es selbst",
-    homeBody: "Die ganze App auf deinem eigenen Rechner, für immer kostenlos, für beliebig viele Personen. Ein Befehl, eine Frage.",
+    homeBody: "Für immer kostenlos, für beliebig viele Personen.",
     homeNeeds: "Läuft in Docker auf 64-Bit-Linux, ab einem Raspberry Pi 4, mit 1 GB Arbeitsspeicher.",
     quickSteps: [
       { title: "Befehl ausführen", body: "Fehlt Docker, bietet er an, es zu installieren. Dann fragt er, wie dein Haushalt mitlist öffnen soll." },
@@ -185,7 +185,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Un comando, una pregunta",
     quickNeeds: "mitlist funciona en Docker sobre Linux de 64 bits (Debian, Ubuntu, Raspberry Pi OS y similares), con Intel/AMD o ARM. Basta una Raspberry Pi 4 o 5, un portátil viejo, un NAS o un pequeño servidor alquilado con 1 GB de memoria, siempre que se quede encendido. Windows y Mac aún no son compatibles.",
     homeTitle: "O instálalo tú",
-    homeBody: "Toda la app en tu propio ordenador, gratis para siempre y para cualquier número de personas. Un comando, una pregunta.",
+    homeBody: "Gratis para siempre, para cuantas personas quieras.",
     homeNeeds: "Funciona en Docker sobre Linux de 64 bits, desde una Raspberry Pi 4, con 1 GB de memoria.",
     quickSteps: [
       { title: "Ejecuta el comando", body: "Si falta Docker, te ofrece instalarlo, y te pregunta cómo abrirá mitlist tu hogar." },
@@ -239,7 +239,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Une commande, une question",
     quickNeeds: "mitlist tourne dans Docker sous Linux 64 bits (Debian, Ubuntu, Raspberry Pi OS et similaires), sur Intel/AMD ou ARM. Un Raspberry Pi 4 ou 5, un vieux portable, un NAS ou un petit serveur loué avec 1 Go de mémoire suffit, s’il reste allumé. Windows et Mac ne sont pas encore pris en charge.",
     homeTitle: "Ou héberge-le toi-même",
-    homeBody: "Toute l’application sur ton propre ordinateur, gratuite pour toujours, quel que soit le nombre de personnes. Une commande, une question.",
+    homeBody: "Gratuit pour toujours, pour autant de personnes que tu veux.",
     homeNeeds: "Tourne dans Docker sous Linux 64 bits, à partir d’un Raspberry Pi 4, avec 1 Go de mémoire.",
     quickSteps: [
       { title: "Lance la commande", body: "Si Docker manque, elle propose de l’installer, puis demande comment ton foyer ouvrira mitlist." },
@@ -293,7 +293,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Eén opdracht, één vraag",
     quickNeeds: "mitlist draait in Docker op 64-bits Linux (Debian, Ubuntu, Raspberry Pi OS en dergelijke), op Intel/AMD of ARM. Een Raspberry Pi 4 of 5, een oude laptop, een NAS of een kleine gehuurde server met 1 GB geheugen is genoeg, zolang hij aan blijft staan. Windows en Mac worden nog niet ondersteund.",
     homeTitle: "Of draai het zelf",
-    homeBody: "De hele app op je eigen computer, voor altijd gratis, voor hoeveel mensen je ook wilt. Eén opdracht, één vraag.",
+    homeBody: "Voor altijd gratis, voor zoveel mensen als je wilt.",
     homeNeeds: "Draait in Docker op 64-bits Linux, vanaf een Raspberry Pi 4, met 1 GB geheugen.",
     quickSteps: [
       { title: "Voer de opdracht uit", body: "Als Docker ontbreekt, biedt hij aan het te installeren. Daarna vraagt hij hoe je huishouden mitlist gaat openen." },

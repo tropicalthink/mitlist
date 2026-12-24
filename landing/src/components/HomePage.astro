@@ -4,6 +4,7 @@ import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import Phone from "./Phone.astro";
 import GetList from "./GetList.astro";
+import HouseholdPrice from "./HouseholdPrice.astro";
 import InstallCommand from "./InstallCommand.astro";
 import { homeCopy } from "../data/home";
 import { hostingCopy } from "../data/hosting";
@@ -21,21 +22,16 @@ const moments: Array<{ before: ScreenName; after: ScreenName; copy: typeof typed
   { before: "money", after: "money-receipt", copy: receipt },
   { before: "chores-before", after: "chores-after", copy: chore },
 ];
-const flows: Array<{ screen: ScreenName; title: string; body: string; alt: string }> = [
-  { screen: "meals", title: copy.workflows[0].title, body: copy.workflows[0].body, alt: copy.alts.meals },
-  { screen: "home", title: copy.homeTitle, body: copy.homeBody, alt: copy.alts.home },
-  { screen: "calendar", title: copy.workflows[2].title, body: copy.workflows[2].body, alt: copy.alts.calendar },
-];
-const proof = [
-  { title: copy.proofScanTitle, body: copy.scannerNote, href: privacyPath(language), link: copy.privacyLink },
-  { title: copy.syncTitle, body: copy.syncBody },
-  { ...copy.trust[0], href: site.repositoryUrl },
-  { ...copy.trust[1], href: localizedPath(language, "hosting"), link: copy.hostingLink },
-  copy.trust[2],
+const flows = (["meals", "home", "calendar"] as const).map((screen) => ({ screen, ...copy.flows[screen] }));
+const trust: Array<{ title: string; body?: string; link?: string; href?: string }> = [
+  { ...copy.trust.scan, href: privacyPath(language) },
+  copy.trust.offline,
+  { ...copy.trust.source, href: site.repositoryUrl },
+  { ...copy.trust.ads, href: localizedPath(language, "transparency") },
 ];
 const pageUrl = new URL(localizedPath(language), site.origin).href;
 const organization = `${site.origin}/#organization`;
-// Who makes it, the site, the app and the questions below, as schema.org data.
+// Who makes it, the site and the app, as schema.org data.
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -65,22 +61,15 @@ const jsonLd = {
       inLanguage: language,
       applicationCategory: "LifestyleApplication",
       operatingSystem: "Web, Android, iOS",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      offers: [
+        { "@type": "Offer", name: copy.price.free, price: "0", priceCurrency: "EUR" },
+        { "@type": "Offer", name: copy.price.premium, price: site.price.monthlyEuro, priceCurrency: "EUR", description: copy.price.note },
+      ],
       isAccessibleForFree: true,
       license: "https://www.gnu.org/licenses/agpl-3.0.html",
       downloadUrl: [site.playStoreUrl, site.testFlightUrl],
       screenshot: new URL(versioned(`/screens/${language}/list-after-light.webp`), site.origin).href,
       publisher: { "@id": organization },
-    },
-    {
-      "@type": "FAQPage",
-      "@id": `${pageUrl}#faq`,
-      inLanguage: language,
-      mainEntity: copy.faq.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: { "@type": "Answer", text: item.answer },
-      })),
     },
   ],
 };
@@ -101,7 +90,7 @@ const jsonLd = {
         </div>
         <div class="hero__phone">
           <Phone language={language} before="list-before" beforeAlt={typed.beforeAlt} after="list-after" afterAlt={typed.afterAlt} replay={copy.replay} replayFor={typed.title} eager />
-          <p class="hero__caption"><strong>{typed.title}</strong> {typed.body}</p>
+          <p class="hero__caption">{typed.title}</p>
         </div>
       </div>
     </section>
@@ -110,7 +99,6 @@ const jsonLd = {
       <div class="wrap">
         <header class="section-head">
           <h2 class="h2" id="smart-title">{copy.smartTitle}</h2>
-          <p class="lead">{copy.smartIntro}</p>
         </header>
         <div class="moments">
           {moments.map((moment) => (
@@ -132,14 +120,12 @@ const jsonLd = {
       <div class="wrap">
         <header class="section-head">
           <h2 class="h2" id="connected-title">{copy.overviewTitle}</h2>
-          <p class="lead">{copy.overviewIntro}</p>
         </header>
         <div class="flows" role="region" tabindex="0" aria-labelledby="connected-title">
           {flows.map((flow) => (
             <article class="flow">
               <Phone language={language} after={flow.screen} afterAlt={flow.alt} />
               <h3 class="h3">{flow.title}</h3>
-              <p class="muted">{flow.body}</p>
             </article>
           ))}
         </div>
@@ -155,11 +141,11 @@ const jsonLd = {
       <div class="wrap two-col">
         <h2 class="h2" id="proof-title">{copy.trustTitle}</h2>
         <ul class="rows">
-          {proof.map((item) => (
+          {trust.map((item) => (
             <li>
               <h3 class="h3">{item.title}</h3>
-              <p class="muted">{item.body}</p>
-              {"href" in item && item.link && <a class="text-link" href={item.href} rel="noopener">{item.link}</a>}
+              {item.body && <p class="muted">{item.body}</p>}
+              {item.link && <a class="text-link" href={item.href} rel="noopener">{item.link}</a>}
             </li>
           ))}
         </ul>
@@ -169,24 +155,10 @@ const jsonLd = {
     <section class="section-pad rule" id="pricing" aria-labelledby="pricing-title">
       <div class="wrap">
         <header class="section-head">
-          <h2 class="h2" id="pricing-title">{copy.pricingTitle}</h2>
-          <p class="lead">{copy.pricingBody}</p>
+          <h2 class="h2" id="pricing-title">{copy.price.title}</h2>
+          <p class="lead">{copy.price.body}</p>
         </header>
-        <div class="prices">
-          <article class="price">
-            <h3 class="h3">{copy.free}</h3>
-            <p class="price__amount">{copy.monthly.replace(/[\d.,]+/, "0")}</p>
-            <p class="muted">{copy.freeDetail}</p>
-          </article>
-          <article class="price">
-            <h3 class="h3">{copy.premium}</h3>
-            <p class="price__amount">{copy.monthly} <span>{copy.month}</span></p>
-            <p class="price__alt">{copy.yearly} {copy.year} · {copy.equivalent} · {copy.saving}</p>
-            <p class="muted">{copy.premiumDetail} {copy.sameFeatures}</p>
-          </article>
-        </div>
-        <p class="note">{copy.pricingFootnote}</p>
-        <p class="pricing__links"><a class="text-link" href={localizedPath(language, "hosting")}>{copy.hostingLink}</a><a class="text-link" href={localizedPath(language, "transparency")}>{copy.transparencyLink}</a></p>
+        <HouseholdPrice language={language} />
       </div>
     </section>
 
@@ -202,25 +174,9 @@ const jsonLd = {
       </div>
     </section>
 
-    <section class="section-pad rule" aria-labelledby="faq-title">
-      <div class="wrap two-col">
-        <h2 class="h2" id="faq-title">{copy.faqTitle}</h2>
-        <div class="faq">
-          {copy.faq.map((item) => (
-            <details>
-              <summary>{item.question}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
-              <p class="muted">{item.answer}</p>
-            </details>
-          ))}
-          <p class="faq__more"><a class="text-link" href={site.feedbackUrl}>{copy.roadmapCta}</a></p>
-        </div>
-      </div>
-    </section>
-
     <section class="closing rule">
       <div class="wrap closing__inner">
         <h2 class="h2">{copy.finalTitle}</h2>
-        <p class="lead">{copy.finalBody}</p>
         <a class="btn btn--primary" href={site.appUrl}>{copy.openApp}</a>
       </div>
     </section>
@@ -257,17 +213,14 @@ const jsonLd = {
   .hero__copy { display: grid; gap: 1.25rem; justify-items: start; }
   .hero .display { max-width: 15ch; }
   .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }  .hero__phone { display: grid; gap: 1rem; justify-items: center; max-width: 280px; width: 100%; justify-self: center; }
-  .hero__caption { font-size: .9375rem; color: var(--text-2); text-align: center; max-width: 34ch; }
-  .hero__caption strong { display: block; color: var(--text); font-weight: 600; }
+  .hero__caption { font-weight: 600; text-align: center; max-width: 34ch; }
 
   .section-head { display: grid; gap: .75rem; max-width: 46rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
 
-  .moments { display: grid; gap: clamp(3rem, 6vw, 5rem); }
-  .moment { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
-  .moment:nth-child(even) .moment__phone { order: 2; }
-  .moment__phone { max-width: 280px; width: 100%; justify-self: center; }
+  .moments { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); }
+  .moment { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: clamp(1.25rem, 2.5vw, 2rem); align-items: center; }
   .moment__copy { display: grid; gap: .6rem; max-width: 30rem; }
-  .moment .h3 { font-size: clamp(1.35rem, 1.2rem + .6vw, 1.75rem); }
+  .moment .h3 { font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); }
 
   .flows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3rem); }
   .flows:focus-visible { outline-offset: 8px; }
@@ -279,48 +232,26 @@ const jsonLd = {
 
   .two-col { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 5rem); align-items: start; }
   .rows { list-style: none; margin: 0; padding: 0; }
-  .rows li { display: grid; gap: .4rem; justify-items: start; padding-block: 1.5rem; border-top: 1px solid var(--hairline); }
-  .rows li:first-child { border-top: 0; padding-top: 0; }
+  .rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1.5rem; min-height: 64px; padding-block: .6rem; border-top: 1px solid var(--hairline); }
+  .rows li:first-child { border-top: 0; margin-top: -1rem; }
 
-  .prices { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--hairline); }
-  .price { display: grid; align-content: start; gap: .6rem; padding: 2rem 2rem 2rem 0; }
-  .price + .price { padding-left: 2rem; border-left: 1px solid var(--hairline); }
-  .price__amount { font: 700 clamp(2rem, 1.6rem + 1.6vw, 2.75rem)/1.1 var(--font-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .price__amount span { font: 500 1rem var(--font-body); color: var(--text-2); letter-spacing: 0; }
-  .price__alt { font-weight: 600; }
-  #pricing .note { margin-top: 1.25rem; }
+  #pricing .section-head, #pricing .lead { max-width: none; }
   .needs { margin-bottom: 1rem; }
-  .pricing__links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-top: .5rem; }
-  .pricing__links a { display: inline-flex; align-items: center; min-height: 44px; }
-
-  .faq details { border-top: 1px solid var(--hairline); }
-  .faq details:last-of-type { border-bottom: 1px solid var(--hairline); }
-  .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; padding-block: .75rem; cursor: pointer; font-weight: 600; list-style: none; }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms var(--ease-enter); }
-  .faq details[open] summary svg { transform: rotate(180deg); }
-  .faq details p { padding: 0 2rem 1.25rem 0; }
-  .faq__more { margin-top: 1rem; }
-  @media (prefers-reduced-motion: reduce) { .faq summary svg { transition: none; } }
-
   .closing { padding-block: clamp(4rem, 3rem + 5vw, 7rem); background: var(--surface-2); }
   .closing__inner { display: grid; justify-items: center; gap: 1rem; text-align: center; }
-  .closing .lead { margin-bottom: .75rem; }
 
   @media (max-width: 900px) {
     .hero__grid, .two-col { grid-template-columns: 1fr; }
     .hero__phone { max-width: 290px; }
+    .moments { grid-template-columns: 1fr; gap: 3rem; }
     .moment { grid-template-columns: 1fr; }
-    .moment:nth-child(even) .moment__phone { order: 0; }
-    .moment__phone { max-width: 270px; }
+    .moment__phone { max-width: 270px; width: 100%; justify-self: center; }
     .moment__copy { justify-self: center; text-align: center; }
     .features { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 640px) {
     .flows { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.5rem)); padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
     .flow { flex: 0 0 78%; scroll-snap-align: center; }
-    .features, .prices { grid-template-columns: 1fr; }
-    .price { padding: 1.75rem 0; }
-    .price + .price { padding-left: 0; border-left: 0; border-top: 1px solid var(--hairline); }
+    .features { grid-template-columns: 1fr; }
   }
 </style>

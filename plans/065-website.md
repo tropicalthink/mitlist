@@ -182,3 +182,7 @@ Best practices stays 96 only because the analytics beacon refuses a localhost or
 - `www.mitlist.me` answered 522 (a wildcard DNS record with nothing behind it); a small Worker (`landing/www/`) now sends it to the same address on mitlist.me. `mitlist.pages.dev` says noindex.
 - Hosting titles lead with what self-hosters type ("self-hosted shopping list"). Info pages carry a BreadcrumbList. `npm run indexnow` tells Bing and others about a publish.
 - The footer no longer links status.mitlist.me (522, no status page exists) and no longer carries Google's trademark line (the badge is gone); the Impressum names the trademark.
+
+## Half the words (2026-12-24)
+- "Too much blabla": the home page went from 696 to about 360 words. The FAQ is gone (all five answers stood elsewhere on the page) with its FAQPage data, which gave no rich result anyway; intros that repeated their title are gone; features and terms are one line each.
+- Pricing asks "How many of you live together?" (`HouseholdPrice.astro`) instead of showing two price blocks.

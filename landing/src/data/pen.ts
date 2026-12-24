@@ -37,46 +37,16 @@ function smooth(points: Point[]) {
   return `${path}L${at(points[points.length - 1])}`;
 }
 
-/**
- * A tick for a box of [size]: the ink's outline, the line the pen follows
- * (for a mask that lays the ink down along it) and the pen's timing as a CSS
- * easing: slow into the turn, quick up the long stroke.
- */
-export function penTick(hand: Hand, size: number) {
-  const place = ([x, y]: Point): Point => {
-    const [dx, dy] = [x - 0.5, y - 0.5];
-    const [cos, sin] = [Math.cos(hand.angle), Math.sin(hand.angle)];
-    return [size / 2 + (dx * cos - dy * sin) * size, size / 2 + (dx * sin + dy * cos) * size];
-  };
-  const a: Point = [0.17, 0.5];
-  const b: Point = [0.14 + hand.lean * 0.78, 0.8];
-  const end: Point = [0.9, 0.14];
-  const c = lerp(b, end, 1 + hand.overshoot);
-  const before = lerp(b, a, 0.05 / distance(a, b));
-  const after = lerp(b, c, 0.05 / distance(b, c));
-  const raw: Point[] = [];
-  for (let i = 0; i <= 14; i++) raw.push(lerp(a, before, i / 14));
-  for (let i = 1; i <= 4; i++) raw.push(lerp(lerp(before, b, i / 5), lerp(b, after, i / 5), i / 5));
-  for (let i = 0; i <= 30; i++) raw.push(lerp(after, c, i / 30));
-  const points = raw.map(place);
+/** What the pen leaves behind: the ink's outline, the line the pen follows (for a
+ * mask that lays the ink down along it) and the pen's timing as a CSS easing. */
+export interface Stroke { ink: string; line: string; easing: string; }
 
+function stroke(points: Point[], measure: (arc: number[]) => { widths: number[]; speeds: number[] }): Stroke {
   const arc = [0];
   for (let i = 1; i < points.length; i++) arc.push(arc[i - 1] + distance(points[i - 1], points[i]));
   const length = arc[arc.length - 1];
   for (let i = 0; i < arc.length; i++) arc[i] /= length;
-
-  const turn = arc[16];
-  const speeds = arc.map((s) => {
-    if (s < turn) return 0.62 - 0.3 * smoothstep(0.6, 1, s / turn);
-    const out = (s - turn) / (1 - turn);
-    return 0.32 + 1.05 * smoothstep(0, 0.45, out) - 0.15 * smoothstep(0.75, 1, out);
-  });
-  const widths = arc.map((s, i) => {
-    const landing = 0.72 + 0.28 * smoothstep(0, 0.1, s);
-    const press = 1 - 0.32 * Math.min(1, Math.max(0, (speeds[i] - 0.32) / 1.05));
-    const lift = 1 - smoothstep(1 - hand.taper, 1, s) * 0.9;
-    return size * 0.115 * hand.weight * landing * press * lift;
-  });
+  const { widths, speeds } = measure(arc);
   const time = [0];
   for (let i = 1; i < arc.length; i++) time.push(time[i - 1] + (arc[i] - arc[i - 1]) / ((speeds[i] + speeds[i - 1]) / 2));
   const total = time[time.length - 1];
@@ -101,6 +71,59 @@ export function penTick(hand: Hand, size: number) {
     line: `M${points.map(at).join("L")}`,
     easing: `linear(${stops.map(([s, t]) => `${Math.round(s * 1000) / 1000} ${n(t * 100)}%`).join(",")})`,
   };
+}
+
+/** A tick for a box of [size]: slow into the turn, quick up the long stroke. */
+export function penTick(hand: Hand, size: number) {
+  const place = ([x, y]: Point): Point => {
+    const [dx, dy] = [x - 0.5, y - 0.5];
+    const [cos, sin] = [Math.cos(hand.angle), Math.sin(hand.angle)];
+    return [size / 2 + (dx * cos - dy * sin) * size, size / 2 + (dx * sin + dy * cos) * size];
+  };
+  const a: Point = [0.17, 0.5];
+  const b: Point = [0.14 + hand.lean * 0.78, 0.8];
+  const end: Point = [0.9, 0.14];
+  const c = lerp(b, end, 1 + hand.overshoot);
+  const before = lerp(b, a, 0.05 / distance(a, b));
+  const after = lerp(b, c, 0.05 / distance(b, c));
+  const raw: Point[] = [];
+  for (let i = 0; i <= 14; i++) raw.push(lerp(a, before, i / 14));
+  for (let i = 1; i <= 4; i++) raw.push(lerp(lerp(before, b, i / 5), lerp(b, after, i / 5), i / 5));
+  for (let i = 0; i <= 30; i++) raw.push(lerp(after, c, i / 30));
+  const points = raw.map(place);
+  return stroke(points, (arc) => {
+    const turn = arc[16];
+    const speeds = arc.map((s) => {
+      if (s < turn) return 0.62 - 0.3 * smoothstep(0.6, 1, s / turn);
+      const out = (s - turn) / (1 - turn);
+      return 0.32 + 1.05 * smoothstep(0, 0.45, out) - 0.15 * smoothstep(0.75, 1, out);
+    });
+    const widths = arc.map((s, i) => {
+      const landing = 0.72 + 0.28 * smoothstep(0, 0.1, s);
+      const press = 1 - 0.32 * Math.min(1, Math.max(0, (speeds[i] - 0.32) / 1.05));
+      const lift = 1 - smoothstep(1 - hand.taper, 1, s) * 0.9;
+      return size * 0.115 * hand.weight * landing * press * lift;
+    });
+    return { widths, speeds };
+  });
+}
+
+/** The ring the app draws round someone new (`_ring`): once round and a little past, so the ends cross. */
+export function penRing(hand: Hand, size: number) {
+  const base = size * 0.045 * hand.weight;
+  const radius = size / 2 - base;
+  const start = -Math.PI / 2 - 0.5 + hand.angle * 4;
+  const sweep = Math.PI * 2 * (1.06 + hand.overshoot);
+  const squeeze = 0.94 + (hand.lean - 0.3) * 0.5;
+  const points = Array.from({ length: 73 }, (_, i): Point => {
+    const angle = start + (sweep * i) / 72;
+    const r = radius * (0.97 + (0.05 * i) / 72);
+    return [size / 2 + Math.cos(angle) * r, size / 2 + Math.sin(angle) * r * squeeze];
+  });
+  return stroke(points, (arc) => ({
+    widths: arc.map((s) => base * (0.6 + 0.4 * smoothstep(0, 0.08, s)) * (1 - 0.8 * smoothstep(1 - hand.taper * 0.5, 1, s))),
+    speeds: arc.map((s) => 0.55 + 0.6 * smoothstep(0, 0.3, s)),
+  }));
 }
 
 /** A spring from rest to rest as a CSS easing and the time it takes. */
