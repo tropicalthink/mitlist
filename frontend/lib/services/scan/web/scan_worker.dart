@@ -143,7 +143,8 @@ Future<ScanEngine> _loadEngine(
   // one's file is fetched all the same, for a first use without a network.
   RunGraph finder(String url) {
     final file = files.fetch(url)..ignore();
-    return (data, shape) async => graphs.run(await file, data, shape);
+    return (data, shape) async =>
+        graphs.run(await file, data, shape, once: true);
   }
 
   return ScanEngine(
@@ -170,7 +171,8 @@ class _Graphs {
   web.Worker? _worker;
 
   Future<List<List<double>>> run(
-      JSArrayBuffer model, Float32List data, List<int> shape) async {
+      JSArrayBuffer model, Float32List data, List<int> shape,
+      {bool once = false}) async {
     if (!identical(model, _model)) end();
     _model = model;
     final fresh = _worker == null;
@@ -192,6 +194,9 @@ class _Graphs {
         _Input(data: tensor, shape: [for (final n in shape) n.toJS].toJS),
         [(tensor as JSObject)['buffer']!].toJS);
     final output = await answer.future;
+    // The memory is given back while the page is worked out, before the next
+    // one starts.
+    if (once) end();
     final values = output.data?.toDart;
     if (values == null) throw StateError(output.error ?? '');
     final width = output.width;
