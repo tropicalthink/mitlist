@@ -587,6 +587,16 @@ func (c *Config) Validate() error {
 	if c.FirebaseAppCheckRequired && strings.TrimSpace(c.FirebaseAppCheckAllowedAppIDs) == "" {
 		return fmt.Errorf("FIREBASE_APP_CHECK_ALLOWED_APP_IDS is required when Firebase App Check is enabled")
 	}
+	if c.FirebaseAppCheckRequired {
+		// An app id names its project (1:<project number>:android:...). One of
+		// another project, or a number with a digit missing, refuses every phone.
+		project := strings.TrimSpace(c.FirebaseProjectNumber)
+		for id := range strings.SplitSeq(c.FirebaseAppCheckAllowedAppIDs, ",") {
+			if id = strings.TrimSpace(id); id != "" && !strings.HasPrefix(id, "1:"+project+":") {
+				return fmt.Errorf("FIREBASE_APP_CHECK_ALLOWED_APP_IDS has %q, which is not an app of project %q (FIREBASE_PROJECT_NUMBER): an app id looks like 1:%s:android:0123abcd", id, project, project)
+			}
+		}
+	}
 	if c.PushRelayURL != "" {
 		relayURL, err := url.Parse(c.PushRelayURL)
 		if err != nil || relayURL.Host == "" || (relayURL.Scheme != "https" && !(relayURL.Scheme == "http" && isLoopbackHost(relayURL.Hostname()))) {

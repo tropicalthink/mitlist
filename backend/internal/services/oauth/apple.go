@@ -99,11 +99,6 @@ func (c *AppleClient) AuthURL(state string, verifier ...string) string {
 	return conf.AuthCodeURL(state, options...)
 }
 
-// RedirectURI returns the configured provider callback URI used for server-side exchanges.
-func (c *AppleClient) RedirectURI() string {
-	return c.redirectURI
-}
-
 // Configured reports whether the operator supplied Apple OAuth credentials.
 func (c *AppleClient) Configured() bool {
 	return c.clientID != "" && c.teamID != "" && c.keyID != "" && c.privateKey != ""

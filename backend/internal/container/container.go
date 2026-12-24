@@ -233,11 +233,6 @@ func New(cfg *config.Config, dbPool *pgxpool.Pool, log *logger.Logger) *Containe
 	}
 }
 
-// Config returns the application configuration.
-func (c *Container) Config() *config.Config {
-	return c.cfg
-}
-
 // DB returns the PostgreSQL connection pool.
 func (c *Container) DB() *pgxpool.Pool {
 	return c.db

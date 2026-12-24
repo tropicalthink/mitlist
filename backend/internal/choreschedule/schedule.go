@@ -43,7 +43,7 @@ func NormalizeRotationType(rotationType, frequency string) string {
 	return rotationType
 }
 
-// NextDue returns the next due date for a scheduled chore. Manual chores have no due date.
+// Rule is how often a chore comes round.
 type Rule struct {
 	Frequency      string
 	Interval       int
@@ -54,10 +54,7 @@ type Rule struct {
 	AverageSpacing *time.Duration
 }
 
-func NextDue(from time.Time, frequency string) *time.Time {
-	return NextDueForRule(from, Rule{Frequency: frequency, Interval: 1})
-}
-
+// NextDueForRule returns the next due date. Manual chores have none.
 func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	interval := rule.Interval
 	if interval <= 0 {

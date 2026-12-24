@@ -75,11 +75,6 @@ func (c *GoogleClient) AuthURL(state string, verifier ...string) string {
 	return c.config.AuthCodeURL(state, options...)
 }
 
-// RedirectURI returns the configured provider callback URI used for server-side exchanges.
-func (c *GoogleClient) RedirectURI() string {
-	return c.config.RedirectURL
-}
-
 // Configured reports whether the operator supplied Google OAuth credentials.
 func (c *GoogleClient) Configured() bool {
 	return c.config.ClientID != "" && c.config.ClientSecret != ""
