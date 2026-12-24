@@ -17,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	oauthclient "github.com/mitlist-app/mitlist/internal/services/oauth"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -30,7 +31,12 @@ type OAuthService struct {
 	// signup decides whether a first sign-in may create an account; nil is
 	// open.
 	signup *SignupPolicy
+	hub    *sse.Hub
 }
+
+// SetHub enables telling a guest's housemates the name and picture they save
+// their account under.
+func (s *OAuthService) SetHub(hub *sse.Hub) { s.hub = hub }
 
 // SetSignupPolicy sets who may create an account by a first sign-in.
 func (s *OAuthService) SetSignupPolicy(p *SignupPolicy) { s.signup = p }
@@ -193,7 +199,7 @@ func (s *OAuthService) AppleLinkHandoff(ctx context.Context, guestID uuid.UUID, 
 func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *providerIdentity) (*models.User, error) {
 	guest, err := s.userRepo.GetByID(ctx, guestID)
 	if err != nil {
-		return nil, &api.NotFoundError{Resource: "guest user", ID: guestID.String()}
+		return nil, refusal(err, &api.NotFoundError{Resource: "guest user", ID: guestID.String()})
 	}
 	if !guest.IsGuest {
 		return nil, &api.ValidationError{Field: "user", Message: "user is not a guest"}
@@ -235,6 +241,7 @@ func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *pro
 	if err := s.userRepo.Update(ctx, guest); err != nil {
 		return nil, fmt.Errorf("upgrade guest: %w", err)
 	}
+	publishMemberUpdated(ctx, s.hub, s.userRepo, guest.ID)
 	if err := s.authRepo.CreateOAuthAccount(ctx, &models.OAuthAccount{
 		UserID:         guest.ID,
 		Provider:       id.Provider,
@@ -329,7 +336,7 @@ func (s *OAuthService) CompleteGuestLink(ctx context.Context, callerID uuid.UUID
 func (s *OAuthService) ConsumeLinkToken(ctx context.Context, code string) (uuid.UUID, error) {
 	guestID, err := s.authRepo.ConsumeOAuthHandoff(ctx, linkTokenDigest(code))
 	if err != nil {
-		return uuid.Nil, &api.ValidationError{Message: "invalid or expired link request"}
+		return uuid.Nil, refusal(err, &api.ValidationError{Message: "invalid or expired link request"})
 	}
 	return guestID, nil
 }
@@ -460,7 +467,7 @@ func (s *OAuthService) ExchangeHandoff(ctx context.Context, code string) (*model
 	digest := sha256.Sum256([]byte(code))
 	userID, err := s.authRepo.ConsumeOAuthHandoff(ctx, hex.EncodeToString(digest[:]))
 	if err != nil {
-		return nil, "", "", &api.ValidationError{Message: "invalid or expired oauth handoff"}
+		return nil, "", "", refusal(err, &api.ValidationError{Message: "invalid or expired oauth handoff"})
 	}
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil || !user.IsActive || !user.IsVerified {

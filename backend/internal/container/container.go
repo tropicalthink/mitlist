@@ -619,6 +619,7 @@ func (c *Container) AppleClient() *oauthclient.AppleClient {
 func (c *Container) GuestService() *services.GuestService {
 	c.guestServiceOnce.Do(func() {
 		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo(), c.Mail())
+		c.guestService.SetHub(c.SSEHub())
 		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
 		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.guestService.SetLimits(services.GuestLimits{
@@ -635,6 +636,7 @@ func (c *Container) OAuthService() *services.OAuthService {
 	c.oauthServiceOnce.Do(func() {
 		c.oauthService = services.NewOAuthService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.GoogleClient(), c.AppleClient())
 		c.oauthService.SetSignupPolicy(c.SignupPolicy())
+		c.oauthService.SetHub(c.SSEHub())
 	})
 	return c.oauthService
 }

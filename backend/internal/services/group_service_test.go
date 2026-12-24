@@ -533,6 +533,24 @@ func TestGroupService_JoinGroup(t *testing.T) {
 		assert.IsType(t, &api.ConflictError{}, err)
 	})
 
+	// The answer to the first tap got lost on the way: "You're already a
+	// member" left people standing before the door of their own household.
+	t.Run("tapping join again just after joining", func(t *testing.T) {
+		groupRepo := new(mocks.MockGroupRepo)
+		svc := NewGroupService(groupRepo, nil)
+		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
+		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
+
+		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE", ExpiresAt: time.Now().UTC().Add(time.Hour)}
+		groupRepo.On("GetInviteByCode", ctx, "CODE").Return(invite, nil)
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{JoinedAt: time.Now().Add(-time.Minute)}, nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
+
+		g, err := svc.JoinGroup(ctx, userID, "CODE")
+		require.NoError(t, err)
+		assert.Equal(t, groupID, g.ID)
+		groupRepo.AssertNotCalled(t, "CreateMembership", mock.Anything, mock.Anything)
+	})
 }
 
 func TestGroupService_LeaveGroup(t *testing.T) {

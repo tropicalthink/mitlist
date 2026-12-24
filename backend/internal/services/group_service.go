@@ -596,9 +596,15 @@ func (s *GroupService) inviterFirstName(ctx context.Context, invite *models.Grou
 	return &name
 }
 
+// joinedJustNow is how long after moving in another tap on Join is the same
+// join, not a mistake.
+const joinedJustNow = 10 * time.Minute
+
 // JoinGroup allows a user to join a group using an invite code. The code is
 // reusable until it expires, so joining only checks the deadline and adds
 // the membership.
+//
+// Within joinedJustNow of moving in, joining again is the same join.
 func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code string) (*models.Group, error) {
 	invite, err := s.findInvite(ctx, code)
 	if err != nil {
@@ -615,6 +621,10 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 	if err := s.addMember(ctx, invite.GroupID, userID); err != nil {
 		var conflict *api.ConflictError
 		if errors.As(err, &conflict) {
+			// Someone whose answer got lost taps Join again: they are in.
+			if m, err := s.groupRepo.GetMembership(ctx, invite.GroupID, userID); err == nil && time.Since(m.JoinedAt) < joinedJustNow {
+				return s.groupRepo.GetGroupByID(ctx, invite.GroupID)
+			}
 			return nil, &api.ConflictError{Message: "already a member of this group"}
 		}
 		return nil, err

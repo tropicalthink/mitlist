@@ -299,8 +299,10 @@ func (s *UserService) VerifyEmail(ctx context.Context, token, claim string) (*mo
 	}
 	userID, err := s.authRepo.ConsumeEmailVerification(ctx, resetTokenHash(token), claimID)
 	if err != nil {
-		return nil, invalid
+		return nil, refusal(err, invalid)
 	}
+	// A guest who saves their account goes by the name they gave with it.
+	s.publishMemberUpdated(ctx, userID)
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -670,15 +672,19 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 // publishMemberUpdated tells the person's households that how they are shown
 // changed, so open apps stop saying the old name. It never fails the change.
 func (s *UserService) publishMemberUpdated(ctx context.Context, userID uuid.UUID) {
-	if s.hub == nil {
+	publishMemberUpdated(ctx, s.hub, s.userRepo, userID)
+}
+
+func publishMemberUpdated(ctx context.Context, hub *sse.Hub, users repositories.UserRepo, userID uuid.UUID) {
+	if hub == nil {
 		return
 	}
-	households, err := s.userRepo.HouseholdIDs(ctx, userID)
+	households, err := users.HouseholdIDs(ctx, userID)
 	if err != nil {
 		return
 	}
 	for _, id := range households {
-		publishDomainEvent(s.hub, "member:updated", id, map[string]string{"user_id": userID.String()})
+		publishDomainEvent(hub, "member:updated", id, map[string]string{"user_id": userID.String()})
 	}
 }
 
@@ -801,7 +807,7 @@ func (s *UserService) ConfirmPasswordReset(ctx context.Context, token, newPasswo
 	}
 	userID, err := s.authRepo.ConsumePasswordReset(ctx, resetTokenHash(token), hash)
 	if err != nil {
-		return nil, &api.ValidationError{Message: "invalid or expired token"}
+		return nil, refusal(err, &api.ValidationError{Message: "invalid or expired token"})
 	}
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -973,6 +979,16 @@ func (s *UserService) DeleteDeviceToken(ctx context.Context, userID, tokenID uui
 		return &api.NotFoundError{Resource: "device token", ID: tokenID.String()}
 	}
 	return err
+}
+
+// refusal is what a failed look-up means for the person: because, or that the
+// database is away. A phone gives a refused change up for good, and tries one
+// the server could not look at again.
+func refusal(err, because error) error {
+	if api.Unavailable(err) {
+		return err
+	}
+	return because
 }
 
 // isNotFound reports whether err indicates a missing resource from any repository.
