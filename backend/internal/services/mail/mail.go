@@ -2,6 +2,8 @@ package mail
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
 	"mime/multipart"
 	"net/textproto"
@@ -9,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -24,11 +27,33 @@ type Service struct {
 	// smtpSend delivers one message to one SMTP provider. Nil means the real
 	// network path, sendViaSMTP; tests swap it to observe provider order.
 	smtpSend func(p smtpProvider, from string, to []string, msg []byte) error
+
+	// board hears how every send went.
+	board *watch.Board
 }
 
 // New creates a new mail service.
 func New(cfg *config.Config, log *logger.Logger) *Service {
-	return &Service{cfg: cfg, log: log}
+	return &Service{cfg: cfg, log: log, board: watch.Here()}
+}
+
+// WatchOn makes the service tell another board than the process's own.
+func (s *Service) WatchOn(b *watch.Board) { s.board = b }
+
+// Down reports whether no provider set up here can send anything now.
+func (s *Service) Down() bool { return s.board.AllDown(watch.Mail...) }
+
+// Watch puts every provider set up here on the board, with a check that
+// sends nothing: SES is asked about our account, an SMTP server signed in to.
+func (s *Service) Watch() {
+	if s.sesEnabled() {
+		s.board.InUse(watch.MailSES, watch.Every(10*time.Minute), s.checkSES)
+	}
+	for _, p := range s.smtpProviders() {
+		if p.configured() {
+			s.board.InUse(p.service(), watch.Every(time.Hour), func(context.Context) error { return checkSMTPProvider(p) })
+		}
+	}
 }
 
 // sanitizeHeader removes CR and LF characters from a header value to prevent
@@ -163,15 +188,9 @@ func (s *Service) SendHTML(to, subject, html, text string) error {
 // unsubscribe button and which Gmail and Yahoo require of anything that is
 // not strictly transactional.
 func (s *Service) SendHTMLWithHeaders(to, subject, html, text string, headers []Header) error {
-	if s.sesEnabled() {
-		if err := s.sendViaSES(s.fromHeader(), to, subject, html, text, headers); err == nil {
-			s.log.Info().Str("provider", "ses").Str("to", to).Msg("email sent")
-			return nil
-		} else {
-			s.log.WithError(err).Warn().Str("provider", "ses").Msg("ses send failed, trying smtp")
-		}
-	}
-	return s.sendSMTPWithFallback(s.fromAddress(), to, buildMultipartMessage(s.fromHeader(), to, subject, text, html, headers...))
+	return s.sendAnyway(to,
+		func() error { return s.sendViaSES(s.fromHeader(), to, subject, html, text, headers) },
+		buildMultipartMessage(s.fromHeader(), to, subject, text, html, headers...))
 }
 
 // SendHTMLWithHeadersOnce submits a message to exactly one configured
@@ -183,7 +202,6 @@ func (s *Service) SendHTMLWithHeadersOnce(to, subject, html, text string, header
 		if err := s.sendViaSES(s.fromHeader(), to, subject, html, text, headers); err != nil {
 			return err
 		}
-		s.log.Info().Str("provider", "ses").Str("to", to).Msg("email sent")
 		return nil
 	}
 
@@ -195,7 +213,6 @@ func (s *Service) SendHTMLWithHeadersOnce(to, subject, html, text string, header
 		if err := s.deliverSMTP(provider, s.fromAddress(), []string{to}, msg); err != nil {
 			return fmt.Errorf("send email via %s: %w", provider.name, err)
 		}
-		s.log.Info().Str("provider", provider.name).Str("to", to).Msg("email sent")
 		return nil
 	}
 	return fmt.Errorf("send email: no mail provider configured")
@@ -223,38 +240,59 @@ func (s *Service) fromHeader() string {
 }
 
 func (s *Service) send(to, subject, body string, isHTML bool) error {
-	msg := buildMessage(s.fromHeader(), to, subject, body, isHTML)
-	if s.sesEnabled() {
-		html, text := body, ""
-		if !isHTML {
-			html, text = "", body
-		}
-		if err := s.sendViaSES(s.fromHeader(), to, subject, html, text, nil); err == nil {
-			s.log.Info().Str("provider", "ses").Str("to", to).Msg("email sent")
-			return nil
-		} else {
-			s.log.WithError(err).Warn().Str("provider", "ses").Msg("ses send failed, trying smtp")
-		}
+	html, text := body, ""
+	if !isHTML {
+		html, text = "", body
 	}
-	return s.sendSMTPWithFallback(s.fromAddress(), to, msg)
+	return s.sendAnyway(to,
+		func() error { return s.sendViaSES(s.fromHeader(), to, subject, html, text, nil) },
+		buildMessage(s.fromHeader(), to, subject, body, isHTML))
 }
 
-// sendSMTPWithFallback tries each SMTP provider in order and stops at the
-// first that accepts the message, so a single provider outage does not lose a
-// sign-up code.
-func (s *Service) sendSMTPWithFallback(from, to string, msg []byte) error {
+// sendAnyway tries every provider set up here until one takes the message:
+// SES, then the SMTP ones in their order, those known to be down last. The
+// error carries what kind of failure it was (watch.KindOf): an address that
+// does not exist is the message's trouble, anything else the provider's.
+func (s *Service) sendAnyway(to string, viaSES func() error, msg []byte) error {
+	type route struct {
+		name    string
+		service watch.Service
+		send    func() error
+	}
+	var routes, lastResort []route
+	add := func(r route) {
+		if s.board.Down(r.service) {
+			lastResort = append(lastResort, r)
+		} else {
+			routes = append(routes, r)
+		}
+	}
+	if s.sesEnabled() {
+		add(route{"ses", watch.MailSES, viaSES})
+	}
+	for _, p := range s.smtpProviders() {
+		add(route{p.name, p.service(), func() error { return s.deliverSMTP(p, s.fromAddress(), []string{to}, msg) }})
+	}
 	var failures []string
-	for _, provider := range s.smtpProviders() {
-		err := s.deliverSMTP(provider, from, []string{to}, msg)
+	var kind watch.Kind
+	for _, r := range append(routes, lastResort...) {
+		err := r.send()
 		if err == nil {
-			s.log.Info().Str("provider", provider.name).Str("to", to).Msg("email sent")
 			return nil
 		}
-		s.log.WithError(err).Error().Str("provider", provider.name).Msg("smtp send failed")
-		failures = append(failures, fmt.Sprintf("%s: %v", provider.name, err))
+		k := watch.KindOf(err)
+		// Every send that fails says so here; a provider that is down is told
+		// to a person once, by the watch.
+		// Servers quote the address back; it belongs in no log.
+		said := strings.ReplaceAll(err.Error(), to, "(address)")
+		s.log.Warn().Str("provider", r.name).Str("kind", string(k)).Str("error", said).Msg("email send failed")
+		failures = append(failures, r.name+": "+said)
+		if kind == "" || k == watch.Recipient {
+			kind = k
+		}
 	}
 	if len(failures) == 0 {
-		return fmt.Errorf("send email: no mail provider configured")
+		return errors.New("send email: no mail provider configured")
 	}
-	return fmt.Errorf("send email via smtp providers: %s", strings.Join(failures, "; "))
+	return watch.As(kind, fmt.Errorf("send email: %s", strings.Join(failures, "; ")))
 }

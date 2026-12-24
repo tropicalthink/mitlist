@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // smtpTLSMode is how an SMTP connection is protected.
@@ -42,8 +45,8 @@ func parseSMTPTLSMode(raw string) (smtpTLSMode, error) {
 }
 
 const (
-	smtpDialTimeout    = 15 * time.Second
-	smtpSessionTimeout = 2 * time.Minute
+	smtpDialTimeout    = 10 * time.Second
+	smtpSessionTimeout = 45 * time.Second
 )
 
 // smtpProvider is one SMTP server mail can go out through.
@@ -55,14 +58,43 @@ type smtpProvider struct {
 
 func (p smtpProvider) configured() bool { return p.host != "" && p.port != 0 }
 
+// service is the provider's name on the watch.
+func (p smtpProvider) service() watch.Service {
+	switch p.name {
+	case "sendgrid":
+		return watch.MailSendGrid
+	case "brevo":
+		return watch.MailBrevo
+	}
+	return watch.MailSMTP
+}
+
+// smtpKind tells what an SMTP server's refusal is about.
+func smtpKind(err error) watch.Kind {
+	var said *textproto.Error
+	if !errors.As(err, &said) {
+		return watch.KindOf(err)
+	}
+	switch {
+	case said.Code == 535 || said.Code == 534 || said.Code == 530:
+		return watch.Credentials
+	case said.Code == 421:
+		return watch.Unreachable
+	case said.Code == 452 || said.Code == 454:
+		return watch.Quota
+	case strings.HasPrefix(said.Msg, "5.1.1") || strings.HasPrefix(said.Msg, "5.1.2") || strings.HasPrefix(said.Msg, "5.1.3") ||
+		strings.HasPrefix(said.Msg, "5.1.10") || strings.HasPrefix(said.Msg, "5.2.1"):
+		return watch.Recipient
+	}
+	return watch.Refused
+}
+
 // smtpProviders lists the SMTP servers in the order they are tried.
 //
 // The generic SMTP_HOST server comes first: an operator who set it means it.
-// SendGrid and Brevo follow. Their hosts carry non-empty defaults, so when
-// SMTP_HOST is set they are only kept as fallbacks if their credentials are
-// too; otherwise every failure of the operator's own server would also log
-// two pointless unauthenticated attempts at SendGrid and Brevo. Without
-// SMTP_HOST the list is exactly what the hosted service always used.
+// SendGrid and Brevo follow. Their hosts carry non-empty defaults, so they
+// count only with credentials: without any, a failure of the server's real
+// provider would add two unauthenticated attempts that cannot succeed.
 func (s *Service) smtpProviders() []smtpProvider {
 	generic := strings.TrimSpace(s.cfg.SMTPHost)
 	var providers []smtpProvider
@@ -77,7 +109,7 @@ func (s *Service) smtpProviders() []smtpProvider {
 		{name: "brevo", host: s.cfg.BrevoSMTPHost, port: s.cfg.BrevoSMTPPort, user: s.cfg.BrevoSMTPUser, pass: s.cfg.BrevoSMTPPass},
 	}
 	for _, p := range named {
-		if generic != "" && p.user == "" {
+		if p.user == "" {
 			continue
 		}
 		providers = append(providers, p)
@@ -87,10 +119,16 @@ func (s *Service) smtpProviders() []smtpProvider {
 
 // deliverSMTP sends through the injected test hook when there is one.
 func (s *Service) deliverSMTP(p smtpProvider, from string, to []string, msg []byte) error {
+	send := sendViaSMTP
 	if s.smtpSend != nil {
-		return s.smtpSend(p, from, to, msg)
+		send = s.smtpSend
 	}
-	return sendViaSMTP(p, from, to, msg)
+	err := send(p, from, to, msg)
+	if err != nil {
+		err = watch.As(smtpKind(err), err)
+	}
+	s.board.Note(p.service(), err)
+	return err
 }
 
 // isLocalhost mirrors net/smtp's own test for where PlainAuth may send a
@@ -144,7 +182,21 @@ func sendViaSMTP(p smtpProvider, from string, to []string, msg []byte) error {
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("smtp end message: %w", err)
 	}
-	return c.Quit()
+	// The server has the message: a goodbye that goes wrong must not send it
+	// a second time.
+	_ = c.Quit()
+	return nil
+}
+
+// checkSMTPProvider signs in to one provider and hangs up.
+func checkSMTPProvider(p smtpProvider) error {
+	c, err := openSMTP(p)
+	if err != nil {
+		return watch.As(smtpKind(err), err)
+	}
+	defer c.Close()
+	_ = c.Quit()
+	return nil
 }
 
 // CheckSMTP signs in to the operator's own mail server (SMTP_HOST) and hangs

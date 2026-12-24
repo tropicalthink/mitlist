@@ -2,6 +2,7 @@ package mail
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -12,6 +13,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2/types"
+
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // sesAPI is the slice of the SES v2 client this package uses. Naming it as an
@@ -117,8 +120,41 @@ func (s *Service) sendViaSES(from, to, subject, html, text string, headers []Hea
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if _, err := client.SendEmail(ctx, in); err != nil {
+	_, err = client.SendEmail(ctx, in)
+	s.board.Note(watch.MailSES, err)
+	if err != nil {
 		return fmt.Errorf("ses send email: %w", err)
+	}
+	return nil
+}
+
+// checkSES asks SES about our own account: whether it knows the key, lets
+// the account send, and has any of today's allowance left. It sends nothing.
+func (s *Service) checkSES(ctx context.Context) error {
+	client, err := s.ses()
+	if err != nil {
+		return err
+	}
+	reader, ok := client.(interface {
+		GetAccount(ctx context.Context, in *sesv2.GetAccountInput, opts ...func(*sesv2.Options)) (*sesv2.GetAccountOutput, error)
+	})
+	if !ok {
+		return watch.ErrNoNews
+	}
+	account, err := reader.GetAccount(ctx, &sesv2.GetAccountInput{})
+	if err != nil {
+		// A key that may only send: SES knows it, which is what a check of
+		// the key can prove.
+		if watch.KindOf(err) == watch.Permission {
+			return nil
+		}
+		return fmt.Errorf("ses read account: %w", err)
+	}
+	if !account.SendingEnabled {
+		return watch.As(watch.Paused, errors.New("SES has switched sending off for this account"))
+	}
+	if q := account.SendQuota; q != nil && q.Max24HourSend > 0 && q.SentLast24Hours >= q.Max24HourSend {
+		return watch.As(watch.Quota, errors.New("SES has no sending left for today"))
 	}
 	return nil
 }

@@ -73,9 +73,10 @@ func TestSMTPProviders_Order(t *testing.T) {
 			want: []string{"sendgrid", "brevo"},
 		},
 		{
-			name: "no SMTP_HOST and no credentials still lists both relays",
+			// SES alone: a relay without credentials takes nothing.
+			name: "no SMTP_HOST and no credentials lists none",
 			cfg:  hostedDefaults(&config.Config{}),
-			want: []string{"sendgrid", "brevo"},
+			want: []string{},
 		},
 		{
 			name: "SMTP_HOST alone drops the unconfigured relays",
