@@ -108,6 +108,52 @@ void main() {
     expect(await db.outboxCount(), 0);
   });
 
+  // The recipe's page stays open while it syncs, and still calls it by the id
+  // it was made with.
+  test('a recipe planned from its page after it synced is planned', () async {
+    final stew = await recipes
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Stew'));
+    await recipes.drainOutboxOnce();
+    final synced = recipeServer.recipes.keys.single;
+
+    final friday = await meals.createOfflineFirst(CreateMealPlanRequest(
+      groupId: _groupId,
+      date: '2026-10-16',
+      entry: RecipeMeal(stew.id),
+    ));
+    expect(friday.entry.recipeId, synced);
+    await meals.drainOutboxOnce();
+
+    expect(mealServer.creates.single['recipe_id'], synced);
+    expect(await db.outboxCount(), 0);
+  });
+
+  test('a planned meal changed to it from there names it too', () async {
+    final stew = await recipes
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Stew'));
+    await recipes.drainOutboxOnce();
+    final synced = recipeServer.recipes.keys.single;
+    final now = DateTime.utc(2026, 10);
+    final changed = await meals.updateOfflineFirst(
+      MealPlan(
+        id: '00000000-0000-0000-0000-000000000009',
+        groupId: _groupId,
+        date: now,
+        slot: 'dinner',
+        entry: const EatingOut(),
+        servings: 2,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      UpdateMealPlanRequest.entry(
+          const EatingOut(), Leftovers(recipeId: stew.id)),
+    );
+    expect(changed.entry.recipeId, synced);
+    final op =
+        (await db.getOutboxOpsByType(MealPlanRepository.updateType)).single;
+    expect(op.payloadJson, isNot(contains(stew.id)));
+  });
+
   test('one recipe sync sends every recipe made offline, not the first 25',
       () async {
     for (var i = 0; i < 30; i++) {
