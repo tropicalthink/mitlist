@@ -196,6 +196,7 @@ const jsonLd = {
         <div style="min-width: 0">
           <p class="lead">{hosting.homeBody}</p>
           <InstallCommand copy={hosting.copy} copied={hosting.copied} />
+          <p class="note needs">{hosting.homeNeeds}</p>
           <a class="text-link" href={`${localizedPath(language, "hosting")}#quick-start`}>{hosting.quick}</a>
         </div>
       </div>
@@ -288,6 +289,7 @@ const jsonLd = {
   .price__amount span { font: 500 1rem var(--font-body); color: var(--text-2); letter-spacing: 0; }
   .price__alt { font-weight: 600; }
   #pricing .note { margin-top: 1.25rem; }
+  .needs { margin-bottom: 1rem; }
   .pricing__links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-top: .5rem; }
   .pricing__links a { display: inline-flex; align-items: center; min-height: 44px; }
 

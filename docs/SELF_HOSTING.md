@@ -1,9 +1,10 @@
 # Run mitlist yourself
 
 The whole app on your own machine: every feature, no member limit, free
-forever. It needs a computer that stays on (a Raspberry Pi 4 or 5 with a
-64-bit system, an old laptop, a NAS, a small rented server; Intel/AMD or ARM)
-with 1 GB of memory and about 2 GB of free disk.
+forever. It runs in Docker on 64-bit Linux (Debian, Ubuntu, Raspberry Pi OS and
+the like; Intel/AMD or ARM) and needs a computer that stays on, with 1 GB of
+memory and about 2 GB of free disk: a Raspberry Pi 4 or 5, an old laptop, a NAS
+or a small rented server. Windows and Mac are not supported yet.
 
 ## Install
 
