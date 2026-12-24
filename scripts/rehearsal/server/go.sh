@@ -16,7 +16,7 @@ docker run --rm --init --name "$P-go" "${CAPS[@]}" --cpus 6 --memory 8g -v "$R/n
   -e MITLIST_OLD_API_BIN=/live/mitlist-api -e MITLIST_OLD_MIGRATIONS=/live/migrations \
   -e "TEST_DATABASE_URL=postgres://postgres:pw@$PG1:5432/mitlist_test?sslmode=disable" \
   -e "MITLIST_STANDBY_URL=postgres://postgres:pw@$PG2:5432/mitlist_test?sslmode=disable" \
-  golang:1.25 timeout 1500 go test -p 1 -count 1 -timeout 24m ./internal/faults -v -run "^$1$" >"$log" 2>&1
+  golang:1.27 timeout 1500 go test -p 1 -count 1 -timeout 24m ./internal/faults -v -run "^$1$" >"$log" 2>&1
 rc=$?
 grep -E '_test\.go:[0-9]+: |^(---|FAIL|ok|panic)|Error' "$log" | cut -c1-300 | head -60
 [ $rc = 0 ] && echo "ok $1" || echo "FAIL $1 ($log)"

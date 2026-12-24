@@ -8932,6 +8932,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved on this phone. It reaches your household once you\'re online.';
 
   @override
+  String get coldStartRefused =>
+      'This list is only on this phone. With an account you keep it and can share it.';
+
+  @override
   String get stapleMilk => 'Milk';
 
   @override

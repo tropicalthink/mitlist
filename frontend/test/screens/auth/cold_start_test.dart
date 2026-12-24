@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,11 @@ import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
+import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/guest_check.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
 import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +31,9 @@ class _Auth implements AuthService {
   String? guestLanguage;
   bool signedIn = false;
   int guestsAsked = 0;
+
+  /// What the server, or this device's own check, says instead of a guest.
+  Exception? refusal;
 
   @override
   Future<bool> isAuthenticated() async => signedIn;
@@ -42,6 +48,7 @@ class _Auth implements AuthService {
   }) async {
     guestsAsked++;
     guestLanguage = language;
+    if (refusal case final refusal?) throw refusal;
     await guestMade.future;
     signedIn = true;
     return TokenPair(
@@ -152,10 +159,11 @@ Future<_Setup> _pump(
   required Map<String, dynamic>? server,
   Locale locale = const Locale('en'),
   bool inBrowser = false,
+  Exception? refusal,
 }) async {
   await tester.binding.setSurfaceSize(const Size(360, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final auth = _Auth();
+  final auth = _Auth()..refusal = refusal;
   final groups = _Groups();
   final lists = _Lists();
   final container = ProviderContainer(overrides: [
@@ -454,6 +462,51 @@ void main() {
     }
     await _end(tester);
   });
+
+  // A phone that cannot prove it is a real one was told, for good, that its
+  // list would reach the household once it was online.
+  for (final (name, refusal) in [
+    (
+      'the server refuses this device',
+      ApiException('refused',
+          cause: DioException(
+            requestOptions: RequestOptions(path: '/auth/guest'),
+            response: Response(
+                requestOptions: RequestOptions(path: '/auth/guest'),
+                statusCode: 401),
+          )),
+    ),
+    (
+      'this device has no proof to give',
+      const GuestCheckException(GuestCheckFailure.failed, 'no Google services'),
+    ),
+  ]) {
+    testWidgets('$name: an account is offered, and the lines are kept',
+        (tester) async {
+      final s = await _pump(tester,
+          server: {'guest_start': true, 'guest': true}, refusal: refusal);
+      await tester.enterText(find.byType(EditableText).first, 'Eggs');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('cold-start-account')), findsNothing,
+          reason: 'once may be bad luck');
+      // The wait between two goes, and what each asks the device first.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(s.auth.guestsAsked, greaterThanOrEqualTo(2));
+      expect(find.byKey(const ValueKey('cold-start-refused')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cold-start-offline')), findsNothing);
+
+      // The new account's first list takes them.
+      await tester.tap(find.byKey(const ValueKey('cold-start-account')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('SIGNUP'), findsOneWidget);
+      expect(await ColdStartLines.readFor('someone-new'), ['Eggs']);
+      await _end(tester);
+    });
+  }
 
   testWidgets('a server without guest_start keeps the account-first welcome',
       (tester) async {

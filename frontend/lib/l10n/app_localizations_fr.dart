@@ -9031,6 +9031,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Enregistré sur ce téléphone. Il rejoindra ton foyer dès que tu seras en ligne.';
 
   @override
+  String get coldStartRefused =>
+      'Cette liste n\'est que sur ce téléphone. Avec un compte, tu la gardes et tu peux la partager.';
+
+  @override
   String get stapleMilk => 'Lait';
 
   @override
