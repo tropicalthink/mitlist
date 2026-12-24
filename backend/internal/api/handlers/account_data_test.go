@@ -181,6 +181,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO notification_preferences (user_id, group_id) VALUES ($1, $2)`, u, g)
 	exec(`INSERT INTO auth_sessions (jti, user_id, expires_at, family_id) VALUES ($1, $2, $3, $4)`, uuid.NewString(), u, later, uuid.New())
 	exec(`INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, 'del-reset', $2)`, u, later)
+	exec(`INSERT INTO letters (id, kind, user_id, useful_until) VALUES (gen_random_uuid(), 'reset', $1, $2)`, u, later)
 	exec(`INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES ($1, 'del-verify', $2)`, u, later)
 	exec(`INSERT INTO oauth_accounts (user_id, provider, provider_user_id) VALUES ($1, 'google', 'del-google-1')`, u)
 	exec(`INSERT INTO oauth_handoffs (code_hash, user_id, expires_at) VALUES ('del-handoff', $1, $2)`, u, later)

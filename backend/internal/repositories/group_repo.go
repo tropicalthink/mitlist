@@ -914,11 +914,18 @@ func (r *GroupRepository) RestoreMembership(ctx context.Context, id uuid.UUID) e
 // AskMovedOut sets userID's last day to leavesOn as a "Moved out" askedBy
 // asked (D-82). pgx.ErrNoRows when they do not live there.
 func (r *GroupRepository) AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error {
+	// The letter tells them even if this server dies before it does.
 	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships
-		SET leaves_on = $3::date, leave_reminded_on = NULL,
-		    leave_requested_by = $4, leave_requested_at = now()
-		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn, askedBy)
+		WITH asked AS (
+			UPDATE group_memberships
+			SET leaves_on = $3::date, leave_reminded_on = NULL,
+			    leave_requested_by = $4, leave_requested_at = now()
+			WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL
+			RETURNING group_id, user_id
+		)
+		INSERT INTO letters (id, kind, group_id, user_id, subject_id, due_at, useful_until)
+		SELECT gen_random_uuid(), 'moved_out', group_id, user_id, $4, now() + interval '1 minute', now() + interval '6 days' FROM asked`,
+		groupID, userID, leavesOn, askedBy)
 	if err != nil {
 		return err
 	}

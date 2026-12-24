@@ -22,7 +22,7 @@ import (
 func newShoppingServer(t *testing.T) (*httptest.Server, *sse.Hub) {
 	t.Helper()
 	hub := sse.New()
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	stream := NewSSEHandler(hub, testJWT, userSvc, newTestGroupRepo())
 	presence := NewShoppingPresenceHandler(services.NewShoppingPresenceService(newTestListRepo(), newTestGroupRepo(), hub))
 	r := chi.NewRouter()

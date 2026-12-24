@@ -31,6 +31,8 @@ type Container struct {
 	db     *pgxpool.Pool
 	logger *logger.Logger
 
+	lettersOnce lettersOnce
+
 	passwordOnce    sync.Once
 	passwordService *passwordservice.Service
 
@@ -460,8 +462,8 @@ func (c *Container) ListItemAttachmentRepo() *repositories.ListItemAttachmentRep
 // UserService returns the singleton user service.
 func (c *Container) UserService() *services.UserService {
 	c.userServiceOnce.Do(func() {
-		c.userService = services.NewUserService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.Password(), c.Mail())
-		c.userService.SetFrontendURL(c.cfg.FrontendURL)
+		c.userService = services.NewUserService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.Password())
+		c.userService.SetLetters(c.Letters())
 		c.userService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.userService.SetBillingStopper(c.BillingService())
 		c.userService.SetHub(c.SSEHub())
@@ -618,8 +620,8 @@ func (c *Container) AppleClient() *oauthclient.AppleClient {
 // GuestService returns the singleton guest service.
 func (c *Container) GuestService() *services.GuestService {
 	c.guestServiceOnce.Do(func() {
-		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo(), c.Mail())
-		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
+		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo())
+		c.guestService.SetLetters(c.Letters())
 		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.guestService.SetLimits(services.GuestLimits{
 			PerIPHour:            c.cfg.GuestCreateIPHourlyLimit,

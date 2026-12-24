@@ -68,9 +68,8 @@ func newOAuthFlowRouter(t *testing.T, accounts map[string]oauthclient.GoogleUser
 	userRepo := newTestUserRepo()
 	authRepo := newTestAuthRepo()
 	ps := newTestPasswordService()
-	ms := &captureMailService{}
-	userSvc := services.NewUserService(userRepo, authRepo, testJWT, ps, ms)
-	guestSvc := services.NewGuestServiceWithAuth(userRepo, testJWT, ps, authRepo, ms)
+	userSvc := services.NewUserService(userRepo, authRepo, testJWT, ps)
+	guestSvc := services.NewGuestServiceWithAuth(userRepo, testJWT, ps, authRepo)
 	oauthSvc := services.NewOAuthService(userRepo, authRepo, testJWT, oauthclient.NewGoogleClient(&cfg), oauthclient.NewAppleClient(&cfg))
 
 	authHandler := NewAuthHandler(&cfg, userSvc, guestSvc, oauthSvc, testJWT)

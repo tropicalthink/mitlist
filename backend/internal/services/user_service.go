@@ -2,11 +2,9 @@ package services
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -27,12 +25,12 @@ import (
 
 // UserService provides business logic for user authentication and management.
 type UserService struct {
-	userRepo    repositories.UserRepo
-	authRepo    repositories.AuthRepo
-	jwt         JWTService
-	password    PasswordService
-	mail        MailService
-	frontendURL string
+	userRepo repositories.UserRepo
+	authRepo repositories.AuthRepo
+	jwt      JWTService
+	password PasswordService
+	// letters mails the codes, so that none is lost.
+	letters codeLetters
 	// background tracks work started after a response (afterResponse).
 	background sync.WaitGroup
 	// emailDisabled is set on a server with no email provider: sign-up then
@@ -56,6 +54,24 @@ type billingStopper interface {
 // SetBillingStopper lets DeleteMe stop the deleted account's subscription.
 func (s *UserService) SetBillingStopper(b billingStopper) {
 	s.billing = b
+}
+
+// codeLetters mails codes: Letters, or a stand-in in tests.
+type codeLetters interface {
+	Ready() error
+	SignUp(ctx context.Context, claim *models.EmailClaim, wanted bool, language string) error
+	Resend(ctx context.Context, claimID uuid.UUID, email, language string) error
+	Reset(ctx context.Context, email, language string) error
+}
+
+// SetLetters connects what mails the codes.
+func (s *UserService) SetLetters(l codeLetters) {
+	s.letters = l
+}
+
+// EmailDown reports whether this server has email and none can go out now.
+func (s *UserService) EmailDown() bool {
+	return !s.emailDisabled && s.letters != nil && s.letters.Ready() != nil
 }
 
 // SetEmailConfigured tells the service whether an email provider exists
@@ -82,12 +98,6 @@ func (s *UserService) SetHub(h *sse.Hub) { s.hub = h }
 // SetSignupPolicy sets who may register a new account.
 func (s *UserService) SetSignupPolicy(p *SignupPolicy) { s.signup = p }
 
-// SetFrontendURL adds a clickable signup/recovery link to email messages while
-// retaining the short code for clients that cannot open app links.
-func (s *UserService) SetFrontendURL(frontendURL string) {
-	s.frontendURL = strings.TrimRight(frontendURL, "/")
-}
-
 // A fixed bcrypt hash ensures unknown-email logins perform the same expensive
 // password comparison as known accounts, reducing account-enumeration timing.
 const dummyPasswordHash = "$2b$12$gJZj6I3Qm7va1CXdAY2VHe5QWxOlueQEP0li/hhhjIy.HF9LJhLF."
@@ -102,14 +112,12 @@ func NewUserService(
 	authRepo repositories.AuthRepo,
 	jwt JWTService,
 	password PasswordService,
-	mail MailService,
 ) *UserService {
 	return &UserService{
 		userRepo: userRepo,
 		authRepo: authRepo,
 		jwt:      jwt,
 		password: password,
-		mail:     mail,
 	}
 }
 
@@ -169,6 +177,14 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		return nil, uuid.Nil, err
 	}
 
+	// With no email going out nobody is told to wait for a code. Asked before
+	// anything about the address is, so the answer is every address's.
+	if !s.emailDisabled {
+		if err := s.letters.Ready(); err != nil {
+			return nil, uuid.Nil, err
+		}
+	}
+
 	existing, err := s.userRepo.GetByEmail(ctx, input.Email)
 	if err != nil && !isNotFound(err) {
 		return nil, uuid.Nil, err
@@ -199,10 +215,11 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		return user, uuid.Nil, nil
 	}
 
-	// Up to the answer every address costs the same: the send budget and the
-	// password hash are paid whether or not a claim follows. Storing the claim
-	// and mailing its code happen only for an address that can be claimed,
-	// so they run after the answer, where their time cannot be measured.
+	// Up to the answer every address costs the same: the send budget, the
+	// password hash and one letter written down (Letters.SignUp), wanted or
+	// not. Storing the claim and mailing its code happen only for an address
+	// that can be claimed, so they run after the answer, where their time
+	// cannot be measured.
 	allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, input.Email, "ip:"+input.ClientIP)
 	if err != nil {
 		return nil, uuid.Nil, err
@@ -212,29 +229,16 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		return nil, uuid.Nil, err
 	}
 	claim := &models.EmailClaim{ID: uuid.New(), Email: input.Email, PasswordHash: hash, FirstName: input.FirstName, LastName: input.LastName}
-	if !allowed || (taken && existing.IsVerified) {
-		// claim.ID then names no claim; it only looks like one.
-		return nil, claim.ID, nil
+	// Not wanted, claim.ID names no claim; it only looks like one.
+	wanted := allowed && !(taken && existing.IsVerified)
+	if err := s.letters.SignUp(ctx, claim, wanted, input.Language); err != nil {
+		return nil, uuid.Nil, err
 	}
-	s.afterResponse(ctx, "registration verification failed", func(ctx context.Context) error {
-		rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
-		if err != nil {
-			return err
-		}
-		if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
-			return err
-		}
-		// A failed send leaves the claim stored; the person recovers through
-		// resend.
-		return sendVerificationEmail(s.mail, claim.Email, rawToken, s.frontendURL, input.Language)
-	})
 	return nil, claim.ID, nil
 }
 
-// afterResponse runs work only some addresses need (storing a claim or a
-// reset token, mailing a code) after the caller has its answer, so the
-// answer's timing cannot tell those addresses from the rest. The work outlives
-// the request's context and logs its own failure.
+// afterResponse runs work nobody should wait for after the caller has its
+// answer. The work outlives the request's context and logs its own failure.
 func (s *UserService) afterResponse(ctx context.Context, failure string, work func(context.Context) error) {
 	ctx = context.WithoutCancel(ctx)
 	s.background.Add(1)
@@ -248,8 +252,7 @@ func (s *UserService) afterResponse(ctx context.Context, failure string, work fu
 	}()
 }
 
-// Drain waits for work started after a response, such as a code being
-// mailed, to finish.
+// Drain waits for work started after a response to finish.
 func (s *UserService) Drain() {
 	s.background.Wait()
 }
@@ -267,21 +270,6 @@ func (s *UserService) DrainContext(ctx context.Context) bool {
 	case <-ctx.Done():
 		return false
 	}
-}
-
-func newEmailVerificationToken() (raw, hash string, expiresAt time.Time, err error) {
-	const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-	const tokenLength = 8
-	rawBytes := make([]byte, tokenLength)
-	for i := range rawBytes {
-		var n [1]byte
-		if _, err = rand.Read(n[:]); err != nil {
-			return "", "", time.Time{}, err
-		}
-		rawBytes[i] = alphabet[int(n[0])%len(alphabet)]
-	}
-	raw = string(rawBytes)
-	return raw, resetTokenHash(raw), time.Now().UTC().Add(30 * time.Minute), nil
 }
 
 // VerifyEmail atomically consumes a verification credential and returns the
@@ -370,6 +358,9 @@ func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim,
 	if !ok {
 		return nil
 	}
+	if err := s.letters.Ready(); err != nil {
+		return err
+	}
 	email = validation.NormalizeEmail(email)
 	// The app that made a claim names it, and only it can: its budget is
 	// that claim's. A resend by address alone spends the client's.
@@ -380,21 +371,9 @@ func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim,
 	if allowed, err := s.allowEmailCodeSend(ctx, verificationCodePurpose, email, requester); err != nil || !allowed {
 		return err
 	}
-	// Only an address with a pending claim gets a renewed code and a mail, so
-	// both happen after the answer: a pending sign-up must not answer
-	// measurably slower than an address with none.
-	s.afterResponse(ctx, "verification resend failed", func(ctx context.Context) error {
-		raw, hash, expiresAt, err := newEmailVerificationToken()
-		if err != nil {
-			return err
-		}
-		renewed, err := s.authRepo.RenewEmailClaim(ctx, claimID, email, hash, expiresAt)
-		if err != nil || !renewed {
-			return err
-		}
-		return sendVerificationEmail(s.mail, email, raw, s.frontendURL, language)
-	})
-	return nil
+	// Whether the address has a pending claim is looked up after the answer:
+	// a pending sign-up must not answer measurably slower than none.
+	return s.letters.Resend(ctx, claimID, email, language)
 }
 
 // Sign-in budgets. Guessing one address from one client gets a few tries;
@@ -757,31 +736,16 @@ func (s *UserService) RequestPasswordReset(ctx context.Context, email, clientIP,
 	if s.emailDisabled {
 		return errPasswordResetUnavailable
 	}
+	if err := s.letters.Ready(); err != nil {
+		return err
+	}
 	email = validation.NormalizeEmail(email)
 	if allowed, err := s.allowEmailCodeSend(ctx, "password-reset", email, "ip:"+clientIP); err != nil || !allowed {
 		return err
 	}
-	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil || !user.IsActive || !user.IsVerified {
-		return nil
-	}
-	// Only a real account gets a token and an email, so both happen after the
-	// answer: an unknown address must not answer measurably faster.
-	s.afterResponse(ctx, "password reset delivery failed", func(ctx context.Context) error {
-		tokenStr, tokenHash, expiresAt, err := newEmailVerificationToken()
-		if err != nil {
-			return err
-		}
-		resetToken := &models.PasswordResetToken{UserID: user.ID, Token: tokenHash, ExpiresAt: expiresAt}
-		if err := s.authRepo.CreatePasswordResetToken(ctx, resetToken); err != nil {
-			return err
-		}
-		if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL, emailLanguage(user.Language, requestLanguage)); err != nil {
-			return fmt.Errorf("send password reset email: %w", err)
-		}
-		return nil
-	})
-	return nil
+	// Only a real account gets a code, which is found out after the answer:
+	// an unknown address must not answer measurably faster.
+	return s.letters.Reset(ctx, email, requestLanguage)
 }
 
 // ConfirmPasswordReset validates a reset token, updates the user's password,

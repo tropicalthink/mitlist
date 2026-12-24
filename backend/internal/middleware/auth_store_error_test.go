@@ -28,7 +28,7 @@ func TestAuth_SessionStoreFailureIsNotUnauthorized(t *testing.T) {
 	users := new(mocks.MockUserRepo)
 	users.On("GetByAccessToken", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Return(nil, false, errors.New("timeout: context deadline exceeded"))
-	userSvc := services.NewUserService(users, nil, nil, nil, nil)
+	userSvc := services.NewUserService(users, nil, nil, nil)
 
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
