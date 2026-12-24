@@ -198,6 +198,7 @@ async function startChromium() {
 
 const steps = [];
 const problems = [];
+let older = false; // on a version from before the walk: its problems are not this one's
 let taps = 0;
 
 class Phone {
@@ -230,7 +231,7 @@ class Phone {
     if (m.method === 'Network.requestWillBeSent') this.asked.set(p.requestId, p.request.method + ' ' + p.request.url.replace(base, ''));
     if (m.method === 'Network.responseReceived') this.answered(this.asked.get(p.requestId), p.response.status);
     if (m.method === 'Runtime.exceptionThrown') {
-      problems.push(this.name + ': ' + (p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
+      if (!older) problems.push(this.name + ': ' + (p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
     }
   }
 
@@ -331,7 +332,7 @@ class PlaywrightPhone extends Phone {
     await context.addInitScript(probe);
     this.page = await context.newPage();
     this.page.on('response', (r) => this.answered(r.request().method() + ' ' + r.url().replace(base, ''), r.status()));
-    this.page.on('pageerror', (e) => problems.push(this.name + ': ' + (e.message + '\n' + (e.stack ?? '')).slice(0, 300)));
+    this.page.on('pageerror', (e) => older || problems.push(this.name + ': ' + (e.message + '\n' + (e.stack ?? '')).slice(0, 300)));
     return this;
   }
 
@@ -460,7 +461,16 @@ async function withoutConnection(line) {
     line.to = server.replace(/\/$/, '');
     await step('gets ' + what + ' on the next load', alex, async () => {
       await alex.open(base + list);
-      await milk();
+      // A version from before this walk does not speak to it.
+      older = !build;
+      if (older) {
+        while (!(await alex.js("!!document.querySelector('flutter-view')"))) await sleep(100);
+        // Until it has written what it loaded: the database worker of 1.1.2 and
+        // before stays blocked by a page that leaves in the middle of that.
+        await sleep(10000);
+      } else {
+        await milk();
+      }
       const shown = buildOf(await alex.js('document.documentElement.outerHTML'));
       if (shown !== build) throw new Error('Shows ' + shown + ', the server has ' + build);
     });

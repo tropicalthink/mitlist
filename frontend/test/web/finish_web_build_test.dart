@@ -190,6 +190,8 @@ void main() {
     expect(on, contains("addEventListener('fetch'"));
     expect(off, isNot(contains("addEventListener('fetch'")));
     expect(off, contains('caches.delete'));
+    // Once a visit again, for what one time missed.
+    expect(off, contains('event.data.mitlistSave) drop(event)'));
     // The name the one keeps under is one the other throws away.
     final store = RegExp("STORE = '([^']+)'").firstMatch(on)![1]!;
     final gone = RegExp("startsWith\\('([^']+)'\\)").allMatches(off).last[1]!;
