@@ -48,6 +48,6 @@ Future<void> loadArea(PageArea area) => _parts[area]!.load();
 
 /// Fetches the other areas one after another once the first screen has gone
 /// quiet, so a tab is there when it is tapped. The likely ones come first.
-void preloadAreasWhenIdle() => preloadParts([
+Future<void> preloadAreasWhenIdle() => preloadParts([
       for (final area in PageArea.values) _parts[area]!,
     ]);

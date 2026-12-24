@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/finish_web_build.dart';
@@ -21,14 +22,32 @@ void main() {
       RegExp(r'href="/([^"]+)"').allMatches(html).map((m) => m[1]!);
 
   void build(
-      {String part = 'part one', String app = 'app', bool fresh = true}) {
+      {String part = 'part one',
+      String app = 'app',
+      String worker = 'database',
+      bool fresh = true}) {
     if (fresh && web.existsSync()) web.deleteSync(recursive: true);
     web.createSync();
     File('web/index.html').copySync('${web.path}/index.html');
-    File('web/invite_page.js').copySync('${web.path}/invite_page.js');
+    for (final name in [
+      'invite_page.js',
+      'service_worker.js',
+      'notification_copy.js',
+      'offline_worker.js',
+      'offline_worker_off.js',
+      'manifest.json',
+      'favicon.png',
+      'icons/Icon-192.png',
+    ]) {
+      File('${web.path}/$name').createSync(recursive: true);
+      File('web/$name').copySync('${web.path}/$name');
+    }
+    put('sqlite3.wasm', 'sqlite');
+    put('drift_worker.dart.js', worker);
+    put('assets/NOTICES', 'licences');
     put(
         'main.dart.js',
-        '$app;x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
+        '$app;db("/sqlite3.wasm");x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
             'deferredPartUris:["main.dart.js_1.part.js"]}');
     put('main.dart.js_1.part.js', part);
     // Flutter copies an earlier build's parts out of its cache.
@@ -93,8 +112,91 @@ void main() {
     expect(File('${web.path}/flutter_bootstrap.js').existsSync(), isFalse);
     expect(
         web.listSync(recursive: true).whereType<File>().where((f) =>
-            f.path.contains('part.js') || f.readAsStringSync() == 'left over'),
+            f.path.contains('part.js') ||
+            utf8.decode(f.readAsBytesSync(), allowMalformed: true) ==
+                'left over'),
         isEmpty);
+  });
+
+  /// What the page's build says a device keeps: size and hash by address.
+  Map<String, List<Object?>> saved() {
+    final build = RegExp('name="mitlist-build" content="([^"]+)"')
+        .firstMatch(page())![1]!;
+    final list =
+        jsonDecode(File('${web.path}/js/files.$build.json').readAsStringSync())
+            as Map;
+    expect(list['build'], build);
+    return {
+      for (final file in (list['files'] as List).cast<List<Object?>>())
+        file[0]! as String: file.sublist(1),
+    };
+  }
+
+  test('the build lists every file the app needs without a connection', () {
+    build();
+    final files = saved();
+    for (final MapEntry(key: path, value: [size, hash]) in files.entries) {
+      final bytes = File('${web.path}$path').readAsBytesSync();
+      expect(size, bytes.length, reason: path);
+      expect(hash, 'sha256-${base64.encode(sha256.convert(bytes).bytes)}',
+          reason: path);
+    }
+    // All the page names, the app, its parts, the database and its worker.
+    for (final file in named(page()).where((f) => f.contains('/'))) {
+      expect(files, contains('/$file'));
+    }
+    for (final dir in ['js', 'ck']) {
+      for (final f in Directory('${web.path}/$dir')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => !f.path.contains('js/files.'))) {
+        expect(files, contains(f.path.substring(web.path.length)));
+      }
+    }
+    expect(files.keys, contains(matches(r'^/js/sqlite3\..*\.wasm$')));
+    expect(
+        files,
+        allOf(contains('/drift_worker.dart.js'), contains('/manifest.json'),
+            contains('/favicon.png'), contains('/icons/Icon-192.png')));
+    expect(files.keys.where((f) => f.contains('NOTICES')), isEmpty);
+  });
+
+  test('any change makes another build, also in a file that keeps its address',
+      () {
+    String build_() => RegExp('name="mitlist-build" content="([^"]+)"')
+        .firstMatch(page())![1]!;
+    build();
+    final before = build_();
+    build();
+    expect(build_(), before);
+    build(worker: 'another database');
+    expect(build_(), isNot(before));
+  });
+
+  test('one worker for notifications and offline, and the way out of it', () {
+    build();
+    final on = File('${web.path}/service_worker.js').readAsStringSync();
+    final off = File('${web.path}/service_worker_off.js').readAsStringSync();
+    for (final worker in [on, off]) {
+      expect(worker, contains("addEventListener('push'"));
+      expect(worker, contains("addEventListener('notificationclick'"));
+      expect(worker, contains('self.notificationCatalog ='));
+      expect(worker, isNot(contains('importScripts')));
+    }
+    // The one waits for the page that runs, the way out for nobody.
+    expect(on, isNot(contains("addEventListener('install'")));
+    expect(on, contains('if (mitlistTakeOver) self.skipWaiting()'));
+    expect(off, contains("addEventListener('install', () => self.skipWaiting"));
+    expect(on, contains("addEventListener('fetch'"));
+    expect(off, isNot(contains("addEventListener('fetch'")));
+    expect(off, contains('caches.delete'));
+    // Once a visit again, for what one time missed.
+    expect(off, contains('event.data.mitlistSave) drop(event)'));
+    // The name the one keeps under is one the other throws away.
+    final store = RegExp("STORE = '([^']+)'").firstMatch(on)![1]!;
+    final gone = RegExp("startsWith\\('([^']+)'\\)").allMatches(off).last[1]!;
+    expect(store, startsWith(gone));
+    expect(File('${web.path}/offline_worker.js').existsSync(), isFalse);
   });
 
   test('a second build into the same folder is finished like the first', () {

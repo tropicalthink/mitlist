@@ -18,6 +18,7 @@ ENV MIGRATIONS_PATH=/app/migrations \
     LEAVE_ROOT=1 \
     MITLIST_API_UPSTREAM=http://127.0.0.1:8000 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    MITLIST_WEB_OFFLINE=on \
     NGINX_ENTRYPOINT_QUIET_LOGS=1
 WORKDIR /app
 # nginx's image asks Docker for SIGQUIT, on which the API would drop everything.

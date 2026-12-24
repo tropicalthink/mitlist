@@ -5,4 +5,6 @@ void sayAppCannotStart() {}
 
 Future<void> whenBrowserIsIdle() async {}
 
+Future<void> saveAppForOffline() async {}
+
 bool savesData() => false;

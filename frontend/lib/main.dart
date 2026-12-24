@@ -82,7 +82,13 @@ Future<void> main() async {
     InkShaders.warmWhenIdle();
     // A browser gets the other tabs once this screen has had its turn.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (kIsWeb) Timer(const Duration(seconds: 3), preloadAreasWhenIdle);
+      // Then the whole app is kept there, to open without a connection.
+      if (kIsWeb) {
+        Timer(const Duration(seconds: 3), () async {
+          await preloadAreasWhenIdle();
+          await saveAppForOffline();
+        });
+      }
     });
   });
 }

@@ -63,6 +63,12 @@ class _Server implements HttpClientAdapter {
   /// Whose session the browser's refresh cookie holds; null: none.
   static String? cookieOwner;
 
+  /// The answer to a refresh comes once the test says so; null: at once.
+  static Completer<void>? refreshAnswer;
+
+  /// How long the last refresh would wait for its answer.
+  static Duration? refreshPatience;
+
   /// The body of every request, by path.
   static final Map<String, Object?> sent = {};
 
@@ -128,6 +134,10 @@ class _Server implements HttpClientAdapter {
           Headers.contentTypeHeader: [Headers.jsonContentType],
         },
       );
+    }
+    if (options.path.endsWith('/auth/token/refresh')) {
+      refreshPatience = options.receiveTimeout;
+      await refreshAnswer?.future;
     }
     final owner = cookieOwner;
     if (options.path.endsWith('/auth/token/refresh') && owner != null) {
@@ -441,6 +451,7 @@ void main() {
     tearDown(() {
       ApiConfig.debugIsWeb = null;
       _Server.cookieOwner = null;
+      _Server.refreshAnswer = null;
       _Server.sent.clear();
       _Server.resets.clear();
       _Server.refusesRememberMe = false;
@@ -513,6 +524,53 @@ void main() {
           oldPassword: 'old', newPassword: 'Correct-horse-battery-9'));
 
       expect(await db.outboxCount(), 1);
+    });
+
+    test(
+        'on a line that hangs, a browser that remembers someone opens on what '
+        'it has, and takes the answer when it comes', () async {
+      SharedPreferences.setMockInitialValues({'persist_session': true});
+      _Server.cookieOwner = 'alice';
+      final db = _memoryDb();
+      addTearDown(db.close);
+      await _useAppAsA(db);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          AuthService.localDataOwnerKey, '${ApiConfig.baseUrl} alice');
+      await prefs.setString(
+          ApiConfig.userDataKey,
+          jsonEncode(User(
+            id: 'alice',
+            email: 'a@b.c',
+            firstName: 'Alice',
+            lastName: '',
+            isActive: true,
+            isVerified: true,
+            isGuest: false,
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2026),
+          ).toJson()));
+
+      final answer = _Server.refreshAnswer = Completer();
+      final auth = await _launch(db);
+      expect(auth.cachedMe, isNotNull);
+      final watch = Stopwatch()..start();
+      expect(await auth.bootstrapSession(), isTrue);
+      expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+      expect(await auth.getAccessToken(), isNull);
+      expect(await db.outboxCount(), 1);
+
+      answer.complete();
+      await pumpEventQueue();
+      expect(await auth.getAccessToken(), isNotNull);
+      expect(await db.outboxCount(), 1);
+    });
+
+    test('a browser that knows nobody does not wait long to say so', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      expect(await (await _launch(db)).bootstrapSession(), isFalse);
+      expect(_Server.refreshPatience, AuthService.webVisitorPatience);
     });
 
     test(

@@ -195,12 +195,47 @@ Always keep `RUN_MIGRATIONS_ON_STARTUP` at `"false"` with `OLD`: with it on, the
 old server finds a migration it does not know and does not start.
 
 Browsers that already loaded the new web app go back on their next load, with
-their data and sign-in. Phones that updated keep working with `OLD`.
+their data and sign-in. If `OLD` is from before the app opened without a
+connection, that load also throws away what the browser had saved of the app.
+Phones that updated keep working with `OLD`.
 
 If the migration itself must go (only to run it again), its down file is safe
 while the servers run. It drops who planned each meal, nothing else.
 
-## 8. If something looks wrong
+## 8. The app saved in browsers, and the way out
+
+Since the release after `b50f0517a` a browser that visited once keeps the app
+(about 17 MB) and opens it without a connection. With one, the page always comes
+from the server, so a deploy reaches everyone on their next load, and a load
+never mixes two builds. Someone on a line that answers after more than three
+seconds sees the saved version, and the new one as soon as it has come down,
+which goes on from visit to visit.
+
+Should that ever go wrong, one setting on the web server makes every browser
+drop what it saved:
+
+```yaml
+environment:
+  MITLIST_WEB_OFFLINE: "off"
+```
+
+- [ ] `docker compose up -d backend`, node by node as in sections 3 to 5.
+- [ ] `curl -s https://app.mitlist.me/service_worker.js | grep -c "way out"`
+      prints 1.
+
+Each browser takes it on its next load, whatever the worker it has does: the
+browser asks for `service_worker.js` past the worker. That one load can still
+show the saved app; the one after comes from the server. Notifications, data and
+sign-in stay. Leave the setting until the cause is fixed and released, then take
+it away: browsers save the app again.
+
+Before a release, walk through it against the image, in each engine, with the
+image that is live as the other version:
+`node frontend/tool/first_visit_journey.mjs --offline 1 --base <NEW, locally> --next <OLD, locally>`.
+Once more with `--next` the new image under `MITLIST_WEB_OFFLINE=off` tries the
+way out.
+
+## 9. If something looks wrong
 
 | What you see | What it is |
 |--------------|------------|

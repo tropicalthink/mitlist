@@ -168,6 +168,9 @@
     }
   }
   window.mitlistStuck = function () {
+    if (!frame && !stuck) openSaved(sayStuck);
+  };
+  function sayStuck() {
     if (frame || stuck) return;
     stuck = true;
     if (door) {
@@ -184,13 +187,47 @@
     again.onclick = function () { location.reload(); };
     note.append(el('p', '', why()), again);
     loading.appendChild(note);
-  };
+  }
+
+  // The newest version does not come through, but this browser saved the one
+  // before (offline_worker.js): the worker is asked for that one, once. If it
+  // has none, or does not start either, [otherwise].
+  var OPENED_SAVED = 'mitlist_opened_saved';
+  function openSaved(otherwise) {
+    var worker = null, asked = true;
+    try {
+      asked = !!sessionStorage.getItem(OPENED_SAVED);
+      worker = navigator.serviceWorker && navigator.serviceWorker.controller;
+    } catch (_) {}
+    if (!worker || asked || door) return otherwise();
+    var answer = function (saved) {
+      answer = function () {};
+      if (!saved) return otherwise();
+      if (frame || door) return;
+      sessionStorage.setItem(OPENED_SAVED, '1');
+      location.reload();
+    };
+    var channel = new MessageChannel();
+    channel.port1.onmessage = function (event) { answer(event.data); };
+    setTimeout(function () { answer(false); }, 1000);
+    worker.postMessage({mitlistOpenSaved: true}, [channel.port2]);
+  }
+  // Nor does anyone look at the name for a minute while an update trickles in:
+  // the worker goes on fetching it, for the next visit.
+  setTimeout(function () {
+    if (!frame && !arrived) openSaved(function () {});
+  }, 15000);
+  var arrived = false;
+  addEventListener('load', function (event) {
+    if (event.target && isApp(event.target.src)) arrived = true;
+  }, true);
+  function isApp(file) { return /\/main\.[^/]*$/.test(file); }
   // The app's script, and the renderer the loader asks for beside it.
   addEventListener('error', function (event) {
     // Not its parts: those are asked for again (lib/pages/app_part.dart). It
     // did not come, or a page came in its place (a server not updated yet).
     var file = event.target && event.target.src || event.filename;
-    if (/\/main\.[^/]*$/.test(file)) mitlistStuck();
+    if (isApp(file)) mitlistStuck();
   }, true);
   addEventListener('unhandledrejection', function () { mitlistStuck(); });
   addEventListener('online', function () {
@@ -199,6 +236,7 @@
 
   addEventListener('flutter-first-frame', function () {
     frame = true;
+    try { sessionStorage.removeItem(OPENED_SAVED); } catch (_) {}
     var loading = document.getElementById('loading');
     if (loading) loading.remove();
     if (door) keepAppBehind(true);
