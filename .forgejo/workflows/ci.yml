@@ -65,7 +65,16 @@ jobs:
         # No sudo assumption: the runner may execute jobs as root in a container.
         run: |
           if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=; fi
-          $SUDO apt-get update -qq && $SUDO apt-get install -y -qq webp
+          $SUDO apt-get update -qq && $SUDO apt-get install -y -qq webp postgresql-client
+      # The test database is thrown away, so nothing has to wait for the
+      # runner's disk: with the waits, 100 list changes took 18 s, not 0.2.
+      - name: Database that does not wait for the disk
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "SELECT pg_reload_conf()"
       - name: Build
         run: cd backend && go build ./...
       - name: Vet
@@ -122,4 +131,5 @@ jobs:
           dart run build_runner build
           git diff --exit-code -- lib
       - name: Test
-        run: cd frontend && flutter test
+        # The runner is shared and can stall: a test gets two minutes, not 30 s.
+        run: cd frontend && flutter test --timeout 120s

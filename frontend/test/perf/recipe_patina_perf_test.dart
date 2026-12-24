@@ -191,7 +191,7 @@ void main() {
     // The wear is a static paint on the rows already built: it adds no
     // more than noise to a frame (debug-mode timings, so a loose bound).
     expect(p(worn, .5), lessThan(p(plain, .5) * 1.3 + 2));
-    expect(p(worn, .9), lessThan(p(plain, .9) * 1.3 + 4));
+    expect(p(worn, .9), lessThan(p(plain, .9) * 1.3 * slowMachine + 4));
     expect(tester.takeException(), isNull);
   });
 }

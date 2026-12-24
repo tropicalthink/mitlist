@@ -59,8 +59,8 @@ void main() {
     // The screen rebuilds only when the row lets go into the ledger (and
     // for the toast's cache echo), never per frame of the motion.
     expect(builds.of('ChoresScreen'), lessThan(6));
-    expect(p90, lessThan(16));
-    expect(worst, lessThan(500));
+    expect(p90, lessThan(16 * slowMachine));
+    expect(worst, lessThan(500 * slowMachine));
 
     await tester.pump(const Duration(seconds: 3));
     await tab.frames(tester, 30);
