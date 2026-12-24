@@ -55,7 +55,6 @@ void main() {
       db: db,
       ocr: _Reader([line]),
       resolver: _Resolver(db),
-      readsWithNames: true,
     ).run(imageBytes: Uint8List(0), groupId: 'g');
     return result.items.single;
   }

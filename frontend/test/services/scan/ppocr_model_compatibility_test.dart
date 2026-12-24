@@ -12,12 +12,9 @@ import 'package:onnxruntime/onnxruntime.dart';
 ///       RUN_PPOCR_MODEL_COMPATIBILITY=1 \
 ///       flutter test test/services/scan/ppocr_model_compatibility_test.dart
 void main() {
-  const old = 'assets/models/ocr', one = 'assets/models/scan';
-  // The four the switch may leave in the app, with the page or line they read
-  // and how many rows and columns come back.
+  const one = 'assets/models/scan';
+  // With the page or line each reads and how many rows and columns come back.
   final models = {
-    '$old/ppocrv6_small_det/inference.onnx': ([1, 3, 64, 96], [1, 1, 64, 96]),
-    '$old/ppocrv6_medium_rec/inference.onnx': ([1, 3, 48, 96], null),
     '$one/detector.onnx': ([1, 3, 64, 96], [1, 1, 64, 96]),
     '$one/list_detector.onnx': ([1, 3, 64, 96], [1, 1, 64, 96]),
     '$one/recognizer.onnx': ([1, 3, 48, 96], null),
@@ -36,7 +33,6 @@ void main() {
     try {
       for (final MapEntry(key: path, value: (shape, expected))
           in models.entries) {
-        if (!File(path).existsSync()) continue;
         final session = OrtSession.fromFile(File(path), options);
         final data = Float32List(shape.reduce((a, b) => a * b));
         for (var i = 0; i < data.length; i++) {
@@ -66,7 +62,7 @@ void main() {
           session.release();
         }
       }
-      expect(ran, greaterThan(1));
+      expect(ran, models.length);
     } finally {
       options.release();
       OrtEnv.instance.release();

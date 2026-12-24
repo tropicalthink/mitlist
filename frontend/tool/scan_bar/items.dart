@@ -4,7 +4,7 @@
 //   MITLIST_ORT_LIB=... dart run tool/scan_bar/items.dart \
 //     --det DET.onnx --rec REC.onnx --chars CHARS.json --photos DIR \
 //     --lists test/fixtures/scan_bar/lists.json[,manifest.json...] \
-//     --split tune [--path today] [--set picture=0.5,beam=64] [--dump FILE]
+//     --split tune [--set picture=0.5,beam=64] [--dump FILE]
 //     [--key old]
 //
 // --ask FILE writes the photos with their households for another reader
@@ -164,8 +164,6 @@ Future<void> main(List<String> arguments) async {
             pair.split('=').first: double.parse(pair.split('=').last),
       },
   ];
-  final today = args['path'] == 'today';
-  if (today) Tally.settled = 0.7;
   final dump = <Map<String, Object?>>[];
   final totals = [
     for (final _ in settings) {'new': Tally(), 'months': Tally()},
@@ -174,7 +172,7 @@ Future<void> main(List<String> arguments) async {
   for (final (index, (path, wanted)) in photos.indexed) {
     final bytes = File(path).readAsBytesSync();
     final clock = Stopwatch()..start();
-    final strips = today || elsewhere
+    final strips = elsewhere
         ? null
         : await engine.stripsOf(PagePhoto.decode(bytes), OcrPageKind.list);
     reads.add(clock.elapsedMilliseconds);
@@ -214,12 +212,10 @@ Future<void> main(List<String> arguments) async {
         final decode = Stopwatch()..start();
         final lines = read != null
             ? decodeOcrLines((read['lines'] as List)[index * 4 + seed] as List)
-            : today
-                ? await engine.recognise(bytes, vocabulary, OcrPageKind.list)
-                : engine.linesOf(strips!, vocabulary,
-                    weights: const DecoderWeights().copyWith(set));
+            : engine.linesOf(strips!, vocabulary,
+                weights: const DecoderWeights().copyWith(set));
         decodes.add(decode.elapsedMilliseconds);
-        final aside = likelyNotListLines(lines, readsWithNames: !today);
+        final aside = likelyNotListLines(lines);
         final items = [
           for (final (i, line) in lines.indexed)
             for (final item in _extraction.extractAll([line]))
@@ -270,6 +266,7 @@ Future<void> main(List<String> arguments) async {
         ]..sort((a, b) => b.score.compareTo(a.score));
         final taken = <Wanted>{};
         final report = <Object?>[];
+        final rights = <Wanted>{};
         final shares = <Object?>[];
         for (final pair in pairs) {
           if (pair.score < 0.45) break;
@@ -308,15 +305,14 @@ Future<void> main(List<String> arguments) async {
             ..freshRight += fresh && named ? 1 : 0
             ..bent += bent ? 1 : 0
             ..bentSure += bent && sure ? 1 : 0;
-          if (!right) {
+          if (right) {
+            rights.add(w);
+          } else {
             report.add([
               w.texts.first,
               got.line.text,
               (100 * (got.line.confidence ?? 0)).round(),
-              if (!today)
-                got.line.alternatives.map((a) => a.text).take(5).join(' | ')
-              else
-                '',
+              got.line.alternatives.map((a) => a.text).take(5).join(' | '),
               bought(w),
             ]);
           }
@@ -342,6 +338,8 @@ Future<void> main(List<String> arguments) async {
             'wanted': active.length,
             'household': seed,
             'wrong': report,
+            // In the key's order, to set two scanners side by side.
+            'right': [for (final w in active) rights.contains(w) ? 1 : 0],
             'shares': shares,
             'missed': [
               for (final w in active)

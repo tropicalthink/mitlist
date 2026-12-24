@@ -8,15 +8,20 @@ import 'package:web/web.dart' as web;
 
 import 'scan_models.dart';
 
-/// How long the worker (and the models' memory) stays after a scan.
-const _kKeepWorker = Duration(minutes: 2);
-
 /// Reads photos in a browser. A web worker (web/scan_worker.dart) runs the
 /// phones' own engine; nothing of it is fetched before the first scan, and
 /// the photo never leaves the browser.
+///
+/// The worker ends with the photo it was started for: what it took (hundreds
+/// of megabytes) is given back at once, where a phone's browser would rather
+/// close the tab, and starting the next one takes about a second.
 class PpOcrInference {
+  /// A worker says something at least this often, unless the browser took its
+  /// memory away, which it does without a word.
+  static const _kSilence = Duration(minutes: 2);
+
   web.Worker? _worker;
-  Timer? _rest;
+  Timer? _silence;
   var _nextId = 0;
   final _waiting = <int, Completer<List<OcrLine>>>{};
   final _watching = <int, void Function(PageSeen seen)>{};
@@ -27,8 +32,8 @@ class PpOcrInference {
     OcrPageKind kind = OcrPageKind.list,
     void Function(PageSeen seen)? onSeen,
   }) async {
-    _rest?.cancel();
     final worker = _worker ??= _start();
+    _heard();
     final id = _nextId++;
     final reading = _waiting[id] = Completer<List<OcrLine>>();
     if (onSeen != null) _watching[id] = onSeen;
@@ -45,7 +50,7 @@ class PpOcrInference {
     } finally {
       _waiting.remove(id);
       _watching.remove(id);
-      if (_waiting.isEmpty) _rest = Timer(_kKeepWorker, _stop);
+      if (_waiting.isEmpty) _stop();
     }
   }
 
@@ -63,6 +68,7 @@ class PpOcrInference {
       _here('scan_worker.dart.js').toJS,
     );
     worker.onmessage = ((web.MessageEvent event) {
+      _heard();
       final reply = event.data as _Reply;
       final reading = _waiting[reply.id];
       if (reading == null || reading.isCompleted) return;
@@ -73,6 +79,7 @@ class PpOcrInference {
         return;
       }
       final lines = reply.lines;
+      if (lines == null && reply.error == null) return;
       if (lines == null) {
         reading.completeError(StateError('Scan failed: ${reply.error}'));
       } else {
@@ -89,8 +96,13 @@ class PpOcrInference {
   static String _here(String path) =>
       Uri.parse(web.document.baseURI).resolve(path).toString();
 
+  void _heard() {
+    _silence?.cancel();
+    _silence = Timer(_kSilence, _stop);
+  }
+
   void _stop() {
-    _rest?.cancel();
+    _silence?.cancel();
     _worker?.terminate();
     _worker = null;
     for (final reading in _waiting.values) {

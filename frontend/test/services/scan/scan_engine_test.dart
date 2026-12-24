@@ -127,6 +127,155 @@ void main() {
     }
   });
 
+  // In a browser each graph lives in a worker of its own, which is started
+  // anew at every change from one to the other and ends when all are done.
+  test('the lines are found once, then read, then the graphs are let go',
+      () async {
+    final asked = <String>[];
+    await ScanEngine(
+      detector: (data, shape) {
+        asked.add('find');
+        return _detect(data, shape);
+      },
+      recognizer: (data, shape) {
+        asked.add('read');
+        return _read(data, shape);
+      },
+      onGraphsDone: () => asked.add('done'),
+      characters: _characters,
+    ).read(
+        _page(640, 480, [
+          for (var y = 60.0; y < 440; y += 80) (80, y, 400),
+        ]),
+        const {},
+        OcrPageKind.list);
+    expect(asked.first, 'find');
+    expect(asked.last, 'done');
+    expect(asked.where((a) => a != 'read'), ['find', 'done']);
+  });
+
+  test('a receipt that does not add up is read with the other finder',
+      () async {
+    // Each bar's shade says what is printed there.
+    const printed = {
+      10: 'milk 1,00',
+      30: 'brot 2,00',
+      50: 'total 3,00',
+      70: 'total 9,00',
+    };
+    final characters = {...printed.values.join().split('')}.toList();
+    PagePhoto receipt(List<int> shades) {
+      final photo = _page(480, 640, const []);
+      for (final (i, shade) in shades.indexed) {
+        for (var y = 100 + i * 90; y < 130 + i * 90; y++) {
+          photo.rgb.fillRange((y * 480 + 60) * 3, (y * 480 + 420) * 3, shade);
+        }
+      }
+      return photo;
+    }
+
+    var second = 0;
+    ScanEngine engine({required bool misses}) => ScanEngine(
+          // The first finder may overlook the second line.
+          detector: (data, shape) => [
+            for (final (y, row) in _detect(data, shape).indexed)
+              misses && (y / shape[2] * 640 - 205).abs() < 40
+                  ? List.filled(row.length, 0.0)
+                  : row,
+          ],
+          listDetector: (data, shape) {
+            second++;
+            return _detect(data, shape);
+          },
+          recognizer: (data, shape) {
+            final middle = shape[2] ~/ 2 * shape[3] + shape[3] ~/ 2;
+            final shade = (data[middle] + 1) * 127.5;
+            final text = printed[printed.keys.reduce(
+                (a, b) => (a - shade).abs() < (b - shade).abs() ? a : b)]!;
+            return [
+              for (final letter in text.split(''))
+                for (final c in [0, characters.indexOf(letter) + 1])
+                  [
+                    for (var i = 0; i < characters.length + 2; i++)
+                      i == c ? 1.0 : 0.0,
+                  ],
+            ];
+          },
+          characters: characters,
+        );
+    Future<List<String>> read(List<int> shades, {required bool misses}) async =>
+        [
+          for (final line in await engine(misses: misses)
+              .read(receipt(shades), const {}, OcrPageKind.document))
+            line.text,
+        ];
+
+    expect(await read([10, 30, 50], misses: true),
+        ['milk 1,00', 'brot 2,00', 'total 3,00']);
+    expect(second, greaterThan(0));
+
+    // One that adds up is not read again.
+    second = 0;
+    expect(await read([10, 30, 50], misses: false), hasLength(3));
+    expect(second, 0);
+
+    // Neither adds up: what was read first stays.
+    expect(await read([10, 30, 70], misses: true), ['milk 1,00', 'total 9,00']);
+
+    // Not a receipt.
+    second = 0;
+    expect(await read([], misses: true), isEmpty);
+    expect(second, 0);
+  });
+
+  test('a logo at the top of a receipt is looked at for a known shop',
+      () async {
+    const printed = {10: 'lde', 30: 'milk 1,00', 50: 'total 1,00'};
+    final characters = {...printed.values.join().split(''), 'z'}.toList();
+    Future<List<String>> read(double sure) async {
+      final photo = _page(480, 640, const []);
+      for (final (i, shade) in printed.keys.indexed) {
+        for (var y = 100 + i * 90; y < 130 + i * 90; y++) {
+          photo.rgb.fillRange((y * 480 + 60) * 3, (y * 480 + 420) * 3, shade);
+        }
+      }
+      final lines = await ScanEngine(
+        detector: _detect,
+        recognizer: (data, shape) {
+          final middle = shape[2] ~/ 2 * shape[3] + shape[3] ~/ 2;
+          final shade = (data[middle] + 1) * 127.5;
+          final text = printed[printed.keys.reduce(
+              (a, b) => (a - shade).abs() < (b - shade).abs() ? a : b)]!;
+          List<double> step(Map<String, double> likely) => [
+                likely[''] ?? 0,
+                for (final c in characters) likely[c] ?? 0,
+                0,
+              ];
+          if (text == 'lde') {
+            // Read as "lde", with "lidl" close behind.
+            return [
+              step({'l': 1}),
+              step({'': 1 - sure, 'i': sure}),
+              step({'d': 1}),
+              step({'e': 1 - sure, 'l': sure}),
+            ];
+          }
+          return [
+            for (final letter in text.split('')) ...[
+              step({'': 1}),
+              step({letter: 1}),
+            ],
+          ];
+        },
+        characters: characters,
+      ).read(photo, const {}, OcrPageKind.document);
+      return [for (final line in lines) line.text];
+    }
+
+    expect(await read(0.4), ['Lidl', 'milk 1,00', 'total 1,00']);
+    expect(await read(0.001), ['lde', 'milk 1,00', 'total 1,00']);
+  });
+
   for (final turns in [0, 1, 2, 3]) {
     test('a line can be cut out of a photo turned $turns quarters', () async {
       final photo = _page(640, 480, [

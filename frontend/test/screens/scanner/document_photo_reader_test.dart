@@ -89,6 +89,43 @@ void main() {
     expect(stillOnMoney, isTrue, reason: 'the expense sheet opens from here');
   });
 
+  testWidgets('a receipt that could not be read keeps its photo',
+      (tester) async {
+    final ocr = _FakeOcr();
+    final reads = <DocumentPhoto<int>?>[];
+    await tester.pumpWidget(ProviderScope(
+      overrides: [ocrServiceProvider.overrideWithValue(ocr)],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Consumer(
+          builder: (context, ref, _) => Scaffold(
+            body: TextButton(
+              onPressed: () async => reads.add(await readDocumentPhoto<int>(
+                context,
+                ref,
+                capture: _capture,
+                readingMessage: 'Reading the receipt',
+                interpret: (lines) async => lines.length,
+                keepPhoto: true,
+              )),
+              child: const Text('Scan'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Scan'));
+    await tester.pump();
+    ocr.answer.completeError(StateError('The scanner stopped.'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Reading the receipt'), findsNothing);
+    expect(reads.single?.capture, _capture);
+    expect(reads.single?.result, 0);
+  });
+
   // The panel is closed by removing that panel, never by popping whatever
   // is on top: a page pushed mid-read (a tapped notification) must stay, and
   // a page swap (a deleted household, sign-out, a widget shortcut) that took

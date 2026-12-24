@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../config/scan_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../moments/moment.dart';
@@ -391,7 +390,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     );
     sheet.added.add(line);
     _edit(line);
-    if (line.place != null && image != null && kOneScanner) {
+    if (line.place != null && image != null) {
       unawaited(_readPiece(line, image));
     }
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reads photos with the scanner's own web worker in a real browser.
 
-    python tool/fetch_ocr_models.py --web     # with the one scanner on
+    dart run tool/fetch_scan_runtime.dart
     dart compile js -O4 web/scan_worker.dart -o web/scan_worker.dart.js
     python tool/scan_bar/web.py JOBS OUT.json [chromium|firefox] [--models DIR]
 
@@ -34,7 +34,7 @@ PAGE = """<!doctype html><body><script>
     const photo = new Uint8Array(await (await fetch('/photo/' + i)).arrayBuffer());
     const start = performance.now();
     const reply = await new Promise((done) => {
-      worker.onmessage = (e) => done(e.data);
+      worker.onmessage = (e) => { if (e.data.lines || e.data.error) done(e.data); };
       worker.postMessage({id: i, models: location.origin + '/models/', runtime: location.origin + '/scan/',
         photo, kind: job.kind, household: JSON.stringify(job.household)});
     });
@@ -51,7 +51,7 @@ def main() -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("browser", nargs="?", default="chromium", choices=("chromium", "firefox"))
     parser.add_argument("--models", type=Path, default=FRONTEND / "assets/models/scan")
-    parser.add_argument("--timeout", type=float, default=3000)
+    parser.add_argument("--timeout", type=float, default=9000)
     args = parser.parse_args()
     text = args.jobs.read_text(encoding="utf-8")
     lists = text.lstrip().startswith("[")

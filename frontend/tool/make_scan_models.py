@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the one scanner's models (assets/models/scan/, committed).
+"""Make the scanner's models (assets/models/scan/, committed).
 
     pip install onnx onnxruntime numpy pyyaml
     python tool/make_scan_models.py OUT_DIR [--recognizer TRAINED.onnx [--share 0.6]]
@@ -96,6 +96,62 @@ def prune(source: Path, characters: list[str], dest: Path) -> list[str]:
     return [characters[i - 1] for i in keep[1:-1]]
 
 
+def split_stem(path: Path) -> None:
+    """The finder's first step lays two half-size maps side by side and runs one
+    convolution over both: on a whole page 180 MB held at once, more than any
+    other step. The same sum in two convolutions needs a third less."""
+    import numpy as np
+    import onnx
+    from onnx import helper, numpy_helper
+
+    model = onnx.load(str(path))
+    graph = model.graph
+    made = {name: node for node in graph.node for name in node.output}
+    stored = {tensor.name: tensor for tensor in graph.initializer}
+    join = next(node for node in graph.node if node.op_type == "Concat")
+    conv = next(node for node in graph.node if join.output[0] in node.input)
+    scaled = made[conv.input[1]]
+    cast = made[scaled.input[0]]
+    weight = stored[cast.input[0]]
+    values = numpy_helper.to_array(weight)
+    half = values.shape[1] // 2
+    assert len(join.input) == 2 and conv.op_type == "Conv" and values.shape[1] == 2 * half
+    options = {a.name: helper.get_attribute_value(a) for a in conv.attribute}
+    parts = []
+    for i, source in enumerate(join.input):
+        name = f"{weight.name}_{i}"
+        # A copy, so each file holds its own bytes in order.
+        piece = np.ascontiguousarray(values[:, i * half:(i + 1) * half])
+        graph.initializer.append(numpy_helper.from_array(piece, name))
+        parts.append([
+            helper.make_node("Cast", [name], [f"{name}_f"], to=onnx.TensorProto.FLOAT),
+            helper.make_node("Mul", [f"{name}_f", scaled.input[1]], [f"{name}_w"]),
+            helper.make_node(
+                "Conv", [source, f"{name}_w", *(conv.input[2:] if i else [])], [f"{name}_sum"], **options),
+        ])
+    add = helper.make_node("Add", [parts[0][-1].output[0], parts[1][-1].output[0]], [conv.output[0]])
+    pool = made[join.input[0]]
+    nodes = []
+    for node in graph.node:
+        if node is cast or node is scaled or node is join:
+            continue
+        if node is conv:
+            nodes += [*parts[1], add]
+            continue
+        if node is pool:
+            continue
+        nodes.append(node)
+        # The small map is dealt with before the other one is made.
+        if node.output[0] == pool.input[0]:
+            nodes += [pool, *parts[0]]
+    graph.initializer.remove(weight)
+    kept = [onnx.NodeProto.FromString(node.SerializeToString()) for node in nodes]
+    del graph.node[:]
+    graph.node.extend(kept)
+    onnx.checker.check_model(model)
+    onnx.save(model, str(path))
+
+
 def main() -> int:
     import yaml
 
@@ -110,6 +166,7 @@ def main() -> int:
         work = Path(folder)
         for source, name in ((DETECTOR, "detector.onnx"), (LIST_DETECTOR, "list_detector.onnx")):
             shrink(str(fetch(source, "inference.onnx", work / name)), str(out / name))
+            split_stem(out / name)
         recognizer = fetch(RECOGNIZER, "inference.onnx", work / "rec.onnx")
         config = fetch(RECOGNIZER, "inference.yml", work / "rec.yml")
         settings = yaml.safe_load(config.read_text(encoding="utf-8"))

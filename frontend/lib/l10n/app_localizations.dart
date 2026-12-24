@@ -11104,7 +11104,7 @@ abstract class AppLocalizations {
   /// **'claimed'**
   String get listItemClaimed;
 
-  /// Quick add on Home: open the camera scanner (mobile only)
+  /// Quick add on Home: open the camera scanner
   ///
   /// In en, this message translates to:
   /// **'Scan a receipt or list'**

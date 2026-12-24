@@ -15,11 +15,48 @@ class PagePhoto {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) throw const FormatException('Unsupported scan image.');
     final upright = img.bakeOrientation(decoded);
-    return PagePhoto(
+    var photo = PagePhoto(
       upright.convert(numChannels: 3).getBytes(order: img.ChannelOrder.rgb),
       upright.width,
       upright.height,
     );
+    while (photo.width * photo.height > kMostPixels) {
+      photo = photo._halved();
+    }
+    return photo;
+  }
+
+  /// More than this many pixels are halved while they are taken in, on every
+  /// platform: a photo from a 48-megapixel phone would fill a browser tab.
+  static const int kMostPixels = 17 * 1000 * 1000;
+
+  /// How many rows [PagePhoto.fromRows] asks for at a time.
+  static const int kRows = 256;
+
+  /// From a decoder that gives four bytes a pixel: [rows] has those of [count]
+  /// rows from [top] on, a multiple of [kRows]. Taken in piece by piece, so
+  /// the whole photo is never there twice.
+  factory PagePhoto.fromRows(
+      int width, int height, Uint8List Function(int top, int count) rows) {
+    var by = 1;
+    while ((width ~/ by) * (height ~/ by) > kMostPixels) {
+      by *= 2;
+    }
+    PagePhoto piece(int top, int count) {
+      var part = PagePhoto.fromRgba(rows(top, count), width, count);
+      for (var b = by; b > 1; b ~/= 2) {
+        part = part._halved();
+      }
+      return part;
+    }
+
+    final w = width ~/ by, h = height ~/ by;
+    final rgb = Uint8List(w * h * 3);
+    for (var y = 0; y < h; y += kRows ~/ by) {
+      final count = math.min(kRows, (h - y) * by);
+      rgb.setAll(y * w * 3, piece(y * by, count).rgb);
+    }
+    return PagePhoto(rgb, w, h);
   }
 
   /// From the four bytes a pixel a browser canvas gives.

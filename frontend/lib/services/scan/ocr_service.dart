@@ -17,7 +17,7 @@ class OcrService {
   /// words in [household] (each spelling and how often it was used, see
   /// AppDatabase.getHouseholdVocabulary) wherever the pixels support them; a
   /// [OcrPageKind.document] is read as it stands. [onSeen] follows a list
-  /// while it is read (the one scanner only).
+  /// while it is read.
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
     Map<String, int> household = const {},

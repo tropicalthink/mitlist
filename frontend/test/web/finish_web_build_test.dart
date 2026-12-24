@@ -44,6 +44,9 @@ void main() {
     }
     put('sqlite3.wasm', 'sqlite');
     put('drift_worker.dart.js', worker);
+    put('scan_worker.dart.js', 'scanner');
+    put('scan/ort.wasm.min.js', 'runtime');
+    put('assets/assets/models/scan/recognizer.onnx', 'model');
     put('assets/NOTICES', 'licences');
     put(
         'main.dart.js',
@@ -159,6 +162,9 @@ void main() {
         allOf(contains('/drift_worker.dart.js'), contains('/manifest.json'),
             contains('/favicon.png'), contains('/icons/Icon-192.png')));
     expect(files.keys.where((f) => f.contains('NOTICES')), isEmpty);
+    // Of the scanner only its worker: that keeps its models and its runtime
+    // itself, once someone has scanned.
+    expect(files.keys.where((f) => f.contains('scan')), ['/scan_worker.dart.js']);
   });
 
   test('any change makes another build, also in a file that keeps its address',

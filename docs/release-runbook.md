@@ -205,7 +205,7 @@ while the servers run. It drops who planned each meal, nothing else.
 ## 8. The app saved in browsers, and the way out
 
 Since the release after `b50f0517a` a browser that visited once keeps the app
-(about 17 MB) and opens it without a connection. With one, the page always comes
+(about 18 MB) and opens it without a connection. With one, the page always comes
 from the server, so a deploy reaches everyone on their next load, and a load
 never mixes two builds. Someone on a line that answers after more than three
 seconds sees the saved version, and the new one as soon as it has come down,

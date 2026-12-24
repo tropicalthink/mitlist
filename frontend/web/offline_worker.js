@@ -33,9 +33,9 @@
   const PATIENCE = 3000;
 
   // Files of a build whose address stays the same: what they are for (the
-  // shared database worker, the browser itself) goes by it.
+  // shared database worker, the scanner's, the browser itself) goes by it.
   const NAMED =
-    /^\/(drift_worker\.dart\.js|manifest\.json|favicon\.png|icons\/Icon-192\.png)$/;
+    /^\/((drift|scan)_worker\.dart\.js|manifest\.json|favicon\.png|icons\/Icon-192\.png)$/;
   const HASHED = /^\/(js|a|ck)\//;
 
   // Where a page of the app can be, as nginx sees it: not the API, not a file.

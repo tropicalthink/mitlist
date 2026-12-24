@@ -1,5 +1,5 @@
 // What the app makes of the recipe photos in a run of read.dart:
-//   dart run tool/scan_bar/recipes.dart <run.json> [more runs]
+//   dart run tool/scan_bar/recipes.dart <run.json> [more runs] [--holdout]
 // scored against test/fixtures/scan_bar/recipes.json.
 import 'dart:convert';
 import 'dart:io';
@@ -13,8 +13,9 @@ bool _like(String a, String b) => nameSimilarity(a, b) >= 0.8;
 
 void main(List<String> arguments) {
   final truth = (jsonDecode(
-          File('test/fixtures/scan_bar/recipes.json').readAsStringSync())
-      as Map<String, dynamic>)['recipes'] as List<dynamic>;
+              File('test/fixtures/scan_bar/recipes.json').readAsStringSync())
+          as Map<String, dynamic>)[
+      arguments.contains('--holdout') ? 'holdout' : 'recipes'] as List<dynamic>;
   for (final path in arguments.where((a) => !a.startsWith('--'))) {
     final pages = (jsonDecode(File(path).readAsStringSync())
         as Map<String, dynamic>)['pages'] as Map<String, dynamic>;
@@ -23,7 +24,7 @@ void main(List<String> arguments) {
       final page = pages[recipe['id']] as Map<String, dynamic>?;
       if (page == null) continue;
       final draft = const RecipeTextParser().parse(ocrLines(page));
-      if (arguments.contains('--show')) {
+      if (arguments.contains('--show') && !arguments.contains('--holdout')) {
         stdout.writeln('#${recipe['id']}\n  title ${draft.title}\n  '
             '${draft.ingredients.join('\n  ')}\n  -> ${draft.steps.join('\n  -> ')}');
       }

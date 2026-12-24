@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:uuid/uuid.dart';
 
-import '../../config/scan_config.dart';
 import '../../storage/app_database.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
@@ -15,10 +14,6 @@ import 'scan_models.dart';
 
 const _uuid = Uuid();
 
-/// Below this recognizer confidence a line is never auto-accepted by the
-/// first scanner. The one scanner asks for [kSureReading].
-const double kMinOcrConfidenceForAutoAccept = 0.7;
-
 /// Single entry point for the grocery scan pipeline.
 ///
 /// Flow: portable crop → PP-OCRv6 → extract → resolve → aisle → confidence
@@ -28,19 +23,16 @@ class ScanPipelineService {
   final ExtractionService _extraction;
   final CanonicalResolverService _resolver;
   final ConfidenceService _confidence;
-  final bool _readsWithNames;
 
   ScanPipelineService({
     required AppDatabase db,
     CanonicalResolverService? resolver,
     OcrService? ocr,
-    bool readsWithNames = kOneScanner,
   })  : _db = db,
         _ocr = ocr ?? OcrService(),
         _extraction = ExtractionService(),
         _resolver = resolver ?? CanonicalResolverService(db),
-        _confidence = ConfidenceService(),
-        _readsWithNames = readsWithNames;
+        _confidence = ConfidenceService();
 
   Future<GroceryScanResult> run({
     required Uint8List imageBytes,
@@ -66,7 +58,7 @@ class ScanPipelineService {
 
     // 3. Set aside print and smudges around the list, then extract qty /
     //    unit / price / name.
-    final notList = likelyNotListLines(lines, readsWithNames: _readsWithNames);
+    final notList = likelyNotListLines(lines);
     final parsed = _extraction.extractAll([
       for (var i = 0; i < lines.length; i++)
         notList.contains(i) && lines[i].markStatus == MarkStatus.normal
@@ -91,35 +83,11 @@ class ScanPipelineService {
         .forLines([for (final item in parsed) item.itemName]);
 
     for (final item in parsed) {
-      var resolved = await _resolver.resolve(
+      final resolved = await _resolver.resolve(
         item.itemName,
         groupId,
         context: resolutionContext,
       );
-      final primaryAutoThreshold = resolved.autoThreshold ?? 0.85;
-      // The one scanner weighed every reading against the names already.
-      if (!_readsWithNames && resolved.score < primaryAutoThreshold) {
-        for (final alternative in item.alternatives) {
-          if (alternative.text.isEmpty || alternative.relativeScore < 0.05) {
-            continue;
-          }
-          final candidate = await _resolver.resolve(
-            alternative.text,
-            groupId,
-            context: resolutionContext,
-          );
-          final candidateAutoThreshold = candidate.autoThreshold ?? 0.85;
-          // Beam readings may influence the result only when local grocery and
-          // household evidence can auto-accept one and it is materially better
-          // than the greedy reading. Otherwise the original OCR remains the
-          // reviewable result instead of being silently dictionary-corrected.
-          if (candidate.score >= candidateAutoThreshold &&
-              candidate.score >= resolved.score + 0.10) {
-            resolved = candidate;
-          }
-        }
-      }
-
       var prediction = _confidence.applyTo(
         GroceryPrediction(
           id: _uuid.v4(),
@@ -139,16 +107,13 @@ class ScanPipelineService {
         autoThreshold: resolved.autoThreshold,
         reviewThreshold: resolved.reviewThreshold,
       );
-      if (_readsWithNames) prediction = _asRead(prediction, item);
+      prediction = _asRead(prediction, item);
 
       // A shaky reading can still collide with a real alias. The resolver
       // only sees the text, so the recognizer's doubt caps it at review.
       final ocrConfidence = item.ocrConfidence;
       if (ocrConfidence != null &&
-          ocrConfidence <
-              (_readsWithNames
-                  ? kSureReading
-                  : kMinOcrConfidenceForAutoAccept) &&
+          ocrConfidence < kSureReading &&
           prediction.confidenceLevel == ConfidenceLevel.autoAccept) {
         prediction =
             prediction.copyWith(confidenceLevel: ConfidenceLevel.review);
@@ -172,14 +137,12 @@ class ScanPipelineService {
       imageBytes: cropped,
       items: predictions,
       ignored: ignored,
-      engine: _readsWithNames
-          ? 'one-scanner'
-          : 'ppocrv6-small-det-medium-rec-ctc-beam-onnx',
+      engine: 'one-scanner',
       needsReview: needsReview,
     );
   }
 
-  /// The one scanner reads with every name at hand, so what it says stands: a
+  /// The scanner reads with every name at hand, so what it says stands: a
   /// line that is no sure match keeps its own spelling rather than the nearest
   /// product's. Its runners-up come along, also where it is sure: a sure line
   /// can be wrong, and is then put right like any other.

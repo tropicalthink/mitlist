@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:mitlist/config/scan_config.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/list_provider.dart';
@@ -87,7 +86,6 @@ class _App extends OfflineApp {
               db: db,
               ocr: reader,
               resolver: CanonicalResolverService(db),
-              readsWithNames: true,
             )),
       ];
 }
@@ -250,12 +248,7 @@ void main() {
     await tester.tapAt(page.topLeft + Offset(100, 300) * (page.width / 400));
     await settle(tester);
     expect(find.byType(EditableText), findsOneWidget);
-    if (kOneScanner) {
-      await tester.tap(find.text('Dove Soap'));
-    } else {
-      await tester.enterText(find.byType(EditableText), 'Dove Soap');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-    }
+    await tester.tap(find.text('Dove Soap'));
     await settle(tester);
     await tester.tap(find.text('Add 4 items to Shop'));
     await settle(tester);

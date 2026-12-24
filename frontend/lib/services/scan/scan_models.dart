@@ -5,7 +5,7 @@ import 'resolve_result.dart';
 
 export 'ocr_line.dart';
 
-/// How likely the one scanner's reading of a line must be before the review
+/// How likely the scanner's reading of a line must be before the review
 /// shows it as settled. Below, it is marked as unsure and offers the
 /// runners-up: an invented item costs more than a second look. At 0.85 about
 /// one settled line in twelve is wrong or no item at all (tune, new household),
@@ -179,7 +179,7 @@ class GroceryScanResult {
     this.imageBytes,
     required this.items,
     this.ignored = const [],
-    this.engine = 'ppocrv6-small-det-medium-rec-onnx-fp16w',
+    this.engine = 'one-scanner',
     this.needsReview = false,
   });
 }
