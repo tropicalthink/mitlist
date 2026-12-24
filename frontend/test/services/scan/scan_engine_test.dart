@@ -127,6 +127,33 @@ void main() {
     }
   });
 
+  // In a browser each graph lives in a worker of its own, which is started
+  // anew at every change from one to the other and ends when all are done.
+  test('the lines are found once, then read, then the graphs are let go',
+      () async {
+    final asked = <String>[];
+    await ScanEngine(
+      detector: (data, shape) {
+        asked.add('find');
+        return _detect(data, shape);
+      },
+      recognizer: (data, shape) {
+        asked.add('read');
+        return _read(data, shape);
+      },
+      onGraphsDone: () => asked.add('done'),
+      characters: _characters,
+    ).read(
+        _page(640, 480, [
+          for (var y = 60.0; y < 440; y += 80) (80, y, 400),
+        ]),
+        const {},
+        OcrPageKind.list);
+    expect(asked.first, 'find');
+    expect(asked.last, 'done');
+    expect(asked.where((a) => a != 'read'), ['find', 'done']);
+  });
+
   test('a receipt that does not add up is read with the other finder',
       () async {
     // Each bar's shade says what is printed there.

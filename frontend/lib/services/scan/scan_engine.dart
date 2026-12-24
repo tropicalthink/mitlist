@@ -152,12 +152,14 @@ class ScanEngine {
     required RunGraph detector,
     RunGraph? listDetector,
     required RunGraph recognizer,
+    void Function()? onGraphsDone,
     required List<String> characters,
     String words = '',
     PpOcrProcessor processor = const PpOcrProcessor(),
   })  : _detector = detector,
         _listDetector = listDetector ?? detector,
         _recognizer = recognizer,
+        _onGraphsDone = onGraphsDone,
         _characters = characters,
         _words = _wordsIn(words),
         _processor = processor,
@@ -169,6 +171,9 @@ class ScanEngine {
   /// quicker, by the smaller [_detector].
   final RunGraph _listDetector;
   final RunGraph _recognizer;
+
+  /// Told when what is left of a page needs no graph.
+  final void Function()? _onGraphsDone;
   final PpOcrProcessor _processor;
   final List<String> _characters;
 
@@ -232,6 +237,7 @@ class ScanEngine {
   }) async {
     final strips = await stripsOf(photo, kind,
         bands: household.isNotEmpty, onSeen: onSeen);
+    if (kind == OcrPageKind.list) _onGraphsDone?.call();
     final lines = linesOf(strips, household);
     return kind == OcrPageKind.document
         ? _checkedReceipt(photo, strips, lines)

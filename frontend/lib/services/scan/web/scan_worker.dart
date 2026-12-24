@@ -12,8 +12,11 @@ import '../page_photo.dart';
 import '../scan_engine.dart';
 
 /// The worker that reads photos in a browser: the phones' own [ScanEngine]
-/// with ONNX Runtime Web running the two graphs. Everything heavy happens
-/// here, so the page keeps moving while a photo is read.
+/// with ONNX Runtime Web running the graphs. Everything heavy happens here, so
+/// the page keeps moving while a photo is read.
+///
+/// Each graph runs in a worker of its own, one at a time ([_Graphs]): the
+/// runtime never gives memory back, and only the end of a worker does.
 ///
 /// The page sends `{id, models, runtime, photo, kind, household}` (the
 /// first two say where the files are) and gets
@@ -26,6 +29,10 @@ void scanWorkerMain() {
   // One photo at a time.
   var last = Future<void>.value();
   scope.onmessage = ((web.MessageEvent event) {
+    if ((event.data as _Graph).model != null) {
+      _serve(scope, event.data as _Graph);
+      return;
+    }
     final request = event.data as _Request;
     last = last.then((_) async {
       // Fetching the files can take minutes on a slow network.
@@ -131,45 +138,153 @@ Future<ScanEngine> _loadEngine(
     files.fetch('${models}characters.json'),
     files.fetch('${models}words.txt'),
   ]);
-  String script(JSArrayBuffer source) => web.URL.createObjectURL(
-      web.Blob([source].toJS, web.BlobPropertyBag(type: 'text/javascript')));
-  scope.importScripts(script(runtime).toJS);
-  final ort = globalContext['ort'] as _Ort;
-  ort.env.wasm
-    // Threads need a page isolated from other origins, which sign-in windows
-    // and hosted fonts are not.
-    ..numThreads = 1
-    ..wasmBinary = wasm
-    ..wasmPaths = _WasmPaths(mjs: script(glue));
-  final options = _SessionOptions(
-    executionProviders: ['wasm'.toJS].toJS,
-    graphOptimizationLevel: 'all',
-    // A page is read in lines of every length, and what the runtime puts by
-    // for each is never given back: a tab on a phone has no room for that.
-    enableCpuMemArena: false,
-    enableMemPattern: false,
-  );
-  Future<_Session> session(JSArrayBuffer model) =>
-      ort.inferenceSession.create(model, options).toDart;
-  final recognize = await session(recognizer);
+  final graphs = _Graphs(scope, runtime, glue, wasm);
   // A page needs one of the two finders, a doubtful receipt both. The other
   // one's file is fetched all the same, for a first use without a network.
   RunGraph finder(String url) {
     final file = files.fetch(url)..ignore();
-    Future<_Session>? finder;
-    return (data, shape) async =>
-        _run(ort, await (finder ??= file.then(session)), data, shape);
+    return (data, shape) async => graphs.run(await file, data, shape);
   }
 
   return ScanEngine(
     detector: finder('${models}detector.onnx'),
     listDetector: finder('${models}list_detector.onnx'),
-    recognizer: (data, shape) => _run(ort, recognize, data, shape),
+    recognizer: (data, shape) => graphs.run(recognizer, data, shape),
+    onGraphsDone: graphs.end,
     characters:
         (jsonDecode(utf8.decode(characters.toDart.asUint8List())) as List)
             .cast<String>(),
     words: utf8.decode(words.toDart.asUint8List()),
   );
+}
+
+/// Runs one graph after the other, each in a worker that ends when the next
+/// one is asked: finding the lines takes hundreds of megabytes that reading
+/// them does not need, and a phone's browser closes a tab for less.
+class _Graphs {
+  _Graphs(this._scope, this._runtime, this._glue, this._wasm);
+
+  final web.DedicatedWorkerGlobalScope _scope;
+  final JSArrayBuffer _runtime, _glue, _wasm;
+  JSArrayBuffer? _model;
+  web.Worker? _worker;
+
+  Future<List<List<double>>> run(
+      JSArrayBuffer model, Float32List data, List<int> shape) async {
+    if (!identical(model, _model)) end();
+    _model = model;
+    final fresh = _worker == null;
+    final worker = _worker ??= web.Worker(_scope.location.href.toJS);
+    final answer = Completer<_Output>();
+    worker.onmessage = ((web.MessageEvent event) =>
+        answer.complete(event.data as _Output)).toJS;
+    worker.onerror = ((web.Event _) {
+      if (!answer.isCompleted) {
+        answer.completeError(StateError('The runtime stopped.'));
+      }
+    }).toJS;
+    if (fresh) {
+      worker.postMessage(
+          _Graph(model: model, runtime: _runtime, glue: _glue, wasm: _wasm));
+    }
+    final tensor = data.toJS;
+    worker.postMessage(
+        _Input(data: tensor, shape: [for (final n in shape) n.toJS].toJS),
+        [(tensor as JSObject)['buffer']!].toJS);
+    final output = await answer.future;
+    final values = output.data?.toDart;
+    if (values == null) throw StateError(output.error ?? '');
+    final width = output.width;
+    return [
+      for (var at = 0; at < values.length; at += width)
+        Float32List.sublistView(values, at, at + width),
+    ];
+  }
+
+  void end() {
+    _worker?.terminate();
+    _worker = null;
+    _model = null;
+  }
+}
+
+/// The other side of [_Graphs]: this worker runs [graph] and nothing else.
+void _serve(web.DedicatedWorkerGlobalScope scope, _Graph graph) {
+  Future<(_Ort, _Session)> load() async {
+    String script(JSArrayBuffer source) => web.URL.createObjectURL(
+        web.Blob([source].toJS, web.BlobPropertyBag(type: 'text/javascript')));
+    scope.importScripts(script(graph.runtime).toJS);
+    final ort = globalContext['ort'] as _Ort;
+    ort.env.wasm
+      // Threads need a page isolated from other origins, which sign-in windows
+      // and hosted fonts are not.
+      ..numThreads = 1
+      ..wasmBinary = graph.wasm
+      ..wasmPaths = _WasmPaths(mjs: script(graph.glue));
+    final session = await ort.inferenceSession
+        .create(
+            graph.model!,
+            _SessionOptions(
+              executionProviders: ['wasm'.toJS].toJS,
+              graphOptimizationLevel: 'all',
+              // A page is read in lines of every length, and what the runtime
+              // puts by for each is never given back.
+              enableCpuMemArena: false,
+              enableMemPattern: false,
+            ))
+        .toDart;
+    return (ort, session);
+  }
+
+  final loaded = load();
+  scope.onmessage = ((web.MessageEvent event) {
+    final input = event.data as _Input;
+    () async {
+      try {
+        final (ort, session) = await loaded;
+        final feeds = JSObject()
+          ..[session.inputNames.toDart.first.toDart] =
+              _Tensor('float32', input.data, input.shape);
+        final outputs = await session.run(feeds).toDart;
+        final output =
+            outputs[session.outputNames.toDart.first.toDart] as _Tensor;
+        // Its own copy: the runtime's may be a view of its whole memory.
+        scope.postMessage(_Output(
+          data: Float32List.fromList(output.data.toDart).toJS,
+          width: output.dims.toDart.last.toDartInt,
+        ));
+      } catch (error) {
+        scope.postMessage(_Output(error: '$error'));
+      }
+    }();
+  }).toJS;
+}
+
+/// The first message to a graph's worker.
+extension type _Graph._(JSObject _) implements JSObject {
+  external factory _Graph({
+    JSArrayBuffer? model,
+    JSArrayBuffer runtime,
+    JSArrayBuffer glue,
+    JSArrayBuffer wasm,
+  });
+  external JSArrayBuffer? get model;
+  external JSArrayBuffer get runtime;
+  external JSArrayBuffer get glue;
+  external JSArrayBuffer get wasm;
+}
+
+extension type _Input._(JSObject _) implements JSObject {
+  external factory _Input({JSFloat32Array data, JSArray<JSNumber> shape});
+  external JSFloat32Array get data;
+  external JSArray<JSNumber> get shape;
+}
+
+extension type _Output._(JSObject _) implements JSObject {
+  external factory _Output({JSFloat32Array? data, int width, String? error});
+  external JSFloat32Array? get data;
+  external int get width;
+  external String? get error;
 }
 
 /// The model and runtime files, kept by the browser after the first scan so
@@ -217,29 +332,6 @@ class _ScanFiles {
     }
     return answer.arrayBuffer().toDart;
   }
-}
-
-Future<List<List<double>>> _run(
-  _Ort ort,
-  _Session session,
-  Float32List data,
-  List<int> shape,
-) async {
-  final input = _Tensor(
-    'float32',
-    data.toJS,
-    [for (final side in shape) side.toJS].toJS,
-  );
-  final feeds = JSObject()..[session.inputNames.toDart.first.toDart] = input;
-  final outputs = await session.run(feeds).toDart;
-  final output = outputs[session.outputNames.toDart.first.toDart] as _Tensor;
-  final sides = [for (final side in output.dims.toDart) side.toDartInt];
-  final values = output.data.toDart;
-  final width = sides.last, rows = sides[sides.length - 2];
-  return [
-    for (var row = 0; row < rows; row++)
-      Float32List.sublistView(values, row * width, (row + 1) * width),
-  ];
 }
 
 // ------------------------------------------------- ONNX Runtime Web's API ---
