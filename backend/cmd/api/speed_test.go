@@ -884,7 +884,7 @@ func (r *speedRig) load(t testing.TB, rate int, d time.Duration) map[string][]ti
 		path         func(g, l string) string
 		body         func() any
 	}{
-		{"GET /groups/{id}/home", "GET", 4, func(g, _ string) string { return "/groups/" + g + "/home" }, nil},
+		{"GET /groups/{id}/home", "GET", 4, func(g, _ string) string { return "/groups/" + g + "/home?date=" + time.Now().Format("2006-01-02") }, nil},
 		{"GET /lists", "GET", 4, func(g, _ string) string { return "/lists?group_id=" + g + page }, nil},
 		{"GET /lists/{id}/items", "GET", 5, func(_, l string) string { return "/lists/" + l + "/items?limit=500&offset=0" }, nil},
 		{"GET /expenses", "GET", 2, func(g, _ string) string { return "/expenses?group_id=" + g + page }, nil},
