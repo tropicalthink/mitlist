@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 // Adding an expense costs the same number of statements whoever it is split
@@ -24,7 +28,16 @@ func TestCreateExpense_StatementsDoNotGrowWithItsPeople(t *testing.T) {
 	statements := func(between []string) int {
 		tr.take()
 		h.expense("ana", 120000, between...)
-		return len(tr.take())
+		require.True(t, safego.Wait(context.Background()), "its news is saved after the answer")
+		n := 0
+		for _, st := range tr.take() {
+			// The live stream reads the event back in its own time, sometimes
+			// within this count and sometimes after it.
+			if !strings.Contains(st.SQL, "FROM sse_events") {
+				n++
+			}
+		}
+		return n
 	}
 	statements(names[:3]) // warm the prepared statements
 	three, twelve := statements(names[:3]), statements(names)
