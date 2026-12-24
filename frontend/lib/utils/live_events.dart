@@ -41,6 +41,7 @@ const _feedPrefixes = [
 
 const _feedEvents = {
   'group:updated',
+  'group:sections_changed',
   'pinwall:post_created',
   'pinwall:post_deleted',
 };
