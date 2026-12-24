@@ -115,6 +115,12 @@ class _Lists implements ListRepository {
   }
 
   @override
+  String resolveListId(String listId) => listId;
+
+  @override
+  String resolveItemId(String itemId) => itemId;
+
+  @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
 
   @override

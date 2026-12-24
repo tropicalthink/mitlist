@@ -554,6 +554,10 @@ void main() {
     phone.auth.guestMade.complete();
     await phone.settle(tester, 40);
     expect(find.byType(ColdStartScreen), findsOneWidget);
+    // The server has it all the same: they may close the tab now.
+    Iterable<Object?> onServer() =>
+        phone.server.items.values.map((i) => i['name']);
+    expect(onServer(), ['Oat milk']);
     // Still typing: the next thing is taken like the first.
     await tester.enterText(find.byType(EditableText).first, 'Bread');
     tester
@@ -561,12 +565,15 @@ void main() {
         .onSubmitted!('Bread');
     await phone.settle(tester, 10);
     expect(find.text('Bread'), findsWidgets);
+    expect(onServer(), ['Oat milk', 'Bread']);
 
     FocusManager.instance.primaryFocus!.unfocus();
     await phone.settleUntil(tester, find.byType(ListDetailScreen));
     expect(find.byType(ListDetailScreen), findsOneWidget);
     expect(find.text('Oat milk'), findsOneWidget);
     expect(find.text('Bread'), findsOneWidget);
+    await phone.settle(tester, 10);
+    expect(onServer(), ['Oat milk', 'Bread']);
     await phone.close(tester);
   });
 

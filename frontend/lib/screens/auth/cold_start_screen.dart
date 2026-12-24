@@ -382,9 +382,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // Not over: closing the invite sheet again takes this list after all (the
     // next go finds the household and list just made).
     if (_paused) return false;
-    await _doneTyping();
+    final addedBy = guestId ?? auth.cachedMe?.id;
+    await _doneTyping(list, addedBy: addedBy);
     if (_paused) return false;
-    await _handOff(list, addedBy: guestId ?? auth.cachedMe?.id);
+    await _handOff(list, addedBy: addedBy);
     return true;
   }
 
@@ -399,12 +400,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final app = _app;
     ItemList? shown;
     var shownItems = const <ListItem>[];
+    var listId = list.id;
     try {
-      final repo = await app.read(listRepositoryProvider.future);
-      _repo = repo;
-      _listId = list.id;
-      _addedBy = addedBy;
-      _syncToList();
+      final repo = await _open(list, addedBy: addedBy);
       // Every write done, those of lines added or ticked meanwhile too, then
       // the list read as its screen will first draw it.
       while (true) {
@@ -414,6 +412,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         if (!identical(pending, _writes)) continue;
         shown = saved.list ?? list;
         shownItems = saved.items;
+        // Sent already, it may have the server's id by now.
+        listId = repo.resolveListId(listId);
         break;
       }
     } catch (_) {
@@ -438,20 +438,26 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       app.read(pendingAuthNavigationProvider.notifier).state = '/lists';
     } else {
       app.read(coldStartHandoffProvider.notifier).state = ColdStartHandoff(
-        listId: list.id,
+        listId: listId,
         lines: leftOver,
-        itemIds: _written.values.toList(),
+        itemIds: [
+          for (final id in _written.values) _repo?.resolveItemId(id) ?? id,
+        ],
         composerText: _composer.text,
         suggestions: _suggestions,
         // Without the list to draw it opens with a blank body: no line to
         // carry over on its first frame.
         addLine: shown == null ? null : _addLine,
-        editItemId: _composerFocus.hasFocus ? null : _written[_editWanted],
+        editItemId: switch (_written[_editWanted]) {
+          final id? when !_composerFocus.hasFocus =>
+            _repo?.resolveItemId(id) ?? id,
+          _ => null,
+        },
         list: shown,
         items: shownItems,
       );
       app.read(pendingAuthNavigationProvider.notifier).state =
-          firstListPath(list.id);
+          firstListPath(listId);
     }
     app.read(isGuestProvider.notifier).state = true;
     app.read(authStateProvider.notifier).state = true;
@@ -460,15 +466,35 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// The list waits for an open menu, which would stay on top of it with this
   /// screen's own actions. With a screen reader in a browser it also waits
   /// until the add line is left, which cannot move while it is in use
-  /// ([movedFieldLosesTyping]). This screen keeps what they add meanwhile
-  /// like it does offline.
-  Future<void> _doneTyping() async {
+  /// ([movedFieldLosesTyping]). They may type for long, or close the tab right
+  /// after: what they add goes to the list and the server meanwhile.
+  Future<void> _doneTyping(ItemList list, {String? addedBy}) async {
+    Future<void>? sent;
     while (mounted &&
         !_paused &&
         !_backWanted &&
         (_menuOpen || (movedFieldLosesTyping && _composerFocus.hasFocus))) {
+      if (!_menuOpen) {
+        final repo = _repo ?? await _open(list, addedBy: addedBy);
+        if (!identical(sent, _writes)) {
+          final writes = sent = _writes;
+          unawaited(writes
+              .then((_) => repo.drainOutboxOnce())
+              .catchError(reportSilentFailure));
+        }
+      }
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
+  }
+
+  /// From here on what is on this screen is written to [list].
+  Future<ListRepository> _open(ItemList list, {String? addedBy}) async {
+    final repo = await _app.read(listRepositoryProvider.future);
+    _repo = repo;
+    _listId = list.id;
+    _addedBy = addedBy;
+    _syncToList();
+    return repo;
   }
 
   /// Once the list exists, every line goes straight onto it, in order and
