@@ -60,7 +60,10 @@ Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
   13-inch iPad window (2064×2752 at 2×), the size App Store Connect requires.
   `npm run check:official-launch` fails while any `data-launch-placeholder`
   element remains in `HomePage.astro`.
-- Localized homepages ship at `/en/`, `/de/`, `/es/`, `/fr/`, and `/nl/`.
+- English pages have no prefix (`/`, `/hosting/`); the others are under `/de/`,
+  `/es/`, `/fr/` and `/nl/`. `/en/…` redirects, so each text has one address.
+- `www.mitlist.me` is a small Worker (`www/`) that redirects to `mitlist.me`.
+- After a publish, `npm run indexnow` tells Bing and others what changed.
 
 ## Commands
 

@@ -3,3 +3,14 @@
 /testing/ /mobile-beta/ 301
 # The self-host install command: always the newest release's script.
 /install.sh https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh 302
+# English has no prefix: one address per page, so search engines see each text once.
+/en / 301
+/en/ / 301
+/en/hosting /hosting/ 301
+/en/hosting/ /hosting/ 301
+/en/mobile-beta /mobile-beta/ 301
+/en/mobile-beta/ /mobile-beta/ 301
+/en/security /security/ 301
+/en/security/ /security/ 301
+/en/transparency /transparency/ 301
+/en/transparency/ /transparency/ 301

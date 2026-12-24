@@ -61,7 +61,7 @@ const copy = {
   },
 }[language];
 ---
-<Layout title={copy.title} description={copy.description} language={language} canonical={detectLanguage ? "/mobile-beta/" : localizedPath(language, "mobile-beta")} alternates={localizedAlternates("mobile-beta")} xDefault="/mobile-beta/" detectLanguage={detectLanguage}>
+<Layout title={copy.title} description={copy.description} language={language} canonical={localizedPath(language, "mobile-beta")} alternates={localizedAlternates("mobile-beta")} xDefault="/mobile-beta/" detectLanguage={detectLanguage}>
   <SiteHeader language={language} languagePath="mobile-beta" />
   <main id="main-content" tabindex="-1">
     <section class="wrap download">

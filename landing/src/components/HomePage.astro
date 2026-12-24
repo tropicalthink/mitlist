@@ -8,6 +8,7 @@ import InstallCommand from "./InstallCommand.astro";
 import { homeCopy } from "../data/home";
 import { hostingCopy } from "../data/hosting";
 import { localizedAlternates, localizedPath, privacyPath, site, supportedLanguages, type SiteLanguage } from "../data/site";
+import { versioned } from "../data/versioned";
 import type { ScreenName } from "../data/screens";
 
 interface Props { language: SiteLanguage; detectLanguage?: boolean; }
@@ -32,7 +33,7 @@ const proof = [
   { ...copy.trust[1], href: localizedPath(language, "hosting"), link: copy.hostingLink },
   copy.trust[2],
 ];
-const pageUrl = new URL(detectLanguage ? "/" : localizedPath(language), site.origin).href;
+const pageUrl = new URL(localizedPath(language), site.origin).href;
 const organization = `${site.origin}/#organization`;
 // Who makes it, the site, the app and the questions below, as schema.org data.
 const jsonLd = {
@@ -67,7 +68,8 @@ const jsonLd = {
       offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       isAccessibleForFree: true,
       license: "https://www.gnu.org/licenses/agpl-3.0.html",
-      downloadUrl: site.playStoreUrl,
+      downloadUrl: [site.playStoreUrl, site.testFlightUrl],
+      screenshot: new URL(versioned(`/screens/${language}/list-after-light.webp`), site.origin).href,
       publisher: { "@id": organization },
     },
     {
@@ -84,7 +86,7 @@ const jsonLd = {
 };
 ---
 
-<Layout title={copy.metaTitle} description={copy.metaDescription} language={language} canonical={detectLanguage ? "/" : localizedPath(language)} alternates={localizedAlternates()} xDefault="/" detectLanguage={detectLanguage} imageAlt={copy.socialAlt}>
+<Layout title={copy.metaTitle} description={copy.metaDescription} language={language} canonical={localizedPath(language)} alternates={localizedAlternates()} xDefault="/" detectLanguage={detectLanguage} imageAlt={copy.socialAlt}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <SiteHeader home language={language} />
   <main id="main-content" tabindex="-1">

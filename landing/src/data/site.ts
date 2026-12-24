@@ -17,7 +17,6 @@ export const site = {
   mobileBetaPath: "/mobile-beta/",
   playStoreUrl: "https://play.google.com/store/apps/details?id=me.mitlist",
   testFlightUrl: "https://testflight.apple.com/join/dy8Gm4Fj",
-  statusUrl: "https://status.mitlist.me",
   feedbackUrl: "https://feedback.mitlist.me",
   repositoryUrl: "https://github.com/tropicalthink/mitlist",
   selfHostInstall: "curl -fsSL https://mitlist.me/install.sh | sh",
@@ -58,7 +57,11 @@ export function localizedAlternates(path = "") {
   return supportedLanguages.map((language) => ({ language, path: localizedPath(language, path) }));
 }
 
+/** English has no prefix (/, /hosting/), so each text has one address; the others are /{language}/…. */
 export function localizedPath(language: SiteLanguage, path = "") {
-  const suffix = path && !path.startsWith("/") ? `/${path}` : path;
-  return suffix ? `/${language}${suffix.replace(/\/?$/, "/")}` : `/${language}/`;
+  const slug = path.replace(/^\/|\/$/g, "");
+  return `${language === "en" ? "" : `/${language}`}/${slug ? `${slug}/` : ""}`;
 }
+
+/** The languages with pages of their own under /{language}/. */
+export const prefixedLanguages = supportedLanguages.filter((language) => language !== "en");

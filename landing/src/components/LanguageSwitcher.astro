@@ -9,7 +9,7 @@ const { language = "en", path = "" } = Astro.props;
   <span class="visually-hidden">Language</span>
   <select aria-label="Language" data-language-picker>
     {supportedLanguages.map((code) => (
-      <option value={localizedPath(code, path)} selected={code === language}>{languageNames[code]}</option>
+      <option value={localizedPath(code, path)} data-language={code} selected={code === language}>{languageNames[code]}</option>
     ))}
   </select>
 </label>
@@ -17,7 +17,7 @@ const { language = "en", path = "" } = Astro.props;
 <script>
   document.querySelectorAll<HTMLSelectElement>("[data-language-picker]").forEach((picker) => {
     picker.addEventListener("change", () => {
-      document.cookie = `mitlist-language=${picker.value.split("/")[1]};path=/;max-age=31536000;SameSite=Lax`;
+      document.cookie = `mitlist-language=${picker.selectedOptions[0].dataset.language};path=/;max-age=31536000;SameSite=Lax`;
       window.location.assign(picker.value);
     });
   });

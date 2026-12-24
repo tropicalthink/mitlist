@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
-import { localizedAlternates, localizedPath, type SiteLanguage } from "../data/site";
+import { localizedAlternates, localizedPath, site, type SiteLanguage } from "../data/site";
 
 interface Props {
   title: string;
@@ -11,30 +11,42 @@ interface Props {
   heading: string;
   intro: string;
   language: SiteLanguage;
-  /** The page's name in its URLs: /{slug}/ (English, and the language chooser) and /{language}/{slug}/. */
+  /** The page's name in its URLs: /{slug}/ in English, /{language}/{slug}/ in the others. */
   slug: string;
   /** The unprefixed /{slug}/ page: English, x-default, sends other browsers to their language. */
   detectLanguage?: boolean;
+  /** Two cards side by side, however wide the page. */
+  two?: boolean;
 }
-const { title, description, eyebrow, heading, intro, language, slug, detectLanguage = false } = Astro.props;
-const xDefault = `/${slug}/`;
+const { title, description, eyebrow, heading, intro, language, slug, detectLanguage = false, two = false } = Astro.props;
+const xDefault = localizedPath("en", slug);
+// A word with a hyphen ("self-hosted") stays on one line.
+const words = heading.split(/(\S+-\S+)/);
+const breadcrumbs = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [["mitlist", localizedPath(language)], [title.replace(/ — mitlist$/, ""), localizedPath(language, slug)]].map(([name, path], i) => ({
+    "@type": "ListItem", position: i + 1, name, item: new URL(path, site.origin).href,
+  })),
+};
 ---
 
-<Layout title={title} description={description} language={language} canonical={detectLanguage ? xDefault : localizedPath(language, slug)} alternates={localizedAlternates(slug)} xDefault={xDefault} detectLanguage={detectLanguage}>
+<Layout title={title} description={description} language={language} canonical={localizedPath(language, slug)} alternates={localizedAlternates(slug)} xDefault={xDefault} detectLanguage={detectLanguage}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbs)} />
   <SiteHeader language={language} languagePath={slug} />
   <main id="main-content" tabindex="-1">
     <section class="info-hero">
       <div class="wrap">
         <div class="info-hero__copy">
           <span class="stamp">{eyebrow}</span>
-          <h1 class="display">{heading}</h1>
+          <h1 class="display">{words.map((part, i) => (i % 2 ? <span class="whole">{part}</span> : part))}</h1>
           <p class="lead">{intro}</p>
         </div>
       </div>
     </section>
     <section class="section-pad">
       <div class="wrap">
-        <div class="info-grid"><slot /></div>
+        <div class:list={["info-grid", { "info-grid--two": two }]}><slot /></div>
       </div>
     </section>
   </main>
@@ -45,11 +57,13 @@ const xDefault = `/${slug}/`;
   .info-hero { padding-block: clamp(3rem, 2rem + 5vw, 5.5rem) clamp(2rem, 1.5rem + 3vw, 3.5rem); }
   .info-hero__copy { display: grid; gap: 1rem; max-width: 48rem; }
   .info-hero .display { max-width: 18ch; }
+  .whole { white-space: nowrap; }
   .info-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     border-top: 1px solid var(--hairline);
   }
+  @media (min-width: 721px) { .info-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .info-grid :global(.info-card) { padding: 2rem clamp(0rem, 2vw, 2rem) 2rem 0; }
   .info-grid :global(.info-card + .info-card) { padding-left: clamp(0rem, 2vw, 2rem); border-left: 1px solid var(--hairline); }
   .info-grid :global(.info-card h2) { color: var(--accent-text); font: 600 .9375rem/1.4 var(--font-body); letter-spacing: 0; margin-bottom: .6rem; }

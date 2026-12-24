@@ -41,7 +41,7 @@ export interface HostingCopy {
 
 export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
   en: {
-    title: "Hosted or self-hosted household app — mitlist",
+    title: "Self-hosted shopping list and household app — mitlist",
     description: "Use mitlist on the official hosted service, free for up to four people, or self-host the complete open-source app with Docker Compose on your own server.",
     eyebrow: "Two good doors",
     heading: "Hosted for ease. Self-hosted for control.",
@@ -93,7 +93,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Copied",
   },
   de: {
-    title: "Haushalts-App selbst hosten oder gehostet nutzen — mitlist",
+    title: "Einkaufsliste und Haushalts-App selbst hosten — mitlist",
     description: "Nutze mitlist im offiziellen Hosting, kostenlos für bis zu vier Personen, oder betreib die komplette Open-Source-App mit Docker Compose auf deinem Server.",
     eyebrow: "Zwei gute Wege",
     heading: "Bequem gehostet. Oder selbst gehostet, mit voller Kontrolle.",
@@ -145,7 +145,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Kopiert",
   },
   es: {
-    title: "App del hogar: alojamiento oficial o self-hosted — mitlist",
+    title: "Lista de la compra y app del hogar self-hosted — mitlist",
     description: "Usa mitlist en el alojamiento oficial, gratis hasta cuatro personas, o instala la app completa de código abierto en tu servidor con Docker Compose.",
     eyebrow: "Dos buenas opciones",
     heading: "Alojado, sin preocupaciones. Autoalojado, con todo el control.",
@@ -198,7 +198,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Copiado",
   },
   fr: {
-    title: "Application du foyer hébergée ou auto-hébergée — mitlist",
+    title: "Liste de courses et app du foyer auto-hébergées — mitlist",
     description: "Utilise mitlist sur l’hébergement officiel, gratuit jusqu’à quatre personnes, ou auto-héberge l’application open source complète avec Docker Compose.",
     eyebrow: "Deux bonnes options",
     heading: "Hébergé pour la simplicité. Auto-hébergé pour le contrôle.",
@@ -251,7 +251,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     copied: "Copié",
   },
   nl: {
-    title: "Huishoud-app: officiële hosting of zelf hosten — mitlist",
+    title: "Boodschappenlijst en huishoud-app zelf hosten — mitlist",
     description: "Gebruik mitlist op de officiële hosting, gratis tot vier personen, of host de complete opensource-app zelf met Docker Compose op je eigen server.",
     eyebrow: "Twee goede wegen",
     heading: "Gehost voor gemak. Zelf gehost voor controle.",

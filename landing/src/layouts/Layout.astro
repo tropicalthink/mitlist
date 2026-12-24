@@ -54,7 +54,7 @@ const skipLabel = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="robots" content={noindex ? "noindex" : "max-image-preview:large"} />
     {canonical && <link rel="canonical" href={absolute(canonical)} />}
     {alternates.map((alternate) => <link rel="alternate" hreflang={alternate.language} href={absolute(alternate.path)} />)}
     {xDefault && <link rel="alternate" hreflang="x-default" href={absolute(xDefault)} />}

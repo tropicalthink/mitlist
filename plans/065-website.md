@@ -176,3 +176,9 @@ Best practices stays 96 only because the analytics beacon refuses a localhost or
 - The home page's self-host row linked docs.mitlist.me, which answers 522 (the header's "Docs" link still does; not fixed here). It now opens the hosting page in the reader's language.
 - `npm run check:seo`: 36 pages, no problems. Under `wrangler pages dev`: no CSP violations on the new pages, language detection lands on /de/hosting/ etc., /hosting redirects to /hosting/.
 - Lighthouse (same setup as above), 12 runs: performance 99–100, accessibility 100, best practices 96 (the analytics beacon on localhost), SEO 100, LCP 1.2–1.7 s mobile, CLS 0.
+
+## One address per page (2026-12-24)
+- English pages have no prefix (`/`, `/hosting/`); `/en/…` answers 301. Before, `/` and `/en/` held the same text, each with itself as the canonical, so search engines had to choose.
+- `www.mitlist.me` answered 522 (a wildcard DNS record with nothing behind it); a small Worker (`landing/www/`) now sends it to the same address on mitlist.me. `mitlist.pages.dev` says noindex.
+- Hosting titles lead with what self-hosters type ("self-hosted shopping list"). Info pages carry a BreadcrumbList. `npm run indexnow` tells Bing and others about a publish.
+- The footer no longer links status.mitlist.me (522, no status page exists) and no longer carries Google's trademark line (the badge is gone); the Impressum names the trademark.
