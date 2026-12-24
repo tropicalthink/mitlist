@@ -92,6 +92,15 @@ func TestRecurringMonthlyKeepsItsDayAndCatchesUp(t *testing.T) {
 	assert.Equal(t, day(monthEnd(i)), day(getRecurringExpense(t, router, tok, re.ID).NextDue), "next due is the next month's last day")
 }
 
+// billedOn is the date the expense of a period due at t carries: its day's
+// morning for one due before it, so the tests hold at any hour.
+func billedOn(t time.Time) string {
+	if t.Hour() < householdtime.MorningHour {
+		return day(householdtime.MorningOf(t))
+	}
+	return day(t)
+}
+
 // After a long gap a rule writes its 31 most recent missed periods and skips
 // the older ones, so a server that was off for months does not flood the
 // household with a daily expense.
@@ -111,7 +120,7 @@ func TestRecurringCatchUpIsCapped(t *testing.T) {
 
 	var want []string
 	for d := 29; d <= 59; d++ {
-		want = append(want, day(start.AddDate(0, 0, d)))
+		want = append(want, billedOn(start.AddDate(0, 0, d)))
 	}
 	assert.Equal(t, want, expenseDates(t, router, tok, h.group.ID), "the 31 most recent of 60 missed days")
 	assert.Equal(t, day(start.AddDate(0, 0, 60)), day(getRecurringExpense(t, router, tok, re.ID).NextDue))
@@ -155,7 +164,7 @@ func TestRecurringNewDueDateMovesItsDay(t *testing.T) {
 	// zone is UTC here), or at its own time when that is later.
 	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).RunAt(householdtime.MorningOf(moved))
 
-	assert.Equal(t, append(written, day(moved)), expenseDates(t, router, tok, h.group.ID), "the moved period is written once")
+	assert.Equal(t, append(written, billedOn(moved)), expenseDates(t, router, tok, h.group.ID), "the moved period is written once")
 	// The month after, on the new day, or on the last day of a shorter month.
 	lastDay := time.Date(moved.Year(), moved.Month()+2, 0, 0, 0, 0, 0, time.UTC).Day()
 	next := time.Date(moved.Year(), moved.Month()+1, min(moved.Day(), lastDay), moved.Hour(), moved.Minute(), moved.Second(), 0, time.UTC)

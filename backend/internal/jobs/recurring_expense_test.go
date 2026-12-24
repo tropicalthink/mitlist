@@ -424,10 +424,12 @@ func TestRecurringExpenseJob_RuleTheOtherServerGotToIsNotAFailure(t *testing.T) 
 // app's words for the same template ("Recurring expense added"); the rule is
 // not new, so it never says so. Both the dispatcher and the push fallback.
 func TestRecurringExpenseJob_ChargeIsAnnouncedAsAddedNotNew(t *testing.T) {
+	// Midday: at night the bill and its news wait for the morning.
+	now := time.Date(2026, time.May, 12, 12, 0, 0, 0, time.UTC)
 	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
 		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
 		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
-		NextDue: time.Now().Add(-24 * time.Hour), // a day ago: past its morning
+		NextDue: now.Add(-24 * time.Hour), // a day ago: past its morning
 	}}
 	written := func() *mockRecurringExpenseRepo {
 		repo := new(mockRecurringExpenseRepo)
@@ -438,7 +440,7 @@ func TestRecurringExpenseJob_ChargeIsAnnouncedAsAddedNotNew(t *testing.T) {
 
 	dispatcher := &capturedDispatch{}
 	job := &RecurringExpenseJob{repo: written(), dispatcher: dispatcher, log: logger.New("test")}
-	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, now))
 	assert.Equal(t, models.NotificationTypeRecurringExpenseCreated, dispatcher.nType)
 	assert.Equal(t, "Recurring expense added", dispatcher.title)
 	assert.Equal(t, "Internet was added.", dispatcher.body)
@@ -449,7 +451,7 @@ func TestRecurringExpenseJob_ChargeIsAnnouncedAsAddedNotNew(t *testing.T) {
 		pushed = args.String(1)
 	}).Return(nil)
 	require.NoError(t, newRecurringExpenseJob(written(), pusher, logger.New("test")).
-		processRecurringExpense(context.Background(), re, time.Now()))
+		processRecurringExpense(context.Background(), re, now))
 	assert.Contains(t, pushed, `"title":"Recurring expense added"`)
 	assert.Contains(t, pushed, `"body":"Internet was added."`)
 }
