@@ -159,4 +159,7 @@ To try all of this against two images before a release: `node frontend/tool/firs
 | 502 on app.mitlist.me that stays | The tunnel points at a service that is not there. See [Back past 1.2.0](#back-past-120) |
 | `dirty: true` | A migration stopped half way. Do not force it: the log names the database's own error |
 | Saving fails, reading works | The database is moving to the other server. It comes back within seconds of the standby taking over |
+| `GET /internal/outages` answers 503 (HTTP Basic with `ADMIN_USER`/`ADMIN_PASS`) | Something outside, a job or a way in is down on either server; the answer names it, why and since when. `/healthz` and `/readyz` stay green on purpose. It clears a few minutes after the cause is gone; no restart needed |
+| "email cannot be sent right now" in the app | The mail provider refuses us. Replace the key or setting; sign-up opens by itself, at the latest 15 minutes after. Codes still wanted go out, old tips do not |
+| An error line "half set" or "a name nothing reads" at start | A setting under a wrong or missing name switches something off. The line names it |
 | Icons shown as boxes | A page loaded while both versions answered. Reload |
