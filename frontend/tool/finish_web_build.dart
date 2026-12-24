@@ -39,6 +39,29 @@ void main(List<String> args) {
   );
 }
 
+/// Moves [from] to [to], also where the system cannot rename it: in a Docker
+/// build, a folder an earlier step made (EXDEV on many hosts).
+void moveFolder(Directory from, String to) {
+  const crossDevice = 18;
+  try {
+    from.renameSync(to);
+    return;
+  } on FileSystemException catch (e) {
+    if (e.osError?.errorCode != crossDevice) rethrow;
+  }
+  Directory(to).createSync();
+  for (final e in from.listSync(recursive: true)) {
+    final target = '$to${e.path.substring(from.path.length)}';
+    if (e is Directory) {
+      Directory(target).createSync(recursive: true);
+    } else if (e is File) {
+      File(target).parent.createSync(recursive: true);
+      e.copySync(target);
+    }
+  }
+  from.deleteSync(recursive: true);
+}
+
 void finishWebBuild(Directory web, {String apiBase = ''}) {
   final root = web.path;
   File at(String path) => File('$root/$path');
@@ -50,7 +73,7 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     if (!link.existsSync()) continue;
     final files = Directory(link.resolveSymbolicLinksSync());
     link.deleteSync();
-    files.renameSync('$root/$name');
+    moveFolder(files, '$root/$name');
   }
   for (final name in ['js', 'a', 'ck']) {
     final dir = Directory('$root/$name');
@@ -108,7 +131,7 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     final base = '$under/${_hash(files, relativeTo: dir.path)}';
     Directory('$root/$under').createSync();
     if (keepName) Directory('$root/$base').createSync();
-    dir.renameSync(keepName ? '$root/$base/$from' : '$root/$base');
+    moveFolder(dir, keepName ? '$root/$base/$from' : '$root/$base');
     return base;
   }
 

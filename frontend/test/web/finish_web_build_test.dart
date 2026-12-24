@@ -164,7 +164,8 @@ void main() {
     expect(files.keys.where((f) => f.contains('NOTICES')), isEmpty);
     // Of the scanner only its worker: that keeps its models and its runtime
     // itself, once someone has scanned.
-    expect(files.keys.where((f) => f.contains('scan')), ['/scan_worker.dart.js']);
+    expect(
+        files.keys.where((f) => f.contains('scan')), ['/scan_worker.dart.js']);
   });
 
   test('any change makes another build, also in a file that keeps its address',
@@ -239,6 +240,25 @@ void main() {
     expect(File('${web.path}/$manifest').readAsStringSync(),
         contains('"family":"Roboto"'));
   });
+
+  test('a folder moves to another disk too, as Docker builds need', () {
+    final shm = Directory('/dev/shm').createTempSync('move');
+    addTearDown(() => shm.deleteSync(recursive: true));
+    final from = Directory('${shm.path}/assets')..createSync();
+    File('${from.path}/deep/er/a.txt')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('a');
+    File('${from.path}/b.txt').writeAsStringSync('b');
+    web.createSync();
+    expect(() => from.renameSync('${web.path}/renamed'),
+        throwsA(isA<FileSystemException>()),
+        reason: 'the same disk proves nothing');
+
+    moveFolder(from, '${web.path}/moved');
+    expect(from.existsSync(), isFalse);
+    expect(File('${web.path}/moved/deep/er/a.txt').readAsStringSync(), 'a');
+    expect(File('${web.path}/moved/b.txt').readAsStringSync(), 'b');
+  }, skip: Directory('/dev/shm').existsSync() ? null : 'needs a second disk');
 
   test('renderers the build does not use stay behind', () {
     build();
