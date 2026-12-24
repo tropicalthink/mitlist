@@ -1,128 +1,39 @@
-# Frontend build configuration (`--dart-define`)
+# Build settings of the app
 
-Every optional feature in the Flutter app is gated on a build-time
-`--dart-define`. Dart compiles these in via `String.fromEnvironment`, so they
-are fixed when the binary is produced — there is no runtime `.env`, and the
-only value a user can change afterwards is the server URL (see
-`API_BASE_URL` below).
+Optional features are switched on when the app is built, with `--dart-define=NAME=value`. Leave one out and its feature is simply not there: no crash, no message. So when something is "not showing up" in a local build, look here first.
 
-A define that is absent does not crash the app. It silently removes whatever
-depends on it: the feature board card disappears, crash reporting never
-starts, guest sign-up loses its challenge. That is deliberate — self-hosted
-builds stay free of Firebase, Cloudflare, and the studio's tracker — but it
-also means **a missing define looks exactly like a bug you did not write**. If
-a feature is "not showing up" in a local build, check this table first.
+| Setting | Without it |
+| --- | --- |
+| `API_BASE_URL` | A debug build uses `localhost:8000` (`10.0.2.2:8000` on the Android emulator). A web build uses the address it is served from. A release build on a phone asks for a server |
+| `REQTRACK_APP_KEY` | No feature board and no Send feedback |
+| `REQTRACK_URL` | The studio's tracker, which is right |
+| `TURNSTILE_SITE_KEY` | Web only: new guests are not checked for being a person |
+| `APP_CHECK_ENABLED` | Phones only: the app does not prove it is genuine. Only `true` turns it on |
+| `GLITCHTIP_DSN` | No crash reports |
+| `ENVIRONMENT` | `production` in release builds, else `development`. Only labels crash reports |
+| `MITLIST_PRODUCT_EVENTS` | No usage statistics. With `true`, still only from people who turn them on |
+| `WEB_APP_URL` | Invite links use the address the server reports, which is right |
+| `TERMS_URL`, `PRIVACY_URL` | The pages on mitlist.me |
 
-## The full list
+`grep -rn fromEnvironment frontend/lib` finds them all.
 
-| Define | Read by | Default when unset | What you lose without it |
-| --- | --- | --- | --- |
-| `API_BASE_URL` | `lib/config/api_config.dart:20` | Debug: `http://localhost:8000` (`http://10.0.2.2:8000` on Android emulators). Release: **empty** | In release builds, nothing works until the user picks a server on the login screen. |
-| `REQTRACK_APP_KEY` | `lib/config/feedback_config.dart:16` | `''` | **The whole feature board and feedback card.** `FeedbackConfig.isConfigured` is false, so the account-screen card renders `SizedBox.shrink()` and there is no way into `/you/feature-board`. |
-| `REQTRACK_URL` | `lib/config/feedback_config.dart:26` | `https://reqtrack.tropicalthink.com` | Nothing — the default is the real tracker. Override only to point at a different reqtrack instance. |
-| `TURNSTILE_SITE_KEY` | `lib/config/turnstile_config.dart:21` | `''` | Web-only. Guest sign-up runs unchallenged; the API then accepts unattested guests. |
-| `APP_CHECK_ENABLED` | `lib/config/app_check_config.dart:14` | `''` (disabled) | Mobile-only. Play Integrity / App Attest is not enforced. Must be the literal string `true`; any other value is off, and it is ignored on web regardless. |
-| `GLITCHTIP_DSN` | `lib/config/error_reporting_config.dart` | `''` | Sentry/GlitchTip is never initialised: no crash or error reports, nothing sent. |
-| `ENVIRONMENT` | `lib/config/error_reporting_config.dart` | `production` in release builds, else `development` | Only tags crash reports. |
-| `SENTRY_RELEASE`, `SENTRY_DIST` | the Sentry SDK | `<package>@<version>+<build>` from the app's own version | Only names the release a report belongs to. |
-| `WEB_APP_URL` | `lib/utils/invite_link.dart` | Web: the origin that served the app. Elsewhere: `https://app.mitlist.me` | Nothing on a current server: invite links open the web app the server reports (`web_app_url` in `/oauth/providers`, its `FRONTEND_URL`). Only a server too old to report it leaves the links on this default. |
-| `TERMS_URL` | `lib/config/iap_config.dart:32` | `https://mitlist.me/terms` | Store paywall links to the official terms page. |
-| `PRIVACY_URL` | `lib/config/iap_config.dart:36` | `https://mitlist.me/privacy` | Store paywall links to the official privacy page. |
+## Against the real server
 
-Nothing else in `lib/` reads the environment — `grep -rn fromEnvironment lib/`
-is the authoritative check, and it should return exactly the rows above.
-
-### Not actually read by the app
-
-`FIREBASE_PROJECT_ID` is passed as a `--dart-define` by
-`.forgejo/workflows/mobile-beta.yml`, but no Dart code reads it. Native builds
-take their Firebase settings from `google-services.json` and
-`GoogleService-Info.plist`; the define is vestigial. `FIREBASE_PROJECT_NUMBER`
-is a workflow-level variable only — the beta job validates it is numeric and
-never passes it to Flutter.
-
-Both names are also real *backend* variables (`backend/.env.example:73`,
-`docs/DEPLOYMENT.md`), where they are load-bearing for App Check verification.
-Do not read a value from one side as configuring the other: the API's
-`FIREBASE_PROJECT_ID` is used, the app's is not.
-
-## Recipes
-
-### Local run against production API, with every feature on
-
-```
-flutter run \
-  --dart-define=API_BASE_URL=https://api.mitlist.me \
-  --dart-define=REQTRACK_APP_KEY=sk_...
+```bash
+flutter run --dart-define=API_BASE_URL=https://api.mitlist.me
 ```
 
-`REQTRACK_URL` is omitted on purpose: `FeedbackConfig.baseUrl` already falls
-back to the production tracker. `APP_CHECK_ENABLED` is best left off locally —
-a debug build has no Play Integrity attestation to offer.
+Leave `APP_CHECK_ENABLED` off: a debug build cannot pass that check.
 
-### Everything, explicitly
+## What the official builds set
 
-```
-flutter run \
-  --dart-define=API_BASE_URL=https://api.mitlist.me \
-  --dart-define=REQTRACK_APP_KEY=sk_... \
-  --dart-define=REQTRACK_URL=https://reqtrack.tropicalthink.com \
-  --dart-define=TURNSTILE_SITE_KEY=0x... \
-  --dart-define=APP_CHECK_ENABLED=true \
-  --dart-define=GLITCHTIP_DSN=https://...@glitchtip.../1 \
-  --dart-define=ENVIRONMENT=development \
-  --dart-define=WEB_APP_URL=https://app.mitlist.me
-```
+- **Web** (`build-prod.yml`): `API_BASE_URL`, `GLITCHTIP_DSN`, `ENVIRONMENT`, `REQTRACK_APP_KEY`, `REQTRACK_URL`, `TURNSTILE_SITE_KEY`
+- **Phone beta** (`mobile-beta.yml`): `API_BASE_URL`, `GLITCHTIP_DSN`, `ENVIRONMENT`, `APP_CHECK_ENABLED`. It leaves out `REQTRACK_APP_KEY`, so builds made there have no feature board.
 
-On PowerShell, either keep it on one line or continue with a backtick (`` ` ``)
-rather than `\`.
+The phone apps' Firebase settings come from `google-services.json` and `GoogleService-Info.plist`, not from here.
 
-## What CI actually passes
+## Adding one
 
-The two official pipelines do **not** pass the same set, and the difference is
-load-bearing.
-
-**Web PWA** — `.forgejo/workflows/build-prod.yml` → `Dockerfile.prod` (as
-`ARG`s, forwarded to `flutter build web`):
-`API_BASE_URL`, `GLITCHTIP_DSN`, `ENVIRONMENT=production`, `REQTRACK_APP_KEY`,
-`REQTRACK_URL`, `TURNSTILE_SITE_KEY`.
-`tool/finish_web_build.dart` then takes the same `API_BASE_URL` and writes it
-into `index.html`, where the invite page reads it before the app is loaded.
-
-**Mobile beta** — `.forgejo/workflows/mobile-beta.yml` (Android appbundle and
-iOS, identical defines):
-`API_BASE_URL`, `GLITCHTIP_DSN`, `ENVIRONMENT`, `APP_CHECK_ENABLED=true`,
-`FIREBASE_PROJECT_ID`.
-
-> **Known gap:** the mobile workflow does not pass `REQTRACK_APP_KEY`, so the
-> feature board is invisible in every beta build shipped to testers. Web has
-> it; mobile does not. Add the define to both build steps in
-> `mobile-beta.yml` — and the corresponding secret — when the board should
-> reach mobile testers.
-
-Secrets live in the Forgejo repo settings at `git.tropicalthink.com`; the web
-deploy also reads `hosts/anansi/stacks/mitlist/secrets.sops.env` in the infra
-repo.
-
-## Adding a new define
-
-1. Read it through a small config class in `lib/config/`, not inline at the
-   call site — that is where the "unset means disabled" rule gets enforced
-   once instead of everywhere.
-2. Default to the *disabled* value, and gate the UI on an `isConfigured` /
-   `enabled` getter so a self-hosted build degrades instead of breaking. Note
-   the `REQTRACK_URL` comment in `feedback_config.dart:22`: a CI secret that
-   is unset arrives as an empty-but-*defined* value, which shadows a non-empty
-   `defaultValue`. Resolve fallbacks in a getter, not in `defaultValue`.
-3. Add it to `Dockerfile.prod` (both the `ARG` and the `flutter build web`
-   line) and to the relevant workflow.
-4. Add a row to the table above.
-
-## Related
-
-- [`DEPLOYMENT.md`](DEPLOYMENT.md) — backend environment variables, which are
-  a separate set read at runtime.
-- [`mobile-release-readiness.md`](mobile-release-readiness.md) — store-build
-  specifics and the privacy implications of shipping `GLITCHTIP_DSN`.
-- [`iap-subscriptions-plan.md`](iap-subscriptions-plan.md) — `TERMS_URL` /
-  `PRIVACY_URL` in the paywall context.
+1. Read it in a small class in `lib/config/`, off by default, and show the feature only when it is set.
+2. Work out the fallback in a getter, not in `defaultValue`: a secret that is unset in CI arrives as an empty value, which hides the default.
+3. Add it to `Dockerfile.prod` and the workflows that need it, and to the table above.

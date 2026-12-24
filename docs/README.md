@@ -3,7 +3,7 @@
 **Run it**
 
 - [Run mitlist yourself](SELF_HOSTING.md): install, https, updates, backups, every setting
-- [Home Assistant](../home_assistant/README.md)
+- [Home Assistant](https://github.com/tropicalthink/mitlist-home-assistant)
 - [What happens to your data](../PRIVACY.md)
 
 **Understand it**

@@ -19,7 +19,7 @@ dart analyze lib/
 flutter test test/<the files you touched>
 ```
 
-On Linux the tests need SQLite: `sudo apt install libsqlite3-dev`. After changing a Drift table, run `dart run build_runner build`; the generated files are committed.
+On Linux the tests need SQLite: `sudo apt install libsqlite3-dev`. After changing a Drift table, run `dart run build_runner build`; the generated files are committed. After changing the icon, run `node scripts/brand-icons.mjs` in `landing/`, then `dart run flutter_launcher_icons` here.
 
 ## Where things are
 
