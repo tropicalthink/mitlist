@@ -96,6 +96,13 @@ func (s *Server) Router() chi.Router {
 	return s.router
 }
 
+// AtDrain has stop called once the last request is answered and before
+// shutdown waits for work outside requests: what runs until it is told to
+// stop is told here.
+func (s *Server) AtDrain(stop func()) {
+	s.drains = append(s.drains, func(context.Context) bool { stop(); return true })
+}
+
 // Run starts the HTTP server and blocks until a shutdown signal is received.
 func (s *Server) Run() error {
 	s.log.Info().Str("addr", s.http.Addr).Msg("starting http server")

@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -21,6 +22,7 @@ import (
 	appcheckservice "github.com/mitlist-app/mitlist/internal/services/appcheck"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	turnstileservice "github.com/mitlist-app/mitlist/internal/services/turnstile"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // AuthHandler exposes authentication and user management endpoints.
@@ -485,6 +487,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password, middleware.ExtractIP(r))
+	triedSignIn(watch.GateSignInPass, r, err)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -508,7 +511,11 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	// The rotation alone decides whether the token refreshes: under the
 	// session's row lock it tells a retry from a replay and revokes the family
 	// on a replay, which a check in front of it would answer 401 first.
-	access, refresh, err := h.jwtService.RotateRefreshToken(refreshCredential(r, req.RefreshToken))
+	token := refreshCredential(r, req.RefreshToken)
+	access, refresh, err := h.jwtService.RotateRefreshToken(token)
+	if token != "" { // a browser nobody is signed in on asks too
+		watch.Tried(watch.GateRefresh, middleware.ExtractIP(r), err == nil)
+	}
 	if err != nil {
 		respondRefreshError(w, err)
 		return
@@ -543,8 +550,7 @@ func respondRefreshError(w http.ResponseWriter, err error) {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
 	}
-	log.Error().Err(err).Msg("token refresh failed")
-	api.RespondError(w, err)
+	api.RespondError(w, fmt.Errorf("token refresh: %w", err))
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
@@ -578,13 +584,10 @@ func (h *AuthHandler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.ExtractIP(r), requestLanguage(r)); err != nil {
-		if errors.Is(err, api.ErrEmailUnavailable) {
-			// Every address gets this on a server without email, so it
-			// reveals nothing; it beats claiming a code was sent.
-			api.RespondError(w, err)
-			return
-		}
-		log.Error().Err(err).Msg("password reset delivery failed")
+		// Whatever failed did so before anyone looked whose address it is, so
+		// the answer reveals nothing; it beats claiming a code was sent.
+		api.RespondError(w, err)
+		return
 	}
 	api.RespondJSON(w, http.StatusAccepted, map[string]string{"message": "if the email exists, a reset link has been sent"})
 }
@@ -721,11 +724,39 @@ func (h *AuthHandler) sessionRemembered(r *http.Request, userID uuid.UUID) bool 
 	return err == nil && outlivesBrowser(claims) && claims.Subject == userID.String()
 }
 
+// guestGate is the way a new guest came: a browser names the page's origin,
+// the app in a phone has none.
+func guestGate(r *http.Request) watch.Gate {
+	if r.Header.Get("Origin") != "" {
+		return watch.GateGuestWeb
+	}
+	return watch.GateGuestPhone
+}
+
+func guestWho(r *http.Request) string {
+	if id := r.Header.Get("X-Mitlist-Install-ID"); id != "" {
+		return id
+	}
+	return middleware.ExtractIP(r)
+}
+
+// triedSignIn counts a sign-in for the watch: through, turned away, or
+// nothing to do with whether this way in works (a limit, a policy).
+func triedSignIn(gate watch.Gate, r *http.Request, err error) {
+	switch status := api.HTTPStatusForError(err); {
+	case err == nil:
+		watch.Tried(gate, middleware.ExtractIP(r), true)
+	case status == http.StatusUnauthorized, status >= http.StatusInternalServerError:
+		watch.Tried(gate, middleware.ExtractIP(r), false)
+	}
+}
+
 // refuseGuest answers a guest whose proof did not hold, and logs which check
 // it was and what the request brought: for four months production turned every
 // phone away here, because App Check was off, and the log said only 401. A
 // check that could not be asked is no verdict: that is a 503, tried again.
 func refuseGuest(w http.ResponseWriter, r *http.Request, check string, err error) {
+	watch.Tried(guestGate(r), guestWho(r), false)
 	unavailable := errors.Is(err, appcheckservice.ErrUnavailable) || errors.Is(err, turnstileservice.ErrUnavailable)
 	log.Warn().
 		Str("check", check).
@@ -819,9 +850,11 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
+		watch.Tried(guestGate(r), guestWho(r), false)
 		api.RespondError(w, err)
 		return
 	}
+	watch.Tried(guestGate(r), guestWho(r), true)
 	tokenResponseUntil(w, r, http.StatusCreated, user, access, refresh, h.rememberedUntil(refresh))
 }
 
