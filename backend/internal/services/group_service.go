@@ -1080,11 +1080,23 @@ func (s *GroupService) tellMovedOut(ctx context.Context, userID, groupID, target
 	}
 }
 
+// joining bounds how many people move in at once, over all households.
+var joining = make(chan struct{}, 2)
+
 // addMember makes userID a member of groupID if the premium gate lets the
 // household grow. The household is locked from the gate's count to the
 // insert, so two people joining at once cannot both take its last free seat.
 // It returns a ConflictError when userID is already a member.
+//
+// A whole dormitory scanning the code on the wall waits here, not on database
+// connections: each would hold one while the first needs a second for the gate.
 func (s *GroupService) addMember(ctx context.Context, groupID, userID uuid.UUID) error {
+	select {
+	case joining <- struct{}{}:
+		defer func() { <-joining }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	return s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err

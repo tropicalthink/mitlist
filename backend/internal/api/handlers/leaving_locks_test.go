@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -71,4 +72,26 @@ func TestSharingACalendar_WhileMovingOut(t *testing.T) {
 	require.NoError(t, leaving.Commit(ctx))
 	require.NoError(t, <-shared)
 	assert.Zero(t, shares())
+}
+
+// While a list is charged as an expense, a housemate still adds to it at once.
+func TestChargingAList_DoesNotHoldUpWhoeverAddsToIt(t *testing.T) {
+	w := newSeniorityWorld(t)
+	ctx := context.Background()
+	list := uuid.New()
+	execSQL(t, "INSERT INTO lists (id, group_id, name, type) VALUES ($1, $2, 'Groceries', 'shopping')", list, w.group.ID)
+	execSQL(t, "INSERT INTO list_items (id, list_id, name, price_cents, added_by) VALUES ($1, $2, 'Milk', 250, $3)", uuid.New(), list, w.carol.ID)
+	stop := errors.New("not today")
+	_, _, err := repositories.NewListRepository(testDB).GenerateExpenseOnce(ctx, list, func(total int64) (uuid.UUID, error) {
+		assert.EqualValues(t, 250, total)
+		adding, err := testDB.Begin(ctx)
+		require.NoError(t, err)
+		defer adding.Rollback(ctx)
+		_, err = adding.Exec(ctx, "SET LOCAL lock_timeout = '1s'")
+		require.NoError(t, err)
+		_, err = adding.Exec(ctx, "INSERT INTO list_items (id, list_id, name, added_by) VALUES ($1, $2, 'Bread', $3)", uuid.New(), list, w.carol.ID)
+		assert.NoError(t, err)
+		return uuid.Nil, stop
+	})
+	require.ErrorIs(t, err, stop)
 }

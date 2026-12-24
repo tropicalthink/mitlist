@@ -1274,9 +1274,11 @@ func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UU
 	`, listID); err != nil {
 		return uuid.Nil, false, err
 	}
+	// Not FOR UPDATE: a housemate adding a line refers to the list, and would
+	// wait here with a connection that create may be waiting for.
 	var last *uuid.UUID
 	if err := tx.QueryRow(ctx, `
-		SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE
+		SELECT generated_expense_id FROM lists WHERE id = $1 FOR NO KEY UPDATE
 	`, listID).Scan(&last); err != nil {
 		return uuid.Nil, false, err
 	}
