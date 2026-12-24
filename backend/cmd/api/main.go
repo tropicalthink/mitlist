@@ -89,7 +89,6 @@ func main() {
 		os.Exit(0)
 	}
 	cfg.LogMasked()
-	cfg.LogIntegrationStatus()
 
 	// Initialize error reporting before the logger so the logger's Sentry bridge
 	// can attach to a live client.
@@ -104,6 +103,7 @@ func main() {
 	// What logs through zerolog's own logger is as much ours: without this an
 	// error there reached no one.
 	zlog.Logger = log.Logger
+	cfg.LogIntegrationStatus()
 	if sentryErr != nil {
 		log.Warn().Err(sentryErr).Msg("sentry initialization failed; continuing without error reporting")
 	}

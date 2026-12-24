@@ -472,9 +472,11 @@ func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Req
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	// Deliberately return the same response for every address.
+	// Deliberately return the same response for every address: whatever fails
+	// does so before anyone looks whose it is.
 	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.ExtractIP(r), requestLanguage(r)); err != nil {
-		log.Error().Err(err).Msg("email verification resend failed")
+		api.RespondError(w, err)
+		return
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]string{"message": "if the account is pending verification, a new code has been sent"})
 }
@@ -563,13 +565,17 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	// Revoke the refresh token first.
 	claims, err := h.jwtService.ValidateRefreshToken(refreshCredential(r, req.RefreshToken))
 	if err == nil {
-		_ = h.jwtService.RevokeRefreshToken(claims.ID)
+		if err := h.jwtService.RevokeRefreshToken(claims.ID); err != nil {
+			log.Warn().Err(err).Msg("signed out on the device, but its session here could not be ended")
+		}
 	}
 
 	// Also revoke the access token if one is present in the request.
 	if accessToken := middleware.ExtractToken(r); accessToken != "" {
 		if accessClaims, err := h.jwtService.ParseAccessToken(accessToken); err == nil {
-			_ = h.jwtService.RevokeAccessToken(accessClaims.ID)
+			if err := h.jwtService.RevokeAccessToken(accessClaims.ID); err != nil {
+				log.Warn().Err(err).Msg("signed out on the device, but its access token could not be ended")
+			}
 		}
 	}
 

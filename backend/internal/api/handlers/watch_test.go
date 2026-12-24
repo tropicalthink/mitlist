@@ -76,3 +76,34 @@ func TestProvidersSayWhenNoEmailCanGoOut(t *testing.T) {
 	down = true
 	require.Contains(t, ask(), `"email_down":true`)
 }
+
+// While no email can go out, everything that needs one says so, and says the
+// same whoever the address belongs to.
+func TestEveryAddressHearsThatEmailIsDown(t *testing.T) {
+	clearTables(t)
+	router, _, ms := newAuthRouterWithMail(t)
+	const known, unknown = "known@example.com", "unknown@example.com"
+	status, body := postJSON(t, router, "/api/v1/auth/register", map[string]any{"email": known, "password": "KnownPass1!"})
+	require.Equal(t, http.StatusAccepted, status)
+	status, _ = postJSON(t, router, "/api/v1/auth/verify-email", withClaim(map[string]any{"token": ms.verificationCodeFor(t, known)}, claimRef(t, body)))
+	require.Equal(t, http.StatusOK, status)
+
+	testEmailDown.Store(true)
+	defer testEmailDown.Store(false)
+	for path, extra := range map[string]map[string]any{
+		"/api/v1/auth/register":            {"password": "SomePass1!"},
+		"/api/v1/auth/verify-email/resend": {},
+		"/api/v1/auth/password-reset":      {},
+	} {
+		var answers []map[string]any
+		for _, email := range []string{known, unknown} {
+			extra["email"] = email
+			status, body := postJSON(t, router, path, extra)
+			require.Equal(t, http.StatusServiceUnavailable, status, path)
+			require.Equal(t, "email_unavailable", body["error"], path)
+			require.Equal(t, "right_now", body["reason"], path)
+			answers = append(answers, body)
+		}
+		require.Equal(t, answers[0], answers[1], path)
+	}
+}

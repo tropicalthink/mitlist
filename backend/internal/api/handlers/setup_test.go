@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -342,10 +343,13 @@ func (m *captureMailService) verificationCodeFor(t *testing.T, to string) string
 // without a second route table to keep in step (a hand-copied one missed
 // PUT /lists/{id}/reminder).
 
+// testEmailDown is what the letters of a test's server are told about email.
+var testEmailDown atomic.Bool
+
 // newTestLetters mails codes through ms; a test delivers them itself.
 func newTestLetters(ms services.MailService, cfg *config.Config) *services.Letters {
 	letters := services.NewLetters(repositories.NewLetterRepository(testDB), newTestUserRepo(), ms, "test secret", cfg.FrontendURL)
-	letters.SetDown(func() bool { return false })
+	letters.SetDown(testEmailDown.Load)
 	return letters
 }
 

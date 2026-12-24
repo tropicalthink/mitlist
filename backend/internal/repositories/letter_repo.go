@@ -185,16 +185,6 @@ func (r *LetterRepository) Waiting(ctx context.Context) (n int, err error) {
 	return n, err
 }
 
-// NextIn is how long until the next letter is due; ok is false with none.
-func (r *LetterRepository) NextIn(ctx context.Context) (wait time.Duration, ok bool, err error) {
-	var secs *float64
-	err = r.db.QueryRow(ctx, "SELECT extract(epoch FROM min(greatest(due_at, COALESCE(leased_until, due_at))) - now())::float8 FROM letters WHERE state = 'waiting'").Scan(&secs)
-	if err != nil || secs == nil {
-		return 0, false, err
-	}
-	return time.Duration(*secs * float64(time.Second)), true, nil
-}
-
 // OpenSignup turns a sign-up's letter into its claim and wipes what the
 // letter held. Run twice, it does it once.
 func (r *LetterRepository) OpenSignup(ctx context.Context, l Letter, claim *models.EmailClaim, tokenHash string) error {

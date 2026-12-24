@@ -93,7 +93,10 @@ func (r *ListReminder) Run() {
 		// A slow batch can outlast its lease and another server claim the
 		// rest: send only what is still this run's.
 		d.ClaimedAt = time.Now().UTC().Truncate(time.Microsecond)
-		if mine, err := r.repo.RenewClaim(ctx, d.List.ID, now, d.ClaimedAt); err != nil || !mine {
+		if mine, err := r.repo.RenewClaim(ctx, d.List.ID, now, d.ClaimedAt); err != nil {
+			r.log.Error().Err(err).Msg("a reminder's claim could not be renewed; it goes out on a later run")
+			continue
+		} else if !mine {
 			continue
 		}
 		if err := r.sendForList(ctx, d, cache); err != nil {
