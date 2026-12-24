@@ -1,0 +1,173 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face { font-family: Title; src: url(../../frontend/assets/fonts/SpaceGrotesk.ttf); font-weight: 300 700 }
+@font-face { font-family: Text; src: url(../../frontend/assets/fonts/InterVariable.ttf); font-weight: 100 900 }
+* { margin: 0 }
+canvas { display: block }
+</style>
+<canvas></canvas>
+<script type="module">
+import { table } from './table.js'
+// The whole film: one table, one evening, one move of the camera. seek(t) draws second t and depends on nothing else.
+window.FILM = { seconds: 53, fps: 60 }
+const TALL = new URLSearchParams(location.search).has('tall')
+const W = 'work'
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, p = (t, a, b) => (t - a) / (b - a)
+const E = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10) }          // slow in, slow out: the camera
+const O = (x) => { x = clamp(x); return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x) }         // fast, then settles
+const S = (x) => { x = clamp(x); return x * x * (3 - 2 * x) }
+const E2 = (x) => mix(S(x), E(x), .5)
+const K = (t, keys, f = E) => {                                                          // [[second, ...values], ...]
+  if (t <= keys[0][0]) return keys[0].slice(1)
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const x = f(p(t, keys[i - 1][0], keys[i][0])); return keys[i].slice(1).map((v, j) => mix(keys[i - 1][j + 1], v, x)) }
+  return keys.at(-1).slice(1)
+}
+
+await Promise.all([document.fonts.load('700 100px Title'), document.fonts.load('600 14px Text')])
+const film = document.querySelector('canvas'), T = await table(film, TALL ? 1080 : 1920, TALL ? 1350 : 1080), { colour } = T
+const presses = await (await fetch(W + '/presses.json')).json()
+const UNIT = 710 / 408                                                                   // a phone is 71 mm wide
+const make = () => { const c = T.canvas(1170, 2460); return { canvas: c, x2d: c.getContext('2d'), tex: T.texture() } }
+const phones = { lea: make(), jonas: make(), mira: make(), sam: make() }
+
+/** The top of a phone's screen, with its clock. */
+const bar = (clock) => {
+  const c = T.canvas(390 * 4, 37 * 4), x = c.getContext('2d'); x.scale(4, 4)
+  x.fillStyle = '#fffcf7'; x.fillRect(0, 0, 390, 37); x.fillStyle = x.strokeStyle = '#1a1714'
+  x.font = '600 14px Text'; x.letterSpacing = '-.14px'; x.fillText(clock, 30, 25)
+  x.beginPath(); x.arc(195, 18, 6, 0, 7); x.fill()
+  x.translate(338, 13); x.lineWidth = 1.2; x.beginPath(); x.roundRect(.6, .6, 21, 10.8, 3.2); x.stroke(); x.beginPath(); x.roundRect(2.4, 2.4, 14, 7.2, 1.6); x.fill()
+  x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(23.4, 4); x.lineTo(23.4, 8); x.stroke()
+  return T.fill(T.texture(), c)
+}
+const bars = { early: bar('16:08'), late: bar('18:24') }
+
+/** Draws a phone with its middle at x, y, [scale] times its size on the table, [lift] from 0 (lying) to 1 (in a hand); through [hole] one sees the table. */
+const lay = (ph, top, [x, y, turn, scale = 1, lift = 0], hole) => {
+  const at = new DOMMatrix().translate(x, y).rotate(turn).scale(UNIT * scale).translate(-204, -437), f = lift, c = (a) => [52 / 255, 16 / 255, 0, a]
+  const body = [0, 0, 408, 874], glass = [9, 9, 399, 865], screen = [9, 45, 399, 865]
+  const cut = hole ? [hole[0] + 9, hole[1] + 9, hole[2] + 9, hole[3] + 9] : [0, 0, 0, 0]
+  for (const s of [[mix(13, 60, f), mix(30, 130, f), mix(56, 150, f), c(mix(.34, .3, f))], [mix(5, 26, f), mix(11, 60, f), mix(17, 70, f), c(mix(.42, .3, f))], [mix(1, 6, f), mix(3, 14, f), mix(4, 16, f), c(mix(.5, .16, f))]]) T.shadow([3, 3, 405, 871], 48, s, at, cut)
+  const ring = (by, r, tint) => T.draw('box', [-4, -4, 412, 878], { clip: [-by, -by, 408 + by, 874 + by], radius: r, inner: glass, inside: 42, colour: colour(tint) }, at)
+  ring(2.6, 53.6, '#14100e'); ring(1.6, 52.6, '#57493f'); ring(0, 51, '#211c19')
+  T.draw('image', [9, 9, 399, 46], { tex: top, clip: glass, radius: 42 }, at)
+  T.draw('image', screen, { tex: ph.tex, clip: glass, radius: 42, hole: cut }, at)
+  if (ph.press) {
+    const [px, py, k, o] = ph.press, a = 9 + px, b = 45 + py, disc = (r, more) => T.draw('box', [a - 45, b - 45, a + 45, b + 45], { clip: [a - r, b - r, a + r, b + r], radius: r, ...more }, at)
+    disc(27 * k, { colour: colour('#1a17142e', o) }); disc(28.5 * k, { colour: colour('#1a171440', o), inner: [a - 27 * k, b - 27 * k, a + 27 * k, b + 27 * k], inside: 27 * k })
+  }
+  T.draw('box', glass, { clip: glass, radius: 42, inner: [10.5, 10.5, 397.5, 863.5], inside: 40.5, colour: colour('#000000') }, at)
+}
+const kept = new Map()
+const picture = (url) => {
+  if (!kept.has(url)) { const i = new Image; i.src = url; kept.set(url, i.decode().then(() => i, () => { console.log('missing', url); return null })); if (kept.size > 12) kept.delete(kept.keys().next().value) }
+  return kept.get(url)
+}
+/** What is on a phone: the reel [name] at second [s] since it began, and the finger if one is down. */
+const frameOf = (s, count) => clamp(Math.floor(s * 60 + 1e-6) + 1, 1, count)
+const COUNT = await (await fetch(W + '/count.json')).json()
+async function screen(ph, reel, s, over = 1, under, press = s) {
+  if (over === 0) [reel, s] = under
+  const swept = over && typeof over === 'object'
+  const url = (r, s) => COUNT[r] ? `${W}/seq/${r}/${String(frameOf(s, COUNT[r])).padStart(4, '0')}.png` : `${W}/plates/${r}.png`
+  const key = url(reel, s) + (under && (swept || over < 1) ? '|' + url(...under) + (swept ? over.x : over) : '')
+  if (ph.key !== key) {
+    const a = await picture(url(reel, s)); ph.x2d.globalAlpha = 1
+    if (under && (swept || over < 1)) { const b = await picture(url(...under)); if (b) ph.x2d.drawImage(b, 0, 0); if (!swept) ph.x2d.globalAlpha = over }
+    // The new picture comes with the shadow, from the left, its edge soft.
+    if (swept) for (let i = 0, soft = 24; a && i <= soft; i++) { const from = i ? over.x + (i - soft / 2 - 1) * 14 : 0, wide = i ? 14 : over.x - soft * 7; if (wide > 0) { ph.x2d.globalAlpha = i ? 1 - i / (soft + 1) : 1; const l = Math.max(0, Math.round(from)), r = Math.min(1170, Math.round(from + wide)); if (r > l) ph.x2d.drawImage(a, l, 0, r - l, 2460, l, 0, r - l, 2460) } }
+    else if (a) ph.x2d.drawImage(a, 0, 0); else { ph.x2d.fillStyle = '#ddd'; ph.x2d.fillRect(0, 0, 1170, 2460) }
+    ph.x2d.globalAlpha = 1; ph.key = key
+    // The take was driven through the screen reader's list, which leaves a focus ring on the tab. The plate has the bar without it.
+    if (reel === 'split' && s > 3) { const bar = await picture(W + '/plates/jonas-money.png'); if (bar) ph.x2d.drawImage(bar, 0, 2286, 1170, 174, 0, 2286, 1170, 174) }
+    T.fill(ph.tex, ph.canvas)
+  }
+  ph.press = null
+  for (const [f, x, y] of presses[reel] ?? []) {
+    const u = press * 60 + 1 - f
+    if (u > -9 && u < 20) ph.press = u < 0 ? [x, y, mix(1.35, .92, S(p(u, -9, 0))), S(p(u, -9, 0))] : [x, y, mix(.92, 1.12, S(p(u, 5, 20))), 1 - S(p(u, 5, 20))]
+  }
+}
+
+// Where the app shows the photo it was given (screen pixels), and where that photo was taken (photo.html).
+const PHOTO = { x: 16, y: 112, w: 358, h: 477.3, zoom: 1.04, at: [525, 755], turn: -2.4, sway: 4.6 }
+const held = (() => {
+  const units = 1200 / PHOTO.zoom / PHOTO.w, scale = units / UNIT, a = -PHOTO.turn * Math.PI / 180
+  const dx = (204 - (9 + PHOTO.x + PHOTO.w / 2)) * units, dy = (437 - (9 + 36 + PHOTO.y + PHOTO.h / 2)) * units
+  return { scale, turn: -PHOTO.turn, x: PHOTO.at[0] + dx * Math.cos(a) - dy * Math.sin(a), y: PHOTO.at[1] + dx * Math.sin(a) + dy * Math.cos(a) }
+})()
+
+// The name, drawn on the cloth: two ticks and two lines, as in the mark.
+const NAME = [-2150, 450, -630, 890], nc = T.canvas(3040, 880), named = T.texture()
+const strokes = [[[4, 7.5], [7, 10.5], [13, 4]], [[4, 14.5], [7, 17.5], [13, 11]], [[15, 6], [21, 6]], [[15, 16], [21, 16]]], drawn = [[49.0, 49.45], [49.3, 49.75], [49.6, 49.85], [49.75, 50.0]]
+const name = (t) => {
+  const x = nc.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 1520, 440); x.fillStyle = x.strokeStyle = '#1c1714'
+  x.save(); x.translate(20, 20); x.scale(400 / 24, 400 / 24); x.lineWidth = 2.3; x.lineCap = x.lineJoin = 'round'
+  strokes.forEach((line, i) => {
+    let left = S(p(t, ...drawn[i])) * line.slice(1).reduce((n, b, j) => n + Math.hypot(b[0] - line[j][0], b[1] - line[j][1]), 0)
+    if (left <= 0) return
+    x.beginPath(); x.moveTo(...line[0])
+    line.slice(1).forEach((b, j) => { const a = line[j], long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.min(1, left / long); if (left > 0) x.lineTo(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); left -= long })
+    x.stroke()
+  })
+  x.restore(); x.font = '700 300px Title'; x.letterSpacing = '-10.5px'
+  const u = E(p(t, 49.2, 50.3)); x.save(); x.beginPath(); x.rect(440, 0, 1040 * u, 440); x.clip(); x.fillText('mitlist', 470, 302); x.restore()
+  T.draw('image', NAME, { tex: T.fill(named, nc) }, undefined, true)
+}
+
+// Where things lie. The sheet is at 0,0 to 1050,1480.
+const LEA = [1580, 770, 1.6], JONAS = [2390, 730, -1.4], MIRA = [3215, 780, 2.2], SAM = [4030, 720, -1.8]
+// When each take begins, in seconds.
+const at = { read: 6.0, add: 9.6, week: 13.7, shop: 21.0, split: 33.8, chores: 40.3, end: 44.6 }
+const cloud = [19.1, 21.3], shadowAt = (t) => mix(-2600, 4600, p(t, ...cloud)) + 604                                                 // the light changes, and it is two hours on
+
+// The camera: [second, zoom, x, y, turn]. The wide cut is 1920x1080, the tall one for phones 1080x1350.
+const H = held, P = PHOTO.turn
+const track = TALL ? [
+  [0, 1.42, 500, 1180, -5], [2.6, 1.14, 545, 1160, -4.2], [4.7, .72, 525, 755, P], [6.0, .76, 525, 765, P], [6.3, .78, 525, 765, P], [8.2, .84, 525, 770, P], [9.2, .46, H.x, H.y, P], [10.1, .46, H.x, H.y, P],
+  [12.1, .84, 1580, 770, 0], [12.7, .84, 1580, 770, 0], [13.7, 1.28, 2390, 520, .8], [14.4, 1.28, 2390, 530, .8], [15.2, 1.16, 2390, 860, .8], [16.2, 1.16, 2390, 860, .8], [17.2, 1.02, 1610, 800, -.8], [19.3, 1.06, 1600, 790, -.8],
+  [20.9, 1.24, 2350, 440, .8], [21.8, 1.24, 2340, 440, .8], [22.6, 1.24, 1600, 470, -.8], [23.5, 1.27, 1595, 470, -.8], [25, .69, 1985, 735, 0], [28, .7, 1985, 745, 0], [31.6, .7, 1985, 735, 0], [33.4, 1.34, 2390, 440, 1], [34.5, 1.38, 2390, 440, 1], [35.3, .84, 2390, 730, 1], [36.2, .84, 2390, 730, 1], [37.4, 1.4, 2390, 420, 1], [39.6, 1.44, 2390, 420, 1],
+  [41.0, 1.34, 3215, 500, -1.4], [43.6, 1.4, 3215, 490, -1.4], [45.6, .44, 3420, 760, 0], [48.2, .44, 1000, 760, 0], [50.0, .62, -1420, 690, 0], [51.2, .635, -1410, 690, 0], [53, 1.42, 500, 1180, -5],
+] : [
+  [0, 2.15, 330, 1215, -5], [2.5, 1.8, 570, 1215, -4.2], [4.7, .66, 525, 755, P], [6.0, .54, 525, 780, P], [6.3, .55, 525, 780, P], [8.2, .62, 525, 790, P], [9.2, .375, H.x + 130, H.y, P], [10.1, .378, H.x + 130, H.y, P],
+  [12.1, .68, 1500, 770, 0], [12.7, .69, 1540, 770, 0], [13.7, 1.12, 2330, 560, .9], [14.4, 1.12, 2330, 565, .9], [15.2, .98, 2330, 920, .9], [16.2, .98, 2325, 920, .9], [17.2, 1.0, 1800, 760, -.6], [19.3, 1.06, 1760, 730, -.6],
+  [20.9, 1.4, 1935, 420, 0], [23.0, 1.43, 1925, 415, 0], [24.4, 1.18, 1985, 475, 0], [28.5, 1.15, 1985, 560, 0], [31.4, 1.19, 1985, 475, 0], [33.4, 1.72, 2370, 370, 1], [34.5, 1.76, 2370, 370, 1], [35.3, .7, 2390, 730, 1], [36.2, .7, 2390, 730, 1], [37.4, 1.78, 2370, 320, 1], [39.6, 1.84, 2370, 320, 1],
+  [41.0, 1.62, 3180, 440, -1.8], [43.6, 1.7, 3180, 430, -1.8], [46.1, .4, 2190, 745, 0], [47.6, .396, 2185, 745, 0], [50.0, .94, -1420, 690, 0], [51.2, .96, -1410, 690, 0], [53, 2.15, 330, 1215, -5],
+]
+
+/** Money opens, and what he is owed starts to count when the camera is there. */
+const slow = (s) => { const f = s * 60; return (f < 152 ? f : f < 227 ? 152 + (f - 152) * .4 : f - 45) / 60 }
+
+window.seek = async (t) => {
+  const { lea, jonas, mira, sam } = phones, passed = ([x]) => ({ x: ((shadowAt(t) - x) / UNIT + 195) * 3 })
+  if (t < at.add) await screen(lea, 'read', t - at.read)
+  else if (t < at.week) await screen(lea, 'added', t - at.add)
+  else if (t < at.shop) await screen(lea, 'shop-lea', 0, passed(LEA), ['arrive', t - at.week])
+  else if (t < at.chores + 1.6) await screen(lea, 'shop-lea', t - at.shop)
+  else await screen(lea, 'lea-calendar', 0)
+  if (t < at.shop) await screen(jonas, 'shop-jonas', 0, passed(JONAS), ['week', t - at.week])
+  else if (t < at.split) await screen(jonas, 'shop-jonas', t - at.shop)
+  else {
+    // Between two pictures of the take, both.
+    const s = slow(t - at.split), part = s * 60 % 1
+    await screen(jonas, 'split', s + 1 / 60, part < .02 ? 0 : part, ['split', s], t - at.split)
+  }
+  await screen(mira, 'mira-chores', 0, S(p(t, 44.5, 44.75)), ['chores', t - at.chores])
+  await screen(sam, 'sam-pinwall', 0)
+
+  // The light: the branch sways, and between the afternoon and the shop a cloud goes over.
+  const [zoom, x, y, turn] = K(t, track, E2), top = ([x]) => (t < 52 && shadowAt(t) > x ? bars.late : bars.early)
+  T.begin({ zoom, x, y, turn, write: t < 50.2 ? t + .12 : 0, wind: t - at.read + PHOTO.sway })
+  if (t > 48.9 && t < 52.8) name(t)
+
+  // Lea's phone comes over the paper, reads it, and is put down beside it. Until it is still, the photo is what its camera sees: the table itself.
+  const down = E(p(t, at.add + .75, at.add + 2.4)), away = 1 - S(p(t, 4.75, at.read))
+  if (t > 4.7) lay(lea, top(LEA), [mix(held.x + 260 * away, LEA[0], down), mix(held.y + 3300 * away * away + 500 * away, LEA[1], down) - 160 * Math.sin(Math.PI * down), mix(held.turn + 7 * away, LEA[2], down), mix(held.scale * (1 + .35 * away), 1, down), 1 - down],
+    t < at.read && [PHOTO.x, 36 + PHOTO.y, PHOTO.x + PHOTO.w, 36 + PHOTO.y + PHOTO.h])
+  lay(jonas, top(JONAS), JONAS); lay(mira, top(MIRA), MIRA); lay(sam, top(SAM), SAM)
+  const c = p(t, ...cloud); if (c > 0 && c < 1) T.cloud(new DOMMatrix().translate(mix(-2600, 4600, c), -1800).skewX(-12))
+  T.end(true)
+}
+window.grab = () => film.toDataURL('image/jpeg', .97)
+window.READY = true
+</script>

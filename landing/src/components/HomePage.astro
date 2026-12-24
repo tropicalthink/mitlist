@@ -4,6 +4,7 @@ import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import GetList from "./GetList.astro";
 import LiveList from "./LiveList.astro";
+import Film from "./Film.astro";
 import SplitReceipt from "./SplitReceipt.astro";
 import BinsTurn from "./BinsTurn.astro";
 import WeekStrip from "./WeekStrip.astro";
@@ -98,6 +99,10 @@ const jsonLd = {
       </div>
     </section>
 
+    <section class="film-place">
+      <div class="wrap"><Film language={language} /></div>
+    </section>
+
     <section class="section-pad" id="features" aria-labelledby="connected-title">
       <div class="wrap">
         <h2 class="h1" id="connected-title">{copy.overviewTitle}</h2>
@@ -175,10 +180,12 @@ const jsonLd = {
   </main>
   <SiteFooter language={language} />
   <script>
+    import { startFilm } from "../scripts/film";
     import { startList } from "../scripts/list";
     import { startBins, startClosing, startRail, startReceipt, startWeek } from "../scripts/household";
     const start = (selector: string, run: (root: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(selector).forEach(run);
     start("[data-live-list]", startList);
+    start("[data-film]", startFilm);
     start("[data-receipt]", startReceipt);
     start("[data-bins]", startBins);
     start("[data-week]", startWeek);
@@ -194,6 +201,8 @@ const jsonLd = {
   .hero__copy { display: grid; gap: 1.25rem; }
   .hero .lead { max-width: 30ch; }
   .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }
+
+  .film-place { padding-top: clamp(1rem, 3vw, 2.5rem); }
 
   .scenes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(.75rem, 1.6vw, 1.25rem); margin-top: clamp(2rem, 4vw, 3.5rem); }
   .scene { grid-column: span 12; display: flex; flex-direction: column; gap: clamp(1.75rem, 3vw, 2.5rem); padding: clamp(1.5rem, .8rem + 2.6vw, 3rem); background-color: var(--field, var(--surface-2)); }
