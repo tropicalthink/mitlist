@@ -6,16 +6,16 @@
 // the same in one sentence; without script only that and the four seats show.
 import { homeCopy } from "../data/home";
 import { site, type SiteLanguage } from "../data/site";
-import { hands, penRing, spring } from "../data/pen";
+import { spring } from "../data/pen";
+import { household } from "../data/household";
 interface Props { language: SiteLanguage; }
 const { language } = Astro.props;
 const copy = homeCopy[language].price;
 const free = site.price.freeMembers;
 const zero = copy.monthlyAmount.replace(/[\d.,]+/, "0");
 const say = (n: number) => (n === 1 ? copy.one : n === 2 ? copy.two : copy.all.replace("{n}", String(n)));
-// The people of the screens above, then four who might move in; colours are the app's six, in turn.
-const people = [[copy.you, "MB"], ["Jonas", "JW"], ["Sam", "SO"], ["Lea", "LK"], ["Noor", "NA"], ["Tom", "TV"], ["Mia", "MR"], ["Eva", "EH"]]
-  .map(([name, initials], i) => ({ name, initials, n: i + 1, color: i % 6, ring: penRing(hands[i % hands.length], 72) }));
+// The household of this page, then four who might move in.
+const people = household(language, 8).map((person, i) => ({ ...person, n: i + 1 }));
 const groups = [{ id: "free", name: copy.free, people: people.slice(0, free) }, { id: "premium", name: copy.premium, people: people.slice(free) }];
 const words = { language, free, zero, one: copy.one, two: copy.two, all: copy.all, each: copy.each, month: copy.month, year: copy.year, monthly: copy.monthlyAmount, yearly: copy.yearlyAmount,
   cents: { month: Math.round(Number(site.price.monthlyEuro) * 100), year: Math.round(Number(site.price.yearlyEuro) * 100) } };
@@ -28,8 +28,8 @@ const settle = spring();
       <div class="group" data-group={group.id}>
         <p class="group__name" aria-hidden="true">{group.name}</p>
         <div class="group__seats">
-          {group.people.map(({ name, initials, n, color, ring }) => (
-            <label class:list={["seat", `seat--${color}`, { "is-home": n <= free, "is-next": n === free + 1 }]} style={`--pen: ${ring.easing}`}>
+          {group.people.map(({ name, initials, n, ink, ring }) => (
+            <label class:list={["seat", ink, { "is-home": n <= free, "is-next": n === free + 1 }]} style={`--pen: ${ring.easing}`}>
               <input class="visually-hidden" type="radio" name="people" value={n} checked={n === free} aria-label={n === 1 ? copy.onePerson : copy.people.replace("{n}", String(n))} />
               <svg class="badge" viewBox="0 0 72 72" aria-hidden="true">
                 <mask id={`ring-${n}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="84" height="84"><path class="badge__pen" d={ring.line} pathLength="1" /></mask>
@@ -152,20 +152,7 @@ const settle = spring();
   .group__name { font-weight: 600; color: var(--text-2); margin-bottom: 1.1rem; }
   .group__seats { --size: clamp(3.5rem, 2.9rem + 2vw, 4.75rem); display: grid; grid-template-columns: repeat(4, var(--size)); justify-content: space-between; }
 
-  .seat { --badge: #fff9c4; --ink: #9e8e00; display: grid; justify-items: center; align-content: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .seat--1 { --badge: #ffe0b2; --ink: #cc7a00; }
-  .seat--2 { --badge: #c8e6c9; --ink: #339936; }
-  .seat--3 { --badge: #b3e5fc; --ink: #0889c4; }
-  .seat--4 { --badge: #f8bbd0; --ink: #b9134c; }
-  .seat--5 { --badge: #e1bee7; --ink: #8a3399; }
-  @media (prefers-color-scheme: dark) {
-    .seat { --badge: #6b5d3a; --ink: #dac181; }
-    .seat--1 { --badge: #7a5a3a; --ink: #daad81; }
-    .seat--2 { --badge: #3a5a40; --ink: #81da91; }
-    .seat--3 { --badge: #3a5a6b; --ink: #81bbda; }
-    .seat--4 { --badge: #6b3a4a; --ink: #da819e; }
-    .seat--5 { --badge: #5a4a6b; --ink: #ac81da; }
-  }
+  .seat { display: grid; justify-items: center; align-content: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .badge { width: var(--size); height: auto; overflow: visible; border-radius: 50%; transition: transform 160ms var(--ease-enter); }
   .badge__empty { fill: transparent; stroke: var(--control); stroke-width: 1.5; stroke-dasharray: 4.4 5.65; opacity: .6; transition: opacity 150ms var(--ease-exit); }
   .badge__plus { fill: none; stroke: var(--accent-text); stroke-width: 2.5; opacity: 0; transition: opacity 150ms var(--ease-exit); }
@@ -174,7 +161,7 @@ const settle = spring();
   .badge__pen { fill: none; stroke: #fff; stroke-width: 10; stroke-dasharray: 1 2; stroke-dashoffset: 1.05; transition: stroke-dashoffset 140ms var(--ease-exit); }
   .badge__name { fill: var(--text); font: 600 20px var(--font-body); opacity: 0; transition: opacity 100ms var(--ease-exit); }
   .seat__name { margin-top: .5rem; font-weight: 600; font-size: .9375rem; line-height: 1.4; opacity: 0; transition: opacity 100ms var(--ease-exit); }
-  .seat__share { min-height: 1.4em; font: 500 .875rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--text-2); white-space: nowrap; }
+  .seat__share { min-height: 1.4em; font: 500 .875rem/1.4 var(--font-mono); color: var(--text-2); white-space: nowrap; }
 
   .is-home .badge__empty { opacity: 0; }
   .is-home .badge__disc { transform: none; transition: transform var(--settle) var(--wait, 0ms); }

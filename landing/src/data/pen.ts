@@ -126,6 +126,23 @@ export function penRing(hand: Hand, size: number) {
   }));
 }
 
+/** The line the app draws through something done (`_line`): never ruled, it tilts and bows a little with the hand. */
+export function penLine(hand: Hand, width: number, height: number) {
+  const tilt = hand.angle * 0.18;
+  const bow = (hand.angle < 0 ? -1 : 1) * Math.min(1.6, width * 0.006 + 0.4);
+  const count = Math.max(8, Math.min(48, Math.round(width / 6)));
+  const points = Array.from({ length: count + 1 }, (_, i): Point => {
+    const t = i / count;
+    const x = -1.5 + (width + 3) * t;
+    return [x, height / 2 + (x - width / 2) * tilt + Math.sin(Math.PI * t) * bow];
+  });
+  const base = Math.max(1.4, height * 0.11) * hand.weight;
+  return stroke(points, (arc) => ({
+    widths: arc.map((s) => base * (0.55 + 0.45 * smoothstep(0, 0.06, s)) * (1 - 0.75 * smoothstep(1 - hand.taper * 0.4, 1, s))),
+    speeds: arc.map((s) => 0.7 + 0.5 * smoothstep(0, 0.25, s)),
+  }));
+}
+
 /** A spring from rest to rest as a CSS easing and the time it takes. */
 export function spring(stiffness = 210, damping = 24) {
   const omega = Math.sqrt(stiffness);

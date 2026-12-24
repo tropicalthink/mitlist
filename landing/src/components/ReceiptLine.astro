@@ -1,0 +1,41 @@
+---
+// One line of the receipt and who shares it; without a name, the one the script copies.
+import type { household } from "../data/household";
+interface Props { name?: string; glyph?: string; price?: string; cents?: number; who?: number[]; index?: number; people: ReturnType<typeof household>; say: string; }
+const { name = "", glyph, price, cents = 0, who = [0, 1, 2, 3], index = 0, people, say } = Astro.props;
+---
+<li class="bought" data-cents={cents} data-name={name} style={`--at: ${index}`}>
+  <span class="bought__name"><span class="item" aria-hidden="true" data-glyph>{glyph}</span><span data-name-text>{name}</span></span>
+  <span class="sharers">
+    {people.map((person, i) => (
+      <label style={`--who: ${i}`}>
+        <input class="visually-hidden" type="checkbox" checked={who.includes(i)} aria-label={say.replace("{person}", person.name).replace("{name}", name)} data-person={person.name} />
+        <span class:list={["face", person.ink]} aria-hidden="true">{person.initials}</span>
+      </label>
+    ))}
+  </span>
+  <span class="bought__price" data-price>{price}</span>
+</li>
+
+<style>
+  .bought { display: grid; grid-template-columns: minmax(0, 1fr) auto 3.2rem; align-items: center; column-gap: .75rem; min-height: 48px; border-top: 1px dashed var(--hairline); }
+  .bought__name { display: flex; align-items: center; gap: .65rem; min-width: 0; font-weight: 500; }
+  .bought__name .item { flex: none; width: 1.5rem; font-size: 1.25rem; color: var(--text-2); }
+  .bought__name [data-name-text] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bought__price { font: 500 1rem/1 var(--font-mono); text-align: right; }
+  .sharers { display: flex; }
+  .sharers label { display: grid; place-items: center; width: 40px; height: 47px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .sharers .face { --size: 32px; }
+  .sharers label:hover .face { transform: scale(1.08); }
+  .sharers label:active .face { transform: scale(.9); }
+  .sharers input:not(:checked) + .face { background: transparent; box-shadow: none; border: 1.5px dashed var(--control); color: var(--text-3); font-weight: 500; opacity: .75; }
+  .sharers input:focus-visible + .face { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  @media (max-width: 560px) {
+    .bought { grid-template-columns: minmax(0, 1fr) auto; padding-block: .55rem .1rem; }
+    .bought__name [data-name-text] { white-space: normal; }
+    .bought__price { grid-area: 1 / 2; }
+    .sharers { grid-area: 2 / 1 / auto / span 2; margin-left: -4px; }
+    .sharers label { width: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sharers .face { transition: none !important; } }
+</style>

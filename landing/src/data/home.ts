@@ -11,17 +11,17 @@ export interface HomeCopy {
   intro: string;
   openApp: string;
   availability: string;
-  replay: string;
-  smartTitle: string;
-  moments: Array<{ title: string; body?: string; beforeAlt: string; afterAlt: string }>;
   overviewTitle: string;
-  flows: Record<"meals" | "home" | "calendar", { title: string; alt: string }>;
+  /** Titles of the working parts under it (their own words are in live.ts). */
+  scenes: Record<"receipt" | "bins" | "week", string>;
+  /** Alt texts of the app screens, in the order of the features. */
+  screens: Record<"list-after" | "money" | "chores-after" | "meals" | "calendar" | "home", string>;
   features: Array<{ title: string; body: string }>;
   trustTitle: string;
   trust: Record<"scan" | "offline" | "source" | "ads", { title: string; body?: string; link?: string }>;
   /** HouseholdPrice.astro; {n} is how many live there, {amount} each one's share. */
   price: Record<
-    | "title" | "body" | "free" | "premium" | "you" | "onePerson" | "people" | "one" | "two" | "all" | "each"
+    | "title" | "body" | "free" | "premium" | "onePerson" | "people" | "one" | "two" | "all" | "each"
     | "monthly" | "yearly" | "pace" | "month" | "year" | "note" | "monthlyAmount" | "yearlyAmount",
     string
   >;
@@ -38,41 +38,19 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro: "Shopping, chores, bills and meals, in one app for everyone at home.",
     openApp: "Open mitlist",
     availability: "Free for households of up to four.",
-    replay: "Play again",
-    smartTitle: "It works things out by itself.",
-    moments: [
-      {
-        title: "Start typing. It knows what you mean.",
-        beforeAlt: "A shopping list with “oat milk” typed in the add line and the matching suggestion below it.",
-        afterAlt: "Oat milk added to the shopping list."
-      },
-      {
-        title: "Snap the receipt. The expense fills itself in.",
-        body: "Shop, total, date and items, read on your device.",
-        beforeAlt: "The Money tab with recent expenses and what each person owes or lent.",
-        afterAlt: "A new expense filled in from a photographed receipt: store, amount, category, split equally, date and the items."
-      },
-      {
-        title: "Tick a chore. The turn moves on.",
-        body: "No rota on the fridge.",
-        beforeAlt: "Chores showing whose turn each one is.",
-        afterAlt: "The chore ticked off and its next turn given to the next person."
-      }
-    ],
     overviewTitle: "The everyday things, finally connected.",
-    flows: {
-      meals: {
-        title: "Plan dinner. Build the list.",
-        alt: "The week’s meal plan with a button that builds the shopping list."
-      },
-      home: {
-        title: "It opens on what needs you.",
-        alt: "The household’s Home screen: what needs you, the pinwall and recent activity."
-      },
-      calendar: {
-        title: "See the week as a household.",
-        alt: "A week in the household calendar with meals, chores and an expense."
-      }
+    scenes: {
+      receipt: "Snap the receipt. The expense fills itself in.",
+      bins: "Tick a chore. The turn moves on.",
+      week: "Plan dinner. Build the list."
+    },
+    screens: {
+      "list-after": "Oat milk added to the shopping list.",
+      money: "The Money tab with recent expenses and what each person owes or lent.",
+      "chores-after": "The chore ticked off and its next turn given to the next person.",
+      meals: "The week’s meal plan with a button that builds the shopping list.",
+      calendar: "A week in the household calendar with meals, chores and an expense.",
+      home: "The household’s Home screen: what needs you, the pinwall and recent activity."
     },
     features: [
       {
@@ -124,7 +102,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       body: "Every feature is included. Only the size of your home sets the price.",
       free: "Free",
       premium: "Premium",
-      you: "You",
       onePerson: "1 person",
       people: "{n} people",
       one: "just for you",
@@ -151,41 +128,19 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro: "Einkauf, Putzplan, Kosten und Essen in einer App für alle zu Hause.",
     openApp: "mitlist öffnen",
     availability: "Kostenlos für Haushalte mit bis zu vier Personen.",
-    replay: "Noch einmal",
-    smartTitle: "Es denkt von selbst mit.",
-    moments: [
-      {
-        title: "Losschreiben. Es weiß, was gemeint ist.",
-        beforeAlt: "Eine Einkaufsliste mit „Hafermilch“ in der Eingabezeile und dem passenden Vorschlag darunter.",
-        afterAlt: "Hafermilch steht jetzt auf der Einkaufsliste."
-      },
-      {
-        title: "Beleg fotografieren. Die Ausgabe füllt sich selbst aus.",
-        body: "Laden, Summe, Datum und Artikel, auf deinem Gerät gelesen.",
-        beforeAlt: "Der Bereich Geld mit den letzten Ausgaben und dem, was jede Person schuldet oder ausgelegt hat.",
-        afterAlt: "Eine neue Ausgabe, aus einem fotografierten Beleg ausgefüllt: Laden, Betrag, Kategorie, gleichmäßig aufgeteilt, Datum und Positionen."
-      },
-      {
-        title: "Aufgabe abhaken. Die Reihe geht weiter.",
-        body: "Kein Putzplan am Kühlschrank.",
-        beforeAlt: "Aufgaben mit der Angabe, wer jeweils dran ist.",
-        afterAlt: "Die Aufgabe ist abgehakt, und die nächste Person ist dran."
-      }
-    ],
-    overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
-    flows: {
-      meals: {
-        title: "Essen planen. Liste bauen.",
-        alt: "Der Essensplan der Woche mit einer Schaltfläche, die die Einkaufsliste erstellt."
-      },
-      home: {
-        title: "Zuerst kommt, was ansteht.",
-        alt: "Die Startseite des Haushalts: was ansteht, die Pinnwand und die letzten Aktivitäten."
-      },
-      calendar: {
-        title: "Die Woche gemeinsam sehen.",
-        alt: "Eine Woche im Haushaltskalender mit Mahlzeiten, Aufgaben und einer Ausgabe."
-      }
+    overviewTitle: "Der Alltag, endlich verbunden.",
+    scenes: {
+      receipt: "Beleg fotografieren. Die Ausgabe füllt sich selbst aus.",
+      bins: "Aufgabe abhaken. Die Reihe geht weiter.",
+      week: "Essen planen. Liste bauen."
+    },
+    screens: {
+      "list-after": "Hafermilch steht jetzt auf der Einkaufsliste.",
+      money: "Der Bereich Geld mit den letzten Ausgaben und dem, was jede Person schuldet oder ausgelegt hat.",
+      "chores-after": "Die Aufgabe ist abgehakt, und die nächste Person ist dran.",
+      meals: "Der Essensplan der Woche mit einer Schaltfläche, die die Einkaufsliste erstellt.",
+      calendar: "Eine Woche im Haushaltskalender mit Mahlzeiten, Aufgaben und einer Ausgabe.",
+      home: "Die Startseite des Haushalts: was ansteht, die Pinnwand und die letzten Aktivitäten."
     },
     features: [
       {
@@ -237,7 +192,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       body: "Alle Funktionen sind immer dabei. Nur die Größe eures Haushalts bestimmt den Preis.",
       free: "Kostenlos",
       premium: "Premium",
-      you: "Du",
       onePerson: "1 Person",
       people: "{n} Personen",
       one: "nur für dich",
@@ -264,41 +218,19 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro: "Compra, tareas, gastos y comidas en una sola app para toda la casa.",
     openApp: "Abrir mitlist",
     availability: "Gratis para hogares de hasta cuatro personas.",
-    replay: "Ver otra vez",
-    smartTitle: "Resuelve los detalles por sí solo.",
-    moments: [
-      {
-        title: "Empieza a escribir. Sabe lo que quieres decir.",
-        beforeAlt: "Una lista de la compra con «leche de avena» escrita en la línea para añadir y la sugerencia que corresponde debajo.",
-        afterAlt: "La leche de avena añadida a la lista de la compra."
-      },
-      {
-        title: "Haz una foto del tique. El gasto se rellena solo.",
-        body: "Tienda, total, fecha y productos, leídos en tu dispositivo.",
-        beforeAlt: "La pestaña Dinero con los últimos gastos y lo que debe o ha prestado cada persona.",
-        afterAlt: "Un gasto nuevo rellenado a partir de un tique fotografiado: tienda, importe, categoría, a partes iguales, fecha y artículos."
-      },
-      {
-        title: "Marca una tarea. El turno pasa.",
-        body: "Sin turnos pegados en la nevera.",
-        beforeAlt: "Tareas con a quién le toca cada una.",
-        afterAlt: "La tarea marcada y el siguiente turno asignado a la siguiente persona."
-      }
-    ],
     overviewTitle: "Las cosas del día a día, por fin conectadas.",
-    flows: {
-      meals: {
-        title: "Planifica la cena. Crea la lista.",
-        alt: "El plan de comidas de la semana con un botón que crea la lista de la compra."
-      },
-      home: {
-        title: "Empieza por lo que te toca.",
-        alt: "La pantalla de inicio del hogar: lo que te toca, el tablón y la actividad reciente."
-      },
-      calendar: {
-        title: "Ve la semana en común.",
-        alt: "Una semana en el calendario del hogar con comidas, tareas y un gasto."
-      }
+    scenes: {
+      receipt: "Haz una foto del tique. El gasto se rellena solo.",
+      bins: "Marca una tarea. El turno pasa.",
+      week: "Planifica la cena. Crea la lista."
+    },
+    screens: {
+      "list-after": "La leche de avena añadida a la lista de la compra.",
+      money: "La pestaña Dinero con los últimos gastos y lo que debe o ha prestado cada persona.",
+      "chores-after": "La tarea marcada y el siguiente turno asignado a la siguiente persona.",
+      meals: "El plan de comidas de la semana con un botón que crea la lista de la compra.",
+      calendar: "Una semana en el calendario del hogar con comidas, tareas y un gasto.",
+      home: "La pantalla de inicio del hogar: lo que te toca, el tablón y la actividad reciente."
     },
     features: [
       {
@@ -350,7 +282,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       body: "Todas las funciones están incluidas. Solo el tamaño del hogar cambia el precio.",
       free: "Gratis",
       premium: "Premium",
-      you: "Tú",
       onePerson: "1 persona",
       people: "{n} personas",
       one: "solo para ti",
@@ -377,41 +308,19 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro: "Courses, ménage, dépenses et repas dans une seule app pour toute la maison.",
     openApp: "Ouvrir mitlist",
     availability: "Gratuit pour les foyers de quatre personnes maximum.",
-    replay: "Revoir",
-    smartTitle: "Il s’occupe des détails tout seul.",
-    moments: [
-      {
-        title: "Commence à taper. Il comprend.",
-        beforeAlt: "Une liste de courses avec « lait d’avoine » saisi dans la ligne d’ajout et la suggestion correspondante en dessous.",
-        afterAlt: "Le lait d’avoine ajouté à la liste de courses."
-      },
-      {
-        title: "Photographie le ticket. La dépense se remplit seule.",
-        body: "Magasin, total, date et articles, lus sur ton appareil.",
-        beforeAlt: "L’onglet Argent avec les dernières dépenses et ce que chacun doit ou a avancé.",
-        afterAlt: "Une nouvelle dépense remplie à partir d’un ticket photographié : magasin, montant, catégorie, parts égales, date et articles."
-      },
-      {
-        title: "Coche une tâche. Le tour passe.",
-        body: "Plus de planning sur le frigo.",
-        beforeAlt: "Des tâches avec la personne dont c’est le tour.",
-        afterAlt: "La tâche cochée et le tour suivant donné à la personne suivante."
-      }
-    ],
     overviewTitle: "Le quotidien, enfin relié.",
-    flows: {
-      meals: {
-        title: "Planifie le dîner. Crée la liste.",
-        alt: "Le planning des repas de la semaine avec un bouton qui crée la liste de courses."
-      },
-      home: {
-        title: "Il s’ouvre sur ce qui t’attend.",
-        alt: "L’écran d’accueil du foyer : ce qui t’attend, le tableau et l’activité récente."
-      },
-      calendar: {
-        title: "Vois la semaine ensemble.",
-        alt: "Une semaine dans le calendrier du foyer avec des repas, des tâches et une dépense."
-      }
+    scenes: {
+      receipt: "Photographie le ticket. La dépense se remplit seule.",
+      bins: "Coche une tâche. Le tour passe.",
+      week: "Planifie le dîner. Crée la liste."
+    },
+    screens: {
+      "list-after": "Le lait d’avoine ajouté à la liste de courses.",
+      money: "L’onglet Argent avec les dernières dépenses et ce que chacun doit ou a avancé.",
+      "chores-after": "La tâche cochée et le tour suivant donné à la personne suivante.",
+      meals: "Le planning des repas de la semaine avec un bouton qui crée la liste de courses.",
+      calendar: "Une semaine dans le calendrier du foyer avec des repas, des tâches et une dépense.",
+      home: "L’écran d’accueil du foyer : ce qui t’attend, le tableau et l’activité récente."
     },
     features: [
       {
@@ -463,7 +372,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       body: "Toutes les fonctions sont incluses. Seule la taille du foyer change le prix.",
       free: "Gratuit",
       premium: "Premium",
-      you: "Toi",
       onePerson: "1 personne",
       people: "{n} personnes",
       one: "rien que pour toi",
@@ -490,41 +398,19 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro: "Boodschappen, klusjes, kosten en eten in één app voor iedereen thuis.",
     openApp: "Open mitlist",
     availability: "Gratis voor huishoudens tot vier personen.",
-    replay: "Nog een keer",
-    smartTitle: "Het regelt de details zelf.",
-    moments: [
-      {
-        title: "Begin te typen. Het snapt wat je bedoelt.",
-        beforeAlt: "Een boodschappenlijst met een product getypt in de invoerregel en de passende suggestie eronder.",
-        afterAlt: "Het product toegevoegd aan de boodschappenlijst."
-      },
-      {
-        title: "Fotografeer de bon. De uitgave vult zichzelf in.",
-        body: "Winkel, totaal, datum en artikelen, gelezen op je eigen apparaat.",
-        beforeAlt: "Het tabblad Geld met de laatste uitgaven en wat ieder verschuldigd is of heeft voorgeschoten.",
-        afterAlt: "Een nieuwe uitgave ingevuld vanaf een gefotografeerde bon: winkel, bedrag, categorie, gelijk verdeeld, datum en producten."
-      },
-      {
-        title: "Vink een klusje af. De beurt gaat door.",
-        body: "Geen rooster op de koelkast.",
-        beforeAlt: "Klusjes met wie er aan de beurt is.",
-        afterAlt: "Het klusje afgevinkt en de volgende beurt bij de volgende persoon."
-      }
-    ],
     overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",
-    flows: {
-      meals: {
-        title: "Plan het eten. Maak de lijst.",
-        alt: "De maaltijdplanning van de week met een knop die de boodschappenlijst maakt."
-      },
-      home: {
-        title: "Het begint bij wat op je wacht.",
-        alt: "Het startscherm van het huishouden: wat op je wacht, het prikbord en recente activiteit."
-      },
-      calendar: {
-        title: "Bekijk de week samen.",
-        alt: "Een week in de huishoudagenda met maaltijden, klusjes en een uitgave."
-      }
+    scenes: {
+      receipt: "Fotografeer de bon. De uitgave vult zichzelf in.",
+      bins: "Vink een klusje af. De beurt gaat door.",
+      week: "Plan het eten. Maak de lijst."
+    },
+    screens: {
+      "list-after": "Het product toegevoegd aan de boodschappenlijst.",
+      money: "Het tabblad Geld met de laatste uitgaven en wat ieder verschuldigd is of heeft voorgeschoten.",
+      "chores-after": "Het klusje afgevinkt en de volgende beurt bij de volgende persoon.",
+      meals: "De maaltijdplanning van de week met een knop die de boodschappenlijst maakt.",
+      calendar: "Een week in de huishoudagenda met maaltijden, klusjes en een uitgave.",
+      home: "Het startscherm van het huishouden: wat op je wacht, het prikbord en recente activiteit."
     },
     features: [
       {
@@ -576,7 +462,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       body: "Alle functies zitten erbij. Alleen de grootte van je huishouden bepaalt de prijs.",
       free: "Gratis",
       premium: "Premium",
-      you: "Jij",
       onePerson: "1 persoon",
       people: "{n} personen",
       one: "alleen voor jou",

@@ -186,3 +186,9 @@ Best practices stays 96 only because the analytics beacon refuses a localhost or
 ## Half the words (2026-12-24)
 - "Too much blabla": the home page went from 696 to about 360 words. The FAQ is gone (all five answers stood elsewhere on the page) with its FAQPage data, which gave no rich result anyway; intros that repeated their title are gone; features and terms are one line each.
 - Pricing asks "How many of you live together?" (`HouseholdPrice.astro`) instead of showing two price blocks.
+
+## One household, working (2026-12-24)
+- "I want it to feel like it was built by a studio": the page showed screenshots of the app in one repeated layout. It now is a household you can use: a list with the app's words and pictures, a receipt split by tapping, a chore wheel that turns, a week that shops for itself. All read one list, so each shows what was done in the others.
+- Colour has one meaning: a field is in the ink of the person it is about. The one solid orange field is the end of the page.
+- The app's real screens moved from the hero into one rail that carries the feature list. The before/after screens and "Play again" are gone.
+- Header: the language is two letters over the system's menu; the line under the header appears once something scrolls beneath it.

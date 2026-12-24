@@ -2,27 +2,31 @@
 import Layout from "../layouts/Layout.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
-import Phone from "./Phone.astro";
 import GetList from "./GetList.astro";
+import LiveList from "./LiveList.astro";
+import SplitReceipt from "./SplitReceipt.astro";
+import BinsTurn from "./BinsTurn.astro";
+import WeekStrip from "./WeekStrip.astro";
+import AppRail from "./AppRail.astro";
 import HouseholdPrice from "./HouseholdPrice.astro";
 import InstallCommand from "./InstallCommand.astro";
 import { homeCopy } from "../data/home";
 import { hostingCopy } from "../data/hosting";
+import { liveCopy } from "../data/live";
+import { household } from "../data/household";
+import { spring } from "../data/pen";
 import { localizedAlternates, localizedPath, privacyPath, site, supportedLanguages, type SiteLanguage } from "../data/site";
 import { versioned } from "../data/versioned";
-import type { ScreenName } from "../data/screens";
 
 interface Props { language: SiteLanguage; detectLanguage?: boolean; }
 const { language, detectLanguage = false } = Astro.props;
 const copy = homeCopy[language];
 const hosting = hostingCopy[language];
 
-const [typed, receipt, chore] = copy.moments;
-const moments: Array<{ before: ScreenName; after: ScreenName; copy: typeof typed }> = [
-  { before: "money", after: "money-receipt", copy: receipt },
-  { before: "chores-before", after: "chores-after", copy: chore },
-];
-const flows = (["meals", "home", "calendar"] as const).map((screen) => ({ screen, ...copy.flows[screen] }));
+const people = household(language);
+/** Whose turn the bins are when the page opens. */
+const bins = 2;
+const settle = spring();
 const trust: Array<{ title: string; body?: string; link?: string; href?: string }> = [
   { ...copy.trust.scan, href: privacyPath(language) },
   copy.trust.offline,
@@ -80,178 +84,157 @@ const jsonLd = {
   <SiteHeader home language={language} />
   <main id="main-content" tabindex="-1">
     <section class="hero">
-      <div class="wrap hero__grid">
-        <div class="hero__copy">
-          <span class="stamp">{copy.beta}</span>
-          <h1 class="display">{copy.headline}</h1>
-          <p class="lead">{copy.intro}</p>
-          <GetList language={language} />
-          <p class="note">{copy.availability}</p>
-        </div>
-        <div class="hero__phone">
-          <Phone language={language} before="list-before" beforeAlt={typed.beforeAlt} after="list-after" afterAlt={typed.afterAlt} replay={copy.replay} replayFor={typed.title} eager />
-          <p class="hero__caption">{typed.title}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-pad rule" aria-labelledby="smart-title">
       <div class="wrap">
-        <header class="section-head">
-          <h2 class="h2" id="smart-title">{copy.smartTitle}</h2>
-        </header>
-        <div class="moments">
-          {moments.map((moment) => (
-            <article class="moment">
-              <div class="moment__phone">
-                <Phone language={language} before={moment.before} beforeAlt={moment.copy.beforeAlt} after={moment.after} afterAlt={moment.copy.afterAlt} replay={copy.replay} replayFor={moment.copy.title} />
-              </div>
-              <div class="moment__copy">
-                <h3 class="h3">{moment.copy.title}</h3>
-                <p class="muted">{moment.copy.body}</p>
-              </div>
-            </article>
-          ))}
+        <p class="stamp">{copy.beta}</p>
+        <h1 class="display">{copy.headline}</h1>
+        <div class="hero__grid">
+          <div class="hero__copy">
+            <p class="lead">{copy.intro}</p>
+            <GetList language={language} />
+            <p class="note">{copy.availability}</p>
+          </div>
+          <LiveList language={language} />
         </div>
       </div>
     </section>
 
-    <section class="section-pad rule connected" id="features" aria-labelledby="connected-title">
+    <section class="section-pad" id="features" aria-labelledby="connected-title">
       <div class="wrap">
-        <header class="section-head">
-          <h2 class="h2" id="connected-title">{copy.overviewTitle}</h2>
-        </header>
-        <div class="flows" role="region" tabindex="0" aria-labelledby="connected-title">
-          {flows.map((flow) => (
-            <article class="flow">
-              <Phone language={language} after={flow.screen} afterAlt={flow.alt} />
-              <h3 class="h3">{flow.title}</h3>
-            </article>
-          ))}
+        <h2 class="h1" id="connected-title">{copy.overviewTitle}</h2>
+        <div class="scenes">
+          <article class="scene scene--receipt field ink-0">
+            <header><h3 class="scene__title">{copy.scenes.receipt}</h3><p>{liveCopy[language].tap}</p></header>
+            <SplitReceipt language={language} />
+          </article>
+          <article class:list={["scene", "scene--bins", "field", people[bins].ink]}>
+            <header><h3 class="scene__title">{copy.scenes.bins}</h3></header>
+            <BinsTurn language={language} first={bins} />
+          </article>
+          <article class="scene scene--week">
+            <header><h3 class="scene__title">{copy.scenes.week}</h3></header>
+            <WeekStrip language={language} bins={bins} />
+          </article>
         </div>
-        <ul class="features">
-          {copy.features.map((feature) => (
-            <li><h3 class="h3">{feature.title}</h3><p class="muted">{feature.body}</p></li>
-          ))}
-        </ul>
       </div>
     </section>
 
-    <section class="section-pad rule" id="open" aria-labelledby="proof-title">
-      <div class="wrap two-col">
-        <h2 class="h2" id="proof-title">{copy.trustTitle}</h2>
-        <ul class="rows">
-          {trust.map((item) => (
-            <li>
-              <h3 class="h3">{item.title}</h3>
-              {item.body && <p class="muted">{item.body}</p>}
-              {item.link && <a class="text-link" href={item.href} rel="noopener">{item.link}</a>}
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section class="section-pad" aria-labelledby="app-title">
+      <AppRail language={language} />
     </section>
 
     <section class="section-pad rule" id="pricing" aria-labelledby="pricing-title">
       <div class="wrap">
         <header class="section-head">
-          <h2 class="h2" id="pricing-title">{copy.price.title}</h2>
+          <h2 class="h1" id="pricing-title">{copy.price.title}</h2>
           <p class="lead">{copy.price.body}</p>
         </header>
         <HouseholdPrice language={language} />
       </div>
     </section>
 
-    <section class="section-pad rule" id="self-host" aria-labelledby="self-host-title">
-      <div class="wrap two-col">
-        <h2 class="h2" id="self-host-title">{hosting.homeTitle}</h2>
-        <div style="min-width: 0">
-          <p class="lead">{hosting.homeBody}</p>
-          <InstallCommand copy={hosting.copy} copied={hosting.copied} />
-          <p class="note needs">{hosting.homeNeeds}</p>
-          <a class="text-link" href={`${localizedPath(language, "hosting")}#quick-start`}>{hosting.quick}</a>
+    <section class="section-pad terms" id="open" aria-labelledby="proof-title">
+      <div class="wrap">
+        <div class="two-col">
+          <h2 class="h1" id="proof-title">{copy.trustTitle}</h2>
+          <ul class="rows">
+            {trust.map((item) => (
+              <li>
+                <h3 class="h3">{item.title}</h3>
+                {item.body && <p class="muted">{item.body}</p>}
+                {item.link && <a class="text-link" href={item.href} rel="noopener">{item.link}</a>}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="own" id="self-host">
+          <div class="own__words">
+            <h3 class="h2">{hosting.homeTitle}</h3>
+            <p class="lead">{hosting.homeBody}</p>
+          </div>
+          <InstallCommand copy={hosting.copy} copied={hosting.copied} large />
+          <div class="own__foot">
+            <p class="note">{hosting.homeNeeds}</p>
+            <a class="text-link" href={`${localizedPath(language, "hosting")}#quick-start`}>{hosting.quick}</a>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="closing rule">
+    <section class="closing">
       <div class="wrap closing__inner">
-        <h2 class="h2">{copy.finalTitle}</h2>
-        <a class="btn btn--primary" href={site.appUrl}>{copy.openApp}</a>
+        <p class="closing__faces" aria-hidden="true" data-closing style={`--settle: ${settle.ms}ms ${settle.easing}`}>
+          {people.map((person, i) => <span class:list={["face", person.ink]} style={`--at: ${i}`}>{person.initials}</span>)}
+          <span class="face face--free" style={`--at: ${people.length}`}><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" /></svg></span>
+        </p>
+        <div class="closing__words">
+          <h2 class="display">{copy.finalTitle}</h2>
+          <a class="btn btn--ink" href={site.appUrl}>{copy.openApp}</a>
+        </div>
       </div>
     </section>
   </main>
   <SiteFooter language={language} />
   <script>
-    // Each moment shows its before screen, then fades to the after screen once,
-    // when most of the phone is in view. Without script or with reduced motion
-    // the after screen simply stays; "Play again" works either way.
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll<HTMLElement>("[data-moment]").forEach((figure) => {
-      let timer = 0;
-      const play = () => {
-        figure.dataset.state = "before";
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => (figure.dataset.state = "after"), 1200);
-      };
-      figure.querySelector("[data-replay]")?.addEventListener("click", play);
-      if (still || !("IntersectionObserver" in window)) return;
-      figure.dataset.state = "before";
-      const seen = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        seen.disconnect();
-        play();
-      }, { threshold: 0.6 });
-      seen.observe(figure);
-    });
+    import { startList } from "../scripts/list";
+    import { startBins, startClosing, startRail, startReceipt, startWeek } from "../scripts/household";
+    const start = (selector: string, run: (root: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(selector).forEach(run);
+    start("[data-live-list]", startList);
+    start("[data-receipt]", startReceipt);
+    start("[data-bins]", startBins);
+    start("[data-week]", startWeek);
+    start("[data-rail]", startRail);
+    start("[data-closing]", startClosing);
   </script>
 </Layout>
 
 <style>
-  .hero { padding-block: clamp(2.5rem, 1.5rem + 5vw, 5rem); }
-  .hero__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
-  .hero__copy { display: grid; gap: 1.25rem; justify-items: start; }
-  .hero .display { max-width: 15ch; }
-  .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }  .hero__phone { display: grid; gap: 1rem; justify-items: center; max-width: 280px; width: 100%; justify-self: center; }
-  .hero__caption { font-weight: 600; text-align: center; max-width: 34ch; }
+  .hero { padding-block: clamp(2.25rem, 1rem + 5vw, 5rem) clamp(2rem, 1rem + 4vw, 4rem); }
+  .hero .display { margin-top: .9rem; }
+  .hero__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(2rem, 6vw, 5.5rem); align-items: start; margin-top: clamp(2rem, 1rem + 3.5vw, 4rem); }
+  .hero__copy { display: grid; gap: 1.25rem; }
+  .hero .lead { max-width: 30ch; }
+  .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }
 
-  .section-head { display: grid; gap: .75rem; max-width: 46rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+  .scenes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(.75rem, 1.6vw, 1.25rem); margin-top: clamp(2rem, 4vw, 3.5rem); }
+  .scene { grid-column: span 12; display: flex; flex-direction: column; gap: clamp(1.75rem, 3vw, 2.5rem); padding: clamp(1.5rem, .8rem + 2.6vw, 3rem); background-color: var(--field, var(--surface-2)); }
+  .scene header { display: grid; gap: .6rem; }
+  .scene header p { max-width: 44ch; color: var(--field-text); }
+  .scene__title { font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.4rem); letter-spacing: -.025em; max-width: 17ch; }
+  .scene--bins { justify-content: space-between; }
+  .scene--week .scene__title { max-width: none; }
+  @media (min-width: 1000px) { .scene--receipt { grid-column: span 7; } .scene--bins { grid-column: span 5; } }
 
-  .moments { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); }
-  .moment { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: clamp(1.25rem, 2.5vw, 2rem); align-items: center; }
-  .moment__copy { display: grid; gap: .6rem; max-width: 30rem; }
-  .moment .h3 { font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); }
+  .section-head { display: grid; gap: .75rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+  .section-head .lead { max-width: none; }
 
-  .flows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3rem); }
-  .flows:focus-visible { outline-offset: 8px; }
-  .flow { display: grid; align-content: start; gap: .6rem; }
-  .flow :global(.phone) { max-width: 260px; justify-self: center; width: 100%; margin-bottom: 1rem; }
-
-  .features { list-style: none; margin: clamp(3rem, 6vw, 4.5rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(1.5rem, 4vw, 3rem); }
-  .features li { display: grid; align-content: start; gap: .4rem; padding-block: 1.5rem; border-top: 1px solid var(--hairline); }
-
-  .two-col { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(2rem, 6vw, 5.5rem); align-items: start; }
+  .terms { background: var(--surface-2); }
   .rows { list-style: none; margin: 0; padding: 0; }
-  .rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1.5rem; min-height: 64px; padding-block: .6rem; border-top: 1px solid var(--hairline); }
+  .rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1.5rem; min-height: 68px; padding-block: .6rem; border-top: 1px solid var(--hairline); }
   .rows li:first-child { border-top: 0; margin-top: -1rem; }
 
-  #pricing .section-head, #pricing .lead { max-width: none; }
-  .needs { margin-bottom: 1rem; }
-  .closing { padding-block: clamp(4rem, 3rem + 5vw, 7rem); background: var(--surface-2); }
-  .closing__inner { display: grid; justify-items: center; gap: 1rem; text-align: center; }
+  .own { margin-top: clamp(3.5rem, 7vw, 6rem); scroll-margin-top: 6rem; }
+  .own__words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 2rem; }
+  .own__foot .note { max-width: none; }
+  .own__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 2rem; }
 
-  @media (max-width: 900px) {
-    .hero__grid, .two-col { grid-template-columns: 1fr; }
-    .hero__phone { max-width: 290px; }
-    .moments { grid-template-columns: 1fr; gap: 3rem; }
-    .moment { grid-template-columns: 1fr; }
-    .moment__phone { max-width: 270px; width: 100%; justify-self: center; }
-    .moment__copy { justify-self: center; text-align: center; }
-    .features { grid-template-columns: 1fr 1fr; }
-  }
-  @media (max-width: 640px) {
-    .flows { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.5rem)); padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
-    .flow { flex: 0 0 78%; scroll-snap-align: center; }
-    .features { grid-template-columns: 1fr; }
-  }
+  .closing { padding-block: clamp(4rem, 3rem + 5vw, 7.5rem); background: var(--solid); color: var(--on-solid); }
+  .closing__inner { display: grid; gap: clamp(2.25rem, 5vw, 4.5rem); }
+  .closing__faces { display: flex; justify-content: space-between; }
+  .closing .face { --size: min(16.5vw, 12rem); color: #1a1714; font-size: calc(var(--size) * .36); font-family: var(--font-title); letter-spacing: -.03em; box-shadow: none; transition: transform var(--settle), opacity 160ms var(--ease-enter); transition-delay: calc(var(--at) * 90ms); }
+  .closing .face--free { background: none; border: 2px dashed var(--on-solid); }
+  .face--free svg { width: 38%; fill: none; stroke: var(--on-solid); stroke-width: 1.6; }
+  [data-state="out"] .face { transform: scale(.5); opacity: 0; transition: none; }
+  /* On orange the four keep their daylight colours, in the dark too. */
+  .closing .ink-0 { --badge: #fff9c4; }
+  .closing .ink-1 { --badge: #ffe0b2; }
+  .closing .ink-2 { --badge: #c8e6c9; }
+  .closing .ink-3 { --badge: #b3e5fc; }
+  .closing__words { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 2rem; }
+  .closing .display { max-width: 18ch; }
+  .closing .btn { min-height: 56px; padding-inline: 1.75rem; font-size: 1.0625rem; border-color: var(--on-solid); background: var(--on-solid); color: #fffcf7; }
+  .closing .btn:hover { background: #3a322b; }
+  .closing .btn:focus-visible { outline-color: var(--on-solid); }
+
+  @media (max-width: 900px) { .hero__grid, .two-col { grid-template-columns: minmax(0, 1fr); } .hero .lead { max-width: 44ch; } }
 </style>

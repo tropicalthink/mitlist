@@ -1,0 +1,75 @@
+---
+// One chore and whose turn it is: the household round a wheel, the one on top is
+// on. A tick turns it, and the ring, the name and the field's colour go along.
+import { liveCopy } from "../data/live";
+import { household } from "../data/household";
+import { hands, penTick, spring } from "../data/pen";
+import type { SiteLanguage } from "../data/site";
+interface Props { language: SiteLanguage; first: number; }
+const { language, first } = Astro.props;
+const copy = liveCopy[language];
+const people = household(language);
+const tick = penTick(hands[first], 26);
+const settle = spring();
+---
+<div class="bins" data-bins data-words={JSON.stringify({ language, first, ticked: copy.ticked, people: people.map(({ name }) => name) })} style={`--settle: ${settle.ms}ms ${settle.easing}`}>
+  <div class="wheel" aria-hidden="true">
+    <ol class="turns" data-turns>
+      {people.map((person, i) => (
+        <li class:list={["turn", person.ink, { "is-on": i === first }]} style={`--at: ${(i - first) * 90}deg; --pen: ${person.ring.easing}`}>
+          <svg viewBox="0 0 72 72">
+            <mask id={`turn-${i}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="84" height="84"><path class="turn__pen" d={person.ring.line} pathLength="1" /></mask>
+            <circle cx="36" cy="36" r="31" /><path class="turn__ring" d={person.ring.ink} mask={`url(#turn-${i})`} />
+            <text x="36" y="43" text-anchor="middle">{person.initials}</text>
+          </svg>
+        </li>
+      ))}
+    </ol>
+    <p class="wheel__name" data-chore-who>{people[first].name}</p>
+  </div>
+  <label class="chore">
+    <input class="visually-hidden" type="checkbox" />
+    <svg class="chore__box" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x=".75" y=".75" width="18.5" height="18.5" />
+      <path class="chore__tick" d={tick.ink} transform="translate(-.2 -5.4)" />
+    </svg>
+    <span class="chore__words" data-chore>
+      <span class="chore__name"><span data-chore-name>{copy.bins}</span></span>
+      <span class="chore__when" data-chore-day>&nbsp;</span>
+    </span>
+  </label>
+  <p class="visually-hidden" role="status" data-chore-say></p>
+</div>
+
+<style>
+  .bins { flex: 1; display: grid; grid-template-rows: 1fr auto; gap: clamp(1.75rem, 3vw, 2.5rem); align-items: center; }
+  .chore { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 1.1rem; align-items: center; padding: 1.35rem 1.25rem; background: var(--paper); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .chore:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .chore__box { width: 34px; height: 34px; overflow: visible; transition: transform 160ms var(--ease-enter); }
+  .chore__box rect { fill: none; stroke: var(--control); stroke-width: 1.3; transition: stroke 150ms var(--ease-exit); }
+  .chore:hover .chore__box rect { stroke: var(--text); }
+  .chore:active .chore__box { transform: scale(.88); }
+  .chore__tick { fill: var(--ink); clip-path: inset(-20% 110% -20% -20%); }
+  :checked ~ .chore__box .chore__tick { clip-path: inset(-20%); transition: clip-path 280ms cubic-bezier(.45, .1, .4, 1); }
+  .chore__words { display: grid; gap: .15rem; min-width: 0; }
+  .chore__name { font: 700 clamp(1.25rem, 1.05rem + .7vw, 1.6rem)/1.2 var(--font-title); letter-spacing: -.02em; }
+  .chore__name { position: relative; }
+  .chore__name :global(svg) { position: absolute; height: 18px; margin-top: -7px; max-width: none; overflow: visible; fill: var(--ink); clip-path: inset(-50% 102% -50% -2%); pointer-events: none; }
+  :checked ~ .chore__words .chore__name :global(svg) { clip-path: inset(-50% -2%); transition: clip-path 420ms var(--stroke, var(--ease-enter)); }
+  .chore__when { color: var(--text-2); }
+
+  @property --spin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+  .wheel { --w: clamp(15.5rem, 11rem + 12vw, 20rem); --face: clamp(4rem, 3.2rem + 1.8vw, 5.25rem); position: relative; display: grid; place-items: center; width: var(--w); height: var(--w); margin-inline: auto; }
+  .wheel::before { content: ""; position: absolute; inset: calc(var(--face) / 2); border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--text) 38%, transparent); }
+  .wheel__name { position: relative; font: 700 clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem)/1 var(--font-title); letter-spacing: -.03em; }
+  .turns { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; --spin: 0deg; transition: --spin var(--settle); }
+  .turn { --angle: calc(var(--at) - var(--spin)); position: absolute; left: 50%; top: 50%; width: var(--face); height: var(--face); margin: calc(var(--face) / -2); transform: rotate(var(--angle)) translateY(calc((var(--face) - var(--w)) / 2)) rotate(calc(-1 * var(--angle))); }
+  .turn svg { width: 100%; height: auto; overflow: visible; transform: scale(.74); transition: transform var(--settle); }
+  .turn circle { fill: var(--badge); stroke: color-mix(in srgb, var(--ink) 35%, transparent); stroke-width: 1.5; }
+  .turn text { fill: var(--text); font: 600 20px var(--font-body); }
+  .turn__ring { fill: var(--ink); }
+  .turn__pen { fill: none; stroke: #fff; stroke-width: 10; stroke-dasharray: 1 2; stroke-dashoffset: 1.05; transition: stroke-dashoffset 160ms var(--ease-exit); }
+  .is-on svg { transform: none; }
+  .is-on .turn__pen { stroke-dashoffset: 0; transition: stroke-dashoffset 560ms var(--pen) 120ms; }
+  @media (prefers-reduced-motion: reduce) { .bins *, .bins { transition: none !important; } }
+</style>

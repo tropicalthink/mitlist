@@ -4,11 +4,8 @@ import { versioned } from "./versioned";
 // Real app screens, rendered by frontend/test/zz_site_shots (SITE_SHOTS=1) and
 // converted by scripts/screens.mjs into public/screens/<lang>/<name>-<theme>.webp.
 export type ScreenName =
-  | "list-before"
   | "list-after"
-  | "money-receipt"
   | "money"
-  | "chores-before"
   | "chores-after"
   | "meals"
   | "home"

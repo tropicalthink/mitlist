@@ -1,7 +1,7 @@
 # mitlist landing
 
 Marketing site for mitlist, built with [Astro](https://astro.build): static
-pages, no client framework, one small script for the moments. It follows the
+pages, no client framework, one script for the parts that work. It follows the
 app's calm direction (plans/051, plans/065): the tokens of
 `frontend/lib/theme/` (warm paper, ink, one solid orange button per view with
 the 2px ink border, hairlines for everything else), Space Grotesk for titles and
@@ -15,14 +15,38 @@ src/
 ├── layouts/Layout.astro      # head: fonts, meta, hreflang, social card
 ├── components/
 │   ├── HomePage.astro        # the home page in every language
-│   ├── Phone.astro           # a real app screen; with `before`, a moment
+│   ├── LiveList.astro        # the list you can type into (hero)
+│   ├── SplitReceipt.astro    # a receipt split by tapping people off its lines
+│   ├── BinsTurn.astro        # a chore whose tick passes the turn on
+│   ├── WeekStrip.astro       # the week whose dinners go on the list
+│   ├── AppRail.astro         # the app's own screens, side by side
+│   ├── Phone.astro           # a real app screen in a phone outline
 │   └── Screen.astro          # one screen, light and dark
 ├── data/
 │   ├── home.ts               # home page copy, five languages
+│   ├── live.ts               # what the working parts start with and say
+│   ├── household.ts          # the four people on the page and their inks
+│   ├── pen.ts                # the app's pen strokes and springs
 │   ├── screens.ts            # which app screens exist, per language
 │   └── site.ts               # URLs, prices, contacts
+├── scripts/                  # basket.ts (the shared list), list.ts, words.ts, household.ts
 └── styles/global.css         # tokens and base styles
 ```
+
+## One household
+
+The home page is one household, not a set of demos. The same four people, in the
+inks the app gives them, are in the list, on the receipt, round the bins, in the
+week and in the price, and all of it reads one list (`scripts/basket.ts`): what a
+visitor types at the top is on the receipt, in the split and in the week. A field
+of colour is always somebody's: whoever paid, or whose turn it is. A new part joins
+that household or stays off the page.
+
+Things are found in `public/words.tsv`, the 640 commonest of the app's word list with
+their pictures in five languages (`dart run tool/site_words.dart` in `frontend/`, then
+`scripts/build-fonts.sh` for the picture font). It loads when somebody reaches for the
+list. Each part stands finished without script and under reduced motion, plays itself
+at most once, and stops when it is touched.
 
 ## Real app screens
 
@@ -36,13 +60,9 @@ node scripts/screens.mjs ../frontend/build/site_shots   # -> public/screens/<lan
 CHROME=/usr/bin/chromium node scripts/social-cards.mjs  # -> public/social/<lang>.png (1200x630)
 ```
 
-A moment shows
-its before screen and fades to the after screen once, when it scrolls into
-view; with reduced motion, or without script, the after screen stays and
-"Play again" still works.
-
-Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
-`public/fonts/*.woff2` (Python fontTools with brotli).
+Fonts: `scripts/build-fonts.sh` subsets the app's Inter, Space Grotesk, JetBrains
+Mono (money) and item pictures into `public/fonts/*.woff2` (Python fontTools with
+brotli).
 
 ## Launch configuration
 
