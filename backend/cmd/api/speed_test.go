@@ -423,6 +423,42 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	}
 	add("POST /lists/ops (1)", "", ops(1), nil)
 	add("POST /lists/ops (10)", "", ops(10), newItem)
+	// A long visit to the shop, on a list of its own.
+	visit := id(make1("POST", "/lists", map[string]any{"group_id": g, "name": uniq("visit"), "type": "shopping"}, h.ownerTok))
+	visitOps := func(method string, path func(i int) string, body func(i int) map[string]any) any {
+		out := make([]map[string]any, 100)
+		for i := range out {
+			out[i] = map[string]any{"method": method, "path": path(i), "idempotency_key": uuid.NewString(), "body": body(i)}
+		}
+		return map[string]any{"ops": out}
+	}
+	addHundred := func() any {
+		return visitOps("POST", func(int) string { return "/lists/" + visit + "/items" },
+			func(int) map[string]any { return map[string]any{"name": uniq("op"), "quantity": 1} })
+	}
+	add("POST /lists/ops (100 creates)", "", addHundred, nil)
+	var visited []string
+	ticked := false
+	add("POST /lists/ops (100 ticks)", "", func() any {
+		if visited == nil {
+			var made struct {
+				Results []struct {
+					Body struct {
+						ID string `json:"id"`
+					} `json:"body"`
+				} `json:"results"`
+			}
+			answer, _ := r.ask("POST", v1+"/lists/ops", addHundred(), h.ownerTok)
+			require.NoError(t, json.Unmarshal(answer.body, &made))
+			for _, one := range made.Results {
+				visited = append(visited, one.Body.ID)
+			}
+			require.Len(t, visited, 100)
+		}
+		ticked = !ticked
+		return visitOps("PATCH", func(i int) string { return "/lists/" + visit + "/items/" + visited[i] },
+			func(int) map[string]any { return map[string]any{"checked": ticked} })
+	}, nil)
 	add("POST /lists/{id}/generate-expense", "", func() any { return map[string]any{"description": uniq("shop")} }, func() {
 		make1("POST", itemPath, map[string]any{"name": uniq("priced"), "quantity": 1, "price_cents": 250}, h.ownerTok)
 	})
