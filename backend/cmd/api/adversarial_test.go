@@ -37,7 +37,7 @@ import (
 // look like afterwards, what a response reveals, and whether the server fails.
 
 type apiServer struct {
-	t       *testing.T
+	t       testing.TB
 	handler http.Handler
 	router  chi.Router
 	cnt     *container.Container
@@ -83,8 +83,14 @@ func newAPIServer(t *testing.T) *apiServer {
 		}
 		t.Skipf("test database unavailable: %v", err)
 	}
+	require.NoError(t, db.RunMigrations(cfg, logger.New("test", logger.WithLevel("error"))))
+	return serveAPI(t, cfg, pool)
+}
+
+// serveAPI is the API as main builds it, on pool.
+func serveAPI(t testing.TB, cfg *config.Config, pool *pgxpool.Pool) *apiServer {
+	t.Helper()
 	log := logger.New("test", logger.WithLevel("error"))
-	require.NoError(t, db.RunMigrations(cfg, log))
 	cnt := container.New(cfg, pool, log)
 	runner := jobs.NewRunnerWithDispatcher(pool, cnt.NotificationService(), log)
 	srv := server.New(cfg, cnt, runner)
