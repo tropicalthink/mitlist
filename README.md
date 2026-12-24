@@ -45,14 +45,13 @@ Also in it:
 
 ## It runs on your terms
 
-- Receipts, handwritten lists and recipes are read on your device. No photo is sent away to be read.
+- Receipts, handwritten lists and recipes are read on your device. No photo is sent away to be read. [How it reads](docs/how-it-reads.md)
 - Lists, chores and expenses work without a connection.
 - No ads, no data sale. Usage statistics stay off until you turn them on. [What happens to your data](PRIVACY.md)
-- This repository is the whole product, under the AGPL.
 
 ## Run it yourself
 
-The whole app on your own computer: everything free, forever, for any number of people. It runs in Docker on 64-bit Linux: a Raspberry Pi 4, a NAS or an old laptop will do.
+On your own computer it is free, for any number of people. It runs in Docker on 64-bit Linux: a Raspberry Pi 4, a NAS or an old laptop will do.
 
 ```sh
 curl -fsSL https://mitlist.me/install.sh | sh
@@ -70,7 +69,7 @@ Underneath is [one short compose file](selfhost/compose.yaml) with one required 
 
 ## Or let us run it
 
-Every feature is included, for everyone. [On our servers](https://app.mitlist.me) it is free for households of up to four people. A larger household needs one Premium subscription for everybody in it: €3.99 a month or €29.99 a year. [That pays for the servers](https://mitlist.me/transparency/).
+The same app [on our servers](https://app.mitlist.me). Up to four people pay nothing. A larger household needs one Premium subscription for everybody in it: €3.99 a month or €29.99 a year. [That pays for the servers](https://mitlist.me/transparency/).
 
 ## What it doesn't do
 
