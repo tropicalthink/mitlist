@@ -31,6 +31,7 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
     }
     final behind = _oneIsBehind(error.cause?.response, l10n);
     if (behind != null) return behind;
+    if (error.isEmailDown) return l10n.authEmailDown;
     final server = error.serverMessage;
     if (server != null && server.isNotEmpty) {
       final known = signupRefusalMessage(server, l10n) ??

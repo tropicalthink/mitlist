@@ -55,6 +55,14 @@ class _SaveAccountBody extends ConsumerStatefulWidget {
 class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
   String? _linking;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(emailDownProvider.notifier).askAgain());
+    });
+  }
+
   Future<void> _provider(String provider) async {
     setState(() => _linking = provider);
     await linkGuestWithProvider(context, ref, provider);
@@ -73,7 +81,10 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
     final providers = ref.watch(oauthProvidersProvider).valueOrNull;
     final google = providers?.google ?? false;
     final apple = providers?.apple ?? false;
-    final email = providers?.password ?? true;
+    final offersEmail = providers?.password ?? true;
+    // No code can be sent at the moment, and the upgrade needs one.
+    final emailDown = offersEmail && ref.watch(emailDownProvider);
+    final email = offersEmail && !emailDown;
     final busy = _linking != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -110,6 +121,16 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
           ),
           const SizedBox(height: MitlistSpacing.sm),
         ],
+        if (emailDown)
+          Semantics(
+            liveRegion: true,
+            child: AppAlert(
+              type: AppAlertType.info,
+              message: google || apple
+                  ? l10n.authEmailDownOthers
+                  : l10n.authEmailDown,
+            ),
+          ),
         if (email)
           AppButton(
             text: google || apple
@@ -280,6 +301,9 @@ class _ConvertGuestBodyState extends ConsumerState<ConvertGuestBody> {
       );
     } catch (e) {
       if (!mounted) return;
+      if (e is ApiException && e.isEmailDown) {
+        ref.read(emailDownProvider.notifier).refused();
+      }
       setState(() {
         _isConverting = false;
         // 409: the address already belongs to an account.

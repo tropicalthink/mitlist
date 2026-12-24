@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
+import '../providers/oauth_provider.dart';
 import '../screens/auth/auth_error_messages.dart';
+import '../services/api_error_mapper.dart' show ApiException;
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_input.dart';
+import '../widgets/email_delay_note.dart';
 
 /// Asks for the code mailed to [email] and proves the address with it.
 ///
@@ -111,9 +114,12 @@ class _EmailVerificationBodyState
       });
     } catch (e) {
       if (!mounted) return;
+      final down = e is ApiException && e.isEmailDown;
+      if (down) ref.read(emailDownProvider.notifier).refused();
       setState(() {
         _isSending = false;
-        _error = authErrorMessage(e, l10n);
+        // The note under the first line says that the code is late.
+        _error = down ? null : authErrorMessage(e, l10n);
       });
     }
   }
@@ -161,6 +167,7 @@ class _EmailVerificationBodyState
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: MitlistSpacing.lg),
+        const EmailDelayNote(),
         if (_error != null) ...[
           AppAlert(type: AppAlertType.error, message: _error!),
           const SizedBox(height: MitlistSpacing.md),

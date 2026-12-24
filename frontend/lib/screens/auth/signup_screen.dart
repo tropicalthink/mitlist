@@ -22,6 +22,7 @@ import '../../widgets/guest_continue_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/email_delay_note.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/password_strength_bar.dart';
@@ -96,6 +97,17 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     super.initState();
     _passwordController.addListener(_onPasswordChanged);
     _verificationController.addListener(_onCodeChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(emailDownProvider.notifier).askAgain());
+    });
+  }
+
+  /// Said by a server that cannot send the code at the moment. The typed
+  /// form stays; the note above it and the other ways come with it.
+  bool _emailRefused(Object e) {
+    if (e is! ApiException || !e.isEmailDown) return false;
+    ref.read(emailDownProvider.notifier).refused();
+    return true;
   }
 
   void _onPasswordChanged() => setState(() {});
@@ -220,7 +232,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       _verificationFocus.requestFocus();
       return;
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _emailRefused(e)) return;
       setState(() {
         // Only a server without email reports a taken address (with email
         // it answers every sign-up alike and sends the code instead).
@@ -297,7 +309,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
         setState(() => _errorMessage = l10n.authVerifySent);
       }
     } catch (e) {
-      if (mounted) setState(() => _errorMessage = authErrorMessage(e, l10n));
+      if (!mounted || _emailRefused(e)) return;
+      setState(() => _errorMessage = authErrorMessage(e, l10n));
     }
   }
 
@@ -403,7 +416,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     }
     final busy = _isLoading || _isSuccess;
     final hasOAuth = providers.google || providers.apple;
-    final showForm = !hasOAuth || _showEmailForm || _emailChosen;
+    // While no email can go out, a new form would end at a code that never
+    // comes: the other ways stay, and one already being filled in.
+    final emailDown = ref.watch(emailDownProvider);
+    final guestDoor =
+        providers.guest && (invite == null || invite.trim().isEmpty);
+    final typed = _nameController.text.isNotEmpty ||
+        _emailController.text.isNotEmpty ||
+        _passwordController.text.isNotEmpty;
+    final showForm =
+        emailDown ? typed : !hasOAuth || _showEmailForm || _emailChosen;
     final scheme = Theme.of(context).colorScheme;
 
     return Column(
@@ -413,6 +435,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
           AppAlert(
             type: AppAlertType.error,
             message: _errorMessage!,
+          ),
+          const SizedBox(height: MitlistSpacing.space3),
+        ],
+        if (emailDown && !_awaitingVerification) ...[
+          Semantics(
+            liveRegion: true,
+            child: AppAlert(
+              type: AppAlertType.info,
+              message: hasOAuth || guestDoor
+                  ? l10n.authEmailDownOthers
+                  : l10n.authEmailDown,
+            ),
           ),
           const SizedBox(height: MitlistSpacing.space3),
         ],
@@ -446,7 +480,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             const SizedBox(height: MitlistSpacing.space3),
           ],
           // Email is the third way in, as plain as the other two.
-          if (hasOAuth && !showForm) ...[
+          if (hasOAuth && !showForm && !emailDown) ...[
             AppButton(
               text: l10n.authSignupWithEmailButton,
               icon: const Icon(Icons.mail_outline_rounded, size: 20),
@@ -513,6 +547,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: MitlistSpacing.space3),
+          const EmailDelayNote(),
           AppInput(
             label: l10n.authVerifyCodeLabel,
             hint: l10n.authVerifyCodeHint,
@@ -549,9 +584,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
         // Trying it first, without an account: a quiet line, like "Have an
         // account? Sign in", not a fourth door (an invite has its own name
         // door on the invite page).
-        if (providers.guest &&
-            !_awaitingVerification &&
-            (invite == null || invite.trim().isEmpty)) ...[
+        if (guestDoor && !_awaitingVerification) ...[
           const SizedBox(height: MitlistSpacing.space3),
           const GuestContinueButton(quiet: true),
         ],
