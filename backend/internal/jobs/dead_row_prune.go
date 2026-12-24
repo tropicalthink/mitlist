@@ -28,6 +28,9 @@ var deadRows = []struct{ table, where string }{
 	// 90 days a missing row still refuses the token, only without that
 	// revocation.
 	{"auth_sessions", "expires_at < NOW() - INTERVAL '90 days' OR revoked_at < NOW() - INTERVAL '90 days'"},
+	// The back office's one-time numbers, and who looked at whom after a year.
+	{"people_nonces", "expires_at < NOW()"},
+	{"people_log", "at < NOW() - INTERVAL '12 months'"},
 	// A read notification is kept 12 months after it was read; unread ones
 	// stay (D-34).
 	{"notifications", "is_read AND read_at < NOW() - INTERVAL '12 months'"},

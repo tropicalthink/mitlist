@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -332,6 +333,11 @@ var personalDataQueries = []string{
 	`DELETE FROM chat_sessions WHERE user_id = ANY($1)`,
 	// When they were away from home (chore away mode).
 	`DELETE FROM member_away WHERE user_id = ANY($1)`,
+	// What the service's team said about them (internal/people). That somebody
+	// looked stays written down; why, which may name them, does not, except
+	// for the deletion itself.
+	`DELETE FROM people_labels WHERE user_id = ANY($1)`,
+	`UPDATE people_log SET why = '' WHERE person_id = ANY($1) AND action <> 'delete'`,
 	// Which floor or kitchen they lived in (sections, plans/064).
 	`DELETE FROM household_section_members WHERE user_id = ANY($1)`,
 	// Synced personal calendars (and their encrypted ICS links): the
@@ -440,6 +446,10 @@ func (r *UserRepository) TouchActivity(ctx context.Context, id uuid.UUID) error 
 	return err
 }
 
+// ErrGuestStaysOff means coming back does not wake this guest: they were
+// switched off by hand, or are past the grace period.
+var ErrGuestStaysOff = errors.New("guest is not eligible for reactivation")
+
 // ReactivateGuest unlocks a guest only during the recovery grace period. The
 // caller must already possess a valid refresh session; this method is not
 // exposed as a standalone unauthenticated recovery operation.
@@ -456,7 +466,7 @@ func (r *UserRepository) ReactivateGuest(ctx context.Context, id uuid.UUID) erro
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("guest is not eligible for reactivation")
+		return ErrGuestStaysOff
 	}
 	return nil
 }

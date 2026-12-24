@@ -697,6 +697,13 @@ func (s *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
 	if !user.IsVerified {
 		return &api.ValidationError{Message: "account is not verified"}
 	}
+	return s.DeleteAccount(ctx, userID)
+}
+
+// DeleteAccount deletes an account, whatever state it is in. The person's own
+// "Delete account" and the back office's (internal/people) both end here, so
+// both mean the same for the household.
+func (s *UserService) DeleteAccount(ctx context.Context, userID uuid.UUID) error {
 	if s.jwt != nil {
 		if err := s.jwt.RevokeUserSessions(userID); err != nil {
 			return err

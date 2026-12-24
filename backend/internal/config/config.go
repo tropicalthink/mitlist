@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"fmt"
 	"net"
 	"net/url"
@@ -226,6 +228,18 @@ type Config struct {
 	// server or its people.
 	UpdateCheck bool   `env:"UPDATE_CHECK" default:"false"`
 	Image       string `env:"MITLIST_IMAGE"`
+
+	// The studio's back office (internal/people, docs/people-and-numbers.md).
+	// All off unless set; a self-host leaves them empty and has none of it.
+	//
+	// StaffroomPublicKey opens the people routes to requests signed with its
+	// private half: raw Ed25519 public keys in base64, comma-separated. Empty,
+	// the routes do not exist. Needs PUBLIC_API_URL.
+	StaffroomPublicKey string `env:"STAFFROOM_PUBLIC_KEY"`
+	// StaffroomURL and StaffroomMetricsKey send yesterday's counts to
+	// Staffroom once a day. Both or neither.
+	StaffroomURL        string `env:"STAFFROOM_URL"`
+	StaffroomMetricsKey string `env:"STAFFROOM_METRICS_KEY" secret:"true"`
 
 	// Network
 	TrustedProxies string `env:"TRUSTED_PROXIES" default:""`
@@ -529,6 +543,24 @@ func (c *Config) GuestStartOn() bool {
 	return c.GuestAuthEnabled && c.GuestStartEnabled && (c.SignupMode == "" || c.SignupMode == "open")
 }
 
+// StaffroomKeys reads STAFFROOM_PUBLIC_KEY: raw Ed25519 public keys in base64,
+// separated by commas, so a new key is taken up before the old one goes.
+func (c *Config) StaffroomKeys() ([]ed25519.PublicKey, error) {
+	var keys []ed25519.PublicKey
+	for part := range strings.SplitSeq(c.StaffroomPublicKey, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(strings.NewReplacer("+", "-", "/", "_").Replace(part), "="))
+		if err != nil || len(raw) != ed25519.PublicKeySize {
+			return nil, fmt.Errorf("STAFFROOM_PUBLIC_KEY must hold Ed25519 public keys, 32 bytes each in base64, separated by commas")
+		}
+		keys = append(keys, ed25519.PublicKey(raw))
+	}
+	return keys, nil
+}
+
 func (c *Config) EmailConfigured() bool {
 	return strings.TrimSpace(c.SMTPHost) != "" || c.SESRegion != "" ||
 		c.SendGridSMTPUser != "" || c.BrevoSMTPUser != ""
@@ -602,6 +634,20 @@ func (c *Config) Validate() error {
 		if err != nil || relayURL.Host == "" || (relayURL.Scheme != "https" && !(relayURL.Scheme == "http" && isLoopbackHost(relayURL.Hostname()))) {
 			return fmt.Errorf("PUSH_RELAY_URL must be an https URL")
 		}
+	}
+	if (c.StaffroomURL == "") != (c.StaffroomMetricsKey == "") {
+		return fmt.Errorf("STAFFROOM_URL and STAFFROOM_METRICS_KEY must be set together")
+	}
+	if c.StaffroomURL != "" {
+		u, err := url.Parse(c.StaffroomURL)
+		if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname()))) {
+			return fmt.Errorf("STAFFROOM_URL must be an https URL")
+		}
+	}
+	if keys, err := c.StaffroomKeys(); err != nil {
+		return err
+	} else if u, _ := url.Parse(c.PublicAPIURL); len(keys) > 0 && (u == nil || u.Host == "") {
+		return fmt.Errorf("STAFFROOM_PUBLIC_KEY needs PUBLIC_API_URL: each request is signed for one server")
 	}
 	if c.SecretKey != "" && c.SecretKey == c.SessionSecretKey {
 		return fmt.Errorf("SECRET_KEY and SESSION_SECRET_KEY must be different")
