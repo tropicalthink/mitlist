@@ -752,9 +752,18 @@ func triedSignIn(gate watch.Gate, r *http.Request, err error) {
 	switch status := api.HTTPStatusForError(err); {
 	case err == nil:
 		watch.Tried(gate, middleware.ExtractIP(r), true)
-	case status == http.StatusUnauthorized, status >= http.StatusInternalServerError:
+		watch.Count(string(gate), "ok")
+	// 400 is what a wrong password answers, and what everyone would get if
+	// passwords could no longer be checked.
+	case status == http.StatusBadRequest, status == http.StatusUnauthorized, status >= http.StatusInternalServerError:
 		watch.Tried(gate, middleware.ExtractIP(r), false)
+		watch.Count(string(gate), "failed")
 	}
+}
+
+// refusedGuest counts a guest turned away, and why.
+func refusedGuest(r *http.Request, reason string) {
+	watch.Count(string(guestGate(r)), "refused_"+reason)
 }
 
 // refuseGuest answers a guest whose proof did not hold, and logs which check
@@ -764,6 +773,14 @@ func triedSignIn(gate watch.Gate, r *http.Request, err error) {
 func refuseGuest(w http.ResponseWriter, r *http.Request, check string, err error) {
 	watch.Tried(guestGate(r), guestWho(r), false)
 	unavailable := errors.Is(err, appcheckservice.ErrUnavailable) || errors.Is(err, turnstileservice.ErrUnavailable)
+	switch {
+	case unavailable:
+		refusedGuest(r, check+"_unavailable")
+	case errors.Is(err, appcheckservice.ErrMissing), errors.Is(err, turnstileservice.ErrMissing):
+		refusedGuest(r, check+"_missing")
+	default:
+		refusedGuest(r, check+"_invalid")
+	}
 	log.Warn().
 		Str("check", check).
 		Str("reason", err.Error()).
@@ -804,6 +821,7 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 		allow = h.signup.AllowInvited
 	}
 	if err := allow(ctx, inviteCode); err != nil {
+		refusedGuest(r, "no_invite")
 		api.RespondError(w, err)
 		return
 	}
@@ -850,6 +868,7 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		if errors.Is(err, services.ErrGuestCreationLimit) {
+			refusedGuest(r, "too_many")
 			w.Header().Set("Retry-After", "3600")
 			api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{
 				"error": "guest creation limit reached; sign in or try again later",
@@ -857,10 +876,12 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		watch.Tried(guestGate(r), guestWho(r), false)
+		refusedGuest(r, "error")
 		api.RespondError(w, err)
 		return
 	}
 	watch.Tried(guestGate(r), guestWho(r), true)
+	watch.Count(string(guestGate(r)), "let_in")
 	tokenResponseUntil(w, r, http.StatusCreated, user, access, refresh, h.rememberedUntil(refresh))
 }
 

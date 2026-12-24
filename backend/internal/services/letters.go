@@ -246,8 +246,11 @@ func (l *Letters) Run(ctx context.Context) {
 func (l *Letters) sweep(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	if n, err := l.repo.Expire(ctx); err == nil && n > 0 {
-		log.Warn().Int64("letters", n).Msg("letters dropped: they could not be delivered while they were of use")
+	if kinds, err := l.repo.Expire(ctx); err == nil && len(kinds) > 0 {
+		for _, kind := range kinds {
+			countLetter(kind, "failed")
+		}
+		log.Warn().Int("letters", len(kinds)).Msg("letters dropped: they could not be delivered while they were of use")
 	}
 	if n, err := l.repo.Waiting(ctx); err == nil {
 		l.full.Store(n >= letterFull)
@@ -323,6 +326,21 @@ func (l *Letters) deliverBatch(ctx context.Context, batch []repositories.Letter)
 	close(done)
 }
 
+// countLetter counts a letter that is a mail in the day's numbers; pushes
+// are counted where they are sent.
+func countLetter(kind, outcome string) {
+	switch kind {
+	case repositories.LetterSignup, repositories.LetterResend:
+		watch.Count("email_signup_code", outcome)
+	case repositories.LetterReset:
+		watch.Count("email_reset_code", outcome)
+	case repositories.LetterUpgrade:
+		watch.Count("email_upgrade_code", outcome)
+	case repositories.LetterEmail:
+		watch.Count("email_notice", outcome)
+	}
+}
+
 var (
 	// errNobodyWaits ends a letter nobody needs any more.
 	errNobodyWaits = errors.New("nobody waits for it any more")
@@ -337,12 +355,14 @@ func (l *Letters) deliver(ctx context.Context, letter repositories.Letter) {
 	switch {
 	case err == nil:
 		end = l.repo.Done(ctx, letter, true, "")
+		countLetter(letter.Kind, "sent")
 	case errors.Is(err, errNobodyWaits):
 		end = l.repo.Done(ctx, letter, false, "not_needed")
 	case errors.Is(err, errNotYet):
 		_, end = l.repo.Later(ctx, letter, time.Second, "")
 	case kind == watch.Recipient:
 		end = l.repo.Done(ctx, letter, false, string(watch.Recipient))
+		countLetter(letter.Kind, "failed")
 	default:
 		wait := letterWaits[min(letter.Attempts-1, len(letterWaits)-1)]
 		var tooLate bool
@@ -350,6 +370,9 @@ func (l *Letters) deliver(ctx context.Context, letter repositories.Letter) {
 		event := log.Warn()
 		if tooLate {
 			event = log.Error()
+			countLetter(letter.Kind, "failed")
+		} else {
+			countLetter(letter.Kind, "retried")
 		}
 		event.Err(err).Str("letter", letter.Kind).Int("attempts", letter.Attempts).Bool("given_up", tooLate).
 			Msg("a letter that must arrive has not been delivered")

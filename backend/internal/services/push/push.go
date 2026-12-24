@@ -102,6 +102,7 @@ func (s *Service) SendToUserReach(userID uuid.UUID, payload string) (int, error)
 
 	if delivered > 0 {
 		watch.Tried(watch.GatePush, userID.String(), true)
+		watch.Count("push", "accepted")
 		return delivered, nil
 	}
 	if len(deliveryErrors) == 0 {
@@ -109,6 +110,7 @@ func (s *Service) SendToUserReach(userID uuid.UUID, payload string) (int, error)
 	}
 	if !allUnregistered(deliveryErrors) {
 		watch.Tried(watch.GatePush, userID.String(), false)
+		watch.Count("push", "failed")
 	}
 	return 0, errors.Join(deliveryErrors...)
 }

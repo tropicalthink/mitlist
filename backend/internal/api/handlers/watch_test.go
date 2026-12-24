@@ -107,3 +107,40 @@ func TestEveryAddressHearsThatEmailIsDown(t *testing.T) {
 		require.Equal(t, answers[0], answers[1], path)
 	}
 }
+
+// The owner's numbers: what happened today, by kind and outcome.
+func TestTheDayIsCounted(t *testing.T) {
+	clearTables(t)
+	ctx := context.Background()
+	counted := func() map[string]int {
+		watch.NewWatcher(testDB, watch.NewBoard(), nil, nil).Step(ctx)
+		rows, err := testDB.Query(ctx, "SELECT what || ' ' || outcome, sum(count)::int FROM daily_counts GROUP BY 1")
+		require.NoError(t, err)
+		defer rows.Close()
+		out := map[string]int{}
+		for rows.Next() {
+			var what string
+			var n int
+			require.NoError(t, rows.Scan(&what, &n))
+			out[what] = n
+		}
+		return out
+	}
+	before := counted()
+	router, _, ms := newAuthRouterWithMail(t)
+	status, body := postJSON(t, router, "/api/v1/auth/register", map[string]any{"email": "a@example.com", "password": "SomePass1!"})
+	require.Equal(t, http.StatusAccepted, status)
+	status, _ = postJSON(t, router, "/api/v1/auth/verify-email", withClaim(map[string]any{"token": ms.verificationCodeFor(t, "a@example.com")}, claimRef(t, body)))
+	require.Equal(t, http.StatusOK, status)
+	for _, password := range []string{"SomePass1!", "WrongPass1!"} {
+		postJSON(t, router, "/api/v1/auth/login", map[string]any{"email": "a@example.com", "password": password})
+	}
+	status, _ = postJSON(t, router, "/api/v1/auth/guest", map[string]any{})
+	require.Equal(t, http.StatusCreated, status)
+	after := counted()
+	for _, what := range []string{
+		"signup begun", "signup proven", "email_signup_code sent", "signin_password ok", "signin_password failed", "guest_phone let_in",
+	} {
+		require.Equal(t, 1, after[what]-before[what], "%s: %v", what, after)
+	}
+}

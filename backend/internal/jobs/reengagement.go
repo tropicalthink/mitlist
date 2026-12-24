@@ -11,6 +11,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	mailservice "github.com/mitlist-app/mitlist/internal/services/mail"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -150,7 +151,9 @@ func (j *Reengagement) send(c reengagementCandidate) error {
 		{Name: "List-Unsubscribe", Value: "<" + unsubscribe + ">"},
 		{Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click"},
 	}
-	return j.mail.SendHTMLWithHeadersOnce(c.Email, msg.Subject, msg.HTML, msg.Text, headers)
+	err := j.mail.SendHTMLWithHeadersOnce(c.Email, msg.Subject, msg.HTML, msg.Text, headers)
+	watch.CountMail("checkin", err)
+	return err
 }
 
 // reengagementRepoImpl is the SQL behind the job.

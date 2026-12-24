@@ -550,6 +550,7 @@ func (h *OAuthHandler) completeRedirectFlow(
 		// being set up wrongly at the provider.
 		if providerError != "access_denied" && providerError != "user_cancelled_authorize" {
 			watch.Tried(oauthGate(provider), middleware.ExtractIP(r), false)
+			watch.Count(string(oauthGate(provider)), "failed")
 			log.Warn().Str("provider", provider).Str("error", providerError).Msg("the provider refused a sign-in")
 		}
 		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, providerError, back), http.StatusFound)

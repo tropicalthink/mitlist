@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/safego"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -212,6 +213,7 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		if err := s.authRepo.CreateUnprovenUser(ctx, user); err != nil {
 			return nil, uuid.Nil, err
 		}
+		watch.Count("signup", "without_email")
 		return user, uuid.Nil, nil
 	}
 
@@ -233,6 +235,9 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 	wanted := allowed && !(taken && existing.IsVerified)
 	if err := s.letters.SignUp(ctx, claim, wanted, input.Language); err != nil {
 		return nil, uuid.Nil, err
+	}
+	if wanted {
+		watch.Count("signup", "begun")
 	}
 	return nil, claim.ID, nil
 }
@@ -292,6 +297,12 @@ func (s *UserService) VerifyEmail(ctx context.Context, token, claim string) (*mo
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return nil, err
+	}
+	// A sign-up's account is made by its code; a guest's was there before.
+	if time.Since(user.CreatedAt) < time.Minute {
+		watch.Count("signup", "proven")
+	} else {
+		watch.Count("guest_upgrade", "proven")
 	}
 	return user, nil
 }

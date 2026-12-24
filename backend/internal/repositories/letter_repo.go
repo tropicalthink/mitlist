@@ -161,12 +161,16 @@ func (r *LetterRepository) Later(ctx context.Context, l Letter, wait time.Durati
 }
 
 // Expire drops the letters past their use, those nobody could try included,
-// and reports how many.
-func (r *LetterRepository) Expire(ctx context.Context) (int64, error) {
-	tag, err := r.db.Exec(ctx, `
+// and reports the kind of each.
+func (r *LetterRepository) Expire(ctx context.Context) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
 		UPDATE letters SET state = 'dropped', trouble = 'too_late', data = '{}', done_at = now()
-		WHERE state = 'waiting' AND useful_until < now() AND (leased_until IS NULL OR leased_until < now())`)
-	return tag.RowsAffected(), err
+		WHERE state = 'waiting' AND useful_until < now() AND (leased_until IS NULL OR leased_until < now())
+		RETURNING kind`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // Hurry makes the waiting letters due now, oldest first and a few a second,

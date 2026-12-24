@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -591,7 +592,9 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 				continue
 			}
 			subject, text := emailText(recipient.Language, title, body, sentCopy)
-			if err := s.mailService.Send(recipient.Email, subject, text, false); err != nil && s.log != nil {
+			err := s.mailService.Send(recipient.Email, subject, text, false)
+			watch.CountMail("notification", err)
+			if err != nil && s.log != nil {
 				s.log.Error().Err(err).
 					Str("user_id", id.String()).
 					Str("group_id", groupID.String()).

@@ -55,6 +55,7 @@ const (
 type Watcher struct {
 	board  *Board
 	gates  *Gates
+	counts *Counts
 	db     DB
 	node   string
 	report Report
@@ -65,7 +66,7 @@ type Watcher struct {
 // NewWatcher joins a board and its gates to the database. node is this
 // process's own name; report may be nil.
 func NewWatcher(db DB, board *Board, gates *Gates, report Report) *Watcher {
-	return &Watcher{board: board, gates: gates, db: db, node: uuid.NewString(), report: report}
+	return &Watcher{board: board, gates: gates, counts: hereCounts, db: db, node: uuid.NewString(), report: report}
 }
 
 // Run looks, tells and listens until ctx ends. It holds up nothing: a
@@ -93,6 +94,7 @@ func (w *Watcher) leave() {
 	if w.gates != nil {
 		_ = w.gates.flush(ctx, w.db)
 	}
+	_ = w.counts.flush(ctx, w.db)
 	_, _ = w.db.Exec(ctx, "DELETE FROM service_states WHERE node = $1", w.node)
 }
 
@@ -105,6 +107,9 @@ func (w *Watcher) Step(ctx context.Context) {
 	err := w.share(ctx)
 	if err == nil && w.gates != nil {
 		err = w.gates.flush(ctx, w.db)
+	}
+	if err == nil {
+		err = w.counts.flush(ctx, w.db)
 	}
 	if err == nil {
 		err = w.settle(ctx)

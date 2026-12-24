@@ -17,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -328,6 +329,7 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if err := s.letters.Upgrade(ctx, claim, emailLanguage(user.Language, requestLanguage)); err != nil {
 		return nil, fmt.Errorf("create guest verification: %w", err)
 	}
+	watch.Count("guest_upgrade", "begun")
 	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
 		return nil, fmt.Errorf("revoke guest sessions: %w", err)
 	}

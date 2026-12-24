@@ -182,7 +182,9 @@ func (j *OnboardingTips) send(c onboardingCandidate, step onboarding.Step) error
 		{Name: "List-Unsubscribe", Value: "<" + unsubscribe + ">"},
 		{Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click"},
 	}
-	return j.mail.SendHTMLWithHeadersOnce(c.Email, msg.Subject, msg.HTML, msg.Text, headers)
+	err := j.mail.SendHTMLWithHeadersOnce(c.Email, msg.Subject, msg.HTML, msg.Text, headers)
+	watch.CountMail("tip", err)
+	return err
 }
 
 // onboardingRepoImpl is the SQL behind the job.
