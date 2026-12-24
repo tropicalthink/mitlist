@@ -237,9 +237,10 @@ func (c *FCMClient) SendRetrying(ctx context.Context, msg FCMMessage) error {
 // account JSON.
 func (c *FCMClient) credentials(ctx context.Context) (*google.Credentials, error) {
 	c.once.Do(func() {
-		c.creds, c.err = google.CredentialsFromJSON(
+		c.creds, c.err = google.CredentialsFromJSONWithType(
 			ctx,
 			[]byte(c.serviceAccount),
+			google.ServiceAccount,
 			"https://www.googleapis.com/auth/firebase.messaging",
 		)
 	})

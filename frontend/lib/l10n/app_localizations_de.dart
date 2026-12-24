@@ -9049,6 +9049,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Auf diesem Handy gespeichert. Es kommt in deinen Haushalt, sobald du online bist.';
 
   @override
+  String get coldStartRefused =>
+      'Diese Liste ist nur auf diesem Handy. Mit einem Konto behältst du sie und kannst sie teilen.';
+
+  @override
   String get stapleMilk => 'Milch';
 
   @override

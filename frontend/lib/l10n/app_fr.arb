@@ -5926,6 +5926,7 @@
   "coldStartHaveInvite": "Invitation",
   "coldStartSignIn": "Connexion",
   "coldStartOffline": "Enregistré sur ce téléphone. Il rejoindra ton foyer dès que tu seras en ligne.",
+  "coldStartRefused": "Cette liste n'est que sur ce téléphone. Avec un compte, tu la gardes et tu peux la partager.",
   "stapleMilk": "Lait",
   "stapleBread": "Pain",
   "stapleEggs": "Œufs",

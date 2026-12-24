@@ -721,6 +721,30 @@ func (h *AuthHandler) sessionRemembered(r *http.Request, userID uuid.UUID) bool 
 	return err == nil && outlivesBrowser(claims) && claims.Subject == userID.String()
 }
 
+// refuseGuest answers a guest whose proof did not hold, and logs which check
+// it was and what the request brought: for four months production turned every
+// phone away here, because App Check was off, and the log said only 401. A
+// check that could not be asked is no verdict: that is a 503, tried again.
+func refuseGuest(w http.ResponseWriter, r *http.Request, check string, err error) {
+	unavailable := errors.Is(err, appcheckservice.ErrUnavailable) || errors.Is(err, turnstileservice.ErrUnavailable)
+	log.Warn().
+		Str("check", check).
+		Str("reason", err.Error()).
+		Bool("sent_app_check", r.Header.Get("X-Firebase-AppCheck") != "").
+		Bool("sent_turnstile", r.Header.Get("X-Mitlist-Turnstile") != "").
+		Bool("unavailable", unavailable).
+		Msg("guest refused")
+	if unavailable {
+		w.Header().Set("Retry-After", "5")
+		api.RespondJSON(w, http.StatusServiceUnavailable, map[string]string{
+			"error": "the guest check is not answering; try again in a moment",
+			"code":  "unavailable",
+		})
+		return
+	}
+	api.RespondError(w, api.ErrUnauthorized)
+}
+
 func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	// Attestation is deliberately enforced at the guest boundary only, and the
 	// proof depends on where the caller runs: mobile presents an App Check
@@ -766,7 +790,7 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	case appCheckOn && appCheckToken != "":
 		claims, err := h.appCheck.Verify(r.Context(), appCheckToken)
 		if err != nil {
-			api.RespondError(w, api.ErrUnauthorized)
+			refuseGuest(w, r, "app_check", err)
 			return
 		}
 		installIdentity = claims.QuotaIdentity(r.Header.Get("X-Mitlist-Install-ID"))
@@ -775,12 +799,12 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 			r.Context(), r.Header.Get("X-Mitlist-Turnstile"), middleware.ExtractIP(r),
 		)
 		if err != nil {
-			api.RespondError(w, api.ErrUnauthorized)
+			refuseGuest(w, r, "turnstile", err)
 			return
 		}
 		installIdentity = result.QuotaIdentity(r.Header.Get("X-Mitlist-Install-ID"))
 	case appCheckOn:
-		api.RespondError(w, api.ErrUnauthorized)
+		refuseGuest(w, r, "app_check", appcheckservice.ErrMissing)
 		return
 	}
 	user, access, refresh, err := h.guestService.CreateGuestForIdentity(

@@ -3,6 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/storage/app_database.dart';
 
+import 'perf_probe.dart';
+
 /// The thread tallies (plans/072) are redone on every list write, so their
 /// query must stay cheap on a big household: 20 lists of 250 lines, a fifth
 /// of them linked to one of 40 meals or 20 chores.
@@ -57,6 +59,6 @@ void main() {
     final each = watch.elapsedMicroseconds / runs / 1000;
     // ignore: avoid_print
     print('thread tallies: ${each.toStringAsFixed(2)} ms per read');
-    expect(each, lessThan(25));
+    expect(each, lessThan(25 * slowMachine));
   });
 }

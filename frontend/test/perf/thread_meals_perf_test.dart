@@ -8,6 +8,8 @@ import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 
+import 'perf_probe.dart';
+
 class _Offline implements MealPlanService {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -59,7 +61,7 @@ void main() {
     final each = watch.elapsedMicroseconds / runs / 1000;
     // ignore: avoid_print
     print('known meals (${first.length}): ${each.toStringAsFixed(2)} ms');
-    expect(each, lessThan(40));
+    expect(each, lessThan(40 * slowMachine));
   });
 
   test('a week of meals checks against the tallies in under a millisecond', () {
@@ -81,6 +83,6 @@ void main() {
     // ignore: avoid_print
     print('week all-in check: ${each.toStringAsFixed(4)} ms');
     expect(allIn, greaterThan(0));
-    expect(each, lessThan(1));
+    expect(each, lessThan(1 * slowMachine));
   });
 }

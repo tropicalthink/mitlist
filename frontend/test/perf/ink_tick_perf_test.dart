@@ -197,8 +197,8 @@ void main() {
     // Debug-mode time on the test machine, not a device figure: a frame
     // that builds the screen again (the press, the move into Checked off)
     // is the worst.
-    expect(p90, lessThan(10));
-    expect(worst, lessThan(60));
+    expect(p90, lessThan(10 * slowMachine));
+    expect(worst, lessThan(60 * slowMachine));
 
     await tester.pump(const Duration(seconds: 2));
     for (var i = 0; i < 30; i++) {

@@ -67,8 +67,8 @@ void main() {
     // frame.
     expect(builds.of('RollingFigure'), lessThan(6));
     expect(builds.of('ExpensesScreen'), lessThan(6));
-    expect(p90, lessThan(16));
-    expect(worst, lessThan(500));
+    expect(p90, lessThan(16 * slowMachine));
+    expect(worst, lessThan(500 * slowMachine));
 
     await money.frames(tester, 30);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse,

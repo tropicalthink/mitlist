@@ -275,11 +275,6 @@ type UpdateGroupInput struct {
 	TimeZone    *string   `json:"time_zone"`
 }
 
-// onlyChoreZones reports whether the update touches nothing but chore zones.
-func (in UpdateGroupInput) onlyChoreZones() bool {
-	return in.ChoreZones != nil && in.Name == nil && in.Description == nil && in.Currency == nil && in.TimeZone == nil
-}
-
 // UpdateGroup updates a group's details. Any member may (D-82): a change to
 // the name, description, currency or time zone is a feed line, so everyone
 // sees who changed it. Chore zones are upkeep and make no line.

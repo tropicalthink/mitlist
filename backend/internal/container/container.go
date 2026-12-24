@@ -234,11 +234,6 @@ func New(cfg *config.Config, dbPool *pgxpool.Pool, log *logger.Logger) *Containe
 	return c
 }
 
-// Config returns the application configuration.
-func (c *Container) Config() *config.Config {
-	return c.cfg
-}
-
 // DB returns the database as repositories use it: the pool, with queries that
 // can travel together.
 func (c *Container) DB() *trip.DB {

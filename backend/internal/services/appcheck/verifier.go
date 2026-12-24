@@ -33,6 +33,9 @@ var (
 	ErrDisabled = errors.New("firebase app check is disabled")
 	ErrMissing  = errors.New("firebase app check token is missing")
 	ErrInvalid  = errors.New("firebase app check token is invalid")
+	// ErrUnavailable: Google's keys could not be read. It says nothing about
+	// the token, so the caller tries again.
+	ErrUnavailable = errors.New("firebase app check keys could not be read")
 )
 
 // Claims contains the verified common App Check claims. AppID is copied from
@@ -176,14 +179,14 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Claims, error) {
 
 	keys, err := v.getKeys(ctx, false)
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, ErrUnavailable
 	}
 	if err = parse(keys); err != nil {
 		// A kid miss can be caused by Google's key rotation. Refresh once,
 		// bypassing the cache; never accept a token without a matching key.
 		keys, refreshErr := v.getKeys(ctx, true)
 		if refreshErr != nil {
-			return nil, ErrInvalid
+			return nil, ErrUnavailable
 		}
 		if err = parse(keys); err != nil {
 			return nil, ErrInvalid

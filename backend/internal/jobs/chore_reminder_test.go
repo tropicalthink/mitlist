@@ -293,8 +293,6 @@ func TestChoreReminder_PushFallbackSends(t *testing.T) {
 	pusher.AssertExpectations(t)
 }
 
-func pointerToTime(value time.Time) *time.Time { return &value }
-
 // "Due today" ends at the household's midnight: at 20:00 in Kolkata a turn
 // due at 01:00 the next local day is tomorrow's, though it is still the same
 // UTC day.

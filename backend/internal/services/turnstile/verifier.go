@@ -33,6 +33,9 @@ var (
 	ErrDisabled = errors.New("turnstile is disabled")
 	ErrMissing  = errors.New("turnstile token is missing")
 	ErrInvalid  = errors.New("turnstile token is invalid")
+	// ErrUnavailable: Cloudflare could not be asked. It says nothing about
+	// the token, so the caller tries again.
+	ErrUnavailable = errors.New("turnstile could not be asked")
 )
 
 // Result holds the verified parts of a siteverify response.
@@ -133,10 +136,13 @@ func (v *Verifier) Verify(ctx context.Context, token, remoteIP string) (*Result,
 
 	resp, err := v.client.Do(req)
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, ErrUnavailable
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode >= http.StatusInternalServerError || resp.StatusCode == http.StatusTooManyRequests {
+		return nil, ErrUnavailable
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, ErrInvalid
 	}

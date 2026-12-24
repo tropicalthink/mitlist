@@ -2,7 +2,7 @@
 # app's web server and the API together, taken from backend/Dockerfile.prod and
 # frontend/Dockerfile.prod (contexts "api" and "web", see docker-bake.hcl).
 # Port 80 is the app, with the API under /api; port 8000 is the API alone.
-FROM nginx:1.29-alpine
+FROM nginx:1.30-alpine
 # The same packages as backend/Dockerfile.prod, which says what each is for.
 RUN apk add --no-cache ca-certificates tzdata libwebp-tools postgresql16-client
 COPY --from=api /app/ /app/

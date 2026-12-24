@@ -220,7 +220,9 @@ func TestValidateAppCheckRequiresProjectAndAppAllowlist(t *testing.T) {
 		{name: "disabled needs no Firebase config"},
 		{name: "missing project number", allowedAppIDs: "1:123:android:abc", wantErr: true},
 		{name: "missing app allowlist", projectNumber: "123", wantErr: true},
-		{name: "fully configured", projectNumber: "123", allowedAppIDs: "1:123:android:abc,1:123:ios:def"},
+		{name: "fully configured", projectNumber: "123", allowedAppIDs: "1:123:android:abc, 1:123:ios:def,"},
+		{name: "project number with a digit missing", projectNumber: "12", allowedAppIDs: "1:123:android:abc", wantErr: true},
+		{name: "one app of another project", projectNumber: "123", allowedAppIDs: "1:123:android:abc,1:456:ios:def", wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -419,5 +421,36 @@ func TestLogIntegrationStatusPushRelay(t *testing.T) {
 	out = captureLog((&Config{}).LogIntegrationStatus)
 	if !strings.Contains(out, `"push_relay":false`) || !strings.Contains(out, "PUSH_RELAY_URL") {
 		t.Errorf("expected the relay off and named in the hint; got: %s", out)
+	}
+}
+
+// Production ran for four months with its phone check set under a name
+// nothing read, and every new guest on a phone was refused.
+func TestLogIntegrationStatus_SaysWhenPhonesCannotStartAsGuests(t *testing.T) {
+	const warning = "phones cannot start as guests"
+	cfg := &Config{GuestAuthEnabled: true, TurnstileSecretKey: "s"}
+	if out := captureLog(cfg.LogIntegrationStatus); !strings.Contains(out, warning) {
+		t.Errorf("no warning with a browser check and no phone check: %s", out)
+	}
+	cfg.FirebaseAppCheckRequired = true
+	if out := captureLog(cfg.LogIntegrationStatus); strings.Contains(out, warning) {
+		t.Errorf("warned although phones can prove themselves: %s", out)
+	}
+	cfg = &Config{GuestAuthEnabled: true}
+	if out := captureLog(cfg.LogIntegrationStatus); strings.Contains(out, warning) {
+		t.Errorf("warned on a server that checks nobody: %s", out)
+	}
+}
+
+func TestMisnamedSettings(t *testing.T) {
+	got := misnamedSettings([]string{
+		"PRODUCTION_FIREBASE_APP_CHECK_REQUIRED=true",
+		"PRODUCTION_FIREBASE_PROJECT_ID=p", "FIREBASE_PROJECT_ID=p", // both: nothing is missing
+		"OLD_FIREBASE_PROJECT_NUMBER=", // empty says nothing
+		"SOME_PORT=1", "HOSTNAME=x", "PATH=/bin",
+	})
+	want := [][2]string{{"PRODUCTION_FIREBASE_APP_CHECK_REQUIRED", "FIREBASE_APP_CHECK_REQUIRED"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

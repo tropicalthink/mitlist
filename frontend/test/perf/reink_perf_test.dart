@@ -150,8 +150,8 @@ void main() {
     expect(builds.of('MemberBadge'), lessThanOrEqualTo(onScreen * 2 + 4));
     expect(builds.of('Text'), lessThan(onScreen * 4),
         reason: 'no letters are laid out per frame');
-    expect(p90, lessThan(16));
-    expect(worst, lessThan(100));
+    expect(p90, lessThan(16 * slowMachine));
+    expect(worst, lessThan(100 * slowMachine));
 
     for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 16));

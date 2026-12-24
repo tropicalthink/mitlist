@@ -1,5 +1,12 @@
+import 'dart:io' show Platform;
+
 import 'package:drift/drift.dart';
 import 'package:flutter/widgets.dart';
+
+/// Multiplies a test's time budgets on a build machine, which is slower and
+/// shared: there they catch what got many times slower. What is counted
+/// (builds, statements, rows) holds the same everywhere.
+final int slowMachine = Platform.environment['CI'] == 'true' ? 5 : 1;
 
 /// Counts every widget rebuild while [start]ed, by widget type. Reads
 /// Flutter's debug hook, so it works in widget tests (debug mode) only.
