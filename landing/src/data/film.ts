@@ -27,7 +27,7 @@ export const filmCopy: Record<SiteLanguage, Copy> = {
   de: {
     shows: "Ein Film der App: Ein Einkaufszettel wird gescannt, die Abendessen der Woche kommen dazu, zwei haken in ihrer Farbe ab, der Einkauf wird aufgeteilt und der Müll rausgebracht.",
     play: "Abspielen", pause: "Pause", full: "Vollbild",
-    chapters: ["Aufschreiben", "Scannen", "Essen planen", "Einkaufen", "Aufteilen", "Abwechseln"],
+    chapters: ["Notieren", "Scannen", "Essen planen", "Einkaufen", "Aufteilen", "Abwechseln"],
   },
   es: {
     shows: "Una película de la app: se escanea una lista en papel, se suman las cenas de la semana, dos personas la tachan con su color, se reparte la compra y se saca la basura.",
@@ -42,6 +42,6 @@ export const filmCopy: Record<SiteLanguage, Copy> = {
   nl: {
     shows: "Een film van de app: een briefje wordt gescand, de maaltijden van de week komen erbij, twee mensen vinken af in hun eigen kleur, de boodschappen worden verdeeld en het vuilnis gaat naar buiten.",
     play: "Afspelen", pause: "Pauze", full: "Volledig scherm",
-    chapters: ["Opschrijven", "Scannen", "Eten plannen", "Samen halen", "Verdelen", "Om de beurt"],
+    chapters: ["Noteren", "Scannen", "Eten plannen", "Samen winkelen", "Verdelen", "Om de beurt"],
   },
 };

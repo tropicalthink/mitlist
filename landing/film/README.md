@@ -53,7 +53,7 @@ cp $WORK/out/film-1.av1.mp4 $WORK/out/film-1.mp4 $WORK/out/film-1-tall.av1.mp4 $
 
 Without them the page shows the picture and no player. A new cut gets a new number (`film-2`, in `src/data/film.ts`), because browsers keep the files for a long time. When a cut changes its times, change `starts` there too.
 
-Cloudflare Pages takes files up to 25 MB. Safari only plays a video from a server that answers part requests: after publishing, `curl -sI -H 'Range: bytes=0-1' https://mitlist.me/film/film-1.mp4` has to say 206.
+Cloudflare Pages takes files up to 25 MB. Safari only plays a video from a server that answers part requests: after publishing, `curl -s -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-1' https://mitlist.me/film/film-1.mp4` has to say 206.
 
 ## Credits
 

@@ -159,7 +159,7 @@ export class Phone {
   async signIn(who = this.name) {
     const p = stage.people.find((x) => x.first_name === who)
     await this.go('/login')
-    await this.tap(/^Email/, { kind: 'field' }); await this.type(p.email)
+    await this.tap(/^Email/, { kind: 'field', ms: 60000 }); await this.type(p.email)
     await this.tap(/^Password/, { kind: 'field' }); await this.type(p.password)
     await this.tap('Sign in', { kind: 'button' }); await this.see(/^Home$|^Home,/, { kind: 'button', ms: 30000 }); await sleep(2500)
     return this

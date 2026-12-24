@@ -21,10 +21,10 @@ ffmpeg -y -loglevel error -f concat -safe 0 -i "$parts/list.txt" -c copy "$maste
 have=$(ffprobe -v error -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$master")
 [ "$have" = "$frames" ] || { echo "$have of $frames frames"; exit 1; }
 colours="-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -an -movflags +faststart"
-ffmpeg -y -loglevel error -i "$master" -threads 3 -c:v libsvtav1 -preset 5 -crf ${AV1:-34} -g 240 -pix_fmt yuv420p10le -svtav1-params tune=0:lp=3 $colours "$out/$name.av1.mp4"
+ffmpeg -y -loglevel error -i "$master" -threads 3 -c:v libsvtav1 -preset 5 -crf ${AV1:-44} -g 240 -pix_fmt yuv420p10le -svtav1-params tune=0:lp=3 $colours "$out/$name.av1.mp4"
 # Phones without AV1 are the older ones: half the pictures.
 rate=60; [ "$CUT" = tall ] && rate=30
-ffmpeg -y -loglevel error -i "$master" -threads 3 -r $rate -c:v libx264 -preset slow -crf ${H264:-23} -g 240 -pix_fmt yuv420p $colours "$out/$name.mp4"
+ffmpeg -y -loglevel error -i "$master" -threads 3 -r $rate -c:v libx264 -preset slow -refs 4 -level 4.2 -crf ${H264:-27} -g 240 -pix_fmt yuv420p $colours "$out/$name.mp4"
 # The picture before it plays is the film's own.
-ffmpeg -y -loglevel error -ss ${POSTER:-25} -i "$master" -frames:v 1 -c:v libwebp -quality 82 "$out/$name.webp"
+ffmpeg -y -loglevel error -ss ${POSTER:-26.1} -i "$master" -frames:v 1 -vf scale=in_color_matrix=bt709:in_range=tv,format=bgra -c:v libwebp -quality 82 "$out/$name.webp"
 ls -l "$out/$name".*

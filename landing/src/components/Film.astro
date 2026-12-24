@@ -10,15 +10,16 @@ const tall = "(max-width: 720px)";
 ---
 <figure class="film" data-film={JSON.stringify({ play: copy.play, pause: copy.pause })}>
   <div class="film__picture">
-    <picture>
+    {/* The script puts the picture in once the page has loaded, so the first view never waits for it. */}
+    <noscript><picture>
       <source srcset={versioned(film.tall.webp)} media={tall} width="1080" height="1350" />
       <img src={versioned(film.wide.webp)} width="1920" height="1080" alt={copy.shows} loading="lazy" decoding="async" />
-    </picture>
+    </picture></noscript>
     {hasFilm && (
       <video muted loop playsinline preload="none" aria-label={copy.shows}>
         {(["tall", "wide"] as const).map((cut) => (
           <Fragment>
-            <source src={film[cut].av1} type={cut === "wide" ? 'video/mp4; codecs="av01.0.09M.10"' : 'video/mp4; codecs="av01.0.08M.10"'} media={cut === "tall" ? tall : undefined} />
+            <source src={film[cut].av1} type='video/mp4; codecs="av01.0.09M.10"' media={cut === "tall" ? tall : undefined} />
             <source src={film[cut].h264} type="video/mp4" media={cut === "tall" ? tall : undefined} />
           </Fragment>
         ))}
@@ -58,10 +59,10 @@ const tall = "(max-width: 720px)";
   .film .pause, .film[data-playing] .play { display: none; }
   .film[data-playing] .pause { display: block; }
   .film ol { flex: 1; display: flex; gap: .5rem; min-width: 0; margin: 0 .5rem; padding: 0; list-style: none; }
-  .film li { flex: var(--long) 1 0; min-width: 0; display: grid; }
-  .film li button { display: grid; align-content: center; gap: .55rem; min-width: 0; text-align: start; font-size: .9375rem; line-height: 1.2; color: var(--text-2); }
+  .film li { flex: var(--long) 1 0; display: grid; }
+  .film li button { display: grid; align-content: center; gap: .55rem; text-align: start; font-size: .9375rem; line-height: 1.2; color: var(--text-2); }
   .film li button:hover, .film li button[aria-current] { color: var(--text); }
-  .film li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .film li span { white-space: nowrap; }
   .film i { display: block; height: 3px; background: linear-gradient(var(--text) 0 0) 0 0 / calc(var(--done, 0) * 100%) 100% no-repeat var(--hairline); }
   @media (max-width: 720px) {
     .film__picture { aspect-ratio: 4 / 5; margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.5rem)); }

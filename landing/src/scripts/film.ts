@@ -2,6 +2,10 @@ import { still } from "./basket";
 
 /** Plays while at least half of it is in view. A pause by the visitor stays paused. */
 export function startFilm(root: HTMLElement) {
+  const later = root.querySelector("noscript");
+  const picture = () => later?.insertAdjacentHTML("afterend", later.textContent ?? "");
+  if (document.readyState === "complete") picture(); else addEventListener("load", picture, { once: true });
+
   const video = root.querySelector("video"), bar = root.querySelector<HTMLElement>(".film__bar");
   if (!video || !bar) return;
   const words = JSON.parse(root.dataset.film!) as { play: string; pause: string };
