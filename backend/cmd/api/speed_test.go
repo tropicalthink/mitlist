@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -871,6 +872,15 @@ func quantileMs(ds []time.Duration, q float64) float64 {
 	return float64(s[i].Microseconds()) / 1000
 }
 
+// mark writes what happens into the database's log, between the statements it
+// logs (log_statement = 'all'), when MITLIST_SPEED_MARK is set: that shows
+// what a request asks, and in how many steps.
+func (r *speedRig) mark(what string) {
+	if os.Getenv("MITLIST_SPEED_MARK") != "" {
+		_, _ = r.pool.Exec(context.Background(), "SELECT 'mark: "+strings.ReplaceAll(what, "'", "")+"'")
+	}
+}
+
 // measure sends a case n times after a first one, and returns their times and
 // the first one's, the round trips they took (the most common count) and the
 // last answer.
@@ -898,10 +908,12 @@ func (r *speedRig) measure(c speedCase, n int) (times []time.Duration, first tim
 			body = c.body()
 		}
 		path, token := c.path(), c.token()
+		r.mark("ask " + c.name)
 		r.wire.Quiet(r.wire.Delay*2 + 12*time.Millisecond)
 		r.wire.Reset()
 		a, took := r.ask(c.method(), path, body, token)
 		got := r.wire.Count()
+		r.mark("answered")
 		last = a
 		if i == 0 {
 			first = took // no connection has this route's plans yet
@@ -1036,7 +1048,7 @@ func TestSpeed(t *testing.T) {
 		covered := map[string]bool{}
 		for _, c := range append(rig.speedCases(t, h), rig.bigCases(t)...) {
 			covered[c.method()+" "+c.route()] = true
-			if only := os.Getenv("MITLIST_SPEED_ONLY"); only != "" && !strings.Contains(c.name, only) {
+			if only := os.Getenv("MITLIST_SPEED_ONLY"); only != "" && !slices.ContainsFunc(strings.Split(only, "|"), func(part string) bool { return strings.Contains(c.name, part) }) {
 				continue
 			}
 			times, first, trips, later, last := rig.measure(c, n)
