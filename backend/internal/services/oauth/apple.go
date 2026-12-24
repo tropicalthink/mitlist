@@ -337,10 +337,18 @@ func jwkToECPublicKey(jwk map[string]interface{}) (*ecdsa.PublicKey, error) {
 		return nil, err
 	}
 
-	x := new(big.Int).SetBytes(xBytes)
-	y := new(big.Int).SetBytes(yBytes)
+	// The point in its standard form, each coordinate at full length: the
+	// parser refuses one that is not on the curve.
+	size := (curve.Params().BitSize + 7) / 8
+	if len(xBytes) > size || len(yBytes) > size {
+		return nil, errors.New("coordinate too long for its curve")
+	}
+	point := make([]byte, 1+2*size)
+	point[0] = 4
+	copy(point[1+size-len(xBytes):], xBytes)
+	copy(point[1+2*size-len(yBytes):], yBytes)
 
-	return &ecdsa.PublicKey{Curve: curve, X: x, Y: y}, nil
+	return ecdsa.ParseUncompressedPublicKey(curve, point)
 }
 
 func stringClaim(claims jwt.MapClaims, key string) string {
