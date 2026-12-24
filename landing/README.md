@@ -48,6 +48,10 @@ Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
 
 - Shared launch facts, URLs, pricing, and contact addresses live in
   `src/data/site.ts`; do not hardcode copies in components.
+- The ways to get mitlist (browser, Google Play, TestFlight, self-host) are one
+  list, `GetList.astro`, on the home and download pages. Its pen tick and spring
+  are the app's, worked out at build time in `src/data/pen.ts`; a phone's own
+  line comes first.
 - `/mobile-beta` is the download page: Google Play (`playStoreUrl`) and the
   public TestFlight beta (`testFlightUrl`). It has no form and collects nothing.
   `/testing` remains available for old links.

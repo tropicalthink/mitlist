@@ -1,5 +1,5 @@
 /* mitlist site: the app's calm tokens (frontend/lib/theme/). One solid orange
-   button per view with the 2px ink border, everything else outline or text;
+   button per view, everything else a quiet outline or text;
    hairlines for containers; Space Grotesk for titles, Inter for reading. */
 
 @font-face {
@@ -181,7 +181,7 @@ button {
   border: 1px solid var(--control);
   border-radius: 0;
   background: transparent;
-  color: var(--accent-text);
+  color: var(--text);
   font: 600 1rem/1.2 var(--font-body);
   text-decoration: none;
   transition: background-color 150ms var(--ease-exit);
@@ -192,7 +192,7 @@ button {
 }
 
 .btn--primary {
-  border: 2px solid var(--text);
+  border-color: var(--solid);
   background: var(--solid);
   color: var(--on-solid);
 }

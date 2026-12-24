@@ -11,10 +11,7 @@ export interface HomeCopy {
   headline: string;
   intro: string;
   openApp: string;
-  iphoneBeta: string;
   availability: string;
-  /** Under it, linked to the self-host section. */
-  selfHostFree: string;
   overviewTitle: string;
   overviewIntro: string;
   features: Array<{ title: string; body: string }>;
@@ -67,10 +64,8 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro:
       "Plan meals, share lists, split expenses, rotate chores, and keep everyone’s week together—without chasing each other through the group chat.",
     openApp: "Open mitlist",
-    iphoneBeta: "iPhone? Join the beta",
     availability:
       "Free for households of up to four.",
-    selfHostFree: "Host it yourself and everything is free, forever.",
     overviewTitle: "The everyday things, finally connected.",
     overviewIntro:
       "Not another productivity suite. For flatmates, couples and families, mitlist is one warm, practical place for what actually needs doing.",
@@ -233,10 +228,8 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     intro:
       "Plane Mahlzeiten, teile Listen und Ausgaben, verteile Aufgaben und behalte die Woche im Blick—ohne den anderen im Gruppenchat hinterherzulaufen.",
     openApp: "mitlist öffnen",
-    iphoneBeta: "iPhone? Zur Beta",
     availability:
       "Kostenlos für Haushalte mit bis zu vier Personen.",
-    selfHostFree: "Selbst gehostet ist alles kostenlos, für immer.",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
     overviewIntro:
       "Keine weitere Produktivitätssuite. Für WG, Paare und Familien ist mitlist der warme, praktische Ort für alles, was bei dir zu Hause wirklich ansteht.",
@@ -407,10 +400,8 @@ derived("es", {
   intro:
     "Planifica comidas, comparte listas, reparte gastos y tareas y mantén la semana en orden, sin perseguir a nadie por el chat del grupo.",
   openApp: "Abrir mitlist",
-  iphoneBeta: "¿iPhone? Únete a la beta",
   availability:
     "Gratis para hogares de hasta cuatro personas.",
-  selfHostFree: "Si lo alojas tú, todo es gratis, para siempre.",
   overviewTitle: "Las cosas del día a día, por fin conectadas.",
   overviewIntro:
     "No es otra suite de productividad. Para pisos compartidos, parejas y familias, mitlist es un lugar cálido y práctico para lo que realmente hay que hacer.",
@@ -571,10 +562,8 @@ derived("fr", {
   intro:
     "Planifie les repas, partage les listes et les dépenses, fais tourner les tâches et garde la semaine en ordre—sans courir après les autres dans la conversation de groupe.",
   openApp: "Ouvrir mitlist",
-  iphoneBeta: "iPhone ? Rejoindre la bêta",
   availability:
     "Gratuit pour les foyers de quatre personnes maximum.",
-  selfHostFree: "Auto-hébergé, tout est gratuit, pour toujours.",
   overviewTitle: "Le quotidien, enfin relié.",
   overviewIntro:
     "Pas une énième suite de productivité. En colocation, en couple ou en famille, mitlist offre un espace chaleureux et pratique pour ce qu’il faut vraiment faire.",
@@ -736,10 +725,8 @@ derived("nl", {
   intro:
     "Plan maaltijden, deel lijsten en uitgaven, verdeel klusjes en houd ieders week bij—zonder elkaar in de groepschat achterna te zitten.",
   openApp: "Open mitlist",
-  iphoneBeta: "iPhone? Doe mee met de bèta",
   availability:
     "Gratis voor huishoudens tot vier personen.",
-  selfHostFree: "Host je het zelf, dan is alles gratis, voor altijd.",
   overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",
   overviewIntro:
     "Geen nieuw productiviteitspakket. Voor studentenhuis, stel of gezin is mitlist een warme, praktische plek voor wat echt moet gebeuren.",

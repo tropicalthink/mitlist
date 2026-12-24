@@ -3,7 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import Phone from "./Phone.astro";
-import PlayBadge from "./PlayBadge.astro";
+import GetList from "./GetList.astro";
 import InstallCommand from "./InstallCommand.astro";
 import { homeCopy } from "../data/home";
 import { hostingCopy } from "../data/hosting";
@@ -94,14 +94,8 @@ const jsonLd = {
           <span class="stamp">{copy.beta}</span>
           <h1 class="display">{copy.headline}</h1>
           <p class="lead">{copy.intro}</p>
-          <div class="actions">
-            <a class="btn btn--primary" href={site.appUrl}>{copy.openApp}</a>
-          </div>
-          <div class="stores">
-            <PlayBadge language={language} eager />
-            <a class="text-link" href={site.testFlightUrl} rel="noopener">{copy.iphoneBeta}</a>
-          </div>
-          <p class="note">{copy.availability} <a href="#self-host">{copy.selfHostFree}</a></p>
+          <GetList language={language} />
+          <p class="note">{copy.availability}</p>
         </div>
         <div class="hero__phone">
           <Phone language={language} before="list-before" beforeAlt={typed.beforeAlt} after="list-after" afterAlt={typed.afterAlt} replay={copy.replay} replayFor={typed.title} eager />
@@ -258,12 +252,8 @@ const jsonLd = {
   .hero { padding-block: clamp(2.5rem, 1.5rem + 5vw, 5rem); }
   .hero__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
   .hero__copy { display: grid; gap: 1.25rem; justify-items: start; }
-  .stores { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; margin-block: -12px; }
   .hero .display { max-width: 15ch; }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .5rem; }
-  .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }
-  .note a { color: var(--accent-text); font-weight: 600; }
-  .hero__phone { display: grid; gap: 1rem; justify-items: center; max-width: 280px; width: 100%; justify-self: center; }
+  .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }  .hero__phone { display: grid; gap: 1rem; justify-items: center; max-width: 280px; width: 100%; justify-self: center; }
   .hero__caption { font-size: .9375rem; color: var(--text-2); text-align: center; max-width: 34ch; }
   .hero__caption strong { display: block; color: var(--text); font-weight: 600; }
 
@@ -328,6 +318,5 @@ const jsonLd = {
     .features, .prices { grid-template-columns: 1fr; }
     .price { padding: 1.75rem 0; }
     .price + .price { padding-left: 0; border-left: 0; border-top: 1px solid var(--hairline); }
-    .actions .btn { width: 100%; }
   }
 </style>

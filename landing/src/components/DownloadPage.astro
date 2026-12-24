@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
-import PlayBadge from "./PlayBadge.astro";
+import GetList from "./GetList.astro";
 import { localizedAlternates, localizedPath, site, type SiteLanguage } from "../data/site";
 interface Props { language?: SiteLanguage; detectLanguage?: boolean; }
 const { language = "en", detectLanguage = false } = Astro.props;
@@ -14,70 +14,50 @@ const copy = {
     description: "Install the mitlist household app on Android from Google Play, or join the iPhone beta through TestFlight: shared lists, chores and bills on your phone.",
     beta: "Now in public beta",
     headline: "mitlist, in your pocket.",
-    web: "Use mitlist on the web now",
     feedback: "Feedback & roadmap",
     intro: "The mobile apps are in public beta. Install them directly: there is no waiting list and no invitation.",
     note: "Try it together. Tell us what works and what needs fixing.",
-    androidText: "On Google Play. Install it like any other app.",
-    iosTitle: "iPhone and iPad",
-    iosText: "Through TestFlight, Apple’s app for beta versions. Open the link on your iPhone or iPad; if TestFlight isn’t installed yet, it asks you to get it first.",
-    iosButton: "Open in TestFlight",
+    iosText: "The iPhone app comes through TestFlight, Apple’s app for beta versions. Open the link on your iPhone or iPad; if TestFlight isn’t installed yet, it asks you to get it first.",
   },
   de: {
     title: "mitlist-App für Android und iPhone (Beta)",
     description: "Die Haushalts-App mitlist für Android bei Google Play, fürs iPhone als TestFlight-Beta: gemeinsame Einkaufsliste, Putzplan und Kosten auf dem Handy.",
     beta: "Jetzt in der öffentlichen Beta",
     headline: "mitlist für unterwegs.",
-    web: "mitlist jetzt im Web nutzen",
     feedback: "Feedback & Roadmap",
     intro: "Die mobilen Apps sind in der öffentlichen Beta. Du installierst sie direkt, ohne Warteliste und ohne Einladung.",
     note: "Probier mitlist mit deinem Haushalt aus und sag uns, was funktioniert.",
-    androidText: "Bei Google Play. Installieren wie jede andere App.",
-    iosTitle: "iPhone und iPad",
-    iosText: "Über TestFlight, Apples App für Beta-Versionen. Öffne den Link auf deinem iPhone oder iPad. Ist TestFlight noch nicht installiert, wirst du zuerst dorthin geführt.",
-    iosButton: "In TestFlight öffnen",
+    iosText: "Die iPhone-App kommt über TestFlight, Apples App für Beta-Versionen. Öffne den Link auf deinem iPhone oder iPad. Ist TestFlight noch nicht installiert, wirst du zuerst dorthin geführt.",
   },
   es: {
     title: "App mitlist para Android y iPhone (beta)",
     description: "Instala la app del hogar mitlist en Android desde Google Play o únete a la beta de iPhone con TestFlight: listas, tareas y gastos compartidos en el teléfono.",
     beta: "Ahora en beta pública",
     headline: "mitlist, en tu bolsillo.",
-    web: "Usar mitlist en la web",
     feedback: "Opiniones y hoja de ruta",
     intro: "Las apps móviles están en beta pública. Instálalas directamente, sin lista de espera ni invitación.",
     note: "Pruébala con tu hogar y cuéntanos qué funciona y qué falta.",
-    androidText: "En Google Play. Se instala como cualquier otra app.",
-    iosTitle: "iPhone y iPad",
-    iosText: "Con TestFlight, la app de Apple para versiones beta. Abre el enlace en tu iPhone o iPad; si aún no tienes TestFlight, primero te pedirá instalarla.",
-    iosButton: "Abrir en TestFlight",
+    iosText: "La app para iPhone llega con TestFlight, la app de Apple para versiones beta. Abre el enlace en tu iPhone o iPad; si aún no tienes TestFlight, primero te pedirá instalarla.",
   },
   fr: {
     title: "Application mitlist pour Android et iPhone (bêta)",
     description: "Installe l’application du foyer mitlist sur Android via Google Play, ou rejoins la bêta iPhone sur TestFlight : courses, tâches et dépenses partagées.",
     beta: "Désormais en bêta publique",
     headline: "mitlist, dans ta poche.",
-    web: "Utiliser mitlist sur le Web",
     feedback: "Retours et feuille de route",
     intro: "Les applications mobiles sont en bêta publique. Installe-les directement, sans liste d’attente ni invitation.",
     note: "Essaie mitlist avec ton foyer et dis-nous ce qui fonctionne ou ce qui manque.",
-    androidText: "Sur Google Play. Elle s’installe comme n’importe quelle application.",
-    iosTitle: "iPhone et iPad",
-    iosText: "Avec TestFlight, l’application d’Apple pour les versions bêta. Ouvre le lien sur ton iPhone ou iPad ; si TestFlight n’est pas encore installé, il te sera d’abord proposé.",
-    iosButton: "Ouvrir dans TestFlight",
+    iosText: "L’app iPhone passe par TestFlight, l’application d’Apple pour les versions bêta. Ouvre le lien sur ton iPhone ou iPad ; si TestFlight n’est pas encore installé, il te sera d’abord proposé.",
   },
   nl: {
     title: "mitlist-app voor Android en iPhone (bèta)",
     description: "Installeer de huishoud-app mitlist op Android via Google Play, of doe mee met de iPhone-bèta via TestFlight: gedeelde lijsten, taken en kosten op je telefoon.",
     beta: "Nu in openbare bèta",
     headline: "mitlist, in je broekzak.",
-    web: "mitlist nu op het web gebruiken",
     feedback: "Feedback en roadmap",
     intro: "De mobiele apps zijn in openbare bèta. Je installeert ze direct, zonder wachtlijst en zonder uitnodiging.",
     note: "Probeer mitlist samen en vertel wat werkt en wat beter kan.",
-    androidText: "In Google Play. Installeren gaat zoals bij elke andere app.",
-    iosTitle: "iPhone en iPad",
-    iosText: "Via TestFlight, de app van Apple voor bètaversies. Open de link op je iPhone of iPad; heb je TestFlight nog niet, dan vraagt de link je eerst die te installeren.",
-    iosButton: "Openen in TestFlight",
+    iosText: "De iPhone-app komt via TestFlight, de app van Apple voor bètaversies. Open de link op je iPhone of iPad; heb je TestFlight nog niet, dan vraagt de link je eerst die te installeren.",
   },
 }[language];
 ---
@@ -90,20 +70,11 @@ const copy = {
         <h1 class="display">{copy.headline}</h1>
         <p class="lead">{copy.intro}</p>
         <p>{copy.note}</p>
-        <a href={site.appUrl}>{copy.web}</a>
         <a href={site.feedbackUrl}>{copy.feedback}</a>
       </div>
-      <div class="stores">
-        <section id="ios" class="store">
-          <h2 class="h3">{copy.iosTitle}</h2>
-          <p>{copy.iosText}</p>
-          <a class="btn btn--primary" href={site.testFlightUrl} rel="noopener">{copy.iosButton}</a>
-        </section>
-        <section id="android" class="store">
-          <h2 class="h3">Android</h2>
-          <p>{copy.androidText}</p>
-          <PlayBadge language={language} eager />
-        </section>
+      <div class="download__ways">
+        <GetList language={language} />
+        <p>{copy.iosText}</p>
       </div>
     </section>
   </main>
@@ -115,10 +86,7 @@ const copy = {
   .download__intro .stamp { justify-self: start; }
   .download__intro p { margin: 0; }
   .download__intro a { color: var(--accent-text); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; justify-self: start; }
-  .stores { border: 1px solid var(--hairline); background: var(--raised); }
-  .store { display: grid; gap: .75rem; justify-items: start; padding: clamp(1.25rem, 3vw, 2rem); }
-  .store + .store { border-top: 1px solid var(--hairline); }
-  .store p { margin: 0; color: var(--text-2); }
-  .store .btn { margin-top: .5rem; }
+  .download__ways { display: grid; gap: 1.25rem; }
+  .download__ways p { margin: 0; max-width: 27rem; color: var(--text-2); font-size: .9375rem; }
   @media (max-width: 760px) { .download { grid-template-columns: 1fr; } }
 </style>

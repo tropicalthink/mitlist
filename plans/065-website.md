@@ -89,7 +89,7 @@ Keyboard (scripted Tab walk on /en/): every link, the language picker, the three
    - Final redraw on 2026-12-12 with the fixes for those five (languages ce632fe2e, 728b96782; lists b366cf43c, e274f2850, 834abda1c): all five are gone. Held back at the previous screens, still wrong: Spanish and French cherry tomatoes drawn as cherries and Spanish spaghetti with no picture (lists screens), French "Hay Milk" and "Condensed Milk" in English among the suggestions, and French "1 tâches sur 4 en cours sont pour toi" (chores after).
    - Last redraw on 2026-12-12 with lists 3db36de60, bee8b01f0 and languages 42822b85c, 6a6f1ecb3, d6b7e43a8: every screen in all five languages checked by eye, nothing held back; social cards rebuilt.
 2. **Dutch:** the app speaks Dutch (`app_nl.arb`). The harness simply had no Dutch household, so it now has one ("havermelk" typed in the list), and Dutch pages use the Dutch screens.
-3. **Google Play badge:** the official badge, see below. The iPhone beta stays a text link ("iPhone? Join the beta").
+3. **Google Play badge:** the official badge, see below. The iPhone beta stays a text link ("iPhone? Join the beta"). *Replaced 2026-12-24 (user): the ways to get mitlist are one list with the app's checkbox, pen tick and spring (`GetList.astro`); the badge files are gone.*
 4. The cork-board hero and the console easter egg stay out.
 5. The moment wording is confirmed.
 6. The harness stays, gated by `SITE_SHOTS=1`. Its header says how to pin the clock.
