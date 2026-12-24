@@ -42,6 +42,8 @@ type session struct {
 	promised []uuid.UUID
 	// guessed: Reader answered before it knew.
 	guessed bool
+	// known: a second run gets no more guesses (settle).
+	known bool
 }
 
 // askSession sends the question off, beside the request where it can.
@@ -79,6 +81,9 @@ func (s *session) User(ctx context.Context) *models.User {
 func (s *session) CallerID() uuid.UUID { return s.id }
 
 func (s *session) checked() bool {
+	if s.known {
+		return true
+	}
 	select {
 	case <-s.done:
 		return true
@@ -125,15 +130,22 @@ func (s *session) kept() bool {
 	return true
 }
 
+// settle forgets what was said before the session was known, once it is: what
+// runs from here on is told only what is so.
+func (s *session) settle(ctx context.Context) {
+	s.wait(ctx)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.known, s.guessed, s.promised = true, false, nil
+}
+
 type sessionKey struct{}
 
-// sessionStands is for what must know before it goes on: nil when ctx's
-// session is good, or was checked before the handler started.
-func sessionStands(ctx context.Context) error {
-	if s, ok := ctx.Value(sessionKey{}).(*session); ok {
-		return s.stands(ctx)
-	}
-	return nil
+// sessionOf is ctx's session while it is being checked beside the request,
+// nil where it was checked before.
+func sessionOf(ctx context.Context) *session {
+	s, _ := ctx.Value(sessionKey{}).(*session)
+	return s
 }
 
 // readsAhead reports whether r's handler can start before the session is
@@ -184,12 +196,9 @@ func serveAhead(next http.Handler, w http.ResponseWriter, r *http.Request, s *se
 		refuse(w, err)
 		return
 	}
-	if !readsAhead(r) {
-		// Its body is read and its key taken: only a read runs twice. A write
-		// starts after the session stands, so nothing gets here.
-		api.RespondError(w, api.ErrPermissionDenied)
-		return
-	}
+	// A change has run again already, where its body is at hand
+	// (Idempotency), so this is a read.
+	s.settle(ctx)
 	next.ServeHTTP(w, r.WithContext(ctx))
 }
 

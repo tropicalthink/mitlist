@@ -3,8 +3,6 @@ package middleware
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -19,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -72,43 +71,75 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 				return
 			}
 			r.Body = io.NopCloser(bytes.NewReader(body))
-			digest := sha256.Sum256(append([]byte(r.Method+"\n"+r.URL.RequestURI()+"\n"), body...))
-			requestHash := hex.EncodeToString(digest[:])
+			requestHash := requestHash(r.Method, r.URL.RequestURI(), body)
 
 			later.wait(r.Context(), recordKey{userID, key})
-			claimed, again, err := claimIdempotency(r.Context(), db, userID, key, requestHash)
-			if sessionStands(r.Context()) != nil {
-				// Asked together with the claim: the answer is the refusal
-				// (heldAnswer), and the key is free again.
-				if claimed {
+			// The key is asked for beside the session's check and the
+			// handler's first reads. Until both are granted the handler writes
+			// nothing (trip.WritesAfter), and what it answers stays here.
+			taken := takeKey(r.Context(), db, userID, key, requestHash)
+			asked := sessionOf(r.Context())
+			run := func(ctx context.Context, again func(context.Context) bool) *bufferedResponse {
+				r := r.WithContext(replay.WithRequest(ctx, userID, key, requestHash, again))
+				r.Body = io.NopCloser(bytes.NewReader(body))
+				recorder := newBufferedResponse()
+				// The handler writes into the buffer; keep the request's error
+				// reporting scope on it so a 5xx still names its request.
+				next.ServeHTTP(api.ReportErrorsTo(recorder, api.ReportingHub(w)), r)
+				return recorder
+			}
+			// However the handler ends, a panic included, the key must not stay
+			// claimed: every retry would be told to wait for it.
+			answered := false
+			defer func() {
+				if claimed, _, _ := taken.answer(r.Context()); claimed && !answered {
 					releaseIdempotency(r.Context(), db, userID, key)
 				}
-				return
+			}()
+
+			var recorder *bufferedResponse
+			redo := true
+			ahead := trip.Travels(r.Context())
+			if !ahead {
+				ahead, _, _ = taken.answer(r.Context())
 			}
+			if ahead {
+				redo = false
+				recorder = run(trip.WritesAfter(r.Context(), func(ctx context.Context) error {
+					if claimed, _, err := taken.answer(ctx); err != nil || !claimed {
+						return errKeyTaken
+					}
+					return nil
+				}), func(ctx context.Context) bool {
+					_, again, _ := taken.answer(ctx)
+					return again && trip.Permitted(ctx) == nil
+				})
+			}
+			if asked != nil && asked.stands(r.Context()) != nil {
+				return // the answer is the refusal (heldAnswer), and the key is free again
+			}
+			if asked != nil {
+				redo = redo || !asked.kept()
+				asked.settle(r.Context())
+			}
+			claimed, again, err := taken.answer(r.Context())
 			if err == nil && !claimed {
 				claimed, again, err = replayIdempotency(w, r, db, userID, key, requestHash)
 				if err == nil && !claimed {
 					return
 				}
+				taken = &keyAsked{claimed: claimed, wait: func(context.Context) {}}
+				redo = true
 			}
 			if err != nil {
 				api.WriteError(w, fmt.Errorf("reserve idempotent request: %w", err))
 				return
 			}
-
-			// However the handler ends, a panic included, the key must not stay
-			// claimed: every retry would be told to wait for it.
-			answered := false
-			defer func() {
-				if !answered {
-					releaseIdempotency(r.Context(), db, userID, key)
-				}
-			}()
-			r = r.WithContext(replay.WithRequest(r.Context(), userID, key, requestHash, again))
-			recorder := newBufferedResponse()
-			// The handler writes into the buffer; keep the request's error
-			// reporting scope on it so a 5xx still names its request.
-			next.ServeHTTP(api.ReportErrorsTo(recorder, api.ReportingHub(w)), r)
+			if redo {
+				// It ran on what turned out otherwise, and so wrote nothing:
+				// again, now that everything is known.
+				recorder = run(r.Context(), func(context.Context) bool { return again })
+			}
 			status := recorder.status
 			if status == 0 {
 				status = http.StatusOK
@@ -132,6 +163,50 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 	}
 }
 
+// errKeyTaken refuses a handler's writes when its key turned out to be another
+// try's. Nobody hears it: the answer is that try's.
+var errKeyTaken = fmt.Errorf("the idempotency key is taken: %w", api.ErrPermissionDenied)
+
+// keyAsked is a claim that may still be under way.
+type keyAsked struct {
+	claimed, again bool
+	err            error
+	wait           func(context.Context)
+}
+
+func takeKey(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) *keyAsked {
+	k := &keyAsked{err: errBrokeOff}
+	k.wait = trip.Beside(ctx, func(ctx context.Context) {
+		k.claimed, k.again, k.err = claimIdempotency(ctx, db, userID, key, requestHash)
+	})
+	return k
+}
+
+func (k *keyAsked) answer(ctx context.Context) (claimed, again bool, err error) {
+	k.wait(ctx)
+	return k.claimed, k.again, k.err
+}
+
+// Hasty lets a change's handler start its reads before its session and its
+// key are granted. Its writes to the database wait for both by themselves;
+// it may do nothing else that is seen outside this process before its first
+// write (tell the live stream, send a mail, call another server), as it may
+// still be refused or turn out to be a repeat. Every other handler of a
+// change waits when it asks who is asking.
+func Hasty(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		h(w, r.WithContext(context.WithValue(r.Context(), hastyKey{}, true)))
+	}
+}
+
+type hastyKey struct{}
+
+// Settled is false for a change that is refused or a repeat; it waits until
+// that is known, unless the handler is Hasty or only reads.
+func Settled(r *http.Request) bool {
+	return !isMutation(r.Method) || r.Context().Value(hastyKey{}) != nil || trip.Permitted(r.Context()) == nil
+}
+
 // staleClaim is how long a key whose request never ended (its node died)
 // keeps retries waiting. A request ends well within it (Deadline).
 const staleClaim = "1 minute"
@@ -139,7 +214,7 @@ const staleClaim = "1 minute"
 // afterAnswer runs a write that has to happen although the request is over,
 // trying again when the database connection was just lost.
 func afterAnswer(ctx context.Context, write func(context.Context) error) error {
-	ctx = context.WithoutCancel(ctx)
+	ctx = trip.Alone(ctx)
 	var err error
 	for try := range 3 {
 		if try > 0 {

@@ -19,9 +19,9 @@ func createOnce(ctx context.Context, kind string, id *uuid.UUID, load func(uuid.
 	if *id != uuid.Nil {
 		return false, nil
 	}
-	made, again := replay.ID(ctx, kind)
+	made := replay.ID(ctx, kind)
 	*id = made
-	if !again {
+	if !replay.Again(ctx) {
 		return false, nil
 	}
 	err = load(made)

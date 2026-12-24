@@ -205,7 +205,7 @@ func TestIdempotency_ATryThatFailedIsRepeatedWithTheSameIDs(t *testing.T) {
 	var ids []uuid.UUID
 	var agains []bool
 	handler := Idempotency(db)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, again := replay.ID(r.Context(), "expense")
+		id, again := replay.ID(r.Context(), "expense"), replay.Again(r.Context())
 		ids, agains = append(ids, id), append(agains, again)
 		switch len(ids) {
 		case 1:
