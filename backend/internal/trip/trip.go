@@ -42,14 +42,42 @@ func (d *DB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandT
 	if err := allowed(ctx); err != nil {
 		return pgconn.CommandTag{}, err
 	}
-	return d.pool.Exec(ctx, sql, args...)
+	if m := asOne(ctx); m != nil {
+		rows, err := m.askInOne(ctx, sql, args)
+		if err != nil {
+			return pgconn.CommandTag{}, err
+		}
+		rows.Close()
+		return rows.CommandTag(), rows.Err()
+	}
+	if !unhurried(ctx) || !canBatch(args) {
+		return d.pool.Exec(ctx, sql, args...)
+	}
+	rows, err := relaxed(ctx, d.pool, sql, args)
+	if err != nil {
+		return pgconn.CommandTag{}, err
+	}
+	rows.Close()
+	return rows.CommandTag(), rows.Err()
+}
+
+// relaxed asks a writing statement as a transaction of its own (a batch is
+// one) whose commit nobody waits for.
+func relaxed(ctx context.Context, pool *pgxpool.Pool, sql string, args []any) (pgx.Rows, error) {
+	b := &pgx.Batch{}
+	b.Queue(relax)
+	b.Queue(sql, args...)
+	return lastOf(pool.SendBatch(ctx, b), 1)
 }
 
 func (d *DB) Begin(ctx context.Context) (pgx.Tx, error) {
 	if err := allowed(ctx); err != nil {
 		return nil, err
 	}
-	return d.pool.Begin(ctx)
+	if m := asOne(ctx); m != nil {
+		return nil, m.party.one.breakOff(errOwnTx)
+	}
+	return begin(ctx, d.pool)
 }
 
 func (d *DB) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
@@ -58,6 +86,12 @@ func (d *DB) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, erro
 		if err := allowed(ctx); err != nil {
 			return refused{err: err}, err
 		}
+	}
+	if m := asOne(ctx); m != nil {
+		return m.askInOne(ctx, sql, args)
+	}
+	if !reads && unhurried(ctx) && canBatch(args) {
+		return relaxed(ctx, d.pool, sql, args)
 	}
 	m := travellerOf(ctx)
 	if m == nil || !reads || m.reading.Load() != nil || !canBatch(args) {
@@ -76,6 +110,9 @@ func (d *DB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 // uses it knows what it is asked beside. Its Scan returns once the write is
 // saved.
 func (d *DB) WriteRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if m := asOne(ctx); m != nil {
+		return row{nil, m.party.one.breakOff(errOwnTx)} // it would end a transaction
+	}
 	m := travellerOf(ctx)
 	if m == nil || m.reading.Load() != nil || !canBatch(args) {
 		return d.pool.QueryRow(ctx, sql, args...)
@@ -89,9 +126,23 @@ type permitKey struct{}
 // WritesAfter holds back everything that writes with the returned context
 // until permit has answered, and refuses it with permit's error: reads may
 // run ahead of the check whether the request is allowed at all, writes not.
+// A permit ctx already needs is asked first.
 func WritesAfter(ctx context.Context, permit func(context.Context) error) context.Context {
+	if first, ok := ctx.Value(permitKey{}).(func(context.Context) error); ok {
+		then := permit
+		permit = func(ctx context.Context) error {
+			if err := first(ctx); err != nil {
+				return err
+			}
+			return then(ctx)
+		}
+	}
 	return context.WithValue(ctx, permitKey{}, permit)
 }
+
+// Permitted waits for ctx's permit to write: nil when it is given or none is
+// needed. Whoever changes something outside the database asks it first.
+func Permitted(ctx context.Context) error { return allowed(ctx) }
 
 func allowed(ctx context.Context) error {
 	if permit, ok := ctx.Value(permitKey{}).(func(context.Context) error); ok {
@@ -185,11 +236,15 @@ type party struct {
 	// done. When as many queries wait as that, nobody is left to ask more.
 	moving int
 	queue  []*question
+	// one is the transaction all of it is, for AsOne.
+	one *oneTx
 }
 
 // traveller is one function of a party.
 type traveller struct {
 	party *party
+	// rank is its place among the functions of AsOne.
+	rank int
 	// reading is the answer it has not read to its end; what it asks
 	// meanwhile goes to the pool, as the others wait for it to finish.
 	reading atomic.Pointer[answer]
@@ -204,6 +259,9 @@ func travellerOf(ctx context.Context) *traveller {
 
 func (p *party) join(ctx context.Context) (context.Context, *traveller) {
 	m := &traveller{party: p}
+	if of := travellerOf(ctx); of != nil && of.party == p {
+		m.rank = of.rank
+	}
 	return context.WithValue(ctx, travellerKey{}, m), m
 }
 
@@ -214,6 +272,29 @@ func Start(ctx context.Context) (_ context.Context, end func()) {
 	p := &party{moving: 1}
 	ctx, _ = p.join(ctx)
 	return ctx, func() { p.change(-1) }
+}
+
+// Alone is for work that outlives the request ctx is of: what it asks
+// travels with nobody, and its writes wait for no permit.
+func Alone(ctx context.Context) context.Context {
+	ctx = context.WithValue(context.WithoutCancel(ctx), travellerKey{}, (*traveller)(nil))
+	return context.WithValue(ctx, permitKey{}, nil)
+}
+
+// In is values, asking in ctx's place: for a context prepared before its
+// function was started.
+func In(ctx, values context.Context) context.Context {
+	return context.WithValue(values, travellerKey{}, travellerOf(ctx))
+}
+
+// Pause runs wait, which waits for something else than the database: what
+// the others ask does not wait for this function meanwhile.
+func Pause(ctx context.Context, wait func()) {
+	if m := travellerOf(ctx); m != nil {
+		m.party.change(-1)
+		defer m.party.change(1)
+	}
+	wait()
 }
 
 // Travels reports whether what is asked with ctx can travel with others.
@@ -228,6 +309,9 @@ func Together(ctx context.Context, fns ...func(context.Context) error) error {
 	if len(fns) == 0 {
 		return nil
 	}
+	if m := asOne(ctx); m != nil && m.reading.Load() != nil {
+		return m.party.one.breakOff(errReading)
+	}
 	var p *party
 	if m := travellerOf(ctx); m != nil && m.reading.Load() == nil {
 		// The functions go in their caller's place, who waits for them.
@@ -236,6 +320,12 @@ func Together(ctx context.Context, fns ...func(context.Context) error) error {
 	} else {
 		p = &party{moving: len(fns)}
 	}
+	return p.run(ctx, fns, nil)
+}
+
+// run runs the party's fns, one place in it taken for each, and returns once
+// all are done. done hears of each that is.
+func (p *party) run(ctx context.Context, fns []func(context.Context) error, done func(i int)) error {
 	errs := make([]error, len(fns))
 	var wg sync.WaitGroup
 	var left atomic.Int32
@@ -243,10 +333,16 @@ func Together(ctx context.Context, fns ...func(context.Context) error) error {
 	for i, fn := range fns {
 		wg.Go(func() {
 			own, m := p.join(ctx)
+			if done != nil {
+				m.rank = i
+			}
 			if panicked := safego.Run("read together", func() { errs[i] = fn(own) }); panicked != nil {
 				errs[i] = panicked
 			}
 			m.leave()
+			if done != nil {
+				done(i)
+			}
 			// The last one leaves its place to the caller.
 			if left.Add(-1) > 0 {
 				p.change(-1)
@@ -310,6 +406,14 @@ func (p *party) change(n int) {
 	p.moving += n
 	batch := p.dueLocked()
 	p.mu.Unlock()
+	p.send(batch)
+}
+
+func (p *party) send(batch []*question) {
+	if p.one != nil {
+		p.one.send(batch)
+		return
+	}
 	send(batch)
 }
 
@@ -319,6 +423,9 @@ func (p *party) dueLocked() []*question {
 	}
 	batch := p.queue
 	p.queue = nil
+	if p.one != nil {
+		batch, p.queue = p.one.inOrder(batch)
+	}
 	return batch
 }
 
@@ -338,18 +445,26 @@ type question struct {
 	alone bool
 	trip  *journey
 	place int
+	// rank is its function's, and changes says that it writes, in AsOne.
+	rank    int
+	changes bool
 }
 
 func (p *party) ask(ctx context.Context, m *traveller, pool *pgxpool.Pool, sql string, args []any, writes bool) (pgx.Rows, error) {
 	q := &question{ctx: ctx, pool: pool, sql: sql, args: args, writes: writes, turn: make(chan struct{})}
+	return p.askAll(q, m)
+}
+
+// askAll puts q in the queue and waits for its answer.
+func (p *party) askAll(q *question, m *traveller) (pgx.Rows, error) {
 	p.mu.Lock()
 	p.queue = append(p.queue, q)
 	batch := p.dueLocked()
 	p.mu.Unlock()
-	send(batch)
+	p.send(batch)
 	<-q.turn
 	if q.alone {
-		return pool.Query(ctx, sql, args...)
+		return q.pool.Query(q.ctx, q.sql, q.args...)
 	}
 	if q.err != nil {
 		return q.rows, q.err
@@ -362,9 +477,11 @@ func (p *party) ask(ctx context.Context, m *traveller, pool *pgxpool.Pool, sql s
 // journey is one batch on its way.
 type journey struct {
 	questions []*question
-	conn      *pgxpool.Conn
 	results   pgx.BatchResults
-	cancel    context.CancelFunc
+	// home gives back what the journey was made with.
+	home func()
+	// one is the transaction it is a part of, if any.
+	one *oneTx
 	// end is how the batch's transaction ended.
 	end error
 }
@@ -399,8 +516,14 @@ func send(batch []*question) {
 	for _, q := range batch {
 		b.Queue(q.sql, q.args...)
 	}
-	t := &journey{questions: batch, conn: conn, results: conn.SendBatch(ctx, b), cancel: cancel}
-	for i, q := range batch {
+	setOut(&journey{questions: batch, results: conn.SendBatch(ctx, b), home: func() {
+		conn.Release()
+		cancel()
+	}})
+}
+
+func setOut(t *journey) {
+	for i, q := range t.questions {
 		q.trip, q.place = t, i
 	}
 	t.pass(0)
@@ -456,8 +579,12 @@ func together(batch []*question) (context.Context, context.CancelFunc) {
 func (t *journey) pass(i int) {
 	if i == len(t.questions) {
 		t.end = t.results.Close()
-		t.conn.Release()
-		t.cancel()
+		if t.home != nil {
+			t.home()
+		}
+		if t.one != nil && t.end != nil {
+			_ = t.one.breakOff(t.end)
+		}
 		return
 	}
 	q := t.questions[i]
@@ -479,8 +606,13 @@ func (t *journey) breakOff(i int, rows pgx.Rows, err error) {
 	var said *pgconn.PgError
 	again := errors.As(err, &said) || pgconn.SafeToRetry(err)
 	_ = t.results.Close()
-	t.conn.Release()
-	t.cancel()
+	if t.home != nil {
+		t.home()
+	}
+	if t.one != nil {
+		again, err = false, t.one.breakOff(err)
+		rows = refused{err: err}
+	}
 	for _, q := range t.questions[i:] {
 		q.alone = again
 		if !again {
