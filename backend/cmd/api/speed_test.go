@@ -245,9 +245,19 @@ func leftOut(method, pattern string) bool {
 
 const v1 = "/api/v1"
 
+// page is how the app asks for a screenful.
+const page = "&limit=50&offset=0"
+
+// thisMonth is the calendar's question for household g.
+func thisMonth(g string) string {
+	loc, _ := time.LoadLocation("Europe/Berlin")
+	local := time.Now().In(loc)
+	first := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, loc)
+	return url.Values{"group_id": {g}, "from": {first.Format(time.RFC3339)}, "to": {first.AddDate(0, 1, 0).Format(time.RFC3339)}, "include": {"external,entries"}}.Encode()
+}
+
 // speedCases is a request for every route in the life of household h (made
-// through the API, two people), and the busiest ones again for the household
-// that is two years in and for the hall of 120.
+// through the API, two people).
 func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	var cases []speedCase
 	g, l := h.ids["group"], h.ids["list"]
@@ -255,10 +265,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	loc, _ := time.LoadLocation("Europe/Berlin")
 	local := now.In(loc)
 	today := local.Format("2006-01-02")
-	month := func(g string) string {
-		first := time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, loc)
-		return url.Values{"group_id": {g}, "from": {first.Format(time.RFC3339)}, "to": {first.AddDate(0, 1, 0).Format(time.RFC3339)}, "include": {"external,entries"}}.Encode()
-	}
+	month := thisMonth
 	n := 0
 	uniq := func(s string) string { n++; return s + " " + strconv.Itoa(n) + "-" + uuid.NewString()[:4] }
 	// make is a request of the bench's own that has to work.
@@ -290,7 +297,6 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	is := func(b any) func() any { return func() any { return b } }
 	as := func(tok func() string) func(*speedCase) { return func(c *speedCase) { c.token = tok } }
 	inG := "?group_id=" + g
-	page := "&limit=50&offset=0"
 
 	// Reading.
 	get("/groups", "?limit=50&offset=0")
@@ -794,8 +800,15 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 		return map[string]any{"install_id": uuid.NewString(), "events": []map[string]any{{"name": "signup_completed", "occurred_at": time.Now().UTC().Format(time.RFC3339)}}}
 	}, nil)
 	add("POST /attachments/upload-intent", "", is(map[string]any{"group_id": g, "purpose": "pinwall", "filename": "a.jpg", "content_type": "image/jpeg", "byte_size": 1000}), nil)
+	return cases
+}
 
-	// The same screens in the household two years in, and in the hall.
+// bigCases is the busiest screens in the household two years in, and in the
+// hall of 120.
+func (r *speedRig) bigCases(t testing.TB) []speedCase {
+	var cases []speedCase
+	loc, _ := time.LoadLocation("Europe/Berlin")
+	today := time.Now().In(loc).Format("2006-01-02")
 	hall := scaledata.Houses[1]
 	for _, big := range []struct {
 		name        string
@@ -820,7 +833,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 		old("/expenses", "/expenses"+bg+page)
 		old("/finance/summary", "/finance/summary"+bg)
 		old("/chores/current", "/chores/current"+bg+"&limit=100&offset=0")
-		old("/calendar", "/calendar?"+month(big.house.String()))
+		old("/calendar", "/calendar?"+thisMonth(big.house.String()))
 		old("/pinwall/posts", "/pinwall/posts"+bg+page)
 		old("/activity", "/activity"+bg+"&limit=50&include=grouped,list_item_checked,chore_turns")
 		old("/notifications/unread-count", "/notifications/unread-count")
@@ -1021,7 +1034,7 @@ func TestSpeed(t *testing.T) {
 		rig := newSpeedRig(t, dbURL, rtt)
 		h := rig.seed(t, "Speed"+uuid.NewString()[:6])
 		covered := map[string]bool{}
-		for _, c := range rig.speedCases(t, h) {
+		for _, c := range append(rig.speedCases(t, h), rig.bigCases(t)...) {
 			covered[c.method()+" "+c.route()] = true
 			if only := os.Getenv("MITLIST_SPEED_ONLY"); only != "" && !strings.Contains(c.name, only) {
 				continue

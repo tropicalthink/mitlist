@@ -90,7 +90,7 @@ type RefreshSessionStore interface {
 	IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error)
 }
 
-type postgresSessionStore struct{ db *pgxpool.Pool }
+type postgresSessionStore struct{ db *trip.DB }
 
 func (s *postgresSessionStore) Store(ctx context.Context, session RefreshSession) (time.Time, error) {
 	roles, err := json.Marshal(session.Roles)
@@ -279,7 +279,7 @@ type Service struct {
 func New(cfg *config.Config, db *pgxpool.Pool) *Service {
 	var store RefreshSessionStore
 	if db != nil {
-		store = &postgresSessionStore{db: db}
+		store = &postgresSessionStore{db: trip.New(db)}
 	}
 	return NewWithStore(cfg, store)
 }
