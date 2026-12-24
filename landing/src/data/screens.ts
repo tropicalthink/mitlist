@@ -1,4 +1,5 @@
 import type { SiteLanguage } from "./site";
+import { versioned } from "./versioned";
 
 // Real app screens, rendered by frontend/test/zz_site_shots (SITE_SHOTS=1) and
 // converted by scripts/screens.mjs into public/screens/<lang>/<name>-<theme>.webp.
@@ -17,7 +18,7 @@ export const screenSize = { width: 680, height: 1472 } as const;
 
 export function screen(language: SiteLanguage, name: ScreenName) {
   return {
-    light: `/screens/${language}/${name}-light.webp`,
-    dark: `/screens/${language}/${name}-dark.webp`,
+    light: versioned(`/screens/${language}/${name}-light.webp`),
+    dark: versioned(`/screens/${language}/${name}-dark.webp`),
   };
 }

@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { versioned } from "../data/versioned";
 import { ogLocale, site, type SiteLanguage } from "../data/site";
 
 export interface Alternate { language: SiteLanguage; path: string; }
@@ -35,7 +36,7 @@ const {
 } = Astro.props;
 
 const absolute = (path: string) => new URL(path, site.origin).href;
-const socialImage = absolute(image ?? `/social/${language}.png`);
+const socialImage = absolute(image ?? versioned(`/social/${language}.png`));
 const socialAlt = imageAlt ?? title;
 const skipLabel = {
   en: "Skip to content",
