@@ -16,7 +16,9 @@
 //   (lib/utils/app_worker_web.dart), so one that does not start is not
 //   what a person without a connection gets.
 // * This file knows nothing of any one build. The browser asks the server for
-//   it on every visit, past every cache, and a new one takes over at once.
+//   it on every visit, past every cache. A new one takes over when the page
+//   that runs has gone quiet: at once, it would cut off what the one before is
+//   just handing to a page that loads (Safari does). The way out does not wait.
 //
 // Only files of the build are ever kept: no answers of the API, no pictures.
 (function () {
@@ -68,7 +70,6 @@
   // one instead, for the next page only (invite_page.js).
   let wantsSaved = false;
 
-  self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('activate', event => {
     event.waitUntil(caches.keys().then(names => Promise.all(names
       .filter(name => name.startsWith('mitlist-app-') && name !== STORE)
@@ -161,7 +162,9 @@
   // From the page that runs: {build, variant, saveData}, or whether there is
   // a saved page to open.
   self.addEventListener('message', event => {
-    const { mitlistSave: wish, mitlistOpenSaved: ask } = event.data || {};
+    const { mitlistSave: wish, mitlistOpenSaved: ask, mitlistTakeOver } =
+      event.data || {};
+    if (mitlistTakeOver) self.skipWaiting();
     if (wish) event.waitUntil(save(wish).catch(() => {}));
     if (ask) {
       event.waitUntil(find(PAGE).then(kept => {

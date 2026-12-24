@@ -34,7 +34,7 @@ Future<void> saveAppInWorker(String build, {required bool saveData}) async {
     final registration = await registerAppWorker();
     await registration.update().toDart;
     final next = registration.installing ?? registration.waiting;
-    if (next != null) await _activated(next);
+    if (next != null) await _takenOver(next);
     final wish = JSObject()
       ..['build'] = build.toJS
       ..['variant'] = _canvasKitVariant?.toJS
@@ -45,10 +45,14 @@ Future<void> saveAppInWorker(String build, {required bool saveData}) async {
   }
 }
 
-Future<void> _activated(web.ServiceWorker worker) {
+/// Has a new worker take over from the one before, now that nothing loads.
+Future<void> _takenOver(web.ServiceWorker worker) {
   final done = Completer<void>();
   void look() {
     if (done.isCompleted) return;
+    if (worker.state == 'installed') {
+      worker.postMessage(JSObject()..['mitlistTakeOver'] = true.toJS);
+    }
     if (worker.state == 'activated' || worker.state == 'redundant') {
       done.complete();
     }

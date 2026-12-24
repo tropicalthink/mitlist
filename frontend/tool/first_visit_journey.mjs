@@ -112,8 +112,9 @@ const probe = () => {
 async function startLine(api) {
   const sockets = new Set();
   const line = { to: api, hangs: false, bytes: 0, sent: '' };
-  const server = http.createServer((asked, answer) => {
-    if (line.hangs) return;
+  const held = [];
+  const pass = (asked, answer) => {
+    if (line.hangs) return held.push([asked, answer]);
     // People's data stays where it is when the app changes.
     const to = /^\/(api\/|healthz)/.test(asked.url) ? api : line.to;
     const { host, protocol } = new URL(to);
@@ -130,15 +131,21 @@ async function startLine(api) {
     answer.on('close', () => on.destroy());
     if (asked.method !== 'GET') asked.on('data', (d) => (line.sent += d));
     asked.pipe(on);
-  });
+  };
+  const server = http.createServer(pass);
   server.on('connection', (s) => sockets.add(s) && s.on('close', () => sockets.delete(s)));
   const drop = () => { for (const s of sockets) s.destroy(); };
   await new Promise((r) => server.listen(0, 'localhost', r));
   const { port } = server.address();
   base = 'http://localhost:' + port;
   line.gone = () => new Promise((r) => { server.close(r); drop(); });
-  line.back = () => new Promise((r) => { line.hangs = false; server.listen(port, 'localhost', r); });
+  line.back = () => new Promise((r) => server.listen(port, 'localhost', r));
   line.hang = () => { line.hangs = true; drop(); };
+  // What was asked meanwhile is answered now.
+  line.goOn = () => {
+    line.hangs = false;
+    for (const [asked, answer] of held.splice(0)) if (!asked.destroyed) pass(asked, answer);
+  };
   return line;
 }
 
@@ -228,8 +235,9 @@ class Phone {
   }
 
   answered(what, status) {
-    // The first question of a visit: is somebody signed in here?
-    if (status >= 400 && !/\/auth\/token\/refresh$/.test(what)) {
+    // The first question of a visit: is somebody signed in here? An app that
+    // opened without a connection asks it with its first request.
+    if (status >= 400 && !(args.offline && status === 401) && !/\/auth\/token\/refresh$/.test(what)) {
       problems.push(this.name + ': ' + what + ' answered ' + status);
     }
   }
@@ -323,7 +331,7 @@ class PlaywrightPhone extends Phone {
     await context.addInitScript(probe);
     this.page = await context.newPage();
     this.page.on('response', (r) => this.answered(r.request().method() + ' ' + r.url().replace(base, ''), r.status()));
-    this.page.on('pageerror', (e) => problems.push(this.name + ': ' + String(e.stack ?? e).slice(0, 300)));
+    this.page.on('pageerror', (e) => problems.push(this.name + ': ' + (e.message + '\n' + (e.stack ?? '')).slice(0, 300)));
     return this;
   }
 
@@ -382,10 +390,11 @@ async function withoutConnection(line) {
     await alex.open(base + '/');
     await alex.see('What do you need?', { kind: 'field' });
   });
-  await step('puts milk on the list', alex, async () => {
+  await step('puts two things on the list', alex, async () => {
     await alex.tap('What do you need?', { kind: 'field' });
-    await alex.type('Milk', { enter: true });
+    for (const line of ['Milk', 'Eggs']) await alex.type(line, { enter: true });
     await milk();
+    // Out of the add line: the real list, made meanwhile, takes over.
     await alex.touch(width / 2, height - 60);
     await alex.see('Share this list', { kind: 'button' });
   });
@@ -441,7 +450,7 @@ async function withoutConnection(line) {
     await alex.open(base + list);
     await milk();
   });
-  line.hangs = false;
+  line.goOn();
 
   if (!args.next) return;
   const now = line.to;

@@ -182,8 +182,11 @@ void main() {
       expect(worker, contains("addEventListener('notificationclick'"));
       expect(worker, contains('self.notificationCatalog ='));
       expect(worker, isNot(contains('importScripts')));
-      expect(worker, contains('self.skipWaiting()'));
     }
+    // The one waits for the page that runs, the way out for nobody.
+    expect(on, isNot(contains("addEventListener('install'")));
+    expect(on, contains('if (mitlistTakeOver) self.skipWaiting()'));
+    expect(off, contains("addEventListener('install', () => self.skipWaiting"));
     expect(on, contains("addEventListener('fetch'"));
     expect(off, isNot(contains("addEventListener('fetch'")));
     expect(off, contains('caches.delete'));
