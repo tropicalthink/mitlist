@@ -69,7 +69,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     openApp: "Open mitlist",
     iphoneBeta: "iPhone? Join the beta",
     availability:
-      "Free for households of up to four. The iPhone app is in beta.",
+      "Free for households of up to four.",
     selfHostFree: "Host it yourself and everything is free, forever.",
     overviewTitle: "The everyday things, finally connected.",
     overviewIntro:
@@ -235,7 +235,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     openApp: "mitlist öffnen",
     iphoneBeta: "iPhone? Zur Beta",
     availability:
-      "Kostenlos für Haushalte mit bis zu vier Personen. Die iPhone-App ist in der Beta.",
+      "Kostenlos für Haushalte mit bis zu vier Personen.",
     selfHostFree: "Selbst gehostet ist alles kostenlos, für immer.",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
     overviewIntro:
@@ -409,7 +409,7 @@ derived("es", {
   openApp: "Abrir mitlist",
   iphoneBeta: "¿iPhone? Únete a la beta",
   availability:
-    "Gratis para hogares de hasta cuatro personas. La app de iPhone está en beta.",
+    "Gratis para hogares de hasta cuatro personas.",
   selfHostFree: "Si lo alojas tú, todo es gratis, para siempre.",
   overviewTitle: "Las cosas del día a día, por fin conectadas.",
   overviewIntro:
@@ -573,7 +573,7 @@ derived("fr", {
   openApp: "Ouvrir mitlist",
   iphoneBeta: "iPhone ? Rejoindre la bêta",
   availability:
-    "Gratuit pour les foyers de quatre personnes maximum. L’app iPhone est en bêta.",
+    "Gratuit pour les foyers de quatre personnes maximum.",
   selfHostFree: "Auto-hébergé, tout est gratuit, pour toujours.",
   overviewTitle: "Le quotidien, enfin relié.",
   overviewIntro:
@@ -738,7 +738,7 @@ derived("nl", {
   openApp: "Open mitlist",
   iphoneBeta: "iPhone? Doe mee met de bèta",
   availability:
-    "Gratis voor huishoudens tot vier personen. De iPhone-app is in bèta.",
+    "Gratis voor huishoudens tot vier personen.",
   selfHostFree: "Host je het zelf, dan is alles gratis, voor altijd.",
   overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",
   overviewIntro:
