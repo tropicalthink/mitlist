@@ -72,7 +72,7 @@ Underneath is [one short compose file](selfhost/compose.yaml) with one required 
 
 ## Or let us run it
 
-Every feature is included, for everyone. On our servers it is free for households of up to four people, in the phone apps and at [app.mitlist.me](https://app.mitlist.me). A larger household needs one Premium subscription for everybody in it: €3.99 a month or €29.99 a year. [That pays for the servers](https://mitlist.me/transparency/).
+Every feature is included, for everyone. [On our servers](https://app.mitlist.me) it is free for households of up to four people. A larger household needs one Premium subscription for everybody in it: €3.99 a month or €29.99 a year. [That pays for the servers](https://mitlist.me/transparency/).
 
 ## What it doesn't do
 
