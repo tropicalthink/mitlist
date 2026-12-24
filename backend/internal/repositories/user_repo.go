@@ -353,6 +353,16 @@ var personalDataQueries = []string{
 // and the guest cleanup job both retire accounts through it. It returns how
 // many accounts it anonymized and the households they left.
 func AnonymizeAccounts(ctx context.Context, db DBTX, ids []uuid.UUID, now time.Time) (int64, []EndedMembership, error) {
+	// The households before the accounts. Whoever holds a household and then
+	// names one of its people (a list charged as an expense, on a connection
+	// of its own) waited for this, and this for them: ten seconds in which
+	// nobody could change anything there, and then both failed.
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM groups
+		WHERE id IN (SELECT group_id FROM group_memberships WHERE left_at IS NULL AND user_id = ANY($1))
+		ORDER BY id FOR UPDATE`, ids); err != nil {
+		return 0, nil, fmt.Errorf("lock households: %w", err)
+	}
 	cmd, err := db.Exec(ctx, `
 		UPDATE users
 		SET email = 'deleted+' || id::text || '@deleted.invalid',

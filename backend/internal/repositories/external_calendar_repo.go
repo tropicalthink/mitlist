@@ -294,12 +294,24 @@ func (r *ExternalCalendarRepository) ReplaceShares(ctx context.Context, calendar
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The households first, as leaving takes them: a share saved while its
+	// owner moves out would stand after them, and count again if they rejoin.
+	groups := make([]uuid.UUID, 0, len(shares))
+	for _, s := range shares {
+		groups = append(groups, s.GroupID)
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = ANY($1) ORDER BY id FOR KEY SHARE`, groups); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM external_calendar_shares WHERE calendar_id = $1`, calendarID); err != nil {
 		return err
 	}
 	for _, s := range shares {
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO external_calendar_shares (calendar_id, group_id, visibility) VALUES ($1, $2, $3)`,
+			INSERT INTO external_calendar_shares (calendar_id, group_id, visibility)
+			SELECT c.id, m.group_id, $3 FROM external_calendars c
+			JOIN group_memberships m ON m.user_id = c.user_id AND m.group_id = $2 AND m.left_at IS NULL
+			WHERE c.id = $1`,
 			calendarID, s.GroupID, s.Visibility); err != nil {
 			return err
 		}

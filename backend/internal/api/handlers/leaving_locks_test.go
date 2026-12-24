@@ -1,0 +1,74 @@
+package handlers
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
+)
+
+// A list is charged as an expense on one connection while another keeps the
+// household: an account deletion that takes the person first and the household
+// after waited for the one and was waited for by the other, where the database
+// cannot see it, and the household stood still for ten seconds.
+func TestDeletingAnAccount_WaitsForTheHouseholdBeforeItTakesThePerson(t *testing.T) {
+	w := newSeniorityWorld(t)
+	ctx := context.Background()
+	charging, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer charging.Rollback(ctx)
+	_, err = charging.Exec(ctx, "SELECT 1 FROM groups WHERE id = $1 FOR SHARE", w.group.ID)
+	require.NoError(t, err)
+
+	deleted := make(chan error, 1)
+	go func() {
+		_, err := repositories.NewUserRepository(testDB).SoftDelete(ctx, w.carol.ID)
+		deleted <- err
+	}()
+	time.Sleep(300 * time.Millisecond)
+	naming, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	_, err = naming.Exec(ctx, "SET LOCAL lock_timeout = '2s'")
+	require.NoError(t, err)
+	_, err = naming.Exec(ctx, "SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE", w.carol.ID)
+	assert.NoError(t, err)
+	_ = naming.Rollback(ctx)
+	require.NoError(t, charging.Rollback(ctx))
+	require.NoError(t, <-deleted)
+}
+
+// A calendar shared in the moment its owner is taken out of the household is
+// not shared with it afterwards.
+func TestSharingACalendar_WhileMovingOut(t *testing.T) {
+	w := newSeniorityWorld(t)
+	ctx := context.Background()
+	conn, cal := uuid.New(), uuid.New()
+	execSQL(t, "INSERT INTO calendar_connections (id, user_id, kind, name, device_id) VALUES ($1, $2, 'device', 'phone', 'carol')", conn, w.carol.ID)
+	execSQL(t, "INSERT INTO external_calendars (id, connection_id, user_id, external_id, name) VALUES ($1, $2, $3, 'own', 'own')", cal, conn, w.carol.ID)
+	repo := repositories.NewExternalCalendarRepository(testDB)
+	share := []models.CalendarShare{{GroupID: w.group.ID, Visibility: models.ShareVisibilityDetails}}
+	shares := func() (n int) {
+		require.NoError(t, testDB.QueryRow(ctx, "SELECT count(*) FROM external_calendar_shares WHERE calendar_id = $1", cal).Scan(&n))
+		return n
+	}
+	require.NoError(t, repo.ReplaceShares(ctx, cal, share))
+	assert.Equal(t, 1, shares())
+
+	leaving, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer leaving.Rollback(ctx)
+	_, err = repositories.EndAccountMemberships(ctx, leaving, []uuid.UUID{w.carol.ID})
+	require.NoError(t, err)
+	shared := make(chan error, 1)
+	go func() { shared <- repo.ReplaceShares(ctx, cal, share) }()
+	time.Sleep(200 * time.Millisecond)
+	require.NoError(t, leaving.Commit(ctx))
+	require.NoError(t, <-shared)
+	assert.Zero(t, shares())
+}
