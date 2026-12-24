@@ -201,3 +201,45 @@ func TestSilenceIsAskedOnlyOfGatesInUse(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, now.Open, "switched off on purpose")
 }
+
+// One server's clock is hours off, and then jumps: what is shared is told in
+// the database's time, so neither misreads the other.
+func TestClocksThatDisagree(t *testing.T) {
+	db := testdb.New(t)
+	ctx := context.Background()
+	person := &inbox{}
+	for _, off := range []time.Duration{-5 * time.Hour, 5 * time.Hour} {
+		right, wrong := newClock(), newClock()
+		wrong.pass(off)
+		a, b := boardAt(right), boardAt(wrong)
+		wa, wb := NewWatcher(db, a, nil, person.report), NewWatcher(db, b, nil, person.report)
+		b.InUse(MailSES, time.Hour, nil)
+		b.Note(MailSES, nil)
+		pass := func(d time.Duration) { right.pass(d); wrong.pass(d) }
+		pass(time.Second)
+		a.Note(MailSES, sesRefuses())
+		a.Note(MailSES, sesRefuses())
+		wa.Step(ctx)
+		wb.Step(ctx)
+		require.True(t, b.Down(MailSES), "clock %s off", off)
+		now, err := ReadNow(ctx, db)
+		require.NoError(t, err)
+		require.Len(t, now.Open, 1)
+		require.WithinDuration(t, time.Now(), now.Open[0].OpenedAt, time.Minute)
+
+		wrong.pass(-2 * off) // set right, and further
+		pass(time.Second)
+		a.Note(MailSES, nil)
+		wa.Step(ctx)
+		wb.Step(ctx)
+		require.False(t, a.Down(MailSES))
+		require.False(t, b.Down(MailSES), "it is over for both")
+		age(t, db, "11 minutes")
+		a.Note(MailSES, nil)
+		wa.Step(ctx)
+		wa.leave()
+		wb.leave()
+		_, err = db.Exec(ctx, "DELETE FROM outages")
+		require.NoError(t, err)
+	}
+}

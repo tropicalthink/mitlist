@@ -73,6 +73,9 @@ func TestAnAddressThatDoesNotExistIsNotTheProvidersFault(t *testing.T) {
 		require.Equal(t, watch.Recipient, watch.KindOf(err))
 		require.NotContains(t, err.Error(), "user@example.com")
 	}
+	err := s.SendHTMLWithHeadersOnce("user@example.com", "Tip", "<p>h</p>", "t", nil)
+	require.Equal(t, watch.Recipient, watch.KindOf(err))
+	require.NotContains(t, err.Error(), "user@example.com", "the jobs store what went wrong")
 	require.False(t, b.Down(watch.MailSMTP))
 }
 

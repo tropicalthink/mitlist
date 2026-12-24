@@ -198,6 +198,15 @@ func (s *Service) SendHTMLWithHeaders(to, subject, html, text string, headers []
 // timeout must not fan out into a duplicate through the normal fallback path.
 // Transactional account mail should keep using SendHTMLWithHeaders.
 func (s *Service) SendHTMLWithHeadersOnce(to, subject, html, text string, headers []Header) error {
+	err := s.sendOnce(to, subject, html, text, headers)
+	if err == nil {
+		return nil
+	}
+	// Servers quote the address back; the callers log and store this.
+	return watch.As(watch.KindOf(err), errors.New(strings.ReplaceAll(err.Error(), to, "(address)")))
+}
+
+func (s *Service) sendOnce(to, subject, html, text string, headers []Header) error {
 	if s.sesEnabled() {
 		if err := s.sendViaSES(s.fromHeader(), to, subject, html, text, headers); err != nil {
 			return err
