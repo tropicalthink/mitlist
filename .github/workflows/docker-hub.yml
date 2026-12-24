@@ -1,0 +1,73 @@
+# Copies a published version from ghcr.io/<owner>/mitlist to Docker Hub, with
+# its tags (X.Y.Z, X.Y and latest as they stand on ghcr) and both
+# architectures. Nothing is built: the two registries hold the same bytes.
+# release-images.yml calls it after a release; by hand it takes a version.
+#
+# Needs the repository secret DOCKERHUB_TOKEN, an access token of the Docker
+# Hub account with Read, Write and Delete (Delete is what Docker asks for to
+# change the page's text). Without it, as in a fork, it says so and stops
+# without failing. Another account than the owner's name: the repository
+# variable DOCKERHUB_USERNAME.
+name: docker-hub
+
+on:
+  workflow_call:
+    inputs:
+      version: { type: string, required: true }
+    secrets:
+      DOCKERHUB_TOKEN: { required: false }
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version to copy (X.Y.Z)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      ACCOUNT: ${{ vars.DOCKERHUB_USERNAME || github.repository_owner }}
+      OWNER: ${{ github.repository_owner }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the image
+        run: |
+          set -eu
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::DOCKERHUB_TOKEN is not set: nothing copied to Docker Hub."
+            exit 0
+          fi
+          printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not a version: '$VERSION'" >&2; exit 1; }
+          account=$(printf '%s' "$ACCOUNT" | tr '[:upper:]' '[:lower:]')
+          from=ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')/mitlist
+          to=docker.io/$account/mitlist
+          printf '%s' "$TOKEN" | docker login -u "$account" --password-stdin
+          digest() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'; }
+          want=$(digest "$from:$VERSION")
+          tags="-t $to:$VERSION"
+          # An older version must not take latest away from a newer one.
+          for tag in "${VERSION%.*}" latest; do
+            [ "$(digest "$from:$tag")" != "$want" ] || tags="$tags -t $to:$tag"
+          done
+          docker buildx imagetools create $tags "$from@$want"
+          [ "$(digest "$to:$VERSION")" = "$want" ] || { echo "::error::Docker Hub holds another image than ghcr"; exit 1; }
+
+      - name: Write its page
+        if: env.TOKEN != ''
+        run: |
+          set -eu
+          account=$(printf '%s' "$ACCOUNT" | tr '[:upper:]' '[:lower:]')
+          bearer=$(jq -n --arg i "$account" --arg s "$TOKEN" '{identifier: $i, secret: $s}' |
+            curl -fsS https://hub.docker.com/v2/auth/token -H 'Content-Type: application/json' -d @- | jq -r .access_token)
+          echo "::add-mask::$bearer"
+          jq -n --rawfile text selfhost/DOCKERHUB.md \
+            '{description: "Lists, chores, money and meals for the people you live with. One image, your own server.", full_description: $text}' |
+            curl -fsS -o /dev/null -X PATCH "https://hub.docker.com/v2/repositories/$account/mitlist/" \
+              -H "Authorization: Bearer $bearer" -H 'Content-Type: application/json' -d @- ||
+            echo "::warning::The image is on Docker Hub, but its page could not be written: the token needs Delete as well."
