@@ -270,6 +270,7 @@ Future<void> main(List<String> arguments) async {
         ]..sort((a, b) => b.score.compareTo(a.score));
         final taken = <Wanted>{};
         final report = <Object?>[];
+        final rights = <Wanted>{};
         final shares = <Object?>[];
         for (final pair in pairs) {
           if (pair.score < 0.45) break;
@@ -308,7 +309,9 @@ Future<void> main(List<String> arguments) async {
             ..freshRight += fresh && named ? 1 : 0
             ..bent += bent ? 1 : 0
             ..bentSure += bent && sure ? 1 : 0;
-          if (!right) {
+          if (right) {
+            rights.add(w);
+          } else {
             report.add([
               w.texts.first,
               got.line.text,
@@ -342,6 +345,8 @@ Future<void> main(List<String> arguments) async {
             'wanted': active.length,
             'household': seed,
             'wrong': report,
+            // In the key's order, to set two scanners side by side.
+            'right': [for (final w in active) rights.contains(w) ? 1 : 0],
             'shares': shares,
             'missed': [
               for (final w in active)
