@@ -66,7 +66,7 @@ func (h *CalendarHandler) GetCalendar(w http.ResponseWriter, r *http.Request) {
 		events = models.WithoutMealEntries(events)
 	}
 
-	api.RespondJSON(w, http.StatusOK, map[string]any{"events": events})
+	api.RespondJSON(w, http.StatusOK, map[string]any{"events": calendarFor(r, events)})
 }
 
 func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
@@ -112,7 +112,7 @@ func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
 	if user.Language != nil {
 		language = *user.Language
 	}
-	w.Write([]byte(writeICal(events, language, time.Now())))
+	w.Write([]byte(writeICal(calendarFor(r, events), language, time.Now())))
 }
 
 // writeICal writes events as an iCalendar file for a reader of language. A

@@ -1374,6 +1374,7 @@ func (s *ChoreService) SetAway(ctx context.Context, user *models.User, groupID u
 	}); err != nil {
 		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("record time away")
 	}
+	s.publishStay(groupID, user.ID)
 	return &models.MemberAway{UserID: user.ID, StartsOn: startsOn, EndsOn: endsOn}, nil
 }
 
@@ -1389,7 +1390,17 @@ func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID
 	if err != nil {
 		return err
 	}
-	return s.choreRepo.ClearMemberAway(ctx, groupID, user.ID, choreschedule.Day(now))
+	if err := s.choreRepo.ClearMemberAway(ctx, groupID, user.ID, choreschedule.Day(now)); err != nil {
+		return err
+	}
+	s.publishStay(groupID, user.ID)
+	return nil
+}
+
+// publishStay tells open apps that a member's time away changed, with the
+// event for a last day (D-62): apps already read members and news again on it.
+func (s *ChoreService) publishStay(groupID, userID uuid.UUID) {
+	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
 }
 
 // PassOnTurnsAfterStay gives a temporary member's open turns due after

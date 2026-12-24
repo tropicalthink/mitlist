@@ -66,7 +66,7 @@ func (h *ActivityHandler) ListActivity(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	body := map[string]any{"events": page.Events}
+	body := map[string]any{"events": activityFor(r, page.Events)}
 	if page.Next != nil {
 		// Where the next page starts: pass it back as before=.
 		body["next_before"] = page.Next.String()

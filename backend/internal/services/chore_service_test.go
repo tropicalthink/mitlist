@@ -809,3 +809,27 @@ func TestChoreService_UpdateChore_MemberMayEdit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "New", updated.Name)
 }
+
+// Housemates' open apps hear that someone is away, and that they are back, as
+// they hear of a last day.
+func TestChoreService_TimeAwayIsAnnounced(t *testing.T) {
+	ctx := context.Background()
+	user := &models.User{ID: uuid.New(), IsActive: true, IsVerified: true}
+	groupID := uuid.New()
+	choreRepo, groupRepo := new(mocks.MockChoreRepo), new(mocks.MockGroupRepo)
+	svc := NewChoreService(choreRepo, groupRepo, new(mocks.MockListRepo))
+	hub, events := recordEvents(t)
+	svc.SetHub(hub)
+	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	choreRepo.On("SetMemberAway", ctx, groupID, user.ID, mock.Anything, mock.Anything).Return(nil)
+	choreRepo.On("ClearMemberAway", ctx, groupID, user.ID, mock.Anything).Return(nil)
+	choreRepo.On("ListPendingTurnsOf", ctx, groupID, user.ID).Return(nil, nil)
+
+	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
+	_, err := svc.SetAway(ctx, user, groupID, tomorrow, tomorrow)
+	require.NoError(t, err)
+	require.NoError(t, svc.ClearAway(ctx, user, groupID))
+	got := events()
+	require.Equal(t, []string{"member:stay_changed", "member:stay_changed"}, eventTypes(got))
+	assert.Equal(t, user.ID.String(), got[0].Payload["user_id"])
+}

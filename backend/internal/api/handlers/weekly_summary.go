@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -49,6 +50,12 @@ func (h *WeeklySummaryHandler) GetWeeklySummary(w http.ResponseWriter, r *http.R
 	if err != nil {
 		api.RespondError(w, err)
 		return
+	}
+
+	if !mayReadMoney(r) && summary.Story != nil {
+		story := *summary.Story
+		story.BillsAhead = []models.WeekBill{}
+		summary.Story = &story
 	}
 
 	api.RespondJSON(w, http.StatusOK, summary)

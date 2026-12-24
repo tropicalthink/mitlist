@@ -64,5 +64,6 @@ func (h *HomeHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
 	if !wantsInclude(r, includeMealEntries) {
 		snapshot.TodayMeals = recipeHomeMealsOnly(snapshot.TodayMeals)
 	}
+	snapshot.Activities = activityFor(r, snapshot.Activities)
 	api.RespondJSON(w, http.StatusOK, snapshot)
 }

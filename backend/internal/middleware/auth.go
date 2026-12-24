@@ -37,29 +37,11 @@ func HasScope(ctx context.Context, scope string) bool {
 	if !ok {
 		return true
 	}
-	for _, granted := range identity.Scopes {
-		if granted == "write" && strings.HasSuffix(scope, ":read") {
-			return true
-		}
-		if granted == scope || granted == "*" || granted == "read" || granted == "write" {
-			if granted == "read" || granted == "write" {
-				if strings.HasSuffix(scope, ":"+granted) {
-					return true
-				}
-				if scope == granted {
-					return true
-				}
-			}
-			return true
-		}
-		if strings.HasSuffix(scope, ":read") && granted == strings.TrimSuffix(scope, ":read")+":*" {
-			return true
-		}
-		if strings.HasSuffix(scope, ":write") && granted == strings.TrimSuffix(scope, ":write")+":*" {
-			return true
-		}
+	domain, action, named := strings.Cut(scope, ":")
+	if !named {
+		domain, action = "", scope
 	}
-	return false
+	return hasCredentialScope(identity, domain, action)
 }
 
 // AllowsGroup reports whether an integration credential is scoped to groupID.

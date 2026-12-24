@@ -897,6 +897,63 @@ func TestScopedCredentialReachesOnlyItsHousehold(t *testing.T) {
 	}
 }
 
+// TestConnectionWithoutMoneySeesNone reads every route with the connection
+// the app makes for Home Assistant when "Include financial data" is off: no
+// answer may name an expense, a bill or a payment, whatever it is mixed with.
+func TestConnectionWithoutMoneySeesNone(t *testing.T) {
+	s := newAPIServer(t)
+	a := s.seed(t, "AlphaSecret")
+	connect := func(scopes ...string) string {
+		for _, domain := range []string{"groups", "lists", "chores", "calendar", "recipes", "pinwall", "notifications", "groceries", "activity", "attachments"} {
+			scopes = append(scopes, domain+":read")
+		}
+		r := s.do("POST", "/api/v1/auth/integration-credentials", map[string]any{
+			"name": "Home Assistant", "group_ids": []string{a.ids["group"]}, "scopes": scopes,
+		}, a.ownerTok)
+		require.Less(t, r.status, 300, string(r.body))
+		token, _ := r.json()["token"].(string)
+		require.NotEmpty(t, token)
+		return token
+	}
+	money := []string{"groceries and more", "AlphaSecret rent", "AlphaSecret receipt", `"type":"settlement_`, `"type":"expense_`, "95000"}
+	today := time.Now().UTC()
+	q := url.Values{
+		"group_id": {a.ids["group"]}, "limit": {"100"}, "date": {today.Format(time.DateOnly)},
+		"from": {today.AddDate(0, 0, -30).Format(time.DateOnly)}, "to": {today.AddDate(0, 0, 60).Format(time.DateOnly)},
+		"include": {"expense_deleted,settlements,list_item_checked,chore_turns,pinwall_post_created,household,member_away,member_left,entries"},
+	}
+	read := func(token string) (routes, leaks map[string]string) {
+		routes, leaks = map[string]string{}, map[string]string{}
+		for _, rt := range s.routes(t) {
+			if rt.method != "GET" || credentialRoutes.MatchString(rt.pattern) || selfEnding.MatchString(rt.pattern) || strings.HasSuffix(rt.pattern, "/events") {
+				continue
+			}
+			path, _ := a.fill(rt.pattern)
+			middleware.ResetLimit("ratelimit:user:" + a.owner.String())
+			r := s.do("GET", path+"?"+q.Encode(), nil, token)
+			if r.status != 200 {
+				continue
+			}
+			routes[rt.pattern] = path
+			for _, word := range money {
+				if bytes.Contains(r.body, []byte(word)) {
+					leaks[rt.pattern] = word
+				}
+			}
+		}
+		return routes, leaks
+	}
+
+	routes, leaks := read(connect())
+	require.Empty(t, leaks, "money sent to a connection without the finance right")
+	for _, mixed := range []string{"/api/v1/calendar", "/api/v1/activity", "/api/v1/notifications", "/api/v1/groups/{id}/home", "/api/v1/groups/{id}/weekly-summary"} {
+		require.Contains(t, routes, mixed, "still answered, without the money")
+	}
+	_, seen := read(connect("finance:read"))
+	require.Contains(t, seen, "/api/v1/calendar", "the finance right brings it back")
+	require.Contains(t, seen, "/api/v1/activity")
+}
+
 // Who moved in first decides (D-82): a member who moved in after the owner
 // cannot promote themselves (roles are gone), remove the owner or set their
 // last day, undo a removal they may not, or delete a household others live

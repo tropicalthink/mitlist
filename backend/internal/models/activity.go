@@ -98,6 +98,18 @@ const (
 	ActivityTypeMemberAway ActivityType = "member_away"
 )
 
+// IsMoney reports whether the line is about the household's money, which a
+// connection without the finance right does not get. A new kind that carries
+// an amount belongs here.
+func (t ActivityType) IsMoney() bool {
+	switch t {
+	case ActivityTypeExpenseCreated, ActivityTypeExpenseEdited, ActivityTypeExpenseDeleted,
+		ActivityTypeSettlementSent, ActivityTypeSettlementConfirmed, ActivityTypeSettlementDeclined:
+		return true
+	}
+	return false
+}
+
 // The include tokens of GET /activity and GET /groups/{id}/home: each asks
 // for kinds an older app would print raw, or (grouped) for runs of the same
 // thing merged into one line.
