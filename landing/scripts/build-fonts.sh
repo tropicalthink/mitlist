@@ -2,7 +2,7 @@
 # Builds the site's web fonts from the app's font files: Inter (reading,
 # weights 400-600, text optical size) and Space Grotesk (titles, 500-700),
 # subset to Latin for en/de/es/fr/nl plus the euro sign and typographic
-# punctuation; and the item pictures (Noto Emoji), cut to those words.tsv names
+# punctuation; and the item pictures (Noto Emoji), cut to those words.txt names
 # (frontend/tool/site_words.dart) in two files: what src/data/live.ts puts on the page,
 # and the rest, which a browser fetches only once someone types; src/styles/items.css
 # says which is which. Needs Python fontTools with brotli (apt: python3-fonttools python3-brotli).
@@ -23,7 +23,7 @@ done
 python3 - "$here/.." "$tmp" <<'EOF'
 import pathlib, re, sys
 site, tmp = map(pathlib.Path, sys.argv[1:])
-rows = [row.split("\t")[:2] for row in (site / "public/words.tsv").read_text().splitlines()]
+rows = [row.split("\t")[:2] for row in (site / "public/words.txt").read_text().splitlines()]
 used = set(re.findall(r'"([a-z_]+)"', (site / "src/data/live.ts").read_text()))
 page = {c for id, glyph in rows if id in used for c in glyph}
 rest = {c for _, glyph in rows for c in glyph} - page

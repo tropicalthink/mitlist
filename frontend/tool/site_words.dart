@@ -3,7 +3,7 @@
 //
 //   dart run tool/site_words.dart
 //
-// Writes landing/public/words.tsv: id, picture, category, then the names in
+// Writes landing/public/words.txt: id, picture, category, then the names in
 // en, de, fr, es and nl, alternatives behind a slash. Afterwards
 // landing/scripts/build-fonts.sh cuts the picture font to what is named here.
 
@@ -33,7 +33,7 @@ void main() {
       for (final of in names) of.join('/'),
     ].join('\t'));
   }
-  final out = File('../landing/public/words.tsv')
+  final out = File('../landing/public/words.txt')
     ..writeAsStringSync('${rows.join('\n')}\n');
   stdout.writeln('${out.path}: ${rows.length} things, ${out.lengthSync()} B');
 }

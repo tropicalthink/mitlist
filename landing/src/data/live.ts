@@ -1,19 +1,19 @@
 // What the working parts of the home page start with, in five languages: one
 // household's list, its receipt, its bins and its week. Things are named and
-// drawn as the app names and draws them (public/words.tsv, from its word list).
+// drawn as the app names and draws them (public/words.txt, from its word list).
 import fs from "node:fs";
 import path from "node:path";
 import { supportedLanguages, type SiteLanguage } from "./site";
 
 const order = ["en", "de", "fr", "es", "nl"];
-const words = new Map(fs.readFileSync(path.resolve("public/words.tsv"), "utf8").trim().split("\n").map((row) => {
+const words = new Map(fs.readFileSync(path.resolve("public/words.txt"), "utf8").trim().split("\n").map((row) => {
   const [id, glyph, kind, ...names] = row.split("\t");
   return [id, { glyph, kind, names }] as const;
 }));
 
 export function thing(id: string, language: SiteLanguage) {
   const found = words.get(id);
-  if (!found) throw new Error(`words.tsv has no "${id}"`);
+  if (!found) throw new Error(`words.txt has no "${id}"`);
   return { id, glyph: found.glyph, name: found.names[order.indexOf(language)].split("/")[0] };
 }
 

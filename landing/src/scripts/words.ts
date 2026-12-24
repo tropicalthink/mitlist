@@ -1,4 +1,4 @@
-// The app's commonest things in five languages (public/words.tsv), and finding
+// The app's commonest things in five languages (public/words.txt), and finding
 // one from what somebody types: the start of a name, a name in another
 // language, one slip. The app's own reader (frontend/lib/services/words) knows
 // far more; this is enough to feel what it is like.
@@ -13,7 +13,7 @@ export const fold = (text: string) =>
   text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/[’']/g, " ").trim();
 
 export function loadWords(language: string) {
-  return (asked ??= fetch("/words.tsv").then((answer) => (answer.ok ? answer.text() : "")).then((text) => {
+  return (asked ??= fetch("/words.txt").then((answer) => (answer.ok ? answer.text() : "")).then((text) => {
     const mine = ["en", "de", "fr", "es", "nl"].indexOf(language);
     things = text.trim().split("\n").filter(Boolean).map((row) => {
       const [id, glyph, kind, ...names] = row.split("\t");

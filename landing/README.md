@@ -42,7 +42,7 @@ visitor types at the top is on the receipt, in the split and in the week. A fiel
 of colour is always somebody's: whoever paid, or whose turn it is. A new part joins
 that household or stays off the page.
 
-Things are found in `public/words.tsv`, the 640 commonest of the app's word list with
+Things are found in `public/words.txt`, the 640 commonest of the app's word list with
 their pictures in five languages (`dart run tool/site_words.dart` in `frontend/`, then
 `scripts/build-fonts.sh` for the picture font). It loads when somebody reaches for the
 list. Each part stands finished without script and under reduced motion, plays itself
