@@ -1061,6 +1061,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                   onOpenExpense: _openExpenseDetail,
                                   initials: _controller.initialsByMember,
                                   roster: _controller.roster,
+                                  badgesPending: _controller.membersPending,
                                   former: {
                                     for (final m in _controller.members)
                                       if (!m.isActive) m.userId,

@@ -71,6 +71,11 @@ class MitlistAnimations {
   // strike, then settles into the ticked group. Scaled by tempo.
   static const Duration inkSettleHold = Duration(milliseconds: 460);
 
+  // Ticked lines fold away together once the list has not been touched for
+  // this long: longer than the pause between two ticks of a quick shopper,
+  // so no line moves while the next one is being aimed at.
+  static const Duration inkFoldQuiet = Duration(milliseconds: 1200);
+
   // A housemate's first name beside their mark, for a moment.
   static const Duration inkArrivalName = Duration(milliseconds: 1800);
 

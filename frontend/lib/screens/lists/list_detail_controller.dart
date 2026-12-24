@@ -293,6 +293,16 @@ class ListDetailController extends ChangeNotifier {
   List<int> _slotOpenIndex = const [];
   final Map<String, Timer> _settleTimers = {};
 
+  /// Ticked lines whose mark has been seen: they fold away together as soon
+  /// as nobody is about to touch the list ([_foldReady]).
+  final Set<String> _ready = {};
+  int _fingers = 0;
+  Timer? _quiet;
+
+  /// Told right before lines begin to fold away, while every line still
+  /// stands where the person last saw it.
+  VoidCallback? onFold;
+
   /// How long a freshly checked row rests in place before collapsing: the
   /// pen draws the tick and the strike (plan 072), then the line settles.
   /// A run of ticks plays faster (tempo), and so settles sooner.
@@ -378,10 +388,8 @@ class ListDetailController extends ChangeNotifier {
       _settleTimers.remove(id)?.cancel();
       _settling.add(id);
       _settleTimers[id] = Timer(MitlistAnimations.inkArrivalName, () {
-        if (_disposed) return;
-        _sectionsDirty = true;
-        _collapsing.add(id);
-        _notify();
+        _ready.add(currentItemId(id));
+        _foldReady();
       });
       _arrivalTimers.remove(id)?.cancel();
       _arrivalTimers[id] = Timer(MitlistAnimations.inkArrivalName, () {
@@ -526,6 +534,7 @@ class ListDetailController extends ChangeNotifier {
     for (final timer in _settleTimers.values) {
       timer.cancel();
     }
+    _quiet?.cancel();
     _suggestDebounce?.cancel();
     _itemsSub?.cancel();
     _groceryRepo?.detachSse();
@@ -745,7 +754,14 @@ class ListDetailController extends ChangeNotifier {
 
   /// A line ticked just now keeps its ink and its place under its new id.
   void _moveMarks(String from, String to) {
-    for (final ids in [_ownMarks, _stillMarks, _settling, _collapsing, _held]) {
+    for (final ids in [
+      _ownMarks,
+      _stillMarks,
+      _settling,
+      _ready,
+      _collapsing,
+      _held,
+    ]) {
       if (ids.remove(from)) ids.add(to);
     }
     if (_markSpeed.remove(from) case final speed?) _markSpeed[to] = speed;
@@ -1233,8 +1249,40 @@ class ListDetailController extends ChangeNotifier {
 
   // ---- Settle / collapse ----------------------------------------------------
 
+  /// A finger came down on the list: until it has been left alone for
+  /// [MitlistAnimations.inkFoldQuiet], no line folds away under the next one.
+  void touchBegan() {
+    _fingers++;
+    _quiet?.cancel();
+    _quiet = null;
+  }
+
+  void touchEnded() {
+    if (_fingers > 0) _fingers--;
+    if (_fingers > 0 || _disposed) return;
+    _quiet?.cancel();
+    _quiet = Timer(MitlistAnimations.inkFoldQuiet, () {
+      _quiet = null;
+      _foldReady();
+    });
+  }
+
+  void _foldReady() {
+    if (_disposed || _ready.isEmpty) return;
+    // With no line left to tick there is nothing to aim at: the last one
+    // folds at once and the closing line comes.
+    final touched = _fingers > 0 || _quiet != null;
+    if (touched && openItemsSorted.any((i) => !i.checked)) return;
+    onFold?.call();
+    _sectionsDirty = true;
+    _collapsing.addAll(_ready);
+    _ready.clear();
+    _notify();
+  }
+
   void _cancelSettle(String id) {
     _settleTimers.remove(id)?.cancel();
+    _ready.remove(id);
     if (_held.remove(id)) _sectionsDirty = true;
     if (_settling.contains(id) || _collapsing.contains(id)) {
       _sectionsDirty = true;
@@ -1307,11 +1355,10 @@ class ListDetailController extends ChangeNotifier {
       _sectionsDirty = true;
       _settling.add(item.id);
       _notify();
+      _ready.remove(item.id);
       _settleTimers[item.id] = Timer(_settleHoldAt(speed), () {
-        if (_disposed) return;
-        _sectionsDirty = true;
-        _collapsing.add(currentItemId(item.id));
-        _notify();
+        _ready.add(currentItemId(item.id));
+        _foldReady();
       });
     } else {
       _cancelSettle(item.id);

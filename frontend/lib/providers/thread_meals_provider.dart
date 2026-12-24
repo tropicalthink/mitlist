@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -73,17 +75,71 @@ final threadMealsProvider =
   return out;
 });
 
+/// Asks the server for the week ahead when a line is for a meal this device
+/// has not heard of: a housemate planned it, and this phone may never open
+/// the meal plan. Once per meal; offline, again when the line is next drawn.
+final _unheardMealsProvider = Provider.family<_UnheardMeals, String>(
+    (ref, groupId) => _UnheardMeals(ref, groupId));
+
+class _UnheardMeals {
+  _UnheardMeals(this._ref, this._groupId);
+
+  final Ref _ref;
+  final String _groupId;
+  final _asked = <String>{};
+  final _toAsk = <String>{};
+
+  void need(String mealPlanId) {
+    if (!_asked.add(mealPlanId)) return;
+    // Every line drawn in this frame shares one request.
+    if (_toAsk.isEmpty) scheduleMicrotask(_ask);
+    _toAsk.add(mealPlanId);
+  }
+
+  Future<void> _ask() async {
+    final ids = {..._toAsk};
+    _toAsk.clear();
+    try {
+      final repo = await _ref.read(mealPlanRepositoryProvider.future);
+      final recipes = await _ref.read(recipeRepositoryProvider.future);
+      final now = DateTime.now();
+      final week = await repo.load(
+        _groupId,
+        from: MealPlanRepository.day(now),
+        to: MealPlanRepository.day(DateTime(now.year, now.month, now.day + 6)),
+      );
+      for (final plan in week) {
+        final entry = plan.entry;
+        if (!ids.contains(plan.id) || entry is! RecipeMeal) continue;
+        if (await recipes.getRecipeOnce(entry.recipeId) == null) {
+          await recipes
+              .cacheRecipes([await recipes.loadRecipe(entry.recipeId)]);
+        }
+      }
+      _ref.invalidate(threadMealsProvider(_groupId));
+    } catch (_) {
+      _asked.removeAll(ids);
+    }
+  }
+}
+
 /// The meal list line [mealPlanId] is for, in the household on screen; null
 /// while unknown. A line watches it only when it has a link.
 final lineMealProvider =
     Provider.autoDispose.family<ThreadMeal?, String>((ref, mealPlanId) {
   final groupId = ref.watch(currentGroupIdProvider);
   if (groupId == null || groupId.isEmpty) return null;
-  return ref.watch(threadMealsProvider(groupId).select((meals) {
+  final (loaded, meal) = ref.watch(threadMealsProvider(groupId).select((meals) {
     final known = meals.valueOrNull;
-    if (known == null) return null;
-    return known[mealPlanId] ?? known[MealPlanRepository.resolveId(mealPlanId)];
+    return (
+      known != null,
+      known?[mealPlanId] ?? known?[MealPlanRepository.resolveId(mealPlanId)],
+    );
   }));
+  if (loaded && meal == null) {
+    ref.read(_unheardMealsProvider(groupId)).need(mealPlanId);
+  }
+  return meal;
 });
 
 /// "for Thursday's curry": the faint mark on a list line for a planned

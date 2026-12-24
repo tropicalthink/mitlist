@@ -19,6 +19,7 @@ import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../repositories/finance_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
@@ -292,6 +293,11 @@ class ExpensesController extends ChangeNotifier {
 
   /// Member ids, the stable order [MemberColors] numbers colours by.
   Iterable<String> get roster => _memberFullNames.keys;
+
+  /// The members are being read for the first time on this device: a badge
+  /// drawn now would change its colour and letters a moment later.
+  bool get membersPending => _membersPending;
+  bool _membersPending = false;
   List<ExpenseGroupDisplay> get timelineGroups => _timelineGroups;
   List<BalanceDisplayEntry> get balances => _balances;
   bool get isRespondingToSettlement => _isRespondingToSettlement;
@@ -488,6 +494,7 @@ class ExpensesController extends ChangeNotifier {
       final groupId =
           resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
       final validGroupId = isValidGroupId(groupId) ? groupId : null;
+      final changesHousehold = validGroupId != _groupId;
 
       // Offline-first: everything the first paint needs comes from local
       // state. The signed-in user is the copy saved at sign-in, the currency
@@ -497,6 +504,21 @@ class ExpensesController extends ChangeNotifier {
       // an offline launch into the error state; awaiting the member lookup
       // held the cached list behind a full connect timeout.
       final me = validGroupId == null ? null : authService.cachedMe;
+      // Who lives here, as this device saw it last: the badges have their
+      // colours and letters from the first frame, not once the server says.
+      if (validGroupId != null && (_members.isEmpty || changesHousehold)) {
+        List<GroupMemberProfile> saved = const [];
+        try {
+          saved = await _savedMembers(validGroupId)
+              // The rows are not held up for a badge.
+              .timeout(const Duration(milliseconds: 300));
+        } catch (_) {
+          // Never read here: they come from the server below.
+        }
+        if (_disposed) return;
+        _setMembers(saved, me?.id, l10n);
+        _membersPending = saved.isEmpty;
+      }
       if (validGroupId != null) {
         final cachedGroup =
             groups.where((g) => g.id == validGroupId).firstOrNull;
@@ -594,6 +616,26 @@ class ExpensesController extends ChangeNotifier {
     }
   }
 
+  Future<List<GroupMemberProfile>> _savedMembers(String groupId) async {
+    final groupService = await ref.read(groupServiceProviderAsync.future);
+    return ResponseCacheInterceptor.savedOnly(
+        () => groupService.listMembers(groupId));
+  }
+
+  void _setMembers(
+    List<GroupMemberProfile> members,
+    String? me,
+    AppLocalizations l10n,
+  ) {
+    _members = members;
+    _memberFullNames = {for (final m in members) m.userId: m.displayName};
+    final short = shortMemberNames(_memberFullNames);
+    _memberNames = {
+      for (final m in members)
+        m.userId: m.userId == me ? l10n.activityYou : short[m.userId]!,
+    };
+  }
+
   /// Names and currency for the household, fetched after the cached timeline
   /// is already on screen. Every lookup is best-effort: offline, the cached
   /// user and summary display names carry the labels until the next load.
@@ -625,17 +667,12 @@ class ExpensesController extends ChangeNotifier {
     final resolvedMe = me ?? authService.cachedMe;
     if (resolvedMe != null) _currentUserId = resolvedMe.id;
     final fetched = members;
-    if (fetched != null) {
-      _members = fetched;
-      _memberFullNames = {for (final m in fetched) m.userId: m.displayName};
-      final short = shortMemberNames(_memberFullNames);
-      _memberNames = {
-        for (final m in fetched)
-          m.userId:
-              m.userId == _currentUserId ? l10n.activityYou : short[m.userId]!,
-      };
+    if (fetched != null) _setMembers(fetched, _currentUserId, l10n);
+    _membersPending = false;
+    if (resolvedMe == null && fetched == null) {
+      _notify();
+      return;
     }
-    if (resolvedMe == null && fetched == null) return;
 
     // Re-label what is already painted from the local cache.
     final expenses = await repo.getExpensesByGroupOnce(groupId);

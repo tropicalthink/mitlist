@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8">
+<style>*{margin:0}body{overflow:hidden}canvas{display:block;width:1200px;height:1600px}</style>
+<canvas></canvas>
+<script type="module">
+import { table } from './table.js'
+// What the app is given to read: the sheet on the table, as film.html has it when the phone is over it.
+const canvas = document.querySelector('canvas'), T = await table(canvas, 1650, 2200)
+T.begin({ zoom: 1.04 * 1.375, x: 525, y: 755, turn: -2.4, write: 99, wind: 4.6 }); T.end()
+window.grab = () => canvas.toDataURL('image/jpeg', .96); window.READY = true
+</script>
