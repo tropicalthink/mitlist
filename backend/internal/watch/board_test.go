@@ -76,6 +76,61 @@ func TestACheckDoesNotHideWhatItCannotSee(t *testing.T) {
 	require.False(t, b.Down(MailSES))
 }
 
+// The hosted service's SES key may send and read nothing. Its check proves
+// the key; that the account is paused or used up only a send can tell.
+func TestAKeyThatMayOnlySend(t *testing.T) {
+	c := newClock()
+	b := boardAt(c)
+	b.note(MailSES, ErrKeyKnown, true)
+	require.False(t, b.Down(MailSES), "not being allowed to read is no failure")
+	for _, kind := range []Kind{Paused, Quota} {
+		b.Note(MailSES, As(kind, errors.New("no")))
+		b.Note(MailSES, As(kind, errors.New("no")))
+		b.note(MailSES, ErrKeyKnown, true)
+		require.True(t, b.Down(MailSES), kind)
+		b.note(MailSES, nil, true)
+		require.False(t, b.Down(MailSES), "a check that may read the account can tell")
+	}
+	b.note(MailSES, sesRefuses(), true)
+	b.note(MailSES, sesRefuses(), true)
+	require.True(t, b.Down(MailSES))
+	b.note(MailSES, ErrKeyKnown, true)
+	require.False(t, b.Down(MailSES), "a new key ends an outage about the key")
+}
+
+// While email is down no code is asked for, so once nothing waits any more
+// nothing is sent, and a repaired permission would never be found out.
+func TestARefusalNobodyTestsAnyMoreIsTriedAgain(t *testing.T) {
+	c := newClock()
+	b := boardAt(c)
+	no := As(Permission, errors.New("not authorized to perform ses:SendEmail"))
+	b.Note(MailSES, no)
+	b.Note(MailSES, no)
+	c.pass(5 * time.Minute)
+	b.note(MailSES, nil, true)
+	require.True(t, b.Down(MailSES))
+	c.pass(10 * time.Minute)
+	b.note(MailSES, nil, true)
+	require.False(t, b.Down(MailSES), "worth a try")
+	require.True(t, b.Views()[0].Down, "and nobody is told that it works")
+	b.Note(MailSES, no)
+	require.True(t, b.Down(MailSES), "one refusal is enough to know")
+	c.pass(20 * time.Minute)
+	b.note(MailSES, nil, true)
+	b.Note(MailSES, nil)
+	require.False(t, b.Views()[0].Down)
+
+	// The other server has it from this one, and lets go of it as well.
+	e := b.entry(MailSMTP)
+	e.elseDown, e.elseAt = Permission, c.t
+	require.True(t, b.Down(MailSMTP))
+	c.pass(tryAgain)
+	require.False(t, b.Down(MailSMTP))
+	// A key that is still refused is found again by the check, every few
+	// minutes, so nobody is let through to it.
+	require.Less(t, stillDown, tryAgain)
+}
+
 func TestAFirstFailureIsLookedIntoWithinSeconds(t *testing.T) {
 	c := newClock()
 	b := boardAt(c)

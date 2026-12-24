@@ -88,7 +88,11 @@ func TestTheSESCheckSendsNothing(t *testing.T) {
 	ses.accountErr = refusedKey
 	require.Equal(t, watch.Credentials, watch.KindOf(s.checkSES(ctx)))
 	ses.accountErr = &smithy.GenericAPIError{Code: "AccessDeniedException", Message: "not authorized to perform ses:GetAccount"}
-	require.NoError(t, s.checkSES(ctx), "a key that may only send is a key SES knows")
+	require.ErrorIs(t, s.checkSES(ctx), watch.ErrKeyKnown, "a key that may only send is a key SES knows")
+	for _, code := range []string{"UnrecognizedClientException", "InvalidClientTokenId", "SignatureDoesNotMatch"} {
+		ses.accountErr = &smithy.GenericAPIError{Code: code}
+		require.Equal(t, watch.Credentials, watch.KindOf(s.checkSES(ctx)), code)
+	}
 	require.Zero(t, ses.calls)
 }
 

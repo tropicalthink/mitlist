@@ -73,6 +73,10 @@ const (
 	// minUnreachable keeps a blip (a deploy, a dropped route) from counting:
 	// no answer has to last this long.
 	minUnreachable = 45 * time.Second
+	// tryAgain is how long after its last refusal a service whose checks go
+	// well is used again, to see: once nobody may use it, nothing else would
+	// find out that it was repaired.
+	tryAgain = 15 * time.Minute
 )
 
 type entry struct {
@@ -84,6 +88,8 @@ type entry struct {
 	row       int
 	kind      Kind
 	down      bool
+	// maybe: still down as far as anyone knows, but worth a try (tryAgain).
+	maybe bool
 
 	check    Check
 	every    time.Duration
@@ -172,6 +178,10 @@ func (b *Board) note(s Service, err error, looked bool) {
 	if errors.Is(err, ErrNoNews) || errors.Is(err, context.Canceled) {
 		return
 	}
+	keyOnly := errors.Is(err, ErrKeyKnown)
+	if keyOnly {
+		err = nil
+	}
 	kind := Kind("")
 	if err != nil {
 		if kind = KindOf(err); kind == Recipient {
@@ -186,11 +196,12 @@ func (b *Board) note(s Service, err error, looked bool) {
 	if err == nil {
 		// A check that succeeds proves the key and the way there, not that
 		// the service does what it refuses to do for us.
-		if looked && e.row > 0 && (e.kind == Permission || e.kind == Refused) {
+		if looked && e.row > 0 && e.kind.unseen(keyOnly) {
+			e.maybe = now.Sub(e.lastFail) >= tryAgain
 			b.mu.Unlock()
 			return
 		}
-		e.lastOK, e.row, e.down = now, 0, false
+		e.lastOK, e.row, e.down, e.maybe = now, 0, false, false
 		e.kind, e.firstFail = "", time.Time{}
 	} else {
 		if e.row == 0 {
@@ -202,7 +213,7 @@ func (b *Board) note(s Service, err error, looked bool) {
 			}
 		}
 		e.row++
-		e.lastFail, e.kind = now, kind
+		e.lastFail, e.kind, e.maybe = now, kind, false
 		if e.row >= kind.needs() && (kind != Unreachable || now.Sub(e.firstFail) >= minUnreachable) {
 			e.down = true
 		}
@@ -229,7 +240,8 @@ func (b *Board) nudge() {
 }
 
 // Down reports whether a service is known not to work now: found out here,
-// or by another server for a cause all of them share.
+// or by another server for a cause all of them share. Its outage can still
+// be open when this says no: see tryAgain.
 func (b *Board) Down(s Service) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -241,7 +253,8 @@ func (b *Board) downLocked(s Service) bool {
 	if e == nil {
 		return false
 	}
-	return e.down || e.elseDown != "" && e.elseAt.After(e.lastOK)
+	return e.down && !e.maybe ||
+		e.elseDown != "" && e.elseAt.After(e.lastOK) && b.now().Sub(e.elseAt) < tryAgain
 }
 
 // AllDown reports whether every one of the services in use here is down;

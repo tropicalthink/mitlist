@@ -143,10 +143,11 @@ func (s *Service) checkSES(ctx context.Context) error {
 	}
 	account, err := reader.GetAccount(ctx, &sesv2.GetAccountInput{})
 	if err != nil {
-		// A key that may only send: SES knows it, which is what a check of
-		// the key can prove.
+		// A key that may only send (the hosted service's): SES looks at the
+		// key before it looks at what the key may do, so this proves the key
+		// and nothing about the account.
 		if watch.KindOf(err) == watch.Permission {
-			return nil
+			return watch.ErrKeyKnown
 		}
 		return fmt.Errorf("ses read account: %w", err)
 	}

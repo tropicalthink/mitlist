@@ -78,6 +78,17 @@ func As(kind Kind, err error) error {
 // ErrNoNews is what a check answers when it could not tell either way.
 var ErrNoNews = errors.New("the check could not tell")
 
+// ErrKeyKnown is what a check answers when the service knows our key and
+// will not tell this key more: it ends an outage about the key or the way
+// there, not one about the account (paused, no allowance left).
+var ErrKeyKnown = errors.New("the key is known; nothing more could be read")
+
+// unseen reports whether a check that went well says nothing about a
+// failure of this kind.
+func (k Kind) unseen(keyOnly bool) bool {
+	return k == Permission || k == Refused || keyOnly && (k == Paused || k == Quota)
+}
+
 // KindOf is the kind of a failure: the one As gave it, else what the error
 // itself says.
 func KindOf(err error) Kind {
