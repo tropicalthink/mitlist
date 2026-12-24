@@ -18,6 +18,7 @@ type recordKey struct {
 // record is how a request with an idempotency key ended.
 type record struct {
 	recordKey
+	token       string // of the claim (keyAsked)
 	status      int
 	contentType string
 	body        []byte
@@ -105,15 +106,17 @@ func (l *records) writeAll(ctx context.Context) {
 }
 
 func (l *records) write(ctx context.Context, batch []record) {
-	var users, refused []uuid.UUID
-	var keys, types, refusedKeys []string
+	var users []uuid.UUID
+	var keys, types []string
+	var done, refused []record
 	var statuses []int32
 	var bodies [][]byte
 	for _, rec := range batch {
 		if !rec.done() {
-			refused, refusedKeys = append(refused, rec.userID), append(refusedKeys, rec.key)
+			refused = append(refused, rec)
 			continue
 		}
+		done = append(done, rec)
 		users, keys = append(users, rec.userID), append(keys, rec.key)
 		statuses, types, bodies = append(statuses, int32(rec.status)), append(types, rec.contentType), append(bodies, rec.body)
 	}
@@ -130,12 +133,10 @@ func (l *records) write(ctx context.Context, batch []record) {
 			return err
 		})
 		if err != nil {
-			for i, userID := range users {
-				releaseIdempotency(ctx, l.db, userID, keys[i])
-			}
+			refused = append(refused, done...)
 		}
 	}
-	for i, userID := range refused {
-		releaseIdempotency(ctx, l.db, userID, refusedKeys[i])
+	for _, rec := range refused {
+		releaseIdempotency(ctx, l.db, rec.userID, rec.key, rec.token)
 	}
 }

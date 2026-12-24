@@ -23,6 +23,8 @@ type memoryIdempotencyDB struct {
 	mu      sync.Mutex
 	records map[string]idempotencyRecord
 	execs   int
+	// losesClaims: the next claim is saved, its answer lost on the way.
+	losesClaims bool
 }
 
 func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
@@ -50,6 +52,9 @@ func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any)
 	switch {
 	case strings.Contains(sql, "SET created_at = 'epoch'"):
 		record := d.records[key]
+		if record.state != "processing" || record.contentType != args[2].(string) {
+			return pgconn.NewCommandTag("UPDATE 0"), nil
+		}
 		record.state = "released"
 		d.records[key] = record
 		return pgconn.NewCommandTag("UPDATE 1"), nil
@@ -72,7 +77,11 @@ func (d *memoryIdempotencyDB) QueryRow(_ context.Context, sql string, args ...an
 		if ok && record.state != "released" {
 			return claimRow{err: pgx.ErrNoRows}
 		}
-		d.records[key] = idempotencyRecord{requestHash: args[2].(string), state: "processing"}
+		d.records[key] = idempotencyRecord{requestHash: args[2].(string), state: "processing", contentType: args[4].(string)}
+		if d.losesClaims {
+			d.losesClaims = false
+			return claimRow{err: errors.New("conn closed")}
+		}
 		return claimRow{again: ok}
 	}
 	return idempotencyRow{record: record, ok: ok}
@@ -228,6 +237,36 @@ func TestIdempotency_ATryThatFailedIsRepeatedWithTheSameIDs(t *testing.T) {
 	other := sendWithKey(handler, userID, "another key")
 	require.Equal(t, http.StatusCreated, other.Code)
 	assert.NotEqual(t, ids[0], ids[3])
+}
+
+// The connection broke between the claim being saved and its answer: the
+// request fails, and the key is free for the next try at once instead of
+// waiting until the claim goes stale.
+func TestIdempotency_AClaimWhoseAnswerWasLostIsGivenBack(t *testing.T) {
+	db := &memoryIdempotencyDB{records: make(map[string]idempotencyRecord), losesClaims: true}
+	made := 0
+	handler := Idempotency(db)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		made++
+		w.WriteHeader(http.StatusCreated)
+	}))
+	userID := uuid.NewString()
+	assert.GreaterOrEqual(t, sendWithKey(handler, userID, "k").Code, 500)
+	assert.Equal(t, http.StatusCreated, sendWithKey(handler, userID, "k").Code)
+	assert.Equal(t, 1, made)
+}
+
+// A request that is late to give its key back leaves alone the claim another
+// try has made since.
+func TestIdempotency_OnlyItsOwnClaimIsGivenBack(t *testing.T) {
+	db := &memoryIdempotencyDB{records: make(map[string]idempotencyRecord)}
+	userID := uuid.New()
+	claimed, _, err := claimIdempotency(context.Background(), db, userID, "k", "hash", "mine")
+	require.NoError(t, err)
+	require.True(t, claimed)
+	releaseIdempotency(context.Background(), db, userID, "k", "another's")
+	assert.Equal(t, "processing", db.records[userID.String()+":k"].state)
+	releaseIdempotency(context.Background(), db, userID, "k", "mine")
+	assert.Equal(t, "released", db.records[userID.String()+":k"].state)
 }
 
 // "Try again" sends the same key, so a refusal is not the answer forever.

@@ -92,8 +92,10 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			// claimed: every retry would be told to wait for it.
 			answered := false
 			defer func() {
-				if claimed, _, _ := taken.answer(r.Context()); claimed && !answered {
-					releaseIdempotency(r.Context(), db, userID, key)
+				if claimed, _, err := taken.answer(r.Context()); (claimed || err != nil) && !answered {
+					// With an error the claim may have been saved all the
+					// same, its answer lost with the connection.
+					releaseIdempotency(r.Context(), db, userID, key, taken.token)
 				}
 			}()
 
@@ -124,11 +126,11 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			}
 			claimed, again, err := taken.answer(r.Context())
 			if err == nil && !claimed {
-				claimed, again, err = replayIdempotency(w, r, db, userID, key, requestHash)
+				claimed, again, err = replayIdempotency(w, r, db, userID, key, requestHash, taken.token)
 				if err == nil && !claimed {
 					return
 				}
-				taken = &keyAsked{claimed: claimed, wait: func(context.Context) {}}
+				taken = &keyAsked{claimed: claimed, err: err, token: taken.token, wait: func(context.Context) {}}
 				redo = true
 			}
 			if err != nil {
@@ -155,7 +157,7 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			// phone sends the same key.
 			answered = true
 			later.add(r.Context(), record{
-				recordKey: recordKey{userID, key}, status: status,
+				recordKey: recordKey{userID, key}, token: taken.token, status: status,
 				contentType: recorder.header.Get("Content-Type"), body: recorder.body.Bytes(),
 			})
 			recorder.copyTo(w, status)
@@ -169,15 +171,17 @@ var errKeyTaken = fmt.Errorf("the idempotency key is taken: %w", api.ErrPermissi
 
 // keyAsked is a claim that may still be under way.
 type keyAsked struct {
+	// token tells this request's claim from another try's.
+	token          string
 	claimed, again bool
 	err            error
 	wait           func(context.Context)
 }
 
 func takeKey(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) *keyAsked {
-	k := &keyAsked{err: errBrokeOff}
+	k := &keyAsked{err: errBrokeOff, token: uuid.NewString()}
 	k.wait = trip.Beside(ctx, func(ctx context.Context) {
-		k.claimed, k.again, k.err = claimIdempotency(ctx, db, userID, key, requestHash)
+		k.claimed, k.again, k.err = claimIdempotency(ctx, db, userID, key, requestHash, k.token)
 	})
 	return k
 }
@@ -234,13 +238,14 @@ func afterAnswer(ctx context.Context, write func(context.Context) error) error {
 }
 
 // releaseIdempotency lets the key be claimed again at once. The row stays,
-// so the next claim knows that a try may have run (replay.ID).
-func releaseIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key string) {
+// so the next claim knows that a try may have run (replay.ID). Only the claim
+// made with token is let go, never one another try has taken since.
+func releaseIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, token string) {
 	release := func(ctx context.Context) error {
 		_, err := db.Exec(ctx, `
 			UPDATE request_idempotency SET created_at = 'epoch'
-			WHERE user_id = $1 AND idempotency_key = $2 AND state = 'processing'
-		`, userID, key)
+			WHERE user_id = $1 AND idempotency_key = $2 AND state = 'processing' AND response_content_type = $3
+		`, userID, key, token)
 		return err
 	}
 	if err := afterAnswer(ctx, release); err == nil || !api.Unavailable(err) {
@@ -259,22 +264,23 @@ func releaseIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID,
 }
 
 // claimIdempotency takes the key for this request; again says a try before
-// it may have run.
-func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) (claimed, again bool, err error) {
+// it may have run. Until the request is done its row carries token where the
+// answer's content type goes.
+func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash, token string) (claimed, again bool, err error) {
 	// An expired row is claimed afresh here; the daily dead-row-prune job
 	// deletes the rest.
 	err = db.WriteRow(ctx, `
-		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash)
-		SELECT $1::uuid, $2, $3 FROM set_config('synchronous_commit', 'off', true)
+		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, response_content_type)
+		SELECT $1::uuid, $2, $3, $5 FROM set_config('synchronous_commit', 'off', true)
 		ON CONFLICT (user_id, idempotency_key) DO UPDATE SET
 			request_hash = EXCLUDED.request_hash, state = 'processing', created_at = NOW(),
-			response_status = NULL, response_content_type = NULL, response_body = NULL,
+			response_status = NULL, response_content_type = EXCLUDED.response_content_type, response_body = NULL,
 			completed_at = NULL, expires_at = NOW() + INTERVAL '7 days'
 		WHERE request_idempotency.expires_at < NOW()
 		   OR (request_idempotency.state = 'processing'
 		       AND request_idempotency.created_at < NOW() - $4::interval)
 		RETURNING xmax <> 0
-	`, userID, key, requestHash, staleClaim).Scan(&again)
+	`, userID, key, requestHash, staleClaim, token).Scan(&again)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, false, nil
 	}
@@ -289,7 +295,7 @@ var replayPatience = []time.Duration{0, 30 * time.Millisecond, 70 * time.Millise
 // replayIdempotency answers a request whose key is taken with what its first
 // try was answered. When that try left nothing to repeat it claims the key
 // for this one instead.
-func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB, userID uuid.UUID, key, requestHash string) (claimed, again bool, err error) {
+func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB, userID uuid.UUID, key, requestHash, token string) (claimed, again bool, err error) {
 	var record idempotencyRecord
 	for _, wait := range replayPatience {
 		if wait > 0 {
@@ -309,7 +315,7 @@ func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB,
 			return false, false, err
 		}
 		if released {
-			if claimed, again, err = claimIdempotency(r.Context(), db, userID, key, requestHash); claimed || err != nil {
+			if claimed, again, err = claimIdempotency(r.Context(), db, userID, key, requestHash, token); claimed || err != nil {
 				return claimed, again, err
 			}
 			continue
