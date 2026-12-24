@@ -115,8 +115,8 @@ all.
 
 ### Sign-up attestation
 
-Two unauthenticated routes take public input: guest creation and the landing
-page's testing signup. They are handled in different places:
+Guest creation takes public input without a session. How it is guarded depends
+on where it comes from:
 
 - **Mobile guest creation** presents a Firebase App Check token (Play Integrity
   / App Attest).
@@ -124,11 +124,6 @@ page's testing signup. They are handled in different places:
   only web provider is reCAPTCHA Enterprise, which would add a GCP billing
   dependency to protect one endpoint, so the browser solves an invisible
   Turnstile challenge instead.
-- **Testing signups** never reach this API. The landing page posts straight to
-  Staffroom (reqtrack) at
-  `/api/v1/public/apps/<slug>/testers`, which verifies its own Turnstile token
-  with the per-app secret in the `TURNSTILE_SECRETS` Wrangler secret. See
-  Staffroom's `apps/api` docs.
 
 The API accepts either guest proof, and rejects a caller that presents neither
 while the relevant check is enforced. Turnstile needs one runtime variable:

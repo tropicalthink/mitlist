@@ -1,5 +1,5 @@
 ---
-import TestingPage from "../../components/TestingPage.astro";
+import DownloadPage from "../../components/DownloadPage.astro";
 import { supportedLanguages, type SiteLanguage } from "../../data/site";
 
 export function getStaticPaths() {
@@ -10,4 +10,4 @@ interface Props { language: SiteLanguage; }
 const { language } = Astro.props;
 ---
 
-<TestingPage language={language} />
+<DownloadPage language={language} />

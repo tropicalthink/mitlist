@@ -9,7 +9,7 @@ For flatmates, couples and families. Open source, and yours to host.
 <p align="center">
 <b><a href="https://app.mitlist.me">Open mitlist</a></b>
 &nbsp;·&nbsp; <a href="https://play.google.com/store/apps/details?id=me.mitlist">Google Play</a>
-&nbsp;·&nbsp; <a href="https://mitlist.me/mobile-beta/">iPhone beta</a>
+&nbsp;·&nbsp; <a href="https://testflight.apple.com/join/dy8Gm4Fj">iPhone beta</a>
 &nbsp;·&nbsp; <a href="#run-it-yourself">Run it yourself</a>
 &nbsp;·&nbsp; <a href="https://mitlist.me">Website</a>
 </p>

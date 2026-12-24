@@ -16,6 +16,7 @@ export const site = {
   apiUrl: "https://api.mitlist.me/api/v1",
   mobileBetaPath: "/mobile-beta/",
   playStoreUrl: "https://play.google.com/store/apps/details?id=me.mitlist",
+  testFlightUrl: "https://testflight.apple.com/join/dy8Gm4Fj",
   statusUrl: "https://status.mitlist.me",
   feedbackUrl: "https://feedback.mitlist.me",
   repositoryUrl: "https://github.com/tropicalthink/mitlist",
@@ -34,11 +35,6 @@ export const site = {
     legal: "legal@mitlist.me",
     security: "security@mitlist.me",
   },
-  /**
-   * The bot check of the tester signup (Cloudflare Turnstile). Public, like
-   * every site key; without it the server refuses each signup.
-   */
-  turnstileSiteKey: "0x4AAAAAAFALTLLEoDQQhMqY",
   analytics: {
     cloudflareToken: "cd937df3e2e24407a59ff8f4fe7d5fcf",
   },

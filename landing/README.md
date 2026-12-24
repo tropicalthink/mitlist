@@ -48,8 +48,9 @@ Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
 
 - Shared launch facts, URLs, pricing, and contact addresses live in
   `src/data/site.ts`; do not hardcode copies in components.
-- `/mobile-beta` collects the required testing-invitation consent and a separate,
-  optional launch-updates consent. `/testing` remains available for old links.
+- `/mobile-beta` is the download page: Google Play (`playStoreUrl`) and the
+  public TestFlight beta (`testFlightUrl`). It has no form and collects nothing.
+  `/testing` remains available for old links.
 - `scripts/capture-screenshots.mjs` opens a phone-sized Chrome on the live web
   app for store screenshots; pass `ipad` as the second argument for a
   13-inch iPad window (2064×2752 at 2×), the size App Store Connect requires.
@@ -66,24 +67,15 @@ Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
 | `npm run build`   | Build to `./dist/`                      |
 | `npm run preview` | Preview the production build            |
 
-## Testing signup and feature board
+## Feature board
 
 The homepage and footer link to `https://feedback.mitlist.me` as the public
 feedback-driven roadmap. The landing site does not fetch board data or need an
 intake key.
 
-Tester signups go straight to Cloudflare, not the mitlist API:
-`POST https://reqtrack.tropicalthink.com/api/v1/intake/public/apps/mitlist-09ee/testers`
-(Staffroom/reqtrack, override with `PUBLIC_TESTING_SIGNUP_URL` at build time).
-The app slug is the public identifier there; the team works the list under
-Apps → mitlist → Testers. No backend deploy is involved in a signup.
-
-The form submits a Cloudflare Turnstile token in the request body. The site key
-is `turnstileSiteKey` in `src/data/site.ts` (`PUBLIC_TURNSTILE_SITE_KEY` at build
-time replaces it); its widget's hostname list must include the landing host. The matching
-secret lives in Staffroom's `TURNSTILE_SECRETS` Wrangler secret, keyed by the
-app slug; an app with no entry rejects public signups. Attestation fails
-closed, so the site key must be configured before relying on signups.
+The site takes no tester signups: both apps install from a public link. People
+who signed up earlier are still listed in Staffroom under Apps → mitlist →
+Testers.
 
 Before changing the public-beta wording to an official launch, replace every
 screenshot marked `data-launch-placeholder` and run `npm run check:official-launch`.
