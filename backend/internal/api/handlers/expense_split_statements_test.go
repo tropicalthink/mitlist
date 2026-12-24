@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 // Adding an expense costs the same number of statements whoever it is split
@@ -24,6 +27,7 @@ func TestCreateExpense_StatementsDoNotGrowWithItsPeople(t *testing.T) {
 	statements := func(between []string) int {
 		tr.take()
 		h.expense("ana", 120000, between...)
+		require.True(t, safego.Wait(context.Background()), "its news is saved after the answer")
 		return len(tr.take())
 	}
 	statements(names[:3]) // warm the prepared statements

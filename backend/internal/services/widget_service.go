@@ -184,6 +184,12 @@ func (s *WidgetService) GetSnapshot(ctx context.Context, user *models.User, allo
 		groups = kept
 	}
 
+	// The person lives in every one of them: that is how they were read.
+	memo, _ := ctx.Value(membershipMemoKey{}).(*membershipMemo)
+	for _, g := range groups {
+		memo.add(g.ID, user.ID)
+	}
+
 	snapshot := &WidgetSnapshot{
 		Version:     WidgetSnapshotVersion,
 		GeneratedAt: widgetTime(s.now()),

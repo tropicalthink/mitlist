@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"sync"
@@ -17,8 +18,12 @@ import (
 )
 
 const (
-	defaultMaxConns              int32 = 20
-	defaultMinConns              int32 = 2
+	defaultMaxConns int32 = 20
+	defaultMinConns int32 = 2
+	// defaultMinIdleConns are kept open and unused, so a burst (someone opens
+	// the app) does not wait for connections to be made.
+	defaultMinIdleConns          int32 = 4
+	defaultPingTimeout                 = 3 * time.Second
 	defaultConnectTimeout              = 10 * time.Second
 	defaultMaxConnLifetime             = 24 * time.Hour
 	defaultMaxConnLifetimeJitter       = time.Hour
@@ -82,6 +87,13 @@ func Close(pool *pgxpool.Pool) {
 func applyDefaults(poolCfg *pgxpool.Config) {
 	poolCfg.MaxConns = defaultMaxConns
 	poolCfg.MinConns = defaultMinConns
+	poolCfg.MinIdleConns = defaultMinIdleConns
+	poolCfg.PingTimeout = defaultPingTimeout
+	// By default a connection idle for a second is pinged before it is used:
+	// a round trip for nearly every request of a quiet server.
+	poolCfg.ShouldPing = func(_ context.Context, p pgxpool.ShouldPingParams) bool {
+		return p.IdleDuration > time.Second && !quiet(p.Conn.PgConn().Conn())
+	}
 	poolCfg.MaxConnLifetime = defaultMaxConnLifetime
 	poolCfg.MaxConnLifetimeJitter = defaultMaxConnLifetimeJitter
 	poolCfg.MaxConnIdleTime = defaultMaxConnIdleTime
@@ -95,6 +107,9 @@ func applyDefaults(poolCfg *pgxpool.Config) {
 	poolCfg.ConnConfig.RuntimeParams["jit"] = "off"
 	poolCfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
 		boundSession(ctx, conn)
+		if conn.IsClosed() {
+			return errors.New("connection closed while it was set up")
+		}
 		return RegisterTypes(ctx, conn)
 	}
 	poolCfg.ConnConfig.DialFunc = (&net.Dialer{
@@ -131,12 +146,15 @@ func connectWithRetry(ctx context.Context, cfg *pgxpool.Config, log *logger.Logg
 	var lastErr error
 
 	for attempt := 1; attempt <= defaultRetryAttempts; attempt++ {
-		attemptCtx, cancel := context.WithTimeout(ctx, defaultConnectTimeout)
-		pool, err := pgxpool.NewWithConfig(attemptCtx, cfg)
+		// The pool goes on making its first connections with this context, so
+		// it is not the attempt's: cancelled halfway, one of them came out
+		// closed and failed the first request after a start.
+		pool, err := pgxpool.NewWithConfig(ctx, cfg)
 		if err == nil {
+			attemptCtx, cancel := context.WithTimeout(ctx, defaultConnectTimeout)
 			err = pool.Ping(attemptCtx)
+			cancel()
 		}
-		cancel()
 
 		if err == nil {
 			return pool, nil

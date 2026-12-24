@@ -209,7 +209,7 @@ func TestListOps_StopsAtAnOpToRetrySoNothingOvertakesIt(t *testing.T) {
 	assert.Equal(t, []string{"Oats"}, listItemNames(t, f.listID))
 }
 
-func TestListOps_LooksUpTheMembershipOncePerBatch(t *testing.T) {
+func TestListOps_LooksUpTheMembershipAtMostOncePerBatch(t *testing.T) {
 	f := newListOpsFixture(t, "ops-member@example.com")
 	groups := &countingMemberships{GroupRepo: newTestGroupRepo()}
 	router := newListOpsRouter(t, groups, nil)
@@ -221,7 +221,7 @@ func TestListOps_LooksUpTheMembershipOncePerBatch(t *testing.T) {
 	}, nil)
 
 	require.Len(t, results, 3)
-	assert.Equal(t, 1, groups.lookups)
+	assert.LessOrEqual(t, groups.lookups, 1, "it comes with the session check")
 }
 
 func TestListOps_RefusesSomeoneOutsideTheHousehold(t *testing.T) {

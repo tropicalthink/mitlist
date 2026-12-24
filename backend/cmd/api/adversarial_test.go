@@ -950,6 +950,10 @@ func TestConnectionWithoutMoneySeesNone(t *testing.T) {
 		return routes, leaks
 	}
 
+	// The person's own app first: nothing it was answered may be kept and
+	// handed to their connection.
+	_, own := read(a.ownerTok)
+	require.Contains(t, own, "/api/v1/calendar")
 	routes, leaks := read(connect())
 	require.Empty(t, leaks, "money sent to a connection without the finance right")
 	for _, mixed := range []string{"/api/v1/calendar", "/api/v1/activity", "/api/v1/notifications", "/api/v1/groups/{id}/home", "/api/v1/groups/{id}/weekly-summary"} {
