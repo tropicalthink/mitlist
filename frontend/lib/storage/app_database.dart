@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
@@ -8,12 +9,16 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/list_models.dart';
 import '../repositories/outbox_error_classifier.dart';
-import 'grocery_reference_database.dart';
+import '../services/restock_model.dart' show Bought;
+import '../services/scan/resolution/string_sim.dart' show normaliseText;
+import 'grocery_reference.dart';
+import 'web/web_database_stub.dart'
+    if (dart.library.js_interop) 'web/web_database.dart';
 
 part 'app_database.g.dart';
 
 /// The sentinel group id for the bundled global grocery reference rows. These
-/// no longer live in the main DB (they moved to [GroceryReferenceDatabase]);
+/// do not live in this database (they are the [GroceryReference]'s);
 /// the constant is kept so aisle routing can distinguish a global lookup from a
 /// household one.
 const String kGlobalGroupId = '__global__';
@@ -61,6 +66,11 @@ class ListItemsTable extends Table {
   /// v25), while it is ticked. A local id until that expense syncs.
   TextColumn get tickedByExpenseId =>
       text().named('ticked_by_expense_id').nullable()();
+
+  /// The expense that already covers the line's price, as the server last
+  /// said (schema v26): a shopping trip leaves such a line out of its total.
+  TextColumn get generatedExpenseId =>
+      text().named('generated_expense_id').nullable()();
 
   @override
   Set<Column<Object>>? get primaryKey => {id};
@@ -462,6 +472,9 @@ class LocalItemSignalsTable extends Table {
   Set<Column<Object>>? get primaryKey => {groupId, normalizedName};
 }
 
+/// A point in what an open database has seen (see [AppDatabase.moment]).
+typedef DatabaseMoment = ({int answered, int user});
+
 @DriftDatabase(
   tables: [
     ListsTable,
@@ -495,19 +508,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
-  /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
-  /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
-  /// the bundled asset is copied into place. Null during the brief first-install
-  /// window (and in tests that don't install it), in which case the grocery
-  /// read methods degrade to household-only rows — resolution returns nothing
-  /// (the caller's backfill links later) and autocomplete falls back to the
-  /// bundled index.
-  GroceryReferenceDatabase? _reference;
+  /// The things the app itself knows (lib/services/words/) and the shipped
+  /// store layouts, under the household's own rows. Null in tests that need
+  /// only those.
+  GroceryReference? _reference;
 
-  /// Wires in the reference DB. Idempotent; safe to call after each reinstall.
-  void attachReference(GroceryReferenceDatabase reference) {
+  void attachReference(GroceryReference reference) {
     _reference = reference;
   }
 
@@ -536,11 +544,7 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_item_aliases_table_alias_text ON item_aliases_table(alias_text);');
     // Composite (group_id, alias_text) — the typed-autocomplete prefix search
-    // filters group_id AND range-scans alias_text on every keystroke. Neither
-    // single-column index lets SQLite do both: with ~280k rows all under the
-    // '__global__' scope, seeking group_id still leaves a full alias_text scan.
-    // This composite lets one seek land on the group and range the prefix,
-    // turning a ~full-table scan per keystroke into a bounded index range.
+    // seeks one household and ranges over the prefix on every keystroke.
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_item_aliases_group_alias ON item_aliases_table(group_id, alias_text);');
     // corrections_table
@@ -628,42 +632,10 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
 ''');
   }
 
-  /// Drops the FTS-sync triggers so a large bulk insert into
-  /// `item_aliases_table` (e.g. the initial grocery seed, ~280k rows) doesn't
-  /// pay a per-row tokenize-and-index cost on every insert. Callers MUST
-  /// re-run [rebuildAliasFts] and [createAliasFts] (idempotent, `IF NOT
-  /// EXISTS`) afterwards so the FTS index reflects the bulk-inserted rows
-  /// again. Deliberately NOT wrapped in one transaction with the bulk insert:
-  /// a transaction spanning the whole seed serializes every interactive write
-  /// behind it for its full duration (see `GrocerySeedLoader`). An interrupted
-  /// seed instead leaves the index stale/partial until the next launch, where
-  /// the version-gated seed re-runs and repairs it.
   Future<void> dropAliasFtsTriggers() async {
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ai;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ad;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_au;');
-  }
-
-  /// Recreates the indexes dropped by [dropAliasIndexes] (idempotent,
-  /// `IF NOT EXISTS`). Each CREATE INDEX is a single bulk sort over the table.
-  Future<void> createAliasIndexes() async {
-    await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_item_aliases_table_group_id ON item_aliases_table(group_id);');
-    await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_item_aliases_table_alias_text ON item_aliases_table(alias_text);');
-    await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_item_aliases_group_alias ON item_aliases_table(group_id, alias_text);');
-  }
-
-  /// Rebuilds the `item_aliases_fts` index from `item_aliases_table` in one
-  /// bulk pass (FTS5's documented 'rebuild' command) — dramatically cheaper
-  /// than the per-row trigger-maintained index for a large bulk insert. Only
-  /// correct to call while the FTS triggers are down (see
-  /// [dropAliasFtsTriggers]); otherwise rows inserted after triggers are
-  /// restored would already be indexed once and this would re-index them.
-  Future<void> rebuildAliasFts() async {
-    await customStatement(
-        "INSERT INTO item_aliases_fts(item_aliases_fts) VALUES ('rebuild');");
   }
 
   @override
@@ -671,12 +643,8 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
         onCreate: (m) async {
           await m.createAll();
           await _createIndexes();
-          // No item_aliases_fts on the main DB: the global seed/OFF aliases (the
-          // only rows worth a word-prefix FTS) now live in the read-only
-          // reference DB. Household correction aliases are few and exact —
-          // covered by the searchAliasPrefix range scan — so the main DB keeps
-          // no FTS and its insert/update/delete triggers, and correction writes
-          // stay cheap.
+          // No item_aliases_fts: the household's own words are few and found by
+          // a range scan (searchAliasPrefix).
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -1006,6 +974,19 @@ FROM recipes_table;
                   listItemsTable, listItemsTable.tickedByExpenseId);
             }
           }
+          if (from < 26) {
+            // Which expense covers a list line. Guarded like v19: migration
+            // tests build partial databases.
+            final hasItems = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'list_items_table';",
+            ).get();
+            if (hasItems.isNotEmpty &&
+                !await hasColumn('list_items_table', 'generated_expense_id')) {
+              await m.addColumn(
+                  listItemsTable, listItemsTable.generatedExpenseId);
+            }
+          }
         },
         beforeOpen: (details) async {
           await customStatement('pragma foreign_keys = ON;');
@@ -1050,6 +1031,25 @@ FROM recipes_table;
         .watch();
   }
 
+  /// Marks the priced lines of [listId], or those among [itemIds], that no
+  /// expense covers yet as covered by [expenseId]: what the server has just
+  /// done with them, until its own copy is read again.
+  Future<void> markListItemsCharged(String expenseId,
+          {String? listId, Iterable<String> itemIds = const []}) =>
+      (update(listItemsTable)
+            ..where((t) =>
+                (listId != null
+                    ? t.listId.equals(listId)
+                    : t.id.isIn(itemIds)) &
+                t.priceCents.isNotNull() &
+                t.generatedExpenseId.isNull()))
+          .write(ListItemsTableCompanion(generatedExpenseId: Value(expenseId)));
+
+  /// Frees the lines [expenseId] covered: it is deleted.
+  Future<void> freeListItemsCharged(String expenseId) => (update(listItemsTable)
+        ..where((t) => t.generatedExpenseId.equals(expenseId)))
+      .write(const ListItemsTableCompanion(generatedExpenseId: Value(null)));
+
   Future<List<ListItemsTableData>> getItemsByListOnce(String listId) {
     return (select(listItemsTable)..where((t) => t.listId.equals(listId)))
         .get();
@@ -1091,6 +1091,189 @@ FROM recipes_table;
     await (delete(listItemsTable)..where((t) => t.id.isIn(ids))).go();
   }
 
+  /// What this database has seen up to now: taken before asking the server
+  /// for something, and handed to [answeredSince] and [isCurrent] when the
+  /// answer comes.
+  DatabaseMoment get moment => (answered: _answeredCount, user: _userCount);
+
+  /// Changes the server has answered, newest last, with their count then. In
+  /// memory: only a refresh that was under way at the time asks. Bounded.
+  final List<({int at, OutboxOp op})> _answered = [];
+  int _answeredCount = 0;
+  int _userCount = 0;
+  static const int _answeredCapacity = 2000;
+
+  /// The changes that went out and left the outbox after [moment], oldest
+  /// first. An answer asked for at [moment] may have been written before the
+  /// server applied them, and nothing queued says so any more: whoever lays
+  /// queued changes over that answer lays these over it too, or the refresh
+  /// puts back what the person has just changed.
+  List<OutboxOp> answeredSince(DatabaseMoment moment) => [
+        for (final entry in _answered)
+          if (entry.at > moment.answered) entry.op,
+      ];
+
+  /// False once the device was emptied after [moment] (a sign-out): what was
+  /// asked for before belongs to the person who left.
+  bool isCurrent(DatabaseMoment moment) => moment.user == _userCount;
+
+  /// Keeps what [answeredSince] tells of [ops], which are leaving the outbox.
+  /// One that never went out (an undone change) told the server nothing.
+  void _noteAnswered(Iterable<OutboxOp> ops, {bool here = true}) {
+    for (final op in ops) {
+      if (!op.sent) continue;
+      _answered.add((at: ++_answeredCount, op: op));
+      if (here) _tellTabs({'op': op.toJson()});
+    }
+    if (_answered.length > _answeredCapacity) {
+      _answered.removeRange(0, _answered.length - _answeredCapacity);
+    }
+  }
+
+  /// The server's id for each temporary one that has synced, whichever tab
+  /// sent the create. Repositories keep their own map of what they sent.
+  final Map<String, String> syncedIds = {};
+
+  /// Something made here as [from] is [to] on the server, here and in the
+  /// repository's own map [also]. When the transaction this is noted in fails,
+  /// what is queued still says [from]: the note goes with it.
+  void noteSyncedId(String from, String to, {Map<String, String>? also}) {
+    for (final known in [syncedIds, if (also != null) also]) {
+      final before = known[from];
+      known[from] = to;
+      (Zone.current[#undoNotes] as List<void Function()>?)?.add(
+          () => before == null ? known.remove(from) : known[from] = before);
+    }
+    _tellTabs({'from': from, 'to': to});
+  }
+
+  // -- the web app open in several tabs --------------------------------------
+  //
+  // Tabs share the database and nothing else: one may send a change while
+  // another waits for a refresh the server answered before it. What a tab
+  // keeps in memory for such cases ([answeredSince], [syncedIds], a sign-out)
+  // goes into one row, in the transaction it belongs to, and every
+  // transaction begins with reading what other tabs added.
+
+  /// Off where one app owns the database.
+  static bool tabsShareDatabase = kIsWeb;
+  static const String _tabsKey = 'tabs';
+  static const int _tabsCapacity = 200;
+
+  /// The number of the last entry read or written here.
+  int _heard = 0;
+
+  /// When this page opened the database. A sign-out before that is no news:
+  /// taken for one, it threw away the first answers of every new page.
+  final int _openedAt = DateTime.now().millisecondsSinceEpoch;
+  final List<Map<String, Object?>> _untold = [];
+
+  void _tellTabs(Map<String, Object?> news) {
+    if (tabsShareDatabase) _untold.add(news);
+  }
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() action,
+      {bool requireNew = false}) {
+    final undoNotes = <void Function()>[];
+    final around = Zone.current[#undoNotes] as List<void Function()>?;
+    Future<T> run() async {
+      try {
+        final result = await _transact(action, requireNew: requireNew);
+        around?.addAll(undoNotes);
+        return result;
+      } catch (_) {
+        for (final undo in undoNotes.reversed) {
+          undo();
+        }
+        rethrow;
+      }
+    }
+
+    return runZoned(run, zoneValues: {
+      #undoNotes: undoNotes,
+      if (Zone.current[#outsideTransaction] == null)
+        #outsideTransaction: Zone.current,
+    });
+  }
+
+  Future<T> _transact<T>(Future<T> Function() action,
+          {required bool requireNew}) =>
+      tabsShareDatabase
+          ? super.transaction(() async {
+              await hearOtherTabs();
+              final result = await action();
+              await _writeUntold();
+              return result;
+            }, requireNew: requireNew)
+          : super.transaction(action, requireNew: requireNew);
+
+  /// Starts [work] as if from outside the transaction this is called in. What
+  /// a transaction starts and does not wait for, a timer above all, belongs
+  /// to it for good: every query it makes later fails, the transaction being
+  /// closed by then.
+  T outside<T>(T Function() work) =>
+      ((Zone.current[#outsideTransaction] as Zone?) ?? Zone.current).run(work);
+
+  /// Takes in what other tabs of the app did to this database since. Every
+  /// transaction starts with it.
+  Future<void> hearOtherTabs() async {
+    if (!tabsShareDatabase) return;
+    final number = responseCaches.statusCode;
+    final newest = await (selectOnly(responseCaches)
+          ..addColumns([number])
+          ..where(responseCaches.cacheKey.equals(_tabsKey)))
+        .map((row) => row.read(number))
+        .getSingleOrNull();
+    if (newest == null || newest <= _heard) return;
+    final row = await getResponseCache(_tabsKey);
+    for (final entry in _tabNews(row)) {
+      if ((entry['n'] as int) <= _heard) continue;
+      if (entry['out'] case final int at) {
+        if (at >= _openedAt) _userCount++;
+      } else if (entry['op'] case final Map op) {
+        _noteAnswered([OutboxOp.fromJson(op.cast<String, dynamic>())],
+            here: false);
+      } else if (entry
+          case {'from': final String from, 'to': final String to}) {
+        syncedIds[from] = to;
+      }
+    }
+    _heard = newest;
+  }
+
+  static List<Map<String, Object?>> _tabNews(ResponseCache? row) => [
+        if (row != null)
+          for (final entry in jsonDecode(row.bodyJson) as List)
+            (entry as Map).cast<String, Object?>(),
+      ];
+
+  Future<void> _writeUntold() async {
+    if (_untold.isEmpty) return;
+    final row = await getResponseCache(_tabsKey);
+    var number = row?.statusCode ?? 0;
+    if (number < _heard) number = _heard;
+    final news = [
+      ..._tabNews(row),
+      for (final entry in _untold) {...entry, 'n': ++number},
+    ];
+    _untold.clear();
+    if (news.length > _tabsCapacity) {
+      news.removeRange(0, news.length - _tabsCapacity);
+    }
+    await into(responseCaches).insert(
+      ResponseCachesCompanion.insert(
+        cacheKey: _tabsKey,
+        statusCode: number,
+        bodyJson: jsonEncode(news),
+        // Not an answer of the server's (see lastSyncProvider).
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+      mode: InsertMode.insertOrReplace,
+    );
+    _heard = number;
+  }
+
   Future<void> enqueueOutbox({
     required String id,
     required String type,
@@ -1099,6 +1282,14 @@ FROM recipes_table;
     String? entityType,
     String? entityId,
   }) async {
+    // Never ahead of what is queued already: a device clock set back would
+    // send a change before the create it is for.
+    var createdAt = DateTime.now();
+    final newest = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.createdAt.max()]))
+        .map((row) => row.read(outboxOps.createdAt.max()))
+        .getSingle();
+    if (newest != null && newest.isAfter(createdAt)) createdAt = newest;
     await into(outboxOps).insert(
       OutboxOpsCompanion.insert(
         id: id,
@@ -1107,7 +1298,7 @@ FROM recipes_table;
         idempotencyKey: Value(idempotencyKey),
         entityType: Value(entityType),
         entityId: Value(entityId),
-        createdAt: DateTime.now(),
+        createdAt: createdAt,
       ),
       mode: InsertMode.insertOrIgnore,
     );
@@ -1122,7 +1313,8 @@ FROM recipes_table;
 
   /// Drops every queued op on [entityId], whatever its type.
   Future<void> deleteOutboxOpsForEntity(String entityId) async {
-    await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
+    await _dropOps(
+        delete(outboxOps)..where((t) => t.entityId.equals(entityId)));
   }
 
   /// Queued ops whose payload names [id]: the temp id of something made
@@ -1136,9 +1328,8 @@ FROM recipes_table;
   /// value survives.
   Future<void> deleteOutboxOpsByTypeAndEntity(
       String type, String entityId) async {
-    await (delete(outboxOps)
-          ..where((t) => t.type.equals(type) & t.entityId.equals(entityId)))
-        .go();
+    await _dropOps(delete(outboxOps)
+      ..where((t) => t.type.equals(type) & t.entityId.equals(entityId)));
   }
 
   /// Queue order: oldest first, then insertion order. `created_at` is stored
@@ -1164,6 +1355,9 @@ FROM recipes_table;
     int maxAttempts = 10,
   }) {
     final cutoff = clock.now().subtract(minBackoff);
+    // An attempt the clock says is still to come was made before the device
+    // clock was set back: it holds nothing up.
+    final ahead = clock.now().add(const Duration(minutes: 1));
     // An op whose entity has an earlier op still backing off waits for it:
     // sent ahead, a later change of the same item (an untick after a tick
     // the server failed on) would land first and then be overwritten by the
@@ -1174,7 +1368,8 @@ FROM recipes_table;
               t.type.isIn(types) &
               t.attemptCount.isSmallerThanValue(maxAttempts) &
               (t.lastAttemptAt.isNull() |
-                  t.lastAttemptAt.isSmallerThanValue(cutoff)) &
+                  t.lastAttemptAt.isSmallerThanValue(cutoff) |
+                  t.lastAttemptAt.isBiggerThanValue(ahead)) &
               notExistsQuery(select(waiting)
                 ..where((w) =>
                     w.entityId.equalsExp(t.entityId) &
@@ -1182,6 +1377,7 @@ FROM recipes_table;
                     w.type.isIn(types) &
                     w.attemptCount.isSmallerThanValue(maxAttempts) &
                     w.lastAttemptAt.isBiggerOrEqualValue(cutoff) &
+                    w.lastAttemptAt.isSmallerOrEqualValue(ahead) &
                     (w.createdAt.isSmallerThan(t.createdAt) |
                         (w.createdAt.equalsExp(t.createdAt) &
                             w.rowId.isSmallerThan(t.rowId))))))
@@ -1306,8 +1502,39 @@ FROM recipes_table;
     );
   }
 
-  Future<void> deleteOutboxOp(String id) async {
-    await (delete(outboxOps)..where((t) => t.id.equals(id))).go();
+  /// Reads [ids] and marks them sent in one step, right before their request
+  /// goes out: from here on they may land. What is no longer queued (undone
+  /// a moment ago) is left out, so it is not sent after all. The ops come
+  /// back as they were, [OutboxOp.sent] included.
+  Future<List<OutboxOp>> claimOutboxOps(List<String> ids) =>
+      transaction(() async {
+        final ops = await (select(outboxOps)
+              ..where((t) => t.id.isIn(ids))
+              ..orderBy(_outboxOrder))
+            .get();
+        await setOutboxSent([
+          for (final op in ops)
+            if (!op.sent) op.id
+        ], sent: true);
+        return ops;
+      });
+
+  Future<void> deleteOutboxOp(String id) => deleteOutboxOps([id]);
+
+  /// Drops [ids] from the outbox, noting those that went out (see
+  /// [answeredSince]).
+  Future<void> deleteOutboxOps(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _dropOps(delete(outboxOps)..where((t) => t.id.isIn(ids)));
+  }
+
+  Future<void> _dropOps(DeleteStatement<$OutboxOpsTable, OutboxOp> ops) async {
+    // What other tabs are to hear is written with it.
+    if (tabsShareDatabase) {
+      await transaction(() async => _noteAnswered(await ops.goAndReturn()));
+    } else {
+      _noteAnswered(await ops.goAndReturn());
+    }
   }
 
   /// Removes the optimistic local row for an [entityType]/[entityId] pair when
@@ -1617,8 +1844,14 @@ FROM recipes_table;
       lastAttemptAt: Value(null),
       lastError: Value(null),
     ));
+    // An order that went out naming the line by its temporary id reads
+    // differently from here on, and the server refuses another body under a
+    // key it knows: it goes out again under a new one.
     await customUpdate(
-      'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?) WHERE payload_json LIKE ?',
+      'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?), '
+      "idempotency_key = CASE WHEN sent AND type = 'reorderItems' "
+      "THEN 'reorderItems:' || lower(hex(randomblob(16))) "
+      'ELSE idempotency_key END WHERE payload_json LIKE ?',
       variables: [
         Variable<String>(oldId),
         Variable<String>(newId),
@@ -1684,8 +1917,10 @@ FROM recipes_table;
           ..where((t) =>
               t.entityId.equals(entityId) &
               t.type.isIn(const ['createItem', 'addItemAmount']) &
-              // One that went out may have reached the server: its retry
-              // must send the same body, or the server refuses the key.
+              // One that went out may have reached the server, or is on its
+              // way there: its retry must send the same body, or the server
+              // refuses the key.
+              t.sent.equals(false) &
               t.lastAttemptAt.isNull()))
         .get();
     for (final row in rows) {
@@ -1705,11 +1940,24 @@ FROM recipes_table;
   Future<void> replaceTempItemId({
     required String tempId,
     required ListItem server,
+    bool keepLocal = false,
+    bool keepPosition = false,
   }) async {
     final local = await (select(listItemsTable)
           ..where((t) => t.id.equals(tempId)))
         .getSingleOrNull();
     await (delete(listItemsTable)..where((t) => t.id.equals(tempId))).go();
+    if (keepLocal && local != null) {
+      await upsertListItemsRows([
+        local.toCompanion(false).copyWith(
+              id: Value(server.id),
+              listId: Value(server.listId),
+              addedBy: Value(local.addedBy ?? server.addedBy),
+              createdAt: Value(server.createdAt),
+            ),
+      ]);
+      return;
+    }
     await upsertListItemsRows([
       ListItemsTableCompanion(
         id: Value(server.id),
@@ -1718,7 +1966,8 @@ FROM recipes_table;
         quantity: Value(server.quantity),
         unit: Value(server.unit),
         checked: Value(server.checked),
-        position: Value(server.position),
+        position: Value(
+            keepPosition && local != null ? local.position : server.position),
         priceCents: Value(server.priceCents ?? local?.priceCents),
         canonicalItemId:
             Value(server.canonicalItemId ?? local?.canonicalItemId),
@@ -1738,6 +1987,7 @@ FROM recipes_table;
         tickedByExpenseId: Value(server.checked
             ? server.tickedByExpenseId ?? local?.tickedByExpenseId
             : null),
+        generatedExpenseId: Value(server.generatedExpenseId),
       )
     ]);
   }
@@ -2153,6 +2403,7 @@ FROM recipes_table;
     if (count <= maxResponseCacheRows) return;
     final overflow = count - maxResponseCacheRows;
     final stale = await (select(responseCaches)
+          ..where((t) => t.cacheKey.equals(_tabsKey).not())
           ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)])
           ..limit(overflow))
         .get();
@@ -2163,7 +2414,10 @@ FROM recipes_table;
   }
 
   Future<void> clearAllUserData() {
+    _userCount++;
     return transaction(() async {
+      _untold.clear();
+      _tellTabs({'out': DateTime.now().millisecondsSinceEpoch});
       await delete(hubActivityCaches).go();
       await delete(hubGroupCaches).go();
       await delete(groupsCaches).go();
@@ -2244,11 +2498,8 @@ FROM recipes_table;
     return null;
   }
 
-  /// Prefix search over aliases for typed autocomplete (e.g. "mlch" → Milch).
-  /// Driven by the `alias_text` index via a range scan (see [_prefixUpperBound]);
-  /// includes household + global seed aliases. Alias text is stored already
-  /// lowercased/normalised, and the composer lowercases the query, so a BINARY
-  /// range comparison matches the same rows the old `LIKE 'prefix%'` did.
+  /// The household's own words that [query] (normalised) begins, by a range
+  /// scan of the `alias_text` index (see [_prefixUpperBound]).
   Future<List<ItemAliasesTableData>> searchAliasPrefix({
     required String groupId,
     required String query,
@@ -2257,75 +2508,17 @@ FROM recipes_table;
     if (query.isEmpty) return const [];
     final lower = query;
     final upper = _prefixUpperBound(lower);
-    final mainRows = await (select(itemAliasesTable)
+    return (select(itemAliasesTable)
           ..where((t) {
             final range = upper == null
                 ? t.aliasText.isBiggerOrEqualValue(lower)
                 : t.aliasText.isBiggerOrEqualValue(lower) &
                     t.aliasText.isSmallerThanValue(upper);
-            // The `__global__` disjunct is dead in production (the migration
-            // evicted those rows; they live in the reference DB now) but lets
-            // tests that seed global rows straight into the main DB keep working
-            // without attaching a reference DB.
-            return (t.groupId.equals(groupId) |
-                    t.groupId.equals(kGlobalGroupId)) &
-                t.deletedAt.isNull() &
-                range;
+            return t.groupId.equals(groupId) & t.deletedAt.isNull() & range;
           })
           ..orderBy([(t) => OrderingTerm.desc(t.weight)])
           ..limit(limit))
         .get();
-    final refRows =
-        _reference?.searchAliasPrefix(query: query, limit: limit) ?? const [];
-    return _mergeAliasesByWeight(mainRows, refRows, limit);
-  }
-
-  /// Merges household (main) and global (ref) alias rows, household first on a
-  /// weight tie (household corrections carry >= the seed weight), then by weight
-  /// DESC, capped at [limit]. Household rows are passed first so the
-  /// insertion-order tiebreak keeps a corrected mapping ahead of the seed —
-  /// `List.sort` is not stable, so the index tiebreak is explicit.
-  List<ItemAliasesTableData> _mergeAliasesByWeight(
-    List<ItemAliasesTableData> household,
-    List<ItemAliasesTableData> global,
-    int limit,
-  ) {
-    final merged = [...household, ...global];
-    final order = List<int>.generate(merged.length, (i) => i);
-    order.sort((a, b) {
-      final w = merged[b].weight.compareTo(merged[a].weight);
-      return w != 0 ? w : a.compareTo(b);
-    });
-    final ordered = [for (final i in order) merged[i]];
-    return ordered.length > limit ? ordered.sublist(0, limit) : ordered;
-  }
-
-  /// Word-level prefix search via FTS5 over alias text.
-  ///
-  /// Unlike [searchAliasPrefix] (which requires the query to match the *start*
-  /// of the whole alias string), this method matches any *word* within the alias
-  /// that starts with the query token. For example:
-  ///   - "pad"  → matches "breast pads", "sanitary pad", "changing pad"
-  ///   - "corn" → matches "corn flakes", "corn starch", "cornflakes" (no-space variant)
-  ///   - "pring"→ matches "pringles" (curated brand alias on potato_chips)
-  ///
-  /// Multi-word queries (e.g. "breast pad") split into tokens and each word
-  /// must prefix-match independently within the alias text.
-  ///
-  /// Returns alias rows ordered by weight DESC (same as [searchAliasPrefix]).
-  /// Used by [GrocerySuggestionService] as a supplemental Tier 0 result when
-  /// the whole-string prefix finds nothing or too few results.
-  Future<List<ItemAliasesTableData>> searchAliasWordPrefix({
-    required String groupId,
-    required String query,
-    int limit = 80,
-  }) async {
-    // The FTS5 word-prefix index lives only in the read-only reference DB (the
-    // global seed/OFF aliases). Household correction rows are few and exact, so
-    // they're covered by the whole-string [searchAliasPrefix] range scan on the
-    // main DB; no FTS is maintained there.
-    return _reference?.searchAliasWordPrefix(query: query, limit: limit) ??
-        const [];
   }
 
   Future<List<CanonicalItemsTableData>> getCanonicalItemsByIds(
@@ -2352,11 +2545,8 @@ FROM recipes_table;
 
   Future<List<CanonicalItemsTableData>> getCanonicalItemsByGroup(
       String groupId) async {
-    // Household + delta-synced canonical items from the main DB, unioned with
-    // the global reference; a household/delta row shadows a ref row of the same
-    // id. The `is_global` disjunct is dead in production (those rows moved to
-    // the reference DB) but keeps tests that seed global rows into the main DB
-    // working without a reference DB.
+    // The household's rows (the server's too, by `is_global`), then the app's
+    // own; a household's shadows one of the app's with the same id.
     final mainRows = await (select(canonicalItemsTable)
           ..where((t) =>
               (t.groupId.equals(groupId) | t.isGlobal.equals(true)) &
@@ -2367,18 +2557,6 @@ FROM recipes_table;
     return [...mainRows, ...refRows.where((r) => !seen.contains(r.id))];
   }
 
-  Future<bool> hasCanonicalItemsByGroup(String groupId) async {
-    final row = await (selectOnly(canonicalItemsTable)
-          ..addColumns([canonicalItemsTable.id])
-          ..where((canonicalItemsTable.groupId.equals(groupId) |
-                  canonicalItemsTable.isGlobal.equals(true)) &
-              canonicalItemsTable.deletedAt.isNull())
-          ..limit(1))
-        .getSingleOrNull();
-    if (row != null) return true;
-    return _reference?.hasCanonicalItems() ?? false;
-  }
-
   Future<void> upsertCanonicalItems(
       Iterable<CanonicalItemsTableCompanion> rows) async {
     await batch((b) {
@@ -2387,224 +2565,120 @@ FROM recipes_table;
     });
   }
 
-  /// Hard-deletes the bundled global seed (canonical items + their aliases)
-  /// so a newer seed version can be re-ingested cleanly. Household-scoped
-  /// items, aliases, and corrections are untouched.
-  Future<void> clearGlobalSeed(String globalGroupId) async {
-    await batch((b) {
-      b.deleteWhere<ItemAliasesTable, ItemAliasesTableData>(itemAliasesTable,
-          (t) => t.groupId.equals(globalGroupId) & t.source.equals('seed'));
-      b.deleteWhere<CanonicalItemsTable, CanonicalItemsTableData>(
-          canonicalItemsTable,
-          (t) => t.groupId.equals(globalGroupId) | t.isGlobal.equals(true));
-    });
+  /// Files what households hold under an item's server id under the id the app
+  /// itself has for it now. A housemate's newer app can have bought a thing
+  /// this one had no name for; it came as a row of the household's own, and
+  /// would count apart from what is bought from here on. [localIds] gives the
+  /// app's id for each server id.
+  Future<void> adoptCanonicalIds(
+      Map<String, String> Function() localIds) async {
+    final rows = await (select(canonicalItemsTable)
+          ..where((t) => t.id.like('________-____-5___-____-____________')))
+        .get();
+    if (rows.isEmpty) return;
+    final known = localIds();
+    for (final row in rows) {
+      final id = known[row.id];
+      if (id == null) continue;
+      await transaction(() async {
+        for (final (table, column) in const [
+          ('list_items_table', 'canonical_item_id'),
+          ('item_aliases_table', 'canonical_item_id'),
+          ('store_aisles_table', 'canonical_item_id'),
+          ('purchase_history_table', 'canonical_item_id'),
+          ('corrections_table', 'resolved_canonical_item_id'),
+        ]) {
+          await customStatement(
+              'UPDATE $table SET $column = ? WHERE $column = ?', [id, row.id]);
+        }
+        await customStatement(
+            'UPDATE corrections_table SET corrected_value_json = '
+            'replace(corrected_value_json, ?, ?) '
+            'WHERE corrected_value_json LIKE ?',
+            ['"${row.id}"', '"$id"', '%"${row.id}"%']);
+        // Pairs are kept with the smaller id first.
+        final pairs = await (select(itemCooccurrenceTable)
+              ..where(
+                  (t) => t.itemAId.equals(row.id) | t.itemBId.equals(row.id)))
+            .get();
+        for (final pair in pairs) {
+          final ids = [
+            for (final one in [pair.itemAId, pair.itemBId])
+              one == row.id ? id : one
+          ]..sort();
+          await (delete(itemCooccurrenceTable)
+                ..where((t) =>
+                    t.groupId.equals(pair.groupId) &
+                    t.itemAId.equals(pair.itemAId) &
+                    t.itemBId.equals(pair.itemBId)))
+              .go();
+          await into(itemCooccurrenceTable).insert(
+              pair.copyWith(itemAId: ids[0], itemBId: ids[1]),
+              mode: InsertMode.insertOrReplace);
+        }
+        await (delete(canonicalItemsTable)..where((t) => t.id.equals(row.id)))
+            .go();
+      });
+    }
   }
 
-  /// Deletes the global aliases that came from a given [source] (e.g. 'off').
-  /// Used to re-ingest a versioned external alias set without disturbing the
-  /// seed aliases or household corrections.
-  Future<void> clearGlobalAliasesBySource(
-      String globalGroupId, String source) async {
-    await (delete(itemAliasesTable)
-          ..where(
-              (t) => t.groupId.equals(globalGroupId) & t.source.equals(source)))
-        .go();
+  /// Removes the catalogue earlier versions kept in this database, a slice at a
+  /// time so other writes get their turn, and the full-text index beside it.
+  /// Household rows stay.
+  Future<void> clearGlobalGroceries() async {
+    await dropAliasFtsTriggers();
+    await customStatement('DROP TABLE IF EXISTS item_aliases_fts;');
+    for (final (table, rows) in [
+      ('item_aliases_table', "group_id = '$kGlobalGroupId'"),
+      (
+        'canonical_items_table',
+        "group_id = '$kGlobalGroupId' OR is_global = 1"
+      ),
+      ('store_aisles_table', "group_id = '$kGlobalGroupId'"),
+    ]) {
+      while (await customUpdate(
+            'DELETE FROM $table WHERE rowid IN '
+            '(SELECT rowid FROM $table WHERE $rows LIMIT 10000)',
+          ) >
+          0) {}
+    }
   }
 
   // ---------------------------------------------------------------------------
   // Grocery graph — aliases (hot lookup path)
   // ---------------------------------------------------------------------------
 
+  /// What the household calls [aliasText] (normalised), the most used first.
   Future<ItemAliasesTableData?> findAlias({
     required String groupId,
     required String aliasText,
-  }) async {
-    final main = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.aliasText.equals(aliasText) &
-              t.deletedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.weight)])
-          ..limit(1))
-        .getSingleOrNull();
-    final refList = _reference?.findAlias(aliasText) ?? const [];
-    final ref = refList.isEmpty ? null : refList.first;
-    if (main == null) return ref;
-    if (ref == null) return main;
-    // Household wins on a weight tie (a correction outranks the seed mapping).
-    return ref.weight > main.weight ? ref : main;
-  }
+  }) =>
+      (select(itemAliasesTable)
+            ..where((t) =>
+                t.groupId.equals(groupId) &
+                t.aliasText.equals(aliasText) &
+                t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.desc(t.weight)])
+            ..limit(1))
+          .getSingleOrNull();
 
-  /// Batch form of [findAlias]: for each text in [aliasTexts], the top-weighted
-  /// non-deleted household-or-global alias row. Returns a map keyed by
-  /// alias_text; texts with no alias are absent.
-  Future<Map<String, ItemAliasesTableData>> findAliasesByTexts({
-    required String groupId,
-    required Set<String> aliasTexts,
-  }) async {
-    if (aliasTexts.isEmpty) return const {};
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.aliasText.isIn(aliasTexts.toList()) &
-              t.deletedAt.isNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.weight)]))
-        .get();
-    final refRows = _reference?.findAliasesByTexts(aliasTexts) ?? const [];
-    // Household rows first so putIfAbsent keeps a correction over the seed;
-    // within each source the query already ordered by weight DESC.
-    final out = <String, ItemAliasesTableData>{};
-    for (final r in [...mainRows, ...refRows]) {
-      out.putIfAbsent(r.aliasText, () => r);
-    }
-    return out;
-  }
-
-  /// Returns ALL non-deleted aliases (household + global) whose text exactly
-  /// equals [aliasText]. Unlike [findAlias] (which returns only the
-  /// top-weighted single row), this surfaces every canonical item a word maps
-  /// to — e.g. "spaghetti" is both the canonical name of `spaghetti` and an
-  /// alias of `egg_spaghetti`. The ensemble resolver needs every colliding
-  /// candidate so the scorer can disambiguate, rather than silently taking
-  /// whichever won an arbitrary weight tie.
+  /// Every thing the household calls [aliasText].
   Future<List<ItemAliasesTableData>> findAliasesByText({
     required String groupId,
     required String aliasText,
-  }) async {
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.aliasText.equals(aliasText) &
-              t.deletedAt.isNull()))
-        .get();
-    final refRows = _reference?.findAliasesByText(aliasText) ?? const [];
-    return [...mainRows, ...refRows];
-  }
-
-  /// Loads all non-deleted aliases for a household + global seed aliases.
-  /// Used by the fuzzy resolver when no exact match is found.
-  ///
-  /// NOTE: with the full global seed this returns ~120k rows. Prefer
-  /// [getAliasFuzzyCandidates] for the hot resolve path.
-  Future<List<ItemAliasesTableData>> getItemAliasesForFuzzy(
-      String groupId) async {
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) =>
-              (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
-              t.deletedAt.isNull()))
-        .get();
-    final refRows = _reference?.getItemAliasesForFuzzy() ?? const [];
-    return [...mainRows, ...refRows];
-  }
-
-  /// Indexed prefilter for fuzzy resolution: only aliases that share the query's
-  /// first character and are within ±2 in length. Uses the `alias_text` index
-  /// for the prefix `LIKE`, cutting the candidate set from ~120k to typically a
-  /// few hundred before edit-distance scoring runs in Dart.
-  Future<List<ItemAliasesTableData>> getAliasFuzzyCandidates({
-    required String groupId,
-    required String query,
-    int maxCandidates = 400,
-  }) async {
-    if (query.isEmpty) return const [];
-    final lo = (query.length - 2).clamp(1, 1 << 30);
-    final hi = query.length + 2;
-    // First-character range scan (index-sargable) instead of `LIKE 'x%'`, which
-    // can't use the BINARY `alias_text` index — see [searchAliasPrefix].
-    final firstChar = query.substring(0, 1);
-    final upper = _prefixUpperBound(firstChar);
-    final mainRows = await (select(itemAliasesTable)
-          ..where((t) {
-            final range = upper == null
-                ? t.aliasText.isBiggerOrEqualValue(firstChar)
-                : t.aliasText.isBiggerOrEqualValue(firstChar) &
-                    t.aliasText.isSmallerThanValue(upper);
-            return (t.groupId.equals(groupId) |
-                    t.groupId.equals(kGlobalGroupId)) &
-                t.deletedAt.isNull() &
-                t.aliasText.length.isBetweenValues(lo, hi) &
-                range;
-          })
-          ..orderBy([(t) => OrderingTerm.desc(t.weight)])
-          ..limit(maxCandidates))
-        .get();
-    final refRows = _reference?.getAliasFuzzyCandidates(
-            query: query, maxCandidates: maxCandidates) ??
-        const [];
-    return _mergeAliasesByWeight(mainRows, refRows, maxCandidates);
-  }
+  }) =>
+      (select(itemAliasesTable)
+            ..where((t) =>
+                t.groupId.equals(groupId) &
+                t.aliasText.equals(aliasText) &
+                t.deletedAt.isNull()))
+          .get();
 
   Future<void> upsertItemAliases(
       Iterable<ItemAliasesTableCompanion> rows) async {
     await batch((b) {
       b.insertAllOnConflictUpdate(
           itemAliasesTable, rows.toList(growable: false));
-    });
-  }
-
-  /// Fast-path bulk insert for `item_aliases_table`, bypassing the
-  /// Companion/Table insert machinery that [upsertItemAliases] uses.
-  ///
-  /// For the one-time ~280k-row grocery seed, [upsertItemAliases] measured
-  /// ~6-7s (with FTS triggers already dropped, see [dropAliasFtsTriggers]) —
-  /// this measured ~1.8s for the same data. There is nothing wrong with
-  /// [upsertItemAliases] for normal-sized writes; the gap is Companion→SQL
-  /// conversion overhead that only matters at seed-sized row counts, so this
-  /// method exists solely for that bulk-load path, not as a general
-  /// replacement.
-  ///
-  /// Each row in [rows] must be exactly:
-  /// `[id, groupId, canonicalItemId, aliasText, lang, source, weight,
-  /// version, createdAt, updatedAt]` — the two [DateTime]s are converted to
-  /// epoch seconds here to match how drift itself encodes `DateTimeColumn`
-  /// (confirmed empirically: `typeof(created_at)` is `integer`, matching
-  /// seconds-since-epoch, not milliseconds or ISO text).
-  Future<void> bulkInsertItemAliasesRaw(
-    List<
-            (
-              String id,
-              String groupId,
-              String canonicalItemId,
-              String aliasText,
-              String lang,
-              String source,
-              int weight,
-              int version,
-              DateTime createdAt,
-              DateTime updatedAt,
-            )>
-        rows,
-  ) async {
-    const sql = '''
-INSERT INTO item_aliases_table
-  (id, group_id, canonical_item_id, alias_text, lang, source, weight, version, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(id) DO UPDATE SET
-    group_id = excluded.group_id,
-    canonical_item_id = excluded.canonical_item_id,
-    alias_text = excluded.alias_text,
-    lang = excluded.lang,
-    source = excluded.source,
-    weight = excluded.weight,
-    version = excluded.version,
-    created_at = excluded.created_at,
-    updated_at = excluded.updated_at;
-''';
-    await batch((b) {
-      for (final r in rows) {
-        b.customStatement(sql, [
-          r.$1,
-          r.$2,
-          r.$3,
-          r.$4,
-          r.$5,
-          r.$6,
-          r.$7,
-          r.$8,
-          r.$9.toUtc().millisecondsSinceEpoch ~/ 1000,
-          r.$10.toUtc().millisecondsSinceEpoch ~/ 1000,
-        ]);
-      }
     });
   }
 
@@ -2627,17 +2701,256 @@ INSERT INTO item_aliases_table
     await into(correctionsTable).insert(row, mode: InsertMode.insertOrIgnore);
   }
 
-  Future<List<CorrectionsTableData>> getRejectCorrections({
+  /// The words lessons: a word is this item ('alias'), or it is not
+  /// ('reject').
+  static const _wordKinds = ['alias', 'reject'];
+
+  /// A lesson taken back stays in the log, marked, so every phone hears of it.
+  static const withdrawnLesson = '"withdrawn":true';
+
+  /// What the household last said about [word] (normalised), or null when it
+  /// said nothing or took it back. The newest lesson wins.
+  Future<CorrectionsTableData?> newestWordLesson({
     required String groupId,
-    required String rawText,
-  }) {
-    return (select(correctionsTable)
+    required String word,
+  }) =>
+      (select(correctionsTable)
+            ..where((t) =>
+                t.groupId.equals(groupId) &
+                t.rawText.equals(word) &
+                t.kind.isIn(_wordKinds) &
+                (t.correctedValueJson.isNull() |
+                    t.correctedValueJson.like('%$withdrawnLesson%').not()))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.createdAt),
+              (t) => OrderingTerm.desc(t.rowId),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Every word the household gave a meaning that still stands: word to item.
+  Future<Map<String, String>> taughtWords(String groupId) async {
+    final lessons = await (select(correctionsTable)
           ..where((t) =>
               t.groupId.equals(groupId) &
-              t.kind.equals('reject') &
-              t.rawText.equals(rawText)))
+              t.kind.isIn(_wordKinds) &
+              (t.correctedValueJson.isNull() |
+                  t.correctedValueJson.like('%$withdrawnLesson%').not()))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.rowId),
+          ]))
         .get();
+    final means = <String, String>{};
+    for (final lesson in lessons) {
+      final item = lesson.resolvedCanonicalItemId;
+      item != null && lesson.kind == 'alias'
+          ? means[lesson.rawText] = item
+          : means.remove(lesson.rawText);
+    }
+    return means;
   }
+
+  Future<CorrectionsTableData?> getCorrection(String id) =>
+      (select(correctionsTable)..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+
+  Future<void> deleteCorrection(String id) =>
+      (delete(correctionsTable)..where((t) => t.id.equals(id))).go();
+
+  /// The household's notes about itself ('canonical' lessons: a staple it
+  /// buys after all, a thing it does not need now) whose text starts with
+  /// [prefix], oldest first.
+  Selectable<CorrectionsTableData> householdNotes(
+    String groupId, {
+    required String prefix,
+  }) =>
+      select(correctionsTable)
+        ..where((t) =>
+            t.groupId.equals(groupId) &
+            t.kind.equals('canonical') &
+            t.rawText.like('$prefix%'))
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.createdAt),
+          (t) => OrderingTerm.asc(t.rowId),
+        ]);
+
+  /// Brings the household's alias for [word] in line with its newest lesson:
+  /// one row for the item it means, none when it was taken back or refused.
+  /// A word nobody taught anything about is left alone, unless its only
+  /// lesson was just taken back ([forget]).
+  Future<void> projectWord({
+    required String groupId,
+    required String word,
+    bool forget = false,
+  }) =>
+      transaction(() async {
+        final lessons = await (select(correctionsTable)
+              ..where((t) =>
+                  t.groupId.equals(groupId) &
+                  t.rawText.equals(word) &
+                  t.kind.isIn(_wordKinds)))
+            .get();
+        if (lessons.isEmpty && !forget) return;
+        final newest = await newestWordLesson(groupId: groupId, word: word);
+        final rows = await (select(itemAliasesTable)
+              ..where(
+                  (t) => t.groupId.equals(groupId) & t.aliasText.equals(word))
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.version),
+                (t) => OrderingTerm.desc(t.weight),
+              ]))
+            .get();
+        final means =
+            newest?.kind == 'alias' ? newest!.resolvedCanonicalItemId : null;
+        final notThis =
+            newest?.kind == 'reject' ? newest!.resolvedCanonicalItemId : null;
+        final keep = means != null
+            ? rows.firstOrNull
+            : newest != null && notThis != null
+                ? rows
+                    .where((r) =>
+                        r.deletedAt == null && r.canonicalItemId != notThis)
+                    .firstOrNull
+                : null;
+        final gone = [
+          for (final row in rows)
+            if (row.id != keep?.id) row.id,
+        ];
+        if (gone.isNotEmpty) {
+          await (delete(itemAliasesTable)..where((t) => t.id.isIn(gone))).go();
+        }
+        if (means == null) return;
+        await upsertItemAliases([
+          ItemAliasesTableCompanion.insert(
+            id: keep?.id ?? newest!.id,
+            groupId: groupId,
+            canonicalItemId: means,
+            aliasText: word,
+            source: Value(newest!.source == 'local_promotion'
+                ? 'local_promotion'
+                : 'correction'),
+            weight: Value(
+                rows.fold(0, (most, r) => r.weight > most ? r.weight : most) +
+                    (keep?.canonicalItemId == means ? 0 : 1)),
+            version: Value(keep?.version ?? 0),
+            createdAt: keep?.createdAt ?? newest.createdAt,
+            updatedAt: newest.createdAt,
+          ),
+        ]);
+      });
+
+  /// The shopping lines of [groupId] that say [word] (normalised).
+  Future<List<({String id, String? item})>> _linesSaying(
+    String groupId,
+    String word,
+  ) async {
+    final rows = await customSelect(
+      '''SELECT li.id AS id, li.name AS name, li.canonical_item_id AS item
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND l.type = 'shopping'
+          ORDER BY li.created_at DESC''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return [
+      for (final row in rows)
+        if (normaliseText(row.read<String>('name')) == word)
+          (id: row.read<String>('id'), item: row.readNullable<String>('item')),
+    ];
+  }
+
+  /// The item the household's newest line saying [word] is linked to.
+  Future<String?> itemOfWord({
+    required String groupId,
+    required String word,
+  }) async =>
+      (await _linesSaying(groupId, word))
+          .map((line) => line.item)
+          .nonNulls
+          .firstOrNull;
+
+  /// The lines of [groupId] that say [word] now mean [to]; with [only], just
+  /// those that meant that.
+  Future<void> relinkLines({
+    required String groupId,
+    required String word,
+    required String? to,
+    String? only,
+  }) =>
+      transaction(() async {
+        final moved = [
+          for (final line in await _linesSaying(groupId, word))
+            if (line.item != to && (only == null || line.item == only)) line.id,
+        ];
+        if (moved.isEmpty) return;
+        await (update(listItemsTable)..where((t) => t.id.isIn(moved)))
+            .write(ListItemsTableCompanion(canonicalItemId: Value(to)));
+        for (final id in moved) {
+          await updatePendingListItemCanonicalId(
+              entityId: id, canonicalItemId: to);
+        }
+      });
+
+  /// The purchases of [item] that were of [word]: those ticked on a line
+  /// saying it, and all of them when no line of the household calls anything
+  /// else that. Newest first, at most [limit].
+  Future<List<String>> purchasesOfWord({
+    required String groupId,
+    required String word,
+    required String item,
+    int limit = 1000,
+  }) async {
+    final lines = {
+      for (final line in await _linesSaying(groupId, word)) line.id
+    };
+    if (lines.isEmpty) return const [];
+    final others = await customSelect(
+      '''SELECT li.id AS id FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.canonical_item_id = ?''',
+      variables: [Variable.withString(groupId), Variable.withString(item)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    final onlyThisWord =
+        others.every((row) => lines.contains(row.read<String>('id')));
+    final bought = await (select(purchaseHistoryTable)
+          ..where(
+              (t) => t.groupId.equals(groupId) & t.canonicalItemId.equals(item))
+          ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt)]))
+        .get();
+    return [
+      for (final row in bought)
+        if (onlyThisWord || lines.contains(row.listItemId)) row.id,
+    ].take(limit).toList();
+  }
+
+  /// [purchases] were of [to] all along (null: of nothing the household
+  /// knows).
+  Future<void> relinkPurchases(Iterable<String> purchases, String? to) async {
+    final ids = purchases.toList();
+    if (ids.isEmpty) return;
+    _rewrites++;
+    for (var i = 0; i < ids.length; i += 500) {
+      await (update(purchaseHistoryTable)
+            ..where((t) => t.id.isIn(ids.skip(i).take(500))))
+          .write(PurchaseHistoryTableCompanion(canonicalItemId: Value(to)));
+    }
+  }
+
+  /// Drops the ops of [type] on [entityId] no request has carried yet, and
+  /// says how many.
+  Future<int> dropUnsentOutbox({
+    required String type,
+    required String entityId,
+  }) =>
+      (delete(outboxOps)
+            ..where((t) =>
+                t.type.equals(type) &
+                t.entityId.equals(entityId) &
+                t.sent.equals(false)))
+          .go();
 
   Future<void> upsertCorrections(
       Iterable<CorrectionsTableCompanion> rows) async {
@@ -2659,11 +2972,8 @@ INSERT INTO item_aliases_table
     required String storeId,
     required String canonicalItemId,
   }) async {
-    // A household aisle override (real group id in the main DB) wins over the
-    // shipped global layout. `ORDER BY group_id DESC` keeps a real group ahead
-    // of `__global__`; the `__global__` disjunct is dead in production (global
-    // layouts live in the reference DB) but lets tests that seed global aisles
-    // into the main DB resolve without a reference DB.
+    // A household's own aisle wins over the shipped layout; the server's global
+    // ones come between.
     final main = await (select(storeAislesTable)
           ..where((t) =>
               (t.groupId.equals(groupId) | t.groupId.equals(kGlobalGroupId)) &
@@ -2681,22 +2991,12 @@ INSERT INTO item_aliases_table
         storeId: storeId, canonicalItemId: canonicalItemId);
   }
 
-  /// Hard-deletes the shipped global store layout so a newer version can be
-  /// re-ingested cleanly. Household-specific aisle overrides are untouched.
-  Future<void> clearGlobalStoreAisles(String globalGroupId) async {
-    await (delete(storeAislesTable)
-          ..where((t) => t.groupId.equals(globalGroupId)))
-        .go();
-  }
-
   Future<List<StoreAislesTableData>> getStoreAisles({
     required String groupId,
     String? storeId,
   }) async {
     // Callers that need both global and household layouts (e.g. scan_review)
-    // query each group id separately and merge. A `__global__` request reads any
-    // global rows still in the main DB (test seeding) unioned with the shipped
-    // reference layout; a household request stays on the main DB.
+    // query each group id separately and merge.
     final mainRows = await (select(storeAislesTable)
           ..where((t) =>
               t.groupId.equals(groupId) &
@@ -2758,6 +3058,7 @@ INSERT INTO item_aliases_table
 
   Future<void> upsertPurchaseHistory(
       Iterable<PurchaseHistoryTableCompanion> rows) async {
+    _rewrites++;
     await batch((b) {
       b.insertAllOnConflictUpdate(
           purchaseHistoryTable, rows.toList(growable: false));
@@ -2856,6 +3157,87 @@ INSERT INTO item_aliases_table
     ];
   }
 
+  /// What the restock model reads of [groupId]'s purchases, per item: the
+  /// newest [perItem] and those around this time last year, with when it was
+  /// first bought. One row per item, so a household two years in sends a few
+  /// hundred rows across, not every purchase.
+  Future<Map<String, ({DateTime first, List<Bought> bought})>>
+      getPurchasesForRestock({
+    required String groupId,
+    required DateTime now,
+    int perItem = 15,
+  }) async {
+    // Unit and record separators: no unit anyone writes holds them.
+    final rows = await customSelect(
+      '''SELECT canonical_item_id, MIN(purchased_at) AS first_at,
+                group_concat(CASE WHEN n <= ?2
+                                    OR purchased_at BETWEEN ?3 AND ?4
+                                  THEN purchased_at || char(31) || quantity
+                                       || char(31) || unit END,
+                             char(30)) AS bought
+           FROM (
+             SELECT canonical_item_id, purchased_at, quantity, unit,
+                    ROW_NUMBER() OVER (
+                      PARTITION BY canonical_item_id
+                      ORDER BY purchased_at DESC, id DESC
+                    ) AS n
+               FROM purchase_history_table
+              WHERE group_id = ?1 AND canonical_item_id IS NOT NULL
+           )
+          GROUP BY canonical_item_id''',
+      variables: [
+        Variable.withString(groupId),
+        Variable.withInt(perItem),
+        Variable.withDateTime(now.subtract(const Duration(days: 460))),
+        Variable.withDateTime(now.subtract(const Duration(days: 330))),
+      ],
+      readsFrom: {purchaseHistoryTable},
+    ).get();
+    DateTime at(int seconds) =>
+        DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    return {
+      for (final row in rows)
+        row.read<String>('canonical_item_id'): (
+          first: at(row.read<int>('first_at')),
+          bought: [
+            for (final record
+                in (row.readNullable<String>('bought') ?? '').split('\x1e'))
+              if (record.split('\x1f')
+                  case [final time, final amount, final unit])
+                (
+                  at: at(int.parse(time)),
+                  quantity: double.tryParse(amount) ?? 1,
+                  unit: unit,
+                ),
+          ],
+        ),
+    };
+  }
+
+  /// What the household calls each item: the name on its newest list line,
+  /// by canonical id.
+  Future<Map<String, String>> getHouseholdWords(String groupId) async {
+    final rows = await customSelect(
+      // SQLite answers the bare name from the row that holds the maximum.
+      '''SELECT li.canonical_item_id AS id, trim(li.name) AS name,
+                MAX(li.created_at) AS newest
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.canonical_item_id IS NOT NULL
+            AND trim(li.name) <> ''
+          GROUP BY li.canonical_item_id''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return {
+      for (final row in rows) row.read<String>('id'): row.read<String>('name'),
+    };
+  }
+
+  /// How often this run changed what a stored purchase was of, which neither
+  /// their number nor the newest time shows.
+  int _rewrites = 0;
+
   /// A value that changes whenever the household's purchase history does
   /// (new check-off, synced purchase, cleared data): count plus newest time.
   Future<String> getGroupPurchaseRevision(String groupId) =>
@@ -2870,7 +3252,8 @@ INSERT INTO item_aliases_table
             WHERE group_id = ?''',
         variables: [Variable.withString(groupId)],
         readsFrom: {purchaseHistoryTable},
-      ).map((row) => '${row.read<int>('n')}:${row.read<int>('latest')}');
+      ).map((row) =>
+          '${row.read<int>('n')}:${row.read<int>('latest')}:$_rewrites');
 
   /// Every spelling this household has used for groceries, with how often:
   /// names written on its lists, its own aliases and corrections, and the
@@ -2915,6 +3298,21 @@ INSERT INTO item_aliases_table
     }
     return vocabulary;
   }
+
+  /// Whether a line of one of the household's lists is called [name].
+  Future<bool> hasListLine({
+    required String groupId,
+    required String name,
+  }) async =>
+      (await customSelect(
+        '''SELECT 1 FROM list_items_table li
+             JOIN lists_table l ON l.id = li.list_id
+            WHERE l.group_id = ? AND lower(trim(li.name)) = lower(trim(?))
+            LIMIT 1''',
+        variables: [Variable.withString(groupId), Variable.withString(name)],
+        readsFrom: {listItemsTable, listsTable},
+      ).get())
+          .isNotEmpty;
 
   /// The grocery items this household already keeps track of: bought
   /// before, linked from one of its lists, or named by its own aliases. A
@@ -3107,16 +3505,11 @@ INSERT INTO item_aliases_table
 }
 
 QueryExecutor _openConnection() {
+  if (kIsWeb) return openWebDatabase('mitlist_db');
   return driftDatabase(
     name: 'mitlist_db',
     native: const DriftNativeOptions(
       databaseDirectory: getApplicationSupportDirectory,
-    ),
-    web: DriftWebOptions(
-      // Served from `web/sqlite3.wasm` (copied from pub cache).
-      sqlite3Wasm: Uri.parse('/sqlite3.wasm'),
-      // Compiled from `web/drift_worker.dart`.
-      driftWorker: Uri.parse('/drift_worker.dart.js'),
     ),
   );
 }

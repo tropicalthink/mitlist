@@ -17,7 +17,7 @@ import 'package:mitlist/sheets/chore_creation_sheet.dart';
 import 'package:mitlist/widgets/member_search.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 class _CapturingSuggestions extends GrocerySuggestionService {
   _CapturingSuggestions(super.db) : super(prior: HouseholdPriorService(db));
@@ -30,6 +30,7 @@ class _CapturingSuggestions extends GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) async {
     context = suggestionContext;

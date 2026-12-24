@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/loaded_prefs.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
 
@@ -267,6 +269,43 @@ void main() {
     expect((await repo.getItemsByListOnce(local.id)).length, 2);
   });
 
+  test('a list read as empty stays known as empty when the lists refresh',
+      () async {
+    ItemList list(String id) => ItemList(
+          id: id,
+          groupId: _groupId,
+          name: id,
+          type: 'shopping',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        );
+    remote.serverLists.addAll([list('read'), list('unread')]);
+    await repo.refreshLists(_groupId);
+    await repo.refreshItems('read');
+    await repo.refreshLists(_groupId);
+
+    expect((await repo.getListOnce('read'))?.itemCount, 0);
+    expect((await repo.getListOnce('unread'))?.itemCount, isNull);
+  });
+
+  test('after a restart an address with the temporary id still finds the list',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    loadedPrefs = await SharedPreferences.getInstance();
+    addTearDown(() => loadedPrefs = null);
+    final local = await repo.createListOfflineFirst(
+      const CreateListRequest(groupId: _groupId, name: 'Groceries'),
+    );
+    await repo.drainOutboxOnce();
+
+    // The page is loaded again: a new repository over the same database.
+    final again = ListRepository(db: db, remote: remote, autoSync: false);
+    addTearDown(again.dispose);
+    expect(again.resolveListId(local.id), 'server-list-1');
+    expect((await again.getListOnce(local.id))?.name, 'Groceries');
+    expect(again.resolveListId('local-unknown'), 'local-unknown');
+  });
+
   test('an item added under the temporary id after the switch is retargeted',
       () async {
     final local = await repo.createListOfflineFirst(
@@ -303,6 +342,26 @@ void main() {
 
     expect((await listIds()).toSet(), {'list-a', local.id});
     expect((await repo.getItemsByListOnce(local.id)).single.name, 'Apples');
+  });
+
+  test('a line or a list added while a refresh is landing stays', () async {
+    await _insertServerList(db, remote, 'list-a', 'Server list');
+    for (var round = 0; round < 10; round++) {
+      final refreshed = [
+        repo.refreshItems('list-a'),
+        repo.refreshListDetail('list-a'),
+        repo.refreshLists(_groupId),
+      ];
+      for (var i = 0; i < 6; i++) {
+        await repo.createItemOfflineFirst(
+            'list-a', CreateListItemRequest(name: 'Line $round.$i'));
+        await repo.createListOfflineFirst(
+            CreateListRequest(groupId: _groupId, name: 'List $round.$i'));
+      }
+      await Future.wait(refreshed);
+    }
+    expect(await repo.getItemsByListOnce('list-a'), hasLength(60));
+    expect(await listIds(), hasLength(61));
   });
 
   test('a refresh while offline fails and leaves the cache alone', () async {
@@ -561,15 +620,5 @@ void main() {
     await repo.drainOutboxOnce();
     expect(remote.updateItemCalls.map((c) => c.listId).toSet(),
         {'list-a', 'server-list-1'});
-  });
-
-  test('products added offline are listed from the outbox until they sync',
-      () async {
-    remote.offline = true;
-    await repo.createProductOfflineFirst(
-      const CreateProductRequest(groupId: _groupId, name: 'Oat milk'),
-    );
-    expect((await repo.queuedProducts(_groupId)).single.name, 'Oat milk');
-    expect(await repo.queuedProducts('other-group'), isEmpty);
   });
 }

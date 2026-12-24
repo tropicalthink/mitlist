@@ -1,134 +1,67 @@
-import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
+// "This is not that": a refused reading is not offered for that word again.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mitlist/services/scan/correction_memory_service.dart';
-import 'package:mitlist/services/scan/resolution/calibrated_scorer.dart';
-import 'package:mitlist/services/scan/resolution/ensemble_resolver.dart';
+import 'package:mitlist/services/canonical_display.dart';
+import 'package:mitlist/services/learning_service.dart';
+import 'package:mitlist/services/scan/canonical_link_service.dart';
+import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 
-AppDatabase _db() => AppDatabase(
-      DatabaseConnection(
-        NativeDatabase.memory(),
-        closeStreamsSynchronously: true,
-      ),
-    );
+import '../support/memory_db.dart';
+import '../support/words.dart';
 
 void main() {
-  const groupId = 'g1';
-  const userId = 'u1';
-  final now = DateTime(2024);
-
+  const groupId = 'g1', userId = 'u1';
   late AppDatabase db;
-  late CorrectionMemoryService memory;
-  late CalibratedScorer scorer;
-
-  Future<void> canonical({
-    required String id,
-    required String nameDe,
-    String nameEn = '',
-  }) {
-    return db.upsertCanonicalItems([
-      CanonicalItemsTableCompanion.insert(
-        id: id,
-        groupId: '__global__',
-        nameDe: Value(nameDe),
-        nameEn: Value(nameEn),
-        isGlobal: const Value(true),
-        version: const Value(0),
-        createdAt: now,
-        updatedAt: now,
-      ),
-    ]);
-  }
-
-  var aliasSeq = 0;
-  Future<void> alias({
-    required String canonicalItemId,
-    required String aliasText,
-  }) {
-    return db.upsertItemAliases([
-      ItemAliasesTableCompanion.insert(
-        id: 'alias-${aliasSeq++}',
-        groupId: '__global__',
-        canonicalItemId: canonicalItemId,
-        aliasText: aliasText,
-        source: const Value('seed'),
-        version: const Value(0),
-        createdAt: now,
-        updatedAt: now,
-      ),
-    ]);
-  }
+  late LearningService memory;
 
   setUp(() {
-    db = _db();
-    memory = CorrectionMemoryService(db);
-    scorer = CalibratedScorer();
-    aliasSeq = 0;
+    db = memoryDb();
+    attachWords(db);
+    setGroceryDisplayLang('en');
+    memory = LearningService(db);
   });
-
   tearDown(() async {
+    setGroceryDisplayLang(null);
     await db.close();
   });
 
-  test('reject demotes an otherwise auto-accepted exact alias', () async {
-    const itemA = 'item-a';
-    await canonical(id: itemA, nameDe: 'Melk');
-    await alias(canonicalItemId: itemA, aliasText: 'melk');
+  Future<ResolveResult> read(String word) =>
+      CanonicalResolverService(db).resolve(word, groupId);
 
-    final resolver = EnsembleResolver(db, scorer: scorer);
-    final before = await resolver.resolve('melk', groupId);
-    expect(before.canonicalItemId, equals(itemA));
-    expect(before.score, greaterThanOrEqualTo(scorer.tauAuto));
+  test('a refused item is not offered for that word again', () async {
+    expect((await read('melk')).canonicalItemId, 'milk');
+    await memory.wordIsNot(
+        groupId: groupId,
+        userId: userId,
+        word: 'melk',
+        canonicalItemId: 'milk');
 
-    await memory.recordReject(
-      groupId: groupId,
-      userId: userId,
-      rawText: 'melk',
-      rejectedCanonicalItemId: itemA,
-    );
-
-    final after = await resolver.resolve('melk', groupId);
-    expect(after.canonicalItemId, equals(itemA));
-    expect(after.score, lessThan(scorer.tauAuto));
+    final after = await read('melk');
+    expect(after.canonicalItemId, isNot('milk'));
+    expect([for (final a in after.alternatives) a.canonicalItemId],
+        isNot(contains('milk')));
+    expect(CanonicalLinkService.acceptedCanonicalId(after), isNull);
+    // Only that word: the thing itself is still milk.
+    expect((await read('Milch')).canonicalItemId, 'milk');
   });
 
-  test('reject for item A does not demote item B for the same text', () async {
-    const itemA = 'item-a';
-    const itemB = 'item-b';
-    await canonical(id: itemA, nameDe: 'Other milk');
-    await canonical(id: itemB, nameDe: 'Melk');
-    await alias(canonicalItemId: itemA, aliasText: 'melk');
-    await alias(canonicalItemId: itemB, aliasText: 'melk');
-
-    await memory.recordReject(
-      groupId: groupId,
-      userId: userId,
-      rawText: 'melk',
-      rejectedCanonicalItemId: itemA,
-    );
-
-    final resolver = EnsembleResolver(db, scorer: scorer);
-    final result = await resolver.resolve('melk', groupId);
-
-    expect(result.canonicalItemId, equals(itemB));
-    expect(result.score, greaterThanOrEqualTo(scorer.tauAuto));
+  test('refusing one reading leaves the household\'s other one', () async {
+    await memory.wordMeans(
+        groupId: groupId,
+        userId: userId,
+        word: 'melk',
+        canonicalItemId: 'oat_milk');
+    await memory.wordIsNot(
+        groupId: groupId,
+        userId: userId,
+        word: 'milch',
+        canonicalItemId: 'milk');
+    expect((await read('melk')).canonicalItemId, 'oat_milk');
   });
 
-  test('recordReject stores raw text with resolver normalisation', () async {
-    await memory.recordReject(
-      groupId: groupId,
-      userId: userId,
-      rawText: 'Melk  ',
-    );
-
-    final rows = await db.getRejectCorrections(
-      groupId: groupId,
-      rawText: 'melk',
-    );
-
-    expect(rows, hasLength(1));
-    expect(rows.single.rawText, equals('melk'));
-    expect(rows.single.kind, equals('reject'));
+  test('wordIsNot stores raw text with resolver normalisation', () async {
+    await memory.wordIsNot(groupId: groupId, userId: userId, word: 'Melk  ');
+    final rows = await db.newestWordLesson(groupId: groupId, word: 'melk');
+    expect(rows?.rawText, 'melk');
   });
 }

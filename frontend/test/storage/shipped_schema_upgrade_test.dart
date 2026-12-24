@@ -9,8 +9,10 @@ import 'package:sqlite3/sqlite3.dart' as s3;
 // Every schema a phone can be on opens at the current one. The fixtures are
 // the whole database as each build created it (sqlite_master, dumped from
 // that build's AppDatabase): v17 from app 1.0.1 to 1.0.5, v21 from main
-// before the outbox's sent column. Upgraded, each must hold what a fresh
-// install holds, table for table and index for index, and keep its rows.
+// before the outbox's sent column, v22 from the store release of 2026-12-15
+// (with that app's rows in it, see store_version_upgrade_test). Upgraded,
+// each must hold what a fresh install holds, table for table and index for
+// index, and keep its rows.
 
 void main() {
   // One upgraded and one fresh database, opened one after the other.
@@ -19,6 +21,7 @@ void main() {
   for (final (fixture, version) in const [
     ('schema_v17_app_1_0_5.sql', 17),
     ('schema_v21_main.sql', 21),
+    ('schema_v22_store_2026_12_15.sql', 22),
   ]) {
     test(
         'a v$version database from $fixture upgrades to a fresh install\'s '
@@ -47,6 +50,7 @@ void main() {
           ('unanswered', 'createList', '{}', 'createList:a', 0, 5, 0,
            'timeout'),
           ('queued', 'createList', '{}', 'createList:b', 0, NULL, 0, NULL);
+        ${version >= 22 ? "UPDATE outbox_ops SET sent = 1 WHERE id = 'unanswered';" : ''}
         PRAGMA user_version = $version;
       ''');
       raw.dispose();

@@ -19,7 +19,7 @@ import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 // D-62: a temporary member's last day, set in household settings.
 const _groupId = '11111111-1111-1111-1111-111111111111';

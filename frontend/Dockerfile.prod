@@ -2,8 +2,12 @@
 # so the app calls your API (dart-define API_BASE_URL — see lib/config/api_config.dart).
 # The web build is the same files on every architecture, so it runs once on the
 # build machine; only the nginx stage below is per platform.
-FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:stable AS build
+# A fixed version, the one CI tests with (.forgejo/workflows/ci.yml).
+FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:3.44.0 AS build
 WORKDIR /app
+# For nginx/precompress.sh. Without it the image serves gzip only.
+RUN (apt-get update && apt-get install -y --no-install-recommends brotli) \
+    && rm -rf /var/lib/apt/lists/* || echo 'no brotli: gzip only'
 COPY pubspec.yaml pubspec.lock ./
 # `onnxruntime` is a path dependency, and pub resolves a path dep by reading
 # the target's pubspec — so this file has to exist before `pub get` runs or
@@ -13,11 +17,18 @@ COPY pubspec.yaml pubspec.lock ./
 # across ordinary code changes.
 COPY third_party/onnxruntime/pubspec.yaml ./third_party/onnxruntime/pubspec.yaml
 RUN flutter pub get
-# The Drift web worker depends only on package:drift, so it compiles here,
-# cached with the dependencies, instead of after every source change.
+# The Drift web worker needs only its own folder and package:drift, so it
+# compiles here, cached with the dependencies, instead of after every source
+# change.
 COPY web/drift_worker.dart ./web/drift_worker.dart
+COPY lib/storage/web/ ./lib/storage/web/
 RUN dart compile js -O4 web/drift_worker.dart -o web/drift_worker.dart.js
 COPY . .
+# The scanner in a browser: ONNX Runtime Web, the one thing it needs that is not
+# in git (from npm's mirror, checked by its hashes), and the worker it runs in. A
+# browser fetches them, and the models, the first time someone scans.
+RUN dart run tool/fetch_scan_runtime.dart \
+    && dart compile js -O4 web/scan_worker.dart -o web/scan_worker.dart.js
 ARG API_BASE_URL=
 ARG GLITCHTIP_DSN=
 ARG ENVIRONMENT=production
@@ -31,6 +42,7 @@ ARG TURNSTILE_SITE_KEY=
 
 RUN flutter build web --release \
     --pwa-strategy none \
+    --no-web-resources-cdn \
     --dart-define=API_BASE_URL=${API_BASE_URL} \
     --dart-define=GLITCHTIP_DSN=${GLITCHTIP_DSN} \
     --dart-define=ENVIRONMENT=${ENVIRONMENT} \
@@ -38,8 +50,11 @@ RUN flutter build web --release \
     --dart-define=REQTRACK_URL=${REQTRACK_URL} \
     --dart-define=TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}
 # Wasm symbol files, source maps and dart2js .deps lists are build output no
-# browser fetches.
+# browser fetches. The finishing step gives the files their hashed addresses
+# and puts the loader and the invite page into index.html, which has to know
+# the API the build calls.
 RUN find build/web -type f \( -name '*.symbols' -o -name '*.map' -o -name '*.deps' \) -delete \
+    && dart run tool/finish_web_build.dart --api-base="${API_BASE_URL}" build/web \
     && sh nginx/precompress.sh build/web
 
 FROM nginx:1.29-alpine
@@ -49,4 +64,6 @@ COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 # Where /api is proxied when the app is built without API_BASE_URL (self-host).
 ENV MITLIST_API_UPSTREAM=http://backend:8000
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+# off: every browser throws away the app it saved, on its next visit.
+ENV MITLIST_WEB_OFFLINE=on
 EXPOSE 80

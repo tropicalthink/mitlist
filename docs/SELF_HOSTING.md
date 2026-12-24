@@ -1,156 +1,100 @@
-# Self-hosting mitlist
+# Run mitlist yourself
 
-A self-hosted mitlist is the whole product: every feature, no member limit, no
-billing, nothing phoning home. One server runs the web app, the API and
-PostgreSQL. The iOS and Android apps connect to it too.
-
-- [What you need](#what-you-need)
-- [Install](#install)
-- [Use prebuilt images](#use-prebuilt-images)
-- [Who can sign up](#who-can-sign-up)
-- [HTTPS](#https)
-- [Connect the mobile apps](#connect-the-mobile-apps)
-- [Email](#email)
-- [Attachments](#attachments)
-- [Optional extras](#optional-extras)
-- [Back up and restore](#back-up-and-restore)
-- [Upgrade](#upgrade)
-- [Troubleshooting](#troubleshooting)
-
-## What you need
-
-- A Linux machine with Docker Engine and the Docker Compose v2 plugin
-  (`docker compose version` should print v2.x), plus `git` and `openssl`.
-- About 2 GB of RAM for the first build (the web app is compiled from source
-  on the server), then a few hundred MB to run. Several GB of free disk for the
-  build images.
-- HTTPS for the phone apps: a domain pointing at the server, or a tunnel such
-  as Tailscale (see [HTTPS](#https)). A browser on your LAN can use plain
-  `http://<server-ip>`.
+The whole app on your own machine: every feature, no member limit, free
+forever. It needs a computer that stays on (a Raspberry Pi 4 or 5 with a
+64-bit system, an old laptop, a NAS, a small rented server; Intel/AMD or ARM)
+with 1 GB of memory and about 2 GB of free disk.
 
 ## Install
 
-```bash
-git clone https://github.com/tropicalthink/mitlist.git
-cd mitlist
-./scripts/selfhost-setup.sh
-docker compose up -d --build
-```
-
-The setup script asks for the URL people will open, and how HTTPS is handled
-when that URL is `https://`. It writes `.env` with:
-
-- `MITLIST_URL`: the one public address. The web app is served there and the
-  API answers under `/api` on the same address, so there is no separate API
-  domain to set up.
-- A random database password, `SECRET_KEY`, `SESSION_SECRET_KEY` and a web
-  push key pair.
-- `COMPOSE_PROFILES`, so a plain `docker compose up` starts the right services.
-
-It never overwrites a value that is already set, so you can run it again at any
-time. Everything else in `.env` is optional; every variable is described in
-[backend/.env.example](../backend/.env.example) and can go in the same `.env`.
-
-The first `up` builds both images, which takes 10–20 minutes. When
-`docker compose ps` shows the backend as healthy, open your URL and create
-an account. The first person to sign up creates a household and invites the
-rest from it.
-
-Migrations run automatically on every start. `docker compose logs backend`
-prints an `integration status` line on startup listing what is on and off.
-
-## Use prebuilt images
-
-Instead of building on your server, you can run published images: no 2 GB
-build, no 10–20 minute wait, and the same image on amd64 and arm64 (a
-Raspberry Pi 4/5 with a 64-bit OS works). The official images are public
-packages on the GitHub container registry, published per release as
-`ghcr.io/tropicalthink/mitlist-backend:<version>` and
-`ghcr.io/tropicalthink/mitlist-frontend:<version>`, so `MITLIST_IMAGE` is
-`ghcr.io/tropicalthink/mitlist`.
-
-They are built from <https://github.com/tropicalthink/mitlist> by
-[.github/workflows/release-images.yml](../.github/workflows/release-images.yml)
-on every `vX.Y.Z` tag.
+On that machine:
 
 ```bash
-git clone https://github.com/tropicalthink/mitlist.git
-cd mitlist
-MITLIST_IMAGE=ghcr.io/tropicalthink/mitlist MITLIST_TAG=1.2.3 ./scripts/selfhost-setup.sh
-docker compose pull
-docker compose up -d
+curl -fsSL https://mitlist.me/install.sh | sh
 ```
 
-The checkout is still needed for `docker-compose.yml` and the setup script,
-not to build. Pin an exact version (`1.2.3`), not `latest`: migrations only
-run forward and an upgrade should be one you chose. To upgrade,
-check out the matching release (`git checkout v1.2.4`), set
-`MITLIST_TAG=1.2.4` in `.env`, then `docker compose pull && docker compose up
--d`. Images built this way leave out the official service's keys: the web app
-calls the address it is served from and sends no error reports or feedback to
-the project.
+It offers to install Docker if it is missing, asks one question (how your
+household will open mitlist; press Enter for "in a browser at home"), and ends
+with an address.
 
-To publish your own (for a fork): on GitHub the same workflow pushes to
-`ghcr.io/<owner>/mitlist` with the repository's own token; make the two new
-packages public once after the first run, as GHCR starts them private. On
-Forgejo, set the repository variable `SELFHOST_IMAGE` (for example
-`registry.example.com/someone/mitlist`) and the secrets
-`SELFHOST_REGISTRY_USER` / `SELFHOST_REGISTRY_TOKEN`, a login for the registry
-host named in `SELFHOST_IMAGE`, and push a `vX.Y.Z` tag:
-[.forgejo/workflows/release-images.yml](../.forgejo/workflows/release-images.yml)
-builds both for linux/amd64 and linux/arm64. Without the variable it does
-nothing.
+1. Open the address and make your account. The first account is the owner's;
+   after it, only people someone invited get in.
+2. Invite the others from your household. In a browser the link is enough: they
+   type a name and they are in.
+3. For the phone app: in the browser, **You → About and support → mitlist on
+   your phone** shows a code. Scan it with the phone. This needs an
+   `https://` address, see [below](#which-address-should-i-choose).
 
-## Who can sign up
+Everything lives in the folder `mitlist`, with one helper. `./mitlist help`
+lists what it can do; these are the three to remember:
 
-The setup script asks, and writes the answer to `.env` as `SIGNUP_MODE`:
-
-| `SIGNUP_MODE` | Who can create an account |
-| --- | --- |
-| `open` (default) | Anyone who can reach your URL. |
-| `invite` | You, then only people who bring a household invite code that still works: they open the invite link, then sign up (or sign in with Google or Apple the first time). |
-| `closed` | You, then nobody new. Switch to `invite` when someone should join. |
-
-The first account always gets in, so a fresh server can be set up in every
-mode. Signing in, a guest's upgrade to a full account and password reset are
-never affected. Guest accounts (`GUEST_AUTH_ENABLED`) are new accounts too:
-`invite` lets one in only with a working invite code, `closed` not at all.
-Change the mode in `.env` and run `docker compose up -d` to apply it.
-
-Invites carry a long code (in the link and QR code, a week) and a short
-spoken code of four characters for someone across the room (48 hours). Both
-work wherever a code is asked for. Because four characters are quick to
-guess, spoken codes that match nothing are counted: past
-`INVITE_CODE_GUESSES_PER_IP_HOUR` (default 10) from one address, or
-`INVITE_CODE_GUESSES_PER_HOUR` (default 120) across the server, spoken codes
-are refused for the rest of the hour. Links and long codes keep working.
-
-## HTTPS
-
-The iOS and Android apps only connect to `https://` servers, and browsers only
-install the web app and allow notifications over HTTPS. Plain `http://` is
-fine for trying mitlist in a browser on your LAN, but a household that uses the
-phone apps needs HTTPS. Pick one:
-
-**The bundled Caddy** (setup script option 1). Caddy gets and renews a Let's
-Encrypt certificate for your domain. The domain's DNS must point at the server,
-and ports 80 and 443 must be free and reachable from the internet.
-`COMPOSE_PROFILES=prod,https` in `.env` turns it on.
-
-**Your own reverse proxy** (option 2). The web container listens on
-`127.0.0.1:8080` (`MITLIST_BIND`, `MITLIST_PORT`). Proxy your domain to it. One
-host, one upstream, nothing path-specific. It must pass `X-Forwarded-For` and
-`X-Forwarded-Proto` (every common proxy does by default) and must not buffer
-responses for `/api/v1/events`, which holds the live-update stream open. Caddy
-example:
-
-```caddyfile
-mitlist.example.com {
-    reverse_proxy 127.0.0.1:8080
-}
+```bash
+./mitlist doctor     # looks at everything and says what to fix, and how
+./mitlist update     # newest version; goes back by itself if that fails
+./mitlist backup     # a backup now (one is made every night anyway)
 ```
 
-nginx example:
+The same check is in the app, for the owner's account alone: **You → About and
+support → Server**.
+
+## Questions
+
+- [Which address should I choose?](#which-address-should-i-choose)
+- [What does not work without https?](#what-does-not-work-without-https)
+- [How do I change the address later?](#how-do-i-change-the-address-later)
+- [How do I use my own proxy?](#how-do-i-use-my-own-proxy)
+- [How do I run it on a NAS, in Portainer, or with only a compose file?](#how-do-i-run-it-on-a-nas-in-portainer-or-with-only-a-compose-file)
+- [How do phones get notifications?](#how-do-phones-get-notifications)
+- [How do I update?](#how-do-i-update)
+- [Where are my backups, and how do I put one back?](#where-are-my-backups-and-how-do-i-put-one-back)
+- [How do I move to another machine?](#how-do-i-move-to-another-machine)
+- [Can I move my household from app.mitlist.me, or to it?](#can-i-move-my-household-from-appmitlistme-or-to-it)
+- [Who can sign up?](#who-can-sign-up)
+- [Someone forgot their password](#someone-forgot-their-password)
+- [Do I need email?](#do-i-need-email)
+- [Something is wrong](#something-is-wrong)
+- [What does it send out?](#what-does-it-send-out)
+- [Every other setting](#every-other-setting)
+- [Build it yourself](#build-it-yourself)
+
+### Which address should I choose?
+
+The installer asks this. You can change your mind at any time.
+
+| | You need | Phone app | From outside your home |
+| --- | --- | --- | --- |
+| **1. At home, in a browser** | nothing | no | no |
+| **2. Tailscale** | a free Tailscale account, and its app on each phone | yes | yes |
+| **3. Your domain** | a domain pointing at the machine, ports 80 and 443 open | yes | yes |
+| **4. Your domain, own proxy or tunnel** | something that already makes https | yes | yes |
+
+No idea? Take 1 to look around, then 2: it opens nothing to the internet. For
+2, HTTPS certificates must be on in Tailscale (admin console, DNS); the
+installer tells you if they are not. A Cloudflare Tunnel is 4: point it at
+`http://localhost:8080`.
+
+### What does not work without https?
+
+Browsers and the phone systems decide this, not mitlist. On an `http://`
+address everything in the browser works except installing it as an app,
+opening it without a connection, its notifications and scanning codes with the
+camera, and the phone app does not connect.
+
+### How do I change the address later?
+
+```bash
+./mitlist address https://mitlist.example.com
+```
+
+For a certificate made by this machine (3), first add `COMPOSE_PROFILES=https`
+to `.env`. Phones that used the old address scan the code again. People sign in
+again at the new one; nothing is lost.
+
+### How do I use my own proxy?
+
+Send your domain to `http://<this machine>:8080`: one address, no special
+paths. It must not hold back answers, or changes by others arrive late. Caddy
+needs only `reverse_proxy 127.0.0.1:8080`; for nginx:
 
 ```nginx
 location / {
@@ -164,213 +108,185 @@ location / {
 }
 ```
 
-If your proxy runs on another machine, or in another Docker network, add its
-address to `TRUSTED_PROXIES` in `.env` (keep `own-networks`, the stack's own
-network, in the list) so rate limits see the real client address. Only list
-proxies: the API believes the client address a trusted peer forwards.
+With an https address the installer lets only this machine reach port 8080.
+For a proxy on another machine or in a container set `MITLIST_BIND=0.0.0.0` and
+add the proxy's address: `TRUSTED_PROXIES=127.0.0.0/8,::1/128,own-networks,<its address>`.
+Then `./mitlist start`.
 
-**No public ports.** A tunnel gives you HTTPS without opening the firewall:
-`tailscale serve --bg 8080` on the server serves it at
-`https://<machine>.<tailnet>.ts.net` to every device on your tailnet, and a
-Cloudflare Tunnel does the same on your own domain. Use that HTTPS address as
-`MITLIST_URL` and choose option 2 in the setup script.
+### How do I run it on a NAS, in Portainer, or with only a compose file?
 
-**Browser on a LAN only.** Use `http://<server-ip>:8080` as the URL. The setup
-script then binds the web container to all interfaces. The web app works except
-for installing it and browser notifications. The phone apps won't connect.
+One file and one setting:
+[compose.yaml](https://github.com/tropicalthink/mitlist/releases/latest/download/compose.yaml)
+and, in a file named `.env` beside it (or your tool's "environment" box), the
+address people will type:
 
-## Connect the mobile apps
+```dotenv
+MITLIST_URL=http://192.168.1.20:8080
+```
 
-On the sign-in screen, tap **Choose your server** and enter your `MITLIST_URL`.
-The app checks the server and remembers it. Everyone in the household does the
-same once.
+Then `docker compose up -d`, or your tool's Start button. No secrets to make:
+the server makes its own keys. Portainer writes the settings to `stack.env`, so
+add `MITLIST_ENV_FILE=stack.env` there. Backups land in a `backups` folder beside
+the file.
 
-What differs from the hosted service:
+Without the helper, the same things are:
 
-- **Phone notifications go through the push relay, if you turn it on.** A
-  store build of the app only receives pushes sent with the official
-  Firebase and Apple credentials, which a self-hosted server doesn't have. See
-  [Phone notifications](#phone-notifications). Without the relay, the in-app
-  notification inbox, live updates while the app is open, email and browser
-  push (the web app, with the VAPID keys the setup script generated) all still
-  work; phones get no notifications and home screen widgets no instant
-  refreshes.
-- **Sign in with Google/Apple** needs your own developer credentials (see the
-  OAuth section of `backend/.env.example`). Email and password sign-in is on by
-  default and needs nothing.
+| | |
+| --- | --- |
+| `./mitlist doctor` | `docker compose exec mitlist mitlist doctor` |
+| `./mitlist backup` | `docker compose exec mitlist mitlist backup` |
+| `./mitlist update` | `docker compose pull && docker compose up -d` (backs up first, but does not go back by itself) |
 
-### Phone notifications
+### How do phones get notifications?
 
-The mitlist project runs a push relay at `https://push.mitlist.me` that holds
-the official credentials. To send your server's phone notifications through
-it, add one line to `.env` and restart:
+The store apps accept notifications only through the project's own Apple and
+Google accounts, so your server hands them to a relay the project runs. It is
+off until you say so in `.env`, then `./mitlist start`:
 
-```bash
+```dotenv
 PUSH_RELAY_URL=https://push.mitlist.me
 ```
 
-Nothing else to set up. On its first push the server registers itself with
-the relay under a key derived from `SECRET_KEY` (changing `SECRET_KEY` makes
-it a new instance, which registers by itself). The startup log says
-`mobile push goes through the push relay` with your instance id.
+The relay sees each phone's push token, its language and when something was
+sent, never the text, the household or a name. Because of that a phone shows
+"New activity in your household" and the app shows what it was. Browser
+notifications need no relay, only https.
 
-What the relay sees, and what it doesn't:
+### How do I update?
 
-- It sees your instance id, each phone's push token, when a push is sent, the
-  phone's app language and the size of an encrypted blob. It keeps only
-  instance ids and their public keys, and logs no tokens or contents.
-- It never sees the notification text, who it is for, the household or your
-  server's address beyond the connection itself. The phone shows the relay's
-  own wording, "New activity in your household" in the phone's language, and
-  opens the app on tap. Each phone can register its own key, and the server
-  seals the real notification with it for the app to show. The current app
-  builds don't register one yet, so for now every relayed notification shows
-  that wording.
-- Apple and Google see what they see for any push: the token, the time and
-  the size.
+```bash
+./mitlist update
+```
 
-Limits per server: bursts of 300 pushes and 600 a minute after that; one
-phone gets at most 30 at once and 20 a minute. A server that abuses the relay
-can be cut off.
+It downloads the newest version, backs up before the database changes, and
+checks that the new version runs. If it does not, it puts the old version and
+the database back and says why. Skipping versions is fine. `./mitlist update
+1.4.0` takes one version and stays there.
 
-Prefer no third party at all? Build the app yourself against your own
-Firebase project (see [build-configuration.md](build-configuration.md)), set
-`FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` on the server and
-leave `PUSH_RELAY_URL` empty. When `PUSH_RELAY_URL` is set it wins over both.
+An older version cannot read a newer database, so going back means putting back
+the backup made before the update. Update the server before or soon after the
+phones; if one is too old for the other, the app says which.
 
-## Email
+### Where are my backups, and how do I put one back?
 
-mitlist sends verification codes, password resets, invitations and reminders by
-email. Without email:
+In `mitlist/backups`: one file each, with the database, the photos and the
+server's keys. The newest seven nightly ones are kept (`BACKUP_KEEP` in `.env`).
+Copy the folder to another machine now and then: a backup on the same disk dies
+with it. Anyone who has the file can read all of it.
 
-- New accounts are let in straight away, without a verification code.
-- "Forgot password" is unavailable. An admin can reset a password from the
-  database (see [Troubleshooting](#troubleshooting)).
+```bash
+./mitlist restore                # the newest
+./mitlist restore <file>         # this one
+```
 
-Any SMTP server works: your mail provider, a transactional service, or a relay
-on your network. Add to `.env`:
+It asks first, and backs up what is there now. With an external database or S3
+photos, see [Every other setting](#every-other-setting).
+
+### How do I move to another machine?
+
+1. Old machine: `./mitlist backup`, then `./mitlist stop`.
+2. New machine: install as above, with the same address if it stays the same.
+3. Copy the backup over and run `./mitlist restore <file>`.
+
+Accounts, photos and settings inside the app come along, and so do the keys, so
+with the same address nobody has to sign in again. What you wrote into `.env`
+yourself (email, for example) you copy yourself.
+
+### Can I move my household from app.mitlist.me, or to it?
+
+Not yet, in either direction. You can take your data out (You → Your data), but
+nothing reads it back in. Start fresh on your own server and type in what is
+still open: usually one shopping list, the chores and what people owe.
+
+### Who can sign up?
+
+After the first account, only people with an invite; they can start with just a
+name and add an email later. To change that, put one of these in `.env` and run
+`./mitlist start`:
+
+```dotenv
+SIGNUP_MODE=open              # anyone who can reach the address
+SIGNUP_MODE=closed            # nobody new
+GUEST_AUTH_ENABLED=false      # people you invite need an email and password
+```
+
+### Someone forgot their password
+
+```bash
+./mitlist reset-password person@example.com
+```
+
+prints a new one. With email set up they can do it themselves.
+
+### Do I need email?
+
+No. With it, people can reset their own password, prove their address and get
+invites and reminders by mail. Any mail account that allows SMTP works:
 
 ```dotenv
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_USERNAME=mitlist@example.com
 SMTP_PASSWORD=...
-SMTP_TLS=starttls          # starttls (587), tls (465), none (local relay only)
+SMTP_TLS=starttls
 MAIL_FROM_EMAIL=mitlist@example.com
-MAIL_FROM_NAME=mitlist
 ```
 
-`MAIL_FROM_EMAIL` must be an address your SMTP server is allowed to send as.
-Restart with `docker compose up -d`. Once email works, new accounts verify their
-address again.
+(`SMTP_TLS=tls` for port 465.) Then `./mitlist start` and
+`./mitlist test-mail you@example.com`, which says what the mail server answered.
 
-## Attachments
+### Something is wrong
 
-Receipts, photos and pinwall media are stored in the `uploads` Docker volume.
-Uploads and downloads go through your own URL with short-lived signed links.
-`MAX_STORAGE_PER_GROUP_GB=0` (the self-host default) means no quota.
+`./mitlist doctor` first: it looks at the address, https, live updates, the
+clock, the disk, the database, backups, email, notifications and the version,
+and gives the one step for each thing that needs it. If the server does not
+start, `./mitlist start` prints the setting at fault and how to fix it.
 
-To use S3-compatible storage instead (AWS S3, Cloudflare R2, Backblaze B2,
-Garage, ...), set `S3_BUCKET_NAME`, `S3_ENDPOINT_URL`, `AWS_REGION`,
-`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The endpoint must be reachable
-from the phones and browsers that use mitlist, because they upload to it
-directly. Files already on local disk are not moved over automatically.
+- **The phone app cannot connect.** Open the address with `/healthz` behind it
+  in the phone's browser. It should say `ok` with no certificate warning; the
+  app does not accept a certificate you signed yourself.
+- **It works at home but not outside.** That is choice 1 or a closed port: see
+  [Which address](#which-address-should-i-choose).
+- **I changed `POSTGRES_PASSWORD` and now it does not start.** The database
+  keeps the password it was made with. Put the old one back.
 
-## Optional extras
+### What does it send out?
+
+Once a day it asks the image registry which versions exist, without saying who
+asks or which version you run (`UPDATE_CHECK=false` turns that off). It asks a
+web address only when someone imports a recipe or connects a calendar, and the
+push relay only if you turned it on. No usage data, no error reports.
+
+### Every other setting
+
+All optional, all in `.env`, applied with `./mitlist start`.
+[backend/.env.example](../backend/.env.example) describes each.
 
 | What | How |
 | --- | --- |
-| Recipe import from sites that block bots | Add `scraper` to `COMPOSE_PROFILES` and set `SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191`. Runs a headless Chromium (~500 MB RAM). |
-| Recipes from YouTube descriptions | `YOUTUBE_API_KEY`, a YouTube Data API v3 key (Google Cloud console, free quota). Without it a YouTube link saves the video's title and picture but no recipe text. TikTok links need nothing, but TikTok no longer gives out captions, so a pasted caption is read instead. |
-| Live currency rates | `FX_RATE_API_URL=https://api.frankfurter.dev/v1` (free, no key). Without it, people enter exchange rates by hand. A URL that serves no rates is logged as an error at startup. |
-| Error reports to your own GlitchTip/Sentry | `SENTRY_DSN` (or `GLITCHTIP_DSN`, the name the app builds use). Off unless set: nothing is sent. Panics and 5xx answers are reported with the request id from the log line; request bodies, query strings, cookies, tokens and email addresses are stripped first. |
-| Guest accounts ("continue without signing up") | `GUEST_AUTH_ENABLED=true`. Off by default, since anyone who can reach the server can then create accounts. With it on and `SIGNUP_MODE=open`, the app opens straight into a household on a guest account and offers saving the account later (`GUEST_START_ENABLED`, on by default; set it to `false` to let guests in only through an invite). New guests are limited per address (`GUEST_CREATE_IP_HOURLY_LIMIT`, default 10 an hour, plus 30 a day) and per install (`GUEST_CREATE_DEVICE_DAILY_LIMIT`, default 5 a day); `0` turns a limit off. Phones behind one mobile carrier address share it, so a request that carries an install id the per-install limit holds counts against a looser limit for its address (`GUEST_CREATE_IP_HOURLY_LIMIT_WITH_INSTALL`, default 50 an hour, plus 150 a day). A guest unused for 30 days is locked, and retired 180 days later; what they added to a household stays. A household only retired guests ever lived in can be deleted 30 days after the last of them was retired: `ABANDONED_HOUSEHOLD_CLEANUP=delete` turns that on (the default, `dry_run`, only logs them). |
-| An external PostgreSQL | `DATABASE_URL` (and `DB_SSLMODE=require` across a network). The bundled `db` service still starts but is unused. |
+| Someone else than the first account sees the server page | `SERVER_OWNER_EMAIL=person@example.com`; `SERVER_STATUS=false` hides it |
+| Backups | `BACKUP_KEEP=30`, `BACKUP_DAILY=false` |
+| Recipes from sites that block servers | `COMPOSE_PROFILES=scraper` (with a certificate: `https,scraper`) and `SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191`; about 500 MB more memory |
+| Recipes from YouTube descriptions | `YOUTUBE_API_KEY` (free, Google Cloud console) |
+| Exchange rates filled in | `FX_RATE_API_URL=https://api.frankfurter.dev/v1` |
+| Sign in with Google or Apple | your own developer credentials |
+| Photos in S3 instead of on disk | `S3_BUCKET_NAME`, `S3_ENDPOINT_URL`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Phones must reach that address. These photos are not in the backups |
+| Another PostgreSQL (16) | `DATABASE_URL`. Backups include it |
+| Browsers do not keep the app for when there is no connection | `MITLIST_WEB_OFFLINE=off`; those that have it drop it on their next visit |
+| Limits for guests and spoken invite codes | `GUEST_*` and `INVITE_CODE_*` |
+| Old guest-only households deleted | `ABANDONED_HOUSEHOLD_CLEANUP=delete` |
+| Error reports to your own Sentry or GlitchTip | `SENTRY_DSN` |
+| Your own images | `MITLIST_IMAGE` and `MITLIST_TAG`; [release-images.yml](../.github/workflows/release-images.yml) builds them in a fork |
+| Build from source | see [below](#build-it-yourself) |
 
-Billing, in-app purchases and App Check stay off unless you configure them,
-and households have no member limit.
+### Build it yourself
 
-## Back up and restore
-
-Two things hold your data: the PostgreSQL database and the `uploads` volume.
-`.env` holds the keys; keep a copy somewhere safe, because losing `SECRET_KEY`
-and `SESSION_SECRET_KEY` signs everyone out.
-Changing `SECRET_KEY` also makes the stored calendar subscription links (shared household calendars) unreadable: each person has to add those calendars again.
-
-Back up (safe while running):
-
-```bash
-mkdir -p backups
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > backups/mitlist-$(date +%F).dump
-docker compose exec -T backend tar -C /app/data/uploads -czf - . > backups/uploads-$(date +%F).tgz
-```
-
-Run that from cron and copy `backups/` off the machine.
-
-Restore into a fresh install (same `.env`):
+With Docker, git and 4 GB of memory, in 10 to 20 minutes:
 
 ```bash
-docker compose up -d db
-docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/mitlist-YYYY-MM-DD.dump
-docker compose up -d
-docker compose exec -T backend tar -C /app/data/uploads -xzf - < backups/uploads-YYYY-MM-DD.tgz
+git clone https://github.com/tropicalthink/mitlist mitlist-source
+(cd mitlist-source && docker buildx bake -f selfhost/docker-bake.hcl --load)
+MITLIST_FILES=mitlist-source/selfhost MITLIST_IMAGE=mitlist MITLIST_TAG=local sh mitlist-source/selfhost/install.sh
 ```
 
-## Upgrade
-
-```bash
-git pull
-docker compose up -d --build
-```
-
-With prebuilt images, see [Use prebuilt images](#use-prebuilt-images) instead.
-
-Database migrations apply on start. Read [CHANGELOG.md](../CHANGELOG.md) first
-for anything marked as needing a config change, and take a backup before
-upgrading across several versions. Do not run migrations backwards to downgrade:
-restore the backup instead.
-
-To check a running install from any machine with Go:
-
-```bash
-cd backend && go run ./cmd/smoke -base-url https://mitlist.example.com
-```
-
-## Troubleshooting
-
-**`docker compose up` only starts the database.** `COMPOSE_PROFILES` is missing
-from `.env`. Run `./scripts/selfhost-setup.sh` again, or add
-`COMPOSE_PROFILES=prod`.
-
-**The backend keeps restarting.** `docker compose logs backend` names the
-problem. The usual ones: `FRONTEND_URL must be an absolute http(s) origin`
-means `MITLIST_URL` is empty or not a URL. `SECRET_KEY must be at least 32
-characters` means the key is missing.
-
-**`port is already allocated` for 5432.** The host already runs PostgreSQL. Set
-`POSTGRES_HOST_PORT=5433` (any free port) in `.env`.
-
-**Database authentication fails after changing `POSTGRES_PASSWORD`.** PostgreSQL
-keeps the password it was first created with. Change it inside the database to
-match `.env`:
-`docker compose exec db psql -U mitlist -c "ALTER USER mitlist PASSWORD 'new-password'"`.
-
-**The mobile app rejects the URL or can't reach the server.** The app only
-accepts `https://` addresses. Open `<MITLIST_URL>/healthz` in the phone's
-browser: it should print `ok` without a certificate warning (a self-signed
-certificate is rejected too).
-
-**Live updates lag or arrive in bursts.** A proxy in front is buffering
-`/api/v1/events`. Turn response buffering off for it (see [HTTPS](#https)).
-
-**Reset someone's password without email.** Set it directly in the database
-(the address is stored lowercase):
-
-```bash
-docker compose exec db psql -U mitlist -d mitlist -c \
-  "CREATE EXTENSION IF NOT EXISTS pgcrypto;
-   UPDATE users SET password_hash = crypt('a new password', gen_salt('bf', 12))
-   WHERE email = 'person@example.com';"
-```
-
-Configure [email](#email) to make "Forgot password" work instead.
+To update: `git pull` there, build again, then `./mitlist update`.

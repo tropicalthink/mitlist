@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -373,39 +374,42 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
               ],
             ),
           ],
-          const SizedBox(height: MitlistSpacing.lg),
-          SettingsSection(
-            title: l10n.accountAdvancedRow,
-            children: [
-              SettingsRow(
-                icon: const AppIcon(name: 'documentScanner'),
-                label: l10n.accountOcrTrainingTitle,
-                subtitle: l10n.accountOcrTrainingDescription,
-                subtitleLines: 3,
-                onTap: ocrBusy
-                    ? null
-                    : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
-                trailing: Switch.adaptive(
-                  value: _ocrTrainingEnabled,
-                  onChanged: ocrBusy ? null : _setOcrTrainingEnabled,
-                ),
-              ),
-              SettingsRow(
-                icon: download,
-                label: l10n.accountOcrTrainingExport,
-                subtitle: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
-                onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
-                    ? null
-                    : _exportOcrTrainingData,
-              ),
-              if (_ocrTrainingSamples > 0)
+          // Samples are kept as files, which a browser does not have.
+          if (!kIsWeb) ...[
+            const SizedBox(height: MitlistSpacing.lg),
+            SettingsSection(
+              title: l10n.accountAdvancedRow,
+              children: [
                 SettingsRow(
-                  icon: const AppIcon(name: 'trashOutline'),
-                  label: l10n.accountOcrTrainingClear,
-                  onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
+                  icon: const AppIcon(name: 'documentScanner'),
+                  label: l10n.accountOcrTrainingTitle,
+                  subtitle: l10n.accountOcrTrainingDescription,
+                  subtitleLines: 3,
+                  onTap: ocrBusy
+                      ? null
+                      : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
+                  trailing: Switch.adaptive(
+                    value: _ocrTrainingEnabled,
+                    onChanged: ocrBusy ? null : _setOcrTrainingEnabled,
+                  ),
                 ),
-            ],
-          ),
+                SettingsRow(
+                  icon: download,
+                  label: l10n.accountOcrTrainingExport,
+                  subtitle: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
+                  onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
+                      ? null
+                      : _exportOcrTrainingData,
+                ),
+                if (_ocrTrainingSamples > 0)
+                  SettingsRow(
+                    icon: const AppIcon(name: 'trashOutline'),
+                    label: l10n.accountOcrTrainingClear,
+                    onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: MitlistSpacing.xl),
           // Where app stores ask for it: the account's own data, the last
           // thing on the page.

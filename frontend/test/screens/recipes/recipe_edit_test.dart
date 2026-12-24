@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/recipe_edit_start.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
@@ -238,6 +239,24 @@ void main() {
     await app.sync(tester);
     expect(app.server.updates, [
       {'title': 'Red lentil soup'}
+    ]);
+  });
+
+  testWidgets('an edit shows the saved nutrition and sends only a change to it',
+      (tester) async {
+    final server = _Server();
+    server.recipe['nutrition_json'] = '{"calories":"417 kcal"}';
+    final app = _App(server);
+    await app.pump(tester);
+    await app.openEdit(tester);
+
+    final field = find.widgetWithText(TextField, '417\u{a0}kcal');
+    expect(field, findsOneWidget);
+    await tester.enterText(field, '430 kcal');
+    await app.save(tester);
+    await app.sync(tester);
+    expect(app.server.updates, [
+      {'nutrition_json': '{"note":"430 kcal"}'}
     ]);
   });
 

@@ -137,7 +137,7 @@ class TabIntroLine extends StatelessWidget {
                     child: Text(
                       text,
                       style: theme.textTheme.bodyLarge,
-                      maxLines: 4,
+                      maxLines: 8,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

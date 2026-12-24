@@ -21,9 +21,6 @@ test_driver/
 doc/
 plans/
 
-# The OCR models are native-only; Dockerfile.prod drops their asset entry.
-assets/models/ocr/
-
 .env
 .env.*
 
@@ -32,3 +29,7 @@ assets/models/ocr/
 web/drift_worker.dart.js
 web/drift_worker.dart.js.deps
 web/drift_worker.dart.js.map
+web/scan_worker.dart.js
+web/scan_worker.dart.js.deps
+web/scan_worker.dart.js.map
+web/scan/ort*

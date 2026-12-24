@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/theme/colors.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/app_icon.dart';
+import 'package:mitlist/widgets/app_tap.dart';
 import 'package:mitlist/widgets/app_toast.dart';
 
 /// Pumps a screen with a button that fires [fire], then taps it.
@@ -196,19 +196,46 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // SnackBar declares its content a live region and merges the subtree, so
-    // the toast announces as one node carrying the message and the action it
-    // offers, and that node is activatable.
+    // SnackBar declares its content a live region, so the message is said;
+    // its action is a button beside it, with a name of its own.
     final data =
         tester.getSemantics(find.text('Upload failed')).getSemanticsData();
-    expect(data.label, 'Upload failed\nRetry upload');
+    expect(data.label, 'Upload failed');
     expect(data.flagsCollection.isLiveRegion, isTrue);
-    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(
+      tester.getSemantics(find.widgetWithText(AppTap, 'Retry upload')),
+      isSemantics(label: 'Retry upload', isButton: true, hasTapAction: true),
+    );
 
     await tester.tap(find.text('Retry upload'));
     await tester.pumpAndSettle();
     expect(tapped, isTrue);
     handle.dispose();
+  });
+
+  // "Voilà les courses. 2 choses pri…" beside "Ajouter une dépense".
+  testWidgets('on a narrow phone a long action goes under the words',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 780)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const long = 'Voilà les courses. 2 choses prises.';
+    await _fire(
+        tester,
+        (context) => AppToast.success(context, long,
+            actionLabel: 'Ajouter une dépense', onAction: () {}));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(find.text('Ajouter une dépense')).dy,
+        greaterThan(tester.getBottomLeft(find.text(long)).dy));
+
+    await _fire(
+        tester,
+        (context) => AppToast.success(context, 'Item deleted',
+            actionLabel: 'Undo', onAction: () {}));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getCenter(find.text('Undo')).dy,
+        closeTo(tester.getCenter(find.text('Item deleted')).dy, 1));
   });
 
   testWidgets('taking any toast\'s action closes it', (tester) async {

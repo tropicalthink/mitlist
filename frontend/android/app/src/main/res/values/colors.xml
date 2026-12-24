@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#F97316</color>
+    <!-- The app's surface (lib/theme/theme.dart), so the launch screen and the
+         first frame are one colour. Dark: values-night/colors.xml. -->
+    <color name="launch_surface">#FFFCF7</color>
 </resources>

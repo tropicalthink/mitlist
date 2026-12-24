@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../models/member_claim_models.dart';
 import '../providers/group_provider.dart';
 import '../services/api_error_mapper.dart' show ApiException;
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/format_currency.dart';
 import '../utils/friendly_error.dart';
@@ -52,7 +53,7 @@ class ThatWasMeSheet extends ConsumerStatefulWidget {
       context: context,
       title: claimerName == null
           ? l10n.thatWasMeTitle(guestName)
-          : l10n.thatWasMeConfirmTitle(guestName, claimerName),
+          : l10n.thatWasMeConfirmTitle(claimerName),
       body: ThatWasMeSheet(
         groupId: groupId,
         guestId: guestId,
@@ -176,14 +177,20 @@ class _ThatWasMeSheetState extends ConsumerState<ThatWasMeSheet> {
           ? ''
           : formatCurrency(p.balance.abs(), p.currency,
               locale: l10n.localeName);
+      // Someone who came back mostly goes by the same name again.
+      final before = guest == person ? l10n.thatWasMeEarlier(guest) : guest;
       final balance = p.balance == 0 || amount.isEmpty
-          ? l10n.thatWasMeBalanceEven(guest)
+          ? l10n.thatWasMeBalanceEven(before)
           : p.balance > 0
-              ? l10n.thatWasMeBalanceOwed(guest, amount)
-              : l10n.thatWasMeBalanceOwes(guest, amount);
+              ? l10n.thatWasMeBalanceOwed(before, amount)
+              : l10n.thatWasMeBalanceOwes(before, amount);
       final completes = p.completesAt;
       children.addAll([
-        Text(l10n.thatWasMeMovesLabel, style: theme.textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child:
+              Text(l10n.thatWasMeMovesLabel, style: theme.textTheme.titleSmall),
+        ),
         const SizedBox(height: MitlistSpacing.xs),
         Text(
           counts.isEmpty ? l10n.thatWasMeNothing : counts.join(' · '),
@@ -253,10 +260,17 @@ class _ThatWasMeSheetState extends ConsumerState<ThatWasMeSheet> {
               : () => Navigator.of(context).pop(ThatWasMeOutcome.none),
         ),
     ]);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
+    // What moves is read as the sheet opens: it grows to it, not jumps.
+    return AnimatedSize(
+      duration: MitlistAnimations.resolve(
+          context, SpringCurve.settleTime(MitlistSprings.snap)),
+      curve: const SpringCurve(MitlistSprings.snap),
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 }

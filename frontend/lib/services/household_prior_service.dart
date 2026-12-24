@@ -201,6 +201,9 @@ class HouseholdPriorService {
   final HouseholdRankingScorer scorer;
   final Map<String, _PriorCacheEntry> _cache = {};
 
+  /// The time the predictions are made for.
+  DateTime now() => _clock();
+
   Future<HouseholdPriorContext> baseContext(String groupId) async {
     final now = _clock();
     // A check-off or synced purchase must show up at once (a just-bought item

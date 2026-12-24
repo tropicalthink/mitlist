@@ -609,6 +609,35 @@ func TestUserService_ConfirmPasswordReset(t *testing.T) {
 	})
 }
 
+// A new name reaches the open apps of the people who see it; what only the
+// person sees does not disturb them.
+func TestUserService_UpdateMeTellsTheHouseholds(t *testing.T) {
+	ctx := context.Background()
+	userID, home := uuid.New(), uuid.New()
+	hub, events := recordEvents(t)
+	userRepo := new(mocks.MockUserRepo)
+	svc := NewUserService(userRepo, nil, nil, nil, nil)
+	svc.SetHub(hub)
+	userRepo.On("GetByID", ctx, userID).Return(&models.User{
+		ID: userID, FirstName: "Happy", LastName: "Otter", IsActive: true, IsVerified: true,
+	}, nil)
+	userRepo.On("Update", ctx, mock.Anything).Return(nil)
+	userRepo.On("HouseholdIDs", ctx, userID).Return([]uuid.UUID{home}, nil)
+
+	tips := true
+	_, err := svc.UpdateMe(ctx, userID, UpdateMeInput{TipsEmailsEnabled: &tips})
+	require.NoError(t, err)
+	assert.Empty(t, events())
+
+	name, last := "Aylin", ""
+	_, err = svc.UpdateMe(ctx, userID, UpdateMeInput{FirstName: &name, LastName: &last})
+	require.NoError(t, err)
+	assert.Equal(t, []recordedEvent{{
+		Type: "member:updated", GroupID: home.String(),
+		Payload: map[string]string{"user_id": userID.String()},
+	}}, events())
+}
+
 func TestUserService_ClaimAccount(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()

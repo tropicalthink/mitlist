@@ -11,6 +11,7 @@ import '../../moments/ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
 import '../../moments/ripple_line.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../utils/ripples.dart';
 import '../../utils/thread_ledger.dart';
 import '../../theme/animations.dart';
@@ -24,7 +25,11 @@ import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart'
     show financeRepositoryProvider, financeServiceProviderAsync;
+import '../../providers/list_provider.dart' show sseServiceProvider;
+import '../../providers/outbox_provider.dart';
 import '../../services/finance_service.dart';
+import '../../services/sse_service.dart' show SseEvent;
+import '../../utils/coalesced_refresh.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/balance_explainer_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
@@ -38,7 +43,6 @@ import '../../widgets/tab_intro_line.dart';
 import 'expense_format.dart';
 import 'expenses_controller.dart';
 import 'widgets/expense_balance_card.dart';
-import '../scanner/document_photo_reader.dart';
 import 'month_spending_screen.dart';
 import 'receipt_scan.dart';
 import 'widgets/money_link_row.dart';
@@ -121,6 +125,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// The shop note was looked for on this visit.
   bool _shopLooked = false;
 
+  /// The shop's expense is still on its way to the server: the balance does
+  /// not count it, so it is told once the balance moves.
+  bool _shopWaits = false;
+
+  /// When the person last did something here that can move the balance (an
+  /// expense saved or deleted, a payment confirmed): only then does the
+  /// balance reaching zero buzz (D-84).
+  DateTime? _ownHandAt;
+
+  bool get _ownHand {
+    final at = _ownHandAt;
+    return at != null &&
+        DateTime.now().difference(at) < const Duration(seconds: 30);
+  }
+
   /// What the receipt just saved ticked, told once its expense lands.
   ReceiptOutcome? _receiptApplied;
   Timer? _arrivalsClear;
@@ -135,7 +154,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (requested != null) {
       _selectedTab = requested;
     } else {
-      SharedPreferences.getInstance().then((prefs) {
+      withPrefs((prefs) {
         final saved = prefs.getInt('expenses_selected_tab');
         if (mounted && (saved == 0 || saved == 1)) {
           setState(() => _selectedTab = saved!);
@@ -181,8 +200,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (groupId != null && groupId != _recurringCountGroup) {
       _recurringCountGroup = groupId;
       unawaited(_loadRecurringCount());
+      // A housemate's new repeating bill, or one that ended, shows here too.
+      unawaited(_recurringLive?.cancel());
+      _recurringLive = ref.read(sseServiceProvider).events.listen((event) {
+        if (event.groupId == groupId &&
+            (event.isResync || event.type.startsWith('recurring_expense:'))) {
+          _recurringRefresh.schedule(groupId);
+        }
+      });
     }
   }
+
+  StreamSubscription<SseEvent>? _recurringLive;
+  late final _recurringRefresh =
+      CoalescedRefresh<String>((_) => _loadRecurringCount());
 
   /// Notices the person's balance reaching zero during this visit (plan 072,
   /// Closed): never on the first read, only a change seen here.
@@ -190,8 +221,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final c = _controller;
     final gid = c.groupId;
     if (c.isLoading || gid == null || c.errorMessage != null) return;
+    // Not read yet is not zero: nothing to compare, nothing to remember.
+    if (!c.balanceKnown) return;
     final cents = (c.balance * 100).round();
     if (gid != _balanceGroup) {
+      if (_balanceGroup != null) {
+        // The threads told so far are the other household's.
+        _threadNote = null;
+        _rollFrom = null;
+        _shopLooked = false;
+        _shopWaits = false;
+        _ownHandAt = null;
+      }
       _balanceGroup = gid;
       _lastBalanceCents = cents;
       _owedWith = c.counterparts();
@@ -202,7 +243,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
     final last = _lastBalanceCents;
     _lastBalanceCents = cents;
-    if (last != cents) unawaited(_rememberBalance(gid, cents));
+    if (last != cents) {
+      unawaited(_rememberBalance(gid, cents));
+      if (_shopWaits) _shopLooked = false;
+    }
     if (cents != 0) {
       _owedWith = c.counterparts();
       _even = null;
@@ -229,7 +273,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     _owedWith = evenWith;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _even != null || _lastBalanceCents != 0) return;
-      _playEven(MomentDirector.of(context));
+      _playEven(MomentDirector.of(context), own: false);
     });
   }
 
@@ -255,11 +299,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (note == null || !mounted) return;
     // A trip's expense saved offline (plans/072) was noted under the id it
     // had on the device.
-    final synced = await ref
+    final (:synced, :queued) = await ref
         .read(financeRepositoryProvider.future)
-        .then((repo) => repo.resolveId(note.expenseId))
-        .catchError((Object _) => note.expenseId);
-    if (!mounted) return;
+        .then((repo) async => (
+              synced: repo.resolveId(note.expenseId),
+              queued: await repo.isPendingExpense(note.expenseId),
+            ))
+        .catchError((Object _) => (synced: note.expenseId, queued: false));
+    if (!mounted || gid != _controller.groupId) return;
+    // The balance counts it once the server has it: the note waits for that.
+    final waited = _shopWaits;
+    _shopWaits = queued;
+    if (queued) return;
     ExpenseDisplay? shop;
     for (final group in _controller.timelineGroups) {
       for (final e in group.expenses) {
@@ -276,7 +327,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final l10n = AppLocalizations.of(context)!;
     setState(() {
-      if (play.motion) _rollFrom = _controller.balance - net / 100;
+      // Waited for, it has just rolled in on its own.
+      if (play.motion && !waited) {
+        _rollFrom = _controller.balance - net / 100;
+      }
       if (play.words) {
         _threadNote = l10n.momentShopInBalance(
             note.listName, DateFormat.EEEE(locale).format(note.at));
@@ -333,14 +387,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       _ownSaveHaptic?.cancel();
       if (_evenOwed) {
         _evenOwed = false;
-        _playEven(director);
+        _playEven(director, own: _ownHand);
       } else if (own) {
         director.contact();
       }
     });
   }
 
-  void _playEven(MomentDirector director) {
+  void _playEven(MomentDirector director, {required bool own}) {
     final c = _controller;
     final gid = c.groupId;
     if (gid == null || c.currentUserId == null) return;
@@ -348,6 +402,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final play = director.play(
       BalanceEven(gid, withId),
       reduceMotion: !MitlistAnimations.enabled(context),
+      own: own,
     );
     String? words;
     if (play.words) {
@@ -358,6 +413,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           : l10n.momentBalanceEven(name);
     }
     setState(() => _even = (withId: withId, words: words, play: play.motion));
+  }
+
+  /// Money changes that wait on this device, while nothing sends them: the
+  /// server's balance does not have them. While they are just going out the
+  /// figure follows in a moment, so nothing is said.
+  bool _uncounted() {
+    final outbox = ref.watch(outboxStateProvider).valueOrNull;
+    if (outbox == null || !(outbox.isOffline || outbox.hasErrors)) return false;
+    final waiting = ref.watch(pendingOutboxOpsProvider).valueOrNull ?? const [];
+    return waiting.any((op) => const {
+          'createExpense',
+          'updateExpense',
+          'deleteExpense',
+        }.contains(op.type));
   }
 
   BalanceEvenLine? _evenLine() {
@@ -549,6 +618,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
     _ownSaveHaptic?.cancel();
     _arrivalsClear?.cancel();
+    unawaited(_recurringLive?.cancel());
+    _recurringRefresh.cancel();
     _timelineScrollController.removeListener(_onTimelineScroll);
     _timelineScrollController.dispose();
     _controller
@@ -586,7 +657,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               currency: expense.baseCurrency)
           : null,
       payer: expense.payer,
-      createdAt: expense.createdAt,
+      payerIsMe: expense.payerIsMe,
+      date: expense.date,
+      notes: expense.notes,
       // Without an admin (D-82) someone whose money is in it, or whoever
       // added it, deletes it; when that is not known the server decides.
       onDelete:
@@ -657,11 +730,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
     if (confirmed != true || !mounted) return;
     Navigator.of(context).pop();
+    _ownHandAt = DateTime.now();
     try {
       await _controller.deleteExpense(
           expense.id, AppLocalizations.of(context)!);
       // The row leaves the timeline; the feed keeps the line.
-      if (mounted) MomentDirector.of(context).contact();
+      if (!mounted) return;
+      MomentDirector.of(context).contact();
+      // The balance counts it once the server does: no wait for the session.
+      sendQueuedChangesNow(ref, reason: 'expense deleted');
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -706,11 +783,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Future<void> _afterExpenseSheet(bool? created) async {
     if (created == true && mounted) {
+      // What was added may be a repeating bill, whose row is not among the
+      // timeline's own.
+      unawaited(_loadRecurringCount());
       // Saved (plan 072, Done): the row lands in the timeline and the
       // amount rolls into the balance. The roll's lock is the haptic; while
       // the server has not counted it yet, the landing is.
       MomentDirector.of(context).play(const ExpenseSaved());
       _tellReceipt();
+      _ownHandAt = DateTime.now();
       _ownSavePending = true;
       _ownSaveHaptic?.cancel();
       _ownSaveHaptic = Timer(MitlistAnimations.slow * 3, () {
@@ -765,6 +846,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _respondToSettlement(
       SettlementDisplay settlement, bool approve) async {
     if (_controller.isRespondingToSettlement) return;
+    if (approve) _ownHandAt = DateTime.now();
     try {
       await _controller.respondToSettlement(settlement.id, approve);
     } catch (_) {
@@ -828,6 +910,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     } else if (visible &&
         !_shopLooked &&
         !_controller.isLoading &&
+        _controller.balanceKnown &&
         _controller.errorMessage == null &&
         _controller.groupId != null) {
       _shopLooked = true;
@@ -840,13 +923,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final canSettle = _controller.hasHousehold &&
         !_controller.isLoading &&
         _controller.errorMessage == null;
-    final showSettlementsNudge =
-        canSettle && (_controller.suggestions.isNotEmpty);
+    final needsMyAnswer = _controller.settlementsNeedingMyResponse.isNotEmpty;
+    final awaitingAnswer = _controller.settlementsAwaitingOthers.isNotEmpty;
+    final showSettlementsNudge = canSettle &&
+        (_controller.suggestions.isNotEmpty || needsMyAnswer || awaitingAnswer);
     // Before the first expense, a $0.00 balance and a Settlements tab only
     // add things to read around the one thing to do: add an expense. A
     // failed load has no balance to show: the error and Retry are the
     // screen, never a made-up "All square" (plans/051).
+    // Nor without a household: someone who left with money open owes it there.
     final showBalance = _controller.errorMessage == null &&
+        (_controller.isLoading || _controller.hasHousehold) &&
         (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
     // "Settle up" records the largest suggested payment the current user is
@@ -888,7 +975,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         l10n.expenseAppBarTitle,
         showHousehold: true,
         actions: [
-          if (canReadDocumentPhotos && !beforeFirstExpense)
+          if (!beforeFirstExpense)
             IconButton(
               icon: const AppIcon(name: 'camera'),
               tooltip: l10n.expenseScanReceiptTooltip,
@@ -907,24 +994,33 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           children: [
             // Sticky top section
             if (showBalance) ...[
-              ExpenseBalanceCard(
-                balance: _controller.balance,
-                currency: _controller.groupCurrency,
-                balanceColor: _balanceColor,
-                isLoading: _controller.isLoading,
-                openBalanceCount: _controller.openBalanceCount,
-                suggestionCount: _controller.suggestions.length,
-                onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
-                onSettleUp: mySuggestion == null
-                    ? null
-                    : () => _recordSettlement(mySuggestion),
-                onExplain:
-                    _controller.hasMoneyActivity ? _explainBalance : null,
-                onRolled: _onBalanceRolled,
-                even: _evenLine(),
-                rollFrom: _rollFrom,
-                note: _threadNote,
-              ),
+              // A balance that could not be read shows none, never a made-up
+              // "All square".
+              if (!canSettle ||
+                  _controller.balanceKnown ||
+                  _controller.balancePending)
+                ExpenseBalanceCard(
+                  balance: _controller.balance,
+                  currency: _controller.groupCurrency,
+                  balanceColor: _balanceColor,
+                  isLoading:
+                      _controller.isLoading || _controller.balancePending,
+                  openBalanceCount: _controller.openBalanceCount,
+                  suggestionCount: _controller.suggestions.length,
+                  needsMyAnswer: needsMyAnswer,
+                  awaitingAnswer: awaitingAnswer,
+                  onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
+                  onSettleUp: mySuggestion == null
+                      ? null
+                      : () => _recordSettlement(mySuggestion),
+                  onExplain:
+                      _controller.hasMoneyActivity ? _explainBalance : null,
+                  onRolled: _onBalanceRolled,
+                  even: _evenLine(),
+                  rollFrom: _rollFrom,
+                  note: _threadNote,
+                  uncounted: _uncounted(),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   MitlistSpacing.md,

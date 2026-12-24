@@ -1,0 +1,193 @@
+#!/bin/sh
+# Looks after the mitlist in this folder. ./mitlist help lists what it can do.
+set -eu
+cd "$(dirname "$0")"
+
+say() { printf '%s\n' "$*"; }
+stop() { printf '\n%s\n' "$1" >&2; shift; for line in "$@"; do printf '  %s\n' "$line" >&2; done; exit 1; }
+get() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -n 1; }
+set_env() { # NAME value; an empty value takes the line out
+  grep -v "^$1=" .env >.env.new || true
+  [ -z "$2" ] || printf '%s=%s\n' "$1" "$2" >>.env.new
+  mv .env.new .env
+  chmod 600 .env
+}
+inside() { docker compose exec -T mitlist mitlist "$@"; }
+# With the server stopped, a container of its own does the work.
+aside() { COMPOSE_PROGRESS=quiet docker compose run --rm -T --no-deps mitlist "$@"; }
+# Shows the download on a screen; in a log only what went wrong. An image
+# built on this machine (a name without a registry) is not downloaded.
+pull() {
+  case "$(get MITLIST_IMAGE)" in "" | */*) ;; *) return 0 ;; esac
+  if [ -t 1 ]; then docker compose pull; else out=$(docker compose pull -q 2>&1) || { say "$out"; return 1; }; fi
+}
+up() { docker compose exec -T mitlist wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1; }
+
+# What the server says about why it did not start is the last thing it prints.
+complaint() {
+  docker compose logs --no-log-prefix --since "$since" mitlist 2>/dev/null |
+    awk '/^mitlist could not start/ { text = ""; on = 1 } on && /^\{/ { on = 0 } on { text = text $0 "\n" } END { printf "%s", text }'
+}
+
+# It stopped and Docker keeps starting it again.
+crashing() { [ "$(docker compose ps -a --format '{{.State}}' mitlist 2>/dev/null)" = restarting ]; }
+# For an end nobody foresaw: its last words, as they are.
+last_words() { docker compose logs --no-log-prefix --tail 5 mitlist 2>/dev/null; }
+
+since=$(date +%s)
+wait_up() { # seconds
+  waited=0
+  until up; do
+    if [ "$waited" -ge 6 ] && [ -n "$(complaint)" ]; then return 1; fi
+    if [ "$waited" -ge "$1" ]; then return 1; fi
+    if [ "$waited" -ge 20 ] && crashing; then return 1; fi
+    [ "$waited" != 20 ] || say "Still starting ..."
+    sleep 2
+    waited=$((waited + 2))
+  done
+}
+
+start() {
+  since=$(date +%s)
+  out=$(docker compose up -d --remove-orphans 2>&1) || {
+    say "$out"
+    case "$out" in
+      *"already allocated"* | *"address already in use"*)
+        stop "Another program on this machine uses that port." \
+          "Pick another in .env, for example MITLIST_PORT=8090 (and the same number in MITLIST_URL if it has one)," "then run ./mitlist start" ;;
+    esac
+    stop "Docker could not start it. The lines above say why."
+  }
+  wait_up "${1:-300}"
+}
+
+start_or_say() {
+  start 600 || {
+    if [ -n "$(complaint)" ]; then complaint; else last_words; fi
+    stop "mitlist did not start." "After fixing it, run ./mitlist start" "Everything it said: ./mitlist logs"
+  }
+}
+
+case "${1:-help}" in
+  start)
+    start_or_say
+    say ""
+    say "mitlist is running. Open:"
+    say ""
+    say "    $(get MITLIST_URL)"
+    say ""
+    if inside doctor 2>/dev/null | grep -q 'Nobody yet'; then
+      say "Make the first account now: it is yours, and after it only people you invite get in."
+      say ""
+    fi
+    say "Everything is in $(pwd). ./mitlist help lists what you can do."
+    ;;
+  pull) pull ;; # install.sh
+  stop) docker compose stop ;;
+  doctor)
+    if up; then inside doctor; else
+      docker compose ps
+      since=$(($(date +%s) - 900))
+      complaint
+      stop "The server is not running." "./mitlist start"
+    fi
+    ;;
+  update)
+    [ -f compose.yaml ] || stop "There is no compose.yaml here."
+    up || say "The server is not running right now; updating anyway."
+    old=$(inside version 2>/dev/null || echo unknown)
+    image=$(get MITLIST_IMAGE)
+    image=${image:-ghcr.io/tropicalthink/mitlist}
+    before=$(get MITLIST_TAG)
+    case "$image" in
+      */*) want=${2:-latest} ;;
+      *) want=${2:-$before} ;; # built on this machine, under the same name as before
+    esac
+    newest_backup=$(ls -t backups/mitlist-*-before-update.tar 2>/dev/null | head -n 1)
+    # Keep the version that works, under a name of its own, whatever "latest"
+    # comes to mean.
+    case "$old" in
+      [0-9]*.[0-9]*.[0-9]*) back=$old ;;
+      *) back=before-update ;;
+    esac
+    kept=
+    id=$(docker compose ps -q mitlist 2>/dev/null | head -n 1)
+    if [ -n "$id" ]; then docker tag "$(docker inspect -f '{{.Image}}' "$id")" "$image:$back" 2>/dev/null && kept=yes; fi
+    set_env MITLIST_TAG "$want"
+    if ! pull; then
+      set_env MITLIST_TAG "$before"
+      stop "Could not download it. Nothing was changed and mitlist keeps running."
+    fi
+    say "Starting the new version. It backs the database up first if it has to change it."
+    if start 1800; then
+      say "Updated from $old to $(inside version)."
+      docker compose exec -T mitlist mitlist doctor || true
+      exit 0
+    fi
+    if [ -n "$(complaint)" ]; then complaint; else last_words; fi
+    [ -n "$kept" ] || stop "The new version did not start, and there is no old one to go back to." "./mitlist logs says more."
+    say "The new version did not start. Going back to $old ..."
+    docker compose stop mitlist >/dev/null 2>&1 || true
+    set_env MITLIST_TAG "$back"
+    made=$(ls -t backups/mitlist-*-before-update.tar 2>/dev/null | head -n 1)
+    if [ -n "$made" ] && [ "$made" != "$newest_backup" ]; then
+      # The database was changed, or half of it: put it back as it was. The
+      # new version never opened its doors, so nothing is lost.
+      aside restore "$(basename "$made")" --yes || stop "Could not put the database back." "Your data is safe in $made." "Run: ./mitlist restore $(basename "$made")"
+    fi
+    start 600 || stop "The old version did not start either." "Your data is safe in the backups folder. ./mitlist logs says more."
+    stop "mitlist $old is running again, with everything in it." "The update can be tried again later with ./mitlist update."
+    ;;
+  backup)
+    if up; then inside backup; else aside backup; fi ;;
+  backups)
+    if up; then inside backups; else aside backups; fi ;;
+  restore)
+    file=${2:-newest}
+    case "$file" in
+      */*) # from somewhere else on this machine
+        [ -f "$file" ] || stop "There is no file $file"
+        case "$file" in backups/* | ./backups/*) ;; *) cp "$file" backups/ ;; esac
+        file=$(basename "$file") ;;
+    esac
+    if [ "${3:-}" != --yes ]; then
+      if up; then inside backups; else aside backups; fi
+      printf '\nPutting back %s replaces everything on this server. What is here now is backed up first.\nGo on? [y/N] ' "$file"
+      read -r answer
+      case "$answer" in [Yy]*) ;; *) say "Nothing was changed."; exit 0 ;; esac
+    fi
+    docker compose stop mitlist >/dev/null 2>&1 || true
+    docker compose up -d --wait db >/dev/null 2>&1 || stop "The database did not start." "docker compose logs db"
+    result=0
+    aside restore "$file" --yes || result=$?
+    start_or_say
+    [ "$result" = 0 ] || exit "$result"
+    say "mitlist is running again at $(get MITLIST_URL)."
+    ;;
+  address)
+    [ -n "${2:-}" ] || stop "Which address?" "For example: ./mitlist address https://mitlist.example.com"
+    case "$2" in http://* | https://*) ;; *) stop "The address has to start with http:// or https://" ;; esac
+    set_env MITLIST_URL "$(printf '%s' "$2" | sed 's:/*$::')"
+    start_or_say
+    inside doctor
+    ;;
+  test-mail | reset-password) inside "$@" ;;
+  version) inside version ;;
+  logs) docker compose logs --tail 200 -f ;;
+  help | -h | --help)
+    cat <<'EOF'
+./mitlist start                    start it, or apply a change in .env
+./mitlist stop                     stop it; nothing is lost
+./mitlist doctor                   look at everything and say what to fix
+./mitlist update [version]         get the newest version; goes back by itself if that fails
+./mitlist backup                   make a backup now (one is made every night)
+./mitlist backups                  list the backups
+./mitlist restore [file]           put a backup back (the newest if you name none)
+./mitlist address <https://...>    change the address people open
+./mitlist reset-password <email>   give someone a new password
+./mitlist test-mail <email>        see whether email works
+./mitlist logs                     what it says while it runs
+EOF
+    ;;
+  *) stop "There is no command '$1'." "./mitlist help" ;;
+esac

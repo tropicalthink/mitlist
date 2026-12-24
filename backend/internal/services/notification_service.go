@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -471,9 +472,10 @@ func (s *NotificationService) deliverPushAsync(targets []notificationPushTarget,
 	if s.pushService == nil || len(targets) == 0 {
 		return
 	}
-	go func(deliveries []notificationPushTarget) {
+	deliveries := append([]notificationPushTarget(nil), targets...)
+	safego.Go("push notification", func() {
 		_ = s.deliverPush(deliveries, title, body, payload, groupID, nType)
-	}(append([]notificationPushTarget(nil), targets...))
+	})
 }
 
 func (s *NotificationService) deliverPush(targets []notificationPushTarget, title, body string, payload models.NotificationPayload, groupID uuid.UUID, nType string) error {
@@ -528,7 +530,8 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 	if s.mailService == nil || len(userIDs) == 0 {
 		return
 	}
-	go func(ids []uuid.UUID) {
+	ids := append([]uuid.UUID(nil), userIDs...)
+	safego.Go("notification email", func() {
 		emailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		recipients, err := s.groupRepo.ListMemberEmailsByGroup(emailCtx, groupID)
@@ -555,7 +558,7 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 					Msg("notification email delivery failed")
 			}
 		}
-	}(append([]uuid.UUID(nil), userIDs...))
+	})
 }
 
 // emailText writes a notification email in the recipient's app language, as

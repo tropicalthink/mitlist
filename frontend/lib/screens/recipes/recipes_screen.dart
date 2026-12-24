@@ -10,6 +10,7 @@ import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
@@ -19,15 +20,18 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/format_number.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
+import '../../services/sse_service.dart' show SseEvent;
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
@@ -157,6 +161,54 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     super.initState();
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
+    _liveSub = ref.read(sseServiceProvider).events.listen((event) {
+      if (!_tabLoadStarted || event.groupId != _groupId) return;
+      if (event.isResync ||
+          event.type.startsWith('recipe:') && event.type != 'recipe:cooked') {
+        _live.schedule(0);
+      }
+    });
+  }
+
+  StreamSubscription<SseEvent>? _liveSub;
+  late final CoalescedRefresh<int> _live = CoalescedRefresh((_) => _catchUp());
+
+  /// A housemate shared, changed or removed a recipe: the newest page is read
+  /// again and laid over what is shown, which keeps its place.
+  Future<void> _catchUp() async {
+    final groupId = _groupId;
+    if (!mounted || groupId == null) return;
+    if (_viewState != _ViewState.loaded && _viewState != _ViewState.empty) {
+      return;
+    }
+    final asked = _recipesRequestSeq;
+    final repo = await ref.read(recipeRepositoryProvider.future);
+    final page = await repo.loadRecipesPage(
+      limit: _pageLimit,
+      groupId: groupId,
+      tags: _selectedTags.toList(),
+    );
+    if (!mounted || page.fromCache || groupId != _groupId) return;
+    if (asked != _recipesRequestSeq) return;
+    final fresh = page.recipes.map(_fromApi).toList();
+    final ids = {for (final r in fresh) r.id};
+    // Past the first page a recipe that is missing may only be further down.
+    final older = page.hasMore
+        ? _recipes.skip(_pageLimit).where((r) => !ids.contains(r.id)).toList()
+        : const <_Recipe>[];
+    setState(() {
+      _recipes
+        ..clear()
+        ..addAll(fresh)
+        ..addAll(older);
+      if (older.isEmpty) {
+        _serverOffset = page.serverCount;
+        _hasMore = page.hasMore;
+      }
+      _viewState = _recipes.isEmpty && _selectedTags.isEmpty
+          ? _ViewState.empty
+          : _ViewState.loaded;
+    });
   }
 
   void _activateTabIfNeeded() {
@@ -177,6 +229,8 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     _searchController.dispose();
     _searchFocus.dispose();
     _searchDebounce?.cancel();
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
     super.dispose();
   }
 
@@ -333,8 +387,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Future<void> _loadKitchen() async {
     final l10n = AppLocalizations.of(context)!;
+    // Pulling to refresh keeps the page; a first load, a retry or another
+    // household shows the skeleton.
+    final keeps =
+        (_viewState == _ViewState.loaded || _viewState == _ViewState.empty) &&
+            ref.read(currentGroupIdProvider) == _groupId;
     setState(() {
-      _viewState = _ViewState.loading;
+      if (!keeps) _viewState = _ViewState.loading;
       _errorMessage = null;
       _loadMoreErrorMessage = null;
       _hasMore = true;
@@ -1027,12 +1086,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Widget _buildEmptyState({TabIntroScope? intro}) {
     final l10n = AppLocalizations.of(context)!;
+    final groupId = _groupId;
+    final weekPlanned = isValidGroupId(groupId) &&
+        (ref
+                .watch(weekMealPlansSummaryProvider(groupId!))
+                .valueOrNull
+                ?.isNotEmpty ??
+            false);
     final addRecipe = AppButton(
       text: l10n.recipeAddRecipe,
       icon: const AppIcon(name: 'plus'),
       onPressed: _onAddRecipe,
     );
-    if (intro != null) {
+    if (intro != null && !weekPlanned) {
       // The line says what the empty state would, so it takes its place.
       return RefreshIndicator(
         color: Theme.of(context).colorScheme.primary,
@@ -1074,9 +1140,20 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // No cookbook or meal-plan tiles yet: both need a recipe
-                    // to hold, so before the first one they only lead to
-                    // another empty screen.
+                    // No cookbook or meal-plan tiles before the first recipe:
+                    // they only lead to another empty screen. A week with
+                    // meals in it (eating out, leftovers, a recipe since
+                    // deleted) keeps its way in.
+                    if (weekPlanned) ...[
+                      _QuickActions(
+                        collectionCount: _collections.length,
+                        showCookbooks: _collections.isNotEmpty,
+                        groupId: _groupId,
+                        onCookbooks: _openCookbooks,
+                        onMealPlan: _openMealPlan,
+                      ),
+                      const SizedBox(height: MitlistSpacing.md),
+                    ],
                     AppEmptyState(
                       title: l10n.recipeBuildKitchen,
                       description: l10n.recipeBuildKitchenDesc,
@@ -1141,7 +1218,7 @@ class _SortPicker extends StatelessWidget {
               padding: AppCardPadding.md,
               interactive: true,
               onTap: () => Navigator.of(context).pop(option),
-              semanticLabel: label,
+              selected: option == current,
               child: Row(
                 children: [
                   Expanded(
@@ -1251,7 +1328,6 @@ class _QuickActionTile extends StatelessWidget {
       interactive: onTap != null,
       animated: true,
       onTap: onTap,
-      semanticLabel: title,
       child: Row(
         children: [
           AppIcon(
@@ -1411,37 +1487,40 @@ class _RecipeCard extends StatelessWidget {
       child: Row(
         children: <Widget>[
           if (thumbnail != null) ...[
-            thumbnail,
+            // The title beside it says whose picture it is.
+            ExcludeSemantics(child: thumbnail),
             const SizedBox(width: MitlistSpacing.md),
           ],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                PatinaTitle(
-                  recipe.title,
-                  // The house favourite is marked like the most cooked.
-                  level: houseFavourite ? 2 : wear,
-                  seed: patinaSeed(recipe.id),
-                  style: theme.textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w500),
-                ),
-                if (meta.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(meta,
-                      style: muted,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
-                ],
-                if (recipe.tags.isNotEmpty)
-                  Text(
-                    recipe.tags.join(', '),
-                    style: muted,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            child: TapWords(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  PatinaTitle(
+                    recipe.title,
+                    // The house favourite is marked like the most cooked.
+                    level: houseFavourite ? 2 : wear,
+                    seed: patinaSeed(recipe.id),
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500),
                   ),
-              ],
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(meta,
+                        style: muted,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                  ],
+                  if (recipe.tags.isNotEmpty)
+                    Text(
+                      recipe.tags.join(', '),
+                      style: muted,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
             ),
           ),
           IconButton(
@@ -1456,11 +1535,7 @@ class _RecipeCard extends StatelessWidget {
         ],
       ),
     );
-    return Semantics(
-      button: true,
-      label: l10n.recipeOpenRecipe(recipe.title),
-      child: InkWell(onTap: onTap, child: row),
-    );
+    return AppTapAround(ink: true, onTap: onTap, child: row);
   }
 }
 

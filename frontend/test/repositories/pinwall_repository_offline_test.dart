@@ -9,6 +9,7 @@ import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/services/pinwall_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/note_seed.dart';
 
 import '../support/fakes.dart';
 
@@ -303,6 +304,19 @@ void main() {
       expect(post.id, 'server-7');
     });
 
+    test('a note keeps its colour and its tilt as it syncs', () async {
+      final tempId = await repo.createPostOfflineFirst(groupId,
+          content: 'WiFi code', userId: 'u1');
+      final pinned = (await repo.getPostsOnce(groupId)).single;
+      expect(pinned.color, isNotNull);
+      remote.createdId = 'server-9';
+
+      await repo.drainOutboxOnce();
+
+      expect(remote.created.single['color'], pinned.color);
+      expect(noteSeed('server-9'), noteSeed(tempId));
+    });
+
     test('an edit of a pending note waits for its create, spending nothing',
         () async {
       final tempId = await repo.createPostOfflineFirst(groupId,
@@ -476,6 +490,7 @@ class _RecordingPinwallService implements PinwallService {
     DateTime? remindAt,
     String? linkedEntityType,
     String? linkedEntityId,
+    String? color,
     String? idempotencyKey,
   }) async {
     if (failCreate) {
@@ -485,7 +500,11 @@ class _RecordingPinwallService implements PinwallService {
       );
     }
     await onCreate?.call();
-    created.add({'content': content, 'linkedEntityId': linkedEntityId});
+    created.add({
+      'content': content,
+      'linkedEntityId': linkedEntityId,
+      'color': color,
+    });
     final post = PinwallPost(
       id: createdId,
       groupId: groupId,

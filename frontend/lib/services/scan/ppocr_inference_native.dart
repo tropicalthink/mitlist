@@ -4,31 +4,22 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
-import 'package:image/image.dart' as img;
 import 'package:onnxruntime/onnxruntime.dart';
 
-import 'ocr_lexicon.dart';
-import 'ppocr_processor.dart';
+import 'page_photo.dart';
+import 'scan_engine.dart';
 import 'scan_models.dart';
 
-const _detectorAsset = 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
-const _recognizerAsset = 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
-const _charactersAsset = 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
+const _detectorAsset = 'assets/models/scan/detector.onnx';
+const _listDetectorAsset = 'assets/models/scan/list_detector.onnx';
+const _recognizerAsset = 'assets/models/scan/recognizer.onnx';
+const _charactersAsset = 'assets/models/scan/characters.json';
+const _wordsAsset = 'assets/models/scan/words.txt';
 
-/// Slant below which a photo is read as it is.
-const double kMinDeskewDegrees = 2;
-
-/// Text boxes read from one page. A list rarely has more than a few dozen; a
-/// long receipt has a name box and a price box on every row.
-const int kMaxListRegions = 80;
-const int kMaxDocumentRegions = 240;
-
-// Catalog names, for the decoder's unknown-word model and cold-start shortlist.
-const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
-
-/// Runs both PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
+/// Runs the PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
 /// Android and iOS. No platform OCR API, network request, or cloud model is
 /// involved.
 ///
@@ -36,35 +27,31 @@ const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
 /// JPEG decode, tensor building, detector post-processing, line crops, CTC
 /// beam search and strikethrough analysis are seconds of pure Dart per page,
 /// and on the calling (UI) isolate they froze the scan screen. The worker owns
-/// both ONNX sessions and runs them synchronously.
+/// the ONNX sessions and runs them synchronously.
 class PpOcrInference {
-  PpOcrInference({PpOcrProcessor processor = const PpOcrProcessor()})
-      : _processor = processor;
-
-  final PpOcrProcessor _processor;
   Future<_OcrWorker>? _worker;
   Completer<void>? _operationLock;
   bool _disposed = false;
 
-  /// Reads [imageBytes]. [lexicon] is the household's own vocabulary: a line
-  /// is read as one of those words when the pixels support it about as well
-  /// as the recognizer's own reading (see PpOcrProcessor.decodeLineWithLexicon).
+  /// Reads [imageBytes]. [household] is every spelling the household has used
+  /// and how often: a list's line is read against it and the picture at once.
   /// A [OcrPageKind.document] is read as it stands, with no vocabulary.
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
-    List<OcrLexiconEntry> lexicon = const [],
+    Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
+    void Function(PageSeen seen)? onSeen,
   }) =>
       _withOperationLock(() async {
         final worker = await _ensureWorker();
-        return worker.recognise(imageBytes, lexicon, kind);
+        return worker.recognise(imageBytes, household, kind, onSeen);
       });
 
   Future<List<OcrLine>> recogniseFromPath(String path) async =>
       recognise(await File(path).readAsBytes());
 
   Future<_OcrWorker> _ensureWorker() {
-    return _worker ??= _OcrWorker.start(_processor).catchError(
+    return _worker ??= _OcrWorker.start().catchError(
       (Object error, StackTrace stackTrace) {
         // A failed start (missing models) may succeed after a later fetch.
         _worker = null;
@@ -114,26 +101,16 @@ class _OcrWorker {
   final Isolate _isolate;
   final SendPort _commands;
 
-  static Future<_OcrWorker> start(PpOcrProcessor processor) async {
+  static Future<_OcrWorker> start() async {
     // rootBundle is a platform channel, so the bytes are read here and moved
     // (not copied) to the worker.
     final detector = await _loadAsset(_detectorAsset);
+    final listDetector = await _loadAsset(_listDetectorAsset);
     final recognizer = await _loadAsset(_recognizerAsset);
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
             .cast<String>();
-    var catalogNames = const <String>[];
-    try {
-      final autocomplete =
-          jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
-              as Map<String, dynamic>;
-      catalogNames = [
-        for (final entry in autocomplete['entries'] as List)
-          (entry as List)[2] as String,
-      ];
-    } catch (_) {
-      // Without the catalog the decoder still reads against the household.
-    }
+    final words = await rootBundle.loadString(_wordsAsset, cache: false);
 
     final handshake = ReceivePort();
     final isolate = await Isolate.spawn(
@@ -148,10 +125,10 @@ class _OcrWorker {
     commands.send(_InitRequest(
       reply: reply.sendPort,
       detector: TransferableTypedData.fromList([detector]),
+      listDetector: TransferableTypedData.fromList([listDetector]),
       recognizer: TransferableTypedData.fromList([recognizer]),
       characters: characters,
-      catalogNames: catalogNames,
-      detectorMaxSide: processor.detectorMaxSide,
+      words: words,
     ));
     final result = await reply.first;
     reply.close();
@@ -164,17 +141,30 @@ class _OcrWorker {
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
+    void Function(PageSeen seen)? onSeen,
   ) async {
+    final pixels = await decodePixels(imageBytes);
     final reply = ReceivePort();
     _commands.send(_RecogniseRequest(
       reply: reply.sendPort,
-      image: TransferableTypedData.fromList([imageBytes]),
-      lexicon: lexicon,
+      image:
+          pixels == null ? TransferableTypedData.fromList([imageBytes]) : null,
+      pixels: pixels,
+      household: household,
       kind: kind,
+      follow: onSeen != null,
     ));
-    final result = await reply.first;
+    Object? result;
+    await for (final message in reply) {
+      if (message is PageSeen) {
+        onSeen?.call(message);
+        continue;
+      }
+      result = message;
+      break;
+    }
     reply.close();
     if (result is _WorkerError) {
       throw StateError('PP-OCR recognition failed: ${result.message}');
@@ -196,36 +186,87 @@ class _OcrWorker {
   }
 }
 
+/// A decoded photo on its way to the worker, [PagePhoto.kRows] rows apiece.
+class PhotoPixels {
+  const PhotoPixels(this.width, this.height, this.pieces);
+
+  final int width;
+  final int height;
+  final List<TransferableTypedData> pieces;
+
+  PagePhoto photo() => PagePhoto.fromRows(
+      width,
+      height,
+      (top, count) =>
+          pieces[top ~/ PagePhoto.kRows].materialize().asUint8List());
+}
+
+/// Decodes a photo with the engine's own decoder: the one browsers have, so
+/// the same photo gives the same pixels and reads the same everywhere. Dart's
+/// rounds colours otherwise, takes four times as long and knows fewer formats;
+/// it is left for a photo the engine refuses (null).
+Future<PhotoPixels?> decodePixels(Uint8List bytes) async {
+  try {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    final width = image.width, height = image.height;
+    final data = await image.toByteData();
+    image.dispose();
+    if (data == null) return null;
+    final rgba = data.buffer.asUint8List(data.offsetInBytes);
+    final pieces = <TransferableTypedData>[];
+    final step = PagePhoto.kRows * width * 4, end = width * height * 4;
+    for (var at = 0; at < end; at += step) {
+      // Copied here, on the screen's own isolate: a little at a time.
+      pieces.add(TransferableTypedData.fromList(
+          [Uint8List.sublistView(rgba, at, math.min(at + step, end))]));
+      await Future<void>.delayed(Duration.zero);
+    }
+    return PhotoPixels(width, height, pieces);
+  } catch (_) {
+    return null;
+  }
+}
+
 class _InitRequest {
   const _InitRequest({
     required this.reply,
     required this.detector,
+    required this.listDetector,
     required this.recognizer,
     required this.characters,
-    required this.catalogNames,
-    required this.detectorMaxSide,
+    required this.words,
   });
 
   final SendPort reply;
   final TransferableTypedData detector;
+  final TransferableTypedData listDetector;
   final TransferableTypedData recognizer;
   final List<String> characters;
-  final List<String> catalogNames;
-  final int detectorMaxSide;
+  final String words;
 }
 
 class _RecogniseRequest {
   const _RecogniseRequest({
     required this.reply,
     required this.image,
-    required this.lexicon,
+    required this.pixels,
+    required this.household,
     required this.kind,
+    required this.follow,
   });
 
   final SendPort reply;
-  final TransferableTypedData image;
-  final List<OcrLexiconEntry> lexicon;
+
+  /// The photo as a file, or as [pixels].
+  final TransferableTypedData? image;
+  final PhotoPixels? pixels;
+  final Map<String, int> household;
   final OcrPageKind kind;
+
+  /// Someone looks on: say what is seen on the way.
+  final bool follow;
 }
 
 class _CloseRequest {
@@ -245,7 +286,7 @@ void _ocrWorkerMain(SendPort handshake) {
   handshake.send(commands.sendPort);
   _OcrEngine? engine;
 
-  commands.listen((message) {
+  commands.listen((message) async {
     switch (message) {
       case _InitRequest():
         try {
@@ -261,10 +302,12 @@ void _ocrWorkerMain(SendPort handshake) {
           return;
         }
         try {
-          message.reply.send(current.recognise(
-            message.image.materialize().asUint8List(),
-            message.lexicon,
+          message.reply.send(await current.recognise(
+            message.image?.materialize().asUint8List(),
+            message.pixels,
+            message.household,
             message.kind,
+            message.follow ? message.reply.send : null,
           ));
         } catch (error) {
           message.reply.send(_WorkerError('$error'));
@@ -278,27 +321,12 @@ void _ocrWorkerMain(SendPort handshake) {
   });
 }
 
-/// The worker-side OCR pipeline. Owns the ONNX environment and sessions.
+/// The worker's ONNX sessions, and the shared reader that uses them.
 class _OcrEngine {
-  _OcrEngine._(
-    this._processor,
-    this._detector,
-    this._recognizer,
-    this._characters,
-    this._allowedClasses,
-    this._unknownWords,
-    this._catalog,
-  ) : _positions =
-            PpOcrProcessor.positionsByCharacter(_characters, _allowedClasses);
+  _OcrEngine._(this._sessions, this._reader);
 
-  final PpOcrProcessor _processor;
-  final OrtSession _detector;
-  final OrtSession _recognizer;
-  final List<String> _characters;
-  final Int32List _allowedClasses;
-  final Map<String, int> _positions;
-  final CharacterBigramModel _unknownWords;
-  final CatalogShortlist _catalog;
+  final List<OrtSession> _sessions;
+  final ScanEngine _reader;
 
   static _OcrEngine create(_InitRequest request) {
     OrtEnv.instance.init();
@@ -306,23 +334,32 @@ class _OcrEngine {
       ..setIntraOpNumThreads(4)
       ..setInterOpNumThreads(1)
       ..setSessionGraphOptimizationLevel(GraphOptimizationLevel.ortEnableAll);
-    OrtSession? detector;
+    final sessions = <OrtSession>[];
+    OrtSession open(TransferableTypedData model) {
+      final session =
+          OrtSession.fromBuffer(model.materialize().asUint8List(), options);
+      sessions.add(session);
+      return session;
+    }
+
     try {
-      detector = OrtSession.fromBuffer(
-          request.detector.materialize().asUint8List(), options);
-      final recognizer = OrtSession.fromBuffer(
-          request.recognizer.materialize().asUint8List(), options);
+      final detector = open(request.detector);
+      final listDetector = open(request.listDetector);
+      final recognizer = open(request.recognizer);
       return _OcrEngine._(
-        PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
-        detector,
-        recognizer,
-        request.characters,
-        PpOcrProcessor.latinClasses(request.characters),
-        CharacterBigramModel.train(request.catalogNames),
-        CatalogShortlist(request.catalogNames),
+        sessions,
+        ScanEngine(
+          detector: (data, shape) => _run(detector, data, shape),
+          listDetector: (data, shape) => _run(listDetector, data, shape),
+          recognizer: (data, shape) => _run(recognizer, data, shape),
+          characters: request.characters,
+          words: request.words,
+        ),
       );
     } catch (_) {
-      detector?.release();
+      for (final session in sessions) {
+        session.release();
+      }
       OrtEnv.instance.release();
       rethrow;
     } finally {
@@ -330,164 +367,35 @@ class _OcrEngine {
     }
   }
 
-  List<List<double>> _detect(img.Image source) {
-    final input = _processor.detectorTensor(source);
-    return _detectorProbability(_run(
-      _detector,
-      input.data,
-      [1, 3, input.height, input.width],
-    ));
-  }
-
-  List<OcrLine> recognise(
-    Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+  Future<List<OcrLine>> recognise(
+    Uint8List? imageBytes,
+    PhotoPixels? pixels,
+    Map<String, int> household,
     OcrPageKind kind,
-  ) {
-    final photo = _processor.decode(imageBytes);
-    // Thumbnails and screenshots are enlarged so handwriting reaches the
-    // recognizer at a readable height.
-    var source = _processor.normalizeScale(photo);
-    var geometry = PpOcrGeometry(
-      originalWidth: photo.width,
-      originalHeight: photo.height,
-      scale: source.width / photo.width,
-    );
-    var probability = _detect(source);
-    // A list photographed at an angle gives axis-aligned boxes that cut
-    // through neighbouring lines. Straighten it and detect again.
-    final skew = _processor.estimateSkewDegrees(probability);
-    if (skew.abs() >= kMinDeskewDegrees) {
-      source = _processor.rotate(source, -skew);
-      geometry = PpOcrGeometry(
-        originalWidth: photo.width,
-        originalHeight: photo.height,
-        scale: geometry.scale,
-        rotationDegrees: -skew,
-        rotatedWidth: source.width,
-        rotatedHeight: source.height,
-      );
-      probability = _detect(source);
-    }
-    final regions = _processor.detectorRegions(
-      probability,
-      originalWidth: source.width,
-      originalHeight: source.height,
-    );
+    void Function(PageSeen seen)? onSeen,
+  ) =>
+      _reader.read(
+          pixels?.photo() ?? PagePhoto.decode(imageBytes!), household, kind,
+          onSeen: onSeen);
 
-    final recognized = <PpOcrRecognizedRegion>[];
-    final evidence = Map<PpOcrRecognizedRegion, PpOcrLineEvidence>.identity();
-    final maxRegions = switch (kind) {
-      OcrPageKind.list => kMaxListRegions,
-      OcrPageKind.document => kMaxDocumentRegions,
-    };
-    for (final region in regions.take(maxRegions)) {
-      final crop = _processor.crop(source, region);
-      final recognitionInput = _processor.recognitionTensor(crop);
-      final logits = _recognitionLogits(_run(
-        _recognizer,
-        recognitionInput.data,
-        [1, 3, recognitionInput.height, recognitionInput.width],
-      ));
-      final candidates = _processor.decodeCtcCandidates(
-        logits,
-        _characters,
-        allowedClasses: _allowedClasses,
-      );
-      final decoded = candidates.first;
-      if (decoded.text.isEmpty) continue;
-      final fragment = PpOcrRecognizedRegion(
-        region: region,
-        text: decoded.text,
-        confidence: decoded.confidence,
-        crossedOut: _processor.hasStrikethrough(crop),
-        alternatives: candidates.skip(1).toList(growable: false),
-      );
-      recognized.add(fragment);
-      evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
-    }
-
-    final decided = <PpOcrRecognizedRegion>[];
-    if (kind == OcrPageKind.document) {
-      // A receipt or a recipe says what it says: an item called
-      // "Apfelschorle" must not be read as the household's "Apfelsaft".
-      decided.addAll(recognized);
-    } else {
-      for (final group in _processor.lineGroups(recognized)) {
-        decided.addAll(_readAgainstVocabulary(group, evidence, lexicon));
-      }
-    }
-
-    return _processor.mergeLineFragments(decided).map((line) {
-      // Boxes are reported on the photo the caller sent.
-      final region = geometry.mapBack(line.region);
-      return OcrLine(
-        text: line.text,
-        confidence: line.confidence,
-        markStatus: line.crossedOut ? MarkStatus.crossedOut : MarkStatus.normal,
-        bbox: OcrBBox(
-          region.left.toDouble(),
-          region.top.toDouble(),
-          region.width.toDouble(),
-          region.height.toDouble(),
-        ),
-        alternatives: [
-          for (final candidate in line.alternatives)
-            OcrAlternative(
-              text: candidate.text,
-              relativeScore: candidate.confidence,
-            ),
-        ],
-      );
-    }).toList(growable: false);
-  }
-
-  /// Re-reads one visual line against the household's words and the closest
-  /// catalog names. The recognizer's own reading stays the first alternative
-  /// whenever a word replaces it.
-  List<PpOcrRecognizedRegion> _readAgainstVocabulary(
-    List<PpOcrRecognizedRegion> line,
-    Map<PpOcrRecognizedRegion, PpOcrLineEvidence> evidence,
-    List<OcrLexiconEntry> lexicon,
-  ) {
-    // A crossed-out line is not added to the list; re-reading it only risks
-    // changing how it is matched against the strike.
-    if (line.any((fragment) => fragment.crossedOut)) return line;
-    final raw = line.map((fragment) => fragment.text).join(' ');
-    final chosen = PpOcrProcessor.decodeLineWithLexicon(
-      [for (final fragment in line) evidence[fragment]!],
-      [for (final fragment in line) fragment.text],
-      [...lexicon, ..._catalog.near(raw)],
-      _positions,
-      rawLogPrior:
-          math.log(kUnknownWordMass) + _unknownWords.logProbability(raw),
-    );
-    if (chosen == null) return line;
-    return [
-      for (var i = 0; i < line.length; i++)
-        PpOcrRecognizedRegion(
-          region: line[i].region,
-          text: chosen[i],
-          confidence: line[i].confidence,
-          crossedOut: line[i].crossedOut,
-          alternatives: [
-            if (chosen[i] != line[i].text) PpOcrDecodedText(line[i].text, 1),
-            ...line[i].alternatives,
-          ],
-        ),
-    ];
-  }
-
-  Object? _run(OrtSession session, Float32List data, List<int> shape) {
+  /// Runs a graph and returns the last two sides of what it answers as rows.
+  static List<List<double>> _run(
+      OrtSession session, Float32List data, List<int> shape) {
     final input = OrtValueTensor.createTensorWithDataList(data, shape);
     final options = OrtRunOptions();
     List<OrtValue?>? outputs;
     try {
       outputs = session.run(options, {'x': input});
-      if (outputs.isEmpty || outputs.first == null) {
+      final output = outputs.isEmpty ? null : outputs.first;
+      if (output is! OrtValueTensor) {
         throw StateError('ONNX inference returned no output.');
       }
-      return outputs.first!.value;
+      final width = output.shape.last;
+      final all = output.floats;
+      return [
+        for (var at = 0; at < all.length; at += width)
+          Float32List.sublistView(all, at, at + width),
+      ];
     } finally {
       input.release();
       options.release();
@@ -499,29 +407,10 @@ class _OcrEngine {
     }
   }
 
-  List<List<double>> _detectorProbability(Object? output) {
-    final batch = output as List<dynamic>;
-    final channels = batch.single as List<dynamic>;
-    final rows = channels.single as List<dynamic>;
-    return rows
-        .map((row) => (row as List<dynamic>)
-            .map((value) => (value as num).toDouble())
-            .toList(growable: false))
-        .toList(growable: false);
-  }
-
-  List<List<double>> _recognitionLogits(Object? output) {
-    final batch = output as List<dynamic>;
-    return (batch.single as List<dynamic>)
-        .map((timestep) => (timestep as List<dynamic>)
-            .map((value) => (value as num).toDouble())
-            .toList(growable: false))
-        .toList(growable: false);
-  }
-
   void release() {
-    _detector.release();
-    _recognizer.release();
+    for (final session in _sessions) {
+      session.release();
+    }
     OrtEnv.instance.release();
   }
 }

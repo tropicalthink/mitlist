@@ -1009,10 +1009,6 @@ void main() {
     expect(find.text('Improve offline handwriting OCR'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
 
-    // Products and shops are the household's: in its settings now.
-    expect(find.text('Products'), findsNothing);
-    expect(find.text('Shopping locations'), findsNothing);
-
     await tester.tap(find.text('Connections'));
     await _pumpAfter(tester);
     expect(find.text('Shared calendars'), findsOneWidget);
@@ -1903,7 +1899,7 @@ void main() {
     );
 
     // The two documents are links inside one sentence.
-    await tester.tapOnText(find.textRange.ofSubstring('Terms of Service'));
+    await tester.tap(find.text('Terms of Service'));
     await _pumpAfter(tester);
     expect(find.text('Terms of Service'), findsWidgets);
     expect(
@@ -1914,7 +1910,7 @@ void main() {
     Navigator.of(tester.element(find.text('Terms of Service').first)).pop();
     await _pumpAfter(tester);
 
-    await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
+    await tester.tap(find.text('Privacy Policy'));
     await _pumpAfter(tester);
     expect(find.text('Privacy Policy'), findsWidgets);
     expect(
@@ -2444,7 +2440,7 @@ void main() {
     );
 
     // Alone in the household: nobody has joined yet.
-    expect(find.text('Sam joined \u00b7 today'), findsNothing);
+    expect(find.text('Joined the household \u00b7 today'), findsNothing);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -2479,12 +2475,14 @@ void main() {
     ));
     await tester.pump();
     expect(find.byType(HubSkeleton), findsNothing);
+    // The feed reads once a burst of news has settled for a second.
+    await tester.pump(const Duration(seconds: 1));
     await _pumpAfter(tester);
 
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival starts the activity feed, read again without a reload.
-    expect(find.text('Sam joined \u00b7 today'), findsOneWidget);
+    expect(find.text('Joined the household \u00b7 today'), findsOneWidget);
   });
 
   testWidgets(
@@ -3745,6 +3743,7 @@ class FakePinwallService implements PinwallService {
       DateTime? remindAt,
       String? linkedEntityType,
       String? linkedEntityId,
+      String? color,
       String? idempotencyKey}) async {
     throw UnimplementedError();
   }

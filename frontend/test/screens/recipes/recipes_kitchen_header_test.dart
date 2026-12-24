@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/screens/recipes/recipes_screen.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -90,7 +92,8 @@ void main() {
     SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
   });
 
-  Future<void> pump(WidgetTester tester, int recipeCount) async {
+  Future<void> pump(WidgetTester tester, int recipeCount,
+      {List<MealPlan>? week}) async {
     await tester.binding.setSurfaceSize(const Size(500, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = AppDatabase(
@@ -109,6 +112,9 @@ void main() {
           recipeServiceProviderAsync
               .overrideWith((ref) async => _Recipes(_recipes(recipeCount))),
           appDatabaseProvider.overrideWithValue(db),
+          if (week != null)
+            weekMealPlansSummaryProvider(_groupId)
+                .overrideWith((ref) async => week),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -183,6 +189,25 @@ void main() {
       prefs.getBool(TabIntroStore.key(TabIntro.kitchen, 'me', _groupId)),
       isTrue,
     );
+  });
+
+  testWidgets('without a recipe, a week with meals keeps its way in',
+      (tester) async {
+    final day = DateTime(2026, 1, 1);
+    await pump(tester, 0, week: [
+      MealPlan(
+        id: 'm1',
+        groupId: _groupId,
+        date: day,
+        slot: 'dinner',
+        entry: const EatingOut(),
+        servings: 2,
+        createdAt: day,
+        updatedAt: day,
+      ),
+    ]);
+    expect(find.text(l10n.recipeQuickMealPlan), findsOneWidget);
+    expect(find.text(l10n.recipeAddRecipe), findsWidgets);
   });
 
   testWidgets('a kitchen with recipes has no first-visit line', (tester) async {

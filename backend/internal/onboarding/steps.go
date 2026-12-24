@@ -76,7 +76,7 @@ var Steps = []Step{
 		Heading: "Lists that keep up with you",
 		Intro:   "A few things the shopping list does that are easy to miss.",
 		Tips: []Tip{
-			{Title: "Sorted by aisle", Body: "Pick the store you shop at and the list groups itself the way the shop is laid out, so you stop walking back for the onions.", Path: "/you/shopping-locations"},
+			{Title: "Sorted by aisle", Body: "Pick the store you shop at and the list groups itself the way the shop is laid out, so you stop walking back for the onions.", Path: "/lists"},
 			{Title: "Scan a paper note", Body: "The scanner reads a handwritten list straight into the app. It runs on your phone; nothing is uploaded.", Path: "/scanner"},
 			{Title: "From meal plan to list", Body: "Plan the week's dinners and send the ingredients to the shopping list in one tap.", Path: "/recipes/meal-plan"},
 		},

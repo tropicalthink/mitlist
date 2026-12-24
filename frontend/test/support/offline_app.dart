@@ -11,15 +11,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/initial_sync_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/services/api_client.dart';
+import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/auth_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
@@ -308,6 +309,25 @@ class _Auth implements AuthService {
       );
 
   @override
+  String? get localDataOwner => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(
+      StateError('not in this test: ${invocation.memberName}'));
+}
+
+/// The real one has an API client of its own, which reaches for the network.
+class _Attachments implements AttachmentService {
+  @override
+  Future<StorageUsage> getStorageUsage({required String groupId}) async =>
+      const StorageUsage(
+          usedBytes: 0,
+          reservedBytes: 0,
+          limitBytes: 1 << 30,
+          availableBytes: 1 << 30,
+          unlimited: false);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(
       StateError('not in this test: ${invocation.memberName}'));
 }
@@ -322,24 +342,23 @@ class _NoSse extends SseService {
   void dispose() => _c.close();
 }
 
-class _NoBundled extends BundledGrocerySuggestionService {
-  @override
-  Future<List<GrocerySuggestion>> suggest(String query,
-          {int limit = 8}) async =>
-      const [];
-}
-
 /// The app wired to [net] through its real API client (interceptors and
 /// all), on a database that outlives a single pump, so a test can use the
 /// app once on a good network and then open it again on a bad one.
 class OfflineApp {
-  OfflineApp({HouseholdServer? server, QueryInterceptor? queries})
+  /// [database]: one that already exists (an older version's file), instead
+  /// of a new one in memory.
+  OfflineApp(
+      {HouseholdServer? server,
+      QueryInterceptor? queries,
+      AppDatabase? database})
       : server = server ?? HouseholdServer(),
-        db = AppDatabase(DatabaseConnection(
-            queries == null
-                ? NativeDatabase.memory()
-                : NativeDatabase.memory().interceptWith(queries),
-            closeStreamsSynchronously: true)) {
+        db = database ??
+            AppDatabase(DatabaseConnection(
+                queries == null
+                    ? NativeDatabase.memory()
+                    : NativeDatabase.memory().interceptWith(queries),
+                closeStreamsSynchronously: true)) {
     net = FakeNetwork(routes: this.server.routes());
   }
 
@@ -381,9 +400,10 @@ class OfflineApp {
         }),
         authStateProvider.overrideWith((ref) => true),
         authServiceProviderAsync.overrideWith((ref) async => _Auth()),
+        attachmentServiceProviderAsync
+            .overrideWith((ref) async => _Attachments()),
         sseServiceProvider.overrideWithValue(_NoSse()),
         grocerySeedProvider.overrideWith((ref) async {}),
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(_NoBundled()),
       ];
 
   /// Opens [screen] as a fresh launch: new providers, the same database, the

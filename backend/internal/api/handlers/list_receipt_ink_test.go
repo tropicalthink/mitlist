@@ -3,12 +3,17 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 )
 
 // receiptWorld is a household with a list (listOpsFixture) and an expense
@@ -21,9 +26,13 @@ type receiptWorld struct {
 func newReceiptWorld(t *testing.T) receiptWorld {
 	t.Helper()
 	w := receiptWorld{listOpsFixture: newListOpsFixture(t, "receipt-ink@example.com")}
-	w.expense = w.createExpense(t, w.group.ID, nil)
 	other := &models.Group{Name: "Elsewhere", CreatedBy: w.user.ID}
 	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), other))
+	// Here, not as an expense is made: "Generate expense" holds the household
+	// while it makes one.
+	_, err := testDB.Exec(context.Background(), `UPDATE groups SET currency = 'EUR' WHERE id = ANY($1)`, []uuid.UUID{w.group.ID, other.ID})
+	require.NoError(t, err)
+	w.expense = w.createExpense(t, w.group.ID, nil)
 	addTestMembership(t, other.ID, w.user.ID, "admin")
 	w.otherExpense = w.createExpense(t, other.ID, nil)
 	return w
@@ -33,8 +42,6 @@ func (w receiptWorld) createExpense(t *testing.T, group uuid.UUID, listItems []u
 	t.Helper()
 	router, _ := newFinanceRouter(t)
 	currency := "EUR"
-	_, err := testDB.Exec(context.Background(), `UPDATE groups SET currency = $2 WHERE id = $1`, group, currency)
-	require.NoError(t, err)
 	body := map[string]any{
 		"group_id": group, "payer_id": w.user.ID, "amount": 4280, "currency": currency,
 		"description": "Market", "category": "groceries", "split_user_ids": []uuid.UUID{w.user.ID},
@@ -175,6 +182,50 @@ func TestTripExpense_ChargesTheTripsLines(t *testing.T) {
 	require.Equal(t, &trip, charged(milk))
 }
 
+// The phone may hang up (a tunnel, a timeout) once its expense is saved: the
+// lines are charged all the same, for its retry is answered with the saved
+// expense and nothing else would ever mark them.
+func TestTripExpense_ChargesTheLinesWhenThePhoneHangsUp(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	milk := w.addItem(t, "Milk", &price)
+	expense, err := newTestFinanceRepo().GetExpenseByID(context.Background(), w.createExpense(t, w.group.ID, nil))
+	require.NoError(t, err)
+
+	gone, hangUp := context.WithCancel(context.Background())
+	hangUp()
+	service := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
+	require.NoError(t, service.ChargeListItems(gone, expense, []uuid.UUID{milk}))
+
+	var charged *uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT generated_expense_id FROM list_items WHERE id = $1`, milk).Scan(&charged))
+	require.Equal(t, &expense.ID, charged)
+}
+
+// "Generate expense" records the expense, then marks what it charged. A phone
+// that hangs up in between must not leave the lines free: its next try would
+// charge them a second time.
+func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	w.addItem(t, "Milk", &price)
+	gone, hangUp := context.WithCancel(context.Background())
+	defer hangUp()
+	var made []uuid.UUID
+	create := func(int64) (uuid.UUID, error) {
+		made = append(made, w.createExpense(t, w.group.ID, nil))
+		hangUp()
+		return made[len(made)-1], nil
+	}
+	_, _, _ = newTestListRepo().GenerateExpenseOnce(gone, w.listID, create)
+
+	id, created, err := newTestListRepo().GenerateExpenseOnce(context.Background(), w.listID, create)
+	require.NoError(t, err)
+	require.Len(t, made, 1, "the second try charged the same lines again")
+	require.False(t, created)
+	require.Equal(t, made[0], id)
+}
+
 // The list cards' preview reads its open items (it scans the item columns,
 // which the receipt ink added to).
 func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
@@ -183,4 +234,92 @@ func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
 	open, err := newTestListRepo().OpenItemsOfGroupLists(context.Background(), w.group.ID, []uuid.UUID{w.listID}, 50, 5)
 	require.NoError(t, err)
 	require.Len(t, open[w.listID].Items, 1)
+}
+
+// chargedRouters are the list and finance routes of one server: both publish
+// to hub.
+func chargedRouters(hub *sse.Hub) (lists, finance chi.Router) {
+	financeService := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
+	financeService.SetHub(hub)
+	listService := services.NewListService(newTestListRepo(), newTestGroupRepo())
+	listService.SetHub(hub)
+	listService.SetExpenses(financeService)
+	router := func(routes func(chi.Router)) chi.Router {
+		r := chi.NewRouter()
+		r.Use(testAuthMiddleware)
+		r.Route("/api/v1", routes)
+		return r
+	}
+	return router(NewListHandler(listService, nil).RegisterRoutes),
+		router(NewFinanceHandler(financeService).RegisterRoutes)
+}
+
+// A line says which expense covers it, so a shopping trip does not count it
+// again; it says nothing once that expense is deleted. Each change reaches
+// the other phones as an item change of its list, which they refetch on.
+func TestChargedLines_AreSentAndAnnounced(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	milk := w.addItem(t, "Milk", &price)
+	salt := w.addItem(t, "Salt", nil)
+	hub := sse.New()
+	lists, finance := chargedRouters(hub)
+	events := hub.Subscribe(w.group.ID.String(), "")
+	defer hub.Unsubscribe(w.group.ID.String(), events)
+	list := "/api/v1/lists/" + w.listID.String()
+
+	covered := func() map[uuid.UUID]any {
+		t.Helper()
+		rec := execRequest(t, lists, http.MethodGet, list+"/items", nil, w.token)
+		requireStatus(t, rec, http.StatusOK)
+		var rows []map[string]any
+		parseJSONResponse(t, rec, &rows)
+		by := map[uuid.UUID]any{}
+		for _, row := range rows {
+			if e, ok := row["generated_expense_id"]; ok {
+				by[uuid.MustParse(row["id"].(string))] = e
+			}
+		}
+		return by
+	}
+	announced := func(why string) {
+		t.Helper()
+		for {
+			select {
+			case raw := <-events:
+				if strings.Contains(string(raw), "list:item_updated") {
+					require.Contains(t, string(raw), w.listID.String())
+					return
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatalf("%s: the other phones hear nothing", why)
+			}
+		}
+	}
+
+	rec := execRequest(t, lists, http.MethodPost, list+"/generate-expense", map[string]any{}, w.token)
+	requireStatus(t, rec, http.StatusCreated)
+	var generated models.Expense
+	parseJSONResponse(t, rec, &generated)
+	require.Equal(t, map[uuid.UUID]any{milk: generated.ID.String()}, covered())
+	announced("generate expense")
+
+	ticked := w.patchItem(t, milk, map[string]any{"checked": true})
+	require.Equal(t, &generated.ID, ticked.GeneratedExpenseID, "an edit's answer keeps it")
+
+	rec = execRequest(t, finance, http.MethodDelete, "/api/v1/expenses/"+generated.ID.String(), nil, w.token)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	require.Empty(t, covered(), "a deleted expense covers nothing")
+	announced("deleted expense")
+
+	rec = execRequest(t, finance, http.MethodPost, "/api/v1/expenses", map[string]any{
+		"group_id": w.group.ID, "payer_id": w.user.ID, "amount": 250, "currency": "EUR",
+		"description": "Market", "category": "groceries", "split_user_ids": []uuid.UUID{w.user.ID},
+		"list_item_ids": []uuid.UUID{milk, salt},
+	}, w.token)
+	requireStatus(t, rec, http.StatusCreated)
+	var trip models.Expense
+	parseJSONResponse(t, rec, &trip)
+	require.Equal(t, map[uuid.UUID]any{milk: trip.ID.String()}, covered())
+	announced("a trip's expense")
 }

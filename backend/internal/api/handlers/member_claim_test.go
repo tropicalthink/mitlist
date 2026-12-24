@@ -12,9 +12,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // "That was me" (plans/071, D-83): someone who came back says a lost guest
@@ -152,6 +154,25 @@ func TestThatWasMe_MergeKeepsEveryBalance(t *testing.T) {
 	assert.Equal(t, "admin", roster[w.carol.ID].Role, "and with it the first place (what older apps read)")
 }
 
+// A cookbook shared with the household can only be changed by its owner, so
+// the guest's becomes the claimer's; one of their own stays with the guest.
+func TestThatWasMe_TheHouseholdsCookbookFollows(t *testing.T) {
+	w := newClaimWorld(t)
+	shared, own := uuid.New(), uuid.New()
+	execSQL(t, `INSERT INTO collections (id, user_id, group_id, name) VALUES ($1, $2, $3, 'Ours')`, shared, w.alice.ID, w.group.ID)
+	execSQL(t, `INSERT INTO collections (id, user_id, name) VALUES ($1, $2, 'Mine')`, own, w.alice.ID)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+
+	owner := func(id uuid.UUID) (u uuid.UUID) {
+		require.NoError(t, testDB.QueryRow(context.Background(), `SELECT user_id FROM collections WHERE id = $1`, id).Scan(&u))
+		return u
+	}
+	assert.Equal(t, w.carol.ID, owner(shared))
+	assert.Equal(t, w.alice.ID, owner(own))
+}
+
 // Who can be claimed, by whom, and when.
 func TestThatWasMe_Refusals(t *testing.T) {
 	w := newClaimWorld(t)
@@ -200,6 +221,193 @@ func TestThatWasMe_TheGuestComingBackEndsIt(t *testing.T) {
 	assert.True(t, w.lives(t, w.alice))
 }
 
+// A guest who saves their account (Apple, Google, an email) while a claim is
+// open is there, and using it: neither a housemate's yes nor the job may
+// merge them away, though an account has no guest's last use to compare.
+func TestThatWasMe_AGuestWhoSavedTheirAccountIsBack(t *testing.T) {
+	w := newClaimWorld(t)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	execSQL(t, `UPDATE users SET is_guest = FALSE WHERE id = $1`, w.alice.ID)
+
+	res := w.call(t, w.claims, http.MethodGet, "/api/v1/groups/"+w.group.ID.String()+"/claims", nil, w.bobTok)
+	require.Equal(t, http.StatusOK, res.code)
+	var open models.MemberClaims
+	require.NoError(t, json.Unmarshal(res.body, &open))
+	assert.Empty(t, open.Claims, "nobody is asked about it any more")
+	assert.Equal(t, services.ReasonGuestReturned, w.confirm(t, w.bobTok, w.alice).reason)
+	assert.Equal(t, models.ClaimReturned, w.outcome(t, w.alice))
+	assert.True(t, w.lives(t, w.alice))
+
+	w = newClaimWorld(t)
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.bob.ID)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	execSQL(t, `UPDATE users SET is_guest = FALSE WHERE id = $1`, w.alice.ID)
+	merged, err := w.svc.SettleDue(context.Background())
+	require.NoError(t, err)
+	assert.Zero(t, merged)
+	assert.Equal(t, models.ClaimReturned, w.outcome(t, w.alice), "at the job's next run, not a day later")
+	assert.True(t, w.lives(t, w.alice))
+}
+
+// The job's merge, like a housemate's yes, takes the guest out of the chore
+// rotations: a later turn must not go to an account nobody has.
+func TestThatWasMe_TheJobsMergeLeavesNoTurnsForTheGuest(t *testing.T) {
+	w := newClaimWorld(t)
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.bob.ID)
+	rec := execRequest(t, w.chores, http.MethodPost, "/api/v1/chores", map[string]any{
+		"group_id": w.group.ID, "name": "Bins", "frequency": "daily", "assignment_type": "round-robin",
+	}, w.aliceTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var chore models.Chore
+	parseJSONResponse(t, rec, &chore)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	w.age(t, w.alice, "25 hours")
+
+	jobs.NewMemberClaims(testDB, nil, logger.New("test")).Run()
+	require.False(t, w.lives(t, w.alice))
+
+	var order []uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT member_order FROM chore_rotation_states WHERE chore_id = $1`, chore.ID).Scan(&order))
+	assert.Equal(t, []uuid.UUID{w.carol.ID}, order)
+}
+
+// A payment to the guest from a phone that had not heard of the merge
+// (offline, an old screen) is the claimer's: on the guest it would be a debt
+// nobody can ever settle.
+func TestThatWasMe_APaymentToTheGuestAfterTheMergeIsTheClaimers(t *testing.T) {
+	w := newClaimWorld(t)
+	w.expense(t, w.aliceTok, w.alice, w.alice, w.bob)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+	require.Equal(t, map[uuid.UUID]int64{w.bob.ID: -1500, w.carol.ID: 1500}, w.nets(t))
+
+	code, s := recordSettlement(t, w.money, w.group.ID, w.bob.ID, w.alice.ID, 1500, w.bobTok)
+	require.Equal(t, http.StatusCreated, code)
+	assert.Equal(t, w.carol.ID, s.ToUserID)
+	assert.Equal(t, models.SettlementStatusPending, s.Status, "carol lives there and confirms it herself")
+	rec := execRequest(t, w.money, http.MethodPost, "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, w.carolTok)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	assert.Empty(t, w.nets(t), "everyone is even")
+
+	// Moved in again as themselves and out again, the money is their own.
+	require.NoError(t, newTestGroupRepo().CreateMembership(context.Background(),
+		&models.GroupMembership{GroupID: w.group.ID, UserID: w.alice.ID, Role: "member"}))
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.alice.ID)
+	code, s = recordSettlement(t, w.money, w.group.ID, w.bob.ID, w.alice.ID, 100, w.bobTok)
+	require.Equal(t, http.StatusCreated, code)
+	assert.Equal(t, w.alice.ID, s.ToUserID)
+}
+
+// What a phone made offline before it heard of the merge names the guest
+// still: it is taken as naming the claimer, the guest's share on top of the
+// claimer's own, as the merge does with what it finds. A refusal would leave
+// it on that phone for good.
+func TestThatWasMe_WhatNamesTheGuestAfterTheMergeIsTheClaimers(t *testing.T) {
+	w := newClaimWorld(t)
+	kept := w.expense(t, w.bobTok, w.bob, w.bob)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+	send := func(router http.Handler, method, path string, body map[string]any, out any) {
+		t.Helper()
+		body["group_id"] = w.group.ID
+		if method == http.MethodPatch {
+			delete(body, "group_id")
+		}
+		rec := execRequest(t, router, method, "/api/v1"+path, body, w.bobTok)
+		require.Less(t, rec.Code, 300, rec.Body.String())
+		if out != nil {
+			parseJSONResponse(t, rec, out)
+		}
+	}
+	shares := func(id uuid.UUID) map[uuid.UUID]int64 {
+		splits, err := newTestFinanceRepo().ListSplitsByExpense(context.Background(), id)
+		require.NoError(t, err)
+		out := map[uuid.UUID]int64{}
+		for _, s := range splits {
+			assert.Zero(t, out[s.UserID], "one share each")
+			out[s.UserID] = s.Amount
+		}
+		return out
+	}
+
+	var made models.Expense
+	send(w.money, http.MethodPost, "/expenses", map[string]any{"payer_id": w.alice.ID, "amount": 900, "currency": "EUR",
+		"description": "Shop", "split_user_ids": []uuid.UUID{w.alice.ID, w.bob.ID, w.carol.ID}}, &made)
+	assert.Equal(t, w.carol.ID, made.PayerID)
+	assert.Equal(t, map[uuid.UUID]int64{w.bob.ID: 300, w.carol.ID: 600}, shares(made.ID))
+	assert.Equal(t, map[uuid.UUID]int64{w.bob.ID: -300, w.carol.ID: 300}, w.nets(t))
+
+	send(w.money, http.MethodPatch, "/expenses/"+kept.ID.String(), map[string]any{"split_mode": "amount", "splits": []any{
+		map[string]any{"user_id": w.alice.ID, "amount": 1000}, map[string]any{"user_id": w.bob.ID, "amount": 2000}}}, nil)
+	assert.Equal(t, map[uuid.UUID]int64{w.bob.ID: 2000, w.carol.ID: 1000}, shares(kept.ID))
+
+	var bill models.RecurringExpense
+	send(w.money, http.MethodPost, "/recurring-expenses", map[string]any{"payer_id": w.alice.ID, "amount": 6000, "currency": "EUR",
+		"description": "Internet", "frequency": "monthly", "next_due": time.Now().UTC().Add(72 * time.Hour).Format(time.RFC3339),
+		"split_mode": "exact", "split_inputs": []any{map[string]any{"user_id": w.alice.ID, "amount": 2000},
+			map[string]any{"user_id": w.bob.ID, "amount": 1000}, map[string]any{"user_id": w.carol.ID, "amount": 3000}}}, &bill)
+	assert.Equal(t, w.carol.ID, bill.PayerID)
+	assert.ElementsMatch(t, []models.RecurringSplitInput{{UserID: w.bob.ID, Amount: 1000}, {UserID: w.carol.ID, Amount: 5000}}, bill.SplitInputs)
+
+	var chore models.Chore
+	send(w.chores, http.MethodPost, "/chores", map[string]any{"name": "Bins", "frequency": "daily", "assignment_type": "round-robin",
+		"assignment_config": []uuid.UUID{w.alice.ID, w.bob.ID}}, &chore)
+	assert.ElementsMatch(t, []uuid.UUID{w.carol.ID, w.bob.ID}, chore.AssignmentConfig)
+	send(w.chores, http.MethodPatch, "/chores/"+chore.ID.String()+"/pending", map[string]any{"assignee_id": w.alice.ID}, nil)
+	assert.Equal(t, w.carol.ID, pendingTurn(t, w.chores, w.bobTok, w.group.ID, chore.ID).UserID)
+
+	// Someone the household does not know is still refused.
+	rec := execRequest(t, w.money, http.MethodPost, "/api/v1/expenses", map[string]any{"group_id": w.group.ID, "payer_id": w.bob.ID,
+		"amount": 900, "currency": "EUR", "description": "Shop", "split_user_ids": []uuid.UUID{uuid.New()}}, w.bobTok)
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+// The awkward sums: both in one expense split by exact amounts, shares and
+// percentages, another currency with a rounded rate, the guest paying what
+// the claimer owes alone, and payments still waiting.
+func TestThatWasMe_MergeKeepsAwkwardBalances(t *testing.T) {
+	w := newClaimWorld(t)
+	add := func(token string, payer *models.User, amount int64, extra map[string]any) {
+		body := map[string]any{"group_id": w.group.ID, "payer_id": payer.ID, "amount": amount, "currency": "EUR", "description": "Shop"}
+		for k, v := range extra {
+			body[k] = v
+		}
+		requireStatus(t, execRequest(t, w.money, http.MethodPost, "/api/v1/expenses", body, token), http.StatusCreated)
+	}
+	part := func(u *models.User, key string, v any) map[string]any { return map[string]any{"user_id": u.ID, key: v} }
+	add(w.aliceTok, w.alice, 1001, map[string]any{"split_mode": "amount", "splits": []any{
+		part(w.alice, "amount", 334), part(w.bob, "amount", 333), part(w.carol, "amount", 334)}})
+	add(w.bobTok, w.bob, 1000, map[string]any{"split_mode": "percentage", "splits": []any{
+		part(w.alice, "percentage", 3333), part(w.bob, "percentage", 3333), part(w.carol, "percentage", 3334)}})
+	add(w.carolTok, w.carol, 1000, map[string]any{"split_mode": "shares", "splits": []any{
+		part(w.alice, "shares", 2), part(w.bob, "shares", 3), part(w.carol, "shares", 2)}})
+	add(w.aliceTok, w.alice, 1999, map[string]any{"split_user_ids": []uuid.UUID{w.carol.ID}})
+	add(w.bobTok, w.bob, 777, map[string]any{"currency": "USD", "fx_rate": 0.9137,
+		"split_user_ids": []uuid.UUID{w.alice.ID, w.bob.ID, w.carol.ID}})
+	w.confirmedPayment(t, w.aliceTok, w.alice, w.carol, 250)
+	code, pending := recordSettlement(t, w.money, w.group.ID, w.alice.ID, w.bob.ID, 111, w.aliceTok)
+	require.Equal(t, http.StatusCreated, code)
+	w.setGuest(t, w.alice, 3*time.Hour)
+
+	before := w.nets(t)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+	after := w.nets(t)
+	assert.Equal(t, before[w.bob.ID], after[w.bob.ID])
+	assert.Equal(t, before[w.alice.ID]+before[w.carol.ID], after[w.carol.ID])
+	assert.Equal(t, -after[w.bob.ID], after[w.carol.ID])
+
+	rec := execRequest(t, w.money, http.MethodPost, "/api/v1/finance/settlements/"+pending.ID.String()+"/confirm", nil, w.bobTok)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	assert.Equal(t, after[w.carol.ID]+111, w.nets(t)[w.carol.ID], "the waiting payment is hers")
+}
+
 // In a household of only the two, nobody can confirm: it completes after a
 // day with no sign of the guest.
 func TestThatWasMe_HouseholdOfTwoCompletesAfterADay(t *testing.T) {
@@ -207,6 +415,14 @@ func TestThatWasMe_HouseholdOfTwoCompletesAfterADay(t *testing.T) {
 	w.expense(t, w.aliceTok, w.alice, w.alice, w.carol)
 	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.bob.ID)
 	w.setGuest(t, w.alice, 3*time.Hour)
+
+	// The review before it says so too: no housemate is there to confirm.
+	rec := execRequest(t, w.claims, http.MethodGet, w.member(w.alice.ID.String()+"/claim"), nil, w.carolTok)
+	requireStatus(t, rec, http.StatusOK)
+	var before models.MemberClaimPreview
+	parseJSONResponse(t, rec, &before)
+	require.NotNil(t, before.CompletesAt)
+	assert.WithinDuration(t, time.Now().Add(24*time.Hour), *before.CompletesAt, time.Minute)
 
 	res := w.claim(t, w.carolTok, w.alice)
 	require.Equal(t, http.StatusCreated, res.code)

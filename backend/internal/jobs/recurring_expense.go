@@ -79,7 +79,8 @@ func (j *RecurringExpenseJob) Run() { j.RunAt(time.Now()) }
 
 // RunAt runs the job as if the time were now.
 func (j *RecurringExpenseJob) RunAt(now time.Time) {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	now = now.UTC()
 	j.log.Info().Msg("recurring expense job started")
 
@@ -105,7 +106,14 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 	// Periods are stepped in the household's calendar, so a rule on the 31st
 	// east of UTC (stored as the 30th, 22:00 UTC) stays on the 31st and does
 	// not land on the 1st of a short month.
-	firstDue := re.NextDue.In(householdtime.Location(re.TimeZone))
+	zone := householdtime.Location(re.TimeZone)
+	// A bill dated in the last hour of the evening, or any after the server
+	// was down, falls to a run at night: it and its push wait for the end of
+	// the household's quiet hours.
+	if j.dispatcher != nil && householdtime.Quiet(now.In(zone)) {
+		return nil
+	}
+	firstDue := re.NextDue.In(zone)
 	anchorDay := re.AnchorDay
 	if anchorDay == 0 {
 		anchorDay = firstDue.Day()
@@ -149,7 +157,7 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			Description: re.Description,
 			Category:    re.Category,
 			Currency:    re.Currency,
-			Date:        period,
+			Date:        billDate(period),
 			CreatedAt:   now,
 			UpdatedAt:   now,
 		}
@@ -333,6 +341,16 @@ func duePeriods(frequency string, first time.Time, anchorDay int, now time.Time)
 		}
 	}
 	return due, next, skipped, nil
+}
+
+// billDate is the date an expense for the period due at due carries: its
+// day's morning for one due before it. A rule's usual midnight is still the
+// day before, and on the 1st the month before, for a housemate further west.
+func billDate(due time.Time) time.Time {
+	if due.Hour() < householdtime.MorningHour {
+		return householdtime.MorningOf(due)
+	}
+	return due
 }
 
 // splitAt is who the period of rule due at period is split between (D-62).

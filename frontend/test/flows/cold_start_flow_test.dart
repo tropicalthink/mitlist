@@ -4,10 +4,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,15 +23,21 @@ import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/router.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
+import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
+import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/list/list_detail_skeleton.dart';
 import 'package:mitlist/widgets/list/staple_chips.dart';
 import 'package:mitlist/screens/lists/lists_screen.dart';
 import 'package:mitlist/services/api_client.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/sse_service.dart';
+import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/utils/keeps_typing.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -144,6 +151,12 @@ class _Server {
           'today_meals': [],
         }),
     'GET /billing/status': (_) => const FakeReply(404),
+    'GET /invites/MOLE/preview': (_) => const FakeReply.ok({
+          'household_name': 'Beach house',
+          'inviter_name': 'Sam',
+          'member_count': 3,
+          'status': 'valid',
+        }),
   };
 
   FakeReply _ops(RequestOptions request) {
@@ -184,12 +197,19 @@ class _Auth implements AuthService {
   _Auth(this.tokens);
   final FakeTokenStore tokens;
   bool signedIn = false;
+  int guestsMade = 0;
+
+  /// Whose data this phone holds: whoever was signed in here last.
+  String? owner;
+
+  @override
+  String? get localDataOwner => owner;
 
   /// The server answers the new guest once the test says so.
   final guestMade = Completer<void>();
 
   @override
-  Future<bool> bootstrapSession() async => false;
+  Future<bool> bootstrapSession() async => signedIn;
 
   @override
   Future<bool> isAuthenticated() async => signedIn;
@@ -208,8 +228,10 @@ class _Auth implements AuthService {
     String? language,
     String? timeZone,
   }) async {
+    guestsMade++;
     await guestMade.future;
     signedIn = true;
+    owner = _me;
     await tokens.save(accessToken: 'access', refreshToken: 'refresh');
     return TokenPair(
         accessToken: 'access', refreshToken: 'refresh', user: _guest);
@@ -270,8 +292,9 @@ class _Phone {
       closeStreamsSynchronously: true));
   late ProviderContainer container;
 
-  Future<void> open(WidgetTester tester) async {
-    SharedPreferences.setMockInitialValues({});
+  Future<void> open(WidgetTester tester,
+      {Map<String, Object> prefs = const {}}) async {
+    SharedPreferences.setMockInitialValues(prefs);
     tester.view.physicalSize = const Size(360 * 3, 780 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -388,10 +411,27 @@ void main() {
     }
     await phone.shoot(tester, 'cold-start');
     final line = tester.getRect(find.text('Oat milk'));
+    // The very field goes on into the list: a new one would open its own
+    // connection to the keyboard, and what is typed meanwhile would be lost.
+    final field = tester.state(find.byType(EditableText).first);
+    tester.testTextInput.log.clear();
     phone.auth.guestMade.complete();
     await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(tester.state(find.byType(EditableText).first), same(field));
     await phone.settle(tester, 8);
     expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(tester.state(find.byType(EditableText).first), same(field));
+    // Its keyboard connection stays open the whole way.
+    expect(
+      [
+        for (final call in tester.testTextInput.log)
+          if (call.method == 'TextInput.clearClient' ||
+              call.method == 'TextInput.setClient' ||
+              call.method == 'TextInput.hide')
+            call.method,
+      ],
+      isEmpty,
+    );
     await phone.shoot(tester, 'list-after-swap');
     return line;
   }
@@ -499,6 +539,115 @@ void main() {
   });
 
   testWidgets(
+      'in a browser with a screen reader the list waits until the add line is '
+      'left: it would be a new, deaf field there', (tester) async {
+    debugReconnectLosesTyping = true;
+    addTearDown(() => debugReconnectLosesTyping = null);
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.none);
+    tester
+        .widget<EditableText>(find.byType(EditableText).first)
+        .onSubmitted!('Oat milk');
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settle(tester, 40);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    // The server has it all the same: they may close the tab now.
+    Iterable<Object?> onServer() =>
+        phone.server.items.values.map((i) => i['name']);
+    expect(onServer(), ['Oat milk']);
+    // Still typing: the next thing is taken like the first.
+    await tester.enterText(find.byType(EditableText).first, 'Bread');
+    tester
+        .widget<EditableText>(find.byType(EditableText).first)
+        .onSubmitted!('Bread');
+    await phone.settle(tester, 10);
+    expect(find.text('Bread'), findsWidgets);
+    expect(onServer(), ['Oat milk', 'Bread']);
+
+    FocusManager.instance.primaryFocus!.unfocus();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(find.text('Bread'), findsOneWidget);
+    await phone.settle(tester, 10);
+    expect(onServer(), ['Oat milk', 'Bread']);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'a line tapped before the list takes over opens for editing on it: the '
+      'tap is not lost', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.text('Oat milk'));
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    await phone.settle(tester, 10);
+    final accessory = find.byKey(const ValueKey('list-edit-accessory'));
+    expect(accessory, findsOneWidget);
+    // The line has the keyboard, not the add line.
+    final focused = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .singleWhere((e) => e.focusNode.hasFocus);
+    expect(focused.controller.text, 'Oat milk');
+    await phone.close(tester);
+  });
+
+  testWidgets('the list waits for an open menu, whose actions still work',
+      (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('cold-start-menu')));
+    await phone.settle(tester, 5);
+    phone.auth.guestMade.complete();
+    await phone.settle(tester, 40);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+
+    await tester.tap(find.text('Clear list'));
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.text('Check all'), findsNothing);
+    expect(find.text('Oat milk'), findsNothing);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'on a narrow German phone the undo arrow takes the place of "Invite '
+      'code", never of the name of the list', (tester) async {
+    final phone = _Phone(lang: 'de');
+    await phone.open(tester);
+    tester.view.physicalSize = Size(
+        360 * tester.view.devicePixelRatio, tester.view.physicalSize.height);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('cold-start-invite')), findsOneWidget);
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    await tester.enterText(find.byType(EditableText).first, 'Brot');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await phone.settle(tester, 10);
+    expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('list-sign-in')), findsOneWidget);
+    expect(find.byKey(const ValueKey('list-invite')), findsNothing);
+    final title = tester.renderObject<RenderParagraph>(find.descendant(
+        of: find.byType(AppBar), matching: find.text('Einkäufe')));
+    expect(title.didExceedMaxLines, isFalse);
+    // It waits in the menu.
+    await tester.tap(find.byTooltip('Listenoptionen'));
+    await phone.settle(tester, 10);
+    expect(find.text('Einladung'), findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
       'back on the cold start waits for the household, then opens Lists with '
       'what was typed', (tester) async {
     final phone = _Phone();
@@ -547,6 +696,37 @@ void main() {
     expect(find.text('Oat milk'), findsWidgets);
     await phone.close(tester);
   });
+
+  for (final lost in [false, true]) {
+    testWidgets(
+        lost
+            ? 'a session the server ended goes on where it was after sign-in'
+            : 'Sign in on the first list goes to the account, not back to the '
+                'list left behind', (tester) async {
+      final phone = _Phone();
+      await phone.open(tester);
+      await addThenSwap(tester, phone);
+      final app = phone.container;
+      if (lost) {
+        phone.auth.signedIn = false;
+        app.read(sessionLostProvider.notifier).state = true;
+        app.read(authStateProvider.notifier).state = false;
+      } else {
+        await tester.tap(find.byKey(const ValueKey('list-sign-in')));
+        await phone.settle(tester, 4);
+        await tester.tap(find.widgetWithText(AppButton, 'Sign in').last);
+      }
+      await phone.settle(tester, 8);
+      expect(app.read(authStateProvider), isFalse);
+
+      app.read(authStateProvider.notifier).state = true;
+      await tester.pump();
+      expect(app.read(routerProvider).state.uri.path,
+          lost ? startsWith('/lists/') : '/home');
+      await phone.settle(tester, 8);
+      await phone.close(tester);
+    });
+  }
 
   testWidgets('a second tap on the waiting back arrow takes it back',
       (tester) async {
@@ -678,6 +858,199 @@ void main() {
     await phone.settle(tester, 8);
     expect(find.descendant(of: list, matching: find.byType(StapleChips)),
         findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'Invite code opened while the household is being made, then closed '
+      'again: the list still takes over', (tester) async {
+    final phone = _Phone(latency: const Duration(milliseconds: 800));
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    // The guest exists; the household is still on its way.
+    for (var i = 0; i < 60 && !phone.auth.signedIn; i++) {
+      await phone.settle(tester, 1);
+    }
+    expect(phone.server.lists, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await phone.settle(tester, 40);
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(JoinHouseholdSheet)),
+            rootNavigator: true)
+        .pop();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(phone.server.groups, hasLength(1));
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'a code typed on the first screen opens the invite, with no sheet left '
+      'over it', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await phone.settle(tester, 4);
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(JoinHouseholdSheet),
+            matching: find.byType(EditableText)),
+        'mole');
+    await phone.settle(tester, 4);
+    await tester.tap(find.text('Continue'));
+    await phone.settle(tester, 12);
+    expect(find.byType(JoinHouseholdSheet), findsNothing);
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    await phone.close(tester);
+  });
+
+  // The cold start signs a new guest in by itself, and a sign-in by anyone
+  // else wipes what this phone still holds for the last account.
+  testWidgets(
+      'someone whose session ended is not signed in as a new guest: the '
+      'welcome page offers their account', (tester) async {
+    final phone = _Phone();
+    phone.auth.owner = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+    phone.auth.guestMade.complete();
+    await phone.open(tester);
+    await phone.settle(tester, 20);
+    expect(phone.auth.guestsMade, 0);
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.text('I have an account'), findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'the answer to making the household is lost, and the next read fails '
+      'too: still one household', (tester) async {
+    final phone = _Phone();
+    final routes = phone.server.routes;
+    final read = routes['GET /groups']!, make = routes['POST /groups']!;
+    var reads = 0, makes = 0;
+    Never lost(RequestOptions o) => throw DioException.connectionError(
+        requestOptions: o,
+        reason: 'gone',
+        error: const SocketException('Connection closed'));
+    routes['GET /groups'] = (o) => ++reads == 2 ? lost(o) : read(o);
+    routes['POST /groups'] = (o) async {
+      final answer = await make(o);
+      return ++makes == 1 ? lost(o) : answer;
+    };
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(phone.server.groups, hasLength(1));
+    await phone.close(tester);
+  });
+
+  /// The app killed while the cold start wrote its lines: the guest, the
+  /// household and its list exist, 'Oat milk' is on it, the rest is only in
+  /// the lines kept on the device.
+  Future<List<String>> relaunch(WidgetTester tester, _Phone phone,
+      {required String linesOf}) async {
+    final now = _iso(DateTime.now());
+    phone.auth.signedIn = true;
+    phone.auth.owner = _me;
+    final group = {
+      'id': _gid,
+      'name': 'Home',
+      'currency': 'EUR',
+      'member_count': 1,
+      'created_at': now,
+      'updated_at': now,
+    };
+    phone.server.groups.add(group);
+    phone.server.lists.add({
+      'id': _lid,
+      'group_id': _gid,
+      'name': 'Groceries',
+      'type': 'shopping',
+      'created_at': now,
+      'updated_at': now,
+    });
+    // Its own writes, still queued as the kill left them.
+    final repo = ListRepository(
+        db: phone.db, remote: FakeListService(), onLocalWrite: () {});
+    await tester.runAsync(() async {
+      await phone.db.upsertListsRows([
+        ListsTableCompanion(
+          id: const Value(_lid),
+          groupId: const Value(_gid),
+          name: const Value('Groceries'),
+          type: const Value('shopping'),
+          createdAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+        ),
+      ]);
+      await writeFirstLine(repo, _lid, 'Oat milk', addedBy: _me);
+    });
+    await phone.open(tester, prefs: {
+      'current_group_id': _gid,
+      ColdStartLines.key: ['Oat milk', '2 kg rice', 'Eggs'],
+      ColdStartLines.ownerKey: linesOf,
+    });
+    await phone.settle(tester, 40);
+    final saved = await tester.runAsync(() => repo.getListWithItemsOnce(_lid));
+    return [for (final i in saved!.items) i.name]..sort();
+  }
+
+  testWidgets(
+      'killed before the typed lines were all written: the next launch puts '
+      'the rest on the first list, once each', (tester) async {
+    final phone = _Phone();
+    expect(await relaunch(tester, phone, linesOf: _me),
+        ['Eggs', 'Oat milk', 'rice']);
+    expect(await ColdStartLines.read(), isEmpty);
+    expect(phone.server.groups, hasLength(1));
+    expect(phone.server.lists, hasLength(1));
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'once the guest exists the typed lines are kept as theirs, until the '
+      'list has them', (tester) async {
+    final phone = _Phone();
+    final make = phone.server.routes['POST /groups']!;
+    final held = Completer<void>();
+    phone.server.routes['POST /groups'] = (o) async {
+      await held.future;
+      return make(o);
+    };
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(await ColdStartLines.owner(), isNull);
+    phone.auth.guestMade.complete();
+    await phone.settle(tester, 10);
+    // A kill here leaves a guest signed in and these for the next launch.
+    expect(await ColdStartLines.owner(), _me);
+    expect(await ColdStartLines.read(), ['Oat milk']);
+    held.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(await ColdStartLines.owner(), isNull);
+    expect(await ColdStartLines.read(), isEmpty);
+    await phone.close(tester);
+  });
+
+  testWidgets('lines typed for another account never reach this one\'s list',
+      (tester) async {
+    final phone = _Phone();
+    expect(
+        await relaunch(tester, phone,
+            linesOf: 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
+        ['Oat milk']);
     await phone.close(tester);
   });
 }

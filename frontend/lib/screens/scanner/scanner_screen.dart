@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../providers/grocery_provider.dart';
 import '../../providers/auth_provider.dart' show authServiceProviderAsync;
 import '../../providers/list_provider.dart' show grocerySeedProvider;
-import '../../providers/store_provider.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -15,6 +13,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import 'scan_review_screen.dart';
 import 'smart_capture_launcher.dart';
+import 'unfinished_scan.dart';
 
 class ScannerScreen extends ConsumerStatefulWidget {
   /// Pass the current household group id to enable grocery-pipeline mode.
@@ -28,64 +27,44 @@ class ScannerScreen extends ConsumerStatefulWidget {
 }
 
 class _ScannerScreenState extends ConsumerState<ScannerScreen> {
-  bool _isAnalyzing = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     ref.read(grocerySeedProvider);
+    unawaited(_offerUnfinished());
   }
 
-  /// Grocery-intelligence pipeline: runs on-device OCR + canonical resolution
-  /// then pushes to the [ScanReviewScreen].
+  Future<void> _offerUnfinished() async {
+    final groupId = widget.groupId;
+    final userId = widget.userId ??
+        (await ref.read(authServiceProviderAsync.future)).cachedMe?.id;
+    if (groupId == null || userId == null || !mounted) return;
+    await UnfinishedScan.offer(context, userId: userId, groupId: groupId);
+  }
+
+  /// Takes a photo and opens the check, which reads it.
   Future<void> _scanGroceryList(ImageSource source) async {
     final l10n = AppLocalizations.of(context)!;
     final groupId = widget.groupId;
     if (groupId == null) return;
 
-    final capture = await pickSmartCapture(
-      context,
-      source: source,
-      title: l10n.scannerCheckGrocery,
-    );
+    final capture =
+        await pickSmartCapture(context, source: source, look: false);
     if (capture == null || !mounted) return;
-
-    setState(() => _isAnalyzing = true);
-
     try {
       // The global scanner route does not carry a user id. Resolve it from the
       // authenticated session only when a scan is actually launched, from the
       // saved profile first: scanning is on-device and must not need the
       // network just to learn who is signed in.
       final userId = widget.userId ?? await _currentUserId();
-      // Resolution reads the Drift seed. Await it here rather than merely
-      // triggering it at screen construction, otherwise a fast first scan can
-      // race the one-time seed and silently produce no canonical matches.
-      await ref.read(grocerySeedProvider.future);
-      final pipeline = await ref.read(scanPipelineProvider.future);
-      // The last verdict, not a fresh probe: a probe on a dead uplink holds
-      // the scan behind its timeout, and the pipeline runs offline anyway.
-      final isOnline = !ref.read(connectivityServiceProvider).isKnownOffline;
-
-      final result = await pipeline.run(
-        // Original capture, not the preview-binarized bytes — the pipeline
-        // rectifies (needs the clean photo to find the document quad) and
-        // binarizes internally. See list_scan_launcher for the full rationale.
-        imageBytes: capture.originalBytes,
-        groupId: groupId,
-        storeId: ref.read(selectedStoreIdProvider),
-        isOnline: isOnline,
-        cropHint: capture.cropHint,
-      );
-
       if (!mounted) return;
-      setState(() => _isAnalyzing = false);
-
+      setState(() => _error = null);
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ScanReviewScreen(
-            scanResult: result,
+            photo: capture.originalBytes,
             groupId: groupId,
             userId: userId,
           ),
@@ -94,10 +73,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     } catch (e, stack) {
       debugPrint('grocery scan failed: $e\n$stack');
       if (!mounted) return;
-      setState(() {
-        _error = l10n.scanCouldNotProcess;
-        _isAnalyzing = false;
-      });
+      setState(() => _error = l10n.scanCouldNotProcess);
     }
   }
 
@@ -124,7 +100,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       // One sentence and the two ways to give it a photo. A store card and a
       // hint card promising receipts, recipes and chores (this screen reads
       // shopping lists only) came first, then a sheet asking camera or
-      // gallery. The review screen already asks for the store.
+      // gallery.
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         children: [
@@ -135,24 +111,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
             ),
           ),
           const SizedBox(height: MitlistSpacing.lg),
-          if (_isAnalyzing)
-            Center(
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: MitlistSpacing.lg),
-                child: Column(
-                  children: [
-                    CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation(
-                          Theme.of(context).colorScheme.primary),
-                    ),
-                    const SizedBox(height: MitlistSpacing.md),
-                    Text(l10n.scannerAnalyzing),
-                  ],
-                ),
-              ),
-            )
-          else if (widget.groupId != null) ...[
+          if (widget.groupId != null) ...[
             AppButton(
               text: l10n.scannerTakePhoto,
               size: AppButtonSize.lg,

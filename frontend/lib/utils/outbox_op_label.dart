@@ -114,6 +114,7 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'updatePinwallPostPosition':
       return OutboxOpDomain.pinboard;
     case 'recordPurchase':
+    case 'groceryLesson':
       return OutboxOpDomain.telemetry;
   }
   return switch (op.entityType) {
@@ -171,6 +172,7 @@ String outboxOpLabel(
         : l10n.outboxOpClearItems,
     'restoreItem' => l10n.listUndoOutboxRestoreItem,
     'recordPurchase' => l10n.outboxOpRecordPurchase,
+    'groceryLesson' => l10n.outboxOpLearn,
     'createList' => l10n.outboxOpCreateList,
     'updateList' => l10n.outboxOpUpdateList,
     'archiveList' => l10n.outboxOpArchiveList,

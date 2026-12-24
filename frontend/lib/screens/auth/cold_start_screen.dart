@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,21 +9,34 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/list_provider.dart' show listRepositoryProvider;
+import '../../providers/grocery_provider.dart'
+    show grocerySuggestionServiceProvider;
+import '../../providers/list_provider.dart'
+    show grocerySeedProvider, listRepositoryProvider;
 import '../../providers/oauth_provider.dart';
 import '../../repositories/list_repository.dart' show ListRepository;
+import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/device_time_zone.dart';
 import '../../services/first_home.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
+import '../../services/scan/everyday_groceries.dart';
+import '../../services/scan/grocery_suggestion_service.dart';
+import '../../services/scan/household_suggestion_engine.dart';
+import '../../storage/app_database.dart' show kGlobalGroupId;
 import '../../sheets/join_household_sheet.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/list_composer_parser.dart' show splitComposerItems;
+import '../../utils/keeps_typing.dart' show movedFieldLosesTyping;
+import '../../utils/list_composer_parser.dart';
+import '../../utils/list_line_match.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../moments/ink.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_guest_doors.dart';
 import '../../widgets/list/list_item_line.dart';
@@ -39,6 +53,9 @@ import '../../utils/silent_failure.dart';
 /// the moment it exists ([ColdStartHandoff]); offline it keeps trying, and
 /// what was typed waits. "Invite code" and "Sign in" sit in the corner, never
 /// in the way.
+///
+/// In a browser nothing is made for a visit alone ([coldStartWaitsProvider]):
+/// the account, household and list come with the first line added.
 class ColdStartScreen extends ConsumerStatefulWidget {
   const ColdStartScreen({super.key});
 
@@ -46,9 +63,18 @@ class ColdStartScreen extends ConsumerStatefulWidget {
   ConsumerState<ColdStartScreen> createState() => _ColdStartScreenState();
 }
 
+/// Whether the cold start makes nothing until the person does something. An
+/// installed app's first launch is someone's; a page load is anyone's (a
+/// crawler, a link preview, a private window, a second look), and each would
+/// leave an account and a household behind.
+final coldStartWaitsProvider = Provider<bool>((ref) => kIsWeb);
+
 class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
-  final _composer = TextEditingController();
-  final _composerFocus = FocusNode();
+  /// The add line, which the list takes over as it is.
+  final _addLine = HandedAddLine();
+  TextEditingController get _composer => _addLine.text;
+  FocusNode get _composerFocus => _addLine.focus;
+  final _scroll = ScrollController();
   final List<String> _lines = [];
   final Set<int> _ticked = {};
   bool _offline = false;
@@ -59,6 +85,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   String? _listId;
   String? _addedBy;
   Future<void> _writes = Future<void>.value();
+
+  /// The lines not on the list yet are also kept on the device, until the
+  /// hand-over is done.
+  bool _kept = true;
 
   /// Lines on the list by their place here, and the tick each was saved with.
   final Map<int, String> _written = {};
@@ -71,9 +101,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// The app's providers, for a hand-over that outlives this screen.
   late final ProviderContainer _app;
 
+  /// The line whose words were tapped last: only the real list edits lines,
+  /// so it opens with this one (unless the add line was taken up again).
+  int? _editWanted;
+
   /// Someone headed for an invite or a sign-in: the list stops making
   /// itself, so their way in is not overtaken by a guest of its own.
   bool _paused = false;
+
+  /// The app bar's menu is up.
+  bool _menuOpen = false;
 
   @override
   void initState() {
@@ -83,13 +120,29 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       ProductEventName.welcomeShown,
       props: {'path': 'cold_start'},
     );
-    unawaited(_restoreLines());
+    // Lines from an earlier visit are on the first frame.
+    final kept = loadedPrefs?.getStringList(ColdStartLines.key);
+    if (kept != null) {
+      _lines.addAll(kept);
+    } else if (loadedPrefs == null) {
+      unawaited(_restoreLines());
+    }
     _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _composerFocus.requestFocus();
-      unawaited(_run());
+      // Lines typed on an earlier visit still need their list.
+      if (_lines.isNotEmpty || !ref.read(coldStartWaitsProvider)) _begin();
     });
+  }
+
+  bool _begun = false;
+
+  /// Starts making the account, household and list behind the screen, once.
+  void _begin() {
+    if (_begun) return;
+    _begun = true;
+    unawaited(_run());
   }
 
   bool get _typingAWord {
@@ -98,18 +151,91 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   }
 
   void _onComposerText() {
-    if (_typingAWord != _typedAWord) {
-      setState(() => _typedAWord = _typingAWord);
+    final words = _typingAWord ? composerQuery(_composer.text) : '';
+    if (words == _suggestedFor) return;
+    // The everyday words answer with the keystroke, as on the list.
+    setState(() {
+      _suggestedFor = words;
+      _suggestions
+        ..beginQuery(words)
+        ..setListItemSuggestions(linesLike(_items, words))
+        ..setEveryday(everydayGroceries(words, lang: groceryDisplayLang));
+    });
+    _suggestWait?.cancel();
+    if (words.length < 2) return;
+    _suggestWait = Timer(const Duration(milliseconds: 100),
+        () => unawaited(_suggestRest(words)));
+  }
+
+  /// What fits the words being typed: the list's own engine, handed over to
+  /// it with the rest.
+  final _suggestions = HouseholdSuggestionEngine();
+  String _suggestedFor = '';
+  Timer? _suggestWait;
+
+  /// The rarer things, once their names are read.
+  Future<void> _suggestRest(String words) async {
+    try {
+      if (!ref.exists(grocerySeedProvider) ||
+          !ref.read(grocerySeedProvider).hasValue) {
+        return;
+      }
+      final found = await ref.read(grocerySuggestionServiceProvider).suggest(
+            words,
+            kGlobalGroupId,
+            suggestionContext: GrocerySuggestionContext.shoppingList,
+          );
+      if (!mounted || _handedOff || words != _suggestedFor) return;
+      setState(() => _suggestions.setGrocerySuggestions(
+          HouseholdSuggestionSource.catalog, found));
+    } catch (e, st) {
+      reportSilentFailure(e, st);
     }
   }
 
-  bool _typedAWord = false;
+  /// A suggestion already here: a ticked one comes back, an open one stays.
+  void _picked(HouseholdSuggestion picked) {
+    if (!picked.isOnList) return;
+    // With an amount, or among others, it goes in as typed.
+    if (splitComposerItems(_composer.text).length > 1 ||
+        !_bare(parseAddLine(_composer.text))) {
+      return;
+    }
+    _addLines([picked.name]);
+    _composer.clear();
+    _composerFocus.requestFocus();
+  }
+
+  /// Line [i] as the list will have it: "2 kg rice" is rice, two kilos.
+  ListItem _itemAt(int i) {
+    final parsed = parseAddLine(_lines[i]);
+    return ListItem(
+      id: 'cold-start-$i',
+      listId: 'cold-start',
+      name: parsed.name,
+      quantity: parsed.quantity,
+      unit: parsed.unit,
+      note: parsed.note,
+      checked: _ticked.contains(i),
+      position: i,
+      createdAt: _shownAt,
+      updatedAt: _shownAt,
+    );
+  }
+
+  Iterable<ListItem> get _items =>
+      [for (var i = 0; i < _lines.length; i++) _itemAt(i)];
+
+  static bool _bare(ParsedComposerItem item) =>
+      item.quantity == 1 && item.unit.isEmpty;
+  final _shownAt = DateTime.now();
 
   @override
   void dispose() {
+    _suggestWait?.cancel();
     _composer.removeListener(_onComposerText);
-    _composer.dispose();
-    _composerFocus.dispose();
+    _addLine.leave();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -118,6 +244,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // Once the list exists its lines are on it, by their places here.
     if (!mounted || saved.isEmpty || _listId != null) return;
     setState(() => _lines.insertAll(0, saved));
+    _begin();
   }
 
   List<String> get _openLines => [
@@ -133,7 +260,11 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _composerFocus.requestFocus();
   }
 
-  void _addLines(List<String> lines) {
+  void _addLines(List<String> added) {
+    final lines = [
+      for (final line in added)
+        if (!_alreadyHere(line, alone: added.length == 1)) line,
+    ];
     if (lines.isEmpty) return;
     // The add's contact (plan 072): one light haptic as the line goes on.
     final director = MomentDirector.of(context);
@@ -142,7 +273,43 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         : ItemsAdded(lines.length));
     director.contact();
     setState(() => _lines.addAll(lines));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showLastLine());
     _keepLines();
+    _begin();
+  }
+
+  /// Brings the line just added into view, as the list does.
+  void _showLastLine() {
+    if (!mounted || !_scroll.hasClients) return;
+    final end = math.max(
+      0.0,
+      _scroll.position.maxScrollExtent - MitlistSpacing.xxl,
+    );
+    if (end <= _scroll.offset) return;
+    if (!MitlistAnimations.enabled(context)) return _scroll.jumpTo(end);
+    unawaited(_scroll.animateTo(end,
+        duration: SpringCurve.settleTime(MitlistSprings.snap),
+        curve: const SpringCurve(MitlistSprings.snap)));
+  }
+
+  /// The same thing a second time is not a second line, as on the list: a
+  /// ticked one comes back, an open one is said to be there. With an amount
+  /// it is more of it, a line of its own until the list exists.
+  bool _alreadyHere(String line, {required bool alone}) {
+    final item = parseAddLine(line);
+    if (!_bare(item)) return false;
+    final there = matchingThing(_items, item.name);
+    if (there == null) return false;
+    final at = there.position;
+    if (_ticked.contains(at)) {
+      _toggle(at);
+    } else if (alone) {
+      AppToast.info(
+          context,
+          AppLocalizations.of(context)!
+              .listDetailItemAlreadyOnList(there.name));
+    }
+    return true;
   }
 
   /// Makes the guest, the household and the list, retrying with backoff
@@ -159,6 +326,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       try {
         final done = await _attempt();
         if (done) return;
+        // Set aside for an invite or a sign-in, not offline: goes on from
+        // where it got to if they come back.
+        if (_paused) continue;
       } catch (_) {
         // Below: offline, or a step failed. Try again in a while.
       }
@@ -199,14 +369,23 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
     // Headed for an invite or a sign-in meanwhile: theirs to finish.
     if (_paused) return false;
+    // From here a launch after a kill finds them signed in, and finishes
+    // writing what was typed ([placeKeptFirstLines]).
+    final owner = guestId ?? auth.cachedMe?.id;
+    if (owner != null) await ColdStartLines.own(owner);
     // From here on it finishes even when this screen was left meanwhile (the
     // browser's back, an installed web app's back gesture): the guest
     // exists, so the app must know it is signed in, or Home and Lists stay
     // empty until the page is reloaded.
     _app.read(promptBudgetProvider).markFirstRun();
     final list = await makeFirstHome(_app.read, l10n, locale: locale);
-    if (_paused) return true;
-    await _handOff(list, addedBy: guestId ?? auth.cachedMe?.id);
+    // Not over: closing the invite sheet again takes this list after all (the
+    // next go finds the household and list just made).
+    if (_paused) return false;
+    final addedBy = guestId ?? auth.cachedMe?.id;
+    await _doneTyping(list, addedBy: addedBy);
+    if (_paused) return false;
+    await _handOff(list, addedBy: addedBy);
     return true;
   }
 
@@ -221,12 +400,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final app = _app;
     ItemList? shown;
     var shownItems = const <ListItem>[];
+    var listId = list.id;
     try {
-      final repo = await app.read(listRepositoryProvider.future);
-      _repo = repo;
-      _listId = list.id;
-      _addedBy = addedBy;
-      _syncToList();
+      final repo = await _open(list, addedBy: addedBy);
       // Every write done, those of lines added or ticked meanwhile too, then
       // the list read as its screen will first draw it.
       while (true) {
@@ -236,6 +412,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         if (!identical(pending, _writes)) continue;
         shown = saved.list ?? list;
         shownItems = saved.items;
+        // Sent already, it may have the server's id by now.
+        listId = repo.resolveListId(listId);
         break;
       }
     } catch (_) {
@@ -248,7 +426,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       for (final (i, line) in _lines.indexed)
         if (!_written.containsKey(i) && !_ticked.contains(i)) line,
     ];
-    unawaited(ColdStartLines.write(const []));
+    _kept = false;
+    unawaited(ColdStartLines.done());
     ProductEvents.instance.track(
       ProductEventName.signupCompleted,
       props: {'method': 'guest', 'path': 'cold_start'},
@@ -259,18 +438,63 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       app.read(pendingAuthNavigationProvider.notifier).state = '/lists';
     } else {
       app.read(coldStartHandoffProvider.notifier).state = ColdStartHandoff(
-        listId: list.id,
+        listId: listId,
         lines: leftOver,
-        itemIds: _written.values.toList(),
+        itemIds: [
+          for (final id in _written.values) _repo?.resolveItemId(id) ?? id,
+        ],
         composerText: _composer.text,
+        suggestions: _suggestions,
+        // Without the list to draw it opens with a blank body: no line to
+        // carry over on its first frame.
+        addLine: shown == null ? null : _addLine,
+        editItemId: switch (_written[_editWanted]) {
+          final id? when !_composerFocus.hasFocus =>
+            _repo?.resolveItemId(id) ?? id,
+          _ => null,
+        },
         list: shown,
         items: shownItems,
       );
       app.read(pendingAuthNavigationProvider.notifier).state =
-          firstListPath(list.id);
+          firstListPath(listId);
     }
     app.read(isGuestProvider.notifier).state = true;
     app.read(authStateProvider.notifier).state = true;
+  }
+
+  /// The list waits for an open menu, which would stay on top of it with this
+  /// screen's own actions. With a screen reader in a browser it also waits
+  /// until the add line is left, which cannot move while it is in use
+  /// ([movedFieldLosesTyping]). They may type for long, or close the tab right
+  /// after: what they add goes to the list and the server meanwhile.
+  Future<void> _doneTyping(ItemList list, {String? addedBy}) async {
+    Future<void>? sent;
+    while (mounted &&
+        !_paused &&
+        !_backWanted &&
+        (_menuOpen || (movedFieldLosesTyping && _composerFocus.hasFocus))) {
+      if (!_menuOpen) {
+        final repo = _repo ?? await _open(list, addedBy: addedBy);
+        if (!identical(sent, _writes)) {
+          final writes = sent = _writes;
+          unawaited(writes
+              .then((_) => repo.drainOutboxOnce())
+              .catchError(reportSilentFailure));
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+  }
+
+  /// From here on what is on this screen is written to [list].
+  Future<ListRepository> _open(ItemList list, {String? addedBy}) async {
+    final repo = await _app.read(listRepositoryProvider.future);
+    _repo = repo;
+    _listId = list.id;
+    _addedBy = addedBy;
+    _syncToList();
+    return repo;
   }
 
   /// Once the list exists, every line goes straight onto it, in order and
@@ -281,6 +505,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final repo = _repo, listId = _listId;
     if (repo == null || listId == null) return;
     _writes = _writes.then((_) async {
+      await _keepUnwritten();
       for (var i = 0; i < _lines.length; i++) {
         final ticked = _ticked.contains(i);
         try {
@@ -291,6 +516,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
             if (id == null) continue;
             _written[i] = id;
             _writtenTicked[i] = false;
+            await _keepUnwritten();
           }
           if (_writtenTicked[i] != ticked) {
             await repo.updateItemOfflineFirst(
@@ -302,6 +528,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         }
       }
     });
+  }
+
+  /// Keeps only what is not on the list yet, so a launch after a kill writes
+  /// each line once.
+  Future<void> _keepUnwritten() async {
+    if (!_kept) return;
+    await ColdStartLines.write([
+      for (final (i, line) in _lines.indexed)
+        if (!_written.containsKey(i) && !_ticked.contains(i)) line,
+    ]);
   }
 
   /// Saves the lines for a later launch until the list exists; after that
@@ -332,9 +568,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     });
   }
 
+  void _edit(int i) {
+    _editWanted = i;
+    _composerFocus.unfocus();
+  }
+
   void _back() {
     MomentDirector.of(context).touch();
     setState(() => _backWanted = !_backWanted);
+    // Lists, where back goes, needs the household.
+    if (_backWanted) _begin();
   }
 
   void _checkAll() {
@@ -368,6 +611,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     setState(() {
       _lines.clear();
       _ticked.clear();
+      _editWanted = null;
     });
     unawaited(ColdStartLines.write(const []));
   }
@@ -375,14 +619,21 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   Future<void> _haveInvite() async {
     setState(() => _paused = true);
     await JoinHouseholdSheet.show(context, signedIn: false);
-    // Back without a code: the list goes on making itself.
-    if (mounted && GoRouterState.of(context).uri.path == '/welcome') {
+    if (!mounted) return;
+    // Back without a code: the list goes on making itself. With one, the app
+    // is already on its way to the invite (this screen is only not gone yet).
+    final headed = GoRouter.of(context).routeInformationProvider.value.uri;
+    if (headed.path == '/welcome' &&
+        !headed.queryParameters.containsKey('invite')) {
       setState(() => _paused = false);
+    } else {
+      unawaited(ColdStartLines.disown());
     }
   }
 
   void _signIn() {
     setState(() => _paused = true);
+    unawaited(ColdStartLines.disown());
     context.goNamed('login');
   }
 
@@ -392,7 +643,6 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final open = _openLines;
-    final now = DateTime.now();
     // As the list's own bar decides, with room for its undo arrow.
     final doorsFit = ListGuestDoors.fit(
       context,
@@ -433,14 +683,23 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               onSignIn: _signIn,
             ),
           PopupMenuButton<String>(
+            onOpened: () => _menuOpen = true,
+            onCanceled: () => _menuOpen = false,
             key: const ValueKey('cold-start-menu'),
             icon: const AppIcon(name: 'ellipsisVertical'),
             tooltip: l10n.listOptionsTooltip,
-            onSelected: (value) => switch (value) {
-              'have_invite' => unawaited(_haveInvite()),
-              'sign_in' => _signIn(),
-              'clear_all' => _clear(),
-              _ => _checkAll(),
+            onSelected: (value) {
+              _menuOpen = false;
+              switch (value) {
+                case 'have_invite':
+                  unawaited(_haveInvite());
+                case 'sign_in':
+                  _signIn();
+                case 'clear_all':
+                  _clear();
+                default:
+                  _checkAll();
+              }
             },
             itemBuilder: (context) => [
               if (!doorsFit) ...[
@@ -470,74 +729,108 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListAddLine(
-            pictures: true,
-            controller: _composer,
-            focusNode: _composerFocus,
-            onAdd: _add,
-            hint: l10n.coldStartComposerHint,
-          ),
-          // As the list offers them (list_detail_screen.dart `_offerStaples`),
-          // so the row is the same across the swap.
-          if (open.length < 3 && !_typingAWord)
-            StapleChips(
-              onList: {for (final l in _lines) l.toLowerCase()},
-              onAdd: (word) => _addLines([word]),
-            ),
-          Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: MitlistSpacing.xxl),
-              children: [
-                for (final (i, line) in _lines.indexed)
-                  ListItemLine(
-                    key: ValueKey('cold-start-line-$i'),
-                    item: ListItem(
-                      id: 'cold-start-$i',
-                      listId: 'cold-start',
-                      name: line,
-                      quantity: 1,
-                      unit: '',
-                      checked: _ticked.contains(i),
-                      position: i,
-                      createdAt: now,
-                      updatedAt: now,
+      body: LayoutBuilder(
+          builder: (context, constraints) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // As on the list: with the keyboard up on a small phone the add
+                  // line and its suggestions scroll on their own.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(
+                        0,
+                        constraints.maxHeight - MitlistSpacing.space11,
+                      ),
                     ),
-                    showPicture: true,
-                    // The person's own tick, drawn by the pen (plan 072);
-                    // its haptic plays as the pen lifts.
-                    ink: LineInk(
-                      hand: InkHand.plain,
-                      ink: InkColor.plain(scheme),
-                      own: true,
-                      animate: !_still.contains(i),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListAddLine(
+                            key: _addLine.key,
+                            pictures: true,
+                            controller: _composer,
+                            focusNode: _composerFocus,
+                            tapRegionGroupId: _addLine.tapGroup,
+                            picker: _addLine.picker,
+                            onAdd: _add,
+                            hint: l10n.coldStartComposerHint,
+                          ),
+                          // As the list offers them (list_detail_screen.dart
+                          // `_offerStaples`), so the row is the same across the swap.
+                          if (open.length < 3 &&
+                              !_typingAWord &&
+                              constraints.maxHeight >= kStapleChipsRoom)
+                            StapleChips(
+                              onList: {for (final l in _lines) l.toLowerCase()},
+                              onAdd: (word) => _addLines([word]),
+                            ),
+                        ],
+                      ),
                     ),
-                    onToggle: (_) => _toggle(i),
-                    onEdit: () {},
                   ),
-              ],
-            ),
-          ),
-          if (_offline)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: Text(
-                  l10n.coldStartOffline,
-                  key: const ValueKey('cold-start-offline'),
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  Divider(
+                      height: 1, thickness: 1, color: scheme.outlineVariant),
+                  Expanded(
+                    child: SuggestionsOverList(
+                      suggestions: _typingAWord
+                          ? TapRegion(
+                              groupId: _addLine.tapGroup,
+                              child: ListComposerSuggestions(
+                                controller: _composer,
+                                onAdd: _add,
+                                suggestions: _suggestions.suggestions,
+                                pictures: true,
+                                picker: _addLine.picker,
+                                onSuggestionSelected: (s, _) => _picked(s),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                      list: ListView(
+                        controller: _scroll,
+                        padding:
+                            const EdgeInsets.only(bottom: MitlistSpacing.xxl),
+                        children: [
+                          for (var i = 0; i < _lines.length; i++)
+                            ListItemLine(
+                              key: ValueKey('cold-start-line-$i'),
+                              item: _itemAt(i),
+                              showPicture: true,
+                              // The person's own tick, drawn by the pen (plan 072);
+                              // its haptic plays as the pen lifts.
+                              ink: LineInk(
+                                hand: InkHand.plain,
+                                ink: InkColor.plain(scheme),
+                                own: true,
+                                animate: !_still.contains(i),
+                              ),
+                              onToggle: (_) => _toggle(i),
+                              onEdit: () => _edit(i),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
-        ],
-      ),
+                  // The bar at the top says it too: with the keyboard up on a
+                  // small phone the list needs the room more.
+                  if (_offline &&
+                      constraints.maxHeight >= kStapleChipsRoom * 1.5)
+                    SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.all(MitlistSpacing.md),
+                        child: Text(
+                          l10n.coldStartOffline,
+                          key: const ValueKey('cold-start-offline'),
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              )),
     );
   }
 }

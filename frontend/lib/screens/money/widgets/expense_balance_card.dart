@@ -7,6 +7,7 @@ import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_tap.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/skeleton.dart';
@@ -28,6 +29,12 @@ class ExpenseBalanceCard extends StatelessWidget {
   final bool isLoading;
   final int openBalanceCount;
   final int suggestionCount;
+
+  /// A payment to the reader waits for their answer.
+  final bool needsMyAnswer;
+
+  /// A payment the reader made waits for the other side.
+  final bool awaitingAnswer;
   final VoidCallback? onTap;
   final VoidCallback? onSettleUp;
 
@@ -48,6 +55,10 @@ class ExpenseBalanceCard extends StatelessWidget {
   /// Groceries, Tuesday"), what a receipt did.
   final String? note;
 
+  /// Expenses added, edited or deleted offline are not in [balance] yet: it
+  /// never says "All square" over them.
+  final bool uncounted;
+
   const ExpenseBalanceCard({
     super.key,
     required this.balance,
@@ -56,6 +67,8 @@ class ExpenseBalanceCard extends StatelessWidget {
     required this.isLoading,
     required this.openBalanceCount,
     required this.suggestionCount,
+    this.needsMyAnswer = false,
+    this.awaitingAnswer = false,
     this.onTap,
     this.onSettleUp,
     this.onExplain,
@@ -63,20 +76,27 @@ class ExpenseBalanceCard extends StatelessWidget {
     this.even,
     this.rollFrom,
     this.note,
+    this.uncounted = false,
   });
 
   String _headline(AppLocalizations l10n) {
     if (balance > 0) return l10n.expenseYouAreOwed;
     if (balance < 0) return l10n.expenseYouOwe;
-    return l10n.expenseAllSquare;
+    return uncounted
+        ? l10n.expenseBalanceUncountedTitle
+        : l10n.expenseAllSquare;
   }
 
   String _description(AppLocalizations l10n) {
     final words = even?.words;
     if (words != null) return words;
+    // The balance moves only once a payment is confirmed, so say what it
+    // waits for rather than repeat that something is open.
+    if (needsMyAnswer) return l10n.expenseSettlementNeedsYou;
     if (suggestionCount > 0) {
       return l10n.expenseSuggestedPayments(suggestionCount);
     }
+    if (awaitingAnswer) return l10n.expenseSettlementWaiting;
     if (openBalanceCount > 0) {
       return l10n.expenseOpenBalances(openBalanceCount);
     }
@@ -110,65 +130,85 @@ class ExpenseBalanceCard extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          _headline(l10n),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.titleSmall,
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
-        // A new balance (a payment confirmed, an expense added) rolls to its
-        // value instead of jumping, so the change is seen; reduced motion
-        // shows it at once.
-        RollingFigure(
-          key: const ValueKey('expense-balance-amount'),
-          text: formatExpenseCurrency(balance.abs(), currency: currency),
-          from: rollFrom == null
-              ? null
-              : formatExpenseCurrency(rollFrom!.abs(), currency: currency),
-          onLocked: onRolled,
-          style: textTheme.headlineMedium?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: balanceColor,
-          ),
-        ),
-        if (even case final even?) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          _EvenBar(key: const ValueKey('balance-even-bar'), even: even),
-        ],
-        if (note case final note?) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            note,
-            key: const ValueKey('balance-thread-note'),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        // With a Settle up button the button says it; the line would only
-        // repeat it.
-        if (onSettleUp == null) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          AnimatedSwitcher(
-            duration:
-                MitlistAnimations.resolve(context, MitlistAnimations.medium),
-            child: Text(
-              _description(l10n),
-              key: ValueKey(even?.words != null),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        TapWords(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _headline(l10n),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleSmall,
               ),
-            ),
+              const SizedBox(height: MitlistSpacing.xs),
+              // A new balance (a payment confirmed, an expense added) rolls to its
+              // value instead of jumping, so the change is seen; reduced motion
+              // shows it at once.
+              RollingFigure(
+                key: const ValueKey('expense-balance-amount'),
+                text: formatExpenseCurrency(balance.abs(), currency: currency),
+                from: rollFrom == null
+                    ? null
+                    : formatExpenseCurrency(rollFrom!.abs(),
+                        currency: currency),
+                onLocked: onRolled,
+                style: textTheme.headlineMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: balanceColor,
+                ),
+              ),
+              if (even case final even?) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                _EvenBar(key: const ValueKey('balance-even-bar'), even: even),
+              ],
+              if (note case final note?) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                Text(
+                  note,
+                  key: const ValueKey('balance-thread-note'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              // With a Settle up button the button says it; the line would only
+              // repeat it.
+              if (uncounted) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                Text(
+                  l10n.expenseBalanceUncounted,
+                  key: const ValueKey('balance-uncounted'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ] else if (onSettleUp == null || needsMyAnswer) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                AnimatedSwitcher(
+                  duration: MitlistAnimations.resolve(
+                      context, MitlistAnimations.medium),
+                  child: Text(
+                    _description(l10n),
+                    key: ValueKey(even?.words != null),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
         if (onExplain != null)
           // A labelled way in to "why this number", where the number is.
-          InkWell(
+          AppTap(
+            ink: true,
             onTap: onExplain,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
@@ -208,7 +248,8 @@ class ExpenseBalanceCard extends StatelessWidget {
     // Large text needs the whole width for the amount; the button goes under.
     final stacked = MediaQuery.textScalerOf(context).scale(1) >
         AppButtonPair.stackAboveTextScale;
-    return InkWell(
+    return AppTapAround(
+      ink: true,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),

@@ -10,8 +10,11 @@ import '../services/pinwall_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../theme/colors.dart';
 import '../utils/coalesced_refresh.dart';
+import '../utils/note_seed.dart';
 import 'outbox_drainer.dart';
+import 'server_answers.dart';
 
 /// A note moved on another phone, and by whom.
 typedef PinwallNoteMove = ({String groupId, String postId, String userId});
@@ -28,6 +31,14 @@ class PinwallRepository {
   /// The id a note's linked [type] ('list', 'chore', 'expense') has now:
   /// the server id when [id] is a temp id whose create has synced.
   final Future<String> Function(String type, String id)? _resolveLinkedId;
+  late final _answers = ServerAnswers(_db);
+
+  /// The cached board of [groupId], by which its answers are ordered; Home's
+  /// aggregate fills it too.
+  static String answerKey(String groupId) => 'pinwall:$groupId';
+
+  /// Board reads on their way.
+  int _refreshing = 0;
 
   /// The drain pass in flight, which [syncPostNow] joins.
   Future<void>? _draining;
@@ -109,6 +120,11 @@ class PinwallRepository {
         final id = event.payload['post_id'] as String?;
         if (id != null) {
           await _removeCachedPost(event.groupId, id);
+          // A read of the board on its way may still have the note.
+          if (_refreshing > 0) {
+            _answers.overtake(answerKey(event.groupId));
+            _sseRefreshes.schedule(event.groupId);
+          }
         }
     }
   }
@@ -130,7 +146,9 @@ class PinwallRepository {
     Duration maxAge = const Duration(seconds: 30),
   }) async {
     final row = await _db.getPinwallPostsOnce(groupId);
-    if (row == null || DateTime.now().difference(row.updatedAt) > maxAge) {
+    // Either way: a copy saved while the clock ran ahead is not a fresh one.
+    if (row == null ||
+        DateTime.now().difference(row.updatedAt).abs() > maxAge) {
       return null;
     }
     return _decode(row.postsJson);
@@ -145,21 +163,42 @@ class PinwallRepository {
   /// Replaces the cached post list for [groupId] with the server's whole
   /// board, read page by page: the cache is one shared blob, so a refresh
   /// that read only the newest notes would drop every older one from it.
-  Future<void> refreshPosts(String groupId) async {
+  Future<void> refreshPosts(String groupId) =>
+      _answers.refresh((asked) => _refreshPosts(groupId, asked));
+
+  Future<void> _refreshPosts(String groupId, Asked asked) async {
     // Live only (the service also marks the request): a stale offline body
     // would roll the board back. Offline the refresh fails and the cache
     // stands.
-    final posts =
-        await ResponseCacheInterceptor.liveOnly(() => _listWholeBoard(groupId));
-    final entries = await withPendingWrites(
-      _db,
-      groupId,
-      [for (final p in posts) p.toJson()],
-    );
-    await _db.upsertPinwallPosts(
-      groupId: groupId,
-      postsJson: jsonEncode(entries),
-    );
+    _refreshing++;
+    final List<PinwallPost> posts;
+    try {
+      posts = await ResponseCacheInterceptor.liveOnly(
+          () => _listWholeBoard(groupId));
+    } finally {
+      _refreshing--;
+    }
+    await _db.transaction(() async {
+      if (!_answers.takes(answerKey(groupId), asked, answer: posts)) return;
+      final entries = await withPendingWrites(
+        _db,
+        groupId,
+        keepTouched(
+          [for (final p in posts) p.toJson()],
+          _decodeEntries((await _db.getPinwallPostsOnce(groupId))?.postsJson),
+          {
+            for (final op in _answers.answeredWhile(asked, opTypes))
+              if (op.entityId case final id?) resolveId(id),
+          },
+          (e) => e['id'] as String?,
+          newestFirst: true,
+        ),
+      );
+      await _db.upsertPinwallPosts(
+        groupId: groupId,
+        postsJson: jsonEncode(entries),
+      );
+    });
   }
 
   /// Every note of [groupId], newest first. A page shorter than [pageSize]
@@ -246,9 +285,7 @@ class PinwallRepository {
     String groupId,
     List<Map<String, dynamic>> serverEntries,
   ) async {
-    final ops = <OutboxOp>[
-      for (final type in opTypes) ...await db.getOutboxOpsByType(type),
-    ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final ops = await db.getOutboxOpsByTypes(opTypes);
     final queuedCreates = {
       for (final op in ops)
         if (op.type == _createOp && op.entityId != null) op.entityId!,
@@ -264,6 +301,29 @@ class PinwallRepository {
           e,
     ];
     if (ops.isEmpty) return entries;
+    // A create whose answer was lost: the server may list the note already,
+    // beside the one shown here. It is one note, so it waits for the answer.
+    final unanswered = [
+      for (final op in ops)
+        if (op.type == _createOp && outboxOpMayHaveLanded(op)) op,
+    ];
+    if (unanswered.isNotEmpty) {
+      final known = {
+        for (final e in _decodeEntries(
+            (await db.getPinwallPostsOnce(groupId))?.postsJson))
+          e['id'],
+      };
+      for (final op in unanswered) {
+        final Object? payload = jsonDecode(op.payloadJson);
+        if (payload is! Map || payload['groupId'] != groupId) continue;
+        final twin = entries.indexWhere((e) =>
+            !known.contains(e['id']) &&
+            !_isLocalId(e['id'] as String? ?? '') &&
+            e['user_id'] == payload['userId'] &&
+            e['content'] == payload['content']);
+        if (twin >= 0) entries.removeAt(twin);
+      }
+    }
     void patch(String? postId, void Function(Map<String, dynamic> e) apply) {
       if (postId == null) return;
       for (final e in entries) {
@@ -330,6 +390,7 @@ class PinwallRepository {
       createdAt: (createdRaw == null ? null : DateTime.tryParse(createdRaw)) ??
           op.createdAt,
       remindAt: remindRaw == null ? null : DateTime.tryParse(remindRaw),
+      color: payload['color'] as String?,
       linkedEntityType: payload['linkedEntityType'] as String?,
       linkedEntityId: payload['linkedEntityId'] as String?,
     );
@@ -361,6 +422,9 @@ class PinwallRepository {
     String? linkedEntityId,
   }) async {
     final tempId = 'local-${_uuid.v4()}';
+    // Picked here and sent: picked from the id, it changed as the note synced.
+    final colors = MitlistColors.notePaletteByName.keys;
+    final color = colors.elementAt(noteSeed(tempId) % colors.length);
     final createdAt = DateTime.now();
     final hasLink = linkedEntityType != null &&
         linkedEntityId != null &&
@@ -375,6 +439,7 @@ class PinwallRepository {
           'tempId': tempId,
           'userId': userId,
           'createdAt': createdAt.toUtc().toIso8601String(),
+          'color': color,
           if (remindAt != null) 'remindAt': remindAt.toUtc().toIso8601String(),
           if (hasLink) 'linkedEntityType': linkedEntityType,
           if (hasLink) 'linkedEntityId': linkedEntityId,
@@ -390,6 +455,7 @@ class PinwallRepository {
         content: content,
         createdAt: createdAt,
         remindAt: remindAt,
+        color: color,
         linkedEntityType: hasLink ? linkedEntityType : null,
         linkedEntityId: hasLink ? linkedEntityId : null,
       ));
@@ -405,9 +471,10 @@ class PinwallRepository {
   /// unanswered may have landed, so it stays and the delete follows it under
   /// the temp id. Edits and moves still queued are dropped either way; they
   /// would only be sent to a note that is about to be gone.
-  Future<void> deletePostOfflineFirst(String groupId, String postId) async {
-    postId = resolveId(postId);
+  Future<void> deletePostOfflineFirst(
+      String groupId, String requestedId) async {
     await _db.transaction(() async {
+      final postId = resolveId(requestedId);
       await _db.deleteOutboxOpsByTypeAndEntity(_updateOp, postId);
       await _db.deleteOutboxOpsByTypeAndEntity(_positionOp, postId);
       final create = _isLocalId(postId) ? await _queuedCreate(postId) : null;
@@ -438,7 +505,7 @@ class PinwallRepository {
 
   /// The server id [id] ended up with if it was a temp id that has synced,
   /// otherwise [id] itself.
-  String resolveId(String id) => _syncedIds[id] ?? id;
+  String resolveId(String id) => _syncedIds[id] ?? _db.syncedIds[id] ?? id;
 
   /// Sends [postId]'s queued create now and returns the note's server id, or
   /// null while the note is still only on this device. For a photo, which
@@ -467,12 +534,12 @@ class PinwallRepository {
   /// retargeted at the server id when the create syncs.
   Future<void> updatePostPositionOfflineFirst(
     String groupId,
-    String postId,
+    String requestedId,
     double x,
     double y,
   ) async {
-    postId = resolveId(postId);
     await _db.transaction(() async {
+      final postId = resolveId(requestedId);
       await _patchCachedPostPosition(groupId, postId, x, y);
       // Positions are last-write-wins, so only the newest queued move for this
       // note needs to reach the server.
@@ -502,14 +569,14 @@ class PinwallRepository {
   /// and are retargeted at the server id when the create syncs, like moves.
   Future<void> updatePostOfflineFirst(
     String groupId,
-    String postId, {
+    String requestedId, {
     required String content,
     required String color,
     required String size,
     PinwallReminderEdit? reminder,
   }) async {
-    postId = resolveId(postId);
     await _db.transaction(() async {
+      final postId = resolveId(requestedId);
       await _patchCachedPost(groupId, postId, (e) {
         _applyReminder(e, reminder);
         e['content'] = content;
@@ -578,6 +645,13 @@ class PinwallRepository {
 
   /// Applies [patch] to the cached JSON entry for [postId], best-effort.
   Future<void> _patchCachedPost(
+    String groupId,
+    String postId,
+    void Function(Map<dynamic, dynamic> entry) patch,
+  ) =>
+      _db.transaction(() => _patchCachedEntry(groupId, postId, patch));
+
+  Future<void> _patchCachedEntry(
     String groupId,
     String postId,
     void Function(Map<dynamic, dynamic> entry) patch,
@@ -661,7 +735,10 @@ class PinwallRepository {
     });
   }
 
-  Future<void> _removeCachedPost(String groupId, String postId) async {
+  Future<void> _removeCachedPost(String groupId, String postId) =>
+      _db.transaction(() => _removeCachedEntry(groupId, postId));
+
+  Future<void> _removeCachedEntry(String groupId, String postId) async {
     final row = await _db.getPinwallPostsOnce(groupId);
     final raw = row?.postsJson;
     if (raw == null || raw.isEmpty) return;
@@ -728,6 +805,7 @@ class PinwallRepository {
             remindAt: remindRaw != null ? DateTime.parse(remindRaw) : null,
             linkedEntityType: linkedType,
             linkedEntityId: linkedId,
+            color: payload['color'] as String?,
             idempotencyKey: op.idempotencyKey,
           );
           await _onCreateSynced(op, groupId, tempId, created);
@@ -766,11 +844,17 @@ class PinwallRepository {
               idempotencyKey: op.idempotencyKey,
             );
             // Back on screen if a refusal had taken it off before a Retry.
-            await _patchCachedPost(
-                payload['groupId'] as String, payload['postId'] as String, (e) {
-              e['content'] = payload['content'];
-              _setOrClear(e.cast(), 'color', payload['color'] as String?);
-              _setOrClear(e.cast(), 'size', payload['size'] as String?);
+            // Not over a newer edit, which took this one's place.
+            await _db.transaction(() async {
+              if (await _db.getOutboxOpById(op.id) == null) return;
+              await _patchCachedPost(
+                  payload['groupId'] as String, payload['postId'] as String,
+                  (e) {
+                e['content'] = payload['content'];
+                _setOrClear(e.cast(), 'color', payload['color'] as String?);
+                _setOrClear(e.cast(), 'size', payload['size'] as String?);
+              });
+              await _db.deleteOutboxOp(op.id);
             });
           } on DioException catch (e) {
             // Edits are last-write-wins; a 409 means an idempotency-key clash,
@@ -794,11 +878,15 @@ class PinwallRepository {
               idempotencyKey: op.idempotencyKey,
             );
             // Back on screen if a refusal had taken it off before a Retry.
-            await _patchCachedPostPosition(
-                payload['groupId'] as String,
-                payload['postId'] as String,
-                (payload['x'] as num).toDouble(),
-                (payload['y'] as num).toDouble());
+            await _db.transaction(() async {
+              if (await _db.getOutboxOpById(op.id) == null) return;
+              await _patchCachedPostPosition(
+                  payload['groupId'] as String,
+                  payload['postId'] as String,
+                  (payload['x'] as num).toDouble(),
+                  (payload['y'] as num).toDouble());
+              await _db.deleteOutboxOp(op.id);
+            });
           } on DioException catch (e) {
             // Ops queued by older builds reused one idempotency key per post,
             // which the server answers with a bare 409 on the next move.
@@ -808,6 +896,12 @@ class PinwallRepository {
           }
           await _db.deleteOutboxOp(op.id);
         },
+      },
+      onSecondAnswer: (op) async {
+        final payload = jsonDecode(op.payloadJson) as Map;
+        if (payload['groupId'] case final String groupId) {
+          unawaited(_answers.readAgain(() => refreshPosts(groupId)));
+        }
       },
     );
   }
@@ -834,43 +928,35 @@ class PinwallRepository {
   /// against the temp id (edits, moves) now target the server id, and the
   /// cached temp post becomes the server's row with those edits on top.
   ///
-  /// When the op is gone by now, the user deleted the pending note while
-  /// the request was in flight: the server copy is deleted in turn instead
-  /// of resurfacing a note the user already threw away.
+  /// A note deleted meanwhile has its delete queued behind this op. With the
+  /// op gone, another tab synced it or the person signed out: nothing here is
+  /// this answer's to change any more.
   Future<void> _onCreateSynced(
     OutboxOp op,
     String groupId,
     String? tempId,
     PinwallPost created,
   ) async {
-    if (tempId != null) _syncedIds[tempId] = created.id;
     await _db.transaction(() async {
-      final stillWanted = await _db.getOutboxOpById(op.id) != null;
+      if (tempId != null) {
+        keepNoteSeed(from: tempId, to: created.id);
+        _db.noteSyncedId(tempId, created.id, also: _syncedIds);
+      }
+      if (await _db.getOutboxOpById(op.id) == null) return;
       await _db.deleteOutboxOp(op.id);
       if (tempId != null) {
         await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
         await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
       }
-      if (!stillWanted) {
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: _deleteOp,
-          payload: {'groupId': groupId, 'postId': created.id},
-          idempotencyKey: '$_deleteOp:${created.id}',
-          entityType: 'pinwallPost',
-          entityId: created.id,
-        );
-        await _removeCachedPost(groupId, created.id);
-        return;
-      }
       final row = await _db.getPinwallPostsOnce(groupId);
-      final current = _decodeEntries(row?.postsJson);
+      // A refresh may have brought the server's row already.
+      final current = _decodeEntries(row?.postsJson)
+        ..removeWhere((e) => e['id'] == created.id);
       final index = current.indexWhere((e) => e['id'] == tempId);
-      final serverEntry = created.toJson();
       if (index >= 0) {
-        current[index] = serverEntry;
-      } else if (!current.any((e) => e['id'] == created.id)) {
-        current.insert(0, serverEntry);
+        current[index] = created.toJson();
+      } else {
+        current.insert(0, created.toJson());
       }
       await _db.upsertPinwallPosts(
         groupId: groupId,

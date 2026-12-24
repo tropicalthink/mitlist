@@ -34,15 +34,6 @@
 -dontwarn com.google.android.play.core.tasks.OnSuccessListener
 -dontwarn com.google.android.play.core.tasks.Task
 
-# TensorFlow Lite / LiteRT (tflite_flutter) — Dart talks to the C API through
-# dart:ffi, so the Java classes only need their JNI entry points preserved.
-# The optional GPU delegate is not bundled (CPU-only inference; see
-# grocery_classifier_service.dart). Matches missing_rules.txt.
--keepclasseswithmembers class org.tensorflow.lite.** { native <methods>; }
--keepclasseswithmembers class com.google.ai.edge.litert.** { native <methods>; }
--dontwarn org.tensorflow.lite.gpu.GpuDelegateFactory$Options
--dontwarn org.tensorflow.lite.gpu.**
-
 # Home screen widgets (plans/047). Glance ships keep rules for ActionCallback
 # implementations and WorkManager for workers; the receivers are kept through
 # the manifest. setWidgetPreviews() also instantiates each receiver

@@ -21,6 +21,16 @@ type List struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 	ItemPreview    []string   `json:"item_preview,omitempty"`
+	// ItemCount is how many items the list has, ticked ones included; only the
+	// household's lists (GET /lists) carry it. The app shows it on the card of a
+	// list it has not opened yet.
+	ItemCount *int `json:"item_count,omitempty"`
+}
+
+// ListCard is what a list shows on its card before it is opened.
+type ListCard struct {
+	Preview []string
+	Items   int
 }
 
 // DefaultListType is the kind of a list created without one.
@@ -71,6 +81,11 @@ type ListItem struct {
 	// (plans/072 thread 3, receipt ink): set by the receipt's tick, cleared by
 	// an untick or a tick by hand, dropped when the expense is deleted.
 	TickedByExpenseID *uuid.UUID `json:"ticked_by_expense_id,omitempty"`
+
+	// GeneratedExpenseID is the expense that already covers the item's price:
+	// "Generate expense" or a shopping trip's own. Absent while none does, or
+	// once that expense was deleted.
+	GeneratedExpenseID *uuid.UUID `json:"generated_expense_id,omitempty"`
 }
 
 // ListItemLinks are what a line is for, in another feature (plans/072

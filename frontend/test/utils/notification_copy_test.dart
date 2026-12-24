@@ -131,7 +131,7 @@ void main() {
       AppLocalizationsDe(): 'Aufgabe überfällig',
       AppLocalizationsEs(): 'Tarea atrasada',
       AppLocalizationsFr(): 'Tâche en retard',
-      AppLocalizationsNl(): 'Taak te laat',
+      AppLocalizationsNl(): 'Klusje te laat',
     };
     for (final entry in locales.entries) {
       final result = resolveNotificationText(

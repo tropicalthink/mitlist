@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
 import '../l10n/app_localizations.dart';
@@ -50,7 +52,7 @@ class CostSummarySheet extends StatelessWidget {
   }
 
   String _formatCents(int cents) {
-    return formatCurrency(cents.clamp(0, 999999999), currencyCode);
+    return formatCurrency(max(0, cents), currencyCode);
   }
 
   @override

@@ -10,6 +10,7 @@ import 'package:mitlist/screens/you/feature_board_screen.dart';
 import 'package:mitlist/screens/you/feature_board_widgets.dart';
 import 'package:mitlist/services/feedback_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/app_tap.dart';
 import 'package:mitlist/widgets/chip.dart';
 
 FeatureBoardItem _item({
@@ -186,7 +187,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final button = find.byType(FeatureBoardVoteButton);
-    expect(tester.getSemantics(button).label, contains('Remove upvote'));
+    expect(
+        tester
+            .getSemantics(
+                find.descendant(of: button, matching: find.byType(AppTap)))
+            .label,
+        contains('Remove upvote'));
 
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -194,7 +200,12 @@ void main() {
     expect(service.removedVotes, ['feature-1']);
     expect(service.upvotes, isEmpty);
     expect(find.text('1'), findsOneWidget);
-    expect(tester.getSemantics(button).label, contains('Upvote feature'));
+    expect(
+        tester
+            .getSemantics(
+                find.descendant(of: button, matching: find.byType(AppTap)))
+            .label,
+        contains('Upvote feature'));
     semantics.dispose();
   });
 
@@ -207,14 +218,24 @@ void main() {
 
     expect(find.byType(FeatureBoardDetailScreen), findsOneWidget);
     final button = find.byType(FeatureBoardVoteButton);
-    expect(tester.getSemantics(button).label, contains('Remove upvote'));
+    expect(
+        tester
+            .getSemantics(
+                find.descendant(of: button, matching: find.byType(AppTap)))
+            .label,
+        contains('Remove upvote'));
 
     await tester.tap(button);
     await tester.pumpAndSettle();
 
     expect(service.removedVotes, ['feature-1']);
     expect(find.textContaining('1 vote'), findsOneWidget);
-    expect(tester.getSemantics(button).label, contains('Upvote feature'));
+    expect(
+        tester
+            .getSemantics(
+                find.descendant(of: button, matching: find.byType(AppTap)))
+            .label,
+        contains('Upvote feature'));
     semantics.dispose();
   });
 

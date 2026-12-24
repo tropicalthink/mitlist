@@ -12,8 +12,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 const postgresNotifyChannel = "mitlist_sse_events"
@@ -54,39 +56,19 @@ type PostgresStore struct {
 
 	// own holds the ids of events this store wrote whose notification has not
 	// come back yet: the hub delivered them when they were published, so Watch
-	// does not read them back. appending holds the appends still running: an
-	// INSERT's notification can arrive before its Append has noted the id, so
-	// Watch waits for the appends that were running when it arrived.
-	ownMu     sync.Mutex
-	own       map[int64]struct{}
-	appending map[chan struct{}]struct{}
+	// does not read them back. A notification can arrive before its Append has
+	// noted the id; that event is read, and the hub delivers each id once.
+	ownMu sync.Mutex
+	own   map[int64]struct{}
 }
 
-// ownAppendWait bounds how long Watch waits for this store's running appends
-// before reading a notified event back.
-const ownAppendWait = 2 * time.Second
-
-// beginAppend registers an append whose ids are not noted yet.
-func (s *PostgresStore) beginAppend() chan struct{} {
-	done := make(chan struct{})
-	s.ownMu.Lock()
-	defer s.ownMu.Unlock()
-	if s.appending == nil {
-		s.appending = make(map[chan struct{}]struct{})
-	}
-	s.appending[done] = struct{}{}
-	return done
-}
-
-// endAppend notes the ids an append wrote (none when it failed) and ends it.
-func (s *PostgresStore) endAppend(done chan struct{}, ids ...int64) {
+// noteOwn remembers ids this store wrote.
+func (s *PostgresStore) noteOwn(ids ...int64) {
 	s.ownMu.Lock()
 	defer s.ownMu.Unlock()
 	for _, id := range ids {
 		s.noteOwnLocked(id)
 	}
-	delete(s.appending, done)
-	close(done)
 }
 
 // noteOwnLocked remembers an id this store wrote (bounded: an id whose
@@ -104,40 +86,8 @@ func (s *PostgresStore) noteOwnLocked(id int64) {
 	s.own[id] = struct{}{}
 }
 
-// takeOwn reports whether the notified event id is one this store wrote.
-// When it is not noted yet, it waits for the appends running now: the one
-// that wrote it, if any, is among them.
-func (s *PostgresStore) takeOwn(ctx context.Context, payload string) bool {
-	id, err := strconv.ParseInt(payload, 10, 64)
-	if err != nil {
-		return false
-	}
-	s.ownMu.Lock()
-	if _, ok := s.own[id]; ok {
-		delete(s.own, id)
-		s.ownMu.Unlock()
-		return true
-	}
-	running := make([]chan struct{}, 0, len(s.appending))
-	for done := range s.appending {
-		running = append(running, done)
-	}
-	s.ownMu.Unlock()
-	if len(running) == 0 {
-		return false
-	}
-	timer := time.NewTimer(ownAppendWait)
-	defer timer.Stop()
-wait:
-	for _, done := range running {
-		select {
-		case <-done:
-		case <-timer.C:
-			break wait
-		case <-ctx.Done():
-			return false
-		}
-	}
+// takeOwn reports whether the event id is noted as one this store wrote.
+func (s *PostgresStore) takeOwn(id int64) bool {
 	s.ownMu.Lock()
 	defer s.ownMu.Unlock()
 	_, ok := s.own[id]
@@ -172,7 +122,6 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	var version int
 	var origin string
 	var createdAt time.Time
-	done := s.beginAppend()
 	err := s.db.QueryRow(ctx, `
 		INSERT INTO sse_events (group_id, event_type, payload, origin)
 		VALUES ($1, $2, $3::jsonb, $4)
@@ -180,10 +129,9 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 		event.GroupID, event.Type, []byte(event.Payload), s.origin,
 	).Scan(&id, &version, &origin, &createdAt)
 	if err != nil {
-		s.endAppend(done)
 		return event, err
 	}
-	s.endAppend(done, id)
+	s.noteOwn(id)
 	event.ID = strconv.FormatInt(id, 10)
 	event.Version = version
 	event.Origin = origin
@@ -216,9 +164,8 @@ func (s *PostgresStore) AppendMany(ctx context.Context, events []Event) ([]Event
 	}
 	// Rows are inserted in the order of events (ORDER BY n), so their serial
 	// ids rise in that order.
-	done := s.beginAppend()
 	var ids []int64
-	defer func() { s.endAppend(done, ids...) }()
+	defer func() { s.noteOwn(ids...) }()
 	rows, err := s.db.Query(ctx, `
 		INSERT INTO sse_events (group_id, event_type, payload, origin)
 		SELECT e.group_id::uuid, e.event_type, e.payload::jsonb, $4
@@ -370,29 +317,6 @@ func (s *PostgresStore) ListAfter(ctx context.Context, groupID, afterID string, 
 	return scanEvents(rows)
 }
 
-type rowQuerier interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
-
-func getEvent(ctx context.Context, db rowQuerier, id string) (Event, error) {
-	n, err := strconv.ParseInt(id, 10, 64)
-	if err != nil || n < 0 {
-		return Event{}, fmt.Errorf("invalid sse event id %q", id)
-	}
-	var event Event
-	err = db.QueryRow(ctx, `
-		SELECT id, version, origin, created_at, event_type, group_id::text, payload
-		FROM sse_events WHERE id = $1`, n).Scan(
-		&n, &event.Version, &event.Origin, &event.Time, &event.Type,
-		&event.GroupID, &event.Payload,
-	)
-	if err != nil {
-		return Event{}, err
-	}
-	event.ID = strconv.FormatInt(n, 10)
-	return event, nil
-}
-
 // Watch listens for cross-instance event notifications. The listener is
 // re-established after a connection failure, retrying for as long as ctx
 // lives: a relay that gave up would leave this process's streams without the
@@ -410,7 +334,9 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 		last := int64(-1)
 		wait := time.Second
 		for ctx.Err() == nil {
-			if s.listen(ctx, out, &last) {
+			listened := false
+			_ = safego.Run("listen for live events", func() { listened = s.listen(ctx, out, &last) })
+			if listened {
 				wait = time.Second
 			} else if wait < 30*time.Second {
 				wait *= 2
@@ -425,6 +351,10 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 	}()
 	return out, nil
 }
+
+// listenOverlap is how many ids are read again after a lost connection: more
+// than are ever being saved at one time.
+const listenOverlap = 1000
 
 // listen holds one LISTEN connection until it fails or ctx ends, handing on
 // every event it hears of, after the ones written since *last. It reports
@@ -455,6 +385,9 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 			return true
 		}
 	} else {
+		// Ids are handed out before their rows are saved, so one just below
+		// *last may have been saved after it. The hub delivers each id once.
+		*last = max(0, *last-listenOverlap)
 		for {
 			rows, err := conn.Query(ctx, `
 				SELECT id, version, origin, created_at, event_type, group_id::text, payload
@@ -468,10 +401,8 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 				return true
 			}
 			for _, event := range missed {
-				if s.takeOwn(ctx, event.ID) {
-					if id, perr := strconv.ParseInt(event.ID, 10, 64); perr == nil && id > *last {
-						*last = id
-					}
+				if id, perr := strconv.ParseInt(event.ID, 10, 64); perr == nil && s.takeOwn(id) {
+					*last = max(*last, id)
 					continue
 				}
 				if !send(ctx, out, event, last) {
@@ -488,50 +419,86 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 		if err != nil {
 			return true
 		}
-		var relayed Event
-		switch notification.Channel {
-		case postgresPresenceChannel:
-			var report presenceReport
-			if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
-				continue
+		// What came in while the last events were read goes with it: with one
+		// read each, a busy moment left this node ever further behind the
+		// others, and an app that changed nodes then missed what was waiting.
+		var ids []int64
+		for {
+			if relayed, ok := s.report(notification); ok {
+				select {
+				case out <- relayed:
+				case <-ctx.Done():
+					return true
+				}
+			} else if id, perr := strconv.ParseInt(notification.Payload, 10, 64); perr == nil && notification.Channel == postgresNotifyChannel {
+				// This process already handed its own events to its streams.
+				if s.takeOwn(id) {
+					*last = max(*last, id)
+				} else {
+					ids = append(ids, id)
+				}
 			}
-			userIDs, _ := json.Marshal(report.UserIDs)
-			relayed = Event{Type: NodePresenceType, Origin: report.Origin, GroupID: report.GroupID, Payload: userIDs, Transient: true}
-		case postgresShoppingChannel:
-			var report shoppingReport
-			if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
-				continue
+			if len(ids) == relayBatch {
+				break
 			}
-			trip, _ := json.Marshal(report.Trip)
-			relayed = Event{Type: NodeShoppingType, Origin: report.Origin, GroupID: report.GroupID, Payload: trip, Transient: true}
+			if notification, err = conn.Conn().WaitForNotification(received); err != nil {
+				break
+			}
 		}
-		if relayed.Type != "" {
-			select {
-			case out <- relayed:
-			case <-ctx.Done():
+		if len(ids) == 0 {
+			continue
+		}
+		rows, err := conn.Query(ctx, `
+			SELECT id, version, origin, created_at, event_type, group_id::text, payload
+			FROM sse_events WHERE id = ANY($1) ORDER BY id ASC`, ids)
+		if err != nil {
+			return true
+		}
+		events, err := scanEvents(rows)
+		rows.Close()
+		if err != nil {
+			return true
+		}
+		for _, event := range events {
+			if !send(ctx, out, event, last) {
 				return true
 			}
-			continue
-		}
-		// This process already handed its own events to its streams.
-		if s.takeOwn(ctx, notification.Payload) {
-			if id, perr := strconv.ParseInt(notification.Payload, 10, 64); perr == nil && id > *last {
-				*last = id
-			}
-			continue
-		}
-		event, err := getEvent(ctx, conn, notification.Payload)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				continue
-			}
-			return true
-		}
-		if !send(ctx, out, event, last) {
-			return true
 		}
 	}
 	return true
+}
+
+// relayBatch is how many events of the other nodes are read at once.
+const relayBatch = 500
+
+// received is a context that is over: waiting with it takes only the
+// notifications that are here already, and leaves the connection alone.
+var received = func() context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return ctx
+}()
+
+// report reads another node's word on who is online or shopping there; false
+// for this node's own and for anything else.
+func (s *PostgresStore) report(notification *pgconn.Notification) (Event, bool) {
+	switch notification.Channel {
+	case postgresPresenceChannel:
+		var report presenceReport
+		if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
+			return Event{}, false
+		}
+		userIDs, _ := json.Marshal(report.UserIDs)
+		return Event{Type: NodePresenceType, Origin: report.Origin, GroupID: report.GroupID, Payload: userIDs, Transient: true}, true
+	case postgresShoppingChannel:
+		var report shoppingReport
+		if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
+			return Event{}, false
+		}
+		trip, _ := json.Marshal(report.Trip)
+		return Event{Type: NodeShoppingType, Origin: report.Origin, GroupID: report.GroupID, Payload: trip, Transient: true}, true
+	}
+	return Event{}, false
 }
 
 // send hands event on and moves *last past it; false once ctx has ended.

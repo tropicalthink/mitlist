@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/api/handlers"
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/container"
@@ -21,6 +23,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/observability"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/selfhost"
 	"github.com/mitlist-app/mitlist/internal/server"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appcheckservice "github.com/mitlist-app/mitlist/internal/services/appcheck"
@@ -33,7 +36,20 @@ import (
 // A SENTRY_RELEASE env var takes precedence over this at runtime.
 var version = "dev"
 
+const notStarted = "mitlist could not start."
+
 func main() {
+	// A self-host's container starts as root and becomes an ordinary user
+	// here; anywhere else this does nothing.
+	if err := selfhost.LeaveRoot(); err != nil {
+		selfhost.ExplainStart(err).Print(os.Stderr, notStarted)
+		os.Exit(1)
+	}
+	// "mitlist doctor", "mitlist backup" and the like.
+	if code, ran := selfhost.RunCommand(os.Args[1:], version, os.Stdout); ran {
+		os.Exit(code)
+	}
+
 	// -check-config loads and validates configuration, then exits. It touches
 	// no database, no network and no state, so a host can run it against the
 	// real environment of an image it is about to deploy and find out whether
@@ -45,9 +61,15 @@ func main() {
 	checkConfig := flag.Bool("check-config", false, "validate configuration and exit")
 	flag.Parse()
 
+	keysMade, err := selfhost.PrepareEnv()
+	if err != nil {
+		selfhost.ExplainStart(err).Print(os.Stderr, notStarted)
+		os.Exit(1)
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		os.Stderr.WriteString("failed to load config: " + err.Error() + "\n")
+		selfhost.ExplainStart(err).Print(os.Stderr, notStarted)
 		os.Exit(1)
 	}
 	if *checkConfig {
@@ -71,17 +93,43 @@ func main() {
 		log.Warn().Err(sentryErr).Msg("sentry initialization failed; continuing without error reporting")
 	}
 
+	if len(keysMade) > 0 {
+		log.Info().Strs("made", keysMade).Msg("made this server's own keys")
+	}
+
 	pool, err := db.New(cfg)
 	if err != nil {
+		selfhost.ExplainStart(err).Print(os.Stderr, notStarted)
 		log.Fatal().Err(err).Msg("failed to connect to database")
 	}
 	defer db.Close(pool)
 
+	host := selfhost.New(cfg, version)
 	if cfg.RunMigrationsOnStartup {
-		if err := db.RunMigrations(cfg, log); err != nil {
+		if made, err := host.BackUpBeforeUpdate(context.Background()); err != nil {
+			problem := selfhost.ExplainStart(err)
+			if made == nil && cfg.BackupPath != "" && !errors.As(err, new(*selfhost.DatabaseNewerError)) {
+				problem.Fix += " To update without a backup, set BACKUP_BEFORE_UPDATE=false in .env."
+			}
+			log.Error().Err(err).Msg("not updating the database")
+			problem.Print(os.Stderr, notStarted)
+			os.Exit(1)
+		} else if made != nil {
+			log.Warn().Str("file", made.Path).Msg("backed the database up before updating it")
+		}
+		err := db.RunMigrations(cfg, log)
+		// A database still starting, or failing over, is not a broken
+		// migration: keep trying instead of staying down.
+		for try := 0; err != nil && api.Unavailable(err) && try < 60; try++ {
+			log.Warn().Err(err).Msg("database not ready for migrations; trying again")
+			time.Sleep(5 * time.Second)
+			err = db.RunMigrations(cfg, log)
+		}
+		if err != nil {
 			// Wait before exiting so this error stays the last line in the
 			// log instead of scrolling away under restart attempts.
 			log.Error().Err(err).Msg("failed to run startup migrations; exiting in 5 minutes")
+			selfhost.ExplainStart(err).Print(os.Stderr, notStarted)
 			time.Sleep(5 * time.Minute)
 			log.Fatal().Err(err).Msg("failed to run startup migrations")
 		}
@@ -151,6 +199,15 @@ func main() {
 		}
 	})
 	runner.Start()
+	backups, stopBackups := context.WithCancel(context.Background())
+	defer stopBackups()
+	go host.RunDailyBackups(backups, func(b *selfhost.Backup, err error) {
+		if err != nil {
+			log.Error().Err(err).Msg("daily backup failed")
+			return
+		}
+		log.Info().Str("file", b.Path).Int64("bytes", b.Size).Msg("daily backup made")
+	})
 
 	srv := server.New(cfg, cnt, runner)
 
@@ -245,6 +302,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 	authHandler.SetSignupPolicy(cnt.SignupPolicy())
 	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
+		r.Use(middleware.Deadline(middleware.RequestDeadline))
 		authHandler.RegisterRoutes(r)
 		// Unsubscribe from the tips series: the token in the link is the
 		// credential, so this works from any mail client without a session.
@@ -256,6 +314,12 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 		// credential, as with an S3 presigned URL.
 		if local := cnt.Storage().Local(); local != nil {
 			local.RegisterRoutes(r)
+		}
+
+		// A self-host asks itself whether its public address and live updates
+		// work; to an unsigned request the route does not exist.
+		if cfg.ServerStatus {
+			r.Get("/server/probe", selfhost.New(cfg, version).ServeProbe)
 		}
 
 		// Public configuration endpoints
@@ -275,6 +339,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 
 		// OAuth (public initiation + callback)
 		oauthHandler := handlers.NewOAuthHandler(cfg, cnt.OAuthService())
+		oauthHandler.SetSignupPolicy(cnt.SignupPolicy())
 		oauthHandler.SetSessionKeeper(cnt.JWT())
 		r.Get("/oauth/providers", oauthHandler.GetProviders)
 		r.Get("/oauth/google", oauthHandler.GetGoogle)
@@ -302,6 +367,11 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			r.Use(middleware.AuthWithCredentials(cnt.JWT(), cnt.UserService(), cnt.IntegrationCredentialService()))
 			r.Use(middleware.UserRateLimit())
 			r.Use(middleware.Idempotency(cnt.DB()))
+
+			// How the server is doing, for its owner only (self-host)
+			if cfg.ServerStatus {
+				handlers.NewServerStatusHandler(selfhost.New(cfg, version), cnt.DB()).RegisterRoutes(r)
+			}
 
 			// Notifications
 			notificationHandler := handlers.NewNotificationHandler(cnt.NotificationService())

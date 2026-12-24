@@ -44,10 +44,10 @@ func (m *MockListRepo) ListListsByGroup(ctx context.Context, groupID uuid.UUID, 
 	return nil, args.Error(1)
 }
 
-func (m *MockListRepo) ListItemPreviewLinesByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]string, error) {
+func (m *MockListRepo) ListCardsByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID]models.ListCard, error) {
 	args := m.Called(ctx, listIDs, perList)
 	if v := args.Get(0); v != nil {
-		return v.(map[uuid.UUID][]string), args.Error(1)
+		return v.(map[uuid.UUID]models.ListCard), args.Error(1)
 	}
 	return nil, args.Error(1)
 }
@@ -92,6 +92,14 @@ func (m *MockListRepo) GetItemByID(ctx context.Context, id uuid.UUID) (*models.L
 	return nil, args.Error(1)
 }
 
+func (m *MockListRepo) GetItemEvenDeleted(ctx context.Context, id uuid.UUID) (*models.ListItem, error) {
+	args := m.Called(ctx, id)
+	if i := args.Get(0); i != nil {
+		return i.(*models.ListItem), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockListRepo) GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
 	args := m.Called(ctx, listID, name, unit)
 	if i := args.Get(0); i != nil {
@@ -115,6 +123,18 @@ func (m *MockListRepo) AddAmountByName(ctx context.Context, add *models.ListItem
 		return i.(*models.ListItem), args.Bool(1), args.Error(2)
 	}
 	return nil, args.Bool(1), args.Error(2)
+}
+
+// AddAmounts runs check on each add (as a line made from it) before answering.
+func (m *MockListRepo) AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, check func(*models.ListItem) error) ([]repositories.AddedAmount, bool, error) {
+	args := m.Called(ctx, listID, adds)
+	for i := range adds {
+		if err := check(&adds[i]); err != nil {
+			return nil, false, err
+		}
+	}
+	added, _ := args.Get(0).([]repositories.AddedAmount)
+	return added, args.Bool(1), args.Error(2)
 }
 
 func (m *MockListRepo) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {

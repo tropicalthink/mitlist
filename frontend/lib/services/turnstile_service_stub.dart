@@ -6,6 +6,8 @@ class TurnstileService implements TurnstileTokenProvider {
 
   static const TurnstileService instance = TurnstileService._();
 
+  void warm() {}
+
   @override
   Future<String?> getToken() async => null;
 }

@@ -182,6 +182,75 @@ void main() {
     expect([for (final i in reading.items) i.name], ['Milch']);
   });
 
+  test('a total printed without its word is found by its sum', () {
+    final reading = parser.parse([
+      _line('Raffaello Tafel', 0, 0),
+      _line('€1,99 A', 600, 0),
+      _line('Gurken Stück', 0, 60),
+      _line('€0,59 A', 600, 60),
+      _line('Einkaufswert', 0, 120),
+      _line('€2,58', 600, 120),
+      _line('Ersparnis', 0, 180),
+      _line('-€0,18', 600, 180),
+      _line('€2.40', 500, 260, height: 70),
+    ], now: now);
+    expect(reading.totalCents, 240);
+    expect(reading.items.map((item) => item.name),
+        isNot(contains('Einkaufswert')));
+  });
+
+  test('an amount alone just over the subtotal is the total', () {
+    final reading = parser.parse([
+      _line('Glazed Almonds', 0, 0),
+      _line('3.69 FA', 600, 0),
+      _line('Parchment Paper', 0, 60),
+      _line('2.19 NB', 600, 60),
+      _line('Navel Oranges', 0, 120),
+      _line('8.99', 500, 200, height: 70),
+      _line('SUBTOTAL', 0, 300),
+      _line('8.87', 600, 300),
+    ], now: now);
+    expect(reading.totalCents, 899);
+  });
+
+  test('a smudge before BALANCE or after the amount does not hide the total',
+      () {
+    expect(
+      parser.parse([
+        _line('CHKN NUGGETS', 0, 0),
+        _line('2.49 F', 600, 0),
+        _line('* B', 0, 60),
+        _line('BALANCE', 200, 60),
+        _line('2.49', 600, 60),
+      ], now: now).totalCents,
+      249,
+    );
+    expect(
+      parser.parse([
+        _line('MELON GALLIA', 0, 0),
+        _line('3.84€', 600, 0),
+        _line('2 TOTAL', 0, 60),
+        _line('3.84€', 100, 140, height: 70),
+        _line('3/', 700, 140, height: 70),
+      ], now: now).totalCents,
+      384,
+    );
+  });
+
+  test('a shop named over two rows, or over its owner', () {
+    String? store(List<String> header) => parser.parse([
+          for (final (i, text) in header.indexed) _line(text, 0, i * 60),
+          _line('Marmelade', 0, 600),
+          _line('8.50', 600, 600),
+        ], now: now).store;
+    expect(
+        store(['Getrânke', 'HOFFMANN', 'Mühlenstraße 8']), 'Getränke Hoffmann');
+    expect(store(['Marienthaler Früchtchen', 'Inhaberin Karen Menges']),
+        'Marienthaler Früchtchen');
+    expect(store(['Karen Menges', 'Mühlenstraße 8']), isNull);
+    expect(store(['E Center', 'Adolfstr. 5']), 'EDEKA');
+  });
+
   test('nothing priced reads as empty', () {
     final reading = parser.parse([
       const OcrLine(text: 'Milch'),

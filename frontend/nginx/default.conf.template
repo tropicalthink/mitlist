@@ -1,8 +1,9 @@
-# Serves Flutter web as an installable PWA. Flutter web names its files
-# without a content hash (main.dart.js, assets/assets/grocery/seed.json,
-# assets/fonts/MaterialIcons-Regular.otf), so nothing is long-cached: browsers
-# keep their copies and check them again (ETag) on each load, and an update
-# reaches them at once. The service worker and app HTML are never stored.
+# Serves Flutter web as an installable PWA. tool/finish_web_build.dart gives
+# the files that change with the app (its code, its assets, CanvasKit) the
+# hash of their content as an address, under /js/, /a/ and /ck/: browsers keep
+# those for good. Everything else, index.html first of all, is checked again
+# (ETag) on each load and names the hashed files to use, so a second visit
+# downloads nothing and an update reaches everyone on their next one.
 #
 # This is an nginx template: the image's entrypoint substitutes
 # ${MITLIST_API_UPSTREAM} (default http://backend:8000, set in Dockerfile.prod)
@@ -15,12 +16,42 @@ map $http_x_forwarded_proto $mitlist_forwarded_proto {
     ""      $scheme;
 }
 
+# Which files a browser may keep without asking again. Nobody keeps a file
+# that is not there, a proxy in front least of all: while two servers are
+# being updated one after the other, the next request may well find it.
+map $status$uri $mitlist_cache {
+    default                      "no-cache";
+    "~^404"                      "no-store";
+    "~^[23]../(js|a|ck)/"        "public, max-age=31536000, immutable";
+}
+
+# nginx here has no brotli module. The image build leaves a .br copy beside
+# each compressible file (nginx/precompress.sh); a browser that takes brotli is
+# sent that one, about a fifth smaller than gzip.
+map $http_accept_encoding $mitlist_br {
+    default              ".none";
+    "~*(^|[ ,])br\b"     ".br";
+}
+
+# The way out of the app saved in browsers: with MITLIST_WEB_OFFLINE=off each
+# browser gets, on its next visit, the worker that throws the saved app away
+# (web/offline_worker_off.js) in place of the one that keeps it.
+map "${MITLIST_WEB_OFFLINE}" $mitlist_worker {
+    default                 /service_worker.js;
+    "~*^(off|false|no|0)$"  /service_worker_off.js;
+}
+
 server {
     listen 80;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;
     charset utf-8;
+
+    rewrite ^/service_worker\.js$ $mitlist_worker;
+    if (-f $document_root$uri$mitlist_br) {
+        rewrite ^(.*)$ $1.br last;
+    }
 
     # Same-origin API for self-hosting. A web build made without API_BASE_URL
     # calls the origin that served it (lib/config/api_config.dart), so one
@@ -40,19 +71,18 @@ server {
     # this too to allow uploads over 32 MiB.
     client_max_body_size 32m;
 
-    # A cold start downloads main.dart.js, CanvasKit and the fonts before the
-    # first frame; uncompressed that was about 15 MB. The image build leaves a
-    # gzip -9 copy beside each (nginx/precompress.sh) for gzip_static; files
-    # without one are compressed on the fly.
+    # A first visit downloads the app, CanvasKit and the fonts before the first
+    # frame. The image build leaves .br and gzip -9 copies beside each
+    # (nginx/precompress.sh); files without one are gzipped on the fly.
     gzip on;
     gzip_static on;
     gzip_vary on;
     gzip_comp_level 5;
     gzip_types application/javascript text/javascript application/json
-        application/manifest+json application/wasm text/css text/plain
+        application/manifest+json application/wasm font/ttf font/otf text/css text/plain
         image/svg+xml;
 
-    location /api/ {
+    location ^~ /api/ {
         # The API compresses its own JSON; the live-update stream must not
         # be buffered into gzip blocks.
         gzip off;
@@ -61,8 +91,7 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $mitlist_forwarded_proto;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        # The API prefers X-Real-IP over X-Forwarded-For from a trusted proxy,
-        # and nginx would otherwise pass a client-supplied one straight through.
+        # nginx would otherwise pass a client-supplied one straight through.
         proxy_set_header X-Real-IP "";
         proxy_set_header Connection "";
         # Live updates are a long-lived SSE stream; the API already sends
@@ -77,44 +106,101 @@ server {
         proxy_set_header Host $host;
     }
 
+    # index.html names the build's files; the service worker decides about
+    # itself. Neither is ever stored.
+    location = /index.html {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+    }
+
     location = /flutter_service_worker.js {
         add_header Cache-Control "no-cache, no-store, must-revalidate" always;
         add_header Pragma "no-cache" always;
     }
 
-    location = /index.html {
-        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
-    }
-
-    location = /flutter_bootstrap.js {
-        add_header Cache-Control "no-cache, must-revalidate" always;
-    }
-
-    location = /flutter.js {
-        add_header Cache-Control "no-cache, must-revalidate" always;
-    }
-
-    location = /version.json {
-        add_header Cache-Control "no-cache, must-revalidate" always;
-    }
-
     location = /manifest.json {
-        add_header Cache-Control "no-cache, must-revalidate" always;
         default_type application/manifest+json;
-    }
-
-    location = /drift_worker.dart.js {
         add_header Cache-Control "no-cache, must-revalidate" always;
+    }
+
+    # The .br copies (first, as the first matching pattern wins), a block per type: nginx reads the type off the last
+    # extension, and that is .br. gzip would compress them again.
+    location ~ \.m?js\.br$ {
+        types { }
         default_type application/javascript;
+        gzip off;
+        gzip_static off;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control $mitlist_cache;
     }
-
-    location = /sqlite3.wasm {
+    location ~ \.wasm\.br$ {
+        types { }
         default_type application/wasm;
+        gzip off;
+        gzip_static off;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control $mitlist_cache;
+    }
+    location ~ \.json\.br$ {
+        types { }
+        default_type application/json;
+        gzip off;
+        gzip_static off;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control $mitlist_cache;
+    }
+    location ~ \.[ot]tf\.br$ {
+        types { }
+        default_type font/ttf;
+        gzip off;
+        gzip_static off;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control $mitlist_cache;
+    }
+    location ~ \.txt\.br$ {
+        types { }
+        default_type text/plain;
+        gzip off;
+        gzip_static off;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control $mitlist_cache;
+    }
+
+    # The scanner's worker and its runtime, fetched when someone first scans. A
+    # missing file is a 404, never the app's page.
+    location = /scan_worker.dart.js {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache" always;
+    }
+    location /scan/ {
+        types {
+            application/javascript js mjs;
+            application/wasm wasm;
+        }
+        try_files $uri =404;
         add_header Cache-Control "no-cache" always;
     }
 
-    location /assets/ {
-        add_header Cache-Control "no-cache" always;
+    # The hashed files. One that is gone belonged to an older build: say so
+    # (the app then loads the new one, lib/utils/app_update_web.dart) instead
+    # of answering with a page where the browser expects code. The same for
+    # the addresses builds had before the hashes, which lead to this build's
+    # files (assets, canvaskit).
+    location ~ ^/(js|a|ck|assets|canvaskit)/ {
+        try_files $uri =404;
+        add_header Cache-Control $mitlist_cache always;
+    }
+
+    # A page of a build before the hashes, opened just as the server changed,
+    # asks for these; without them it stays blank. It loads again, as the new one.
+    location ~ ^/(flutter_bootstrap|main\.dart)\.js$ {
+        default_type application/javascript;
+        add_header Cache-Control "no-store" always;
+        return 200 "setTimeout(function () { location.reload(); }, 1500);";
     }
 
     location = /.well-known/assetlinks.json {

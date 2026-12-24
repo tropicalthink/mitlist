@@ -210,7 +210,10 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
             errorBuilder: (_, __, ___) => const SizedBox.shrink(),
           ),
         const SizedBox(height: MitlistSpacing.md),
-        Text(recipe.title, style: theme.textTheme.headlineSmall),
+        Semantics(
+          header: true,
+          child: Text(recipe.title, style: theme.textTheme.headlineSmall),
+        ),
         if (recipe.author.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.xs),
           Text(
@@ -234,8 +237,11 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
         ],
         if (shared.ingredients.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Text(l10n.recipeDetailIngredients,
-              style: theme.textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.recipeDetailIngredients,
+                style: theme.textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           for (final group in groupIngredients(shared.ingredients)) ...[
             if (group.heading.isNotEmpty)
@@ -253,7 +259,11 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
         ],
         if (shared.steps.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Text(l10n.recipeDetailSteps, style: theme.textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.recipeDetailSteps,
+                style: theme.textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           ...shared.steps.asMap().entries.map(
                 (e) => Padding(

@@ -11,6 +11,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import 'server_answers.dart';
 
 /// Offline-first access to the current user's household list.
 ///
@@ -28,6 +29,12 @@ class GroupRepository {
   final AppDatabase _db;
   final GroupService _groups;
   final Uuid _uuid;
+  late final _answers = ServerAnswers(_db);
+
+  /// The cached household list, and Home's copy of one household, by which
+  /// their answers are ordered.
+  static const _listKey = 'groups';
+  static String homeKey(String groupId) => 'homeGroup:$groupId';
 
   /// Production hook for the sync session; see [PinwallRepository].
   final void Function()? _onLocalWrite;
@@ -89,11 +96,11 @@ class GroupRepository {
       try {
         // With nothing cached, a stale HTTP-cache answer beats none at all;
         // a forced refresh must hear from the server.
-        final fresh = forceRefresh
-            ? await _fetchLive(limit)
-            : await _groups.listGroups(limit: limit);
-        await _persist(fresh);
-        return fresh;
+        return await _answers.refresh((asked) async => _store(
+            forceRefresh
+                ? await _fetchLive(limit)
+                : await _groups.listGroups(limit: limit),
+            asked));
       } catch (_) {
         // An empty list this device has stored is an answer (the person left
         // or deleted their last household); only a list never fetched is not.
@@ -113,13 +120,15 @@ class GroupRepository {
   /// Drops [groupId] from the cached list: the person left or deleted it, and
   /// the server has said so, so it goes even when the list cannot be fetched
   /// again just now.
-  Future<void> forgetGroup(String groupId) async {
-    final current = await getGroupsOnce();
-    await _persist([
-      for (final g in current)
-        if (g.id != groupId) g,
-    ]);
-  }
+  Future<void> forgetGroup(String groupId) => _db.transaction(() async {
+        final current = await getGroupsOnce();
+        // A list asked for before this still has it.
+        _answers.overtake(_listKey);
+        await _persist([
+          for (final g in current)
+            if (g.id != groupId) g,
+        ]);
+      });
 
   /// Inserts (or replaces) [group] in the cached list.
   ///
@@ -128,15 +137,16 @@ class GroupRepository {
   /// without a round-trip. That matters because the alternative — relying on a
   /// refetch — fails exactly when the network is flaky, leaving the user
   /// looking at an error for a household that genuinely exists.
-  Future<void> cacheGroup(Group group) async {
-    final current = await getGroupsOnce();
-    final merged = [
-      for (final g in current)
-        if (g.id != group.id) g,
-      group,
-    ];
-    await _persist(merged);
-  }
+  Future<void> cacheGroup(Group group) => _db.transaction(() async {
+        final current = await getGroupsOnce();
+        // A list asked for before the person joined does not have it yet.
+        _answers.overtake(_listKey);
+        await _persist([
+          for (final g in current)
+            if (g.id != group.id) g,
+          group,
+        ]);
+      });
 
   /// Forces a network refresh and updates the cache. Returns the fresh list.
   ///
@@ -150,11 +160,8 @@ class GroupRepository {
     if (joinRunning && running != null && running.limit == limit) {
       return running.result;
     }
-    final result = () async {
-      final fresh = await _fetchLive(limit);
-      await _persist(fresh);
-      return fresh;
-    }();
+    final result = _answers
+        .refresh((asked) async => _store(await _fetchLive(limit), asked));
     _refreshing = (limit: limit, result: result);
     result.whenComplete(() {
       if (identical(_refreshing?.result, result)) _refreshing = null;
@@ -169,6 +176,27 @@ class GroupRepository {
   /// household created or joined since (see [ResponseCacheInterceptor]).
   Future<List<Group>> _fetchLive(int limit) =>
       ResponseCacheInterceptor.liveOnly(() => _groups.listGroups(limit: limit));
+
+  /// Stores the server's list, unless what is cached is newer; returns the
+  /// list that stands.
+  Future<List<Group>> _store(List<Group> fresh, Asked asked) =>
+      _db.transaction(() async {
+        // The person this answer is for has signed out.
+        if (!_db.isCurrent(asked.since)) return fresh;
+        final cached = await getGroupsOnce();
+        if (!_answers.takes(_listKey, asked, answer: fresh)) return cached;
+        await _persist(keepTouched(
+          fresh,
+          cached,
+          {
+            for (final op in _answers.answeredWhile(asked, [updateGroupOp]))
+              if (op.entityId case final id? when fresh.any((g) => g.id == id))
+                id,
+          },
+          (g) => g.id,
+        ));
+        return getGroupsOnce();
+      });
 
   Future<void> _persist(List<Group> groups) async {
     // A rename still queued offline goes back on top of the server's list;
@@ -305,8 +333,11 @@ class GroupRepository {
             await _db.deleteOutboxOp(op.id);
             return;
           }
-          await _db.deleteOutboxOp(op.id);
-          await _cacheServerGroup(updated);
+          await _db.transaction(() async {
+            if (await _db.getOutboxOpById(op.id) == null) return;
+            await _db.deleteOutboxOp(op.id);
+            await _cacheServerGroup(updated);
+          });
         },
       },
     );
@@ -328,6 +359,8 @@ class GroupRepository {
 
   /// Writes a server copy of a household into the list and Home caches.
   Future<void> _cacheServerGroup(Group group) async {
+    _answers.overtake(_listKey);
+    _answers.overtake(homeKey(group.id));
     await _patchCaches(group.id, (_) => group);
   }
 
@@ -336,6 +369,12 @@ class GroupRepository {
   /// (from the list cache, else the Home cache), or null when neither holds
   /// it.
   Future<Group?> _patchCaches(
+    String groupId,
+    Group Function(Group current) change,
+  ) =>
+      _db.transaction(() => _patchCachedCopies(groupId, change));
+
+  Future<Group?> _patchCachedCopies(
     String groupId,
     Group Function(Group current) change,
   ) async {

@@ -10,6 +10,8 @@ import '../../utils/format_currency.dart';
 import '../../moments/moment_director.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
+import '../app_input.dart';
 
 /// What the accessory row shows: the details at a glance, or one of the two
 /// fields that need room of their own.
@@ -187,20 +189,25 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
           shape: Border(top: BorderSide(color: scheme.outlineVariant)),
           child: SafeArea(
             top: false,
-            child: ListenableBuilder(
-              listenable: Listenable.merge([
-                widget.quantityController,
-                widget.unitController,
-                widget.priceController,
-                widget.noteController,
-              ]),
-              builder: (context, _) => switch (_mode) {
-                ListEditAccessoryMode.details => _details(l10n, scheme),
-                ListEditAccessoryMode.unit =>
-                  _scrollRow(_unitEditor(l10n), scheme),
-                ListEditAccessoryMode.price =>
-                  _scrollRow(_priceEditor(l10n), scheme),
-              },
+            // The whole width, or the short price editor would float in the
+            // middle.
+            child: SizedBox(
+              width: double.infinity,
+              child: ListenableBuilder(
+                listenable: Listenable.merge([
+                  widget.quantityController,
+                  widget.unitController,
+                  widget.priceController,
+                  widget.noteController,
+                ]),
+                builder: (context, _) => switch (_mode) {
+                  ListEditAccessoryMode.details => _details(l10n, scheme),
+                  ListEditAccessoryMode.unit =>
+                    _scrollRow(_unitEditor(l10n), scheme),
+                  ListEditAccessoryMode.price =>
+                    _scrollRow(_priceEditor(l10n), scheme),
+                },
+              ),
             ),
           ),
         ),
@@ -357,9 +364,9 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
                       onPressed: canDecrease ? () => _step(-1) : null,
                     ),
                     // Read out as "Amount" with its value, not a bare number.
-                    Semantics(
-                      container: true,
-                      label: l10n.listItemQuantityAmount,
+                    FieldName(
+                      name: l10n.listItemQuantityAmount,
+                      controller: widget.quantityController,
                       child: SizedBox(
                         width: fieldWidth,
                         child: TextField(
@@ -562,9 +569,10 @@ class _InlineField extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.textScalerOf(context)
         .scale(MitlistSpacing.space24 + MitlistSpacing.md);
-    return Semantics(
-      container: true,
-      label: label,
+    return FieldName(
+      name: hint == null ? null : label,
+      hint: label,
+      controller: controller,
       child: SizedBox(
         width: width,
         child: TextField(
@@ -641,58 +649,52 @@ class _DetailChip extends StatelessWidget {
             halfWidth,
           )
         : halfWidth;
-    return Tooltip(
-      message: tooltip,
-      excludeFromSemantics: true,
-      child: Semantics(
-        button: true,
+    return Material(
+      color: selected
+          ? scheme.primaryContainer
+          : hasValue
+              ? scheme.surfaceContainerHigh
+              : scheme.surface,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: hasValue || selected ? scheme.onSurface : scheme.outline,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: AppTap(
         selected: selected,
         label: tooltip,
-        excludeSemantics: true,
-        child: Material(
-          color: selected
-              ? scheme.primaryContainer
-              : hasValue
-                  ? scheme.surfaceContainerHigh
-                  : scheme.surface,
-          shape: StadiumBorder(
-            side: BorderSide(
-              color: hasValue || selected ? scheme.onSurface : scheme.outline,
-            ),
+        tooltip: tooltip,
+        onTap: onTap,
+        ink: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: MitlistSpacing.space11,
+            minHeight: MitlistSpacing.space11,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: MitlistSpacing.space11,
-                minHeight: MitlistSpacing.space11,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.sm,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon case final icon?) ...[
-                      AppIcon(name: icon, size: 18, color: foreground),
-                      const SizedBox(width: MitlistSpacing.xs),
-                    ],
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: maxLabel),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: foreground,
-                        ),
-                      ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon case final icon?) ...[
+                  AppIcon(name: icon, size: 18, color: foreground),
+                  const SizedBox(width: MitlistSpacing.xs),
+                ],
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxLabel),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: foreground,
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

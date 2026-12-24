@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:clock/clock.dart';
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/group_models.dart' show GroupMemberProfile;
 import '../../models/list_models.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/home_widgets_provider.dart';
@@ -18,11 +21,13 @@ import '../../providers/store_provider.dart';
 import '../../repositories/list_repository.dart';
 import '../../storage/app_database.dart'
     show StoreAislesTableData, kGlobalGroupId;
+import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
+import '../../utils/format_number.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/aisle_label.dart';
 import '../../utils/format_currency.dart';
@@ -30,6 +35,10 @@ import '../../utils/friendly_error.dart';
 import '../../services/list_service.dart';
 import '../../services/shopping_trip_announcer.dart';
 import '../../services/store_walk.dart';
+import '../../services/canonical_display.dart' show groceryDisplayLang;
+import '../../services/scan/canonical_resolver_service.dart';
+import '../../services/words/words.dart';
+import '../../moments/ink_makers.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
@@ -43,6 +52,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/hub/hub_create_actions.dart';
@@ -94,6 +104,26 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// (the list, housemates and a killed app all see it); this set only keeps
   /// those lines on screen, struck through, so a mis-tap can be undone.
   final Set<String> _checkedItemIds = {};
+
+  /// Lines of this trip a housemate ticked meanwhile, there or at home: they
+  /// stay, struck through in that person's ink, so nobody looks for what is
+  /// already in the other basket. Not part of what this person pays.
+  final Set<String> _tickedByOthers = {};
+
+  /// Whose tick just arrived, for the moment their name shows on the line.
+  final Map<String, String> _arrivals = {};
+  Timer? _arrivalsOver;
+
+  /// Ticks being written: a read of the lists meanwhile still has them as
+  /// they were.
+  final Map<String, int> _saving = {};
+
+  /// The device's copy of the lists changes as housemates add and tick.
+  StreamSubscription<void>? _cacheChanges;
+  Timer? _rereadSoon;
+
+  bool _isDone(String id) =>
+      _checkedItemIds.contains(id) || _tickedByOthers.contains(id);
 
   /// Bumped on every tick: the ticked line and the basket bar listen, so a
   /// tick redraws them and not the trip (plan 072, law 7).
@@ -150,9 +180,13 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       if (api == null || group == null) return;
       await api.doneShopping(group);
     },
+    owedEnd: ref.read(owedTripEndProvider),
   );
   ListService? _presenceApi;
   String? _presenceGroup;
+
+  /// "Finish trip" was tapped and is reading what is still to pay.
+  bool _finishing = false;
 
   /// "Finish trip" ended it; a new tick starts it again.
   bool _tripFinished = false;
@@ -168,6 +202,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
   @override
   void dispose() {
+    unawaited(_cacheChanges?.cancel());
+    _rereadSoon?.cancel();
+    _arrivalsOver?.cancel();
     _ticks.dispose();
     _announcer.stop();
     _lifecycle.dispose();
@@ -295,6 +332,58 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
   }
 
+  /// Two people in one shop, or one at home still adding: what a housemate
+  /// changes reaches the device's copy of the lists by itself (live updates),
+  /// and the trip reads it from there.
+  void _followCache(ListRepository repo, String groupId) {
+    if (_cacheChanges != null) return;
+    final db = ref.read(appDatabaseProvider);
+    _cacheChanges = db
+        .tableUpdates(
+            TableUpdateQuery.onAllTables([db.listItemsTable, db.listsTable]))
+        .listen((_) {
+      _rereadLater(repo, groupId);
+    });
+  }
+
+  /// A burst (a sync, a run of ticks) is read once.
+  void _rereadLater(ListRepository repo, String groupId) {
+    _rereadSoon ??= Timer(const Duration(milliseconds: 250), () {
+      _rereadSoon = null;
+      if (mounted) unawaited(_reread(repo, groupId));
+    });
+  }
+
+  Future<void> _reread(ListRepository repo, String groupId) async {
+    // Lines folding away end in a read of their own.
+    if (_leaving.isNotEmpty) return;
+    // A tick being written is read once it is there.
+    if (_saving.isNotEmpty) return _rereadLater(repo, groupId);
+    try {
+      await _showCachedTrip(repo, groupId, _loadGuard.begin(),
+          onlyIfChanged: true);
+    } catch (e, st) {
+      // The trip stands as it was; the next change reads it again.
+      reportSilentFailure(e, st);
+    }
+  }
+
+  /// What the trip shows of its lines, to tell a change from an echo of this
+  /// person's own tick.
+  String _shownOf(
+    List<ItemList> lists,
+    Map<String, List<ListItem>> itemsByList,
+    Set<String> byOthers,
+  ) =>
+      [
+        for (final list in lists) '${list.id}|${list.name}',
+        for (final MapEntry(:key, value: items) in itemsByList.entries)
+          for (final i in items)
+            '$key|${i.id}|${i.name}|${i.quantity}|${i.unit}|${i.note}|'
+                '${i.priceCents}|${i.generatedExpenseId}|'
+                '${i.canonicalItemId}|${byOthers.contains(i.id)}',
+      ].join('\n');
+
   Future<String?> _resolveGroupId() async {
     try {
       final groups = await ref.read(cachedGroupsProvider.future);
@@ -315,6 +404,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     String groupId,
     int request, {
     bool keepLoadingIfEmpty = false,
+    bool onlyIfChanged = false,
   }) async {
     final lists = (await repo.getListsByGroupOnce(groupId))
         .where(_isTripList)
@@ -322,9 +412,34 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (lists.isEmpty && keepLoadingIfEmpty) return false;
     final itemsByList = <String, List<ListItem>>{};
+    // Ticked by someone else while it was on this trip.
+    final byOthers = <String>{}, onList = <String>{};
+    final me = ref.read(currentUserIdProvider).valueOrNull;
     for (final list in lists) {
-      final open = (await repo.getItemsByListOnce(list.id))
-          .where((i) => !i.checked || _checkedItemIds.contains(i.id))
+      final rows = await repo.getItemsByListOnce(list.id);
+      final mine = {for (final id in _checkedItemIds) repo.resolveItemId(id)};
+      final onTrip = {
+        for (final items in _itemsByList.values)
+          for (final item in items) repo.resolveItemId(item.id),
+      };
+      final saving = {for (final id in _saving.keys) repo.resolveItemId(id)};
+      for (final row in rows) {
+        final id = repo.resolveItemId(row.id);
+        if (!row.checked ||
+            !onTrip.contains(id) ||
+            mine.contains(id) ||
+            saving.contains(id)) {
+          continue;
+        }
+        // Theirs always come with their maker; the rest this person ticked
+        // on the list itself, opened from the trip.
+        final maker = InkMakers.instance.of(row.id);
+        (maker == null || maker == me ? onList : byOthers).add(row.id);
+      }
+      // Every line that was on the trip and is still on its list stays.
+      final basket = {...mine, ...onTrip};
+      final open = rows
+          .where((i) => !i.checked || basket.contains(repo.resolveItemId(i.id)))
           .toList()
         ..sort((a, b) => a.position.compareTo(b.position));
       // A chosen store's aisles order the trip; without one, the walk
@@ -335,6 +450,16 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       if (walked.isNotEmpty) itemsByList[list.id] = walked;
     }
     if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
+    // This person's own ticks change the copy too; a housemate's untick of
+    // one of them is told by the row alone.
+    if (onlyIfChanged &&
+        onList.isEmpty &&
+        _shownOf(lists, itemsByList, byOthers) ==
+            _shownOf(_lists, _itemsByList, _tickedByOthers) &&
+        !itemsByList.values.any((items) =>
+            items.any((i) => !i.checked && _checkedItemIds.contains(i.id)))) {
+      return lists.isNotEmpty;
+    }
     // With a store chosen, the items paint in their aisles, not under "Other"
     // and then again in their aisles. Grocery data still being installed (the
     // first open after an update) does not hold the trip back: it sorts once
@@ -344,10 +469,20 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     final aisles = groceryReady ? await _aislesFor(itemsByList) : null;
     if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
 
-    final shownIds = {
+    // A line made here has another id once its create syncs: what the trip
+    // remembers about it (ticked, folding away) follows it there.
+    final shownAs = {
       for (final items in itemsByList.values)
-        for (final item in items) item.id,
+        for (final item in items) repo.resolveItemId(item.id): item.id,
     };
+    String? shown(String id) => shownAs[repo.resolveItemId(id)];
+    void follow(Set<String> ids) {
+      final now = ids.map(shown).nonNulls.toList();
+      ids
+        ..clear()
+        ..addAll(now);
+    }
+
     setState(() {
       _lists
         ..clear()
@@ -355,16 +490,33 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       _itemsByList
         ..clear()
         ..addAll(itemsByList);
-      // Items that left the trip (deleted, or synced under their server id)
-      // drop out of the basket, and so does one a housemate un-ticked.
+      follow(_checkedItemIds);
+      follow(_leaving);
+      for (final id in [..._tickedAt.keys]) {
+        final now = shown(id) ?? id;
+        if (now != id) _tickedAt[now] = _tickedAt.remove(id)!;
+      }
+      final order = [for (final id in _tickOrder) shown(id) ?? id];
+      _tickOrder
+        ..clear()
+        ..addAll(order);
+      // Items that left the trip (deleted) have dropped out of the basket,
+      // and so does one a housemate un-ticked.
       final uncheckedIds = {
         for (final items in itemsByList.values)
           for (final item in items)
-            if (!item.checked) item.id,
+            if (!item.checked && !_saving.containsKey(item.id)) item.id,
       };
-      _checkedItemIds.removeWhere(
-        (id) => !shownIds.contains(id) || uncheckedIds.contains(id),
-      );
+      _checkedItemIds
+        ..removeWhere(uncheckedIds.contains)
+        ..addAll(onList);
+      _noteArrivals(byOthers.difference(_tickedByOthers));
+      // What this person ticked or took back while the rows were read is
+      // theirs.
+      _tickedByOthers
+        ..clear()
+        ..addAll(byOthers.where(
+            (id) => !_checkedItemIds.contains(id) && !_saving.containsKey(id)));
       if (aisles != null && _aisleGuard.isCurrent(aisleRequest)) {
         _aisleByItemId = aisles;
       }
@@ -379,7 +531,19 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     _syncLiveActivity();
     _announcer.lists(itemsByList.keys);
     if (itemsByList.isNotEmpty && !_tripFinished) _announcer.start();
+    _followCache(repo, groupId);
     return lists.isNotEmpty;
+  }
+
+  /// A housemate's ticks arrive with their name for a moment, as on the list.
+  void _noteArrivals(Set<String> ids) {
+    for (final id in ids) {
+      final maker = InkMakers.instance.of(id);
+      if (maker != null) _arrivals[id] = maker;
+    }
+    if (_arrivals.isEmpty) return;
+    _arrivalsOver?.cancel();
+    _arrivalsOver = Timer(MitlistAnimations.inkArrivalName, _arrivals.clear);
   }
 
   /// Canonical ids resolved from the words of unlinked items, kept for the
@@ -419,24 +583,22 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     await ref.read(grocerySeedProvider.future);
     if (!mounted) return;
     final resolver = ref.read(canonicalResolverServiceProvider);
-    final ctx = await resolver.prepareContext(groupId, listContext: [
-      for (final item in items)
-        if (item.canonicalItemId != null) item.canonicalItemId!,
-    ]);
+    final ctx = await resolver.prepareContext(groupId);
     for (final item in unresolved) {
       final key = _wordsKey(item.name);
       if (_canonicalByWords.containsKey(key)) continue;
-      _canonicalByWords[key] =
-          (await resolver.resolve(item.name, groupId, context: ctx))
-              .canonicalItemId;
+      final read = await resolver.resolve(item.name, groupId, context: ctx);
+      // A mere likeness says less than the kind of thing the words say.
+      _canonicalByWords[key] = read.score < CanonicalResolverService.links
+          ? null
+          : read.canonicalItemId;
     }
   }
 
   /// Resolves each open item to an aisle for the selected store so the trip can
   /// be walked in shopping-path order. Runs off the canonical graph + global
   /// store layout; items that don't resolve fall into an "Other" bucket, and
-  /// so does an item with no link until [_resolveWords] has read its words:
-  /// that runs the on-device classifier, too slow to hold a paint for.
+  /// so does an item with no link until [_resolveWords] has read its words.
   /// Empty with no store chosen; null once the screen has gone.
   Future<Map<String, _ItemAisle>?> _aislesFor(
     Map<String, List<ListItem>> itemsByList,
@@ -465,11 +627,15 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // name still sorts into the right aisle; else the words it was typed
     // with, as resolved before.
     final result = <String, _ItemAisle>{};
-    final pending = <String, String>{};
+    final pending = <String, String>{}, kinds = <String, String>{};
     for (final item in items) {
       final canonicalId =
           item.canonicalItemId ?? _canonicalByWords[_wordsKey(item.name)];
-      if (canonicalId == null) continue;
+      if (canonicalId == null) {
+        final kind = Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
+        if (kind.isNotEmpty) kinds[item.id] = kind;
+        continue;
+      }
       final row = rowByCanonicalId[canonicalId];
       if (row != null && row.aisle.isNotEmpty) {
         result[item.id] = _ItemAisle(row.aisle, row.sortOrder);
@@ -481,7 +647,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // Shipped layouts list only a few hundred items per store. Anything not
     // listed walks with its category: it joins the aisle where most of that
     // category's listed items are, instead of piling up under "Other".
-    if (pending.isNotEmpty && layout.isNotEmpty) {
+    if ((pending.isNotEmpty || kinds.isNotEmpty) && layout.isNotEmpty) {
       final categoryById = {
         for (final item in await db.getCanonicalItemsByIds({
           for (final row in layout) row.canonicalItemId,
@@ -490,9 +656,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           item.id: item.category,
       };
       final categoryAisles = _categoryAisles(layout, categoryById);
-      for (final entry in pending.entries) {
-        final aisle = categoryAisles[categoryById[entry.value]];
-        if (aisle != null) result[entry.key] = aisle;
+      for (final MapEntry(key: item, value: id) in pending.entries) {
+        kinds[item] = categoryById[id] ?? '';
+      }
+      for (final MapEntry(key: item, value: kind) in kinds.entries) {
+        if (categoryAisles[kind] case final aisle?) result[item] = aisle;
       }
     }
     return result;
@@ -572,8 +740,12 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
     if (listId == null) return;
     if (_leaving.contains(itemId)) return;
-    final checked = !_checkedItemIds.contains(itemId);
-    final tickedAt = checked ? DateTime.now() : _tickedAt.remove(itemId);
+    final checked = !_isDone(itemId);
+    final byOther = _tickedByOthers.remove(itemId);
+    // Said to the rest of the app too: the list draws it in the same hand.
+    InkMakers.instance.note(
+        itemId, checked ? ref.read(currentUserIdProvider).valueOrNull : null);
+    final tickedAt = checked ? clock.now() : _tickedAt.remove(itemId);
     if (checked) _tickedAt[itemId] = tickedAt!;
     // Drawn in the person's hand like a tick on the list itself; its
     // haptic plays as the pen lifts (plan 072). An untick is a touch.
@@ -592,6 +764,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     _syncLiveActivity();
     _tripFinished = false;
     _announcer.ticked();
+    _saving[itemId] = (_saving[itemId] ?? 0) + 1;
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       await repo.updateItemOfflineFirst(
@@ -606,11 +779,42 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     } catch (e) {
       if (checked) _tickedAt.remove(itemId);
       if (!mounted) return;
-      checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
+      if (byOther) {
+        _tickedByOthers.add(itemId);
+      } else {
+        checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
+      }
       _ticks.value++;
       _syncLiveActivity();
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    } finally {
+      final left = _saving[itemId]! - 1;
+      left == 0 ? _saving.remove(itemId) : _saving[itemId] = left;
+    }
+  }
+
+  /// Takes over from the device's copy of the lists which lines an expense has
+  /// come to cover since the trip was read (a housemate's "Generate expense"
+  /// meanwhile), or no longer does.
+  Future<void> _readCovered() async {
+    try {
+      final repo = await ref.read(listRepositoryProvider.future);
+      for (final MapEntry(key: listId, value: items)
+          in _itemsByList.entries.toList()) {
+        final coveredBy = {
+          for (final row in await repo.getItemsByListOnce(listId))
+            repo.resolveItemId(row.id): row.generatedExpenseId,
+        };
+        for (var i = 0; i < items.length; i++) {
+          final id = repo.resolveItemId(items[i].id);
+          if (!coveredBy.containsKey(id)) continue;
+          items[i] = items[i].coveredBy(coveredBy[id]);
+        }
+      }
+    } catch (e, st) {
+      // The trip ends on what it knew.
+      reportSilentFailure(e, st);
     }
   }
 
@@ -618,19 +822,36 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// the ticked lines fold away where they are, the Live Activity ends, and
   /// one toast says what was bought and offers to log what it cost.
   Future<void> _finishTrip() async {
-    if (_checkedItemIds.isEmpty || _leaving.isNotEmpty) return;
+    if (_leaving.isNotEmpty || _finishing) return;
+    if (_checkedItemIds.isEmpty) {
+      // Housemates got it all: nothing of this person's to count or to pay.
+      if (_tickedByOthers.isEmpty) return;
+      _tripFinished = true;
+      _announcer.stop();
+      _endLiveActivity(0);
+      setState(() => _leaving.addAll(_tickedByOthers));
+      return;
+    }
+    _finishing = true;
+    try {
+      await _readCovered();
+    } finally {
+      _finishing = false;
+    }
+    if (!mounted || _checkedItemIds.isEmpty || _leaving.isNotEmpty) return;
     var count = 0;
     var totalCents = 0;
     final listIds = <String>{};
-    // The priced lines the expense pays for (plans/072).
+    // The priced lines the expense pays for (plans/072): not those an
+    // expense already covers.
     final pricedIds = <String>[];
     for (final entry in _itemsByList.entries) {
       for (final item in entry.value) {
         if (_checkedItemIds.contains(item.id)) {
           count++;
-          totalCents += item.priceCents ?? 0;
+          totalCents += item.unpaidCents;
           listIds.add(entry.key);
-          if ((item.priceCents ?? 0) > 0) pricedIds.add(item.id);
+          if (item.unpaidCents > 0) pricedIds.add(item.id);
         }
       }
     }
@@ -639,9 +860,14 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     _announcer.stop();
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
+    final shopping = _lists
+        .where((l) => listIds.contains(l.id))
+        .every((l) => l.type == 'shopping');
     _endLiveActivity(totalCents);
     // The lines stay ticked while they fold.
-    setState(() => _leaving.addAll(_checkedItemIds));
+    setState(() => _leaving
+      ..addAll(_checkedItemIds)
+      ..addAll(_tickedByOthers));
     _tickedAt.clear();
     final l10n = AppLocalizations.of(context)!;
     // The trip is closed (plan 072, tier 2): its one haptic, and its words
@@ -651,29 +877,44 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       reduceMotion: !MitlistAnimations.enabled(context),
     );
     final total = formatCurrency(totalCents, _currency);
+    // The bar counted what housemates got too, but the money is this
+    // person's basket: with both, only the money is said.
+    final together = _tickedByOthers.isNotEmpty;
+    final gone = count + _tickedByOthers.length;
+    // The toast outlives the trip: its action opens over whatever screen
+    // the person has gone on to.
+    final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final groupId = _groupId;
     // Every trip ends at the till, priced or not: offer the expense straight
     // away, with the total when the items carried prices.
     AppToast.success(
       context,
-      play.words
-          ? (totalCents > 0
+      totalCents > 0
+          ? (play.words && !together
               ? l10n.momentTripFinished(count, total)
-              : l10n.momentTripFinishedNoTotal(count))
-          : totalCents > 0
-              ? l10n.shoppingTripItemsWorthDone(total)
-              : l10n.shoppingTripItemsDone(count),
+              : l10n.shoppingTripItemsWorthDone(total))
+          : play.words
+              ? l10n.momentTripFinishedNoTotal(gone)
+              : l10n.shoppingTripItemsDone(gone),
       haptic: false,
       actionLabel: l10n.shoppingTripAddExpense,
-      onAction: () => ExpenseCreationSheet.show(
-        context,
-        initialDescription: description,
-        initialAmount: totalCents > 0
-            ? deviceDecimalText(
-                totalCents / 100, currencyDecimalDigits(_currency))
-            : null,
-        listItemIds: pricedIds,
-        onCreated: (expense) => unawaited(_noteTripShop(expense, description)),
-      ),
+      onAction: () {
+        // Signed out meanwhile: there is no screen left to open it over.
+        if (!navigator.mounted) return;
+        ExpenseCreationSheet.show(
+          navigator.context,
+          initialDescription: description,
+          initialAmount: totalCents > 0
+              ? deviceDecimalText(
+                  totalCents / 100, currencyDecimalDigits(_currency))
+              : null,
+          initialCategory: shopping ? 'groceries' : null,
+          listItemIds: pricedIds,
+          onCreated: (expense) => unawaited(
+              _noteTripShop(container, groupId, expense, description)),
+        );
+      },
     );
   }
 
@@ -681,11 +922,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// came from on the next visit, as after "Split this shop" ("+ Groceries,
   /// Tuesday"). One list names it; a trip across lists says what the person
   /// called the expense.
-  Future<void> _noteTripShop(Expense expense, String? listName) async {
-    final groupId = _groupId;
+  static Future<void> _noteTripShop(ProviderContainer container,
+      String? groupId, Expense expense, String? listName) async {
     if (groupId == null) return;
     try {
-      final me = await ref.read(currentUserIdProvider.future);
+      final me = await container.read(currentUserIdProvider.future);
       if (me == null) return;
       await ShopThreadNote.save(
         await SharedPreferences.getInstance(),
@@ -694,7 +935,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         note: ShopThreadNote(
           expenseId: expense.id,
           listName: listName ?? expense.description,
-          at: DateTime.now(),
+          at: clock.now(),
         ),
       );
     } catch (e, st) {
@@ -708,7 +949,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       itemGlyphFor(canonicalItemId: item.canonicalItemId, name: item.name)
           ?.glyph
           .category ??
-      '';
+      Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
 
   /// The order of this trip's ticks teaches the walk, when no store's own
   /// aisles were ordering the trip.
@@ -743,6 +984,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       if (!mounted || !_leaving.remove(itemId)) return;
       setState(() {
         _checkedItemIds.remove(itemId);
+        _tickedByOthers.remove(itemId);
         for (final items in _itemsByList.values) {
           items.removeWhere((i) => i.id == itemId);
         }
@@ -763,20 +1005,44 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   }
 
   _TripLines get _lines => _TripLines(
-        checkedIds: _checkedItemIds,
+        isDone: _isDone,
         ticks: _ticks,
         leaving: _leaving,
         onToggle: _toggleItem,
         onLeft: _lineLeft,
         currency: _currency,
-        ink: (itemId) => LineInk.of(
-          makerId: ref.read(currentUserIdProvider).valueOrNull,
-          meId: ref.read(currentUserIdProvider).valueOrNull,
-          roster: const [],
-          theme: Theme.of(context),
-          speed: _tickSpeed[itemId] ?? 1,
-        ),
+        ink: _inkOf,
       );
+
+  /// Whose hand ticked a line, in the colour their badge has everywhere.
+  LineInk _inkOf(ListItem item) {
+    final groupId = _groupId;
+    final members = groupId == null
+        ? null
+        : ref.read(boardMembersProvider(groupId)).valueOrNull;
+    final me = ref.read(currentUserIdProvider).valueOrNull;
+    final byOther = _tickedByOthers.contains(item.id);
+    final arriving = byOther ? _arrivals[item.id] : null;
+    String? name;
+    for (final m in members ?? const <GroupMemberProfile>[]) {
+      if (m.userId == arriving) name = m.displayName.trim().split(' ').first;
+    }
+    if (name?.isEmpty ?? false) name = null;
+    return LineInk.of(
+      makerId: byOther ? InkMakers.instance.of(item.id) : me,
+      meId: me,
+      own: !byOther,
+      roster: [
+        for (final m in members ?? const <GroupMemberProfile>[]) m.userId
+      ],
+      theme: Theme.of(context),
+      speed: _tickSpeed[item.id] ?? 1,
+      arrivalName: name,
+      announcement: name == null
+          ? null
+          : AppLocalizations.of(context)!.momentTickedBy(item.name, name),
+    );
+  }
 
   String _listName(String listId) {
     final l10n = AppLocalizations.of(context)!;
@@ -791,14 +1057,14 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     return _itemsByList.values.fold(0, (sum, items) => sum + items.length);
   }
 
-  int get _checkedCount => _checkedItemIds.length;
+  int get _checkedCount => _checkedItemIds.length + _tickedByOthers.length;
 
   int get _checkedTotalCents {
     var cents = 0;
     for (final items in _itemsByList.values) {
       for (final item in items) {
         if (_checkedItemIds.contains(item.id)) {
-          cents += item.priceCents ?? 0;
+          cents += item.unpaidCents;
         }
       }
     }
@@ -819,6 +1085,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
     // Re-plan the aisle order whenever the chosen store changes.
     ref.listen<String?>(selectedStoreIdProvider, (_, __) => _recomputeAisles());
+    if (_groupId case final groupId?) ref.watch(boardMembersProvider(groupId));
 
     return Scaffold(
       appBar: MitlistAppBar(
@@ -961,42 +1228,40 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
               MitlistSpacing.md,
               MitlistSpacing.sm,
             ),
-            child: Semantics(
-              button: true,
-              label: l10n.shoppingTripChooseStore,
-              child: InkWell(
-                onTap: () => showStorePicker(context),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(
-                    children: [
-                      AppIcon(
-                        name: 'storeOutline',
-                        size: 18,
-                        color: MitlistTones.of(context).primaryText,
-                      ),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          storeName == null
-                              ? l10n.shoppingTripSortedByAisles
-                              : l10n.shoppingTripSortedByStoreAisles(storeName),
-                          style:
-                              Theme.of(context).textTheme.labelMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                        ),
-                      ),
-                      Text(
-                        l10n.commonChange,
+            child: AppTap(
+              ink: true,
+              label:
+                  '${storeName == null ? l10n.shoppingTripSortedByAisles : l10n.shoppingTripSortedByStoreAisles(storeName)}. ${l10n.shoppingTripChooseStore}',
+              onTap: () => showStorePicker(context),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    AppIcon(
+                      name: 'storeOutline',
+                      size: 18,
+                      color: MitlistTones.of(context).primaryText,
+                    ),
+                    const SizedBox(width: MitlistSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        storeName == null
+                            ? l10n.shoppingTripSortedByAisles
+                            : l10n.shoppingTripSortedByStoreAisles(storeName),
                         style:
                             Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: MitlistTones.of(context).primaryText,
-                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
                       ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      l10n.commonChange,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: MitlistTones.of(context).primaryText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1083,8 +1348,8 @@ class _BasketBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              label: l10n.listDetailProgress(checkedCount, totalCount),
+            // The count under it says it in words.
+            ExcludeSemantics(
               child: SizedBox(
                 height: 4,
                 child: Stack(
@@ -1158,14 +1423,14 @@ class _BasketBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(children: count),
+                      MergeSemantics(child: Row(children: count)),
                       const SizedBox(height: MitlistSpacing.sm),
                       finish,
                     ],
                   );
                 }
                 return Row(children: [
-                  ...count,
+                  Expanded(child: MergeSemantics(child: Row(children: count))),
                   const SizedBox(width: MitlistSpacing.sm),
                   finish,
                 ]);
@@ -1202,13 +1467,16 @@ class _TripHeading extends StatelessWidget {
               const SizedBox(width: MitlistSpacing.sm),
             ],
             Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -1223,9 +1491,10 @@ class _TripHeading extends StatelessWidget {
       ),
     );
     if (onTap == null) return row;
-    return Semantics(
-      button: true,
-      child: InkWell(onTap: onTap, child: row),
+    return AppTap(
+      ink: true,
+      onTap: onTap,
+      child: row,
     );
   }
 }
@@ -1240,13 +1509,13 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
           onCollapsed: () => lines.onLeft(item.id),
           child: _TickWatch(
             ticks: lines.ticks,
-            checked: () => lines.checkedIds.contains(item.id),
+            checked: () => lines.isDone(item.id),
             builder: (checked) => ListItemLine(
               item: item,
               checked: checked,
               currency: lines.currency,
               showPicture: true,
-              ink: lines.ink(item.id),
+              ink: lines.ink(item),
               onToggle: (_) => lines.onToggle(item.id),
               onEdit: () => lines.onToggle(item.id),
             ),
@@ -1257,7 +1526,7 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
 /// What every trip line needs from the screen.
 class _TripLines {
   const _TripLines({
-    required this.checkedIds,
+    required this.isDone,
     required this.ticks,
     required this.leaving,
     required this.onToggle,
@@ -1266,9 +1535,9 @@ class _TripLines {
     required this.ink,
   });
 
-  final Set<String> checkedIds;
+  final bool Function(String itemId) isDone;
   final ValueListenable<int> ticks;
-  final LineInk Function(String itemId) ink;
+  final LineInk Function(ListItem item) ink;
   final Set<String> leaving;
   final ValueChanged<String> onToggle;
   final ValueChanged<String> onLeft;

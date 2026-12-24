@@ -1,29 +1,29 @@
 import 'dart:async';
 
-import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/auth_models.dart';
 import '../models/finance_models.dart';
 import '../models/group_models.dart';
-import '../providers/attachment_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/finance_provider.dart';
 import '../providers/group_provider.dart';
 import '../providers/section_provider.dart';
 import '../providers/grocery_provider.dart';
-import '../providers/list_provider.dart' show grocerySeedProvider;
+import '../providers/list_provider.dart'
+    show grocerySeedProvider, listRepositoryProvider;
+import '../providers/outbox_provider.dart' show sendQueuedChangesNow;
 import '../providers/oauth_provider.dart'
     show serverFeaturesProvider, serverProvidersAnswerProvider;
 import '../repositories/finance_repository.dart';
-import '../services/background_uploads.dart';
+import '../services/expense_receipt_upload.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
@@ -38,14 +38,13 @@ import '../utils/format_currency.dart';
 import '../utils/format_number.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
-import '../screens/scanner/document_photo_reader.dart'
-    show canReadDocumentPhotos;
 import '../theme/theme.dart';
 import '../moments/moment_director.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 import '../widgets/app_currency_dropdown.dart';
 import '../widgets/app_input.dart';
 import '../utils/friendly_error.dart';
@@ -69,10 +68,14 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
   final String? initialDescription;
   final String? initialAmount;
 
+  /// What it is until the name says otherwise: a shopping trip's expense is
+  /// groceries, whatever its list is called.
+  final String? initialCategory;
+
   /// When the expense happened, e.g. the date printed on a scanned receipt.
   final DateTime? initialDate;
   final String? initialNotes;
-  final File? receiptImage;
+  final XFile? receiptImage;
 
   /// How many of the household's own items a scanned receipt lists. With
   /// [rememberReceiptPurchases], the sheet offers to record them as bought;
@@ -104,6 +107,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     super.key,
     this.initialDescription,
     this.initialAmount,
+    this.initialCategory,
     this.initialDate,
     this.initialNotes,
     this.receiptImage,
@@ -144,9 +148,10 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     Future<bool?> Function()? onScanReceipt,
     String? initialDescription,
     String? initialAmount,
+    String? initialCategory,
     DateTime? initialDate,
     String? initialNotes,
-    File? receiptImage,
+    XFile? receiptImage,
     int receiptPurchaseCount = 0,
     ValueNotifier<bool>? rememberReceiptPurchases,
     List<String> receiptListItemNames = const [],
@@ -165,6 +170,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
         offerReceiptScan: onScanReceipt != null && receiptImage == null,
         initialDescription: initialDescription,
         initialAmount: initialAmount,
+        initialCategory: initialCategory,
         initialDate: initialDate,
         initialNotes: initialNotes,
         receiptImage: receiptImage,
@@ -241,6 +247,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
 
 class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   final TextEditingController _descriptionController = TextEditingController();
+  final FocusNode _descriptionFocus = FocusNode();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
   // Starts empty: a foreign expense must get an explicit rate, never an
@@ -255,7 +262,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   final Set<String> _selectedMemberIds = {};
   String _splitMode = 'equal';
   String _currency = 'USD';
-  String _category = 'other';
+  late String _category = _unsureCategory;
+  String get _unsureCategory => widget.initialCategory ?? 'other';
   String? _groupId;
   bool _categoryWasChosen = false;
   bool _categoryWasSuggested = false;
@@ -421,7 +429,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         TextPosition(offset: _amountController.text.length),
       );
     }
-    if (widget.initialDate != null) _date = widget.initialDate!;
+    if (widget.initialDate != null) _date = _middayOf(widget.initialDate!);
     if (widget.initialNotes != null) {
       _notesController.text = widget.initialNotes!;
     }
@@ -776,7 +784,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           _category = suggestion;
           _categoryWasSuggested = true;
         } else if (_categoryWasSuggested) {
-          _category = 'other';
+          _category = _unsureCategory;
           _categoryWasSuggested = false;
         }
       });
@@ -852,6 +860,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           ? value.toStringAsFixed(0)
           : deviceDecimalText(value, 2);
 
+  /// A day chosen without a time, as its midday (now for today): the day's
+  /// midnight would already be the day before for a housemate further west.
+  static DateTime _middayOf(DateTime day) {
+    final now = DateTime.now();
+    return DateUtils.isSameDay(day, now)
+        ? now
+        : DateTime(day.year, day.month, day.day, 12);
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -861,7 +878,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       lastDate: now,
     );
     if (picked == null || !mounted) return;
-    setState(() => _date = picked);
+    setState(() => _date = _middayOf(picked));
     _markDirty();
     // A looked-up rate was for the old day; a typed one stays the user's.
     if (_isForeignCurrency &&
@@ -1093,10 +1110,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   Future<void> _openSplitByItem() async {
     final lines = _lines;
     final groupId = _groupId;
-    final total = _splitTotalCents;
-    if (lines.isEmpty || groupId == null || total == null || total <= 0) {
-      return;
+    if (lines.isEmpty || groupId == null) return;
+    if (_amountController.text.trim().isEmpty) {
+      // No amount typed yet: the lines say what it came to.
+      _amountController.text = deviceDecimalText(
+          lines.fold(0, (sum, line) => sum + line.cents) / 100,
+          currencyDecimalDigits(_currency));
     }
+    final total = _splitTotalCents;
+    if (total == null || total <= 0) return;
     MomentDirector.of(context).touch();
     final members = [for (final m in _itemParticipants) m.userId];
     final same = _itemPeople != null &&
@@ -1318,7 +1340,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       unawaited(
         Scrollable.ensureVisible(
           summaryContext,
-          duration: MitlistAnimations.medium,
+          duration:
+              MitlistAnimations.resolve(context, MitlistAnimations.medium),
           curve: MitlistAnimations.easeMove,
           alignment: 0.5,
         ),
@@ -1439,6 +1462,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       _rememberItemSplit(before.groupId);
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
+      _sendNow();
       Navigator.of(context).pop(true);
       if (!widget.quiet) AppToast.success(context, l10n.expenseEditSaved);
     } catch (e) {
@@ -1558,6 +1582,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     }
   }
 
+  /// Sends the saved expense instead of waiting for the sync session (20 s
+  /// with nobody else around): the balances behind the sheet count it only
+  /// once the server does. Offline it stays queued.
+  void _sendNow() => sendQueuedChangesNow(ref, reason: 'expense saved');
+
   Future<void> _onCreate() async {
     final l10n = AppLocalizations.of(context)!;
     if (!_canCreate) return;
@@ -1618,7 +1647,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                   .read(serverProvidersAnswerProvider.future)
                   .then((answer) => answer?['trip_expense_lists'] == true)
                   .catchError((Object _) => false)
-              ? widget.listItemIds
+              ? await _currentLineIds(widget.listItemIds)
               : const <String>[];
       // Offline-first: the row lands in the local cache (which every money
       // surface watches) and the POST queues for the sync session.
@@ -1648,11 +1677,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (receipt != null) {
         final bytes = await receipt.readAsBytes();
         if (!mounted) return;
-        _uploadReceipt(financeRepo, groupId, expense.id, receipt, bytes);
+        uploadExpenseReceipt(
+          container: ProviderScope.containerOf(context, listen: false),
+          repo: financeRepo,
+          groupId: groupId,
+          expenseId: expense.id,
+          filename: receipt.path.split('/').last,
+          contentType: 'image/jpeg',
+          bytes: bytes,
+        );
       }
 
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
+      _sendNow();
       Navigator.of(context).pop(true);
       if (!widget.quiet) {
         AppToast.success(context, l10n.expenseCreationExpenseAdded);
@@ -1662,6 +1700,17 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       setState(() => _isSaving = false);
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  /// [lines] under the ids they have by now: one made on this device may
+  /// have synced since the trip ended, and the server knows no other id.
+  Future<List<String>> _currentLineIds(List<String> lines) async {
+    try {
+      final lists = await ref.read(listRepositoryProvider.future);
+      return [for (final id in lines) lists.resolveItemId(id)];
+    } catch (_) {
+      return lines;
     }
   }
 
@@ -1676,63 +1725,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     return (await authService.getMe()).id;
   }
 
-  /// Uploads the scanned receipt behind the closed sheet and attaches it once
-  /// the expense has its server id. The expense's Money row shows the
-  /// upload, and a retry when it fails (offline, or the expense cannot sync
-  /// yet); the expense itself is saved and queued either way.
-  void _uploadReceipt(
-    FinanceRepository financeRepo,
-    String groupId,
-    String expenseId,
-    File receipt,
-    Uint8List bytes,
-  ) {
-    // Lazy reads for the upload, which outlives this sheet.
-    final container = ProviderScope.containerOf(context, listen: false);
-    ref.read(backgroundUploadsProvider).add(
-          ownerId: expenseId,
-          bytes: bytes,
-          resolveOwnerId: financeRepo.resolveId,
-          upload: () async {
-            final attachments =
-                await container.read(attachmentRepositoryProvider.future);
-            final attachment = await attachments.uploadAttachment(
-              groupId: groupId,
-              purpose: 'expense_receipt',
-              filename: receipt.path.split('/').last,
-              contentType: 'image/jpeg',
-              bytes: bytes,
-            );
-            return attachment.id;
-          },
-          attach: (attachmentId) async {
-            // Attaching needs the server id, so push the queued create now.
-            final serverId = await financeRepo.syncExpenseNow(expenseId);
-            if (serverId == null) {
-              if (await financeRepo.waitsToSync(expenseId)) {
-                throw const OwnerNotSyncedYet();
-              }
-              throw StateError('expense cannot sync');
-            }
-            final financeService =
-                await container.read(financeServiceProviderAsync.future);
-            await financeService.attachExpenseReceipt(
-              groupId: groupId,
-              expenseId: serverId,
-              attachmentId: attachmentId,
-            );
-          },
-        );
-  }
-
   int? _parseAmountToCents(String value) {
     final parsed = parseTypedNumber(value).value;
     if (parsed == null || parsed <= 0) {
       return null;
     }
-    if (parsed > 9999999) {
-      return null; // Reject unrealistically large values.
-    }
+    // The server's limit (maxAmount): 15,000,000 is a car in forints.
+    if (parsed > 100000000000) return null;
     return (parsed * 100).round();
   }
 
@@ -1882,6 +1881,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   void dispose() {
     _categoryDebounce?.cancel();
     _descriptionController.dispose();
+    _descriptionFocus.dispose();
     _amountController.dispose();
     _notesController.dispose();
     _fxRateController.dispose();
@@ -1933,11 +1933,17 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               child: AppInput(
                 size: AppInputSize.lg,
                 hint: l10n.expenseCreationAmountHint,
+                semanticLabel: l10n.expenseCreationSplitValuesAmount,
                 controller: _amountController,
                 textInputAction: TextInputAction.next,
+                // Past the currency button, or the keyboard would close.
+                onEditingComplete: _descriptionFocus.requestFocus,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                prefixIcon: _CurrencyPrefix(currency: _currency),
+                // The button beside the field says the currency.
+                prefixIcon: ExcludeSemantics(
+                  child: _CurrencyPrefix(currency: _currency),
+                ),
                 errorText: _amountError,
                 onChanged: (_) {
                   _markDirty();
@@ -2017,7 +2023,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           ],
         ],
         if (widget.offerReceiptScan &&
-            canReadDocumentPhotos &&
             _amountController.text.isEmpty &&
             _descriptionController.text.isEmpty) ...[
           const SizedBox(height: MitlistSpacing.sm),
@@ -2040,6 +2045,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         AppInput(
           hint: l10n.expenseCreationWhatsItFor,
           controller: _descriptionController,
+          focusNode: _descriptionFocus,
           textInputAction: TextInputAction.next,
           maxLength: 200,
           errorText: _descriptionError,
@@ -2059,14 +2065,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _SummaryLine(
           text: '${l10n.expenseCreationCategoryLabel} · '
               '${expenseCategoryLabel(l10n, _category)}',
-          semanticLabel: l10n.expenseCreationCategoryLabel,
           icon: expenseCategoryIcon(_category),
           expanded: _showCategoryEditor,
           onTap: () =>
               setState(() => _showCategoryEditor = !_showCategoryEditor),
         ),
         AnimatedSize(
-          duration: MitlistAnimations.fast,
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
           curve: MitlistAnimations.easeMove,
           alignment: Alignment.topCenter,
           child: _showCategoryEditor
@@ -2134,7 +2139,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               _payerLabel(l10n),
               _splitHowLabel(l10n),
             ),
-            semanticLabel: l10n.expenseCreationEditSplitSemantic,
+            hint: l10n.expenseCreationEditSplitSemantic,
             expanded: splitEditorOpen,
             onTap: () => setState(() => _showSplitEditor = !_showSplitEditor),
           ),
@@ -2157,7 +2162,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               text: _itemPeople == null
                   ? l10n.splitByItemLine(lines.length)
                   : l10n.splitByItemLineParts(_itemPartsLabel()),
-              semanticLabel: l10n.splitByItemTitle,
+              hint: l10n.splitByItemTitle,
               icon: AppIcons.receiptPercent,
               expanded: false,
               expandable: false,
@@ -2165,7 +2170,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             ),
           ],
           AnimatedSize(
-            duration: MitlistAnimations.fast,
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.fast),
             curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: splitEditorOpen
@@ -2236,9 +2242,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                 )
               : '${l10n.expenseCreationDatePrefix} · '
                   '${MaterialLocalizations.of(context).formatMediumDate(_date)}',
-          semanticLabel: _isRecurring
-              ? l10n.expenseCreationNextDueLabel
-              : l10n.expenseCreationDateLabel,
           expanded: false,
           expandable: false,
           onTap: _isRecurring ? _pickNextDue : _pickDate,
@@ -2282,12 +2285,12 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           const SizedBox(height: MitlistSpacing.sm),
           _SummaryLine(
             text: _repeatSummaryLabel(l10n),
-            semanticLabel: l10n.expenseCreationEditRepeatSemantic,
             expanded: _showRepeatEditor,
             onTap: () => setState(() => _showRepeatEditor = !_showRepeatEditor),
           ),
           AnimatedSize(
-            duration: MitlistAnimations.fast,
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.fast),
             curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: _showRepeatEditor
@@ -2413,13 +2416,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 /// ("1,200" where a comma is the decimal point), so the sheet can ask rather
 /// than guess; it holds the whole-number reading.
 typedef TypedNumber = ({double? value, String? ambiguousWhole});
-
-/// [value] with [fractionDigits] decimals and the device's decimal point
-/// ("12.50", "12,50"), so a prefilled number reads like one the person types
-/// and [parseTypedNumber] reads it back.
-String deviceDecimalText(num value, int fractionDigits) => value
-    .toStringAsFixed(fractionDigits)
-    .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
 
 /// Reads [text] with the device locale's separators. A form only one reading
 /// fits is accepted whatever the locale ("12,50" can only be a decimal, and
@@ -2975,13 +2971,16 @@ class _SplitOptions extends StatelessWidget {
       };
 }
 
-/// A tappable one-line summary that folds the payer + split editor away for the
+/// A tappable summary (a line, more when the words need it) that folds the payer + split editor away for the
 /// common case, in the spirit of Splitwise/Tricount. Reads as a sentence
 /// ("Paid by you · split equally") with an expand chevron; hard-edged bordered
 /// box so it reads as an editable control, not static text.
 class _SummaryLine extends StatelessWidget {
   final String text;
-  final String semanticLabel;
+
+  /// What a screen reader adds after [text], where that does not say what a
+  /// press is for.
+  final String? hint;
   final bool expanded;
   final VoidCallback onTap;
 
@@ -2997,7 +2996,7 @@ class _SummaryLine extends StatelessWidget {
   const _SummaryLine({
     super.key,
     required this.text,
-    required this.semanticLabel,
+    this.hint,
     required this.expanded,
     required this.onTap,
     this.expandable = true,
@@ -3008,68 +3007,67 @@ class _SummaryLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
-          ),
-          child: Row(
-            children: [
-              AnimatedSwitcher(
+    return AppTap(
+      label: text,
+      hint: hint,
+      onTap: onTap,
+      expanded: expandable ? expanded : null,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            AnimatedSwitcher(
+              duration:
+                  MitlistAnimations.resolve(context, MitlistAnimations.fast),
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: icon == null
+                  ? const SizedBox.shrink(key: ValueKey('no-icon'))
+                  : Padding(
+                      key: ValueKey(icon),
+                      padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+                      child: Icon(
+                        icon,
+                        size: 18,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+            ),
+            Expanded(
+              child: Text(
+                text,
+                style: textTheme.bodyMedium,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            if (expandable)
+              AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
                 duration:
                     MitlistAnimations.resolve(context, MitlistAnimations.fast),
-                transitionBuilder: (child, animation) =>
-                    FadeTransition(opacity: animation, child: child),
-                child: icon == null
-                    ? const SizedBox.shrink(key: ValueKey('no-icon'))
-                    : Padding(
-                        key: ValueKey(icon),
-                        padding:
-                            const EdgeInsets.only(right: MitlistSpacing.sm),
-                        child: Icon(
-                          icon,
-                          size: 18,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-              ),
-              Expanded(
-                child: Text(
-                  text,
-                  style: textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              if (expandable)
-                AnimatedRotation(
-                  turns: expanded ? 0.5 : 0,
-                  duration: MitlistAnimations.fast,
-                  curve: MitlistAnimations.easeMove,
-                  child: Icon(
-                    Icons.expand_more,
-                    size: 18,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                Icon(
-                  Icons.chevron_right,
+                curve: MitlistAnimations.easeMove,
+                child: Icon(
+                  Icons.expand_more,
                   size: 18,
                   color: colorScheme.onSurfaceVariant,
                 ),
-            ],
-          ),
+              )
+            else
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
+              ),
+          ],
         ),
       ),
     );
@@ -3153,28 +3151,30 @@ class _CompactCurrencyButton extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final items = currencyDropdownItems(l10n);
     return DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        value: value,
-        isDense: true,
-        style: textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
+        child: DropdownButton<String>(
+          value: value,
+          style: textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 16,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          items: items,
+          // Closed, it shows only the code ("EUR"), so the amount keeps the
+          // row's width; the open menu still names each currency.
+          selectedItemBuilder: (context) => [
+            for (final item in items)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(item.value ?? '', maxLines: 1),
+              ),
+          ],
+          onChanged: onChanged,
         ),
-        icon: Icon(
-          Icons.keyboard_arrow_down_rounded,
-          size: 16,
-          color: colorScheme.onSurfaceVariant,
-        ),
-        items: items,
-        // Closed, it shows only the code ("EUR"), so the amount keeps the
-        // row's width; the open menu still names each currency.
-        selectedItemBuilder: (context) => [
-          for (final item in items)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(item.value ?? '', maxLines: 1),
-            ),
-        ],
-        onChanged: onChanged,
       ),
     );
   }

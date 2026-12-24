@@ -93,7 +93,7 @@
           "body": "Clean the bathroom est en retard"
         },
         "nl": {
-          "title": "Taak te laat",
+          "title": "Klusje te laat",
           "body": "Clean the bathroom is te laat"
         }
       }
@@ -288,7 +288,7 @@
           "body": "Rent wurde hinzugefügt."
         },
         "en": {
-          "title": "Recurring expense added",
+          "title": "Repeating expense added",
           "body": "Rent was added."
         },
         "es": {
@@ -321,7 +321,7 @@
           "body": "Internet wurde pausiert, weil der Betrag nicht in der Währung des Haushalts ist. Stelle sie auf die Währung des Haushalts um, um sie fortzusetzen."
         },
         "en": {
-          "title": "Recurring expense paused",
+          "title": "Repeating expense paused",
           "body": "Internet was paused: it is not in the household's currency. Change it to the household's currency to resume it."
         },
         "es": {
@@ -354,7 +354,7 @@
           "body": "Internet wurde pausiert: Die Person, die sie bezahlt, hat den Haushalt verlassen. Lege fest, wer jetzt bezahlt, um sie fortzusetzen."
         },
         "en": {
-          "title": "Recurring expense paused",
+          "title": "Repeating expense paused",
           "body": "Internet was paused: the person who pays it has left the household. Choose who pays now to resume it."
         },
         "es": {
@@ -1239,23 +1239,23 @@
       },
       "expected": {
         "de": {
-          "title": "War Happy Otter Sam?",
+          "title": "Ist Sam zweimal hier?",
           "body": "Sam sagt, das Gastkonto Happy Otter in Maple House sei das eigene gewesen, auf einem anderen Handy. Sag in den Haushaltseinstellungen, ob das stimmt."
         },
         "en": {
-          "title": "Was Happy Otter Sam?",
+          "title": "Is Sam here twice?",
           "body": "Sam says the guest account Happy Otter in Maple House was theirs, on another phone. Say whether that's right in the household settings."
         },
         "es": {
-          "title": "¿Happy Otter era Sam?",
+          "title": "¿Sam está aquí dos veces?",
           "body": "Sam dice que la cuenta de invitado Happy Otter en Maple House era suya, en otro teléfono. Di si es cierto en los ajustes del hogar."
         },
         "fr": {
-          "title": "Happy Otter, c’était Sam ?",
+          "title": "Sam est ici deux fois ?",
           "body": "Sam dit que le compte invité Happy Otter dans Maple House était le sien, sur un autre téléphone. Dis si c’est vrai dans les réglages du foyer."
         },
         "nl": {
-          "title": "Was Happy Otter Sam?",
+          "title": "Is Sam hier twee keer?",
           "body": "Sam zegt dat het gastaccount Happy Otter in Maple House van hen was, op een andere telefoon. Zeg in de huishoudinstellingen of dat klopt."
         }
       }

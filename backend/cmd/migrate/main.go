@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -11,6 +12,9 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"github.com/joho/godotenv"
 	"github.com/rs/zerolog/log"
+
+	"github.com/mitlist-app/mitlist/internal/db"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 const defaultMigrationsPath = "file://migrations"
@@ -33,6 +37,11 @@ func main() {
 		migrationsPath = defaultMigrationsPath
 	}
 
+	if os.Args[1] == "up" {
+		up(migrationsPath, databaseURL)
+		return
+	}
+
 	m, err := migrate.New(migrationsPath, toMigrateDSN(databaseURL))
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to create migrate instance")
@@ -40,8 +49,6 @@ func main() {
 
 	subcommand := os.Args[1]
 	switch subcommand {
-	case "up":
-		up(m)
 	case "down":
 		down(m)
 	case "version":
@@ -55,28 +62,14 @@ func main() {
 	}
 }
 
-func up(m *migrate.Migrate) {
+// up migrates as a starting node does, taking turns with any that is.
+func up(migrationsPath, databaseURL string) {
 	fs := flag.NewFlagSet("up", flag.ExitOnError)
 	steps := fs.Int("steps", 0, "number of migrations to apply (0 = all)")
 	_ = fs.Parse(os.Args[2:])
-
-	var err error
-	if *steps > 0 {
-		err = m.Steps(*steps)
-	} else {
-		err = m.Up()
-	}
-
-	if err != nil {
-		if err == migrate.ErrNoChange {
-			log.Info().Msg("no migrations to apply")
-			return
-		}
+	if err := db.MigrateUp(context.Background(), migrationsPath, databaseURL, *steps, logger.New("development")); err != nil {
 		log.Fatal().Err(err).Msg("migration up failed")
 	}
-
-	v, dirty, _ := m.Version()
-	log.Info().Uint("version", v).Bool("dirty", dirty).Msg("migrations applied successfully")
 }
 
 func down(m *migrate.Migrate) {

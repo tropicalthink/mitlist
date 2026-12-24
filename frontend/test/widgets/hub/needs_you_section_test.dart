@@ -430,11 +430,14 @@ void main() {
     expect(find.text('Groceries'), findsOneWidget);
   });
 
-  testWidgets('says nothing while the household has nothing in it',
+  testWidgets('a household with nothing in it is asked what it needs',
       (tester) async {
-    await _pump(tester);
+    await _pump(tester, lists: [_groceries]);
 
-    // A card of zeros told a new household nothing the quick start doesn't.
+    // Never a blank Home, nor a card of zeros.
+    expect(find.text('What do you need?'), findsOneWidget);
+    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('Add to a list'), findsOneWidget);
     expect(find.text('Needs you'), findsNothing);
     expect(find.text('Not set up yet'), findsNothing);
     expect(find.text('All caught up'), findsNothing);
@@ -699,9 +702,13 @@ void main() {
       expect(find.text('All caught up'), findsOneWidget);
     });
 
-    testWidgets('a household with nothing in it shows no card', (tester) async {
+    testWidgets('a household with nothing in it asks them the same',
+        (tester) async {
       await _pump(tester, roster: joiner);
 
+      expect(find.text('What do you need?'), findsOneWidget);
+      // No shopping list yet: nothing for a staple to go on.
+      expect(find.text('Milk'), findsNothing);
       expect(find.text('Needs you'), findsNothing);
       expect(find.text('Nothing on you yet'), findsNothing);
     });

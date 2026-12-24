@@ -60,10 +60,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonNext": "Next",
-  "@commonNext": {
-    "description": "Generic next/forward button"
-  },
   "commonSkip": "Skip",
   "@commonSkip": {
     "description": "Generic skip button"
@@ -95,10 +91,6 @@
   "commonDescription": "Description",
   "@commonDescription": {
     "description": "Generic description field label"
-  },
-  "commonPreview": "Preview",
-  "@commonPreview": {
-    "description": "Generic preview label"
   },
   "commonCopy": "Copy",
   "@commonCopy": {
@@ -404,7 +396,7 @@
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
   },
-  "choreNoChoresDesc": "Track recurring household tasks. Assign them to anyone in your group.",
+  "choreNoChoresDesc": "Track repeating household tasks. Assign them to anyone in your group.",
   "@choreNoChoresDesc": {
     "description": "Description for no chores empty state"
   },
@@ -864,10 +856,6 @@
       }
     }
   },
-  "choreAllCaughtUp": "You are all caught up",
-  "@choreAllCaughtUp": {
-    "description": "Semantics when no chores pending"
-  },
   "choreCarryingShare": "{my, plural, =0{{total, plural, =1{The one open chore isn't yours} other{None of the {total} open chores are yours}}} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
@@ -1105,9 +1093,9 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Tracked",
+  "choreDetailTracked": "Times done",
   "@choreDetailTracked": {
-    "description": "Detail row: tracking info"
+    "description": "Detail row: how many times it was done"
   },
   "choreDetailLastDone": "Last done",
   "@choreDetailLastDone": {
@@ -1354,15 +1342,6 @@
       }
     }
   },
-  "recipeOpenRecipe": "Open recipe {title}",
-  "@recipeOpenRecipe": {
-    "description": "Semantics: open recipe",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "recipeAddToList": "Add to list",
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
@@ -1379,86 +1358,6 @@
         "type": "num"
       }
     }
-  },
-  "productsTitle": "Products",
-  "@productsTitle": {
-    "description": "Products catalog screen title"
-  },
-  "productsSearchHint": "Search products",
-  "@productsSearchHint": {
-    "description": "Products search field hint"
-  },
-  "productsNoResults": "No products match your search",
-  "@productsNoResults": {
-    "description": "Products search no-results title"
-  },
-  "productsAdd": "Add product",
-  "@productsAdd": {
-    "description": "Add product button"
-  },
-  "productsSheetTitle": "New product",
-  "@productsSheetTitle": {
-    "description": "New product sheet title"
-  },
-  "productsFieldName": "Name",
-  "@productsFieldName": {
-    "description": "Product name field label"
-  },
-  "productsFieldUnit": "Unit (optional)",
-  "@productsFieldUnit": {
-    "description": "Product unit field label"
-  },
-  "productsFieldBarcode": "Barcode (optional)",
-  "@productsFieldBarcode": {
-    "description": "Product barcode field label"
-  },
-  "productsValidationName": "Enter a product name",
-  "@productsValidationName": {
-    "description": "Product name validation message"
-  },
-  "productsCouldNotCreate": "Couldn't create product",
-  "@productsCouldNotCreate": {
-    "description": "Product create error snackbar"
-  },
-  "productsNoHouseholdDesc": "Join or create a household to keep a product catalog.",
-  "@productsNoHouseholdDesc": {
-    "description": "Products no-household description"
-  },
-  "shoppingLocationsTitle": "Shopping locations",
-  "@shoppingLocationsTitle": {
-    "description": "Shopping locations screen title"
-  },
-  "shoppingLocationsEmptyTitle": "No locations yet",
-  "@shoppingLocationsEmptyTitle": {
-    "description": "Shopping locations empty state title"
-  },
-  "shoppingLocationsEmptyDesc": "Name the stores you shop at to organize your trips.",
-  "@shoppingLocationsEmptyDesc": {
-    "description": "Shopping locations empty state description"
-  },
-  "shoppingLocationsAdd": "Add location",
-  "@shoppingLocationsAdd": {
-    "description": "Add shopping location button"
-  },
-  "shoppingLocationsSheetTitle": "New location",
-  "@shoppingLocationsSheetTitle": {
-    "description": "New shopping location sheet title"
-  },
-  "shoppingLocationsFieldName": "Name",
-  "@shoppingLocationsFieldName": {
-    "description": "Location name field label"
-  },
-  "shoppingLocationsValidationName": "Enter a location name",
-  "@shoppingLocationsValidationName": {
-    "description": "Location name validation message"
-  },
-  "shoppingLocationsCouldNotCreate": "Couldn't create location",
-  "@shoppingLocationsCouldNotCreate": {
-    "description": "Location create error snackbar"
-  },
-  "shoppingLocationsNoHouseholdDesc": "Join or create a household to save shopping locations.",
-  "@shoppingLocationsNoHouseholdDesc": {
-    "description": "Shopping locations no-household description"
   },
   "cookbooksTitle": "Cookbooks",
   "@cookbooksTitle": {
@@ -1598,7 +1497,7 @@
   "@recipeCreationFromPhoto": {
     "description": "Recipe creation entry card: read a recipe from a photo"
   },
-  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere",
+  "recipeCreationFromPhotoDesc": "Take a photo of a recipe card or cookbook page. The text is read on this device, not sent anywhere",
   "@recipeCreationFromPhotoDesc": {
     "description": "Card subtitle: photo of a recipe card or cookbook page, read on-device"
   },
@@ -1726,15 +1625,6 @@
       }
     }
   },
-  "cookModeUnscaled": "{ingredient} (unscaled)",
-  "@cookModeUnscaled": {
-    "description": "Cook mode: an ingredient whose amount cannot be scaled to the servings chosen, shown as written",
-    "placeholders": {
-      "ingredient": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationImportedCounts": "Imported {ingredients, plural, =0{no ingredients} =1{{ingredients} ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{{steps} step} other{{steps} steps}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1840,15 +1730,6 @@
       }
     }
   },
-  "recipeCreationNutrition": "Nutrition: {info}",
-  "@recipeCreationNutrition": {
-    "description": "Nutrition info displayed as description",
-    "placeholders": {
-      "info": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationNotesInput": "Notes",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1933,24 +1814,6 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationIngredientCount": "{count, plural, one{{count} ingredient} other{{count} ingredients}}",
-  "@recipeCreationIngredientCount": {
-    "description": "Count of ingredient lines beside the Ingredients heading of the recipe form",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "recipeCreationStepCount": "{count, plural, one{{count} step} other{{count} steps}}",
-  "@recipeCreationStepCount": {
-    "description": "Count of step lines beside the Steps heading of the recipe form",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipeDetailEdit": "Edit",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1989,26 +1852,6 @@
       }
     }
   },
-  "recipeCreationNoIngredientsYet": "No ingredients yet.",
-  "@recipeCreationNoIngredientsYet": {
-    "description": "Recipe form, Ingredients section with no lines yet"
-  },
-  "recipeCreationNoStepsYet": "No steps yet.",
-  "@recipeCreationNoStepsYet": {
-    "description": "Recipe form, Steps section with no lines yet"
-  },
-  "recipeCreationStepStatusCurrent": "current",
-  "@recipeCreationStepStatusCurrent": {
-    "description": "Screen reader state of the step dot of the recipe form step being filled in"
-  },
-  "recipeCreationStepStatusComplete": "complete",
-  "@recipeCreationStepStatusComplete": {
-    "description": "Screen reader state of a recipe form step already passed"
-  },
-  "recipeCreationStepStatusUpcoming": "upcoming",
-  "@recipeCreationStepStatusUpcoming": {
-    "description": "Screen reader state of a recipe form step still ahead"
-  },
   "recipeDetailTitle": "Recipe",
   "@recipeDetailTitle": {
     "description": "AppBar title for recipe detail"
@@ -2025,6 +1868,14 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "This recipe is gone",
+  "@recipeDetailGone": {"description": "Recipe page: the recipe was deleted"},
+  "recipeDetailGoneDesc": "It was deleted, or it isn’t shared with you.",
+  "@recipeDetailGoneDesc": {"description": "Recipe page: under 'This recipe is gone'"},
+  "pageNotFoundTitle": "This page doesn’t exist",
+  "@pageNotFoundTitle": {"description": "An address the app has no page for"},
+  "pageNotFoundDesc": "The link may be old or mistyped.",
+  "@pageNotFoundDesc": {"description": "Under 'This page doesn’t exist'"},
   "recipeDetailCouldNotLoad": "This recipe didn't load",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -2073,6 +1924,100 @@
   "recipeDetailNutrition": "Nutrition",
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
+  },
+  "recipeNutritionPerServing": "Nutrition per serving",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Nutrition per serving ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Nutrition per {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} protein",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} carbs",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} fat",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} saturated fat",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} sugar",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} fiber",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} sodium",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} cholesterol",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "recipeDetailEquipment": "Equipment",
   "@recipeDetailEquipment": {
@@ -2293,6 +2238,14 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Your balance",
+  "@expenseBalanceUncountedTitle": {
+    "description": "Money's balance card, in place of 'All square', while changes made offline are not in the figure yet"
+  },
+  "expenseBalanceUncounted": "Your latest changes are counted once they sync",
+  "@expenseBalanceUncounted": {
+    "description": "Under Money's balance while expenses added, edited or deleted offline are not in the figure yet"
+  },
   "expenseNoOneOwes": "No one needs to pay anyone right now",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"
@@ -2456,14 +2409,6 @@
       }
     }
   },
-  "expenseExpandBalances": "Expand balances",
-  "@expenseExpandBalances": {
-    "description": "Semantics: expand balances"
-  },
-  "expenseCollapseBalances": "Collapse balances",
-  "@expenseCollapseBalances": {
-    "description": "Semantics: collapse balances"
-  },
   "expenseNoBalances": "No balances yet. Add an expense with splits to start the ledger.",
   "@expenseNoBalances": {
     "description": "Empty state when no balances exist"
@@ -2480,19 +2425,19 @@
   "@expenseSettled": {
     "description": "Balance status: settled"
   },
-  "recurringAppBarTitle": "Recurring",
+  "recurringAppBarTitle": "Repeating",
   "@recurringAppBarTitle": {
     "description": "AppBar title for recurring expenses"
   },
-  "recurringAddRecurring": "Add recurring",
+  "recurringAddRecurring": "Add repeating expense",
   "@recurringAddRecurring": {
     "description": "Button to add recurring expense"
   },
-  "recurringAddRecurringTooltip": "Add recurring expense",
+  "recurringAddRecurringTooltip": "Add repeating expense",
   "@recurringAddRecurringTooltip": {
     "description": "Tooltip for add recurring button"
   },
-  "recurringNoRecurringTitle": "No recurring expenses",
+  "recurringNoRecurringTitle": "No repeating expenses",
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
@@ -2521,7 +2466,7 @@
       }
     }
   },
-  "recurringDeleteTitle": "Delete recurring expense",
+  "recurringDeleteTitle": "Delete repeating expense",
   "@recurringDeleteTitle": {
     "description": "Dialog title for deleting recurring expense"
   },
@@ -2553,7 +2498,7 @@
   "@recurringFrequencyYearly": {
     "description": "Yearly frequency format"
   },
-  "recurringNoHouseholdDesc": "Join or create a household to manage recurring expenses",
+  "recurringNoHouseholdDesc": "Join or create a household to manage repeating expenses",
   "@recurringNoHouseholdDesc": {
     "description": "No-household description for recurring"
   },
@@ -2757,6 +2702,10 @@
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
   },
+  "listDetailGone": "This list is gone",
+  "@listDetailGone": {"description": "List page: the list was deleted"},
+  "listDetailGoneDesc": "It was deleted, or it isn’t shared with you.",
+  "@listDetailGoneDesc": {"description": "List page: under 'This list is gone'"},
   "listDetailCouldNotLoad": "This list didn't load",
   "@listDetailCouldNotLoad": {
     "description": "Error when list fails to load"
@@ -3043,7 +2992,7 @@
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
   },
-  "calendarNothingAheadDesc": "Upcoming chores, meal plans, and recurring expenses will appear here.",
+  "calendarNothingAheadDesc": "Upcoming chores, meal plans, and repeating expenses will appear here.",
   "@calendarNothingAheadDesc": {
     "description": "Description when no events ahead"
   },
@@ -3249,7 +3198,7 @@
   "@calendarEventChore": {
     "description": "Default event label: chore"
   },
-  "calendarEventRecurring": "Recurring",
+  "calendarEventRecurring": "Repeating",
   "@calendarEventRecurring": {
     "description": "Default event label: recurring"
   },
@@ -3368,15 +3317,6 @@
       }
     }
   },
-  "mealPlanShoppingListName": "Shopping from {date}",
-  "@mealPlanShoppingListName": {
-    "description": "Name of the shopping list made from a week of meal plans; date is the week's first day, like \"Dec 8\"",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "mealPlanCouldNotAdd": "Couldn't add meal.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -3438,15 +3378,6 @@
   "mealPlanMoreServings": "More servings",
   "@mealPlanMoreServings": {
     "description": "Tooltip to increase servings"
-  },
-  "mealPlanOpenRecipe": "Open recipe for {slot}",
-  "@mealPlanOpenRecipe": {
-    "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
   },
   "accountAppBarTitle": "You",
   "@accountAppBarTitle": {
@@ -3533,7 +3464,6 @@
     "description": "Button to delete your account"
   },
   "accountPreferencesSection": "Preferences",
-  "accountDataSection": "Data",
   "accountProductEventsTitle": "Share how you use mitlist",
   "@accountProductEventsTitle": {
     "description": "You > Data: the switch that turns first-party product events on (off by default)"
@@ -3544,9 +3474,7 @@
   },
   "accountAboutSection": "About",
   "accountExportRow": "Export",
-  "accountExportRowValue": "Your data, expenses or calendar",
   "accountAdvancedRow": "Advanced",
-  "accountAdvancedRowValue": "Handwriting OCR training",
   "accountHouseholdSection": "Household",
   "@accountHouseholdSection": {
     "description": "Section title for household info"
@@ -3559,10 +3487,6 @@
         "type": "String"
       }
     }
-  },
-  "accountNotificationInbox": "Notification inbox",
-  "@accountNotificationInbox": {
-    "description": "Menu row: notification inbox"
   },
   "accountAppearance": "Appearance",
   "@accountAppearance": {
@@ -3620,10 +3544,6 @@
   "@accountDisplayRow": {
     "description": "You row (and sheet title) holding appearance, text size, bold text, accent colour and language"
   },
-  "accountAboutRow": "About mitlist",
-  "@accountAboutRow": {
-    "description": "You row (and sheet title) holding version, server, terms and open data"
-  },
   "accountTermsRow": "Terms of Service",
   "@accountTermsRow": {
     "description": "Menu row: terms of service"
@@ -3644,17 +3564,13 @@
   "@accountOpenDataTitle": {
     "description": "Bottom sheet title for open data attribution"
   },
-  "accountOpenDataBody": "Some grocery brand names come from Open Food Facts (openfoodfacts.org), used under the Open Database License (ODbL) v1.0. The derived brand list is kept separable from mitlist's own data.",
+  "accountOpenDataBody": "mitlist reads grocery words on your device. It learned them from Wikidata (wikidata.org), which is free for everyone to use (CC0), and from the food list of the US Department of Agriculture (USDA FoodData Central), which is in the public domain.",
   "@accountOpenDataBody": {
-    "description": "Open data attribution body text (Open Food Facts / ODbL)"
+    "description": "Open data attribution body text (what the word model learned from)"
   },
   "accountGuestTitle": "You're on a guest account",
   "@accountGuestTitle": {
     "description": "Card title for guest account status"
-  },
-  "accountGuestDesc": "Create a full account to keep your data permanently and access all features.",
-  "@accountGuestDesc": {
-    "description": "Description for guest account upgrade"
   },
   "accountCreateFullAccount": "Create full account",
   "@accountCreateFullAccount": {
@@ -3856,7 +3772,7 @@
   "@notifPrefExpenseCreated": {
     "description": "Toggle label for money notifications"
   },
-  "notifPrefExpenseCreatedDesc": "Expenses, recurring charges, and settlements",
+  "notifPrefExpenseCreatedDesc": "Expenses, repeating charges, and settlements",
   "@notifPrefExpenseCreatedDesc": {
     "description": "Toggle subtitle for money notifications"
   },
@@ -3960,17 +3876,9 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerChooseStore": "Choose your store",
-  "@scannerChooseStore": {
-    "description": "Placeholder for store picker"
-  },
-  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this phone.",
+  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this device.",
   "@scannerListHint": {
     "description": "Scanner screen: what it reads and that it stays on the device"
-  },
-  "scannerAnalyzing": "Analyzing…",
-  "@scannerAnalyzing": {
-    "description": "Text shown while AI is analyzing image"
   },
   "scannerTakePhoto": "Take a photo",
   "@scannerTakePhoto": {
@@ -4036,10 +3944,6 @@
   "@captureHintMoveCloser": {
     "description": "Camera hint: the list is too small in the picture"
   },
-  "captureHintReady": "Ready to scan",
-  "@captureHintReady": {"description": "Camera advice while photographing a list or document"},
-  "captureHintUsable": "Looks usable",
-  "@captureHintUsable": {"description": "Camera advice while photographing a list or document"},
   "captureHintEdgesFound": "Edges found",
   "@captureHintEdgesFound": {
     "description": "Camera hint: the list's edges are found"
@@ -4048,28 +3952,12 @@
   "@captureHintLeaveRoom": {
     "description": "Camera hint: the list touches the edge of the picture"
   },
-  "choreEveryHour": "{count, plural, =1{Every hour} other{Every {count} hours}}",
-  "@choreEveryHour": {"description": "How often a chore repeats, counted in hours", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryDay": "{count, plural, =1{Every day} other{Every {count} days}}",
-  "@choreEveryDay": {"description": "How often a chore repeats, counted in days", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryWeek": "{count, plural, =1{Every week} other{Every {count} weeks}}",
-  "@choreEveryWeek": {"description": "How often a chore repeats, counted in weeks", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryMonth": "{count, plural, =1{Every month} other{Every {count} months}}",
-  "@choreEveryMonth": {"description": "How often a chore repeats, counted in months", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryYear": "{count, plural, =1{Every year} other{Every {count} years}}",
-  "@choreEveryYear": {"description": "How often a chore repeats, counted in years", "placeholders": {"count": {"type": "int"}}},
   "guestCheckNotConfigured": "Guest sign-up isn't available in this version of the app. Create an account instead.",
   "@guestCheckNotConfigured": {"description": "Continue as guest: this build has no device or browser check set up"},
   "guestCheckBlocked": "The sign-up check couldn't load. Check for a blocker and try again.",
   "@guestCheckBlocked": {"description": "Continue as guest on the web: the browser check script was blocked"},
   "guestCheckFailed": "Guest sign-up couldn't be verified. Try again.",
   "@guestCheckFailed": {"description": "Continue as guest: the device or browser check did not pass"},
-  "tourSampleItemBinBags": "Bin bags",
-  "@tourSampleItemBinBags": {"description": "Sample list item in the premium preview"},
-  "tourSampleItemWashingPowder": "Washing powder",
-  "@tourSampleItemWashingPowder": {"description": "Sample list item in the premium preview"},
-  "tourSampleChoreBigShop": "Do the big shop",
-  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"},
   "inviteScanTorchTooltip": "Turn the light on or off",
   "@inviteScanTorchTooltip": {"description": "Invite QR scanner: the button that toggles the phone light"},
   "captureHintHoldSteady": "Hold steady",
@@ -4112,26 +4000,148 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Review items",
-  "@scanReviewReviewItems": {
-    "description": "AppBar title when reviewing items"
+  "scanCheckPick": "Tap what each one says. A line you leave open stays off the list.",
+  "@scanCheckPick": {
+    "description": "Under the heading of the unsure lines of a scan, where some stand open"
   },
-  "scanReviewAcceptAll": "Accept all ({count})",
-  "@scanReviewAcceptAll": {
-    "description": "Button to accept all scanned items",
+  "scanCheckRest": "Read clearly",
+  "@scanCheckRest": {
+    "description": "Heading over the lines of a scan that were read without doubt"
+  },
+  "scanCheckMissing": "Something missing? Tap it on the photo.",
+  "@scanCheckMissing": {
+    "description": "Heading over the photo of a scanned list"
+  },
+  "scanCheckAddLine": "Add a line",
+  "@scanCheckAddLine": {
+    "description": "Button: add a line to the scan by hand"
+  },
+  "scanCheckAddPhoto": "Add another photo",
+  "@scanCheckAddPhoto": {
+    "description": "Button: another photo of the same list"
+  },
+  "scanCheckRetake": "Take a new photo",
+  "@scanCheckRetake": {
+    "description": "Button: take the photo again"
+  },
+  "scanCheckHard": "This photo is hard to read. One taken closer, in good light, may read better.",
+  "@scanCheckHard": {
+    "description": "Shown when much of a photographed list could not be read"
+  },
+  "scanCheckNothing": "No list found on this photo.",
+  "@scanCheckNothing": {
+    "description": "Shown when a photo has no list on it"
+  },
+  "scanCheckProgress": "Line {n} of {count}",
+  "@scanCheckProgress": {
+    "description": "How far the reading of a photo is",
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "count": {
-        "type": "num"
+        "type": "int"
       }
     }
   },
-  "scanReviewStoreLabel": "Store",
-  "@scanReviewStoreLabel": {
-    "description": "Store label prefix"
+  "scanCheckOpenLines": "{count, plural, =1{{count} open line stays off} other{{count} open lines stay off}}",
+  "@scanCheckOpenLines": {
+    "description": "Over the add button: lines of the scan nobody has said what they are",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "scanReviewYouMightNeed": "You might also need",
-  "@scanReviewYouMightNeed": {
-    "description": "Section label for suggestions"
+  "scanCheckOnList": "Already on the list",
+  "@scanCheckOnList": {
+    "description": "Under a scanned line that is on the list already"
+  },
+  "scanCheckTopsUp": "Goes onto {item} on the list",
+  "@scanCheckTopsUp": {
+    "description": "Under a scanned line whose amount goes onto a line of the list",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCheckTwice": "Stands there twice, added once",
+  "@scanCheckTwice": {
+    "description": "Under a scanned line that names the same thing as one before it"
+  },
+  "scanCheckWhat": "Line {n}: what does it say?",
+  "@scanCheckWhat": {
+    "description": "Screen reader: the ways to read one line of the photo",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCheckWhatField": "What it says",
+  "@scanCheckWhatField": {
+    "description": "Screen reader: the field for what a line of the photo says"
+  },
+  "scanCheckType": "Type it",
+  "@scanCheckType": {
+    "description": "Chip: type what the line says"
+  },
+  "scanCheckPiece": "Photo of line {n}",
+  "@scanCheckPiece": {
+    "description": "Screen reader: the piece of the photo with one line",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCheckPhoto": "Photo of the list",
+  "@scanCheckPhoto": {
+    "description": "Screen reader: the photo of the list"
+  },
+  "scanCheckPhotoNumber": "Photo {n}",
+  "@scanCheckPhotoNumber": {
+    "description": "Heading over the lines of one of several photos",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCheckPutBack": "Put {item} back",
+  "@scanCheckPutBack": {
+    "description": "Button: put a scanned line that was left out on the list after all",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSmartCaptureRefused": "The camera isn’t allowed. Allow it in the phone’s settings, or pick a photo from the gallery.",
+  "@liveSmartCaptureRefused": {
+    "description": "The camera may not be used"
+  },
+  "scanReviewReviewItems": "Check your list",
+  "@scanReviewReviewItems": {
+    "description": "AppBar title when reviewing items"
+  },
+  "scanReviewNotSure": "Not sure about these",
+  "@scanReviewNotSure": {
+    "description": "Heading over the scanned lines the reader is unsure of"
+  },
+  "scanReviewNotAddedYet": "{count, plural, =1{{count} line is not on the list yet} other{{count} lines are not on the list yet}}",
+  "@scanReviewNotAddedYet": {
+    "description": "Dialog title when leaving the scan review with unsure lines not added",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReviewLeaveOut": "Leave out",
+  "@scanReviewLeaveOut": {
+    "description": "Dialog button: leaves the unsure scanned lines off the list"
   },
   "scanReviewIgnored": "Left out",
   "@scanReviewIgnored": {
@@ -4166,47 +4176,9 @@
       }
     }
   },
-  "scanReviewRestore": "Restore",
-  "@scanReviewRestore": {
-    "description": "Button to restore an ignored item"
-  },
   "scanReviewEditItem": "Edit item",
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
-  },
-  "scanReviewOCRSaw": "On the paper: \"{text}\"",
-  "@scanReviewOCRSaw": {
-    "description": "Original OCR text for reference",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewItemName": "Item name",
-  "@scanReviewItemName": {
-    "description": "Input label for item name"
-  },
-  "scanReviewQty": "Qty",
-  "@scanReviewQty": {
-    "description": "Input label for quantity"
-  },
-  "scanReviewUnit": "Unit",
-  "@scanReviewUnit": {
-    "description": "Input label for unit"
-  },
-  "scanReviewDidYouMean": "Did you mean?",
-  "@scanReviewDidYouMean": {
-    "description": "Label for alternative suggestions"
-  },
-  "scanReviewBestGuess": "Best guess: {name}",
-  "@scanReviewBestGuess": {
-    "description": "Tentative resolver guess under the user's OCR text on a low-confidence scan-review row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetAppBarTitle": "Save to mitlist",
   "@shareTargetAppBarTitle": {
@@ -4224,15 +4196,6 @@
   "@shareTargetSharedItemsTitle": {
     "description": "Name of a list made from shared text that has no title line"
   },
-  "shareTargetRecipeSource": "Source: {url}",
-  "@shareTargetRecipeSource": {
-    "description": "Line under a recipe saved from shared text, naming the link it came from",
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
-  },
   "shareTargetPasteHint": "Paste or type the shared text here…",
   "@shareTargetPasteHint": {
     "description": "TextField hint for shared content"
@@ -4249,10 +4212,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Paste text here now, or send content from the share extension when that integration is available.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Lists",
   "@shareTargetDestLists": {
@@ -4370,10 +4329,6 @@
   "@expenseCreationNotesHint": {
     "description": "Placeholder for optional notes"
   },
-  "expenseCreationDateLabel": "Expense date. Tap to change.",
-  "@expenseCreationDateLabel": {
-    "description": "Semantics label for date picker"
-  },
   "expenseCreationStartsOn": "Starts {date}",
   "@expenseCreationStartsOn": {
     "description": "Date button label for a recurring expense's first occurrence",
@@ -4382,14 +4337,6 @@
         "type": "String"
       }
     }
-  },
-  "expenseCreationNextDueLabel": "First occurrence. Tap to change.",
-  "@expenseCreationNextDueLabel": {
-    "description": "Semantics label for the recurring start date picker"
-  },
-  "expenseCreationEditRepeatSemantic": "Repeat schedule. Tap to change.",
-  "@expenseCreationEditRepeatSemantic": {
-    "description": "Semantics label for the repeat summary line"
   },
   "expenseCreationRepeatNever": "Doesn't repeat",
   "@expenseCreationRepeatNever": {
@@ -4432,19 +4379,19 @@
       }
     }
   },
-  "expenseCreationRecurringTitle": "New recurring expense",
+  "expenseCreationRecurringTitle": "New repeating expense",
   "@expenseCreationRecurringTitle": {
     "description": "Sheet title when creating a recurring expense"
   },
-  "expenseCreationRecurringEditTitle": "Edit recurring expense",
+  "expenseCreationRecurringEditTitle": "Edit repeating expense",
   "@expenseCreationRecurringEditTitle": {
     "description": "Sheet title when editing a recurring expense"
   },
-  "expenseCreationRecurringAdded": "Recurring expense added",
+  "expenseCreationRecurringAdded": "Repeating expense added",
   "@expenseCreationRecurringAdded": {
     "description": "Toast after creating a recurring expense"
   },
-  "expenseCreationRecurringSaved": "Recurring expense updated",
+  "expenseCreationRecurringSaved": "Repeating expense updated",
   "@expenseCreationRecurringSaved": {
     "description": "Toast after updating a recurring expense"
   },
@@ -4867,10 +4814,6 @@
       }
     }
   },
-  "initialSyncRefreshing": "Refreshing…",
-  "@initialSyncRefreshing": {
-    "description": "Banner text while the cold-start refresh pulls fresh data"
-  },
   "initialSyncFailed": "Couldn't refresh — tap to retry",
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
@@ -4893,10 +4836,6 @@
       }
     }
   },
-  "offlineBannerSyncing": "Syncing changes…",
-  "@offlineBannerSyncing": {
-    "description": "Banner text when syncing (no count)"
-  },
   "offlineBannerFailedCount": "{count, plural, =1{Couldn't sync {count} change} other{Couldn't sync {count} changes}}",
   "@offlineBannerFailedCount": {
     "description": "Banner text when sync failed with count",
@@ -4910,7 +4849,7 @@
   "@offlineBannerFailedOne": {
     "description": "Banner text when sync failed (single)"
   },
-  "offlineBannerConflictCount": "{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} thing was changed twice. Choose what stays.} other{{count} things were changed twice. Choose what stays.}}",
   "@offlineBannerConflictCount": {
     "description": "Sync banner: multiple conflicts to resolve",
     "placeholders": {
@@ -4919,7 +4858,7 @@
       }
     }
   },
-  "offlineBannerConflictOne": "A change needs your review",
+  "offlineBannerConflictOne": "Changed in two places. Choose what stays.",
   "@offlineBannerConflictOne": {
     "description": "Sync banner: one conflict to resolve"
   },
@@ -5035,6 +4974,14 @@
   "@listItemMoveUp": {"description": "Screen-reader action that moves a list item one place up"},
   "listItemMoveDown": "Move down",
   "@listItemMoveDown": {"description": "Screen-reader action that moves a list item one place down"},
+  "pinwallMoveLeft": "Move left",
+  "@pinwallMoveLeft": {
+    "description": "Screen reader action: moves a note on the pinwall board a step to the left"
+  },
+  "pinwallMoveRight": "Move right",
+  "@pinwallMoveRight": {
+    "description": "Screen reader action: moves a note on the pinwall board a step to the right"
+  },
   "listEditDetailsFor": "Details for {name}",
   "@listEditDetailsFor": {"description":"Screen-reader label of the row of controls pinned above the keyboard while a list line is edited","placeholders":{"name":{"type":"String"}}},
   "listEditUnitAdd": "Add a unit",
@@ -5069,10 +5016,6 @@
   "@listItemOneLess": {"description": "Tooltip on the minus button that lowers a list item's amount by one"},
   "listItemOneMore": "One more",
   "@listItemOneMore": {"description": "Tooltip on the plus button that raises a list item's amount by one"},
-  "scanCheckListPhoto": "Check list photo",
-  "@scanCheckListPhoto": {
-    "description": "Smart capture review title for a list photo"
-  },
   "scanReadingList": "Reading your list…",
   "@scanReadingList": {
     "description": "Text shown while OCR processes a list photo"
@@ -5137,10 +5080,6 @@
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
   },
-  "scannerCheckGrocery": "Check grocery list",
-  "@scannerCheckGrocery": {
-    "description": "Smart capture review title for grocery list"
-  },
   "authLoginEmail": "Email",
   "@authLoginEmail": {
     "description": "Email input label"
@@ -5172,14 +5111,6 @@
   "authLoginRememberMe": "Remember me",
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
-  },
-  "authLoginRememberMeOn": "Remember me: on",
-  "@authLoginRememberMeOn": {
-    "description": "Semantic label for remember me checked"
-  },
-  "authLoginRememberMeOff": "Remember me: off",
-  "@authLoginRememberMeOff": {
-    "description": "Semantic label for remember me unchecked"
   },
   "authLoginGoogle": "Continue with Google",
   "@authLoginGoogle": {
@@ -5320,19 +5251,19 @@
   "@authServerSheetTitle": {
     "description": "Bottom sheet title for the server picker"
   },
-  "authServerSheetBody": "mitlist is open source and self-hostable. Point the app at your own server, or leave this empty to use the default server.",
+  "authServerSheetBody": "Enter the address you open mitlist at, or scan the code from its web app (mitlist on your phone). Leave it empty for the default server.",
   "@authServerSheetBody": {
     "description": "Explainer text in the server picker sheet"
   },
-  "authServerUrlLabel": "Server URL",
+  "authServerUrlLabel": "Server address",
   "@authServerUrlLabel": {
     "description": "Input label for the server URL"
   },
-  "authServerUrlHint": "https://mitlist.example.com",
+  "authServerUrlHint": "mitlist.example.com",
   "@authServerUrlHint": {
     "description": "Placeholder for the server URL input"
   },
-  "authServerUrlInvalid": "Enter a full URL starting with http:// or https://.",
+  "authServerUrlInvalid": "Enter the address you open mitlist at, for example mitlist.example.com. The phone app needs https.",
   "@authServerUrlInvalid": {
     "description": "Validation: server URL malformed"
   },
@@ -5620,25 +5551,9 @@
       }
     }
   },
-  "authOnboardingSetupHome": "Set up your home",
-  "@authOnboardingSetupHome": {
-    "description": "Onboarding headline for new users"
-  },
-  "authOnboardingCreateOrJoin": "Create or join a household to start sharing with flatmates.",
-  "@authOnboardingCreateOrJoin": {
-    "description": "Onboarding description"
-  },
-  "authOnboardingCreateHousehold": "Create a household",
-  "@authOnboardingCreateHousehold": {
-    "description": "Primary CTA on onboarding"
-  },
   "authOnboardingHaveCode": "Have an invite code?",
   "@authOnboardingHaveCode": {
     "description": "Invite code prompt"
-  },
-  "authOnboardingCreateDesc": "Start fresh: name it, invite flatmates, share everything in one place.",
-  "@authOnboardingCreateDesc": {
-    "description": "Description for create household card"
   },
   "authOnboardingNameTitle": "Name your household",
   "@authOnboardingNameTitle": {
@@ -5756,10 +5671,6 @@
   "@hubQuickAddShoppingTrip": {
     "description": "Quick add: shopping trip option"
   },
-  "hubOnboardingCreateList": "Create a list",
-  "@hubOnboardingCreateList": {
-    "description": "Create a list action"
-  },
   "appBottomSheetDiscardTitle": "Discard changes?",
   "@appBottomSheetDiscardTitle": {
     "description": "Discard changes dialog title"
@@ -5796,12 +5707,12 @@
   "@sheetGroupSettingsSaved": {
     "description": "Snackbar when settings are saved"
   },
-  "sheetGroupSettingsCurrencyLocked": "The currency can't change once the household has recorded an expense, a payment or a recurring expense.",
+  "sheetGroupSettingsCurrencyLocked": "The currency can't change once the household has recorded an expense, a payment or a repeating expense.",
   "@sheetGroupSettingsCurrencyLocked": {
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
   "sheetGroupSettingsTimeZone": "Time zone",
-  "sheetGroupSettingsTimeZoneDesc": "Chores fall due, and recurring expenses land, on this time zone's days.",
+  "sheetGroupSettingsTimeZoneDesc": "Chores fall due, and repeating expenses land, on this time zone's days.",
   "sheetGroupSettingsUseDeviceTimeZone": "Use this phone's time zone ({zone})",
   "@sheetGroupSettingsUseDeviceTimeZone": {
     "description": "Button in household settings that sets the household's time zone to the device's",
@@ -5811,7 +5722,7 @@
       }
     }
   },
-  "notificationRecurringExpensePausedTitle": "Recurring expense paused",
+  "notificationRecurringExpensePausedTitle": "Repeating expense paused",
   "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. Choose who pays now to resume it.",
   "@notificationRecurringExpensePausedMemberLeft": {
     "description": "Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)",
@@ -5834,7 +5745,7 @@
   "@sheetGroupSettingsLeave": {
     "description": "Button to leave household"
   },
-  "sheetGroupSettingsLeaveConfirm": "Are you sure you want to leave this household? All your data will be retained by the household.",
+  "sheetGroupSettingsLeaveConfirm": "What you added stays here for the others. Money that is still open stays open: you find it under You.",
   "@sheetGroupSettingsLeaveConfirm": {
     "description": "Confirmation for leaving household"
   },
@@ -5985,35 +5896,21 @@
   "@sheetCostSummaryTotal": {
     "description": "Total cost label"
   },
-  "sheetConflictTitle": "Sync conflict",
+  "sheetConflictTitle": "Which one stays?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
+  },
+  "sheetConflictKeep": "Keep",
+  "@sheetConflictKeep": {
+    "description": "Button beside each of two versions of the same thing: keep this one. Its spoken label names the version (sheetConflictKeepLocal, sheetConflictKeepServer)"
   },
   "sheetConflictNone": "Nothing to sort out.",
   "@sheetConflictNone": {
     "description": "Conflict sheet when there are no conflicts left"
   },
-  "sheetConflictItemTitle": "Item: {name}",
-  "@sheetConflictItemTitle": {
-    "description": "Conflict sheet: title of a list item conflict",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "sheetConflictItemChanged": "An item changed",
   "@sheetConflictItemChanged": {
     "description": "Conflict card title when the item has no name"
-  },
-  "sheetConflictExpenseTitle": "Expense: {name}",
-  "@sheetConflictExpenseTitle": {
-    "description": "Conflict sheet: title of an expense conflict",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "sheetConflictExpenseChanged": "An expense changed",
   "@sheetConflictExpenseChanged": {
@@ -6043,15 +5940,15 @@
   "@sheetConflictNotBought": {
     "description": "Conflict sheet: the item is not ticked off"
   },
-  "sheetConflictDescription": "This item was changed on another device while you were editing. Choose which version to keep.",
+  "sheetConflictDescription": "This was changed somewhere else while you were editing it.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictLocal": "Your version",
+  "sheetConflictLocal": "Yours",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Server version",
+  "sheetConflictServer": "The other",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
@@ -6059,7 +5956,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Keep server",
+  "sheetConflictKeepServer": "Keep the other",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -6491,11 +6388,11 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "recurringCouldNotUpdate": "Couldn't update recurring expense.",
+  "recurringCouldNotUpdate": "Couldn't update repeating expense.",
   "@recurringCouldNotUpdate": {
     "description": "Error when updating recurring expense fails"
   },
-  "recurringCouldNotDelete": "Couldn't delete recurring expense.",
+  "recurringCouldNotDelete": "Couldn't delete repeating expense.",
   "@recurringCouldNotDelete": {
     "description": "Error when deleting recurring expense fails"
   },
@@ -6547,7 +6444,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.",
+  "joinCodeFormatHintSpoken": "The four letters, or the code from the invite message.",
   "@joinCodeFormatHintSpoken": {
     "description": "Under the invite code field on a server with spoken (four-letter) codes."
   },
@@ -6632,9 +6529,9 @@
   "@expenseDetailNotSplitYet": {
     "description": "Empty state when expense has no splits"
   },
-  "expenseDetailNoReceipts": "No receipts attached. Add one when editing the expense.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Add a receipt photo",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "pinwallLinkedTo": "Linked to {entity}",
   "@pinwallLinkedTo": {
@@ -6666,7 +6563,7 @@
   "notificationListUpdatedManyNamesBody": "{actorName} added {count} items to {listName} in {groupName}: {itemNames}",
   "notificationExpenseCreatedTitle": "Expense added",
   "notificationExpenseCreatedBody": "{actorName} added {expenseName} in {groupName}.",
-  "notificationRecurringExpenseTitle": "Recurring expense added",
+  "notificationRecurringExpenseTitle": "Repeating expense added",
   "notificationRecurringExpenseBody": "{expenseName} was added.",
   "notificationSettlementRequestTitle": "Settlement to confirm",
   "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
@@ -7325,7 +7222,7 @@
   "@expenseDetailRemoving": {
     "description": "Label while removing receipt"
   },
-  "recipeAddToListTargetList": "Target list",
+  "recipeAddToListTargetList": "List",
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
@@ -7442,22 +7339,48 @@
   "@currencyHuf": {
     "description": "Hungarian Forint currency label"
   },
-  "runningLowDaysAgo": "{days}d ago",
-  "@runningLowDaysAgo": {
-    "description": "Per-chip cadence hint showing how many days since last purchase",
+  "restockEveryDays": "{count, plural, =1{Every day or so} other{Every {count} days or so}}",
+  "@restockEveryDays": {
+    "description": "How often a household buys an item, opening the reason under a running-low line",
     "placeholders": {
-      "days": {
-        "type": "num"
+      "count": {
+        "type": "int"
       }
     }
   },
-  "restockReasonDue": "Due again",
-  "@restockReasonDue": {
-    "description": "Reason shown when a household suggestion is due based on purchase cadence"
+  "restockEveryWeeks": "{count, plural, =1{Every week or so} other{Every {count} weeks or so}}",
+  "@restockEveryWeeks": {
+    "description": "As restockEveryDays, in weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "restockReasonUsual": "Usual buy",
-  "@restockReasonUsual": {
-    "description": "Reason shown when a household suggestion is a familiar recurring purchase"
+  "restockEveryMonths": "{count, plural, =1{Every month or so} other{Every {count} months or so}}",
+  "@restockEveryMonths": {
+    "description": "As restockEveryDays, in months",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restockReasonRhythm": "{days, plural, =0{{rhythm}, bought today} =1{{rhythm}, last bought yesterday} other{{rhythm}, last bought {days} days ago}}",
+  "@restockReasonRhythm": {
+    "description": "Why an item is offered as running low: how often it is bought (restockEveryDays and the like) and when it last was",
+    "placeholders": {
+      "rhythm": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "restockReasonLastYear": "You bought it around this time last year",
+  "@restockReasonLastYear": {
+    "description": "Why a seasonal item is offered: bought around this time last year"
   },
   "restockReasonGoesWith": "Goes with this list",
   "@restockReasonGoesWith": {
@@ -8321,15 +8244,6 @@
   "@cookbooksEdit": {
     "description": "Menu item"
   },
-  "cookbooksOpen": "Open cookbook {name}",
-  "@cookbooksOpen": {
-    "description": "Semantic label on a cookbook card",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "cookbookAddRecipesSearchHint": "Search recipes",
   "@cookbookAddRecipesSearchHint": {
     "description": "Search field hint in the add-recipes picker"
@@ -8391,6 +8305,10 @@
   "openInAppButton": "Open in mitlist",
   "@openInAppButton": {
     "description": "Button shown in a phone browser that hands the current invite or share link to the installed app"
+  },
+  "recipeShareCopied": "Link copied",
+  "@recipeShareCopied": {
+    "description": "Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard"
   },
   "recipeShareSubject": "{title} on mitlist",
   "@recipeShareSubject": {
@@ -8600,6 +8518,14 @@
   "@pushPromptDeniedHint": {
     "description": "Toast shown when the OS refused notification permission"
   },
+  "pushPromptDeniedHintBrowser": "Notifications are blocked for mitlist. You can allow them in your browser's settings.",
+  "@pushPromptDeniedHintBrowser": {
+    "description": "Toast shown when the web browser refused notification permission"
+  },
+  "notifPrefBrowserCannot": "This browser can't show notifications. On an iPhone or iPad, add mitlist to your Home Screen (Share, then Add to Home Screen) and open it from there.",
+  "@notifPrefBrowserCannot": {
+    "description": "Card body on the notification preferences screen in a browser without notifications, as a Safari tab on an iPhone is"
+  },
   "notifPrefDeviceOffTitle": "Notifications are off on this device",
   "@notifPrefDeviceOffTitle": {
     "description": "Card title on the notification preferences screen when the device cannot show notifications"
@@ -8649,6 +8575,10 @@
   "outboxOpClearCheckedItems": "Clear checked items",
   "@outboxOpClearCheckedItems": {
     "description": "Outbox op label: remove checked items from a list"
+  },
+  "outboxOpLearn": "Remember a correction",
+  "@outboxOpLearn": {
+    "description": "A queued change in the sync list: a grocery word the household corrected"
   },
   "outboxOpRecordPurchase": "Record purchase",
   "@outboxOpRecordPurchase": {
@@ -8726,15 +8656,15 @@
   "@outboxOpDeleteSubtask": {
     "description": "Outbox op label: delete a chore subtask"
   },
-  "outboxOpCreateRecurringExpense": "Add recurring expense",
+  "outboxOpCreateRecurringExpense": "Add repeating expense",
   "@outboxOpCreateRecurringExpense": {
     "description": "Outbox op label: create a recurring expense"
   },
-  "outboxOpUpdateRecurringExpense": "Update recurring expense",
+  "outboxOpUpdateRecurringExpense": "Update repeating expense",
   "@outboxOpUpdateRecurringExpense": {
     "description": "Outbox op label: edit, pause or resume a recurring expense"
   },
-  "outboxOpDeleteRecurringExpense": "Delete recurring expense",
+  "outboxOpDeleteRecurringExpense": "Delete repeating expense",
   "@outboxOpDeleteRecurringExpense": {
     "description": "Outbox op label: delete a recurring expense"
   },
@@ -8935,7 +8865,7 @@
   },
   "hubQuickAddScan": "Scan a receipt or list",
   "@hubQuickAddScan": {
-    "description": "Quick add on Home: open the camera scanner (mobile only)"
+    "description": "Quick add on Home: open the camera scanner"
   },
   "shoppingTripCreateList": "Create a shopping list",
   "@shoppingTripCreateList": {
@@ -9194,10 +9124,6 @@
   "@needsYouLoadError": {
     "description": "Needs you card: the household data could not be read"
   },
-  "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
-  "@hubChecklistListSub": {
-    "description": "Quick-start checklist: line under 'Create a list'"
-  },
   "authOnboardingCurrency": "Currency: {code}",
   "@authOnboardingCurrency": {
     "description": "First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'",
@@ -9223,18 +9149,6 @@
   "authOnboardingInviteLater": "Later",
   "@authOnboardingInviteLater": {
     "description": "First run, invite step: skip inviting for now (Home's checklist asks again)"
-  },
-  "authOnboardingIntentLists": "Shopping lists",
-  "@authOnboardingIntentLists": {
-    "description": "First run, last step: answer"
-  },
-  "authOnboardingIntentMoney": "Splitting costs",
-  "@authOnboardingIntentMoney": {
-    "description": "First run, last step: answer"
-  },
-  "authOnboardingIntentChores": "Chores",
-  "@authOnboardingIntentChores": {
-    "description": "First run, last step: answer"
   },
   "authShowPassword": "Show password",
   "@authShowPassword": {
@@ -9320,56 +9234,24 @@
   "@inviteJoinGuestNote": {
     "description": "Invite page: line under the Join button, saying no account is needed now"
   },
-  "activityMemberJoined": "{name} joined · {when}",
+  "activityMemberJoined": "Joined the household · {when}",
   "@activityMemberJoined": {
-    "description": "Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'",
+    "description": "Activity feed on Home: a member joined the household, under their name (or \"You\"); when is a relative day such as 'today'",
     "placeholders": {
-      "name": {
-        "type": "String"
-      },
       "when": {
         "type": "String"
       }
     }
   },
-  "activityMemberRejoined": "{name} rejoined · {when}",
+  "activityMemberRejoined": "Back in the household · {when}",
   "@activityMemberRejoined": {
     "description": "Home feed: a former member joined the household again.",
-    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
-  },
-  "activityYouRejoined": "You rejoined · {when}",
-  "@activityYouRejoined": {
     "placeholders": {"when": {"type": "String"}}
   },
-  "activityMemberLeft": "{name} left · {when}",
+  "activityMemberLeft": "Left the household · {when}",
   "@activityMemberLeft": {
     "description": "Home feed: a member left the household or was removed.",
-    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
-  },
-  "activityYouJoined": "You joined · {when}",
-  "@activityYouJoined": {
-    "description": "Activity feed on Home: the reader joined the household. when is a relative day such as 'today'",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "authOnboardingAreasTitle": "What will you use mitlist for?",
-  "@authOnboardingAreasTitle": {
-    "description": "First run, last step: question; the answers decide which tabs this person sees"
-  },
-  "authOnboardingAreasBody": "Pick as many as you like. You'll only see those; turn the rest on any time under You.",
-  "@authOnboardingAreasBody": {
-    "description": "First run, last step: line under the question"
-  },
-  "authOnboardingAreasKitchen": "Recipes and meals",
-  "@authOnboardingAreasKitchen": {
-    "description": "First run, last step: answer for the Kitchen tab"
-  },
-  "authOnboardingAreasAll": "Show me everything",
-  "@authOnboardingAreasAll": {
-    "description": "First run, last step: keeps every tab"
+    "placeholders": {"when": {"type": "String"}}
   },
   "appAreasTitle": "What you use",
   "@appAreasTitle": {
@@ -9566,10 +9448,6 @@
   "@listUndoUndoTooltip": {
     "description": "List screen app bar: undo the last change of this visit"
   },
-  "listUndoRedoTooltip": "Redo",
-  "@listUndoRedoTooltip": {
-    "description": "List screen app bar: redo the last undone change"
-  },
   "listUndoChangedElsewhere": "Someone else changed this, so it wasn't undone",
   "@listUndoChangedElsewhere": {
     "description": "Toast when an undo was skipped because a household member changed or removed the item meanwhile"
@@ -9627,10 +9505,6 @@
   "@calendarWhosAroundBusy": {"description":"Member is busy at these times","placeholders":{"times":{"type":"String"}}},
   "calendarWhosAroundSelectDay": "Show who's around this day",
   "@calendarWhosAroundSelectDay": {"description":"Screen reader hint on a day header"},
-  "calendarShareHintTitle": "See when everyone's around",
-  "@calendarShareHintTitle": {"description":"First-run hint on the calendar"},
-  "calendarShareHintBody": "Share your Google, Apple or Outlook calendar with the household, as busy times only or with titles. You choose what they see.",
-  "@calendarShareHintBody": {"description":"First-run hint body"},
   "calendarShareHintAction": "Share my calendar",
   "@calendarShareHintAction": {"description":"Button to the shared calendars page"},
   "sharedCalendarsTitle": "Shared calendars",
@@ -10102,15 +9976,6 @@
       }
     }
   },
-  "scanReviewReadAs": "Read as \"{text}\"",
-  "@scanReviewReadAs": {
-    "description": "Scan review: what the scanner read on the paper, under the matched item",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
   "recipeDetailIngredientCount": "{count, plural, =1{{count} ingredient} other{{count} ingredients}}",
   "@recipeDetailIngredientCount": {
     "description": "Screen reader label for the ingredient list on a recipe",
@@ -10132,7 +9997,7 @@
   "@loadErrorExpenses": {
     "description": "Polish round 2 (loadErrorExpenses)"
   },
-  "loadErrorRecurring": "Couldn't load recurring expenses",
+  "loadErrorRecurring": "Couldn't load repeating expenses",
   "@loadErrorRecurring": {
     "description": "Polish round 2 (loadErrorRecurring)"
   },
@@ -10541,33 +10406,6 @@
   "commonOpen": "Open",
   "@commonOpen": {
     "description": "Action that opens the thing a toast is about"
-  },
-  "listPlanAddAnyway": "Add {item} anyway",
-  "@listPlanAddAnyway": {
-    "description": "Screen reader label of a Probably have toggle that is off",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
-  "listPlanLeaveOff": "Leave {item} off",
-  "@listPlanLeaveOff": {
-    "description": "Screen reader label of a Probably have toggle that is on",
-    "placeholders": {
-      "item": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeAddToListFromRecipe": "From recipe: {title}",
-  "@recipeAddToListFromRecipe": {
-    "description": "Note on a list item added from a recipe",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
   },
   "recipePlanForDinner": "Plan for dinner",
   "@recipePlanForDinner": {
@@ -11122,13 +10960,10 @@
       }
     }
   },
-  "notificationMemberClaimTitle": "Was {guestName} {actorName}?",
+  "notificationMemberClaimTitle": "Is {actorName} here twice?",
   "@notificationMemberClaimTitle": {
     "description": "Notification title: a housemate says a guest account in the household was theirs, on another phone (\"That was me\", D-83); guestName is the guest's shown name",
     "placeholders": {
-      "guestName": {
-        "type": "String"
-      },
       "actorName": {
         "type": "String"
       }
@@ -11283,10 +11118,6 @@
   "@haveInviteTitle": {
     "description": "Title of the code sheet opened from the first screen."
   },
-  "haveInviteBody": "Type the code you were sent, or scan its QR code.",
-  "@haveInviteBody": {
-    "description": "Under the title of the code sheet on the first screen."
-  },
   "haveInviteContinue": "Continue",
   "@haveInviteContinue": {
     "description": "Button of the code sheet on the first screen: on to the invite page."
@@ -11314,6 +11145,14 @@
         "type": "int"
       }
     }
+  },
+  "shareCopied": "Copied. Paste it into a message.",
+  "@shareCopied": {
+    "description": "Toast after sharing in a browser that has no share menu: the message with the link is on the clipboard"
+  },
+  "shareCopyByHand": "Copy this and send it",
+  "@shareCopyByHand": {
+    "description": "Title over the message to copy by hand, in a browser with neither a share menu nor clipboard access"
   },
   "listShareHeader": "On our {list} list:",
   "@listShareHeader": {
@@ -11771,7 +11610,7 @@
       }
     }
   },
-  "activityStillLivesHere": "Still lives here · {when}",
+  "activityStillLivesHere": "Still living here · {when}",
   "@activityStillLivesHere": {
     "description": "Home feed: the actor answered I still live here",
     "placeholders": {
@@ -11863,7 +11702,7 @@
       }
     }
   },
-  "memberClaimLine": "{person} says {guest} was them, on another phone.",
+  "memberClaimLine": "{person} says the guest account {guest} was theirs, on another phone.",
   "@memberClaimLine": {
     "description": "Home and household settings: a housemate says a guest account was them on another phone; the reader can review it",
     "placeholders": {
@@ -11884,13 +11723,10 @@
       }
     }
   },
-  "thatWasMeConfirmTitle": "Was {guest} {person}?",
+  "thatWasMeConfirmTitle": "Is {person} here twice?",
   "@thatWasMeConfirmTitle": {
     "description": "Review sheet title for a housemate confirming someone's \"That was me\"",
     "placeholders": {
-      "guest": {
-        "type": "String"
-      },
       "person": {
         "type": "String"
       }
@@ -11905,7 +11741,7 @@
       }
     }
   },
-  "thatWasMeConfirmIntro": "{person} says they used mitlist as {guest} on another phone. If that’s right, everything {guest} did here becomes {person}’s.",
+  "thatWasMeConfirmIntro": "{person} says the guest account {guest} was theirs, on another phone. If that’s right, everything done with it here becomes {person}’s.",
   "@thatWasMeConfirmIntro": {
     "description": "Review sheet for a housemate: what saying yes does",
     "placeholders": {
@@ -12061,6 +11897,15 @@
       }
     }
   },
+  "thatWasMeEarlier": "{name} (before)",
+  "@thatWasMeEarlier": {
+    "description": "The guest account in the review of 'That was me', when both go by the same name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "thatWasMeNoUndo": "This can’t be undone.",
   "@thatWasMeNoUndo": {
     "description": "Review sheet: a merge has no undo",
@@ -12099,13 +11944,10 @@
       }
     }
   },
-  "thatWasMeMergedToast": "{guest} is now {person}",
+  "thatWasMeMergedToast": "Now one account: {person}",
   "@thatWasMeMergedToast": {
     "description": "Toast after a housemate said yes: the guest is now that person",
     "placeholders": {
-      "guest": {
-        "type": "String"
-      },
       "person": {
         "type": "String"
       }
@@ -12148,7 +11990,7 @@
       }
     }
   },
-  "activityClaimedMember": "Said {person} was them · {when}",
+  "activityClaimedMember": "“That was me”: {person} · {when}",
   "@activityClaimedMember": {
     "description": "Home feed: the actor said a guest account was them (D-83)",
     "placeholders": {
@@ -12160,7 +12002,7 @@
       }
     }
   },
-  "activityMergedMember": "Was {person} on another phone · {when}",
+  "activityMergedMember": "The same person as {person} · {when}",
   "@activityMergedMember": {
     "description": "Home feed: the guest became the actor (D-83)",
     "placeholders": {
@@ -12585,6 +12427,11 @@
       }
     }
   },
+  "momentRippleAwayLater": "{name}’s away {start} – {end}. Their turns go to the rest of you.",
+  "@momentRippleAwayLater": {
+    "description": "Like momentRippleAway, for time away that has not started: first and last day (short dates)",
+    "placeholders": {"name": {"type": "String"}, "start": {"type": "String"}, "end": {"type": "String"}}
+  },
   "momentRippleAway": "{name}’s away till {date}. Their turns go to the rest of you.",
   "@momentRippleAway": {
     "description": "Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).",
@@ -12650,5 +12497,389 @@
   "momentAwayBack": "Your turns are yours again.",
   "@momentAwayBack": {
     "description": "Plan 072 thread 6: said once on Chores to someone back from time away during which their turns were passed on."
+  },
+  "errorServerOlder": "This server runs an older mitlist than the app. Ask whoever runs it to update it.",
+  "@errorServerOlder": {
+    "description": "Error text: the app asked the server for something it does not know because the server is older."
+  },
+  "errorAppOlder": "This server runs a newer mitlist than the app. Update the app.",
+  "@errorAppOlder": {
+    "description": "Error text: the server refused something because the app is older than it."
+  },
+  "serverOlderNote": "Older than this app, so some things are missing until it is updated",
+  "@serverOlderNote": {
+    "description": "About page, under the server's name."
+  },
+  "serverAppOlderNote": "Newer than this app: update the app",
+  "@serverAppOlderNote": {
+    "description": "About page, under the server's name."
+  },
+  "connectTitle": "Use {host}?",
+  "@connectTitle": {
+    "description": "Page opened by a link or QR code of another mitlist server.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "connectInvite": "You’re invited to a household there.",
+  "@connectInvite": {
+    "description": "Connect page: the link was an invite."
+  },
+  "connectBody": "This is a mitlist server. The app will use it instead of {current}.",
+  "@connectBody": {
+    "description": "Connect page: {current} is the server the app uses now.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "connectBodyFirst": "This is a mitlist server. The app will use it.",
+  "@connectBodyFirst": {
+    "description": "Connect page, when the app has no server yet."
+  },
+  "connectSignedIn": "You are signed out of {current} on this phone. What you have there stays there.",
+  "@connectSignedIn": {
+    "description": "Connect page, for someone signed in with an account.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "connectGuest": "You use {current} without an account, so you can’t get back to your lists there afterwards.",
+  "@connectGuest": {
+    "description": "Connect page, for a guest.",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "connectNeedsHttps": "The phone app only uses addresses that start with https://. Open {url} in your phone’s browser instead.",
+  "@connectNeedsHttps": {
+    "description": "Connect page: the server has no https.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "connectButton": "Connect",
+  "@connectButton": {
+    "description": "Connect page: the one solid button."
+  },
+  "connectPhoneTitle": "mitlist on your phone",
+  "@connectPhoneTitle": {
+    "description": "Page on a self-hosted server's web app with a QR code for the phone app; also its row on About."
+  },
+  "connectPhoneScan": "Get the mitlist app from the App Store or Google Play. Then scan this with your phone’s camera.",
+  "@connectPhoneScan": {
+    "description": "Above the QR code."
+  },
+  "connectPhoneScanHttp": "Scan this with your phone’s camera to open mitlist in its browser. The phone app needs an address that starts with https://.",
+  "@connectPhoneScanHttp": {
+    "description": "Above the QR code, on a server without https."
+  },
+  "connectPhoneHere": "Get the mitlist app from the App Store or Google Play, then come back here and open it. It will use this server.",
+  "@connectPhoneHere": {
+    "description": "The same page opened on the phone itself."
+  },
+  "connectStayInBrowser": "Continue in the browser",
+  "@connectStayInBrowser": {
+    "description": "The quiet way on from the page above."
+  },
+  "serverScanButton": "Scan a code",
+  "@serverScanButton": {
+    "description": "Server picker: scan the QR code of a server."
+  },
+  "serverStatusTitle": "Your server",
+  "@serverStatusTitle": {
+    "description": "Page for the person who runs the server."
+  },
+  "serverStatusAllWell": "All is well.",
+  "@serverStatusAllWell": {
+    "description": "Server page, top line."
+  },
+  "serverStatusToLookAt": "{count, plural, =1{One thing needs you.} other{{count} things need you.}}",
+  "@serverStatusToLookAt": {
+    "description": "Server page, top line.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "serverStatusOnlyYou": "Only you see this page.",
+  "@serverStatusOnlyYou": {
+    "description": "Server page, under the top line."
+  },
+  "serverStatusFailed": "Could not ask the server.",
+  "@serverStatusFailed": {
+    "description": "Server page: loading failed."
+  },
+  "serverBackupNow": "Back up now",
+  "@serverBackupNow": {
+    "description": "Server page button."
+  },
+  "serverBackupStarted": "Backup started.",
+  "@serverBackupStarted": {
+    "description": "Toast."
+  },
+  "serverBackupRefused": "The backup could not start. Run ./mitlist backup on the server: it says why.",
+  "@serverBackupRefused": {
+    "description": "Toast."
+  },
+  "serverCheckAddress": "Address",
+  "@serverCheckAddress": {
+    "description": "Server page row."
+  },
+  "serverAddressOk": "People open mitlist at {url}.",
+  "@serverAddressOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serverAddressUnreachable": "The server cannot open {url} itself. If it opens on a phone without Wi-Fi, all is well. If not, check MITLIST_URL.",
+  "@serverAddressUnreachable": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serverAddressOther": "Something else answers at {url}. Check MITLIST_URL and where the address points.",
+  "@serverAddressOther": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serverCheckHttps": "HTTPS",
+  "@serverCheckHttps": {
+    "description": "Server page row."
+  },
+  "serverHttpsNone": "Off. The phone app, the camera and notifications need it. Tailscale is the quickest way.",
+  "@serverHttpsNone": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverHttpsBad": "The certificate is not valid. Look at the proxy or tunnel that makes it.",
+  "@serverHttpsBad": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverHttpsSoon": "{days, plural, =1{The certificate ends tomorrow and was not renewed. Look at what makes it.} other{The certificate ends in {days} days and was not renewed. Look at what makes it.}}",
+  "@serverHttpsSoon": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "serverCheckLive": "Live updates",
+  "@serverCheckLive": {
+    "description": "Server page row."
+  },
+  "serverLiveOk": "Changes reach other phones at once.",
+  "@serverLiveOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverLiveBuffered": "The proxy in front holds changes back. Turn its response buffering off.",
+  "@serverLiveBuffered": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckDatabase": "Database",
+  "@serverCheckDatabase": {
+    "description": "Server page row."
+  },
+  "serverDatabaseOk": "Working, {size}.",
+  "@serverDatabaseOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDatabaseDown": "Not working. Run ./mitlist doctor on the server.",
+  "@serverDatabaseDown": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckStorage": "Photos and disk",
+  "@serverCheckStorage": {
+    "description": "Server page row."
+  },
+  "serverStorageOk": "{size} free.",
+  "@serverStorageOk": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverStorageLow": "Only {size} free. Make some room on the server.",
+  "@serverStorageLow": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverStorageS3": "In your S3 storage.",
+  "@serverStorageS3": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverStorageOff": "Photos cannot be saved. Run ./mitlist doctor on the server.",
+  "@serverStorageOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckBackup": "Backups",
+  "@serverCheckBackup": {
+    "description": "Server page row."
+  },
+  "serverBackupOk": "Last one {when}, {size}. Copy the backups folder to another machine now and then.",
+  "@serverBackupOk": {
+    "description": "{when} is a date and time.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "serverBackupRunning": "Being made now.",
+  "@serverBackupRunning": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverBackupNone": "None yet. The first is made tonight.",
+  "@serverBackupNone": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverBackupOld": "The last one is from {when}. Make one now to see what is wrong.",
+  "@serverBackupOld": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "serverBackupFailed": "The last one failed. Run ./mitlist backup on the server: it says why.",
+  "@serverBackupFailed": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverBackupOff": "Off. Nothing would be left if the disk broke.",
+  "@serverBackupOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckVersion": "Version",
+  "@serverCheckVersion": {
+    "description": "Server page row."
+  },
+  "serverVersionCurrent": "{version}, the newest.",
+  "@serverVersionCurrent": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "serverVersionNewer": "{version}. {latest} is out: run ./mitlist update on the server.",
+  "@serverVersionNewer": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "serverCheckClock": "Clock",
+  "@serverCheckClock": {
+    "description": "Server page row."
+  },
+  "serverClockWrong": "{minutes, plural, =1{One minute off, so sign-ins and reminders go wrong. Turn on automatic time on the server.} other{{minutes} minutes off, so sign-ins and reminders go wrong. Turn on automatic time on the server.}}",
+  "@serverClockWrong": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code).",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "serverCheckMail": "Email",
+  "@serverCheckMail": {
+    "description": "Server page row."
+  },
+  "serverMailOff": "Off. A forgotten password can only be reset on the server.",
+  "@serverMailOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverMailFailed": "The mail server refuses. Check the SMTP lines in .env.",
+  "@serverMailFailed": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckPhonePush": "Phone notifications",
+  "@serverCheckPhonePush": {
+    "description": "Server page row."
+  },
+  "serverPhonePushOff": "Off. PUSH_RELAY_URL in .env turns them on, the guide says how.",
+  "@serverPhonePushOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverPhonePushDown": "The relay does not answer right now. Nothing to do unless it lasts.",
+  "@serverPhonePushDown": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckWebPush": "Browser notifications",
+  "@serverCheckWebPush": {
+    "description": "Server page row."
+  },
+  "serverNeedsHttps": "Off until there is HTTPS.",
+  "@serverNeedsHttps": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckSignup": "New accounts",
+  "@serverCheckSignup": {
+    "description": "Server page row."
+  },
+  "serverSignupOpen": "Anyone who can open the address can make one.",
+  "@serverSignupOpen": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverSignupInvite": "Only for people someone invited.",
+  "@serverSignupInvite": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverSignupClosed": "Nobody new can make one.",
+  "@serverSignupClosed": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckOn": "On.",
+  "@serverCheckOn": {
+    "description": "Server page: the thing in this row works."
+  },
+  "serverCheckOff": "Off.",
+  "@serverCheckOff": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "serverCheckUnknown": "Could not be checked right now.",
+  "@serverCheckUnknown": {
+    "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
   }
 }

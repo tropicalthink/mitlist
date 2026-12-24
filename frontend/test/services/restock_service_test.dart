@@ -1,340 +1,176 @@
+import 'package:clock/clock.dart';
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:mitlist/services/household_prior_service.dart';
+import 'package:mitlist/services/learning_service.dart';
 import 'package:mitlist/services/restock_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/// Builds a list of [DateTime]s evenly spaced by [gapDays] starting from
-/// [base].
-List<DateTime> _evenly(DateTime base, int count, int gapDays) {
-  return List.generate(
-    count,
-    (i) => base.add(Duration(days: i * gapDays)),
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Tests for the pure medianInterval helper
-// ---------------------------------------------------------------------------
+const _home = 'g1';
 
 void main() {
-  group('RestockService.medianInterval (pure)', () {
-    test('returns null for empty list', () {
-      expect(RestockService.medianInterval([]), isNull);
-    });
+  late AppDatabase db;
+  late LearningService learning;
+  late RestockService service;
+  var today = DateTime(2026, 6, 10, 9);
 
-    test('returns null for one timestamp', () {
-      expect(RestockService.medianInterval([DateTime(2024)]), isNull);
-    });
+  setUp(() {
+    today = DateTime(2026, 6, 10, 9);
+    db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+        closeStreamsSynchronously: true));
+    learning = LearningService(db);
+    service = RestockService(
+      db,
+      prior: HouseholdPriorService(db, clock: () => today),
+      learning: learning,
+    );
+  });
+  tearDown(() => db.close());
 
-    test('returns null for two timestamps (insufficient history)', () {
-      final ts = [DateTime(2024, 1, 1), DateTime(2024, 1, 8)];
-      expect(RestockService.medianInterval(ts), isNull);
-    });
+  Future<void> item(String id, {String shelf = 'dairy'}) =>
+      db.upsertCanonicalItems([
+        CanonicalItemsTableCompanion.insert(
+          id: id,
+          groupId: _home,
+          nameEn: Value(id),
+          category: Value(shelf),
+          createdAt: DateTime(2024),
+          updatedAt: DateTime(2024),
+        ),
+      ]);
 
-    test('returns correct median for evenly spaced points (7-day gap)', () {
-      final base = DateTime(2024, 1, 1);
-      // 4 timestamps → 3 gaps of 7 days each → median = 7 days
-      final ts = _evenly(base, 4, 7);
-      final result = RestockService.medianInterval(ts);
-      expect(result, isNotNull);
-      expect(result!.inDays, equals(7));
-    });
+  /// [id] bought on each of [daysAgo].
+  Future<void> buy(String id, List<int> daysAgo, {double quantity = 1}) async {
+    await item(id);
+    await db.upsertPurchaseHistory([
+      for (final ago in daysAgo)
+        PurchaseHistoryTableCompanion.insert(
+          id: '$id-$ago-$quantity',
+          groupId: _home,
+          canonicalItemId: Value(id),
+          quantity: Value(quantity),
+          purchasedAt: today.subtract(Duration(days: ago)),
+        ),
+    ]);
+  }
 
-    test('returns median (not mean) for irregular gaps', () {
-      // Gaps: 2, 8, 14 days → sorted: [2, 8, 14] → median = 8
-      final base = DateTime(2024, 1, 1);
-      final ts = [
-        base,
-        base.add(const Duration(days: 2)),
-        base.add(const Duration(days: 10)),
-        base.add(const Duration(days: 24)),
+  List<int> every(int days, {required int times, required int last}) =>
+      [for (var i = 0; i < times; i++) last + i * days];
+
+  Future<List<String>> low() async => [
+        for (final s in await service.due(groupId: _home)) s.canonicalItemId,
       ];
-      final result = RestockService.medianInterval(ts);
-      expect(result, isNotNull);
-      // Mean would be (2+8+14)/3 ≈ 8.0, but median is also 8 here.
-      // Use gaps [2, 8, 14] → sorted → [2, 8, 14] → middle (index 1) = 8.
-      expect(result!.inDays, equals(8));
+
+  group('running low', () {
+    test('bought every week, last nine days ago, with the reason why',
+        () async {
+      await buy('milk', every(7, times: 12, last: 9));
+      final milk = (await service.due(groupId: _home)).single;
+      expect(milk.canonicalItemId, 'milk');
+      expect(milk.name, 'Milk');
+      expect(milk.reason, RestockReason.due);
+      expect(milk.intervalDays, closeTo(7, 1));
+      expect(milk.daysSince, 9);
     });
 
-    test('median picks middle value for 5 gaps', () {
-      // Gaps: 1, 3, 5, 7, 100 → sorted → [1, 3, 5, 7, 100] → median = 5
-      final base = DateTime(2024, 1, 1);
-      final ts = [
-        base,
-        base.add(const Duration(days: 1)),
-        base.add(const Duration(days: 4)),
-        base.add(const Duration(days: 9)),
-        base.add(const Duration(days: 16)),
-        base.add(const Duration(days: 116)),
-      ];
-      final result = RestockService.medianInterval(ts);
-      expect(result, isNotNull);
-      expect(result!.inDays, equals(5));
+    test('not the day after it was bought, nor on one purchase', () async {
+      await buy('milk', every(7, times: 12, last: 1));
+      await buy('capers', [20]);
+      expect(await low(), isEmpty);
+    });
+
+    test('says nothing to a household without a history', () async {
+      expect(await low(), isEmpty);
+    });
+
+    test('a purchase is seen at once', () async {
+      await buy('milk', every(7, times: 12, last: 9));
+      expect(await low(), ['milk']);
+      await buy('milk', [0]);
+      expect(await low(), isEmpty);
+    });
+
+    test('what is on the list already is left out, by item and by name',
+        () async {
+      await buy('milk', every(7, times: 12, last: 9));
+      expect(await service.due(groupId: _home, currentCanonicalIds: {'milk'}),
+          isEmpty);
+      expect(await service.due(groupId: _home, currentItemNames: {'milk'}),
+          isEmpty);
+    });
+
+    test('a habit dropped is not offered for long', () async {
+      await buy('yoghurt', every(7, times: 12, last: 70));
+      await buy('bread', every(3, times: 40, last: 1));
+      expect(await low(), isNot(contains('yoghurt')));
+    });
+
+    test('what comes back at this time of year, once', () async {
+      await buy('bread', every(7, times: 75, last: 3));
+      // Six weeks of strawberries a year ago, none since.
+      await buy('strawberry', every(6, times: 7, last: 335));
+      final offers = await service.due(groupId: _home);
+      final berry = offers.where((s) => s.canonicalItemId == 'strawberry');
+      expect(berry.single.reason, RestockReason.lastYear);
+
+      today = today.add(const Duration(days: 120));
+      expect(await low(), isNot(contains('strawberry')));
+    });
+
+    test('waved away it is quiet until it would be due again', () async {
+      await buy('milk', every(7, times: 12, last: 9));
+      expect(await low(), ['milk']);
+      await withClock(
+          Clock.fixed(today),
+          () => learning.notNow(
+              groupId: _home, userId: 'sam', canonicalItemId: 'milk'));
+      expect(await low(), isEmpty);
+      today = today.add(const Duration(days: 4));
+      expect(await low(), isEmpty);
+      today = today.add(const Duration(days: 5));
+      expect(await low(), ['milk']);
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // Tests for the "due" logic using an in-memory Drift DB
-  // ---------------------------------------------------------------------------
-
-  group('RestockService.due (in-memory Drift)', () {
-    late AppDatabase db;
-    late RestockService service;
-    late DateTime currentNow;
-
-    const groupId = 'g1';
-    const canonicalItemId = 'milk';
-    const canonicalItemId2 = 'eggs';
-
-    setUp(() async {
-      db = AppDatabase(NativeDatabase.memory());
-      currentNow = DateTime(2024, 6, 10);
-      service = RestockService(
-        db,
-        prior: HouseholdPriorService(db, clock: () => currentNow),
-      );
+  group('next on the list', () {
+    test('a regular thing not quite due may be offered as usual', () async {
+      await buy('milk', every(7, times: 20, last: 6));
+      final next = await service.next(groupId: _home);
+      expect(next.map((s) => s.canonicalItemId), contains('milk'));
+      expect(next.first.reason, RestockReason.usual);
     });
 
-    tearDown(() async {
-      await db.close();
-    });
-
-    /// Inserts [count] purchase rows for [itemId] evenly spaced by [gapDays],
-    /// ending at [lastPurchase].
-    Future<void> seedPurchases(
-      String itemId,
-      DateTime lastPurchase, {
-      required int count,
-      required int gapDays,
-    }) async {
-      final rows = List.generate(count, (i) {
-        final purchasedAt =
-            lastPurchase.subtract(Duration(days: (count - 1 - i) * gapDays));
-        return PurchaseHistoryTableCompanion.insert(
-          id: '${itemId}_$i',
-          groupId: groupId,
-          canonicalItemId: drift.Value(itemId),
-          purchasedAt: purchasedAt,
-        );
-      });
-      await db.upsertPurchaseHistory(rows);
-    }
-
-    test('item bought every 7 days, last bought 9 days ago → due', () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 9));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-
-      final results = await service.due(groupId: groupId);
-      expect(results.any((r) => r.canonicalItemId == canonicalItemId), isTrue);
-    });
-
-    test('before-due staple remains eligible and is labelled usual', () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 3));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-
-      final results = await service.due(groupId: groupId);
-      final milk = results.singleWhere(
-        (result) => result.canonicalItemId == canonicalItemId,
-      );
-      expect(milk.reason, RestockReason.usual);
-    });
-
-    test('item with only two purchases is ranked with posterior cadence',
-        () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 20));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 2, gapDays: 7);
-
-      final results = await service.due(groupId: groupId);
-      final milk = results.singleWhere(
-        (result) => result.canonicalItemId == canonicalItemId,
-      );
-      expect(milk.intervalDays, 7);
-    });
-
-    test('one recent purchase uses the household fallback cadence', () async {
-      await seedPurchases(
-        canonicalItemId,
-        currentNow.subtract(const Duration(days: 5)),
-        count: 1,
-        gapDays: 7,
-      );
-
-      final milk = (await service.due(groupId: groupId)).singleWhere(
-        (result) => result.canonicalItemId == canonicalItemId,
-      );
-      expect(milk.intervalDays, 14);
-      expect(milk.daysSince, 5);
-    });
-
-    test('abandoned one-off outside the familiarity window is excluded',
-        () async {
-      await seedPurchases(
-        canonicalItemId,
-        currentNow.subtract(const Duration(days: 400)),
-        count: 1,
-        gapDays: 7,
-      );
-
-      expect(
-        (await service.due(groupId: groupId))
-            .map((result) => result.canonicalItemId),
-        isNot(contains(canonicalItemId)),
-      );
-    });
-
-    test('item already on current list → excluded', () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 10));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-
-      // Seed a canonical item so the name resolves.
-      final now2 = DateTime(2024, 6, 10);
-      await db.upsertCanonicalItems([
-        CanonicalItemsTableCompanion.insert(
-          id: canonicalItemId,
-          groupId: groupId,
-          nameEn: const drift.Value('Milk'),
-          nameDe: const drift.Value('Milch'),
-          category: const drift.Value('dairy'),
-          defaultUnit: const drift.Value('l'),
-          createdAt: now2,
-          updatedAt: now2,
-        ),
-      ]);
-
-      final results = await service.due(
-        groupId: groupId,
-        currentItemNames: {'milk'}, // lowercase match on name
-      );
-      // 'Milk'.toLowerCase() == 'milk' → should be excluded.
-      expect(results.any((r) => r.canonicalItemId == canonicalItemId), isFalse);
-    });
-
-    test('most overdue item sorts first', () async {
-      // item1 (milk): 7-day cadence, last bought 20 days ago → 13 days overdue
-      await seedPurchases(
-          canonicalItemId, currentNow.subtract(const Duration(days: 20)),
-          count: 4, gapDays: 7);
-
-      // item2 (eggs): 7-day cadence, last bought 9 days ago → 2 days overdue
-      await seedPurchases(
-          canonicalItemId2, currentNow.subtract(const Duration(days: 9)),
-          count: 4, gapDays: 7);
-
-      final results = await service.due(groupId: groupId);
-      expect(results.length, greaterThanOrEqualTo(2));
-      // milk is more overdue → should be first.
-      expect(results.first.canonicalItemId, equals(canonicalItemId));
-    });
-
-    test('list context can make an associated item rank as goesWith', () async {
-      await seedPurchases(
-        'candidate',
-        currentNow.subtract(const Duration(days: 1)),
-        count: 1,
-        gapDays: 7,
-      );
-      await seedPurchases(
-        'context',
-        currentNow.subtract(const Duration(days: 1)),
-        count: 1,
-        gapDays: 7,
-      );
-      for (var i = 0; i < 30; i++) {
-        await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
-          id: 'noise-$i',
-          groupId: groupId,
-          canonicalItemId: const drift.Value('noise'),
-          purchasedAt: currentNow.subtract(Duration(days: 300 + i)),
-        ));
-      }
+    test('what goes with the list is offered, and says so', () async {
+      await buy('milk', every(7, times: 20, last: 1));
+      await buy('pesto', every(14, times: 8, last: 7));
+      await buy('pasta', every(14, times: 8, last: 7));
+      Future<RestockSuggestion?> pesto(List<String> list) async =>
+          (await service.next(groupId: _home, listContextIds: list))
+              .where((s) => s.canonicalItemId == 'pesto')
+              .firstOrNull;
+      expect(await pesto(const []), isNull);
       await db.upsertCooccurrence([
         ItemCooccurrenceTableCompanion.insert(
-          groupId: groupId,
-          itemAId: 'candidate',
-          itemBId: 'context',
-          count: const drift.Value(1),
-          lastSeenAt: currentNow,
+          groupId: _home,
+          itemAId: 'pasta',
+          itemBId: 'pesto',
+          count: const Value(8),
+          lastSeenAt: today,
         ),
       ]);
-
-      final candidate = (await service.due(
-        groupId: groupId,
-        listContextIds: const ['context'],
-      ))
-          .singleWhere((result) => result.canonicalItemId == 'candidate');
-      expect(candidate.reason, RestockReason.goesWith);
+      expect((await pesto(['pasta']))?.reason, RestockReason.goesWith);
     });
 
-    test('limit is enforced and equal-score order is deterministic', () async {
-      for (final itemId in ['c', 'a', 'b']) {
-        await seedPurchases(
-          itemId,
-          currentNow.subtract(const Duration(days: 5)),
-          count: 1,
-          gapDays: 7,
-        );
-      }
-
-      final results = await service.due(groupId: groupId, limit: 2);
-      expect(results.map((result) => result.canonicalItemId), ['a', 'b']);
-    });
-
-    test('an overdue staple is labelled due', () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 9));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-
-      final milk = (await service.due(groupId: groupId)).singleWhere(
-        (result) => result.canonicalItemId == canonicalItemId,
-      );
-      expect(milk.reason, RestockReason.due);
-    });
-
-    test('a weekly staple bought yesterday is not suggested', () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 1));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-
-      final results = await service.due(groupId: groupId);
-      expect(results.map((r) => r.canonicalItemId),
-          isNot(contains(canonicalItemId)));
-    });
-
-    test('an item already on the list under another name is skipped', () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 9));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-
-      final results = await service.due(
-        groupId: groupId,
-        currentItemNames: {'milch'},
-        currentCanonicalIds: {canonicalItemId},
-      );
-      expect(results.map((r) => r.canonicalItemId),
-          isNot(contains(canonicalItemId)));
-    });
-
-    test('a new purchase is seen without waiting for the cache to expire',
-        () async {
-      final lastPurchase = currentNow.subtract(const Duration(days: 9));
-      await seedPurchases(canonicalItemId, lastPurchase, count: 4, gapDays: 7);
-      expect(
-          (await service.due(groupId: groupId)).map((r) => r.canonicalItemId),
-          contains(canonicalItemId));
-
-      await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
-        id: 'milk_today',
-        groupId: groupId,
-        canonicalItemId: const drift.Value(canonicalItemId),
-        purchasedAt: currentNow,
-      ));
-      expect(
-          (await service.due(groupId: groupId)).map((r) => r.canonicalItemId),
-          isNot(contains(canonicalItemId)));
+    test('never more than asked for, surest first', () async {
+      await buy('milk', every(7, times: 12, last: 9));
+      await buy('bread', every(7, times: 12, last: 16));
+      await buy('eggs', every(7, times: 12, last: 8));
+      final all = await service.next(groupId: _home);
+      expect(all, hasLength(3));
+      final two = await service.next(groupId: _home, limit: 2);
+      expect(two.map((s) => s.canonicalItemId),
+          all.take(2).map((s) => s.canonicalItemId));
     });
   });
 }

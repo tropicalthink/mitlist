@@ -15,7 +15,8 @@ import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
 import 'dio_platform.dart';
 
-const _retryKey = 'has_retried';
+/// Set on a request whose 401 is only an answer: no refresh, no sign-out.
+const noRefreshExtra = 'has_retried';
 
 bool _isPublicAuthPath(String path) {
   final normalized = Uri.tryParse(path)?.path ?? path;
@@ -246,7 +247,7 @@ class TokenRefreshInterceptor extends Interceptor {
       return;
     }
 
-    if (err.requestOptions.extra[_retryKey] == true) {
+    if (err.requestOptions.extra[noRefreshExtra] == true) {
       handler.next(err);
       return;
     }
@@ -280,7 +281,7 @@ class TokenRefreshInterceptor extends Interceptor {
     final options = err.requestOptions;
     options.headers[ApiConfig.authorizationHeader] =
         '${ApiConfig.authorizationPrefix}${tokenPair.accessToken}';
-    options.extra[_retryKey] = true;
+    options.extra[noRefreshExtra] = true;
 
     try {
       final retryResponse = await dio.fetch(options);
@@ -320,6 +321,7 @@ class TokenRefreshInterceptor extends Interceptor {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(ApiConfig.userDataKey);
     }
+    _ref?.read(sessionLostProvider.notifier).state = true;
     _ref?.read(authStateProvider.notifier).state = false;
   }
 }

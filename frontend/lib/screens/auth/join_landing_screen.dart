@@ -17,10 +17,12 @@ import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/open_in_app.dart';
+import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../services/api_error_mapper.dart' show isUnknownInvite;
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../utils/silent_failure.dart';
@@ -59,6 +61,12 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
   String? _joinError;
   Group? _joinedGroup;
 
+  /// The server knows no such invite: read as one that has expired.
+  bool _unknown = false;
+
+  /// Joining because of [JoinLandingScreen.autoAccept], not a tap here.
+  bool _onTheWayIn = false;
+
   /// The household's current members, shown once joined. Empty until the
   /// roster answers, and for good if it does not.
   List<GroupMemberProfile> _members = const [];
@@ -78,21 +86,23 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
       final svc = await ref.read(groupServiceProviderAsync.future);
       final preview = await svc.previewInvite(_code);
       if (!mounted) return;
-      setState(() {
-        _preview = preview;
-        _previewError = null;
-        _phase = _Phase.idle;
-      });
-      if (widget.autoAccept && preview.status == InviteStatus.valid) {
-        await _accept();
-      }
+      final joinsNow =
+          widget.autoAccept && preview.status == InviteStatus.valid;
+      _preview = preview;
+      _previewError = null;
+      _phase = _Phase.idle;
+      _onTheWayIn = joinsNow;
+      // Joining draws its own frame: none with the buttons before it.
+      if (!joinsNow) setState(() {});
+      if (joinsNow) await _accept();
     } catch (e) {
       if (!mounted) return;
       // The lookup is a courtesy; joining is still the authoritative check,
       // so a failed preview degrades to the code-only page rather than a
       // dead end.
       setState(() {
-        _previewError = friendlyErrorMessage(e, l10n);
+        _unknown = isUnknownInvite(e);
+        _previewError = _unknown ? null : friendlyErrorMessage(e, l10n);
         _phase = _Phase.idle;
       });
     }
@@ -134,6 +144,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.idle;
+        _onTheWayIn = false;
         _joinError = friendlyErrorMessage(e, l10n);
       });
     }
@@ -169,7 +180,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
   /// the https link for the app; this is the one-tap hop back into it.
   Future<void> _openInApp() => launchUrl(
         openInAppUri(
-          '/join/$_code',
+          inAppPath('/join/$_code'),
           isAndroid: isAndroidBrowser,
           fallbackUrl: Uri.base,
         ),
@@ -207,6 +218,10 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
                 MitlistAnimations.resolve(context, MitlistAnimations.medium),
             child: switch (_phase) {
               _Phase.loading => _buildLoading(textTheme, colorScheme),
+              // They said yes on the page before: nothing to read or press on
+              // the way in, so one quiet screen until the list opens.
+              _Phase.joining when _onTheWayIn =>
+                _buildLoading(textTheme, colorScheme),
               _Phase.success => _buildSuccess(textTheme, colorScheme),
               _ => _buildEntry(textTheme, colorScheme),
             },
@@ -219,7 +234,8 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
   Widget _buildLoading(TextTheme textTheme, ColorScheme colorScheme) {
     return KeyedSubtree(
       key: const ValueKey('loading'),
-      child: Column(
+      child: Center(
+          child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(
@@ -229,14 +245,16 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
           ),
           const SizedBox(height: MitlistSpacing.md),
           Text(
-            l10n.authJoinCheckingInvite,
+            widget.autoAccept
+                ? l10n.authJoinJoining
+                : l10n.authJoinCheckingInvite,
             style: textTheme.bodyLarge?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -245,7 +263,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
     final preview = _preview;
     final status = preview?.status;
     final alreadyMember = status == InviteStatus.alreadyMember;
-    final dead = status == InviteStatus.expired;
+    final dead = _unknown || status == InviteStatus.expired;
 
     return KeyedSubtree(
       key: const ValueKey('entry'),
@@ -274,7 +292,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
                 type: AppAlertType.info,
                 message: l10n.authJoinAlreadyMember(preview!.groupName),
               )
-            else if (status == InviteStatus.expired)
+            else if (dead)
               AppAlert(
                 type: AppAlertType.warning,
                 message: l10n.authJoinExpired,

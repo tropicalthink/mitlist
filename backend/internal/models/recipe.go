@@ -166,8 +166,11 @@ type MealPlan struct {
 	Note       *string    `json:"note,omitempty"`
 	Servings   int        `json:"servings"`
 	CookUserID *uuid.UUID `json:"cook_user_id,omitempty"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	// CreatedBy is who planned it, for the household's feed. Written on
+	// create only.
+	CreatedBy *uuid.UUID `json:"-"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 }
 
 // IsRecipeMeal reports whether the meal is a recipe to cook: the only kind

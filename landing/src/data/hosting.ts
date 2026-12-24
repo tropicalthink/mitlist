@@ -23,6 +23,20 @@ export interface HostingCopy {
   ownBody: string;
   ownList: string[];
   ownCta: string;
+  /** The quick start under both cards (#quick-start). The commands are the guide's. */
+  quick: string;
+  quickTitle: string;
+  quickNeeds: string;
+  /** The small section on the home page. */
+  homeTitle: string;
+  homeBody: string;
+  quickSteps: { title: string; body: string }[];
+  quickAfter: string;
+  /** What update, doctor and backup do, in that order. */
+  quickHelper: [string, string, string];
+  quickCompose: string;
+  copy: string;
+  copied: string;
 }
 
 export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
@@ -51,13 +65,32 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownBody: "One server runs the web app, the API and PostgreSQL with Docker Compose. Attachments stay on the server's disk or go to any S3-compatible storage. No member limit, no billing, no storage quota unless you set one, and nothing phones home.",
     ownList: [
       "AGPL-3.0 source, every feature included",
-      "Prebuilt images for amd64 and arm64 (a Raspberry Pi 4 or 5 works), or build from source",
+      "One ready-made image for amd64 and arm64 (a Raspberry Pi 4 or 5 works), or build from source",
       "Your database, storage, domain and backups, and you decide who can sign up: anyone, only people with an invite, or nobody new",
       "HTTPS through the bundled Caddy, your own reverse proxy, or a tunnel such as Tailscale",
       "The iOS and Android apps connect over HTTPS: tap “Choose your server” on the sign-in screen",
       "Phone notifications go through the project's push relay if you turn it on; it never sees what they say",
     ],
     ownCta: "Read the self-hosting guide",
+    quick: "Quick start",
+    quickTitle: "One command, one question",
+    quickNeeds: "On a computer that stays on, with 1 GB of memory: a Raspberry Pi 4 or 5, an old laptop, a NAS or a small rented server.",
+    homeTitle: "Or run it yourself",
+    homeBody: "The whole app on your own computer, free for any number of people. One command, one question.",
+    quickSteps: [
+      { title: "Run the command", body: "It offers to install Docker if it is missing, and asks how your household will open mitlist." },
+      { title: "Open the address it shows", body: "Make the first account. It is yours, and after it only people you invite get in." },
+      { title: "Invite the others", body: "Send a link: in a browser they type a name and they are in. With an https address, the phone app connects by scanning a code." },
+    ],
+    quickAfter: "Afterwards, three commands are all you need:",
+    quickHelper: [
+      "the newest version; goes back by itself if that fails",
+      "looks at everything and says what to fix",
+      "a backup now; one is made every night anyway",
+    ],
+    quickCompose: "Prefer your own Docker Compose? Take the compose file",
+    copy: "Copy",
+    copied: "Copied",
   },
   de: {
     title: "Haushalts-App selbst hosten oder gehostet nutzen — mitlist",
@@ -84,13 +117,32 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownBody: "Ein Server betreibt Web-App, API und PostgreSQL mit Docker Compose. Anhänge bleiben auf der Festplatte des Servers oder liegen in einem beliebigen S3-kompatiblen Speicher. Keine Mitgliedergrenze, keine Abrechnung, kein Speicherlimit, solange du keins setzt, und nichts telefoniert nach Hause.",
     ownList: [
       "Quellcode unter AGPL-3.0, mit allen Funktionen",
-      "Fertige Images für amd64 und arm64 (ein Raspberry Pi 4 oder 5 reicht) oder selbst aus dem Quellcode bauen",
+      "Ein fertiges Image für amd64 und arm64 (ein Raspberry Pi 4 oder 5 reicht) oder selbst aus dem Quellcode bauen",
       "Deine Datenbank, dein Speicher, deine Domain, deine Backups, und du bestimmst, wer sich registrieren kann: alle, nur mit Einladung oder niemand Neues",
       "HTTPS über das mitgelieferte Caddy, deinen eigenen Reverse Proxy oder einen Tunnel wie Tailscale",
       "Die iOS- und Android-Apps verbinden sich per HTTPS: beim Anmelden auf „Server wählen“ tippen",
       "Push-Benachrichtigungen aufs Handy laufen über das Push-Relay des Projekts, wenn du es einschaltest; es sieht nie, was darin steht",
     ],
     ownCta: "Zur Self-Hosting-Anleitung",
+    quick: "Schnellstart",
+    quickTitle: "Ein Befehl, eine Frage",
+    quickNeeds: "Auf einem Rechner, der anbleibt und 1 GB Arbeitsspeicher hat: ein Raspberry Pi 4 oder 5, ein alter Laptop, ein NAS oder ein kleiner gemieteter Server.",
+    homeTitle: "Oder du betreibst es selbst",
+    homeBody: "Die ganze App auf deinem eigenen Rechner, kostenlos für beliebig viele Personen. Ein Befehl, eine Frage.",
+    quickSteps: [
+      { title: "Befehl ausführen", body: "Fehlt Docker, bietet er an, es zu installieren. Dann fragt er, wie dein Haushalt mitlist öffnen soll." },
+      { title: "Die angezeigte Adresse öffnen", body: "Leg das erste Konto an. Es gehört dir, danach kommen nur Leute rein, die du einlädst." },
+      { title: "Die anderen einladen", body: "Schick einen Link: Im Browser geben sie einen Namen ein und sind drin. Mit einer https-Adresse verbindet sich die Handy-App per Code-Scan." },
+    ],
+    quickAfter: "Danach reichen drei Befehle:",
+    quickHelper: [
+      "die neueste Version; klappt es nicht, läuft von selbst wieder die alte",
+      "prüft alles und sagt, was zu tun ist",
+      "jetzt eine Sicherung; jede Nacht entsteht ohnehin eine",
+    ],
+    quickCompose: "Lieber dein eigenes Docker Compose? Hier ist die Compose-Datei",
+    copy: "Kopieren",
+    copied: "Kopiert",
   },
   es: {
     title: "App del hogar: alojamiento oficial o self-hosted — mitlist",
@@ -118,13 +170,32 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownBody: "Un solo servidor ejecuta la app web, la API y PostgreSQL con Docker Compose. Los adjuntos se quedan en el disco del servidor o van a cualquier almacenamiento compatible con S3. Sin límite de miembros, sin facturación, sin cuota de almacenamiento salvo que la pongas tú, y nada se envía al proyecto.",
     ownList: [
       "Código fuente AGPL-3.0, con todas las funciones",
-      "Imágenes listas para amd64 y arm64 (sirve una Raspberry Pi 4 o 5), o compílalo desde el código fuente",
+      "Una imagen lista para amd64 y arm64 (sirve una Raspberry Pi 4 o 5), o compílalo desde el código fuente",
       "Tu base de datos, almacenamiento, dominio y copias de seguridad, y tú decides quién puede registrarse: cualquiera, solo con invitación o nadie más",
       "HTTPS con el Caddy incluido, tu propio proxy inverso o un túnel como Tailscale",
       "Las apps de iOS y Android se conectan por HTTPS: toca «Elige tu servidor» al iniciar sesión",
       "Las notificaciones push del teléfono pasan por el servicio de reenvío push del proyecto si lo activas; nunca ve lo que dicen",
     ],
     ownCta: "Leer la guía de self-hosting",
+    quick: "Inicio rápido",
+    quickTitle: "Un comando, una pregunta",
+    quickNeeds: "En un ordenador que se quede encendido, con 1 GB de memoria: una Raspberry Pi 4 o 5, un portátil viejo, un NAS o un pequeño servidor alquilado.",
+    homeTitle: "O instálalo tú",
+    homeBody: "Toda la app en tu propio ordenador, gratis para cualquier número de personas. Un comando, una pregunta.",
+    quickSteps: [
+      { title: "Ejecuta el comando", body: "Si falta Docker, te ofrece instalarlo, y te pregunta cómo abrirá mitlist tu hogar." },
+      { title: "Abre la dirección que muestra", body: "Crea la primera cuenta. Es la tuya, y después solo entra quien tú invites." },
+      { title: "Invita a los demás", body: "Envía un enlace: en el navegador escriben un nombre y ya están dentro. Con una dirección https, la app del móvil se conecta escaneando un código." },
+    ],
+    quickAfter: "Después bastan tres comandos:",
+    quickHelper: [
+      "la versión más reciente; si falla, vuelve sola a la anterior",
+      "lo revisa todo y dice qué hay que arreglar",
+      "una copia ahora; de todos modos se hace una cada noche",
+    ],
+    quickCompose: "¿Prefieres tu propio Docker Compose? Aquí tienes el archivo",
+    copy: "Copiar",
+    copied: "Copiado",
   },
   fr: {
     title: "Application du foyer hébergée ou auto-hébergée — mitlist",
@@ -152,13 +223,32 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownBody: "Un seul serveur fait tourner l’application Web, l’API et PostgreSQL avec Docker Compose. Les pièces jointes restent sur le disque du serveur ou vont dans n’importe quel stockage compatible S3. Pas de limite de membres, pas de facturation, pas de quota de stockage sauf si tu en fixes un, et rien n’est envoyé au projet.",
     ownList: [
       "Code source sous AGPL-3.0, toutes les fonctions incluses",
-      "Images prêtes pour amd64 et arm64 (un Raspberry Pi 4 ou 5 suffit), ou compilation depuis les sources",
+      "Une image prête pour amd64 et arm64 (un Raspberry Pi 4 ou 5 suffit), ou compilation depuis les sources",
       "Ta base de données, ton stockage, ton domaine, tes sauvegardes, et tu choisis qui peut s’inscrire : tout le monde, sur invitation seulement ou personne de nouveau",
       "HTTPS avec le Caddy fourni, ton propre reverse proxy ou un tunnel comme Tailscale",
       "Les applications iOS et Android se connectent en HTTPS : appuie sur « Choisir le serveur » à la connexion",
       "Les notifications sur le téléphone passent par le relais push du projet si tu l’actives ; il ne voit jamais leur contenu",
     ],
     ownCta: "Lire le guide d’auto-hébergement",
+    quick: "Démarrage rapide",
+    quickTitle: "Une commande, une question",
+    quickNeeds: "Sur un ordinateur qui reste allumé, avec 1 Go de mémoire : un Raspberry Pi 4 ou 5, un vieux portable, un NAS ou un petit serveur loué.",
+    homeTitle: "Ou héberge-le toi-même",
+    homeBody: "Toute l’application sur ton propre ordinateur, gratuite quel que soit le nombre de personnes. Une commande, une question.",
+    quickSteps: [
+      { title: "Lance la commande", body: "Si Docker manque, elle propose de l’installer, puis demande comment ton foyer ouvrira mitlist." },
+      { title: "Ouvre l’adresse affichée", body: "Crée le premier compte. C’est le tien, et ensuite seules les personnes que tu invites peuvent entrer." },
+      { title: "Invite les autres", body: "Envoie un lien : dans le navigateur, il suffit d’écrire un nom. Avec une adresse https, l’application du téléphone se connecte en scannant un code." },
+    ],
+    quickAfter: "Ensuite, trois commandes suffisent :",
+    quickHelper: [
+      "la dernière version ; en cas d’échec, l’ancienne revient toute seule",
+      "vérifie tout et dit quoi corriger",
+      "une sauvegarde maintenant ; il s’en fait une chaque nuit de toute façon",
+    ],
+    quickCompose: "Tu préfères ton propre Docker Compose ? Voici le fichier",
+    copy: "Copier",
+    copied: "Copié",
   },
   nl: {
     title: "Huishoud-app: officiële hosting of zelf hosten — mitlist",
@@ -186,12 +276,31 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     ownBody: "Eén server draait de webapp, de API en PostgreSQL met Docker Compose. Bijlagen blijven op de schijf van de server of gaan naar elke S3-compatibele opslag. Geen ledenlimiet, geen facturering, geen opslaglimiet tenzij je er een instelt, en niets belt naar huis.",
     ownList: [
       "Broncode onder AGPL-3.0, met alle functies",
-      "Kant-en-klare images voor amd64 en arm64 (een Raspberry Pi 4 of 5 werkt), of zelf bouwen vanaf de broncode",
+      "Eén kant-en-klare image voor amd64 en arm64 (een Raspberry Pi 4 of 5 werkt), of zelf bouwen vanaf de broncode",
       "Je database, opslag, domein en back-ups, en jij bepaalt wie zich kan registreren: iedereen, alleen met een uitnodiging of niemand nieuw",
       "HTTPS via de meegeleverde Caddy, je eigen reverse proxy of een tunnel zoals Tailscale",
       "De iOS- en Android-apps verbinden via HTTPS: tik bij het inloggen op ‘Kies je server’",
       "Pushmeldingen op je telefoon gaan via de pushrelay van het project als je die aanzet; die ziet nooit wat erin staat",
     ],
     ownCta: "Lees de handleiding voor zelf hosten",
+    quick: "Snel beginnen",
+    quickTitle: "Eén opdracht, één vraag",
+    quickNeeds: "Op een computer die aan blijft staan, met 1 GB geheugen: een Raspberry Pi 4 of 5, een oude laptop, een NAS of een kleine gehuurde server.",
+    homeTitle: "Of draai het zelf",
+    homeBody: "De hele app op je eigen computer, gratis voor hoeveel mensen je ook wilt. Eén opdracht, één vraag.",
+    quickSteps: [
+      { title: "Voer de opdracht uit", body: "Als Docker ontbreekt, biedt hij aan het te installeren. Daarna vraagt hij hoe je huishouden mitlist gaat openen." },
+      { title: "Open het adres dat je ziet", body: "Maak het eerste account. Dat is van jou, daarna komen alleen mensen binnen die jij uitnodigt." },
+      { title: "Nodig de anderen uit", body: "Stuur een link: in de browser typen ze een naam en ze zijn binnen. Met een https-adres verbindt de telefoonapp door een code te scannen." },
+    ],
+    quickAfter: "Daarna heb je genoeg aan drie opdrachten:",
+    quickHelper: [
+      "de nieuwste versie; lukt dat niet, dan komt de oude vanzelf terug",
+      "bekijkt alles en zegt wat je moet doen",
+      "nu een back-up; elke nacht wordt er toch al een gemaakt",
+    ],
+    quickCompose: "Liever je eigen Docker Compose? Hier is het bestand",
+    copy: "Kopiëren",
+    copied: "Gekopieerd",
   },
 };

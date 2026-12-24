@@ -41,6 +41,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/settings_list.dart';
@@ -85,6 +86,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// False for an account a Google or Apple sign-in made: no password to
   /// change.
   bool _hasPassword = true;
+
+  /// [_isGuest] and [_hasPassword] are read, not their starting values.
+  bool _accountKnown = false;
   bool _isEditingName = false;
   List<Group> _households = [];
 
@@ -157,6 +161,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       }
     }
 
+    final pendingConversion = user.isGuest
+        ? PendingGuestConversion.read(
+            await SharedPreferences.getInstance(), user.id)
+        : null;
+    if (!mounted) return;
+    // Whose account this is does not wait for the households.
+    setState(() {
+      _isGuest = user!.isGuest;
+      _pendingConversion = pendingConversion;
+      _hasPassword = user.hasPassword;
+      _accountKnown = true;
+    });
+
     try {
       households = await ref.read(cachedGroupsProvider.future);
     } catch (_) {
@@ -170,19 +187,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     // .first and shows the wrong household as selected.
     await ref.read(currentGroupIdProvider.notifier).ensureLoaded();
 
-    final pendingConversion = user.isGuest
-        ? PendingGuestConversion.read(
-            await SharedPreferences.getInstance(), user.id)
-        : null;
-
     if (!mounted) return;
     setState(() {
       _name = user!.fullName;
       _email = user.email;
       _userId = user.id;
-      _isGuest = user.isGuest;
-      _pendingConversion = pendingConversion;
-      _hasPassword = user.hasPassword;
       _households = households;
       _isLoading = false;
       _error = null;
@@ -444,8 +453,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
-    ref.invalidate(cachedGroupsProvider);
+    // The router has left this screen by now, and forgets the household
+    // (routerProvider); its ref is gone.
     if (mounted) context.goNamed('welcome');
     _isSaving = false;
   }
@@ -519,24 +528,28 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_isEditingName)
-                  TextField(
-                    controller: _nameController,
-                    focusNode: _nameFocusNode,
-                    style: textTheme.headlineSmall,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                    ),
-                    onSubmitted: (_) => _saveName(),
-                    textInputAction: TextInputAction.done,
-                  )
+                  FieldName(
+                      name: l10n.accountYourName,
+                      controller: _nameController,
+                      child: TextField(
+                        controller: _nameController,
+                        focusNode: _nameFocusNode,
+                        style: textTheme.headlineSmall,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                        ),
+                        onSubmitted: (_) => _saveName(),
+                        textInputAction: TextInputAction.done,
+                      ))
                 else
-                  Semantics(
-                    button: true,
-                    label: l10n.accountEditYourName,
-                    child: GestureDetector(
-                      onTap: _startEditingName,
+                  AppTap(
+                    label: '$_name. ${l10n.accountEditYourName}',
+                    onTap: _startEditingName,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: MitlistSpacing.space11),
                       child: Row(
                         children: [
                           Flexible(
@@ -559,13 +572,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: MitlistSpacing.sm),
-                Text(
-                  _email,
-                  style: textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                // A guest's address is one the server made up: it says
+                // nothing to them.
+                if (!_isGuest) ...[
+                  // The name's own height already leaves the gap.
+                  if (_isEditingName) const SizedBox(height: MitlistSpacing.sm),
+                  Text(
+                    _email,
+                    style: textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),
@@ -914,6 +932,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           onTap: () => showAppBottomSheet<void>(
             context: context,
             title: l10n.accountDisplayRow,
+            titleIn: (l10n) => l10n.accountDisplayRow,
             body: const _DisplaySettings(),
           ),
         ),
@@ -945,7 +964,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return SettingsSection(
       title: l10n.accountAccountSection,
       children: [
-        if (!_isGuest && _hasPassword && _passwordAuthEnabled)
+        if (_accountKnown && !_isGuest && _hasPassword && _passwordAuthEnabled)
           SettingsRow(
             icon: const AppIcon(name: 'key'),
             label: l10n.accountChangePasswordRow,
@@ -991,6 +1010,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     ref.listen<bool>(isGuestProvider, (previous, next) {
       if (previous != null && previous != next) _loadData();
     });
+    // Left, renamed or joined from here or elsewhere while this page is open.
+    ref.listen(cachedGroupsProvider, (_, next) {
+      final households = next.valueOrNull;
+      if (households != null) setState(() => _households = households);
+    });
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: MitlistAppBar.titleText(
@@ -999,7 +1023,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         // This screen lives outside the tab shell, so a fresh page load —
         // Polar's success URL, the OAuth callback, a bookmark — has nothing
         // to pop and no tabs either. Give it a way home.
-        leading: (GoRouter.maybeOf(context)?.canPop() ?? true)
+        // Asked of this page's own route: the router also counts a page on
+        // top, and this one is not built again when that is closed (household
+        // settings reloaded, then Back, left You with no way out).
+        leading: GoRouter.maybeOf(context) == null ||
+                (ModalRoute.canPopOf(context) ?? true)
             ? null
             : IconButton(
                 icon: const Icon(Icons.home_outlined),
@@ -1248,53 +1276,51 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      enabled: onTap != null,
+    return AppTap(
+      ink: true,
       label: value == null ? label : '$label, $value',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.zero,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          child: Row(
-            children: [
-              icon,
-              const SizedBox(width: MitlistSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        child: Row(
+          children: [
+            icon,
+            const SizedBox(width: MitlistSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (value != null)
                     Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      value!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                     ),
-                    if (value != null)
-                      Text(
-                        value!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                      ),
-                  ],
-                ),
+                ],
               ),
-              // Flexible so a long value (a language, large text) shares
-              // the row instead of pushing past its edge.
-              if (trailing != null)
-                Flexible(child: trailing!)
-              else if (onTap != null)
-                AppIcon(
-                    name: 'chevronRight',
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ],
-          ),
+            ),
+            // A switch takes its own width, at the row's end. A value is
+            // flexible, so a long one (a language, large text) shares the
+            // row instead of pushing past its edge.
+            if (trailing case final Switch toggle)
+              toggle
+            else if (trailing != null)
+              Flexible(child: trailing!)
+            else if (onTap != null)
+              AppIcon(
+                  name: 'chevronRight',
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ],
         ),
       ),
     );

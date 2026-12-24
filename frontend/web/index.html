@@ -17,6 +17,9 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!-- Flutter sets its own when it starts; until then a phone would lay this
+       page out at desktop width and the loading name would jump in size. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Shared household coordination for lists, money, chores, and recipes.">
   <meta name="theme-color" content="#F97316">
@@ -31,13 +34,61 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>mitlist</title>
+
+  <!-- The API the build calls (API_BASE_URL); empty is this page's own
+       origin. Filled in by tool/finish_web_build.dart. -->
+  <meta name="mitlist-api" content="">
+
+  <!-- The app's surface colours (lib/theme/theme.dart) from the first paint,
+       so loading is not a white page that turns dark. The name fades in only
+       when the app takes a while. -->
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root {
+      --surface: #FFFCF7; --raised: #FFFFFF; --ink: #1A1714; --muted: #5A5147;
+      --control: #766C60; --off: #EDEAE5; --accent: #F97316;
+      --accentText: #C2410C; --error: #B91C1C;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --surface: #1A1714; --raised: #26211D; --ink: #FFFCF7; --muted: #DCD6C7;
+      --control: #988F80; --off: #2C2926; --accent: #FB923C;
+      --accentText: #FB923C; --error: #F87171;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        --surface: #1A1714; --raised: #26211D; --ink: #FFFCF7; --muted: #DCD6C7;
+        --control: #988F80; --off: #2C2926; --accent: #FB923C;
+        --accentText: #FB923C; --error: #F87171;
+      }
+    }
+    html, body { background: var(--surface); }
+    #loading {
+      /* Over the app's view, which is there, empty, before its first frame and
+         would take the tap on Retry. */
+      position: fixed; inset: 0; z-index: 1; display: flex; align-items: center;
+      justify-content: center; font: 600 28px system-ui, sans-serif;
+      color: var(--ink); opacity: 0; animation: late 300ms ease-out 700ms forwards;
+    }
+    @keyframes late { to { opacity: 1; } }
+    /* Under the name, which stays where it is. */
+    #loading div { position: absolute; top: 50%; left: 16px; right: 16px; margin-top: 32px; text-align: center; }
+    #loading p { font-size: 16px; font-weight: 400; line-height: 24px; color: var(--muted); margin: 0 0 16px; }
+    #loading button {
+      font: 600 14px/20px system-ui, sans-serif; min-height: 48px; padding: 12px 24px; cursor: pointer;
+      background: var(--accent); color: #1A1714; border: 2px solid var(--ink); border-radius: 0;
+    }
+  </style>
+
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <!-- Cloudflare Turnstile guards guest sign-up. render=explicit keeps the
-       script from scanning the DOM for widgets: Flutter owns the DOM, and the
-       widget is created on demand by lib/services/turnstile_service_web.dart. -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <div id="loading" aria-hidden="true">mitlist</div>
+  <!-- tool/finish_web_build.dart puts both scripts into this file, with the
+       names of the build's files, so a visit starts without a second round
+       trip. As they stand they work too (flutter run). -->
+  <script src="invite_page.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

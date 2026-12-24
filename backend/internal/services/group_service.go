@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
@@ -156,16 +157,27 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		TimeZone:    input.TimeZone,
 	}
 
-	if err := s.groupRepo.CreateGroup(ctx, group); err != nil {
-		return nil, err
+	if done, err := createOnce(ctx, "household", &group.ID, func(id uuid.UUID) error {
+		made, err := s.groupRepo.GetGroupByID(ctx, id)
+		if err == nil {
+			*group = *made
+		}
+		return err
+	}); done || err != nil {
+		return group, err
 	}
-
-	membership := &models.GroupMembership{
-		GroupID: group.ID,
-		UserID:  userID,
-		Role:    "member",
-	}
-	if err := s.groupRepo.CreateMembership(ctx, membership); err != nil {
+	// Both or neither: a household saved without its first member is one
+	// nobody can open.
+	if err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
+		if err := repo.CreateGroup(ctx, group); err != nil {
+			return err
+		}
+		return repo.CreateMembership(ctx, &models.GroupMembership{
+			GroupID: group.ID,
+			UserID:  userID,
+			Role:    "member",
+		})
+	}); err != nil {
 		return nil, err
 	}
 	publishDomainEvent(s.hub, "group:created", group.ID, map[string]string{"group_id": group.ID.String()})
@@ -385,11 +397,15 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if err != nil {
 		return err
 	}
+	othersLiveHere := &api.PermissionDeniedError{Reason: ReasonOthersLiveHere,
+		Message: "others still live in this household; leave it instead"}
 	if len(members) > 1 {
-		return &api.PermissionDeniedError{Reason: ReasonOthersLiveHere,
-			Message: "others still live in this household; leave it instead"}
+		return othersLiveHere
 	}
 	keys, err := s.groupRepo.DeleteGroup(ctx, groupID)
+	if errors.Is(err, repositories.ErrOthersLiveHere) {
+		return othersLiveHere
+	}
 	if err != nil {
 		return err
 	}
@@ -403,7 +419,7 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if s.files != nil && len(keys) > 0 {
 		// A household can hold thousands of files, more than one request
 		// should wait for; the household is gone either way.
-		go s.files.DeleteFiles(keys)
+		safego.Go("delete a household's files", func() { s.files.DeleteFiles(keys) })
 	}
 	return nil
 }

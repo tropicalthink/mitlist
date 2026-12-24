@@ -17,12 +17,13 @@ import (
 // ------------------------------------------------------------------
 // Recipes shared as videos
 //
-// A TikTok or YouTube link is read only through the host's public,
-// documented endpoint: TikTok's oEmbed, YouTube's Data API v3 when the
-// server has YOUTUBE_API_KEY, else YouTube's oEmbed. No page of either
-// site is fetched, nothing behind a login, under our own user agent. The
-// caption or description is read by ParseRecipeText; one that links to a
-// recipe page on a site imports that page instead.
+// A YouTube video is read through the Data API v3 when the server has
+// YOUTUBE_API_KEY. Without it, and for TikTok (whose oEmbed gives no
+// caption), the one public page of the post the person shared is read for
+// its caption or description, else the host's oEmbed names the video.
+// Always under our own user agent, once, with nothing behind a login. The
+// text is read by ParseRecipeText; one that links to a recipe page on a
+// site imports that page instead.
 //
 // Instagram and Facebook are not here: their oEmbed needs an app token.
 // ------------------------------------------------------------------
@@ -60,6 +61,8 @@ var videoHosts = []videoHost{tiktokHost, youtubeHost}
 // from saved fixtures.
 type videoReader struct {
 	getJSON func(ctx context.Context, endpoint string, out any) error
+	// getPage answers a post's public page; nil reads no pages.
+	getPage func(ctx context.Context, link string) (string, error)
 	// redirect answers where one redirect of link leads.
 	redirect   func(ctx context.Context, link string) (string, error)
 	importPage func(ctx context.Context, link string) (*RecipeClipResponse, error)
@@ -71,6 +74,7 @@ type videoReader struct {
 func (s *RecipeScrapingService) importVideoPost(ctx context.Context, rawURL string) (*RecipeClipResponse, bool, error) {
 	v := &videoReader{
 		getJSON:    fetchPublicJSON,
+		getPage:    fetchPostPage,
 		redirect:   followOneRedirect,
 		importPage: s.ScrapeRecipe,
 		youtubeKey: strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY")),
@@ -178,6 +182,14 @@ var tiktokHost = videoHost{
 		return false
 	},
 	read: func(ctx context.Context, v *videoReader, link string) (videoPost, error) {
+		if v.getPage != nil {
+			if page, err := v.getPage(ctx, link); err == nil {
+				if post, ok := tiktokPostFromPage(page); ok {
+					post.Link = link
+					return post, nil
+				}
+			}
+		}
 		// https://developers.tiktok.com/doc/embed-videos: the caption was
 		// "title". As of 2026-12 the answer has no title, author or
 		// thumbnail, so the post reads as a video without recipe text.
@@ -226,7 +238,15 @@ var youtubeHost = videoHost{
 			if post, err := v.readYouTubeAPI(ctx, link); err == nil {
 				return post, nil
 			}
-			// Quota spent or key refused: the public oEmbed still names the video.
+			// Quota spent or key refused: the video's page still tells it.
+		}
+		if v.getPage != nil {
+			if page, err := v.getPage(ctx, link); err == nil {
+				if post, ok := youtubePostFromPage(page); ok {
+					post.Link = link
+					return post, nil
+				}
+			}
 		}
 		var o oEmbedAnswer
 		if err := v.getJSON(ctx, "https://www.youtube.com/oembed?format=json&url="+url.QueryEscape(link), &o); err != nil {
@@ -270,6 +290,82 @@ func (v *videoReader) readYouTubeAPI(ctx context.Context, link string) (videoPos
 		}
 	}
 	return post, nil
+}
+
+// ---- a post's own page ----
+
+// jsonAfter decodes the JSON value that starts at the first "{" after mark.
+func jsonAfter(page, mark string, out any) bool {
+	i := strings.Index(page, mark)
+	if i < 0 {
+		return false
+	}
+	rest := page[i+len(mark):]
+	j := strings.IndexByte(rest, '{')
+	if j < 0 || j > 200 {
+		return false
+	}
+	return json.NewDecoder(strings.NewReader(rest[j:])).Decode(out) == nil
+}
+
+// tiktokPostFromPage reads the caption, author and cover from the data a
+// TikTok post's page carries for its own player.
+func tiktokPostFromPage(page string) (videoPost, bool) {
+	var data struct {
+		Scope struct {
+			Detail struct {
+				ItemInfo struct {
+					Item struct {
+						Desc   string `json:"desc"`
+						Author struct {
+							Nickname string `json:"nickname"`
+						} `json:"author"`
+						Video struct {
+							Cover string `json:"cover"`
+						} `json:"video"`
+					} `json:"itemStruct"`
+				} `json:"itemInfo"`
+			} `json:"webapp.video-detail"`
+		} `json:"__DEFAULT_SCOPE__"`
+	}
+	if !jsonAfter(page, `id="__UNIVERSAL_DATA_FOR_REHYDRATION__"`, &data) {
+		return videoPost{}, false
+	}
+	item := data.Scope.Detail.ItemInfo.Item
+	if strings.TrimSpace(item.Desc) == "" && item.Author.Nickname == "" {
+		return videoPost{}, false
+	}
+	return videoPost{Text: item.Desc, Author: item.Author.Nickname, ImageURL: item.Video.Cover}, true
+}
+
+// youtubePostFromPage reads the title, description, channel and picture
+// from the data a video's page carries for its own player.
+func youtubePostFromPage(page string) (videoPost, bool) {
+	var data struct {
+		Details struct {
+			Title       string `json:"title"`
+			Description string `json:"shortDescription"`
+			Author      string `json:"author"`
+			Thumbnail   struct {
+				Thumbnails []struct {
+					URL   string `json:"url"`
+					Width int    `json:"width"`
+				} `json:"thumbnails"`
+			} `json:"thumbnail"`
+		} `json:"videoDetails"`
+	}
+	if !jsonAfter(page, "ytInitialPlayerResponse =", &data) || data.Details.Title == "" {
+		return videoPost{}, false
+	}
+	d := data.Details
+	post := videoPost{Title: d.Title, Text: d.Description, Author: d.Author}
+	widest := -1
+	for _, t := range d.Thumbnail.Thumbnails {
+		if t.URL != "" && t.Width > widest {
+			post.ImageURL, widest = t.URL, t.Width
+		}
+	}
+	return post, true
 }
 
 // ---- a recipe page linked from the post ----
@@ -351,6 +447,30 @@ func fetchPublicJSON(ctx context.Context, endpoint string, out any) error {
 		return fmt.Errorf("%s answered something unreadable", host)
 	}
 	return nil
+}
+
+// maxPostPageBytes bounds a post's page: YouTube's run to 1.6 MB.
+const maxPostPageBytes = 4 << 20
+
+// fetchPostPage reads one public post page through the SSRF guard.
+func fetchPostPage(ctx context.Context, link string) (string, error) {
+	validated, err := security.ValidateAndResolveURL(ctx, link)
+	if err != nil {
+		return "", fmt.Errorf("link not allowed")
+	}
+	resp, err := doOnce(ctx, validated, "text/html")
+	if err != nil {
+		return "", fmt.Errorf("%s did not answer", validated.URL.Hostname())
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%s answered %d", validated.URL.Hostname(), resp.StatusCode)
+	}
+	body, err := readUpTo(resp.Body, maxPostPageBytes)
+	if err != nil {
+		return "", err
+	}
+	return string(body), nil
 }
 
 // followOneRedirect answers where a short link leads, without following it.

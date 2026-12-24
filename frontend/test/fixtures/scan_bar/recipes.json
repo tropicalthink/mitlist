@@ -1,0 +1,153 @@
+{
+ "about": "What the four Wikimedia Commons recipe photos in samples/recipes say (first recipe on the page). \"holdout\": six more from Commons (the photos are not in the repository; \"file\" is the name there), written down before any scanner read them, five English and one Spanish.",
+ "recipes": [
+  {
+   "id": "lemon_sponge_card",
+   "title": "LEMON SPONGE CAKE",
+   "ingredients": [
+    "2 t butter",
+    "1 c sugar",
+    "3 eggs - seperated",
+    "1/4 c flour",
+    "Pinch salt",
+    "Rind of 1 lemon",
+    "5 T fresh lemon juice",
+    "1 1/2 c milk"
+   ]
+  },
+  {
+   "id": "pedernales_chili_card",
+   "title": "Pedernales River Chili",
+   "ingredients": [
+    "4 lbs. chili meat",
+    "1 large onion",
+    "2 cloves garlic",
+    "1 tsp. ground oregano",
+    "1 tsp. comino seed",
+    "6 tsps. chili powder - more if needed",
+    "2 cans Ro-tel tomatoes",
+    "Salt to taste",
+    "2 cups of hot water"
+   ]
+  },
+  {
+   "id": "pound_cake_handwritten",
+   "title": "POUND CAKE",
+   "ingredients": [
+    "1 lb. pure butter",
+    "1 lb XXX sugar",
+    "6 large eggs, 3 at a time",
+    "c flour",
+    "1/3 c pineapple juice"
+   ]
+  },
+  {
+   "id": "rumford_apricot_page",
+   "title": "Apricot Bavarian",
+   "ingredients": [
+    "1 pint milk",
+    "2 eggs",
+    "1/2 cup sugar",
+    "1 1/2 tablespoons granulated gelatine",
+    "1/2 cup cold water",
+    "1 cup apricot pulp",
+    "1 teaspoon lemon extract",
+    "1/2 cup cream"
+   ]
+  }
+ ],
+ "holdout": [
+  {
+   "id": "r00",
+   "file": "Cheese Soup Recipe.jpg",
+   "title": "Cheese Soup",
+   "ingredients": [
+    "1/2 c. finely grated carrot",
+    "1/4 c. finely chopped onion",
+    "2 T. butter",
+    "1/4 c. flour",
+    "1 c. chicken broth",
+    "1/4 tsp. salt",
+    "2 c. milk",
+    "1 1/2 c. grated cheese"
+   ]
+  },
+  {
+   "id": "r01",
+   "file": "Quiche Recipe (299743519).jpg",
+   "title": "Quiche",
+   "ingredients": [
+    "1 recipe Pastry for Single-Crust Pie (page 416)",
+    "4 beaten eggs",
+    "1 1/2 cups half-and-half, light cream, or milk",
+    "1/4 cup sliced green onions (2)",
+    "1/4 teaspoon salt",
+    "1/8 teaspoon black pepper",
+    "Dash ground nutmeg",
+    "3/4 cup chopped cooked ham, chicken, or crabmeat (about 3 1/2 ounces)",
+    "1 1/2 cups shredded Swiss, cheddar, Monterey Jack, and/or Havarti cheese (6 ounces)",
+    "1 tablespoon all-purpose flour"
+   ]
+  },
+  {
+   "id": "r02",
+   "file": "Colcannon recipe on bag of potatoes (cropped).jpg",
+   "title": "COLCANNON",
+   "ingredients": [
+    "6 large Irish Potatoes, peeled and boiled",
+    "6 spring onions, scallions or chives",
+    ".25 pint of milk or cream",
+    "salt and pepper to taste",
+    "8oz boiled green curley kale",
+    "2oz butter",
+    "1 tablespoon chopped parsley"
+   ]
+  },
+  {
+   "id": "r04",
+   "file": "Receta di Arroz a la Mexicana - Museo del Chocolate - Mexico 2024.jpg",
+   "title": "ARROZ A LA MEXICANA",
+   "ingredients": [
+    "Arroz 250 gramos",
+    "Jitomate 250 \"",
+    "Manteca 115 \"",
+    "Chorizo 2",
+    "Cebolla 1",
+    "Dientes de ajo 2",
+    "Tazas de caldo 2",
+    "Rama de perejil 1",
+    "Chicharos 100 gramos",
+    "Aguacate 1",
+    "Huevo cocido 1",
+    "Chiles serranos 2"
+   ]
+  },
+  {
+   "id": "r07",
+   "file": "A recipe at Tree of Life Rejuvenation Center.jpg",
+   "title": "EARTHLY PATE",
+   "ingredients": [
+    "4 Carrots & 4 Yam pulp",
+    "1 bunch fresh dill",
+    "1 bunch fresh cilantro",
+    "1 t. salt",
+    "1 t. cayenne",
+    "1/2 c. olive oil",
+    "3 T. lemon juice",
+    "3 T. ginger juice"
+   ]
+  },
+  {
+   "id": "r10",
+   "file": "Recipe demand.jpg",
+   "title": "Shropshire Puddings",
+   "ingredients": [
+    "Plain Flour - 1 cup",
+    "Eggs x 1",
+    "Sugar - 1 tbsp",
+    "Milk - 1 cup",
+    "Pinch salt"
+   ]
+  }
+ ]
+}

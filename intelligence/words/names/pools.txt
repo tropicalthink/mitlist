@@ -1,0 +1,101 @@
+# What goes with a head: pool|en|de|fr|es|nl
+home|toilet|WC-|WC|baño|toilet
+home|kitchen|Küchen|cuisine|cocina|keuken
+home|window|Fenster|vitres|ventanas|ramen
+home|floor|Boden|sol|suelo|vloer
+home|bathroom|Bad|salle de bain|baño|badkamer
+home|garden|Garten|jardin|jardín|tuin
+home|wall|Wand|mur|pared|muur
+home|wood|Holz|bois|madera|hout
+home|metal|Metall|métal|metal|metaal
+home|carpet|Teppich|tapis|alfombra|tapijt
+home|shoe|Schuh|chaussures|zapatos|schoenen
+home|laundry|Wäsche|linge|ropa|was
+home|office|Büro|bureau|oficina|kantoor
+home|printer|Drucker|imprimante|impresora|printer
+home|sewing|Näh|couture|costura|naai
+home|car|Auto|voiture|coche|auto
+home|table|Tisch|table|mesa|tafel
+home|oven|Backofen|four|horno|oven
+home|grill|Grill|barbecue|barbacoa|barbecue
+home|coffee machine|Kaffeemaschinen|machine à café|cafetera|koffiezetapparaat
+home|dust|Staub|poussière|polvo|stof
+home|bicycle|Fahrrad|vélo|bicicleta|fiets
+home|party|Party|fête|fiesta|feest
+home|christmas|Weihnachts|Noël|Navidad|kerst
+home|bed|Bett|lit|cama|bed
+home|photo|Foto|photo|foto|foto
+home|school|Schul|école|colegio|school
+home|bath|Bade|bain|baño|bad
+body|hand|Hand|mains|manos|hand
+body|foot|Fuß|pieds|pies|voet
+body|face|Gesichts|visage|cara|gezichts
+body|body|Körper|corps|cuerpo|lichaams
+body|hair|Haar|cheveux|pelo|haar
+body|eye|Augen|yeux|ojos|oog
+body|lip|Lippen|lèvres|labios|lip
+body|nail|Nagel|ongles|uñas|nagel
+body|skin|Haut|peau|piel|huid
+body|beard|Bart|barbe|barba|baard
+body|tooth|Zahn|dents|dientes|tand
+body|ear|Ohren|oreilles|oídos|oor
+body|nose|Nasen|nez|nariz|neus
+body|muscle|Muskel|muscles|músculos|spier
+body|sun|Sonnen|solaire|sol|zonnen
+body|anti-wrinkle|Anti-Falten-|anti-rides|antiarrugas|antirimpel
+body|dandruff|Schuppen|pellicules|caspa|roos
+body|stomach|Magen|estomac|estómago|maag
+body|throat|Hals|gorge|garganta|keel
+body|headache|Kopfschmerz|mal de tête|dolor de cabeza|hoofdpijn
+nutrient|vitamin|Vitamin|vitamine|vitamina|vitamine
+nutrient|calcium|Calcium|calcium|calcio|calcium
+nutrient|iron|Eisen|fer|hierro|ijzer
+nutrient|magnesium|Magnesium|magnésium|magnesio|magnesium
+nutrient|zinc|Zink|zinc|zinc|zink
+nutrient|folic acid|Folsäure|acide folique|ácido fólico|foliumzuur
+nutrient|biotin|Biotin|biotine|biotina|biotine
+nutrient|garlic|Knoblauch|ail|ajo|knoflook
+nutrient|turmeric|Kurkuma|curcuma|cúrcuma|kurkuma
+nutrient|fish oil|Fischöl|huile de poisson|aceite de pescado|visolie
+nutrient|valerian|Baldrian|valériane|valeriana|valeriaan
+nutrient|protein|Protein|protéines|proteína|proteïne
+animal|dog|Hunde|chien|perros|honden
+animal|cat|Katzen|chat|gatos|katten
+animal|bird|Vogel|oiseaux|pájaros|vogel
+animal|fish|Fisch|poissons|peces|vissen
+animal|rabbit|Kaninchen|lapin|conejos|konijnen
+animal|hamster|Hamster|hamster|hámster|hamster
+animal|puppy|Welpen|chiot|cachorros|puppy
+animal|kitten|Kitten|chaton|gatitos|kitten
+animal|horse|Pferde|cheval|caballos|paarden
+animal|chicken|Hühner|poules|gallinas|kippen
+animal|guinea pig|Meerschweinchen|cochon d'Inde|cobayas|cavia
+animal|parrot|Papageien|perroquet|loros|papegaaien
+animal|aquarium|Aquarium|aquarium|acuario|aquarium
+baby|baby|Baby|bébé|bebé|baby
+baby|children's|Kinder|enfant|niños|kinder
+baby|newborn|Neugeborenen|nouveau-né|recién nacido|newborn
+flower|rose|Rosen|roses|rosas|rozen
+flower|tulip|Tulpen|tulipes|tulipanes|tulpen
+flower|sunflower|Sonnenblumen|tournesols|girasoles|zonnebloem
+flower|lily|Lilien|lys|lirios|lelie
+flower|orchid|Orchideen|orchidées|orquídeas|orchidee
+flower|flower|Blumen|fleurs|flores|bloemen
+flower|lavender|Lavendel|lavande|lavanda|lavendel
+flower|daffodil|Narzissen|jonquilles|narcisos|narcissen
+flower|geranium|Geranien|géraniums|geranios|geranium
+flower|herb|Kräuter|herbes aromatiques|hierbas aromáticas|kruiden
+flower|lawn|Rasen|gazon|césped|gras
+flower|vegetable|Gemüse|légumes|hortalizas|groente
+flower|hydrangea|Hortensien|hortensias|hortensias|hortensia
+cut|beef|Rinder|bœuf|ternera|runder
+cut|pork|Schweine|porc|cerdo|varkens
+cut|chicken|Hähnchen|poulet|pollo|kippen
+cut|turkey|Puten|dinde|pavo|kalkoen
+cut|lamb|Lamm|agneau|cordero|lams
+cut|veal|Kalbs|veau|ternera blanca|kalfs
+cut|duck|Enten|canard|pato|eenden
+cut|goose|Gänse|oie|ganso|ganzen
+cut|venison|Hirsch|cerf|venado|herten
+cut|rabbit|Kaninchen|lapin|conejo|konijnen
+cut|wild boar|Wildschwein|sanglier|jabalí|wildzwijn

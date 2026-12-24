@@ -28,10 +28,10 @@ __pycache__/
 # already-tracked text listings stay tracked; nothing new is added.
 store/
 
-# On-device OCR models (~82 MB) are distributed as release assets, not in git.
-# Run frontend/tool/fetch_ocr_models.py to download them; see
-# frontend/assets/models/ocr/README.md.
-frontend/assets/models/ocr/*/inference.onnx
+# ONNX Runtime Web (frontend/tool/fetch_scan_runtime.dart) and the scanner's
+# worker in a browser, compiled by the web build.
+frontend/web/scan/ort*
+frontend/web/scan_worker.dart.js*
 
 # AI design-critique logs are local working notes, not project docs.
 .impeccable/
@@ -39,3 +39,7 @@ frontend/assets/models/ocr/*/inference.onnx
 
 # Remotion promo video lives on the video-promo branch for now
 video/
+
+# A self-host's backups (docker-compose.yml, selfhost/compose.yaml)
+/backups/
+/selfhost/backups/

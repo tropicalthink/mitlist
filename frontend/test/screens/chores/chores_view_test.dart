@@ -36,7 +36,8 @@ CurrentChore _chore(String id, String name,
     {bool mine = false,
     int periodInterval = 1,
     List<String> weekdays = const [],
-    String status = 'pending'}) {
+    String status = 'pending',
+    bool doneBefore = false}) {
   final now = DateTime.now();
   return CurrentChore(
     chore: Chore(
@@ -62,6 +63,17 @@ CurrentChore _chore(String id, String name,
       // Done on this device and not sent yet: the cache marks the turn.
       completedAt: status == 'completed' ? now : null,
     ),
+    lastAssignment: doneBefore
+        ? ChoreAssignment(
+            id: 'last-$id',
+            choreId: id,
+            userId: _theo,
+            status: 'completed',
+            dueDate: now.subtract(const Duration(days: 5)),
+            assignedAt: now.subtract(const Duration(days: 9)),
+            completedAt: now.subtract(const Duration(days: 5)),
+          )
+        : null,
     dueStatus: 'due_soon',
     assignedToMe: mine,
     nextAssigneeUserId: _theo,
@@ -344,6 +356,42 @@ void main() {
     expect(find.textContaining('742798b9'), findsNothing);
   });
 
+  testWidgets('a section reads soonest first, with its days in words', (
+    tester,
+  ) async {
+    CurrentChore due(String id, String name, int days) {
+      final base = _chore(id, name);
+      final turn = base.pendingAssignment!;
+      final now = DateTime.now();
+      return CurrentChore(
+        chore: base.chore,
+        pendingAssignment: ChoreAssignment(
+          id: turn.id,
+          choreId: turn.choreId,
+          userId: turn.userId,
+          status: turn.status,
+          dueDate: DateTime(now.year, now.month, now.day + days, 9),
+          assignedAt: turn.assignedAt,
+          completedAt: null,
+        ),
+        dueStatus: base.dueStatus,
+        assignedToMe: false,
+      );
+    }
+
+    await pump(tester, chores: [
+      due('c1', 'Bathroom', 3),
+      due('c2', 'Vacuum', 1),
+      due('c3', 'Plants', 2),
+    ]);
+    final ys = [
+      for (final name in ['Vacuum', 'Plants', 'Bathroom'])
+        tester.getTopLeft(find.text(name)).dy,
+    ];
+    expect(ys, [...ys]..sort());
+    expect(find.textContaining(l10n.momentDayTomorrow), findsOneWidget);
+  });
+
   // Journey 3: the turn passing on is confirmed where the person looks.
   testWidgets("marking someone else's turn done says who is next", (
     tester,
@@ -522,7 +570,17 @@ void main() {
   testWidgets('undoing the last turn from the sheet confirms it', (
     tester,
   ) async {
-    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', doneBefore: true),
+      _chore('c2', 'Take out the bins'),
+    ]);
+
+    // Nothing to take back on a chore never done.
+    await tester.tap(find.text('Take out the bins'));
+    await settle(tester);
+    expect(find.text(l10n.choreDetailUndoLast), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
 
     await tester.tap(find.text('Clean the bathroom'));
     await settle(tester);

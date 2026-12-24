@@ -25,6 +25,9 @@ type WeeklySummary struct {
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
 	now        func() time.Time
+	// started is when this server came up: a household whose nine o'clock
+	// was before that may have missed its summary.
+	started time.Time
 }
 
 const weeklySummaryAdvisoryLockKey int64 = 0x6d69746c697374
@@ -43,17 +46,17 @@ type weeklySummaryLedger interface {
 
 // NewWeeklySummary creates a new WeeklySummary job.
 func NewWeeklySummary(db repositories.DBTX, push Pusher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log, now: time.Now}
+	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log, now: time.Now, started: time.Now()}
 }
 
 // NewWeeklySummaryWithDispatcher creates a WeeklySummary that persists feed rows via the dispatcher.
 func NewWeeklySummaryWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now}
+	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now, started: time.Now()}
 }
 
 // WithClock makes the job read the time from now (tests).
 func (s *WeeklySummary) WithClock(now func() time.Time) *WeeklySummary {
-	s.now = now
+	s.now, s.started = now, now()
 	return s
 }
 
@@ -70,7 +73,9 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 	if !mondayMorningSomewhere(now) {
 		return
 	}
-	ctx := context.Background()
+	// Done before the next hour's run.
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
+	defer cancel()
 	s.log.Info().Msg("weekly summary job started")
 	if claimer, ok := s.repo.(weeklySummaryClaimer); ok {
 		release, acquired, err := claimer.TryClaim(ctx)
@@ -111,7 +116,7 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 		if sent[act.GroupID] {
 			continue // sent by another replica or an earlier run
 		}
-		if !mondayMorning(now.In(householdtime.Location(act.TimeZone))) {
+		if !s.dueIn(now.In(householdtime.Location(act.TimeZone))) {
 			continue
 		}
 		story, err := s.repo.WeekStory(ctx, act.GroupID, now, act.TimeZone)
@@ -134,14 +139,27 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 	}
 }
 
-// mondayMorning reports whether local (a household's time) is the hour its
-// weekly summary goes out.
+// dueIn reports whether a household's summary goes out at local, its time:
+// at nine, or later that morning when this server was not up at nine. Only
+// then, as HouseholdsSentSince cannot see a summary the people it reached
+// have since dismissed.
+func (s *WeeklySummary) dueIn(local time.Time) bool {
+	if !mondayMorning(local) {
+		return false
+	}
+	nine := time.Date(local.Year(), local.Month(), local.Day(), householdtime.MorningHour, 0, 0, 0, local.Location())
+	return local.Hour() == householdtime.MorningHour || s.started.After(nine)
+}
+
+// mondayMorning reports whether local (a household's time) is in the hours
+// its weekly summary can go out.
 func mondayMorning(local time.Time) bool {
-	return local.Weekday() == time.Monday && local.Hour() == householdtime.MorningHour
+	h := local.Hour()
+	return local.Weekday() == time.Monday && h >= householdtime.MorningHour && h < householdtime.MorningHour+choreReminderWindow
 }
 
 // mondayMorningSomewhere reports whether some zone (UTC-12 to UTC+14, in
-// quarter hours) is in its Monday summary hour now.
+// quarter hours) is in its Monday summary hours now.
 func mondayMorningSomewhere(now time.Time) bool {
 	for off := -12 * time.Hour; off <= 14*time.Hour; off += 15 * time.Minute {
 		if mondayMorning(now.UTC().Add(off)) {
@@ -351,7 +369,9 @@ func (r *weeklySummaryRepoImpl) TryClaim(ctx context.Context) (func() error, boo
 		return nil, false, fmt.Errorf("begin weekly summary claim: %w", err)
 	}
 	var acquired bool
-	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1)`, weeklySummaryAdvisoryLockKey).Scan(&acquired); err != nil {
+	// The transaction only holds the lock while the job works elsewhere, so the
+	// pool's limit on idle transactions must not end it.
+	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1) FROM set_config('idle_in_transaction_session_timeout', '0', true)`, weeklySummaryAdvisoryLockKey).Scan(&acquired); err != nil {
 		_ = tx.Rollback(ctx)
 		return nil, false, fmt.Errorf("acquire weekly summary claim: %w", err)
 	}

@@ -411,3 +411,34 @@ func TestLocalFileWithNoRecordedTypeIsNotServedByItsName(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, pngBytes, body, "the sniff does not eat the start of the file")
 }
+
+// A photo sent over a slow connection takes longer than the server's write
+// timeout; the phone is still told that it arrived.
+func TestASlowUploadIsAnswered(t *testing.T) {
+	l, _ := newTestLocalStore(t, "https://api.example.test")
+	r := chi.NewRouter()
+	r.Route("/api/v1", l.RegisterRoutes)
+	srv := httptest.NewUnstartedServer(r)
+	srv.Config.WriteTimeout = 200 * time.Millisecond
+	srv.Start()
+	defer srv.Close()
+
+	u, err := url.Parse(l.GetUploadURL("groups/g/slow.jpg", "image/jpeg", 4, time.Minute))
+	require.NoError(t, err)
+	body, send := io.Pipe()
+	go func() {
+		for _, b := range []byte("slow") {
+			time.Sleep(100 * time.Millisecond)
+			_, _ = send.Write([]byte{b})
+		}
+		_ = send.Close()
+	}()
+	req, err := http.NewRequest(http.MethodPut, srv.URL+u.RequestURI(), body)
+	require.NoError(t, err)
+	req.ContentLength = 4
+	req.Header.Set("Content-Type", "image/jpeg")
+	res, err := srv.Client().Do(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	require.Equal(t, http.StatusOK, res.StatusCode)
+}

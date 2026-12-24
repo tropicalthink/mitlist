@@ -31,6 +31,13 @@ class MitlistAnimations {
   // that finishes sooner never flashes one.
   static const Duration skeletonReveal = Duration(milliseconds: 250);
 
+  // The same for a page whose code is still on its way (web).
+  static const Duration partReveal = Duration(milliseconds: 500);
+
+  // The restore screen's logo and spinner, in over the last third only: a
+  // session usually comes back before they would show.
+  static const Duration restoreReveal = Duration(milliseconds: 600);
+
   // One pulse of a live dot (the pinwall board's presence marker).
   static const Duration livePulse = Duration(milliseconds: 1700);
 

@@ -286,8 +286,8 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
             runSpacing: MitlistSpacing.sm,
             children: _groups.map((group) {
               return AppChip(
-                label: group.name.length > 30
-                    ? '${group.name.substring(0, 28)}\u2026'
+                label: group.name.characters.length > 30
+                    ? '${group.name.characters.take(28)}\u2026'
                     : group.name,
                 selected: _selectedGroupId == group.id,
                 onSelected: _isSubmitting

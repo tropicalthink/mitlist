@@ -84,6 +84,9 @@ type GroupMemberProfile struct {
 	// RemovedBy is who removed a former member (absent when they left or
 	// their stay ended).
 	RemovedBy *uuid.UUID `json:"removed_by,omitempty"`
+	// MergedInto is the member a former guest turned out to be ("That was
+	// me", D-83); not sent.
+	MergedInto *uuid.UUID `json:"-"`
 	// What the reader of the member list may do about this member.
 	CanRemove      bool `json:"can_remove"`
 	CanAskMovedOut bool `json:"can_ask_moved_out"`

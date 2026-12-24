@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'l10n/app_language.dart';
 import 'l10n/app_localizations.dart';
 import 'theme/theme.dart';
 import 'router.dart';
@@ -29,14 +31,19 @@ import 'providers/home_widgets_provider.dart';
 import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/invite_door.dart';
 import 'services/product_events.dart';
+import 'services/words/words.dart';
+import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
+import 'widgets/menu_arrow_keys.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/recipe_import_queue_listener.dart';
 
 import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
 import 'utils/notification_copy.dart';
+import 'utils/screen_reader_page.dart';
 
 class MitlistApp extends ConsumerStatefulWidget {
   const MitlistApp({super.key});
@@ -51,19 +58,31 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   StreamSubscription? _fcmSub;
   StreamSubscription? _fcmTapSub;
   StreamSubscription<bool>? _connectivitySub;
+  bool _wasOffline = false;
   bool _deferredInitDone = false;
   Future<void> _languageReport = Future.value();
+
+  late final _screenReaderPage = ScreenReaderPage();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (kIsWeb) _screenReaderPage.start();
     // The live-update stream backs off up to a minute while the network is
-    // gone; reconnect as soon as it is back rather than at the next tick.
+    // gone, and one that was open may be dead without knowing it: a fresh one
+    // as soon as the network is back.
     _connectivitySub =
         ref.read(connectivityServiceProvider).onStatusChange.listen((online) {
-      if (online) ref.read(sseServiceProvider).wake();
+      if (!online) {
+        _wasOffline = true;
+        return;
+      }
+      final sse = ref.read(sseServiceProvider);
+      _wasOffline ? sse.backOnline() : sse.renew();
+      _wasOffline = false;
     });
+    unawaited(InviteDoor(ref).open());
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
       // finishes. Subscribe immediately; failed delivery is retained and
@@ -84,13 +103,13 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     // Cold-start pull of the active household, so screens never sit on stale
     // cache without at least attempting (and surfacing) a refresh.
     unawaited(ref.read(initialSyncProvider.notifier).start());
-    // Kick off the grocery/alias seed as early as possible (app bootstrap,
+    // Read the word list and its model as early as possible (app bootstrap,
     // right after auth) rather than waiting for whichever screen the user
-    // opens first — it's a one-time but heavy load (~280k alias rows) that
-    // shares the same serial DB connection as interactive list writes, so
-    // starting it here gives it a head start before the user is likely to be
-    // actively typing into a list.
-    ref.read(grocerySeedProvider);
+    // opens first, so the model has read the names before anyone types.
+    unawaited(ref
+        .read(grocerySeedProvider.future)
+        .then((_) => Words.shipped.warm())
+        .catchError((Object _) {}));
     if (IapService.isSupported) {
       unawaited(
         ref
@@ -138,6 +157,8 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
   Future<void> _reportLanguage() async {
     try {
+      // First, also signed out: a new household's currency goes by it.
+      final timeZone = await deviceTimeZone();
       await ref.read(localeProvider.notifier).ready;
       if (!mounted || !ref.read(authStateProvider)) return;
       final language = effectiveLanguageCode(
@@ -146,7 +167,6 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       );
       final authService = await ref.read(authServiceProviderAsync.future);
       final prefs = await SharedPreferences.getInstance();
-      final timeZone = await deviceTimeZone();
       final marker = languageToQueueMarker(
         language: language,
         me: authService.cachedMe,
@@ -275,6 +295,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     _fcmTapSub?.cancel();
     _connectivitySub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    if (kIsWeb) _screenReaderPage.stop();
     super.dispose();
   }
 
@@ -395,6 +416,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     final themeMode = ref.watch(themeModeProvider);
     final accent = ref.watch(effectiveAccentProvider);
     final boldText = ref.watch(boldTextProvider);
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final locale = ref.watch(localeProvider);
     // Keep the grocery label language in sync with the app locale so canonical
     // items render in the user's language (de/en/fr/es shipped in the seed).
@@ -404,12 +426,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       title: 'mitlist',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _scaffoldMessengerKey,
-      theme: MitlistTheme.lightWith(accent, boldText: boldText),
-      darkTheme: MitlistTheme.darkWith(accent, boldText: boldText),
+      theme: MitlistTheme.lightWith(accent,
+          boldText: boldText, highContrast: highContrast),
+      darkTheme: MitlistTheme.darkWith(accent,
+          boldText: boldText, highContrast: highContrast),
       themeMode: themeMode,
       routerConfig: router,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {
@@ -435,6 +459,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         if (data != mediaQuery) {
           content = MediaQuery(data: data, child: content);
         }
+        content = MenuArrowKeys(child: FocusRing(child: content));
 
         return IntlLocaleScope(child: content);
       },

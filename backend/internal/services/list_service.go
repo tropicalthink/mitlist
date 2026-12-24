@@ -15,6 +15,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/validation"
@@ -197,6 +198,16 @@ func (s *ListService) CreateList(ctx context.Context, user *models.User, list *m
 	if !models.IsListType(list.Type) {
 		return &api.ValidationError{Field: "type", Message: "unknown list type"}
 	}
+	if done, err := createOnce(ctx, "list", &list.ID, func(id uuid.UUID) error {
+		made, err := s.listRepo.GetListByID(ctx, id)
+		if err == nil {
+			*list = *made
+			s.publishListEvent(ctx, "list:created", list.GroupID, list.ID)
+		}
+		return err
+	}); done || err != nil {
+		return err
+	}
 	if err := s.listRepo.CreateList(ctx, list); err != nil {
 		return err
 	}
@@ -225,7 +236,7 @@ func (s *ListService) GetList(ctx context.Context, user *models.User, listID uui
 const listHubPreviewLines = 4
 
 // ListLists returns all lists for a group the user belongs to, each with
-// the first lines of its items.
+// the first lines of its items and how many it has.
 func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error) {
 	lists, err := s.ListListsWithoutPreviews(ctx, user, groupID, limit, offset)
 	if err != nil || len(lists) == 0 {
@@ -235,14 +246,14 @@ func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID 
 	for i := range lists {
 		ids[i] = lists[i].ID
 	}
-	previews, err := s.listRepo.ListItemPreviewLinesByListIDs(ctx, ids, listHubPreviewLines)
+	cards, err := s.listRepo.ListCardsByListIDs(ctx, ids, listHubPreviewLines)
 	if err != nil {
 		return lists, nil
 	}
 	for i := range lists {
-		if p, ok := previews[lists[i].ID]; ok && len(p) > 0 {
-			lists[i].ItemPreview = p
-		}
+		card := cards[lists[i].ID]
+		lists[i].ItemPreview = card.Preview
+		lists[i].ItemCount = &card.Items
 	}
 	return lists, nil
 }
@@ -390,6 +401,17 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	// Append at the end of the list (the repo resolves the sentinel to max+1).
 	item.Position = -1
 	if err := checkItemNumbers(item); err != nil {
+		return err
+	}
+	if done, err := createOnce(ctx, "list item", &item.ID, func(id uuid.UUID) error {
+		// A housemate may have deleted it since: it stays deleted.
+		made, err := s.listRepo.GetItemEvenDeleted(ctx, id)
+		if err == nil {
+			*item = *made
+			s.publishItem(ctx, "list:item_created", list.GroupID, item)
+		}
+		return err
+	}); done || err != nil {
 		return err
 	}
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
@@ -625,7 +647,21 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	// a line without one takes this one), else a new line is made. Adds and
 	// removals of one name wait for each other, so each one counts and two
 	// never make two lines.
+	var (
+		newID uuid.UUID
+		made  *models.ListItem
+	)
+	if done, err := createOnce(ctx, "list item", &newID, func(id uuid.UUID) (err error) {
+		made, err = s.listRepo.GetItemEvenDeleted(ctx, id)
+		if err == nil {
+			s.publishItem(ctx, "list:item_created", list.GroupID, made)
+		}
+		return err
+	}); done || err != nil {
+		return made, err
+	}
 	item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
+		ID:              newID,
 		ListID:          listID,
 		Name:            name,
 		Quantity:        amount,
@@ -662,7 +698,7 @@ type ListItemAmountInput struct {
 	CanonicalItemID *uuid.UUID
 }
 
-// AddItemsBatch adds or merges multiple items into a list with one list/membership fetch.
+// AddItemsBatch adds or merges multiple items into a list, all of them or none.
 func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, listID uuid.UUID, inputs []ListItemAmountInput) ([]models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
@@ -682,86 +718,47 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 		return nil, err
 	}
 
-	existingItems, err := s.listRepo.ListItemsByList(ctx, listID, 0, 0)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list items: %w", err)
-	}
-	type itemKey struct {
-		name string
-		unit string
-	}
-	// Rows match on case- and space-insensitive name and unit, so "Onion" from
-	// a recipe tops up the "onion" already on the list. An open row wins over a
-	// checked one with the same name.
-	existingByKey := make(map[itemKey]*models.ListItem, len(existingItems))
-	for i := range existingItems {
-		key := itemKey{name: normalizeItemName(existingItems[i].Name), unit: normalizeItemName(existingItems[i].Unit)}
-		if current, ok := existingByKey[key]; ok && !current.Checked {
-			continue
-		}
-		existingByKey[key] = &existingItems[i]
-	}
-
-	result := make([]models.ListItem, 0, len(inputs))
+	adds := make([]models.ListItem, 0, len(inputs))
 	for _, input := range inputs {
 		name := strings.TrimSpace(input.Name)
-		unit := strings.TrimSpace(input.Unit)
-		note := strings.TrimSpace(input.Note)
 		if name == "" {
 			return nil, &api.ValidationError{Field: "name", Message: "item name is required"}
 		}
 		if input.Amount <= 0 {
 			return nil, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 		}
-		key := itemKey{name: normalizeItemName(name), unit: normalizeItemName(unit)}
-		if item, ok := existingByKey[key]; ok && item.Checked {
-			// Bought last time: this is a fresh need, not more of the old one.
-			before := *item
-			item.Quantity = input.Amount
-			item.Checked = false
-			if note != "" && strings.TrimSpace(item.Note) == "" {
-				item.Note = note
-			}
-			if item.CanonicalItemID == nil {
-				item.CanonicalItemID = input.CanonicalItemID
-			}
-			if err := checkItemNumbers(item); err != nil {
-				return nil, err
-			}
-			if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
-				return nil, fmt.Errorf("failed to update item: %w", err)
-			}
-			s.publishItem(ctx, "list:item_updated", list.GroupID, item)
-			s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
-			result = append(result, *item)
-			continue
-		}
-		// An open line tops up in place (as AddItemAmount), else one is made:
-		// another add of the same words arriving meanwhile counts too.
-		item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
-			ListID:          listID,
+		adds = append(adds, models.ListItem{
 			Name:            name,
 			Quantity:        input.Amount,
-			Unit:            unit,
-			Note:            note,
+			Unit:            strings.TrimSpace(input.Unit),
+			Note:            strings.TrimSpace(input.Note),
 			CanonicalItemID: input.CanonicalItemID,
 			AddedBy:         &user.ID,
 			Position:        -1, // append at the end (repo resolves to max+1)
-		}, checkItemNumbers)
-		if err != nil {
-			var invalid *api.ValidationError
-			if errors.As(err, &invalid) {
-				return nil, err
-			}
-			return nil, fmt.Errorf("failed to add item: %w", err)
+		})
+	}
+	// All of them or none, and once for the request: sent again because its
+	// answer was lost, it is answered with the lines its amounts went onto.
+	batch, _ := replay.ID(ctx, "list item batch")
+	added, again, err := s.listRepo.AddAmounts(ctx, batch, user.ID, listID, adds, checkItemNumbers)
+	if err != nil {
+		var invalid *api.ValidationError
+		if errors.As(err, &invalid) {
+			return nil, err
 		}
+		return nil, fmt.Errorf("failed to add items: %w", err)
+	}
+	result := make([]models.ListItem, 0, len(added))
+	for i := range added {
+		item := &added[i].Item
 		event := "list:item_updated"
-		if created {
+		if added[i].Created || again {
 			event = "list:item_created"
 		}
 		s.publishItem(ctx, event, list.GroupID, item)
-		s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
-		existingByKey[key] = item
+		if !again {
+			s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
+		}
 		result = append(result, *item)
 	}
 	return result, nil
@@ -1082,6 +1079,7 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 		return nil, false, err
 	}
 	if created {
+		publishListItemsCharged(ctx, s.hub, list.GroupID, listID)
 		return expense, true, nil
 	}
 	expense, err = s.expenses.GetExpense(ctx, user.ID, id)

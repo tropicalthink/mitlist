@@ -4166,5 +4166,61 @@ const _glyphWords = <_Words>[
     'chocolate en tableta',
     form: true,
   ),
-  _Words(ItemGlyph('🌭', 'meat'), 'cervelas|tea sausage'),
+  _Words(
+    ItemGlyph('🌭', 'meat'),
+    'cervelas|tea sausage|black pudding|pate de higado',
+  ),
+  // The word list's own names that nothing above reads.
+  _Words(ItemGlyph('🍏', 'produce'), 'pommes vertes|pommes a cuire'),
+  _Words(ItemGlyph('🥣', 'pantry'), 'cerealien|granola bar|granola bars'),
+  _Words(ItemGlyph('🧴', 'personal care'), 'shampoing|shampoings'),
+  _Words(ItemGlyph('🧀', 'dairy'), 'parmezaan|gruyer|gouda mi vieux'),
+  _Words(ItemGlyph('🌾', 'pantry'), 'cuscus|maicena|boulgour|baksoda'),
+  _Words(ItemGlyph('🌿', 'produce'), 'origan'),
+  _Words(ItemGlyph('🌱', 'produce'), 'mastuerzo'),
+  _Words(ItemGlyph('🥬', 'produce'), 'trevise|artisjokken|salatherzen'),
+  _Words(ItemGlyph('🌶', 'produce'), 'chilipeper|chilipepers|gochugaru'),
+  _Words(ItemGlyph('🧂', 'pantry'), 'chilli powder'),
+  _Words(
+    ItemGlyph('☕', 'beverages'),
+    'coffee powder|coffee substitute|malt coffee|malt coffee powder',
+  ),
+  _Words(ItemGlyph('🧴', 'personal care'), 'hand sanitiser|hand sanitizer'),
+  _Words(ItemGlyph('🧹', 'household'), 'washing up brush|dish brush'),
+  _Words(ItemGlyph('🧺', 'household'), 'washing line|clothesline'),
+  _Words(ItemGlyph('🗑', 'pet'), 'poo bags|dog poop bags'),
+  _Words(ItemGlyph('🫜', 'produce'), 'manioc|cassave'),
+  _Words(ItemGlyph('🥔', 'produce'), 'krieltjes'),
+  _Words(ItemGlyph('🍖', 'meat'), 'mortadelle|parmaham|choped'),
+  _Words(ItemGlyph('🥩', 'meat'), 'runderborst'),
+  _Words(ItemGlyph('🧃', 'beverages'), 'bessensap'),
+  _Words(ItemGlyph('🥜', 'pantry'), 'poudre d amandes|amandelmeel'),
+  _Words(ItemGlyph('🍝', 'pantry'), 'noquis|espirales|lacitos'),
+  _Words(ItemGlyph('🍟', 'frozen'), 'patatas fritas congeladas'),
+  _Words(
+    ItemGlyph('🍿', 'snacks'),
+    'patatas fritas de bolsa|chips de tortilla',
+  ),
+  _Words(
+    ItemGlyph('🍫', 'spreads'),
+    'chocopasta|chocoladepasta|pate a tartiner au chocolat|'
+    'schokocreme|hazelnootpasta',
+  ),
+  _Words(
+    ItemGlyph('🍫', 'snacks'),
+    'kakao pulver|poudre de cacao|polvo de cacao',
+  ),
+  _Words(
+    ItemGlyph('🍗', 'meat'),
+    'ground turkey|turkey mince|minced turkey|kalkoengehakt|'
+    'carne picada de pavo|pavo picado',
+  ),
+  _Words(ItemGlyph('🥃', 'beverages'), 'ginebra'),
+  _Words(ItemGlyph('🍞', 'bakery'), 'knackebrod'),
+  _Words(
+    _kindOnly,
+    'butternut|butternut squash|butternutkurbis|courge butternut|'
+    'calabaza cacahuete|spaghetti squash|spaghettikurbis|courge spaghetti|'
+    'spaghettipompoen',
+  ),
 ];

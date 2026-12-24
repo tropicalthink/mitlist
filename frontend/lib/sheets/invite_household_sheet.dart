@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import 'package:share_plus/share_plus.dart';
-
 import '../models/group_models.dart';
 import '../providers/billing_provider.dart';
 import '../providers/group_provider.dart';
@@ -16,6 +14,7 @@ import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
+import '../utils/share_text.dart';
 import '../utils/invite_link.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -23,6 +22,7 @@ import '../widgets/app_button.dart';
 import '../widgets/app_toast.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 
 class InviteHouseholdSheet extends ConsumerStatefulWidget {
   const InviteHouseholdSheet({super.key, required this.groupId});
@@ -78,15 +78,10 @@ class InviteHouseholdSheet extends ConsumerStatefulWidget {
         groupId,
         const InviteMemberRequest(role: 'member'),
       );
-      await SharePlus.instance.share(
-        ShareParams(
-          text: inviteShareText(
-            invite.code,
-            l10n,
-            base: await container.read(inviteLinkBaseProvider.future),
-          ),
-        ),
-      );
+      final base = await container.read(inviteLinkBaseProvider.future);
+      if (!context.mounted) return;
+      await shareText(context,
+          text: inviteShareText(invite.code, l10n, base: base));
     } catch (e) {
       if (e is ApiException && e.isPaymentRequired) {
         container.invalidate(householdEntitlementProvider(groupId));
@@ -245,37 +240,43 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
           if (_codeParts.isNotEmpty) ...[
             Semantics(
               label: l10n.inviteCodeLabel(code.trim()),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _codeParts.length; i++) ...[
-                    if (i > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.xs,
+              // A long code shrinks to the sheet instead of running off it.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < _codeParts.length; i++) ...[
+                      if (i > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MitlistSpacing.xs,
+                          ),
+                          child: Text(
+                            '—',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
                         ),
-                        child: Text(
-                          '—',
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                        ),
+                      _AnimatedSegment(
+                        key: ValueKey('${_invite?.code}-$i'),
+                        text: _codeParts[i],
+                        controller: _codeAnim,
+                        startFraction: (_codeParts.length > 1)
+                            ? (i / _codeParts.length) * 0.4
+                            : 0.0,
+                        endFraction: ((i / _codeParts.length) * 0.4 + 0.6)
+                            .clamp(0.0, 1.0),
                       ),
-                    _AnimatedSegment(
-                      key: ValueKey('${_invite?.code}-$i'),
-                      text: _codeParts[i],
-                      controller: _codeAnim,
-                      startFraction: (_codeParts.length > 1)
-                          ? (i / _codeParts.length) * 0.4
-                          : 0.0,
-                      endFraction:
-                          ((i / _codeParts.length) * 0.4 + 0.6).clamp(0.0, 1.0),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(height: MitlistSpacing.lg),
@@ -285,51 +286,46 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
           FadeTransition(
             opacity: _qrAnim,
             child: Center(
-              child: Semantics(
+              child: AppTap(
                 label: l10n.inviteQrTitle,
-                button: true,
-                child: GestureDetector(
-                  onTap: _copyCode,
-                  child: code.isEmpty
-                      ? SizedBox(
-                          width: InviteHouseholdSheet._qrSize,
-                          height: InviteHouseholdSheet._qrSize,
-                        )
-                      : Builder(
-                          builder: (context) {
-                            final qrFg =
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black;
-                            return QrImageView(
-                              data: buildWebInviteLink(
-                                code,
-                                base: ref
-                                    .watch(inviteLinkBaseProvider)
-                                    .valueOrNull,
-                              ),
-                              version: QrVersions.auto,
-                              size: InviteHouseholdSheet._qrSize,
-                              backgroundColor: Colors.transparent,
-                              eyeStyle: QrEyeStyle(color: qrFg),
-                              dataModuleStyle: QrDataModuleStyle(color: qrFg),
-                              errorCorrectionLevel: QrErrorCorrectLevel.M,
-                              semanticsLabel: l10n.inviteQrSemantic,
-                              errorStateBuilder: (context, _) => SizedBox(
-                                width: InviteHouseholdSheet._qrSize,
-                                height: InviteHouseholdSheet._qrSize,
-                                child: Center(
-                                  child: Text(
-                                    l10n.inviteQrUnavailable,
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
-                                  ),
+                onTap: _copyCode,
+                child: code.isEmpty
+                    ? SizedBox(
+                        width: InviteHouseholdSheet._qrSize,
+                        height: InviteHouseholdSheet._qrSize,
+                      )
+                    : Builder(
+                        builder: (context) {
+                          final qrFg =
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black;
+                          return QrImageView(
+                            data: buildWebInviteLink(
+                              code,
+                              base:
+                                  ref.watch(inviteLinkBaseProvider).valueOrNull,
+                            ),
+                            version: QrVersions.auto,
+                            size: InviteHouseholdSheet._qrSize,
+                            backgroundColor: Colors.transparent,
+                            eyeStyle: QrEyeStyle(color: qrFg),
+                            dataModuleStyle: QrDataModuleStyle(color: qrFg),
+                            errorCorrectionLevel: QrErrorCorrectLevel.M,
+                            semanticsLabel: l10n.inviteQrSemantic,
+                            errorStateBuilder: (context, _) => SizedBox(
+                              width: InviteHouseholdSheet._qrSize,
+                              height: InviteHouseholdSheet._qrSize,
+                              child: Center(
+                                child: Text(
+                                  l10n.inviteQrUnavailable,
+                                  style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ),
           ),
@@ -389,13 +385,12 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
             icon: const AppIcon(name: 'share', size: 18),
             onPressed: code.isEmpty
                 ? null
-                : () => SharePlus.instance.share(
-                      ShareParams(
-                        text: inviteShareText(
-                          code,
-                          l10n,
-                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
-                        ),
+                : () => shareText(
+                      context,
+                      text: inviteShareText(
+                        code,
+                        l10n,
+                        base: ref.read(inviteLinkBaseProvider).valueOrNull,
                       ),
                     ),
           ),

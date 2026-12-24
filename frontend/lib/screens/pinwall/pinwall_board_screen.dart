@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,6 +36,7 @@ import '../../widgets/pinwall/pinwall_composer.dart';
 import '../../widgets/pinwall/pinwall_note_card.dart';
 import 'pinwall_board_controller.dart';
 import 'pinwall_board_layout.dart';
+export 'pinwall_board_page.dart';
 import 'pinwall_board_canvas.dart';
 import 'pinwall_board_keepsake.dart';
 import 'pinwall_board_presence.dart';
@@ -90,22 +92,6 @@ class PinwallBoardScreen extends ConsumerStatefulWidget {
 
   /// A note to bring into view on opening: the one a reminder was about.
   final String? focusPostId;
-
-  /// The board as the `pinwallBoard` route (`/home/pinwall?note=<id>`),
-  /// which a note's reminder (the notification, the calendar) opens. It
-  /// floats over Home like the board Home's "All notes" opens.
-  static Page<void> page({LocalKey? key, String? focusPostId}) {
-    return CustomTransitionPage<void>(
-      key: key,
-      opaque: false,
-      barrierColor: Colors.transparent,
-      transitionDuration: BoardLayout.zoomDuration,
-      reverseTransitionDuration: BoardLayout.zoomDuration,
-      child: _PinwallBoardRoute(focusPostId: focusPostId),
-      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
-    );
-  }
 
   static Future<void> show(
     BuildContext context, {
@@ -269,6 +255,13 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       _didSetInitialTransform = true;
       _centerOnNotes();
     }
+  }
+
+  @override
+  void deactivate() {
+    // While the providers are still there to save it with.
+    _board.saveNudge();
+    super.deactivate();
   }
 
   @override
@@ -467,6 +460,62 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     );
   }
 
+  /// How far one arrow key, or one step of a screen reader's action, moves a
+  /// note.
+  static const double _nudgeStep = MitlistSpacing.space6;
+
+  void _nudge(String id, Offset step) {
+    if (_board.nudge(id, step * _nudgeStep)) _bringIntoView(id);
+  }
+
+  /// A note reached with Tab, or moved with the arrow keys, is on screen.
+  void _bringIntoView(String id) {
+    final pos = _board.positions[id];
+    if (pos == null) return;
+    final size = MediaQuery.sizeOf(context);
+    final view = _transformCtrl.value;
+    final scale = view.getMaxScaleOnAxis();
+    final note = MatrixUtils.transformRect(
+        view, pos & Size(_board.noteWidthById(id), _board.cardH));
+    // Clear of the controls at the top.
+    final room = Rect.fromLTRB(MitlistSpacing.md, MitlistSpacing.space16,
+        size.width - MitlistSpacing.md, size.height - MitlistSpacing.md);
+    if (room.contains(note.topLeft) && room.contains(note.bottomRight)) return;
+    final centre = pos + Offset(_board.noteWidthById(id) / 2, _board.cardH / 2);
+    _transformCtrl.value = Matrix4.identity()
+      ..translateByDouble(size.width / 2 - centre.dx * scale,
+          size.height / 2 - centre.dy * scale, 0, 1)
+      ..scaleByDouble(scale, scale, 1, 1);
+  }
+
+  /// The free board for the keyboard: Tab goes from note to note and brings
+  /// each into view, the arrow keys move it.
+  Widget _keyed(String id, Widget card) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+              _nudge(id, const Offset(0, -1)),
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+              _nudge(id, const Offset(0, 1)),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              _nudge(id, const Offset(-1, 0)),
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              _nudge(id, const Offset(1, 0)),
+        },
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onFocusChange: (focused) {
+            if (focused &&
+                FocusManager.instance.highlightMode ==
+                    FocusHighlightMode.traditional) {
+              _bringIntoView(id);
+            }
+          },
+          child: card,
+        ),
+      );
+
   Future<void> _persistPosition(String postId, double x, double y) async {
     final repo = await ref.read(pinwallRepositoryProvider.future);
     await repo.updatePostPositionOfflineFirst(widget.groupId, postId, x, y);
@@ -599,6 +648,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       post: post,
       width: width,
       onOpenLinkedEntity: (ctx) => _openLinkedEntity(ctx, post),
+      onMove: (step) => _nudge(post.id, step),
       onEdit: () {
         MomentDirector.of(context).touch();
         showPinwallNoteEditorSheet(
@@ -683,7 +733,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                   Padding(
                     key: newestFirst[i].id == widget.focusPostId
                         ? _focusKey
-                        : ValueKey(newestFirst[i].id),
+                        // Not the id: that changes as a note pinned here syncs.
+                        : ValueKey(_board.orderOf(newestFirst[i].id)),
                     padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
                     child: Center(
                       child: PinwallFocusWash(
@@ -737,7 +788,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     final note = id != PinwallBoardController.statsId &&
         id != PinwallBoardController.tonightId;
     final item = BoardDraggableItem(
-      key: ValueKey(id),
+      key: ValueKey(_board.keyOf(id)),
       position: position,
       isActive: active,
       entrance: entrance,
@@ -803,14 +854,15 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
               width: _board.noteWidth(post));
           return (
             id: id,
-            order: 2 + i,
+            // Newest first in the list, so the newest is on top of the pile.
+            order: 2 + _board.posts.length - i,
             child: _boardItem(
               id,
               position: _board.positions[id]!,
               entrance: initial,
               onDrag: (d) => _board.onNoteDrag(id, d),
               childKey: card,
-              child: () => card,
+              child: () => _keyed(id, card),
             ),
           );
         }(),
@@ -836,8 +888,11 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
         ? MitlistColors.pinwallBoardBorderDark
         : MitlistColors.pinwallBoardBorder;
 
+    // The free board means nothing to a screen reader: notes lie anywhere,
+    // most of them off screen. It gets the phone's column, newest first.
     final phone = MediaQuery.sizeOf(context).shortestSide <
-        BoardLayout.freeBoardMinShortestSide;
+            BoardLayout.freeBoardMinShortestSide ||
+        MediaQuery.accessibleNavigationOf(context);
     _focusAfterFrame(phone: phone);
 
     // Keep the board in sync with the realtime stream while it's open, so a
@@ -847,176 +902,190 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       (_, next) => next.whenData(_onLivePosts),
     );
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Hero(
-        tag: 'pinwall_board_${widget.groupId}',
-        flightShuttleBuilder: (ctx, anim, dir, fromCtx, toCtx) {
-          return AnimatedBuilder(
-            animation: anim,
-            builder: (_, __) => Container(
-              decoration: BoxDecoration(
-                color: boardBg,
-                borderRadius: BorderRadius.circular(
-                  MitlistTheme.radiusLg * (1.0 - anim.value),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            unawaited(Navigator.of(context).maybePop()),
+      },
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        includeSemantics: false,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Hero(
+            tag: 'pinwall_board_${widget.groupId}',
+            flightShuttleBuilder: (ctx, anim, dir, fromCtx, toCtx) {
+              return AnimatedBuilder(
+                animation: anim,
+                builder: (_, __) => Container(
+                  decoration: BoxDecoration(
+                    color: boardBg,
+                    borderRadius: BorderRadius.circular(
+                      MitlistTheme.radiusLg * (1.0 - anim.value),
+                    ),
+                    border: Border.all(color: boardBorder, width: 2),
+                  ),
                 ),
-                border: Border.all(color: boardBorder, width: 2),
-              ),
-            ),
-          );
-        },
-        child: Stack(
-          // Fill the screen even though every layer below is Positioned.fill,
-          // so the board never collapses if the parent hands loose constraints.
-          fit: StackFit.expand,
-          children: [
-            if (phone)
-              Positioned.fill(child: _buildNoteColumn(context, dark: dark))
-            else ...[
-              // The wall the board hangs on — static behind the pannable cork, so
-              // panning/zooming reveals a framed board floating in space rather
-              // than an infinite sea of cork.
-              Positioned.fill(
-                child: CustomPaint(painter: BoardWallPainter(dark: dark)),
-              ),
-              // Board surface + notes (free pan/zoom over the static wall).
-              Positioned.fill(
-                child: InteractiveViewer(
-                  transformationController: _transformCtrl,
-                  minScale: 0.2,
-                  maxScale: 2.0,
-                  constrained: false,
-                  // Free-pan a canvas larger than the viewport; without this the
-                  // initial centered transform is clamped and snaps on first touch.
-                  boundaryMargin: const EdgeInsets.all(double.infinity),
-                  child: SizedBox(
-                    width: BoardLayout.boardW,
-                    height: BoardLayout.boardH,
-                    child: BoardCorkCanvas(
-                      dark: dark,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          ..._buildBoardItems(context, dark: dark),
-                          // A household keepsake (plan 072), pinned beside
-                          // the summary band.
-                          Positioned(
-                            left: BoardLayout.summaryRight +
-                                BoardLayout.summaryGap,
-                            top: BoardLayout.margin,
-                            child: BoardKeepsake(
-                              groupId: widget.groupId,
-                              width: BoardLayout.cardW * 1.4,
-                            ),
+              );
+            },
+            child: Stack(
+              // Fill the screen even though every layer below is Positioned.fill,
+              // so the board never collapses if the parent hands loose constraints.
+              fit: StackFit.expand,
+              children: [
+                if (phone)
+                  Positioned.fill(child: _buildNoteColumn(context, dark: dark))
+                else ...[
+                  // The wall the board hangs on — static behind the pannable cork, so
+                  // panning/zooming reveals a framed board floating in space rather
+                  // than an infinite sea of cork.
+                  Positioned.fill(
+                    child: CustomPaint(painter: BoardWallPainter(dark: dark)),
+                  ),
+                  // Board surface + notes (free pan/zoom over the static wall).
+                  Positioned.fill(
+                    child: InteractiveViewer(
+                      transformationController: _transformCtrl,
+                      minScale: 0.2,
+                      maxScale: 2.0,
+                      constrained: false,
+                      // Free-pan a canvas larger than the viewport; without this the
+                      // initial centered transform is clamped and snaps on first touch.
+                      boundaryMargin: const EdgeInsets.all(double.infinity),
+                      child: SizedBox(
+                        width: BoardLayout.boardW,
+                        height: BoardLayout.boardH,
+                        child: BoardCorkCanvas(
+                          dark: dark,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              ..._buildBoardItems(context, dark: dark),
+                              // A household keepsake (plan 072), pinned beside
+                              // the summary band.
+                              Positioned(
+                                left: BoardLayout.summaryRight +
+                                    BoardLayout.summaryGap,
+                                top: BoardLayout.margin,
+                                child: BoardKeepsake(
+                                  groupId: widget.groupId,
+                                  width: BoardLayout.cardW * 1.4,
+                                ),
+                              ),
+                              if (_board.posts.isEmpty)
+                                Positioned(
+                                  left: BoardLayout.margin,
+                                  top: BoardLayout.margin +
+                                      BoardLayout.summaryBandH,
+                                  width: BoardLayout.summaryRight -
+                                      BoardLayout.margin,
+                                  child: BoardEmptyHint(
+                                      dark: dark, onAdd: _composeNote),
+                                ),
+                            ],
                           ),
-                          if (_board.posts.isEmpty)
-                            Positioned(
-                              left: BoardLayout.margin,
-                              top:
-                                  BoardLayout.margin + BoardLayout.summaryBandH,
-                              width:
-                                  BoardLayout.summaryRight - BoardLayout.margin,
-                              child: BoardEmptyHint(
-                                  dark: dark, onAdd: _composeNote),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                ],
 
-            // Top controls
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(MitlistSpacing.md),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Takes the room, so add and close stay together at the
-                    // right however wide the presence bar is.
-                    Expanded(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // A phone board fills the screen it was opened
-                          // from, so a "Pinwall" label only repeats it.
-                          if (!phone) ...[
-                            BoardChip(
-                              label: l10n.pinwallBoardLabel,
-                              icon: Icons.push_pin_outlined,
-                              dark: dark,
-                            ),
-                            const SizedBox(width: MitlistSpacing.sm),
-                          ],
-                          Flexible(
-                            child: BoardPresenceBar(
-                              groupId: widget.groupId,
-                              meId: widget.me?.id,
-                              dark: dark,
-                            ),
+                // Top controls
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(MitlistSpacing.md),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Takes the room, so add and close stay together at the
+                        // right however wide the presence bar is.
+                        Expanded(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // A phone board fills the screen it was opened
+                              // from, so a "Pinwall" label only repeats it.
+                              if (!phone) ...[
+                                BoardChip(
+                                  label: l10n.pinwallBoardLabel,
+                                  icon: Icons.push_pin_outlined,
+                                  dark: dark,
+                                ),
+                                const SizedBox(width: MitlistSpacing.sm),
+                              ],
+                              Flexible(
+                                child: BoardPresenceBar(
+                                  groupId: widget.groupId,
+                                  meId: widget.me?.id,
+                                  dark: dark,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // With the board's other controls, not floating over the
+                        // notes in a corner. An empty board has its one way to
+                        // pin the first note in its middle instead.
+                        if (_board.posts.isNotEmpty) ...[
+                          const SizedBox(width: MitlistSpacing.sm),
+                          BoardAddNoteButton(
+                            dark: dark,
+                            compact: phone,
+                            onTap: _composeNote,
                           ),
                         ],
-                      ),
-                    ),
-                    // With the board's other controls, not floating over the
-                    // notes in a corner. An empty board has its one way to
-                    // pin the first note in its middle instead.
-                    if (_board.posts.isNotEmpty) ...[
-                      const SizedBox(width: MitlistSpacing.sm),
-                      BoardAddNoteButton(
-                        dark: dark,
-                        compact: phone,
-                        onTap: _composeNote,
-                      ),
-                    ],
-                    const SizedBox(width: MitlistSpacing.sm),
-                    BoardCloseButton(
-                      dark: dark,
-                      onClose: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Pan/zoom hint
-            if (_board.posts.isNotEmpty && !phone)
-              AnimatedPositioned(
-                duration: SpringCurve.settleTime(MitlistSprings.settle),
-                curve: const SpringCurve(MitlistSprings.settle),
-                bottom: _showHint ? 32 : -40,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Padding(
-                      // Leaves the chip room to shrink rather than run off the
-                      // screen once the hint is translated and text-scaled up.
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.lg),
-                      child: BoardChip(
-                        label: l10n.pinwallDragHint,
-                        icon: Icons.open_with_rounded,
-                        dark: dark,
-                      ),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        BoardCloseButton(
+                          dark: dark,
+                          onClose: () => Navigator.of(context).pop(),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-          ],
+
+                // Pan/zoom hint
+                if (_board.posts.isNotEmpty && !phone)
+                  AnimatedPositioned(
+                    duration: MitlistAnimations.resolve(
+                        context, SpringCurve.settleTime(MitlistSprings.settle)),
+                    curve: const SpringCurve(MitlistSprings.settle),
+                    bottom: _showHint ? 32 : -40,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Padding(
+                          // Leaves the chip room to shrink rather than run off the
+                          // screen once the hint is translated and text-scaled up.
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: MitlistSpacing.lg),
+                          child: BoardChip(
+                            label: l10n.pinwallDragHint,
+                            icon: Icons.open_with_rounded,
+                            dark: dark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Resolves what the board needs from the app's state when it opens as a
-/// route: the household on screen, the signed-in person, and the notes so
+/// The board as the `pinwallBoard` route (`/home/pinwall?note=<id>`), which a
+/// note's reminder (the notification, the calendar) opens; it floats over Home
+/// ([pinwallBoardPage]) like the board Home's "All notes" opens. Resolves what
+/// the board needs from the app's state: the household on screen, the signed-in person, and the notes so
 /// far (the board follows the live list from there).
-class _PinwallBoardRoute extends ConsumerWidget {
-  const _PinwallBoardRoute({this.focusPostId});
+class PinwallBoardRoute extends ConsumerWidget {
+  const PinwallBoardRoute({super.key, this.focusPostId});
 
   final String? focusPostId;
 

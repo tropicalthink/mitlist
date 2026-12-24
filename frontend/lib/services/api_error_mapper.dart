@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../exceptions.dart';
+
 /// Exception that carries a clean, user-facing message.
 class ApiException implements Exception {
   final String message;
@@ -193,4 +195,19 @@ class ApiErrorMapper {
     'unauthorized': 'Your session expired. Please sign in again.',
     'internal_error': 'Something went wrong on our end. Please try again.',
   };
+}
+
+/// Whether the server knows no such invite: a code that never was, or one to
+/// a household since deleted. A server without the lookup answers a bare 404
+/// instead, which says nothing about the code.
+bool isUnknownInvite(Object error) =>
+    error is ApiException && error.code == 'not_found';
+
+/// Whether the server answered that there is nothing here for this person:
+/// what was asked for does not exist, or is a household's they do not live in.
+bool isGoneError(Object error) {
+  final cause = error is ApiException ? error.cause : error;
+  return error is NotFoundException ||
+      cause is DioException &&
+          const {403, 404}.contains(cause.response?.statusCode);
 }

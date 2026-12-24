@@ -85,7 +85,8 @@ func (r *ChoreReminder) Run() { r.RunAt(time.Now()) }
 
 // RunAt runs the job as if the time were now.
 func (r *ChoreReminder) RunAt(now time.Time) {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	// Every household's tomorrow starts within a day of now.
 	turns, err := r.repo.ListUnremindedTurns(ctx, now.Add(24*time.Hour))
 	if err != nil {
@@ -127,7 +128,7 @@ func choreMornings(turns []choreTurn, now time.Time) []choreMorning {
 		// handed on, reassigned or moved there, or due early this morning.
 		lateAfter := local
 		if t.DayOnly {
-			lateAfter = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, local.Location())
+			lateAfter = householdtime.Midnight(local, 0)
 		}
 		if t.DueDate.Before(lateAfter) {
 			m.Late = true
@@ -332,7 +333,7 @@ func (r *choreReminderRepoImpl) MarkRemindersSent(ctx context.Context, ids []uui
 // dueBeforeTomorrow reports whether due falls before the next midnight of
 // now's calendar (the household's), i.e. the turn is due today.
 func dueBeforeTomorrow(due, now time.Time) bool {
-	tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
+	tomorrow := householdtime.Midnight(now, 1)
 	return due.Before(tomorrow)
 }
 

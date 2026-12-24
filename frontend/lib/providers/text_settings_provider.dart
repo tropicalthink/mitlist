@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/loaded_prefs.dart';
 import '../utils/silent_failure.dart';
 
 /// How much bigger or smaller the person wants every bit of text, on top of
@@ -30,7 +31,8 @@ final textSizeProvider =
 );
 
 class TextSizeNotifier extends StateNotifier<TextSizeOption> {
-  TextSizeNotifier() : super(TextSizeOption.defaultSize) {
+  TextSizeNotifier()
+      : super(TextSizeOption.fromName(loadedPrefs?.getString(_key))) {
     _load();
   }
 
@@ -63,7 +65,7 @@ final boldTextProvider = StateNotifierProvider<BoldTextNotifier, bool>(
 );
 
 class BoldTextNotifier extends StateNotifier<bool> {
-  BoldTextNotifier() : super(false) {
+  BoldTextNotifier() : super(loadedPrefs?.getBool(_key) ?? false) {
     _load();
   }
 

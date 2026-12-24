@@ -31,7 +31,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--characters-json",
         type=Path,
-        default=Path("assets/models/ocr/ppocrv6_medium_rec/characters.json"),
+        default=Path("assets/models/scan/characters.json"),
     )
     parser.add_argument("--validation-fraction", type=float, default=0.2)
     parser.add_argument("--seed", type=int, default=20260721)

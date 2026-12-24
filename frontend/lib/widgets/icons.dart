@@ -26,6 +26,7 @@ class AppIcons {
   static const IconData home = Icons.home;
   static const IconData cog6Tooth = Icons.settings;
   static const IconData calendarDays = Icons.calendar_month;
+  static const IconData today = Icons.today;
   static const IconData chartBar = Icons.bar_chart;
   static const IconData clipboardDocumentList = Icons.assignment;
   static const IconData xMark = Icons.close;
@@ -210,6 +211,7 @@ class AppIcons {
       'home' => home,
       'cog6Tooth' => cog6Tooth,
       'calendarDays' => calendarDays,
+      'today' => today,
       'chartBar' => chartBar,
       'clipboardDocumentList' => clipboardDocumentList,
       'xMark' => xMark,

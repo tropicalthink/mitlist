@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart' show User;
@@ -18,8 +16,9 @@ import '../../providers/list_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../services/first_home.dart';
 import '../../utils/open_joined_household.dart';
+import '../../utils/share_text.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
-import '../../screens/scanner/invite_qr_scan_screen.dart';
+import 'link_scan_screen.dart';
 import '../../theme/animations.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -28,6 +27,7 @@ import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../utils/haptics.dart';
 import '../../utils/invite_link.dart';
+import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_currency_dropdown.dart';
@@ -227,14 +227,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       _revealChoose();
       return;
     }
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context);
     try {
-      final list = await makeFirstHome(
-        ref.read,
-        AppLocalizations.of(context)!,
-        locale: Localizations.localeOf(context),
-      );
-      final lines = await ColdStartLines.read();
-      await ColdStartLines.write(const []);
+      ItemList list;
+      try {
+        list = await makeFirstHome(ref.read, l10n, locale: locale);
+      } catch (_) {
+        // The household may be made with only the answer lost: a second go
+        // finds it, where the setup beat would make another.
+        if (!mounted) return;
+        list = await makeFirstHome(ref.read, l10n, locale: locale);
+      }
+      final lines = await _takeFirstLines();
       if (!mounted) return;
       ref.read(coldStartHandoffProvider.notifier).state =
           ColdStartHandoff(listId: list.id, lines: lines);
@@ -244,22 +249,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     }
   }
 
+  /// The lines typed on the first screen that this account's first list may
+  /// take, taken off the device's keeping.
+  Future<List<String>> _takeFirstLines() async {
+    final me = ref.read(authServiceProviderAsync).valueOrNull?.cachedMe;
+    final lines = await ColdStartLines.readFor(me?.id);
+    if (lines.isNotEmpty) await ColdStartLines.done();
+    return lines;
+  }
+
   /// Lines typed on the first screen of a server that turned out to keep the
   /// account-first path: they go into a "Groceries" list of the household
   /// just made, so nothing typed is lost.
   Future<void> _keepFirstLines(Group group) async {
-    final lines = await ColdStartLines.read();
+    final me = ref.read(authServiceProviderAsync).valueOrNull?.cachedMe;
+    final lines = await ColdStartLines.readFor(me?.id);
     if (lines.isEmpty || !mounted) return;
     final name = AppLocalizations.of(context)!.coldStartListName;
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       final list = await repo.createListOfflineFirst(
           CreateListRequest(groupId: group.id, name: name));
-      for (final line in lines) {
-        await repo.createItemOfflineFirst(
-            list.id, CreateListItemRequest(name: line));
-      }
-      await ColdStartLines.write(const []);
+      await writeFirstLines(repo, list.id, lines);
+      repo.triggerAutoSync();
+      await ColdStartLines.done();
     } catch (_) {
       // Kept for the next household made on this device.
     }
@@ -335,9 +348,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   bool get _canJoin => _codeController.text.trim().length >= 4 && !_isJoining;
 
+  /// A link of another mitlist server: the page that asks about it opens.
+  bool _openElsewhere(String text) {
+    final link = linkToAnotherServer(
+        ProviderScope.containerOf(context, listen: false), text);
+    if (link == null) return false;
+    unawaited(context.push(link.path));
+    return true;
+  }
+
   /// The field takes whatever people were sent: a pasted link becomes its
   /// code.
   void _onCodeChanged(String value) {
+    if (value.contains('/') && _openElsewhere(value)) return;
     final code = value.contains('/') ? extractInviteCode(value) : null;
     if (code != null) {
       _codeController.value = TextEditingValue(
@@ -352,7 +375,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     final l10n = AppLocalizations.of(context)!;
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted) return;
-    final code = data?.text == null ? null : extractInviteCode(data!.text!);
+    final text = data?.text;
+    if (text != null && _openElsewhere(text)) return;
+    final code = text == null ? null : extractInviteCode(text);
     if (code == null) {
       unawaited(Haptics.failure());
       AppToast.info(context, l10n.joinPasteNoCode);
@@ -366,15 +391,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     setState(() => _joinError = null);
   }
 
-  /// The in-app QR scanner only exists on the mobile platforms.
-  bool get _canScan =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
-
   Future<void> _scanCode() async {
-    final code = await InviteQrScanScreen.show(context);
-    if (!mounted || code == null) return;
+    final text = await LinkScanScreen.show(context);
+    if (!mounted || text == null || _openElsewhere(text)) return;
+    final code = extractInviteCode(text);
+    if (code == null) return;
     _codeController.value = TextEditingValue(
       text: code,
       selection: TextSelection.collapsed(offset: code.length),
@@ -781,6 +802,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       title: l10n.authOnboardingHaveCode,
       field: AppInput(
         hint: l10n.authOnboardingCodeHint,
+        semanticLabel: l10n.sheetJoinCodeLabel,
         controller: _codeController,
         textInputAction: TextInputAction.go,
         enabled: !_isJoining,
@@ -789,7 +811,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       ),
       error: _joinError,
       actions: [
-        if (_canScan)
+        if (canScanLinks)
           AppButton(
             variant: AppButtonVariant.ghost,
             color: AppButtonColor.neutral,
@@ -942,13 +964,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                   icon: const AppIcon(name: 'share', size: 18),
                   onPressed: () {
                     _markInvited();
-                    unawaited(SharePlus.instance.share(
-                      ShareParams(
-                        text: inviteShareText(
-                          code,
-                          l10n,
-                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
-                        ),
+                    unawaited(shareText(
+                      context,
+                      text: inviteShareText(
+                        code,
+                        l10n,
+                        base: ref.read(inviteLinkBaseProvider).valueOrNull,
                       ),
                     ));
                   },

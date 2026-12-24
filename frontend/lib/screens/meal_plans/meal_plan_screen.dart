@@ -55,6 +55,8 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_input.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/empty_state.dart';
@@ -1024,6 +1026,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     DateTime now,
   ) async {
     final groupId = _resolvedGroupId!;
+    final cooks = ref.read(householdCooksProvider(groupId)).valueOrNull ??
+        HouseholdCooks.empty;
     final recipeRepo = await ref.read(recipeRepositoryProvider.future);
     Future<T> savedFirst<T>(Future<T> Function() load) =>
         ResponseCacheInterceptor.savedOnly(load)
@@ -1046,6 +1050,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       now: now,
       lists: listRepo,
       linkName: linkName,
+      isCooked: (plan) =>
+          (_cookedNow.containsKey(plan.id)
+              ? _cookedNow[plan.id]
+              : cooks.forMeal(plan.id)) !=
+          null,
       recipeOf: (id) async =>
           _recipeCache[id] ??
           await recipeRepo.loadRecipeLocal(id) ??
@@ -1348,12 +1357,15 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                     onPressed: _prevWeek,
                   ),
                   Expanded(
-                    child: Text(
-                      _weekLabel(_weekStart, weekEnd, locale),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        _weekLabel(_weekStart, weekEnd, locale),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -1644,13 +1656,16 @@ class _DayCard extends StatelessWidget {
       textBaseline: TextBaseline.alphabetic,
       children: [
         Flexible(
-          child: Text(
-            DateFormat.EEEE(locale).format(date),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: isToday ? MitlistTones.of(context).primaryText : null,
+          child: Semantics(
+            header: true,
+            child: Text(
+              DateFormat.EEEE(locale).format(date),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: isToday ? MitlistTones.of(context).primaryText : null,
+              ),
             ),
           ),
         ),
@@ -1765,39 +1780,34 @@ class _TextAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
-    Widget action = Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                AppIcon(name: icon, size: 18, color: color),
-                const SizedBox(width: MitlistSpacing.xs),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: color),
-                ),
-              ),
+    return AppTap(
+      ink: true,
+      tooltip: tooltip,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              AppIcon(name: icon, size: 18, color: color),
+              const SizedBox(width: MitlistSpacing.xs),
             ],
-          ),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: color),
+              ),
+            ),
+          ],
         ),
       ),
     );
-    if (tooltip case final tooltip?) {
-      action = Tooltip(message: tooltip, child: action);
-    }
-    return action;
   }
 }
 
@@ -1894,64 +1904,59 @@ class _MealRow extends StatelessWidget {
     final row = Row(
       children: [
         Expanded(
-          child: Semantics(
-            button: true,
-            label: isRecipe
-                ? l10n.mealPlanOpenRecipe(slotLabel)
-                : '$title, $slotLabel',
-            child: InkWell(
-              onTap: onOpen,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // A recipe is the day's content; leftovers and eating
-                      // out are a quiet label, nothing to cook.
-                      Text(
-                        title,
-                        style: isRecipe
-                            ? textTheme.bodyLarge
-                                ?.copyWith(fontWeight: FontWeight.w500)
-                            : textTheme.bodyLarge
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Wrap(
-                        children: [
-                          for (final (i, part) in [
-                            slotLabel,
-                            if (isRecipe) l10n.mealPlanServings(plan.servings),
-                            if (note != null) note,
-                            if (cooked == true) l10n.mealPlanCooked,
-                          ].indexed) ...[
-                            if (i > 0) Text(' · ', style: muted),
-                            Text(part,
-                                style: muted,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis),
-                          ],
-                          if (allIn)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                  start: MitlistSpacing.sm),
-                              child: MealAllInMark(
-                                key: ValueKey('meal-all-in-${plan.id}'),
-                                label: l10n.momentMealAllInLabel,
-                                animate: allInDrawing,
-                                onLifted: onAllInLifted,
-                              ),
-                            ),
+          child: AppTap(
+            onTap: onOpen,
+            ink: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // A recipe is the day's content; leftovers and eating
+                    // out are a quiet label, nothing to cook.
+                    Text(
+                      title,
+                      style: isRecipe
+                          ? textTheme.bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w500)
+                          : textTheme.bodyLarge
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Wrap(
+                      children: [
+                        for (final (i, part) in [
+                          slotLabel,
+                          if (isRecipe) l10n.mealPlanServings(plan.servings),
+                          if (note != null) note,
+                          if (cooked == true) l10n.mealPlanCooked,
+                        ].indexed) ...[
+                          if (i > 0) Text(' · ', style: muted),
+                          Text(part,
+                              style: muted,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis),
                         ],
-                      ),
-                    ],
-                  ),
+                        if (allIn)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                                start: MitlistSpacing.sm),
+                            child: MealAllInMark(
+                              key: ValueKey('meal-all-in-${plan.id}'),
+                              label: l10n.momentMealAllInLabel,
+                              animate: allInDrawing,
+                              onLifted: onAllInLifted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -2225,7 +2230,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     PlannedMeal? latest;
     for (final m in [...known.plans, ...known.cooks]) {
       final d = DateTime(m.date.year, m.date.month, m.date.day);
-      final ago = day.difference(d).inDays;
+      final ago = daysBetween(d, day);
       if (ago < 1 || ago > _leftoversWindowDays) continue;
       if (latest == null ||
           d.isAfter(latest.date) ||
@@ -2372,26 +2377,29 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
           ),
         Padding(
           padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: TextField(
-            controller: _searchController,
-            decoration: InputDecoration(
-              hintText: l10n.mealPlanSearchRecipes,
-              prefixIcon: const AppIcon(name: 'magnifyingGlass', size: 20),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: AppIcon(name: 'clear', size: 20),
-                      tooltip: l10n.commonClearSearch,
-                      onPressed: () => _searchController.clear(),
-                    )
-                  : null,
-              isDense: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-                borderSide: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant),
-              ),
-            ),
-          ),
+          child: FieldName(
+              hint: l10n.mealPlanSearchRecipes,
+              controller: _searchController,
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: l10n.mealPlanSearchRecipes,
+                  prefixIcon: const AppIcon(name: 'magnifyingGlass', size: 20),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: AppIcon(name: 'clear', size: 20),
+                          tooltip: l10n.commonClearSearch,
+                          onPressed: () => _searchController.clear(),
+                        )
+                      : null,
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
+                    borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                ),
+              )),
         ),
         SizedBox(
           // Taller than the old 320 on a tall phone, so the suggestions leave
@@ -2548,15 +2556,18 @@ class _NoteSheetState extends State<_NoteSheet> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextField(
-          controller: _controller,
-          autofocus: true,
-          maxLength: _maxLength,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _save(),
-          decoration: InputDecoration(hintText: l10n.mealPlanNoteHint),
-        ),
+        FieldName(
+            hint: l10n.mealPlanNoteHint,
+            controller: _controller,
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLength: _maxLength,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(hintText: l10n.mealPlanNoteHint),
+            )),
         const SizedBox(height: MitlistSpacing.md),
         SizedBox(
           width: double.infinity,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,10 +21,12 @@ import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../theme/spacing.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../moments/moment_director.dart';
+import '../../widgets/fitting_title.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -31,6 +34,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
@@ -104,7 +108,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    SharedPreferences.getInstance().then((prefs) {
+    withPrefs((prefs) {
       final savedGrid = prefs.getBool('lists_is_grid');
       final savedFilter = prefs.getInt('lists_filter');
       final savedSort = prefs.getInt('lists_sort');
@@ -728,7 +732,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   }
 
   String _chipLabel(_FilterOption option, String base) {
-    if (_isLoading) return base;
+    if (_isLoading && _lists.isEmpty) return base;
     final active = _lists.where((l) => !l.isArchived);
     final count = switch (option) {
       _FilterOption.all => active.length,
@@ -757,7 +761,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     // could only ever show nothing. When every list is one kind the bar has
     // nothing to choose between and goes. A filter already chosen stays, so
     // the person can always get back to All.
-    if (!_isLoading) {
+    // A refresh keeps the bar as it is.
+    final known = !_isLoading || _lists.isNotEmpty;
+    if (known) {
       final active = _lists.where((l) => !l.isArchived);
       final kinds = active.map((l) => l.type.toLowerCase()).toSet();
       bool offered(_FilterOption option) =>
@@ -771,7 +777,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       labelMap.removeWhere((option, _) => !offered(option));
     }
     final sections = _mySections();
-    if (!_isLoading &&
+    if (known &&
         sections.isEmpty &&
         labelMap.length <= 2 &&
         _filter == _FilterOption.all) {
@@ -841,12 +847,36 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         MitlistSpacing.fabClearanceOf(context),
       );
 
-  static int _gridColumns(double maxWidth) =>
-      (maxWidth / _minTileWidth).floor().clamp(2, 5);
+  /// Large text needs the room: two cards side by side on a phone would break
+  /// a list's name in the middle of a word.
+  static int _gridColumns(double maxWidth, double textScale) => textScale > 1.3
+      ? (maxWidth / (_minTileWidth * textScale)).floor().clamp(1, 5)
+      : (maxWidth / _minTileWidth).floor().clamp(2, 5);
 
   /// A card never gets shorter than this, so a freshly created empty list
   /// still reads as a card rather than a strip of title.
   static const double _minCardHeight = 116.0;
+
+  /// The cards as they were last built.
+  final Map<String, _ListCard> _cards = {};
+
+  /// A list that reads as before keeps its card, so a line ticked in one list
+  /// redraws one card and not the whole page.
+  _ListCard _cardOf(ItemList list) {
+    // When it last changed is not on the card.
+    Map<String, dynamic> shown(ItemList list) =>
+        list.toJson()..remove('updated_at');
+    final kept = _cards[list.id];
+    if (kept != null &&
+        const DeepCollectionEquality().equals(shown(kept.list), shown(list)) &&
+        kept.list.archivedAt == list.archivedAt) {
+      return kept;
+    }
+    return _cards[list.id] = _ListCard(
+      list: list,
+      onChanged: () => unawaited(_loadLists()),
+    );
+  }
 
   /// The waterfall: cards keep their own height (a two-item list is visibly
   /// shorter than a four-item one) instead of every tile being stretched to a
@@ -855,12 +885,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   Widget _buildGrid(List<ItemList> lists) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = _gridColumns(constraints.maxWidth);
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final columns = _gridColumns(constraints.maxWidth, textScale);
         final columnWidth = (constraints.maxWidth -
                 _contentPadding(context).horizontal -
                 MitlistSpacing.md * (columns - 1)) /
             columns;
-        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
         final showsGroupLine = groups.length > 1;
         final shopped = {
@@ -895,10 +925,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                     constraints: BoxConstraints(
                       minHeight: _minCardHeight * textScale,
                     ),
-                    child: _ListCard(
-                      list: lists[index],
-                      onChanged: () => unawaited(_loadLists()),
-                    ),
+                    child: _cardOf(lists[index]),
                   ),
                 ),
               ),
@@ -925,10 +952,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         if (index >= lists.length) return _buildPaginationFooter();
         return ListEntrance(
           index: index,
-          child: _ListCard(
-            list: lists[index],
-            onChanged: () => unawaited(_loadLists()),
-          ),
+          child: _cardOf(lists[index]),
         );
       },
     );
@@ -1094,7 +1118,8 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = _gridColumns(constraints.maxWidth);
+        final columns = _gridColumns(
+            constraints.maxWidth, MediaQuery.textScalerOf(context).scale(1.0));
         final count = columns * 3;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(MitlistSpacing.md),
@@ -1167,7 +1192,7 @@ class _ListCard extends ConsumerWidget {
 
   const _ListCard({required this.list, required this.onChanged});
 
-  String _semanticLabel() {
+  String _semanticLabel(String? countLabel) {
     final parts = <String>[list.name];
     final lines = list.itemPreview
         .map((s) => s.trim())
@@ -1176,6 +1201,7 @@ class _ListCard extends ConsumerWidget {
     if (lines.isNotEmpty) {
       parts.add(lines.join(', '));
     }
+    if (countLabel != null) parts.add(countLabel);
     return parts.join('. ');
   }
 
@@ -1347,77 +1373,93 @@ class _ListCard extends ConsumerWidget {
     return AppCard(
       backgroundColor: accent.tileBackground,
       interactive: true,
-      semanticLabel: _semanticLabel(),
+      holdsControls: true,
       onTap: () => _openList(context),
       onLongPress: () => _showActions(context, ref),
+      longPressHint: l10n.commonOptions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The type icon used to float in the top-right corner, which cost
-          // the title a notch out of every one of its lines. It reads the same
-          // down in the footer beside the count, and the title gets the card's
-          // full width back.
-          Text(
-            list.name,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: accent.titleColor,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (previewLines.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            for (var i = 0; i < previewLines.length; i++)
-              Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : MitlistSpacing.xs),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isTodo) ...[
-                      AppIcon(
-                        name: 'checkCircleOutline',
-                        size: 14,
-                        color: snippetColor.withValues(alpha: 0.5),
+          TapWords(
+            label: _semanticLabel(countLabel),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The type icon used to float in the top-right corner, which cost
+                // the title a notch out of every one of its lines. It reads the same
+                // down in the footer beside the count, and the title gets the card's
+                // full width back.
+                // A word wider than the card ("Weekboodschappen") is written
+                // smaller, never broken.
+                FittingTitle(
+                  list.name,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: accent.titleColor,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
                       ),
-                      const SizedBox(width: MitlistSpacing.xs),
-                    ],
-                    Expanded(
-                      child: Text(
-                        previewLines[i],
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: snippetColor,
-                              height: 1.35,
+                  minScale: 1,
+                ),
+                if (previewLines.isNotEmpty) ...[
+                  const SizedBox(height: MitlistSpacing.sm),
+                  for (var i = 0; i < previewLines.length; i++)
+                    Padding(
+                      padding:
+                          EdgeInsets.only(top: i == 0 ? 0 : MitlistSpacing.xs),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isTodo) ...[
+                            AppIcon(
+                              name: 'checkCircleOutline',
+                              size: 14,
+                              color: snippetColor.withValues(alpha: 0.5),
                             ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                            const SizedBox(width: MitlistSpacing.xs),
+                          ],
+                          Expanded(
+                            child: Text(
+                              previewLines[i],
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: snippetColor,
+                                    height: 1.35,
+                                  ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-          ],
-          if (groupName != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Row(
-              children: [
-                AppIcon(name: 'userGroup', size: 11, color: snippetColor),
-                const SizedBox(width: MitlistSpacing.xs),
-                Expanded(
-                  child: Text(
-                    l10n.listSharedWith(groupName),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: snippetColor,
+                ],
+                if (groupName != null) ...[
+                  const SizedBox(height: MitlistSpacing.sm),
+                  Row(
+                    children: [
+                      AppIcon(name: 'userGroup', size: 11, color: snippetColor),
+                      const SizedBox(width: MitlistSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          l10n.listSharedWith(groupName),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: snippetColor,
+                                  ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                ),
+                ],
               ],
             ),
-          ],
+          ),
           ShoppingNowLine(
             groupId: list.groupId,
             listId: list.id,
@@ -1433,6 +1475,8 @@ class _ListCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     countLabel,
+                    // The card's name ends with it.
+                    semanticsLabel: '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -1479,24 +1523,18 @@ class _CardActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: semanticLabel,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            MomentDirector.of(context).touch();
-            onTap();
-          },
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: AppIcon(name: iconName, size: 22, color: color),
-            ),
-          ),
+    return AppTap(
+      label: semanticLabel,
+      tooltip: tooltip,
+      onTap: () {
+        MomentDirector.of(context).touch();
+        onTap();
+      },
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: AppIcon(name: iconName, size: 22, color: color),
         ),
       ),
     );

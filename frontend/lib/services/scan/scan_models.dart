@@ -1,6 +1,21 @@
 import 'dart:typed_data';
 
-import 'canonical_resolver_service.dart';
+import 'ocr_line.dart';
+import 'resolve_result.dart';
+
+export 'ocr_line.dart';
+
+/// How likely the scanner's reading of a line must be before the review
+/// shows it as settled. Below, it is marked as unsure and offers the
+/// runners-up: an invented item costs more than a second look. At 0.85 about
+/// one settled line in twelve is wrong or no item at all (tune, new household),
+/// at 0.7 one in eight.
+const double kSureReading = 0.85;
+
+/// Below this a reading is more often wrong, or no item at all, than right
+/// (tune, new household: 20 right, 45 wrong, 34 no item): the check leaves it
+/// out until the person says what it is.
+const double kGuessedReading = 0.5;
 
 /// Confidence level drives how the review screen treats a prediction.
 enum ConfidenceLevel {
@@ -14,79 +29,12 @@ enum ConfidenceLevel {
   ask,
 }
 
-/// Whether the source line had a visual mark on it.
-enum MarkStatus {
-  normal,
-  crossedOut,
-  checked,
-
-  /// Probably not a list entry: print around the list, a date, a smudge.
-  notList,
-}
-
-/// What kind of page a photo shows, which decides how it is read.
-enum OcrPageKind {
-  /// A household list, usually handwritten: lines are read against the
-  /// household's own words and the grocery catalog.
-  list,
-
-  /// Printed or written text taken as it stands: a receipt, a recipe. Lines
-  /// are never rewritten towards a vocabulary, and a long page is read whole.
-  document,
-}
-
-/// Pixel bounding box within the original image.
-class OcrBBox {
-  final double left, top, width, height;
-  const OcrBBox(this.left, this.top, this.width, this.height);
-}
-
-/// Another transcription supported by the same recognizer logits.
-///
-/// Alternatives are produced locally by CTC beam decoding. They are evidence
-/// for the grocery resolver, not extra detected lines and not cloud guesses.
-class OcrAlternative {
-  final String text;
-
-  /// Probability relative to the strongest beam (1.0 is the strongest).
-  final double relativeScore;
-
-  const OcrAlternative({required this.text, required this.relativeScore});
-}
-
-/// One OCR-recognised line from the recognition engine.
-class OcrLine {
-  final String text;
-
-  /// Pixel bounding box within the original image. Null if engine did not
-  /// provide position data.
-  final OcrBBox? bbox;
-
-  /// Recognition-engine confidence when the engine exposes one. Null means
-  /// unavailable, not zero confidence.
-  final double? confidence;
-
-  /// Visual state detected from the source pixels. This is separate from the
-  /// recognized text because strikethrough strokes are not transcript tokens.
-  final MarkStatus markStatus;
-
-  /// Other transcriptions from the same pixels, strongest first.
-  final List<OcrAlternative> alternatives;
-
-  const OcrLine({
-    required this.text,
-    this.bbox,
-    this.confidence,
-    this.markStatus = MarkStatus.normal,
-    this.alternatives = const [],
-  });
-}
-
 /// Structured extraction output for one raw line.
 class ParsedItem {
   final String rawText;
   final String itemName;
   final OcrBBox? bbox;
+  final OcrPlace? place;
   final double quantity;
   final String unit;
   final int? priceCents;
@@ -100,6 +48,7 @@ class ParsedItem {
     required this.rawText,
     required this.itemName,
     this.bbox,
+    this.place,
     this.quantity = 1,
     this.unit = '',
     this.priceCents,
@@ -119,6 +68,9 @@ class GroceryPrediction {
   final String? itemName;
   final String displayName;
   final OcrBBox? bbox;
+
+  /// Where it stands on the photo.
+  final OcrPlace? place;
   final String? canonicalItemId;
   final double quantity;
   final String unit;
@@ -127,8 +79,6 @@ class GroceryPrediction {
   final double confidenceScore;
   final MarkStatus markStatus;
   final List<ResolveAlternative> alternatives;
-  final String? aisle;
-  final int aisleSortOrder;
   final bool userConfirmed;
 
   const GroceryPrediction({
@@ -137,6 +87,7 @@ class GroceryPrediction {
     this.itemName,
     required this.displayName,
     this.bbox,
+    this.place,
     this.canonicalItemId,
     this.quantity = 1,
     this.unit = '',
@@ -145,8 +96,6 @@ class GroceryPrediction {
     this.confidenceScore = 0,
     this.markStatus = MarkStatus.normal,
     this.alternatives = const [],
-    this.aisle,
-    this.aisleSortOrder = 99,
     this.userConfirmed = false,
   });
 
@@ -157,8 +106,6 @@ class GroceryPrediction {
     String? unit,
     ConfidenceLevel? confidenceLevel,
     double? confidenceScore,
-    String? aisle,
-    int? aisleSortOrder,
     List<ResolveAlternative>? alternatives,
     bool? userConfirmed,
   }) {
@@ -168,6 +115,7 @@ class GroceryPrediction {
       itemName: itemName,
       displayName: displayName ?? this.displayName,
       bbox: bbox,
+      place: place,
       canonicalItemId: canonicalItemId ?? this.canonicalItemId,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
@@ -176,11 +124,27 @@ class GroceryPrediction {
       confidenceScore: confidenceScore ?? this.confidenceScore,
       markStatus: markStatus,
       alternatives: alternatives ?? this.alternatives,
-      aisle: aisle ?? this.aisle,
-      aisleSortOrder: aisleSortOrder ?? this.aisleSortOrder,
       userConfirmed: userConfirmed ?? this.userConfirmed,
     );
   }
+
+  /// This line without the grocery item it was taken for.
+  GroceryPrediction unlinked() => GroceryPrediction(
+        id: id,
+        rawText: rawText,
+        itemName: itemName,
+        displayName: displayName,
+        bbox: bbox,
+        place: place,
+        quantity: quantity,
+        unit: unit,
+        priceCents: priceCents,
+        confidenceLevel: confidenceLevel,
+        confidenceScore: confidenceScore,
+        markStatus: markStatus,
+        alternatives: alternatives,
+        userConfirmed: userConfirmed,
+      );
 
   /// What was written on the list, without bullets or quantities.
   String get cleanName {
@@ -215,7 +179,7 @@ class GroceryScanResult {
     this.imageBytes,
     required this.items,
     this.ignored = const [],
-    this.engine = 'ppocrv6-small-det-medium-rec-onnx-fp16w',
+    this.engine = 'one-scanner',
     this.needsReview = false,
   });
 }

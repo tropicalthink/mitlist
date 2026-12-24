@@ -120,24 +120,24 @@ func TestListRepository_UntypedListReadsUntyped(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestListRepository_ListItemPreviewLinesByListIDs(t *testing.T) {
+func TestListRepository_ListCardsByListIDs(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewListRepository(mock)
 	lid := fixedUUID()
 	ids := []uuid.UUID{lid}
 
-	rows := pgxmock.NewRows([]string{"list_id", "name"}).
-		AddRow(lid, "milk").
-		AddRow(lid, "bread")
+	rows := pgxmock.NewRows([]string{"list_id", "name", "item_count"}).
+		AddRow(lid, "milk", 5).
+		AddRow(lid, "bread", 5)
 
 	mock.ExpectQuery("WITH ranked AS").
 		WithArgs(4, lid).
 		WillReturnRows(rows)
 
-	m, err := repo.ListItemPreviewLinesByListIDs(context.Background(), ids, 4)
+	m, err := repo.ListCardsByListIDs(context.Background(), ids, 4)
 	require.NoError(t, err)
 	require.Len(t, m, 1)
-	assert.Equal(t, []string{"milk", "bread"}, m[lid])
+	assert.Equal(t, models.ListCard{Preview: []string{"milk", "bread"}, Items: 5}, m[lid])
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -232,8 +232,8 @@ func TestListRepository_GetItemByID(t *testing.T) {
 	id := fixedUUID()
 	addedBy := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id"}).
-		AddRow(id, fixedUUID(), "Milk", 2.0, "liters", "organic", nil, nil, nil, &addedBy, nil, false, 1, fixedTime(), fixedTime(), nil, nil, nil, nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id", "generated_expense_id"}).
+		AddRow(id, fixedUUID(), "Milk", 2.0, "liters", "organic", nil, nil, nil, &addedBy, nil, false, 1, fixedTime(), fixedTime(), nil, nil, nil, nil, nil, nil)
 
 	mock.ExpectQuery("SELECT .* FROM list_items WHERE id = .* AND deleted_at IS NULL").
 		WithArgs(id).
@@ -267,8 +267,8 @@ func TestListRepository_ListItemsByList(t *testing.T) {
 	listID := fixedUUID()
 	addedBy := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id"}).
-		AddRow(fixedUUID(), listID, "Milk", 2.0, "liters", "", nil, nil, nil, &addedBy, nil, false, 1, fixedTime(), fixedTime(), nil, nil, nil, nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id", "generated_expense_id"}).
+		AddRow(fixedUUID(), listID, "Milk", 2.0, "liters", "", nil, nil, nil, &addedBy, nil, false, 1, fixedTime(), fixedTime(), nil, nil, nil, nil, nil, nil)
 
 	mock.ExpectQuery("SELECT .* FROM list_items WHERE list_id = .* AND deleted_at IS NULL").
 		WithArgs(listID, (*int)(nil), 0).
@@ -318,8 +318,8 @@ func TestListRepository_GetOpenItemByListNameUnit(t *testing.T) {
 	listID := fixedUUID()
 	id := uuid.New()
 
-	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id"}).
-		AddRow(id, listID, "Milk", 2.0, "liters", "", nil, nil, nil, nil, nil, false, 0, fixedTime(), fixedTime(), nil, nil, nil, nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id", "generated_expense_id"}).
+		AddRow(id, listID, "Milk", 2.0, "liters", "", nil, nil, nil, nil, nil, false, 0, fixedTime(), fixedTime(), nil, nil, nil, nil, nil, nil)
 
 	mock.ExpectQuery("SELECT .* FROM list_items").
 		WithArgs(listID, "milk", "liters").
@@ -346,8 +346,8 @@ func TestListRepository_SoftDeleteItem(t *testing.T) {
 }
 
 func restoreItemRows(id, listID uuid.UUID) *pgxmock.Rows {
-	return pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id"}).
-		AddRow(id, listID, "Milk", 2.0, "l", "", nil, nil, nil, nil, nil, true, 4, fixedTime(), fixedTime(), nil, nil, nil, nil, nil)
+	return pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id", "generated_expense_id"}).
+		AddRow(id, listID, "Milk", 2.0, "l", "", nil, nil, nil, nil, nil, true, 4, fixedTime(), fixedTime(), nil, nil, nil, nil, nil, nil)
 }
 
 func TestListRepository_RestoreItem(t *testing.T) {
@@ -448,8 +448,8 @@ func TestListRepository_ListItemsByListIDs(t *testing.T) {
 	repo := NewListRepository(mock)
 	listID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id"}).
-		AddRow(fixedUUID(), listID, "Milk", 1.0, "", "", nil, nil, nil, nil, nil, false, 0, fixedTime(), fixedTime(), nil, nil, nil, nil, nil)
+	rows := pgxmock.NewRows([]string{"id", "list_id", "name", "quantity", "unit", "note", "price_cents", "product_id", "store_id", "added_by", "claimed_by", "checked", "position", "created_at", "updated_at", "canonical_item_id", "for_meal_plan_id", "for_chore_id", "checked_by", "ticked_by_expense_id", "generated_expense_id"}).
+		AddRow(fixedUUID(), listID, "Milk", 1.0, "", "", nil, nil, nil, nil, nil, false, 0, fixedTime(), fixedTime(), nil, nil, nil, nil, nil, nil)
 
 	mock.ExpectQuery("SELECT .* FROM list_items WHERE list_id = ANY").
 		WithArgs([]uuid.UUID{listID}).

@@ -17,11 +17,17 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
+import 'package:mitlist/providers/outbox_provider.dart'
+    show outboxCoordinatorProvider;
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
-import 'package:mitlist/providers/list_provider.dart' show grocerySeedProvider;
+import 'package:mitlist/providers/list_provider.dart'
+    show grocerySeedProvider, listRepositoryProvider;
+import 'package:mitlist/providers/oauth_provider.dart'
+    show serverProvidersAnswerProvider;
 import 'package:mitlist/providers/section_provider.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/widgets/app_switch.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -29,6 +35,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/grocery_expense_category_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/outbox_coordinator.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
 import 'package:mitlist/widgets/chip.dart';
 import 'package:mitlist/widgets/member_search.dart';
@@ -79,6 +86,7 @@ void main() {
     DateTime? initialDate,
     String? initialNotes,
     int receiptPurchaseCount = 0,
+    List<String> listItemIds = const [],
     ValueNotifier<bool>? rememberReceiptPurchases,
     List<String> receiptListItemNames = const [],
     ValueNotifier<bool>? tickReceiptListItems,
@@ -124,6 +132,7 @@ void main() {
                 initialDate: initialDate,
                 initialNotes: initialNotes,
                 receiptPurchaseCount: receiptPurchaseCount,
+                listItemIds: listItemIds,
                 rememberReceiptPurchases: rememberReceiptPurchases,
                 receiptListItemNames: receiptListItemNames,
                 tickReceiptListItems: tickReceiptListItems,
@@ -187,6 +196,64 @@ void main() {
     }
     expect(finance.lastCreate, isNotNull);
     expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
+  });
+
+  // The currency button sits between the two and took the focus, which closed
+  // the keyboard.
+  testWidgets('Next on the amount goes on to what it was for', (tester) async {
+    await pumpSheet(tester);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    final focused = tester.widget<TextField>(fields.at(1)).focusNode;
+    expect(focused?.hasFocus, isTrue);
+  });
+
+  testWidgets('a car in forints is an amount like any other', (tester) async {
+    final finance = FakeFinanceRepository();
+    final sync = _Sync();
+    await pumpSheet(tester, extraOverrides: [
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+      outboxCoordinatorProvider.overrideWith((ref) async => sync),
+    ]);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '15000000');
+    await tester.enterText(fields.at(1), 'Car');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add expense'));
+    await tester.pump();
+    await tester.tap(find.text('Add expense'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(finance.lastCreate?.amount, 1500000000);
+    expect(sync.flushes, hasLength(1),
+        reason: 'sent at once: the balance waits for the server');
+  });
+  testWidgets('a trip expense names its lines as the server knows them now',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(
+      tester,
+      initialDescription: 'Groceries',
+      listItemIds: const ['made-here', 'known'],
+      extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+        serverProvidersAnswerProvider
+            .overrideWith((ref) async => {'trip_expense_lists': true}),
+        listRepositoryProvider.overrideWith((ref) async => _SyncedLines()),
+      ],
+    );
+    await tester.enterText(find.byType(TextField).at(0), '30.00');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Add expense'));
+    await tester.pump();
+    await tester.tap(find.text('Add expense'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(finance.lastCreate!.listItemIds, ['synced', 'known']);
   });
 
   testWidgets('a big household splits with a search and everyone or no one',
@@ -876,7 +943,9 @@ void main() {
         ]);
     await pickCurrency(tester, 'EUR');
 
-    expect(fx.dates, [DateTime(day.year, day.month, day.day)]);
+    // The rate is the day's; the time is midday, so the day stays the same
+    // for a housemate a few hours further west (it was the day's midnight).
+    expect(fx.dates, [DateTime(day.year, day.month, day.day, 12)]);
   });
 
   testWidgets('moving the date asks again for the new day\'s rate',
@@ -900,7 +969,7 @@ void main() {
     await tester.tap(find.text('$other').last);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(fx.dates.last, DateTime(day.year, day.month, other));
+    expect(fx.dates.last, DateTime(day.year, day.month, other, 12));
     fx.answer('EUR', 1.2);
     await tester.pump();
 
@@ -1365,6 +1434,16 @@ class FakeFinanceRepository implements FinanceRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// 'made-here' has synced since the trip ended.
+class _SyncedLines implements ListRepository {
+  @override
+  String resolveItemId(String itemId) =>
+      itemId == 'made-here' ? 'synced' : itemId;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 /// Lives outside [main], whose local `group` hides the test function.
 void _splitTooSmallTests() {
   group('a split too small to give everyone a share is refused', () {
@@ -1428,4 +1507,13 @@ void _fractionalSharesTests() {
       expect(summary({'a': '2', 'b': '1'}).isValid, isTrue);
     });
   });
+}
+
+/// Counts what is sent without waiting for the sync session.
+class _Sync implements OutboxCoordinator {
+  final flushes = <String?>[];
+  @override
+  Future<void> flushSession({String? reason}) async => flushes.add(reason);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

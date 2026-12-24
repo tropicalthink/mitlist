@@ -14,7 +14,16 @@ final RegExp _letter = RegExp(r'\p{L}', unicode: true);
 /// too few letters to name anything, or far smaller than the list's typical
 /// line. They go to the review's Ignored section, one tap from restored, so a
 /// wrong call costs a tap rather than a phantom item on the list.
+///
+/// The reader is only sure of a line with a name it knows in it, so two
+/// letters it is sure of are one ("OJ", "TP").
 Set<int> likelyNotListLines(List<OcrLine> lines) {
+  bool names(OcrLine line) {
+    final letters = _letters(line.text);
+    return letters >= kMinItemLetters ||
+        letters == 2 && (line.confidence ?? 0) >= kSureReading;
+  }
+
   final heights = <double>[
     for (final line in lines)
       if (line.bbox != null && _letters(line.text) >= kMinItemLetters)
@@ -23,7 +32,7 @@ Set<int> likelyNotListLines(List<OcrLine> lines) {
   final typical = heights.isEmpty ? null : heights[heights.length ~/ 2];
   return {
     for (var i = 0; i < lines.length; i++)
-      if (_letters(lines[i].text) < kMinItemLetters ||
+      if (!names(lines[i]) ||
           (typical != null &&
               lines[i].bbox != null &&
               lines[i].bbox!.height < typical * kMinRelativeLineHeight))

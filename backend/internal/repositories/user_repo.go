@@ -395,6 +395,15 @@ func (r *UserRepository) TouchGuestActivity(ctx context.Context, id uuid.UUID) e
 	return err
 }
 
+// HouseholdIDs lists the households the user lives in now.
+func (r *UserRepository) HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := r.db.Query(ctx, `SELECT group_id FROM group_memberships WHERE user_id = $1 AND left_at IS NULL`, id)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
 // SetTimeZone stores the IANA zone the user's device reported.
 func (r *UserRepository) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
 	_, err := r.db.Exec(ctx, `UPDATE users SET time_zone = $2 WHERE id = $1 AND deleted_at IS NULL`, id, zone)

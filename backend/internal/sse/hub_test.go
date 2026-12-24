@@ -3,7 +3,10 @@ package sse
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -166,52 +169,86 @@ func TestUnsubscribeClosesChannelAndCleansUp(t *testing.T) {
 	assert.False(t, exists, "group key should be removed when last subscriber leaves")
 }
 
-// ── Step 2: Non-blocking drop behavior ───────────────────────────────────────
+// ── Step 2: A stream that falls behind ───────────────────────────────────────
 
-const bufSize = 64
-
-// TestPublishDropsWhenBufferFull verifies that publishing more than bufSize
-// events never blocks, and that draining yields at most bufSize events.
-func TestPublishDropsWhenBufferFull(t *testing.T) {
+// A stream that stopped reading never holds a publish up, and is ended rather
+// than skipped: its app reconnects and is replayed what it missed. Skipped,
+// the next event moved its cursor past the lost ones for good.
+func TestAStreamThatFallsBehindIsEnded(t *testing.T) {
 	h := New()
-	ch := h.Subscribe("g", "u1")
-
-	publishDone := make(chan struct{})
+	behind := h.Subscribe("g", "u1")
+	reading := h.Subscribe("g", "u2")
+	var got atomic.Int32
 	go func() {
-		defer close(publishDone)
-		for i := 0; i < bufSize+10; i++ {
-			h.Publish("g", Event{Type: "flood", GroupID: "g"})
+		for range reading {
+			got.Add(1)
 		}
 	}()
 
-	select {
-	case <-publishDone:
-		// All publishes returned without blocking — good.
-	case <-time.After(2 * time.Second):
-		t.Fatal("Publish calls blocked (expected non-blocking drops)")
+	for range streamBuffer + 10 {
+		h.Publish("g", Event{Type: "flood", GroupID: "g"})
+		time.Sleep(20 * time.Microsecond)
 	}
 
-	// Drain what arrived.
 	count := 0
-	for {
-		select {
-		case _, ok := <-ch:
-			if !ok {
-				t.Fatal("channel unexpectedly closed")
-			}
-			count++
-		default:
-			goto drained
-		}
+	for range behind { // ends because the channel was closed
+		count++
 	}
-drained:
-	assert.LessOrEqual(t, count, bufSize, "should receive at most bufSize events")
-	assert.Greater(t, count, 0, "should receive at least some events")
+	assert.LessOrEqual(t, count, streamBuffer)
+	require.Eventually(t, func() bool { return got.Load() >= streamBuffer+10 }, 2*time.Second, 5*time.Millisecond,
+		"the stream that reads gets everything")
+}
 
-	// Channel must still be usable (not closed).
-	h.Publish("g", Event{Type: "after-flood", GroupID: "g"})
-	got := recv(t, ch, time.Second)
-	assert.Equal(t, "after-flood", got.Type)
+// The guard against delivering an event twice forgets the oldest id first;
+// it forgot any at random, a fresh one included.
+func TestTheNewestEventsAreRemembered(t *testing.T) {
+	h := New()
+	for i := range 3 * seenLimit {
+		require.True(t, h.firstTime(strconv.Itoa(i)))
+		require.False(t, h.firstTime(strconv.Itoa(max(0, i-seenLimit+1))))
+	}
+	assert.Len(t, h.seen, seenLimit)
+}
+
+// flakyStore cannot take a batch, nor (for a while) single events.
+type flakyStore struct {
+	testEventStore
+	mu   sync.Mutex
+	down bool
+	kept []Event
+}
+
+func (s *flakyStore) AppendMany(context.Context, []Event) ([]Event, error) {
+	return nil, errors.New("batch refused")
+}
+
+func (s *flakyStore) Append(_ context.Context, event Event) (Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.down {
+		return event, errors.New("connection lost")
+	}
+	s.kept = append(s.kept, event)
+	event.ID = strconv.Itoa(len(s.kept))
+	return event, nil
+}
+
+// Changes made while the database cannot store their events still reach the
+// other nodes, a moment later.
+func TestEventsNotStoredAtOnceAreStoredLater(t *testing.T) {
+	store := &flakyStore{down: true}
+	h := New()
+	h.store = store
+	h.PublishMany([]Event{{Type: "list:item_created", GroupID: "g"}, {Type: "expense:created", GroupID: "g"}})
+	store.mu.Lock()
+	require.Empty(t, store.kept)
+	store.down = false
+	store.mu.Unlock()
+	require.Eventually(t, func() bool {
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		return len(store.kept) == 2
+	}, 5*time.Second, 20*time.Millisecond)
 }
 
 // ── Step 3: Presence derivation ───────────────────────────────────────────────

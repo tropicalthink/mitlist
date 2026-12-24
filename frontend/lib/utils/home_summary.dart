@@ -57,8 +57,8 @@ import 'calendar_days.dart';
 }
 
 /// The payments the caller should make, skipping any pair that already has a
-/// settlement waiting for confirmation (the Money tab hides those too, so
-/// nobody settles twice). Other members' debts are theirs, not the caller's.
+/// settlement waiting for confirmation or not counted yet (the Money tab
+/// hides those too, so nobody settles twice). Other members' debts are theirs, not the caller's.
 List<ReimbursementSuggestion> debtsToSettle(
   FinanceSummary? summary,
   Iterable<Settlement> settlements,
@@ -67,7 +67,7 @@ List<ReimbursementSuggestion> debtsToSettle(
   if (summary == null || userId == null) return const [];
   final pending = {
     for (final s in settlements)
-      if (s.status == SettlementStatus.pending) '${s.fromUserId}>${s.toUserId}',
+      if (s.coversDebt) '${s.fromUserId}>${s.toUserId}',
   };
   return summary.reimbursements
       .where((r) => r.fromUserId == userId)

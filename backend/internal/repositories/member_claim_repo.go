@@ -123,7 +123,8 @@ func (r *MemberClaimRepository) GuestLastSeenAt(ctx context.Context, userID uuid
 
 // ClaimsToSettle returns the open claims the job looks at now: those older
 // than pairAfter (in a household of only the two they complete), and those
-// whose guest was seen after the claim was made. At most 200 at a time.
+// whose guest was seen after the claim was made, or has an account by now. At
+// most 200 at a time.
 func (r *MemberClaimRepository) ClaimsToSettle(ctx context.Context, now time.Time, pairAfter time.Duration) ([]models.MemberClaim, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+memberClaimColumns+`
@@ -131,7 +132,7 @@ func (r *MemberClaimRepository) ClaimsToSettle(ctx context.Context, now time.Tim
 		WHERE mc.ended_at IS NULL
 		  AND (mc.created_at < $1
 		       OR EXISTS (SELECT 1 FROM users u WHERE u.id = mc.guest_id
-		                  AND u.guest_last_seen_at > mc.created_at))
+		                  AND (NOT u.is_guest OR u.guest_last_seen_at > mc.created_at)))
 		ORDER BY mc.created_at, mc.id
 		LIMIT 200`, now.Add(-pairAfter))
 	if err != nil {
@@ -183,6 +184,11 @@ func (r *MemberClaimRepository) MergeMember(ctx context.Context, groupID, guestI
 // claimer; each names all three (Postgres refuses a parameter it cannot
 // type).
 var mergeSteps = []struct{ name, sql string }{
+	// Held before anything moves, so what the guest's phone is saving this
+	// moment (a claim on an item, a dinner) lands before and moves too.
+	{"both people", `
+		SELECT 1 FROM group_memberships
+		WHERE group_id = $1 AND user_id IN ($2, $3) ORDER BY id FOR UPDATE`},
 	{"list items", `
 		UPDATE list_items li SET
 		  added_by   = CASE WHEN li.added_by   = $2 THEN $3 ELSE li.added_by END,
@@ -226,6 +232,13 @@ var mergeSteps = []struct{ name, sql string }{
 		UPDATE splits g SET user_id = $3
 		FROM expenses e
 		WHERE e.id = g.expense_id AND e.group_id = $1 AND g.user_id = $2`},
+	// A share is settled when its owner paid. Reading both people keeps an
+	// expense the one paid and the other shared right too.
+	{"whose own share is paid", `
+		UPDATE splits s SET is_settled = (e.payer_id = $3)
+		FROM expenses e
+		WHERE e.id = s.expense_id AND e.group_id = $1 AND s.user_id = $3
+		  AND $2::uuid IS NOT NULL AND s.is_settled <> (e.payer_id = $3)`},
 	{"expense history", `
 		UPDATE expense_edits SET edited_by = $3 WHERE group_id = $1 AND edited_by = $2`},
 	{"deleted expenses", `
@@ -270,10 +283,14 @@ var mergeSteps = []struct{ name, sql string }{
 		UPDATE member_away SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"dinners to cook", `
 		UPDATE meal_plans SET cook_user_id = $3 WHERE group_id = $1 AND cook_user_id = $2`},
+	{"meals planned", `
+		UPDATE meal_plans SET created_by = $3 WHERE group_id = $1 AND created_by = $2`},
 	{"cooks", `
 		UPDATE recipe_cooks SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"recipes", `
 		UPDATE recipes SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"cookbooks", `
+		UPDATE collections SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"pinwall notes", `
 		UPDATE pinwall_posts SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"attachments", `

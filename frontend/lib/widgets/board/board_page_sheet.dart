@@ -6,6 +6,7 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../app_button.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 
 /// The shared body of a paged screen: a scrollable, width-capped column on
 /// the plain page, carrying an eyebrow, a headline, body copy and the live
@@ -114,20 +115,18 @@ class BoardStepBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Semantics(
-            button: true,
+          AppTap(
+            ink: true,
             label: l10n.tourBack,
-            child: InkWell(
-              onTap: onBack,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: AppIcon(
-                    name: 'arrowLeft',
-                    size: 22,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+            onTap: onBack,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: AppIcon(
+                  name: 'arrowLeft',
+                  size: 22,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

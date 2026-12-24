@@ -197,7 +197,7 @@ NotificationText resolveNotificationText({
       final guest = value('guest_name');
       if (actor != null && guest != null && group != null) {
         return NotificationText(
-          title: l10n.notificationMemberClaimTitle(guest, actor),
+          title: l10n.notificationMemberClaimTitle(actor),
           body: l10n.notificationMemberClaimBody(actor, guest, group),
         );
       }

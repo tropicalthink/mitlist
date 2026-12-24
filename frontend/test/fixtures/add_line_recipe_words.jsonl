@@ -1,0 +1,205 @@
+{"lang": "de", "split": "holdout", "typed": "apfel", "accept": ["apfel"]}
+{"lang": "de", "split": "holdout", "typed": "backkakao", "accept": ["backkakao"]}
+{"lang": "de", "split": "holdout", "typed": "backpulver", "accept": ["backpulver"]}
+{"lang": "de", "split": "holdout", "typed": "brauner zucker", "accept": ["brauner zucker"]}
+{"lang": "de", "split": "holdout", "typed": "butter", "accept": ["butter"]}
+{"lang": "de", "split": "holdout", "typed": "eidotter", "accept": ["eidotter"]}
+{"lang": "de", "split": "holdout", "typed": "eier", "accept": ["eier"]}
+{"lang": "de", "split": "tune", "typed": "frischkäse", "accept": ["frischkäse"]}
+{"lang": "de", "split": "tune", "typed": "hefe", "accept": ["hefe"]}
+{"lang": "de", "split": "holdout", "typed": "knoblauch", "accept": ["knoblauch"]}
+{"lang": "de", "split": "tune", "typed": "mehl", "accept": ["mehl"]}
+{"lang": "de", "split": "holdout", "typed": "milch", "accept": ["milch"]}
+{"lang": "de", "split": "holdout", "typed": "orangensaft", "accept": ["orangensaft"]}
+{"lang": "de", "split": "holdout", "typed": "pfeffer", "accept": ["pfeffer"]}
+{"lang": "de", "split": "tune", "typed": "puderzucker", "accept": ["puderzucker"]}
+{"lang": "de", "split": "tune", "typed": "sahne", "accept": ["sahne"]}
+{"lang": "de", "split": "tune", "typed": "salz", "accept": ["salz"]}
+{"lang": "de", "split": "holdout", "typed": "schlagsahne", "accept": ["schlagsahne"]}
+{"lang": "de", "split": "holdout", "typed": "schmand", "accept": ["schmand"]}
+{"lang": "de", "split": "tune", "typed": "staubzucker", "accept": ["staubzucker"]}
+{"lang": "de", "split": "tune", "typed": "trockenhefe", "accept": ["trockenhefe"]}
+{"lang": "de", "split": "tune", "typed": "vanillezucker", "accept": ["vanillezucker"]}
+{"lang": "de", "split": "holdout", "typed": "wasser", "accept": ["wasser"]}
+{"lang": "de", "split": "holdout", "typed": "weizenmehl", "accept": ["weizenmehl"]}
+{"lang": "de", "split": "holdout", "typed": "zartbitterkuvertüre", "accept": ["zartbitterkuvertüre"]}
+{"lang": "de", "split": "tune", "typed": "zimt", "accept": ["zimt"]}
+{"lang": "de", "split": "holdout", "typed": "zucker", "accept": ["zucker"]}
+{"lang": "en", "split": "holdout", "typed": "all-purpose flour", "accept": ["all-purpose flour"]}
+{"lang": "en", "split": "holdout", "typed": "baking powder", "accept": ["baking powder"]}
+{"lang": "en", "split": "holdout", "typed": "baking soda", "accept": ["baking soda"]}
+{"lang": "en", "split": "holdout", "typed": "basil", "accept": ["basil"]}
+{"lang": "en", "split": "tune", "typed": "black pepper", "accept": ["black pepper"]}
+{"lang": "en", "split": "holdout", "typed": "broccoli", "accept": ["broccoli"]}
+{"lang": "en", "split": "holdout", "typed": "brown onion", "accept": ["brown onion"]}
+{"lang": "en", "split": "holdout", "typed": "brown sugar", "accept": ["brown sugar"]}
+{"lang": "en", "split": "holdout", "typed": "butter", "accept": ["butter"]}
+{"lang": "en", "split": "holdout", "typed": "cayenne pepper", "accept": ["cayenne pepper"]}
+{"lang": "en", "split": "tune", "typed": "celery", "accept": ["celery"]}
+{"lang": "en", "split": "tune", "typed": "cherry tomatoes", "accept": ["cherry tomatoes"]}
+{"lang": "en", "split": "holdout", "typed": "chickpeas", "accept": ["chickpeas"]}
+{"lang": "en", "split": "holdout", "typed": "cinnamon", "accept": ["cinnamon"]}
+{"lang": "en", "split": "holdout", "typed": "cocoa powder", "accept": ["cocoa powder"]}
+{"lang": "en", "split": "tune", "typed": "cornstarch", "accept": ["cornstarch"]}
+{"lang": "en", "split": "tune", "typed": "courgettes", "accept": ["courgettes"]}
+{"lang": "en", "split": "holdout", "typed": "cream cheese", "accept": ["cream cheese"]}
+{"lang": "en", "split": "tune", "typed": "crushed tomatoes", "accept": ["crushed tomatoes"]}
+{"lang": "en", "split": "tune", "typed": "dijon mustard", "accept": ["dijon mustard"]}
+{"lang": "en", "split": "holdout", "typed": "dried oregano", "accept": ["dried oregano"]}
+{"lang": "en", "split": "holdout", "typed": "egg", "accept": ["egg"]}
+{"lang": "en", "split": "tune", "typed": "egg white", "accept": ["egg white"]}
+{"lang": "en", "split": "tune", "typed": "eggs", "accept": ["eggs"]}
+{"lang": "en", "split": "holdout", "typed": "extra-firm tofu", "accept": ["extra-firm tofu"]}
+{"lang": "en", "split": "holdout", "typed": "fennel", "accept": ["fennel"]}
+{"lang": "en", "split": "tune", "typed": "flour", "accept": ["flour"]}
+{"lang": "en", "split": "tune", "typed": "fresh basil", "accept": ["fresh basil"]}
+{"lang": "en", "split": "holdout", "typed": "fresh chives", "accept": ["fresh chives"]}
+{"lang": "en", "split": "tune", "typed": "fresh ginger", "accept": ["fresh ginger"]}
+{"lang": "en", "split": "holdout", "typed": "fresh parsley", "accept": ["fresh parsley"]}
+{"lang": "en", "split": "tune", "typed": "fresh rosemary", "accept": ["fresh rosemary"]}
+{"lang": "en", "split": "holdout", "typed": "fresh thyme", "accept": ["fresh thyme"]}
+{"lang": "en", "split": "tune", "typed": "garlic", "accept": ["garlic"]}
+{"lang": "en", "split": "tune", "typed": "garlic powder", "accept": ["garlic powder"]}
+{"lang": "en", "split": "holdout", "typed": "ginger", "accept": ["ginger"]}
+{"lang": "en", "split": "tune", "typed": "granulated sugar", "accept": ["granulated sugar"]}
+{"lang": "en", "split": "holdout", "typed": "green cabbage", "accept": ["green cabbage"]}
+{"lang": "en", "split": "tune", "typed": "ground cinnamon", "accept": ["ground cinnamon"]}
+{"lang": "en", "split": "tune", "typed": "ground coriander", "accept": ["ground coriander"]}
+{"lang": "en", "split": "holdout", "typed": "ground cumin", "accept": ["ground cumin"]}
+{"lang": "en", "split": "holdout", "typed": "ground ginger", "accept": ["ground ginger"]}
+{"lang": "en", "split": "holdout", "typed": "heavy cream", "accept": ["heavy cream"]}
+{"lang": "en", "split": "tune", "typed": "honey", "accept": ["honey"]}
+{"lang": "en", "split": "holdout", "typed": "ice", "accept": ["ice"]}
+{"lang": "en", "split": "holdout", "typed": "ice cubes", "accept": ["ice cubes"]}
+{"lang": "en", "split": "holdout", "typed": "instant yeast", "accept": ["instant yeast"]}
+{"lang": "en", "split": "tune", "typed": "kosher salt", "accept": ["kosher salt"]}
+{"lang": "en", "split": "holdout", "typed": "lemon", "accept": ["lemon"]}
+{"lang": "en", "split": "holdout", "typed": "lemon juice", "accept": ["lemon juice"]}
+{"lang": "en", "split": "holdout", "typed": "lemon zest", "accept": ["lemon zest"]}
+{"lang": "en", "split": "tune", "typed": "lime juice", "accept": ["lime juice"]}
+{"lang": "en", "split": "tune", "typed": "lime wedges", "accept": ["lime wedges"]}
+{"lang": "en", "split": "tune", "typed": "maple syrup", "accept": ["maple syrup"]}
+{"lang": "en", "split": "tune", "typed": "mascarpone", "accept": ["mascarpone"]}
+{"lang": "en", "split": "tune", "typed": "milk", "accept": ["milk"]}
+{"lang": "en", "split": "holdout", "typed": "mint leaves", "accept": ["mint leaves"]}
+{"lang": "en", "split": "tune", "typed": "mozzarella cheese", "accept": ["mozzarella cheese"]}
+{"lang": "en", "split": "holdout", "typed": "msg", "accept": ["msg"]}
+{"lang": "en", "split": "tune", "typed": "oil", "accept": ["oil"]}
+{"lang": "en", "split": "holdout", "typed": "olive oil", "accept": ["olive oil"]}
+{"lang": "en", "split": "tune", "typed": "onion", "accept": ["onion"]}
+{"lang": "en", "split": "tune", "typed": "onion powder", "accept": ["onion powder"]}
+{"lang": "en", "split": "holdout", "typed": "parmesan", "accept": ["parmesan"]}
+{"lang": "en", "split": "tune", "typed": "parmesan cheese", "accept": ["parmesan cheese"]}
+{"lang": "en", "split": "tune", "typed": "parsley", "accept": ["parsley"]}
+{"lang": "en", "split": "holdout", "typed": "pepper", "accept": ["pepper"]}
+{"lang": "en", "split": "holdout", "typed": "plain flour", "accept": ["plain flour"]}
+{"lang": "en", "split": "holdout", "typed": "plum tomatoes", "accept": ["plum tomatoes"]}
+{"lang": "en", "split": "tune", "typed": "powdered sugar", "accept": ["powdered sugar"]}
+{"lang": "en", "split": "holdout", "typed": "puff pastry", "accept": ["puff pastry"]}
+{"lang": "en", "split": "holdout", "typed": "red onion", "accept": ["red onion"]}
+{"lang": "en", "split": "holdout", "typed": "red pepper", "accept": ["red pepper"]}
+{"lang": "en", "split": "holdout", "typed": "salt", "accept": ["salt"]}
+{"lang": "en", "split": "holdout", "typed": "scallions", "accept": ["scallions"]}
+{"lang": "en", "split": "holdout", "typed": "sea salt", "accept": ["sea salt"]}
+{"lang": "en", "split": "holdout", "typed": "self-raising flour", "accept": ["self-raising flour"]}
+{"lang": "en", "split": "holdout", "typed": "shallot", "accept": ["shallot"]}
+{"lang": "en", "split": "holdout", "typed": "shallots", "accept": ["shallots"]}
+{"lang": "en", "split": "holdout", "typed": "shrimp", "accept": ["shrimp"]}
+{"lang": "en", "split": "holdout", "typed": "simple syrup", "accept": ["simple syrup"]}
+{"lang": "en", "split": "holdout", "typed": "sour cream", "accept": ["sour cream"]}
+{"lang": "en", "split": "holdout", "typed": "soy sauce", "accept": ["soy sauce"]}
+{"lang": "en", "split": "holdout", "typed": "spring onions", "accept": ["spring onions"]}
+{"lang": "en", "split": "holdout", "typed": "sriracha", "accept": ["sriracha"]}
+{"lang": "en", "split": "holdout", "typed": "sugar", "accept": ["sugar"]}
+{"lang": "en", "split": "holdout", "typed": "sweet paprika", "accept": ["sweet paprika"]}
+{"lang": "en", "split": "tune", "typed": "table salt", "accept": ["table salt"]}
+{"lang": "en", "split": "holdout", "typed": "tomato paste", "accept": ["tomato paste"]}
+{"lang": "en", "split": "tune", "typed": "tomatoes", "accept": ["tomatoes"]}
+{"lang": "en", "split": "holdout", "typed": "unsalted butter", "accept": ["unsalted butter"]}
+{"lang": "en", "split": "holdout", "typed": "vanilla", "accept": ["vanilla"]}
+{"lang": "en", "split": "holdout", "typed": "vanilla extract", "accept": ["vanilla extract"]}
+{"lang": "en", "split": "holdout", "typed": "vegetable oil", "accept": ["vegetable oil"]}
+{"lang": "en", "split": "holdout", "typed": "water", "accept": ["water"]}
+{"lang": "en", "split": "tune", "typed": "whole milk", "accept": ["whole milk"]}
+{"lang": "en", "split": "holdout", "typed": "wholegrain mustard", "accept": ["wholegrain mustard"]}
+{"lang": "en", "split": "tune", "typed": "worcestershire sauce", "accept": ["worcestershire sauce"]}
+{"lang": "en", "split": "holdout", "typed": "yellow onion", "accept": ["yellow onion"]}
+{"lang": "es", "split": "holdout", "typed": "aceite", "accept": ["aceite"]}
+{"lang": "es", "split": "holdout", "typed": "agua", "accept": ["agua"]}
+{"lang": "es", "split": "holdout", "typed": "ajo", "accept": ["ajo"]}
+{"lang": "es", "split": "holdout", "typed": "alcaparras", "accept": ["alcaparras"]}
+{"lang": "es", "split": "tune", "typed": "azúcar", "accept": ["azúcar"]}
+{"lang": "es", "split": "holdout", "typed": "azúcar glas", "accept": ["azúcar glas"]}
+{"lang": "es", "split": "holdout", "typed": "azúcar moreno", "accept": ["azúcar moreno"]}
+{"lang": "es", "split": "holdout", "typed": "cebolla", "accept": ["cebolla"]}
+{"lang": "es", "split": "holdout", "typed": "harina", "accept": ["harina"]}
+{"lang": "es", "split": "holdout", "typed": "huevo", "accept": ["huevo"]}
+{"lang": "es", "split": "tune", "typed": "huevos", "accept": ["huevos"]}
+{"lang": "es", "split": "holdout", "typed": "laurel", "accept": ["laurel"]}
+{"lang": "es", "split": "holdout", "typed": "leche", "accept": ["leche"]}
+{"lang": "es", "split": "tune", "typed": "lechuga", "accept": ["lechuga"]}
+{"lang": "es", "split": "holdout", "typed": "mantequilla", "accept": ["mantequilla"]}
+{"lang": "es", "split": "holdout", "typed": "nueces", "accept": ["nueces"]}
+{"lang": "es", "split": "holdout", "typed": "nuez moscada", "accept": ["nuez moscada"]}
+{"lang": "es", "split": "holdout", "typed": "patatas", "accept": ["patatas"]}
+{"lang": "es", "split": "holdout", "typed": "pimentón dulce", "accept": ["pimentón dulce"]}
+{"lang": "es", "split": "holdout", "typed": "pimentón rojo", "accept": ["pimentón rojo"]}
+{"lang": "es", "split": "holdout", "typed": "pimienta", "accept": ["pimienta"]}
+{"lang": "es", "split": "holdout", "typed": "pimiento rojo", "accept": ["pimiento rojo"]}
+{"lang": "es", "split": "holdout", "typed": "pimiento verde", "accept": ["pimiento verde"]}
+{"lang": "es", "split": "holdout", "typed": "sal", "accept": ["sal"]}
+{"lang": "es", "split": "holdout", "typed": "tomate triturado", "accept": ["tomate triturado"]}
+{"lang": "es", "split": "holdout", "typed": "vino blanco", "accept": ["vino blanco"]}
+{"lang": "es", "split": "holdout", "typed": "zanahorias", "accept": ["zanahorias"]}
+{"lang": "fr", "split": "holdout", "typed": "ail", "accept": ["ail"]}
+{"lang": "fr", "split": "tune", "typed": "beurre", "accept": ["beurre"]}
+{"lang": "fr", "split": "holdout", "typed": "beurre doux", "accept": ["beurre doux"]}
+{"lang": "fr", "split": "holdout", "typed": "cannelle", "accept": ["cannelle"]}
+{"lang": "fr", "split": "holdout", "typed": "citron", "accept": ["citron"]}
+{"lang": "fr", "split": "tune", "typed": "crème fraîche", "accept": ["crème fraîche"]}
+{"lang": "fr", "split": "tune", "typed": "eau", "accept": ["eau"]}
+{"lang": "fr", "split": "holdout", "typed": "echalote", "accept": ["echalote"]}
+{"lang": "fr", "split": "holdout", "typed": "farine", "accept": ["farine"]}
+{"lang": "fr", "split": "holdout", "typed": "huile d'olive", "accept": ["huile d'olive"]}
+{"lang": "fr", "split": "tune", "typed": "jaune d'œuf", "accept": ["jaune d'œuf"]}
+{"lang": "fr", "split": "holdout", "typed": "jaunes d'oeuf", "accept": ["jaunes d'oeuf"]}
+{"lang": "fr", "split": "tune", "typed": "lait", "accept": ["lait"]}
+{"lang": "fr", "split": "tune", "typed": "lardons", "accept": ["lardons"]}
+{"lang": "fr", "split": "holdout", "typed": "laurier", "accept": ["laurier"]}
+{"lang": "fr", "split": "holdout", "typed": "levure chimique", "accept": ["levure chimique"]}
+{"lang": "fr", "split": "tune", "typed": "mascarpone", "accept": ["mascarpone"]}
+{"lang": "fr", "split": "tune", "typed": "muscade", "accept": ["muscade"]}
+{"lang": "fr", "split": "holdout", "typed": "oeuf", "accept": ["oeuf"]}
+{"lang": "fr", "split": "tune", "typed": "oeufs", "accept": ["oeufs"]}
+{"lang": "fr", "split": "holdout", "typed": "oignon", "accept": ["oignon"]}
+{"lang": "fr", "split": "tune", "typed": "oignons", "accept": ["oignons"]}
+{"lang": "fr", "split": "tune", "typed": "persil", "accept": ["persil"]}
+{"lang": "fr", "split": "holdout", "typed": "poivre", "accept": ["poivre"]}
+{"lang": "fr", "split": "holdout", "typed": "sel", "accept": ["sel"]}
+{"lang": "fr", "split": "tune", "typed": "sucre", "accept": ["sucre"]}
+{"lang": "fr", "split": "holdout", "typed": "sucre glace", "accept": ["sucre glace"]}
+{"lang": "nl", "split": "tune", "typed": "basilicum", "accept": ["basilicum"]}
+{"lang": "nl", "split": "holdout", "typed": "bloem", "accept": ["bloem"]}
+{"lang": "nl", "split": "tune", "typed": "boter", "accept": ["boter"]}
+{"lang": "nl", "split": "holdout", "typed": "eieren", "accept": ["eieren"]}
+{"lang": "nl", "split": "tune", "typed": "groentebouillon", "accept": ["groentebouillon"]}
+{"lang": "nl", "split": "holdout", "typed": "kaneel", "accept": ["kaneel"]}
+{"lang": "nl", "split": "holdout", "typed": "knoflook", "accept": ["knoflook"]}
+{"lang": "nl", "split": "tune", "typed": "knolselderij", "accept": ["knolselderij"]}
+{"lang": "nl", "split": "tune", "typed": "koriander", "accept": ["koriander"]}
+{"lang": "nl", "split": "holdout", "typed": "kruidnagels", "accept": ["kruidnagels"]}
+{"lang": "nl", "split": "holdout", "typed": "kruimige aardappels", "accept": ["kruimige aardappels"]}
+{"lang": "nl", "split": "holdout", "typed": "melk", "accept": ["melk"]}
+{"lang": "nl", "split": "holdout", "typed": "mozzarella", "accept": ["mozzarella"]}
+{"lang": "nl", "split": "tune", "typed": "olie", "accept": ["olie"]}
+{"lang": "nl", "split": "holdout", "typed": "olijfolie", "accept": ["olijfolie"]}
+{"lang": "nl", "split": "holdout", "typed": "paneermeel", "accept": ["paneermeel"]}
+{"lang": "nl", "split": "holdout", "typed": "peper", "accept": ["peper"]}
+{"lang": "nl", "split": "tune", "typed": "roomboter", "accept": ["roomboter"]}
+{"lang": "nl", "split": "holdout", "typed": "rucola", "accept": ["rucola"]}
+{"lang": "nl", "split": "holdout", "typed": "tijm", "accept": ["tijm"]}
+{"lang": "nl", "split": "holdout", "typed": "tomaat", "accept": ["tomaat"]}
+{"lang": "nl", "split": "tune", "typed": "uien", "accept": ["uien"]}
+{"lang": "nl", "split": "holdout", "typed": "wortel", "accept": ["wortel"]}
+{"lang": "nl", "split": "holdout", "typed": "zonnebloemolie", "accept": ["zonnebloemolie"]}
+{"lang": "nl", "split": "holdout", "typed": "zout", "accept": ["zout"]}

@@ -23,6 +23,11 @@ List<String> stapleWords(AppLocalizations l10n) => [
 /// How many staples the row offers at once.
 const kStapleChipCount = 3;
 
+/// The height under the app bar from which the row is offered: the add line,
+/// the row and one line of the list. With less (a small phone's keyboard, the
+/// offline bar) it would be cut off, over a list with nothing to see.
+const kStapleChipsRoom = 150.0;
+
 /// The first [kStapleChipCount] [stapleWords] not already on the list
 /// ([onList], compared without case).
 List<String> staplesToOffer(AppLocalizations l10n, Set<String> onList) => [
@@ -34,10 +39,21 @@ List<String> staplesToOffer(AppLocalizations l10n, Set<String> onList) => [
 /// takes its place, so the row keeps its shape while the list starts.
 /// Nothing when every staple is on the list.
 class StapleChips extends StatefulWidget {
-  const StapleChips({super.key, required this.onAdd, this.onList = const {}});
+  const StapleChips({
+    super.key,
+    required this.onAdd,
+    this.onList = const {},
+    this.padding = const EdgeInsets.fromLTRB(
+      MitlistSpacing.md,
+      MitlistSpacing.xs,
+      MitlistSpacing.md,
+      MitlistSpacing.sm,
+    ),
+  });
 
   final ValueChanged<String> onAdd;
   final Set<String> onList;
+  final EdgeInsetsGeometry padding;
 
   @override
   State<StapleChips> createState() => _StapleChipsState();
@@ -55,12 +71,7 @@ class _StapleChipsState extends State<StapleChips> {
     _first ??= words.toSet();
     if (words.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.xs,
-        MitlistSpacing.md,
-        MitlistSpacing.sm,
-      ),
+      padding: widget.padding,
       child: Wrap(
         spacing: MitlistSpacing.sm,
         runSpacing: MitlistSpacing.sm,
@@ -69,16 +80,12 @@ class _StapleChipsState extends State<StapleChips> {
             _FadeIn(
               key: ValueKey('staple-slot-$word'),
               animate: !_first!.contains(word),
-              child: Semantics(
-                label: l10n.listStapleAdd(word),
-                excludeSemantics: true,
-                button: true,
-                child: AppChip(
-                  key: ValueKey('staple-$word'),
-                  label: word,
-                  leading: ItemIcon(name: word, size: 16),
-                  onSelected: (_) => widget.onAdd(word),
-                ),
+              child: AppChip(
+                semanticLabel: l10n.listStapleAdd(word),
+                key: ValueKey('staple-$word'),
+                label: word,
+                leading: ItemIcon(name: word, size: 16),
+                onSelected: (_) => widget.onAdd(word),
               ),
             ),
         ],

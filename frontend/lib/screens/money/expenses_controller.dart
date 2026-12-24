@@ -24,6 +24,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/live_events.dart';
 import '../../utils/member_names.dart';
 import 'settlement_response.dart';
 import '../../utils/silent_failure.dart';
@@ -50,6 +51,7 @@ class ExpenseDisplay {
   final String category;
   final DateTime date;
   final DateTime createdAt;
+  final String notes;
 
   /// What this expense means for the reader, in the household currency's
   /// minor units: positive they lent it, negative they owe it, 0 or null
@@ -74,6 +76,7 @@ class ExpenseDisplay {
     required this.category,
     required this.date,
     required this.createdAt,
+    this.notes = '',
     this.myNetMinor,
     this.deletableByMe,
   });
@@ -201,6 +204,13 @@ class ExpensesController extends ChangeNotifier {
   bool _isSettling = false;
 
   double _balance = 0;
+
+  /// The balance was read for a known person: until then [_balance] is an
+  /// unknown, not a zero.
+  bool _balanceKnown = false;
+
+  /// The visit's first server read is still on its way.
+  bool _awaitingServer = false;
   int _openBalanceCount = 0;
   String? _groupId;
   String _groupCurrency = 'USD';
@@ -231,6 +241,9 @@ class ExpensesController extends ChangeNotifier {
   /// What a housemate's change needs refetched. A burst of their events
   /// costs one fetch of each.
   late final CoalescedRefresh<_LiveFeed> _live = CoalescedRefresh(_refreshLive);
+
+  /// Says this screen fetches its household's live changes itself.
+  Set<String>? _liveScreens;
   String? _currentUserId;
   AppLocalizations? _l10n;
 
@@ -245,6 +258,13 @@ class ExpensesController extends ChangeNotifier {
   bool get hasHousehold => _hasHousehold;
   bool get isSettling => _isSettling;
   double get balance => _balance;
+
+  /// Whether [balance] is what the person owes or is owed, rather than not
+  /// read yet (the expenses land before the summary; a first load failed).
+  bool get balanceKnown => _balanceKnown;
+
+  /// The balance is not known, and the server may still say it.
+  bool get balancePending => !_balanceKnown && _awaitingServer;
   int get openBalanceCount => _openBalanceCount;
   String? get groupId => _groupId;
   String? get currentUserId => _currentUserId;
@@ -326,8 +346,7 @@ class ExpensesController extends ChangeNotifier {
   List<SettlementSuggestionDisplay> get suggestions {
     final pendingPairs = {
       for (final s in _settlements)
-        if (s.status == SettlementStatus.pending)
-          '${s.fromUserId}>${s.toUserId}',
+        if (s.coversDebt) '${s.fromUserId}>${s.toUserId}',
     };
     return _suggestions
         .where((sug) => !pendingPairs.contains('${sug.from}>${sug.to}'))
@@ -392,6 +411,8 @@ class ExpensesController extends ChangeNotifier {
     unawaited(_liveSub?.cancel());
     _liveSub = null;
     _live.cancel();
+    _liveScreens?.remove(_listeningGroupId);
+    _liveScreens = null;
     _listeningGroupId = null;
   }
 
@@ -406,12 +427,16 @@ class ExpensesController extends ChangeNotifier {
       if (type.startsWith('expense:')) {
         _live.schedule(_LiveFeed.expenses);
       } else if (type.startsWith('settlement:') || event.isResync) {
-        // A confirmed settlement moves the balances, which come with the
-        // expenses page.
         _live.schedule(_LiveFeed.settlements);
-        _live.schedule(_LiveFeed.expenses);
+      }
+      if (event.changesMembers) _live.schedule(_LiveFeed.expenses);
+      if (event.changesMembers || type == 'group:updated') {
+        _live.schedule(_LiveFeed.household);
       }
     });
+    final liveScreens = ref.read(liveMoneyScreensProvider);
+    liveScreens.add(groupId);
+    _liveScreens = liveScreens;
   }
 
   Future<void> _refreshLive(_LiveFeed feed) async {
@@ -423,7 +448,15 @@ class ExpensesController extends ChangeNotifier {
       case _LiveFeed.expenses:
         await _refreshExpensesPage(repo, groupId);
       case _LiveFeed.settlements:
+        // A confirmed settlement moves the balances, which come with the
+        // expenses page: read first, or the debt it paid would be suggested
+        // again until they land.
+        await _refreshExpensesPage(repo, groupId);
         await _refreshSettlements(repo, groupId);
+      case _LiveFeed.household:
+        // Someone's new name, a newcomer, or the household's own currency.
+        final l10n = _l10n;
+        if (l10n != null) await _loadHouseholdContext(repo, groupId, l10n);
     }
   }
 
@@ -504,6 +537,7 @@ class ExpensesController extends ChangeNotifier {
       // render immediately when present.
       _isLoading = validGroupId != null && expenses.isEmpty;
       _isRefreshing = validGroupId != null;
+      _awaitingServer = validGroupId != null;
       _notify();
 
       // Background refresh; keep cached UI if this fails.
@@ -634,6 +668,7 @@ class ExpensesController extends ChangeNotifier {
       );
       if (_disposed) return;
       _isRefreshing = false;
+      _awaitingServer = false;
       _isLoading = false;
       _hasMore = fetchedCount == limit;
       _notify();
@@ -641,6 +676,7 @@ class ExpensesController extends ChangeNotifier {
       _logger.w('Background expenses refresh failed', error: e);
       if (_disposed) return;
       _isRefreshing = false;
+      _awaitingServer = false;
       _isLoading = false;
       _notify();
     }
@@ -685,6 +721,7 @@ class ExpensesController extends ChangeNotifier {
     String? currentUserId,
     AppLocalizations l10n,
   ) {
+    _balanceKnown = summary != null && currentUserId != null;
     if (summary == null) {
       _balance = 0;
       _openBalanceCount = 0;
@@ -800,6 +837,7 @@ class ExpensesController extends ChangeNotifier {
       category: exp.category,
       date: exp.date,
       createdAt: exp.createdAt,
+      notes: exp.notes,
       myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
       deletableByMe:
           _currentUserId == null ? null : exp.deletableBy(_currentUserId!),
@@ -942,4 +980,4 @@ class ExpensesController extends ChangeNotifier {
 }
 
 /// What a live event asks the open Money screen to refetch.
-enum _LiveFeed { expenses, settlements }
+enum _LiveFeed { expenses, settlements, household }

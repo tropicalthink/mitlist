@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/loaded_prefs.dart';
+
 final localeProvider = StateNotifierProvider<LocaleNotifier, Locale?>(
   (ref) => LocaleNotifier(),
 );
 
 class LocaleNotifier extends StateNotifier<Locale?> {
-  LocaleNotifier() : super(null) {
+  LocaleNotifier() : super(saved(loadedPrefs)) {
     _load();
   }
 
@@ -34,8 +36,15 @@ class LocaleNotifier extends StateNotifier<Locale?> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key);
-      state = switch (raw) {
+      state = saved(prefs);
+    } finally {
+      if (!_loaded.isCompleted) _loaded.complete();
+    }
+  }
+
+  /// The language chosen under You; null follows the device.
+  static Locale? saved(SharedPreferences? prefs) =>
+      switch (prefs?.getString(_key)) {
         'en' => const Locale('en'),
         'de' => const Locale('de'),
         'es' => const Locale('es'),
@@ -43,10 +52,6 @@ class LocaleNotifier extends StateNotifier<Locale?> {
         'nl' => const Locale('nl'),
         _ => null,
       };
-    } finally {
-      if (!_loaded.isCompleted) _loaded.complete();
-    }
-  }
 
   Future<void> set(Locale? locale) async {
     final prefs = await SharedPreferences.getInstance();

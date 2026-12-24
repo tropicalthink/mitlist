@@ -233,7 +233,7 @@ void main() {
     await _pump(tester, unit: 'kg', price: '2', hasPhoto: true, width: 1400);
 
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     expect(find.bySemanticsLabel('Unit: kg'), findsOneWidget);
     expect(find.bySemanticsLabel('Price: €2.00'), findsOneWidget);
     expect(find.byTooltip('Delete Flour'), findsOneWidget);

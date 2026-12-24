@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/billing_models.dart';
 import '../services/billing_service.dart';
+import '../utils/loaded_prefs.dart';
 import '../services/iap_service.dart';
 import 'auth_provider.dart' show authStateProvider, authServiceProviderAsync;
 
@@ -16,13 +17,16 @@ final billingServiceProvider = FutureProvider<BillingService>((ref) async {
 /// Polar hosted checkout. Kept alive for the session so the store's purchase
 /// stream is observed continuously; disposed when no longer watched.
 ///
-/// Callers should still gate on [IapService.isSupported] — on web and desktop
-/// this resolves to a service whose platform checks all return false.
+/// Callers gate on [IapService.isSupported]: on desktop this resolves to a
+/// service whose platform checks all return false, on web it throws.
 final iapServiceProvider = FutureProvider<IapService>((ref) async {
   ref.keepAlive();
   final billing = await ref.read(billingServiceProvider.future);
   final auth = await ref.read(authServiceProviderAsync.future);
-  final service = IapService(billing, auth);
+  // The test on kIsWeb itself leaves the store code out of the web build.
+  final service = kIsWeb
+      ? throw UnsupportedError('No store in a browser')
+      : IapService(billing, auth);
   service.start();
   ref.listen<bool>(authStateProvider, (previous, next) {
     if (next && previous != true) {
@@ -93,7 +97,9 @@ final householdEntitlementProvider =
 /// yields is ignored, so going offline neither grants nor revokes the perks.
 final supporterPerksProvider =
     StateNotifierProvider<SupporterPerksNotifier, bool>((ref) {
-  final notifier = SupporterPerksNotifier();
+  final notifier = SupporterPerksNotifier(
+    initial: loadedPrefs?.getBool(SupporterPerksNotifier._key) ?? false,
+  );
   // This provider is created lazily: the theme only reads it once a paid
   // accent is chosen, so for someone still on the default colour the first
   // reader is the accent picker, long after billing status has answered. A

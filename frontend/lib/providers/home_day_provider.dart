@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../models/finance_models.dart';
+import '../utils/coalesced_refresh.dart';
 import 'finance_provider.dart';
+import 'list_provider.dart' show sseServiceProvider;
 import 'meal_plan_provider.dart';
 import 'recipe_provider.dart';
 
@@ -42,15 +44,34 @@ final mealsOnDayProvider = FutureProvider.autoDispose
 String mealDayKey(DateTime day) => DateFormat('yyyy-MM-dd').format(day);
 
 /// The household's repeating bills: the saved copy at once, then the
-/// server's when it answers.
+/// server's when it answers, and again when anyone adds, changes or pauses
+/// one: Home stays open under the other tabs.
 final homeRecurringExpensesProvider = FutureProvider.autoDispose
     .family<List<RecurringExpense>, String>((ref, groupId) async {
+  var disposed = false;
+  Future<List<RecurringExpense>> load() async =>
+      (await ref.read(financeRepositoryProvider.future))
+          .loadRecurringExpenses(groupId);
+  final live = CoalescedRefresh<String>((_) async {
+    final fresh = await load();
+    if (!disposed) ref.state = AsyncData(fresh);
+  });
+  final sub = ref.read(sseServiceProvider).events.listen((event) {
+    if (event.groupId != groupId) return;
+    if (event.isResync || event.type.startsWith('recurring_expense:')) {
+      live.schedule(groupId);
+    }
+  });
+  ref.onDispose(() {
+    disposed = true;
+    live.cancel();
+    sub.cancel();
+  });
+
   final repo = await ref.read(financeRepositoryProvider.future);
   final saved = await repo.getRecurringExpensesOnce(groupId);
-  if (saved == null) return repo.loadRecurringExpenses(groupId);
-  var disposed = false;
-  ref.onDispose(() => disposed = true);
-  unawaited(repo.loadRecurringExpenses(groupId).then((fresh) {
+  if (saved == null) return load();
+  unawaited(load().then((fresh) {
     if (!disposed) ref.state = AsyncData(fresh);
   }).catchError((Object _) {}));
   return saved;

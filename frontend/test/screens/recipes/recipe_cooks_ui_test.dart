@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
@@ -16,14 +17,19 @@ import 'package:mitlist/providers/external_calendar_provider.dart'
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart'
     show boardMembersProvider;
-import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/providers/list_provider.dart'
+    show appDatabaseProvider, sseServiceProvider;
+import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
+import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/recipes/cook_mode_screen.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
 import 'package:mitlist/screens/recipes/recipes_screen.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -92,6 +98,20 @@ class _Server implements RecipeService {
       throw UnimplementedError('${invocation.memberName}');
 }
 
+class _NoMealPlans implements MealPlanService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _Sse extends SseService {
+  final events_ = StreamController<SseEvent>.broadcast();
+  @override
+  Stream<SseEvent> get events => events_.stream;
+  @override
+  void dispose() => events_.close();
+}
+
 class _Groups implements GroupService {
   final _group = Group(
       id: _groupId,
@@ -137,6 +157,8 @@ class _FailingCookRepo extends RecipeRepository {
 /// The finished page draws the cook's mark in their ink: who they are and
 /// the household's roster, answered here instead of over the network.
 final _cookFinish = [
+  mealPlanRepositoryProvider
+      .overrideWith((ref) async => throw StateError('no plan here')),
   currentUserIdProvider.overrideWith((ref) async => 'me'),
   boardMembersProvider
       .overrideWith((ref, groupId) async => const <GroupMemberProfile>[]),
@@ -237,6 +259,90 @@ void main() {
     expect(find.text(l10n.commonUndo), findsNothing);
   });
 
+  testWidgets(
+      'a recipe planned for today and cooked from the kitchen is that meal, '
+      'once', (tester) async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final server = _Server([_recipe('r1', 'Lentil soup')]);
+    final repo = RecipeRepository(db: db, remote: server, autoSync: false);
+    final now = DateTime.now();
+    String day(int offset) => DateTime(now.year, now.month, now.day + offset)
+        .toIso8601String()
+        .substring(0, 10);
+    await tester.runAsync(() => db.upsertMealPlanRange(
+          groupId: _groupId,
+          rangeKey: 'week',
+          plansJson: jsonEncode([
+            for (final (id, date) in [('meal-y', day(-1)), ('meal-t', day(0))])
+              {
+                'id': id,
+                'group_id': _groupId,
+                'recipe_id': 'r1',
+                'date': date,
+                'slot': 'dinner',
+                'servings': 4,
+                'created_at': '2026-10-01T00:00:00Z',
+                'updated_at': '2026-10-01T00:00:00Z',
+              },
+          ]),
+        ));
+    Future<void> cook(int time) async {
+      late AppLocalizations l10n;
+      await tester.pumpWidget(ProviderScope(
+          key: ValueKey(time),
+          overrides: [
+            recipeRepositoryProvider.overrideWith((ref) async => repo),
+            mealPlanRepositoryProvider.overrideWith((ref) async =>
+                MealPlanRepository(db: db, remote: _NoMealPlans())),
+            sseServiceProvider.overrideWithValue(_Sse()),
+            cookHouseholdProvider.overrideWith((ref) async => _groupId),
+            currentUserIdProvider.overrideWith((ref) async => 'me'),
+            boardMembersProvider.overrideWith(
+                (ref, groupId) async => const <GroupMemberProfile>[]),
+          ],
+          child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Builder(builder: (context) {
+                l10n = AppLocalizations.of(context)!;
+                return CookModeScreen(
+                    recipeId: 'r1',
+                    recipe: server.recipes.single,
+                    ingredients: const [],
+                    steps: const [
+                      RecipeStep(
+                          id: 's1',
+                          recipeId: 'r1',
+                          description: 'Simmer',
+                          position: 0)
+                    ]);
+              }))));
+      await tester.tap(find.text(l10n.cookModeStartCooking));
+      await tester.pump();
+      await tester.tap(find.text(l10n.cookModeFinish));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await cook(1);
+    expect([
+      for (final c in await _queued(tester, db, 'recordRecipeCook'))
+        c['meal_plan_id']
+    ], [
+      'meal-t'
+    ]);
+    // Cooked again the same day: another cook, not the planned meal twice.
+    await cook(2);
+    expect([
+      for (final c in await _queued(tester, db, 'recordRecipeCook'))
+        c['meal_plan_id']
+    ], unorderedEquals(['meal-t', null]));
+  });
+
   for (final (count, said) in [
     (0, 'First time anyone made this here.'),
     (4, 'Cooked here for the 5th time.'),
@@ -334,19 +440,22 @@ void main() {
     Recipe recipe, {
     Locale? locale,
     double width = 500,
+    List<Recipe>? server,
+    SseService? sse,
   }) async {
     await tester.binding.setSurfaceSize(Size(width, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = _memoryDb();
     addTearDown(db.close);
-    final repo =
-        RecipeRepository(db: db, remote: _Server([recipe]), autoSync: false);
+    final repo = RecipeRepository(
+        db: db, remote: _Server(server ?? [recipe]), autoSync: false);
     late AppLocalizations l10n;
     await tester.pumpWidget(ProviderScope(
         overrides: [
           recipeRepositoryProvider.overrideWith((ref) async => repo),
           appDatabaseProvider.overrideWithValue(db),
           cookHouseholdProvider.overrideWith((ref) async => _groupId),
+          if (sse != null) sseServiceProvider.overrideWithValue(sse),
           ..._cookFinish,
         ],
         child: MaterialApp(
@@ -369,6 +478,28 @@ void main() {
     await openRecipe(tester,
         _recipe('r1', 'Lentil soup', cookCount: 4, last: twelveDaysAgo));
     expect(find.text('Cooked 4 times · last 12 days ago'), findsOneWidget);
+  });
+
+  testWidgets('a housemate cooking it counts on the open recipe page',
+      (tester) async {
+    final sse = _Sse();
+    final server = [
+      _recipe('r1', 'Lentil soup', cookCount: 1, last: DateTime.now())
+    ];
+    await openRecipe(tester, server.single, server: server, sse: sse);
+    expect(find.text('Cooked once · today'), findsOneWidget);
+
+    server[0] =
+        _recipe('r1', 'Lentil soup', cookCount: 2, last: DateTime.now());
+    sse.events_.add(const SseEvent(
+        type: 'recipe:cooked',
+        groupId: _groupId,
+        payload: {'recipe_id': 'r1'}));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await _settle(tester);
+    expect(find.text('Cooked 2 times · last today'), findsOneWidget);
   });
 
   testWidgets('a recipe never cooked says nothing about it', (tester) async {

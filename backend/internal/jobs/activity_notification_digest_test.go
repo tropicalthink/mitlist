@@ -21,6 +21,12 @@ type fakeActivityDigestRepo struct {
 	deferred map[uuid.UUID]time.Time
 	// settlements are the payments that exist, by id.
 	settlements map[uuid.UUID]models.SettlementStatus
+	// goneExpenses are the expenses deleted since they were announced.
+	goneExpenses map[uuid.UUID]bool
+}
+
+func (r *fakeActivityDigestRepo) ExpenseExists(_ context.Context, id uuid.UUID) (bool, error) {
+	return !r.goneExpenses[id], nil
 }
 
 func (r *fakeActivityDigestRepo) SettlementStatus(_ context.Context, id uuid.UUID) (models.SettlementStatus, bool, error) {
@@ -171,6 +177,35 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		require.Empty(t, repo.deleted)
 		assert.Equal(t, 1, dispatcher.calls)
 	})
+}
+
+// Jonas added an expense and deleted it a minute later; Mara still read
+// "Expense added" when the digest went out.
+func TestActivityNotificationDigest_DeletedExpenseIsNotAnnounced(t *testing.T) {
+	gone, kept := uuid.New(), uuid.New()
+	batch := func(expense uuid.UUID) activityNotificationBatch {
+		payload, err := json.Marshal(models.NotificationPayload{
+			Screen: models.ScreenExpenseDetail, EntityType: models.EntityTypeExpense, ID: expense.String(),
+		})
+		require.NoError(t, err)
+		return activityNotificationBatch{
+			ID: uuid.New(), GroupID: uuid.New(), ActorID: uuid.New(), Type: models.NotificationTypeExpenseCreated,
+			ActorName: "Jonas", ItemCount: 1, Title: "Expense added", Body: "Jonas added it", Payload: payload,
+			GroupName: "Flat", UpdatedAt: time.Now(), TimeZone: "UTC",
+		}
+	}
+	repo := &fakeActivityDigestRepo{
+		batches:      []activityNotificationBatch{batch(gone), batch(kept)},
+		goneExpenses: map[uuid.UUID]bool{gone: true},
+	}
+	dispatcher := &capturedImmediateDispatch{}
+	job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+
+	job.RunAt(time.Date(2027, time.March, 3, 12, 0, 0, 0, time.UTC))
+
+	assert.Equal(t, 1, dispatcher.calls)
+	assert.Equal(t, kept.String(), dispatcher.payload.ID)
+	assert.Len(t, repo.deleted, 2)
 }
 
 func TestActivityNotificationDigest_WaitsOutTheNight(t *testing.T) {

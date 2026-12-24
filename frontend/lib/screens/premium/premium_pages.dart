@@ -10,6 +10,7 @@ import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/animated_strikethrough.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/board/board_page_sheet.dart';
 import '../../widgets/chip.dart';
 import '../money/expense_format.dart';
@@ -286,7 +287,10 @@ class _PremiumItemRow extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final byNewcomer = addedBy?.isNewcomer ?? false;
 
-    return InkWell(
+    return AppTap(
+      button: false,
+      ink: true,
+      checked: item.checked,
       onTap: onToggle,
       child: Container(
         decoration: BoxDecoration(
@@ -301,11 +305,13 @@ class _PremiumItemRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 52),
         child: Row(
           children: [
-            AnimatedCheckToggle(
-              value: item.checked,
-              onChanged: (_) => onToggle(),
-              semanticLabelOn: l10n.listItemMarkUnchecked(item.name),
-              semanticLabelOff: l10n.listItemMarkChecked(item.name),
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: AnimatedCheckToggle(
+                  value: item.checked,
+                  onChanged: (_) => onToggle(),
+                ),
+              ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(
@@ -550,15 +556,20 @@ class _PremiumChoreRow extends StatelessWidget {
     return AppCard(
       variant: AppCardVariant.outlined,
       padding: AppCardPadding.sm,
-      child: InkWell(
+      child: AppTap(
+        button: false,
+        ink: true,
+        checked: chore.done,
         onTap: onToggle,
         child: Row(
           children: [
-            AnimatedCheckToggle(
-              value: chore.done,
-              onChanged: (_) => onToggle(),
-              semanticLabelOn: l10n.choreMarkNotDone(chore.title),
-              semanticLabelOff: l10n.choreMarkDone(chore.title),
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: AnimatedCheckToggle(
+                  value: chore.done,
+                  onChanged: (_) => onToggle(),
+                ),
+              ),
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(

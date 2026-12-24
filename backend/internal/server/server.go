@@ -17,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/container"
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -119,12 +120,19 @@ func (s *Server) Run() error {
 // database connection, so the caller can close the pool.
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.log.Info().Msg("shutting down http server")
-	if s.runner != nil {
-		s.runner.Stop(ctx)
-	}
+	// At the same time: a job that takes its time must not use up the
+	// seconds the requests under way need to finish.
+	jobsDone := make(chan struct{})
+	go func() {
+		defer close(jobsDone)
+		if s.runner != nil {
+			s.runner.Stop(ctx)
+		}
+	}()
 	err := s.http.Shutdown(ctx)
+	<-jobsDone
 	s.hub.Close()
-	for _, drain := range s.drains {
+	for _, drain := range append(s.drains, safego.Wait) {
 		if !drain(ctx) {
 			s.log.Warn().Msg("shutdown deadline passed before background work finished")
 		}

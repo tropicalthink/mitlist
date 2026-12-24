@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/grocery_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
 
@@ -13,6 +20,40 @@ import '../support/fakes.dart';
 const _meal = '11111111-1111-4111-8111-111111111111';
 const _chore = '22222222-2222-4222-8222-222222222222';
 const _listId = 'list-1';
+
+/// Lets something else write just after the queued adds were read.
+class _Interrupted extends AppDatabase {
+  _Interrupted()
+      : super(drift.DatabaseConnection(NativeDatabase.memory(),
+            closeStreamsSynchronously: true));
+  void Function()? afterRead;
+
+  @override
+  Future<List<OutboxOp>> getOutboxOpsByTypes(List<String> types) async {
+    final ops = await super.getOutboxOpsByTypes(types);
+    final then = afterRead;
+    if (then != null) {
+      afterRead = null;
+      then();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    }
+    return ops;
+  }
+}
+
+final _groceries = ListsTableCompanion(
+  id: const drift.Value(_listId),
+  groupId: const drift.Value('g1'),
+  name: const drift.Value('Groceries'),
+  type: const drift.Value('shopping'),
+  createdAt: drift.Value(DateTime.utc(2026)),
+  updatedAt: drift.Value(DateTime.utc(2026)),
+);
+
+class _NoGrocery implements GroceryRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 void main() {
   late AppDatabase db;
@@ -27,16 +68,7 @@ void main() {
     links = true;
     repo = ListRepository(db: db, remote: remote, autoSync: false)
       ..itemLinksLookup = () async => links;
-    await db.upsertListsRows([
-      ListsTableCompanion(
-        id: const drift.Value(_listId),
-        groupId: const drift.Value('g1'),
-        name: const drift.Value('Groceries'),
-        type: const drift.Value('shopping'),
-        createdAt: drift.Value(DateTime.utc(2026)),
-        updatedAt: drift.Value(DateTime.utc(2026)),
-      ),
-    ]);
+    await db.upsertListsRows([_groceries]);
   });
 
   tearDown(() => db.close());
@@ -132,6 +164,109 @@ void main() {
     expect(remote.updateItemCalls, isEmpty);
     expect(await db.outboxCount(), 0);
     expect((await row('Bleach')).forChoreId, _chore);
+  });
+
+  test('a chore that syncs as the line is about to go out still reaches it',
+      () async {
+    const local = 'local-chore-1';
+    await db.close();
+    final slow = _Interrupted();
+    db = slow;
+    await db.upsertListsRows([_groceries]);
+    repo = ListRepository(db: db, remote: remote, autoSync: false)
+      ..itemLinksLookup = () async => links;
+    await repo.createItemOfflineFirst(_listId,
+        const CreateListItemRequest(name: 'Sponge', forChoreId: local));
+
+    // The chore repository, in a drain of its own beside this one.
+    final outside = Zone.current;
+    late Future<void> choreSync;
+    slow.afterRead = () => choreSync = outside.run(() async {
+          await db.rewriteOutboxPayloadIds(oldId: local, newId: _chore);
+          await ListRepository.adoptLinkTarget(db, oldId: local, newId: _chore);
+        });
+    await repo.drainOutboxOnce();
+    await choreSync;
+    await repo.drainOutboxOnce();
+
+    expect(
+        [
+          for (final call in remote.createItemCalls) call.req.forChoreId,
+          for (final call in remote.updateItemCalls) call.req.forChoreId,
+        ].nonNulls,
+        [_chore]);
+  });
+
+  test('an add that may have landed goes again as it was sent', () async {
+    await repo.createItemOfflineFirst(_listId,
+        const CreateListItemRequest(name: 'Basil', forMealPlanId: _meal));
+    remote.throwOnCreateItem = Exception('no answer');
+    await repo.drainOutboxOnce();
+
+    // Opened again, and the server's features cannot be asked yet.
+    repo = ListRepository(db: db, remote: remote, autoSync: false)
+      ..itemLinksLookup = () async => null;
+    await db.resetFailedOutboxOps(
+        id: (await db.getOutboxOpsByType('createItem')).single.id);
+    await repo.drainOutboxOnce();
+    expect(remote.createItemCalls, hasLength(2));
+    expect(remote.createItemCalls.last.req.toJson(),
+        remote.createItemCalls.first.req.toJson(),
+        reason: 'another body under the same key is refused');
+  });
+
+  test('a line sent before the server could be asked gets its link after',
+      () async {
+    links = null;
+    await repo.createItemOfflineFirst(_listId,
+        const CreateListItemRequest(name: 'Basil', forMealPlanId: _meal));
+    await repo.drainOutboxOnce();
+    expect(remote.createItemCalls.single.req.forMealPlanId, isNull,
+        reason: 'the line never waits for its link');
+
+    links = true;
+    await repo.drainOutboxOnce();
+    expect(remote.updateItemCalls.single.req.toJson(),
+        {'for_meal_plan_id': _meal});
+    await repo.drainOutboxOnce();
+    expect(remote.updateItemCalls, hasLength(1));
+  });
+
+  test('a line already there, linked before the server could be asked',
+      () async {
+    await repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'Bleach'));
+    await repo.drainOutboxOnce();
+    repo = ListRepository(db: db, remote: remote, autoSync: false)
+      ..itemLinksLookup = () async => links;
+    links = null;
+    await repo.updateItemOfflineFirst(_listId, (await row('Bleach')).id,
+        const UpdateListItemRequest(forChoreId: _chore));
+    await repo.drainOutboxOnce();
+    expect(remote.updateItemCalls, isEmpty);
+
+    links = true;
+    await repo.drainOutboxOnce();
+    expect(
+        remote.updateItemCalls.single.req.toJson(), {'for_chore_id': _chore});
+  });
+
+  test('a server that could not be asked is asked at the next sync', () async {
+    Map<String, dynamic>? answer;
+    final container = ProviderContainer(overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      listServiceProviderAsync.overrideWith((ref) async => remote),
+      groceryRepositoryProvider.overrideWith((ref) async => _NoGrocery()),
+      serverProvidersAnswerProvider.overrideWith((ref) async => answer),
+    ]);
+    addTearDown(container.dispose);
+    final asked =
+        (await container.read(listRepositoryProvider.future)).itemLinksLookup!;
+    // The app opened without a connection, and synced twice in vain.
+    expect(await asked(), isNull);
+    expect(await asked(), isNull);
+    answer = {'item_links': true};
+    expect(await asked(), isTrue);
   });
 
   test('ticking keeps the link, whatever the server answers', () async {

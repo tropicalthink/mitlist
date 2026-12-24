@@ -56,7 +56,8 @@ type groupReminderCache struct {
 }
 
 func (r *PinwallReminder) Run() {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	// Microseconds, as Postgres keeps it: this run's claim is this time.
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	r.log.Info().Time("now", now).Msg("pinwall reminder job started")

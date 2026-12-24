@@ -12,6 +12,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/chip.dart';
@@ -538,7 +539,7 @@ class _FeatureCard extends StatelessWidget {
       padding: AppCardPadding.md,
       interactive: true,
       onTap: onOpen,
-      semanticLabel: item.title,
+      holdsControls: true,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -550,52 +551,54 @@ class _FeatureCard extends StatelessWidget {
           ),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: theme.textTheme.titleSmall,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (item.description case final description?) ...[
-                  const SizedBox(height: MitlistSpacing.xs),
+            child: TapWords(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    description,
-                    style: theme.textTheme.bodySmall,
-                    maxLines: 2,
+                    item.title,
+                    style: theme.textTheme.titleSmall,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
-                ],
-                const SizedBox(height: MitlistSpacing.sm),
-                Wrap(
-                  spacing: MitlistSpacing.space2,
-                  runSpacing: MitlistSpacing.space1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    FeatureBoardStatusChip(status: item.status),
-                    FeatureBoardKindChip(kind: item.kind),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppIcon(
-                          name: 'chatBubbleLeftRight',
-                          size: 14,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: MitlistSpacing.space1),
-                        Text(
-                          l10n.featureBoardComments(item.commentCount),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                  if (item.description case final description?) ...[
+                    const SizedBox(height: MitlistSpacing.xs),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: MitlistSpacing.sm),
+                  Wrap(
+                    spacing: MitlistSpacing.space2,
+                    runSpacing: MitlistSpacing.space1,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FeatureBoardStatusChip(status: item.status),
+                      FeatureBoardKindChip(kind: item.kind),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppIcon(
+                            name: 'chatBubbleLeftRight',
+                            size: 14,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: MitlistSpacing.space1),
+                          Text(
+                            l10n.featureBoardComments(item.commentCount),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
