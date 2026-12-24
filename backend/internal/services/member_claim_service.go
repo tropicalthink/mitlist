@@ -367,6 +367,13 @@ func (s *MemberClaimService) Refuse(ctx context.Context, reader, groupID, guestI
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err
 		}
+		members, err := repo.ListMemberStanding(ctx, groupID)
+		if err != nil {
+			return err
+		}
+		if newStanding(members, s.now()).rank(reader) < 0 {
+			return &api.PermissionDeniedError{Message: "not a member of this group"}
+		}
 		c, err := repo.OpenClaim(ctx, groupID, guestID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return &api.ConflictError{Reason: ReasonNotClaimed, Message: "nobody has said this was them"}
@@ -376,14 +383,6 @@ func (s *MemberClaimService) Refuse(ctx context.Context, reader, groupID, guestI
 		outcome := models.ClaimRefused
 		if reader == c.ClaimerID {
 			outcome = models.ClaimWithdrawn
-		} else {
-			members, err := repo.ListMemberStanding(ctx, groupID)
-			if err != nil {
-				return err
-			}
-			if newStanding(members, s.now()).rank(reader) < 0 {
-				return &api.PermissionDeniedError{Message: "not a member of this group"}
-			}
 		}
 		by := reader
 		_, err = repo.EndClaim(ctx, c.ID, outcome, &by)
