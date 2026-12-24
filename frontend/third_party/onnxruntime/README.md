@@ -25,3 +25,4 @@ Android library SHA-256 values are:
 
 - arm64-v8a: `52329b7c8e5fcd5c1aa88b01093215faaef362e3f3d0e374cb8b10d1e4704677`
 - armeabi-v7a: `634fc9868e3ac188f78feb75c9fd8bfe6cb5f52bda84df0863fbaebe083e6350`
+- x86_64 (Chromebooks, emulators): `047705ab42981a4884eec435f60cc1a311e40414cd52fa2f252da2b473756844`
