@@ -16,7 +16,7 @@ Or copy [`custom_components/mitlist`](custom_components/mitlist) there by hand. 
 Then:
 
 1. Restart Home Assistant.
-2. In mitlist, open **You → Integrations** and create a connection. Copy the token; it is shown once.
+2. In mitlist, open **You → Connections → Integrations** and create a connection. Copy the token; it is shown once.
 3. In Home Assistant, open **Settings → Devices & services**, add **mitlist**, and enter the token with your server's address: `https://api.mitlist.me`, or your own if you run it yourself.
 
 The integration's options choose households, what to include and how often to check when live updates are not available (every five minutes).
