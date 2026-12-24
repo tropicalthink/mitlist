@@ -242,33 +242,25 @@ func TestPresenceOfASilentNodeExpires(t *testing.T) {
 // connection itself is fine, that connection does not go back to the pool
 // still listening: whoever got it next would sit on every event and presence
 // notification of the cluster, buffered without bound, and the relay's next
-// listen would add a second one. Repro: a notification whose payload is no
-// event id makes the read fail.
+// listen would add a second one. Repro: the table is held, so the first read
+// after LISTEN runs into the statement timeout.
 func TestAListenerThatFailsLeavesNoListeningConnectionInThePool(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	_, writer := testDatabasePool(ctx, t, nil)
-	_, pool := testDatabasePool(ctx, t, func(cfg *pgxpool.Config) { cfg.MaxConns = 1 })
+	_, pool := testDatabasePool(ctx, t, func(cfg *pgxpool.Config) {
+		cfg.MaxConns = 1
+		cfg.ConnConfig.RuntimeParams["statement_timeout"] = "300"
+	})
 
-	ended := make(chan struct{})
-	go func() {
-		defer close(ended)
-		last := int64(-1)
-		NewPostgresStore(pool, "listen-error").listen(ctx, make(chan Event, 16), &last)
-	}()
-	tick := time.NewTicker(50 * time.Millisecond)
-	defer tick.Stop()
-	for waiting := true; waiting; {
-		select {
-		case <-ended:
-			waiting = false
-		case <-tick.C:
-			_, err := writer.Exec(ctx, `SELECT pg_notify($1, 'not-an-event-id')`, postgresNotifyChannel)
-			require.NoError(t, err)
-		case <-ctx.Done():
-			t.Fatal("the listener never heard the notification")
-		}
-	}
+	tx, err := writer.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, "LOCK TABLE sse_events IN ACCESS EXCLUSIVE MODE")
+	require.NoError(t, err)
+	last := int64(-1)
+	require.True(t, NewPostgresStore(pool, "listen-error").listen(ctx, make(chan Event, 16), &last), "it got as far as listening")
+	require.NoError(t, ctx.Err())
 
 	conn, err := pool.Acquire(ctx)
 	require.NoError(t, err)
