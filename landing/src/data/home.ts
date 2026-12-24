@@ -67,7 +67,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     openApp: "Open mitlist",
     iphoneBeta: "iPhone? Join the beta",
     availability:
-      "Free on the web for households of up to four. Android is on Google Play; the iPhone app is in beta.",
+      "Free for households of up to four, on your phone and on the web. The iPhone app is in beta.",
     overviewTitle: "The everyday things, finally connected.",
     overviewIntro:
       "Not another productivity suite. For flatmates, couples and families, mitlist is one warm, practical place for what actually needs doing.",
@@ -232,7 +232,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     openApp: "mitlist öffnen",
     iphoneBeta: "iPhone? Zur Beta",
     availability:
-      "Im Web kostenlos für Haushalte mit bis zu vier Personen. Android gibt es bei Google Play, die iPhone-App ist in der Beta.",
+      "Kostenlos für Haushalte mit bis zu vier Personen, auf dem Handy und im Web. Die iPhone-App ist in der Beta.",
     overviewTitle: "Die Alltagssachen—endlich miteinander verbunden.",
     overviewIntro:
       "Keine weitere Produktivitätssuite. Für WG, Paare und Familien ist mitlist der warme, praktische Ort für alles, was bei dir zu Hause wirklich ansteht.",
@@ -405,7 +405,7 @@ derived("es", {
   openApp: "Abrir mitlist",
   iphoneBeta: "¿iPhone? Únete a la beta",
   availability:
-    "Gratis en la web para hogares de hasta cuatro personas. Android está en Google Play; la app de iPhone está en beta.",
+    "Gratis para hogares de hasta cuatro personas, en el móvil y en la web. La app de iPhone está en beta.",
   overviewTitle: "Las cosas del día a día, por fin conectadas.",
   overviewIntro:
     "No es otra suite de productividad. Para pisos compartidos, parejas y familias, mitlist es un lugar cálido y práctico para lo que realmente hay que hacer.",
@@ -568,7 +568,7 @@ derived("fr", {
   openApp: "Ouvrir mitlist",
   iphoneBeta: "iPhone ? Rejoindre la bêta",
   availability:
-    "Gratuit sur le Web pour les foyers de quatre personnes maximum. Android est sur Google Play ; l’app iPhone est en bêta.",
+    "Gratuit pour les foyers de quatre personnes maximum, sur téléphone et sur le Web. L’app iPhone est en bêta.",
   overviewTitle: "Le quotidien, enfin relié.",
   overviewIntro:
     "Pas une énième suite de productivité. En colocation, en couple ou en famille, mitlist offre un espace chaleureux et pratique pour ce qu’il faut vraiment faire.",
@@ -732,7 +732,7 @@ derived("nl", {
   openApp: "Open mitlist",
   iphoneBeta: "iPhone? Doe mee met de bèta",
   availability:
-    "Gratis op het web voor huishoudens tot vier personen. Android staat in Google Play; de iPhone-app is in bèta.",
+    "Gratis voor huishoudens tot vier personen, op je telefoon en op het web. De iPhone-app is in bèta.",
   overviewTitle: "De dagelijkse dingen, eindelijk verbonden.",
   overviewIntro:
     "Geen nieuw productiviteitspakket. Voor studentenhuis, stel of gezin is mitlist een warme, praktische plek voor wat echt moet gebeuren.",
