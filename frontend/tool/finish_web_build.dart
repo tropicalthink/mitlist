@@ -203,8 +203,8 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
 
 /// [address, size, hash] of each file kept on a device that has opened the app
 /// once. The licences (1.5 MB, one page about the app) stay with the server,
-/// and so does the scanner, which is off in a browser unless the image is
-/// built with it and then brings files many times the size of the app.
+/// and so do the scanner's models and runtime (21 MB): its worker keeps those
+/// itself from the first scan on.
 List<List<Object>> _filesToSave(Directory web) {
   final files = [
     for (final dir in ['js', 'a', 'ck'])
@@ -212,6 +212,7 @@ List<List<Object>> _filesToSave(Directory web) {
     // These keep their address; see offline_worker.js.
     for (final name in [
       'drift_worker.dart.js',
+      'scan_worker.dart.js',
       'manifest.json',
       'favicon.png',
       'icons/Icon-192.png',

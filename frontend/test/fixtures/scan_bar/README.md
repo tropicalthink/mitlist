@@ -76,15 +76,116 @@ scanner and photo set; `--key old` scores as before):
   one thing (chili and chilli, Tomate and Tomaten). Another thing is wrong, however close.
 
 An item is **right** when its name, amount and unit are; **sure but wrong** when the
-review would show it as settled (0.85 for the one scanner, 0.7 for today's);
+review would show it as settled (0.85 now, 0.7 for the first scanner);
 **extra** when nobody wrote it. A **new** household has bought nothing. The one with
 **months** behind it knows each item of the list with a chance of 75%, plus things
 that are not on it; its numbers are three draws per photo, so three times the count.
 
-## Results, 2026-12-23
+## Results, 2026-12-24, as the app reads
 
-**Today**: the phone scanner in the app (43.4 MB). **New**: the one scanner behind
-`MITLIST_ONE_SCANNER` (6.4 MB). Published PP-OCRv6 weights, no training of ours.
+**First**: the phones' scanner until 2026-12-23 (43.4 MB, phones only). **Now**: the one
+in the app, on phones and in browsers (6.7 MB). Photos as the app takes them: at most
+2,200 pixels, JPEG 96, decoded like a phone decodes them.
+
+### Photos never seen before: what people get
+
+63 handwritten lists, 582 items, 428 of them with a word our list of names does not have.
+They were sealed before anyone tuned on anything like them and scored once, with
+`24cd25baa`. They are not in this repository, and nobody has looked at what was read wrong.
+
+| | first | now |
+|---|---|---|
+| Right, new household (582) | 138 (23.7%) | **282 (48.5%)** |
+| Right, months (1,746) | 553 (31.7%) | **1,183 (67.8%)** |
+| Found at all, new / months | 337 / 1,021 | **486 / 1,519** |
+| Sure but wrong, new / months | 178 / 398 | **9 / 14** |
+| Extra (sure), new | **100** (50) | 118 **(6)** |
+| Extra (sure), months | **290** (144) | 295 **(17)** |
+| Crossed out and seen so, new (64) | 13 | 13 |
+| Crossed out and seen so, months (192) | **39** | 38 |
+
+Item by item, new household: both right 113, only now 169, only the first 25, neither 275.
+By photo: 44 better, 5 worse, 14 level. With months of history the lists get to two thirds
+because of what the household wrote before (74% of the items it knows, 46% of the rest).
+@@WEB@@
+### The receipts and recipes kept back
+
+110 receipts, 1,005 lines. This half has been scored five times in all, always for totals
+only, so it is a little less fresh than the lists above.
+
+| | first | now |
+|---|---|---|
+| Lines right (1,005) | 806 (80.2%) | **892 (88.8%)** |
+| Prices | 923 | **948** |
+| Names, 80% of the letters / to the letter | 808 / 712 | **894 / 777** |
+| Shops (103) | **71** | 65 |
+| Dates (59) | 54 | **55** |
+| Totals (77) | 70 | 70 |
+| Discounts (82) | **68** | 64 |
+| Deposits (24), by weight (41), tax (6) | 23, 38, 5 | 23, 38, 5 |
+| Whole receipts (75) | 49 | **58** |
+| No line too many (75) | 67 | **69** |
+| "Adds up" and is right | 50 of 51 | **59 of 61** |
+
+A shop it does not get is mostly left empty (34 of 38), which the expense sheet shows as an
+empty name.
+
+6 recipe photos from Commons, 50 ingredients (`recipes.json`, `holdout`):
+
+| | first | now |
+|---|---|---|
+| Titles (6) | **4** | 3 |
+| Ingredients found (50) | 18 | **24** |
+| Ingredients exact | 13 | **15** |
+| Extra | **16** | 22 |
+
+### The photos it was tuned on
+
+**These are not what people get.** The rules and weights were chosen looking at these photos.
+They are here to show how much that flatters, and to compare the next change with.
+
+| | tuned on: first | tuned on: now | never seen: now |
+|---|---|---|---|
+| Lists, right, new household | 215 of 389 (55.3%) | 304 (78.1%) | 48.5% |
+| Lists, right, months | 715 of 1,167 (61.3%) | 1,027 (88.0%) | 67.8% |
+| Lists, sure but wrong | | 5 / 9 | 9 / 14 |
+| Receipt lines | 799 of 1,076 (74.3%) | 1,001 (93.0%) | 88.8% |
+| Whole receipts | 46 of 73 | 66 | 58 of 75 |
+| Recipes, ingredients found | 28 of 30 | 28 | 24 of 50 |
+
+The 18 lists of the first holdout (below) fall in between, at full size: 146 of 211 (69.2%)
+and 512 of 633 (80.9%), against 106 and 352. The 63 are harder: rougher hands, more words
+nobody listed.
+
+### How large a photo has to be
+
+| Longest side | Lists (43, tune), new / months | sure but wrong | Receipts (109, tune), lines / whole |
+|---|---|---|---|
+| as taken | 302 / 1,023 | | 1,003 / 66 |
+| 2,200 | 304 / 1,027 | 5 / 9 | 1,001 / 66 |
+| 1,280 | 303 / 1,021 | 7 / 15 | 1,003 / 66 |
+
+So the live camera takes 1,280 pixels for print and 1,920 for a handwritten list.
+
+### In a browser
+
+Extra memory at the peak, one photo of 2,200 pixels, a list / a receipt. The peak lasts a
+moment, while the lines are found.
+
+| | one worker for everything | a worker per graph (now) |
+|---|---|---|
+| WebKit | 1,557 / 604 MB | **771** / 658 MB |
+| Firefox | 675 / 513 MB | **554 / 474 MB** |
+| Chromium | 629 / 470 MB | **552 / 458 MB** |
+@@TIMES@@
+**Not proven:** real phones (the live camera at 1,920 pixels among it), Safari on an iPhone,
+and handwriting in French, Spanish and Dutch.
+
+## Earlier results, 2026-12-23
+
+Photos at full size and decoded by Dart, which reads a little differently from the app.
+**Today**: the first scanner (43.4 MB). **New**: the one in the app now, as it was then
+(6.4 MB), with published PP-OCRv6 weights and no training of ours.
 
 Handwritten lists, holdout, 18 photos:
 

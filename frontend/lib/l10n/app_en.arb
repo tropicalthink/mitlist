@@ -8865,7 +8865,7 @@
   },
   "hubQuickAddScan": "Scan a receipt or list",
   "@hubQuickAddScan": {
-    "description": "Quick add on Home: open the camera scanner (mobile only)"
+    "description": "Quick add on Home: open the camera scanner"
   },
   "shoppingTripCreateList": "Create a shopping list",
   "@shoppingTripCreateList": {

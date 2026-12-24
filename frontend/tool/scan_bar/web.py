@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reads photos with the scanner's own web worker in a real browser.
 
-    python tool/fetch_ocr_models.py --web     # with the one scanner on
+    dart run tool/fetch_scan_runtime.dart
     dart compile js -O4 web/scan_worker.dart -o web/scan_worker.dart.js
     python tool/scan_bar/web.py JOBS OUT.json [chromium|firefox] [--models DIR]
 

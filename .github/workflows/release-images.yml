@@ -5,8 +5,7 @@
 # to the GitHub release vX.Y.Z and mark it latest: the guide's one command
 # downloads install.sh from releases/latest/download, and install.sh takes
 # compose.yaml and the mitlist helper from there too. A release that is not
-# the app (the scanner's models) must be made with --latest=false, or that
-# address stops answering.
+# the app must be made with --latest=false, or that address stops answering.
 #
 # .forgejo/workflows/release-images.yml is the opt-in path for forks on
 # Forgejo and builds the same image.

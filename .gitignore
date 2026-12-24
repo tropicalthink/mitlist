@@ -28,11 +28,8 @@ __pycache__/
 # already-tracked text listings stay tracked; nothing new is added.
 store/
 
-# On-device OCR models (~82 MB) are distributed as release assets, not in git.
-# Run frontend/tool/fetch_ocr_models.py to download them; see
-# frontend/assets/models/ocr/README.md.
-frontend/assets/models/ocr/*/inference.onnx
-# ONNX Runtime Web (frontend/tool/fetch_ocr_models.py --web).
+# ONNX Runtime Web (frontend/tool/fetch_scan_runtime.dart) and the scanner's
+# worker in a browser, compiled by the web build.
 frontend/web/scan/ort*
 frontend/web/scan_worker.dart.js*
 

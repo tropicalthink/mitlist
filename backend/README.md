@@ -10,7 +10,7 @@ Go API server for shared household coordination (lists, money, chores, recipes).
 - **Storage**: S3-compatible (Cloudflare R2)
 - **Auth**: JWT (access + refresh tokens), OAuth (Google, Apple)
 - **Push**: Web push (VAPID)
-- **Scanner**: on-device ML Kit OCR in the Flutter app
+- **Scanner**: on-device OCR in the Flutter app, on phones and in browsers
 - **Jobs**: robfig/cron (chore scheduler, reminders, summaries)
 
 Refresh-token rotation and revocation are durable in PostgreSQL. Access-token

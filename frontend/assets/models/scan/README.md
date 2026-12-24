@@ -1,4 +1,4 @@
-# The one scanner's models
+# The scanner's models
 
 6.6 MB in all, the same files on phones and in browsers:
 
@@ -12,8 +12,8 @@
 
 `tool/make_scan_models.py` makes them: only the Latin letters are kept and each
 weight is one byte (`--recognizer` takes the trained reader and averages it). Bump `_filesVersion` in
-`lib/services/scan/web/scan_worker.dart` with any change here. Used when the
-switch in `lib/config/scan_config.dart` is on.
+`lib/services/scan/web/scan_worker.dart` with any change here. They are in git, so
+no build has to fetch them.
 
 ## Licences
 

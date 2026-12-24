@@ -13,7 +13,7 @@ launch in English first.
 - Money: expenses, split modes, currencies, settlements, recurring expenses
 - Meals: recipes, imports, servings, meal plans, generated shopping lists
 - Calendar and pinwall: aggregate events, reminders, linked household items
-- Mobile scanner: iOS/Android support, review flow, on-device processing
+- Scanner: phones and browsers, review flow, on-device processing
 - Notifications: inbox, push, email, per-household preferences
 - Billing: four-person free limit, Premium, moving household coverage
 - Your data: export, account deletion, household deletion, retention
@@ -25,7 +25,7 @@ launch in English first.
 ## Publishing rules
 
 1. Prefer source-backed behavior over aspirational copy.
-2. Mark platform differences explicitly. Scanning is mobile-only.
+2. Mark platform differences explicitly.
 3. Do not promise complete offline behavior during public beta.
 4. Never publish secrets, host addresses, credentials, or sensitive topology.
 5. Changes to pricing, retention, providers, or contact addresses must also

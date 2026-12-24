@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the one scanner's models (assets/models/scan/, committed).
+"""Make the scanner's models (assets/models/scan/, committed).
 
     pip install onnx onnxruntime numpy pyyaml
     python tool/make_scan_models.py OUT_DIR [--recognizer TRAINED.onnx [--share 0.6]]

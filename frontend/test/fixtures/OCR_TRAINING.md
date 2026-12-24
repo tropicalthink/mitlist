@@ -42,81 +42,13 @@ It creates `train.txt`, `val.txt`, copied `images/`, an auditable
 `dataset_report.json`. Validation writers never appear in training. Use
 `--allow-small` only to exercise the tooling, never to promote a model.
 
-The six original photographs remain a frozen regression set and must not be
-included in either training or threshold tuning.
+The photographs of the bar (`scan_bar/README.md`) must not be in either half.
 
-## 3. Fine-tune a compact CTC recognizer
+## 3. Train, then measure
 
-The bundled `PP-OCRv6_medium_rec` download is an inference artifact, not a
-training checkpoint. Do not pretend to fine-tune that ONNX file. Obtain a
-matching official training checkpoint/config when Paddle publishes one, or
-train a compatible compact PaddleOCR CTC recognizer as a challenger. Keep the
-current 18,708-character dictionary and dynamic `3 x 48 x width` input/output
-contract so Flutter decoding remains compatible.
+`tool/scan_train/README.md` trains the reader further and writes it as an ONNX
+file. A set made here is one more source of written lines for it; it is not read
+there yet, as nobody has sent an export so far.
 
-From a clean checkout of PaddleOCR, the standard custom-recognition flow is:
-
-```bash
-python tools/train.py -c /private/compatible_ctc_rec.yml -o \
-  Global.pretrained_model=/private/pretrained/best_accuracy \
-  Global.save_model_dir=/private/output/mitlist_rec \
-  Global.character_dict_path=/private/mitlist-ocr-dataset/character_dict.txt \
-  'Train.dataset.data_dir=/private/mitlist-ocr-dataset' \
-  'Train.dataset.label_file_list=[/private/mitlist-ocr-dataset/train.txt]' \
-  'Eval.dataset.data_dir=/private/mitlist-ocr-dataset' \
-  'Eval.dataset.label_file_list=[/private/mitlist-ocr-dataset/val.txt]'
-
-python tools/export_model.py -c /private/compatible_ctc_rec.yml -o \
-  Global.pretrained_model=/private/output/mitlist_rec/best_accuracy \
-  Global.character_dict_path=/private/mitlist-ocr-dataset/character_dict.txt \
-  Global.save_inference_dir=/private/output/mitlist_rec_inference
-```
-
-PaddleOCR's official custom-data format is a relative image path, a tab, and
-the transcription. Its official export step produces a static Paddle model.
-Convert that model with Paddle2ONNX using dynamic shapes. New Paddle exports use
-`inference.json`; older branches use `inference.pdmodel`:
-
-```bash
-paddle2onnx \
-  --model_dir /private/output/mitlist_rec_inference \
-  --model_filename inference.json \
-  --params_filename inference.pdiparams \
-  --save_file /private/output/mitlist_rec.onnx \
-  --opset_version 14 \
-  --enable_onnx_checker True
-```
-
-References: [PaddleOCR custom recognition datasets and training](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version2.x/ppocr/model_train/recognition.en.md),
-[PaddleOCR training/export installation](https://github.com/PaddlePaddle/PaddleOCR/blob/main/docs/version3.x/installation.en.md), and
-[official Paddle2ONNX OCR conversion](https://github.com/PaddlePaddle/PaddleOCR/blob/main/deploy/paddle2onnx/readme.md).
-
-## 4. Reject weak models before the app
-
-Measure both the current and candidate recognizers on the same private
-writer-disjoint validation crops:
-
-```bash
-python tool/evaluate_ocr_recognizer.py \
-  --dataset /private/mitlist-ocr-dataset \
-  --model assets/models/ocr/ppocrv6_medium_rec/inference.onnx \
-  --characters-json assets/models/ocr/ppocrv6_medium_rec/characters.json \
-  --output build/ocr_current_holdout.json
-
-python tool/evaluate_ocr_recognizer.py \
-  --dataset /private/mitlist-ocr-dataset \
-  --model /private/output/mitlist_rec.onnx \
-  --characters-json assets/models/ocr/ppocrv6_medium_rec/characters.json \
-  --output build/ocr_candidate_holdout.json
-```
-
-A candidate is eligible for device testing only when all of these hold:
-
-- at least 1,000 real corrected lines and at least five writers;
-- writer-disjoint holdout CER improves by at least 20% relative;
-- exact-line rate improves and no writer regresses catastrophically;
-- the frozen six-photo regression benchmark does not regress;
-- dynamic-width ONNX compatibility, APK size, and Android/iOS latency pass.
-
-Only after those gates should `inference.onnx` be replaced and a split release
-APK built. Keep every old result so model promotion is reversible and auditable.
+A new reader goes into the app only when the bar's lists get better and its
+receipts and recipes no worse: `scan_bar/README.md` says how to run it.
