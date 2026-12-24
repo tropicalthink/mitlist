@@ -18,6 +18,7 @@ useDefault = true
 description = "Data files whose words contain 'api' or 'pi' (tapioca, lapiz, papilla, tapis, pilz): grocery seed aliases, not keys"
 paths = [
   '''^frontend/assets/grocery/seed\.json$''',
+  '''^frontend/assets/grocery/seed_web\.txt$''',
   '''^intelligence/ml/data/.*\.json$''',
   '''^intelligence/ml/data/.*\.jsonl$''',
 ]

@@ -204,8 +204,8 @@ final _screens = <_Screen>[
   _screen('Proof of email', (_) => const VerifyEmailScreen()),
   // Lines read well, half and badly, one crossed out, one that is on the list.
   _screen('Scan check', (_) => _scanCheck),
-  _pressed('Scan check in hand', (_) => _scanCheck,
-      [() => find.text('Eintippen')]),
+  _pressed(
+      'Scan check in hand', (_) => _scanCheck, [() => find.text('Eintippen')]),
   _sheet('New household', (c, _) => CreateHouseholdSheet.show(c)),
   _sheet('Moved out', (c, _) => MovedOutSheet.show(c, name: 'Sam')),
   _sheet(
