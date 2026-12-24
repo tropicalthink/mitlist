@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -69,6 +70,7 @@ func TestListOps_StoresEveryEventInOpOrder(t *testing.T) {
 	for _, r := range created[:3] {
 		want = append(want, "list:item_updated "+itemIDOf(t, r))
 	}
+	hub.Flush(5 * time.Second)
 	rows, err := testDB.Query(context.Background(),
 		"SELECT event_type, payload->>'item_id', payload->>'client_id' FROM sse_events WHERE group_id = $1 ORDER BY id", f.group.ID)
 	require.NoError(t, err)
@@ -83,10 +85,8 @@ func TestListOps_StoresEveryEventInOpOrder(t *testing.T) {
 	assert.Equal(t, want, got)
 }
 
-// A batch of list writes costs each op its write and its idempotency record
-// (claimed, then completed); the list, the membership and the events are
-// read or written once per batch. Each write is a commit, and commits are
-// what a batch's time goes to (plans/064).
+// A batch of list writes that need nothing of each other is one transaction:
+// each op costs its reads and its write, the batch one commit (plans/073).
 func TestListOps_StatementBudget(t *testing.T) {
 	f := newListOpsFixture(t, "ops-budget@example.com")
 	tr := &scaleTracer{}
@@ -94,7 +94,7 @@ func TestListOps_StatementBudget(t *testing.T) {
 	t.Cleanup(pool.Close)
 	hub := sse.New()
 	hub.SetStore(storeOnly{sse.NewPostgresStore(pool)})
-	svc := services.NewListService(repositories.NewListRepository(pool), repositories.NewGroupRepository(pool))
+	svc := services.NewListService(repositories.NewListRepository(trip.New(pool)), repositories.NewGroupRepository(trip.New(pool)))
 	svc.SetHub(hub)
 	h := NewListHandler(svc, nil)
 	r := chi.NewRouter()
@@ -102,7 +102,7 @@ func TestListOps_StatementBudget(t *testing.T) {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(middleware.Idempotency(trip.New(pool)))
 		h.RegisterRoutes(r)
-		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(trip.New(pool))).RegisterRoutes(r)
+		NewListOpsHandler(h, "/api/v1", trip.New(pool), middleware.Idempotency(trip.New(pool))).RegisterRoutes(r)
 	})
 
 	const n = 20
@@ -119,8 +119,9 @@ func TestListOps_StatementBudget(t *testing.T) {
 		require.Less(t, res.Status, 300)
 	}
 	t.Logf("statements: %d creates %d, %d ticks %d", n, createStatements, n, tickStatements)
-	// Per create: claim, insert, complete. Per tick: claim, read, update,
-	// complete. Per batch: the list, the membership, the events.
-	assert.LessOrEqual(t, createStatements, 3*n+3)
-	assert.LessOrEqual(t, tickStatements, 4*n+3)
+	// Per create: the list, the insert. Per tick: the list, the item, the
+	// update. Per batch: begin, the keys, the membership, the records, commit,
+	// the events.
+	assert.LessOrEqual(t, createStatements, 2*n+7)
+	assert.LessOrEqual(t, tickStatements, 3*n+7)
 }

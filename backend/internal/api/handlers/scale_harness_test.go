@@ -154,7 +154,7 @@ func scaleRouter(t *testing.T, tr *scaleTracer) (http.Handler, *container.Contai
 		NewGroupHandler(cnt.GroupService()).RegisterRoutes(r)
 		listHandler := NewListHandler(cnt.ListService(), cnt.FinanceService())
 		listHandler.RegisterRoutes(r)
-		NewListOpsHandler(listHandler, testCfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
+		NewListOpsHandler(listHandler, testCfg.APIPrefix+"/v1", cnt.DB(), middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
 		NewChoreHandler(cnt.ChoreService()).RegisterRoutes(r)
 		NewFinanceHandler(cnt.FinanceService()).RegisterRoutes(r)
 		NewCalendarHandler(cnt.CalendarService()).RegisterRoutes(r)

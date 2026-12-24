@@ -442,7 +442,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			listHandler := handlers.NewListHandler(cnt.ListService(), cnt.FinanceService())
 			listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
 			listHandler.RegisterRoutes(r)
-			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", idempotency).RegisterRoutes(r)
+			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", cnt.DB(), idempotency).RegisterRoutes(r)
 			// "Sam is shopping now": held in the SSE hub's memory, never stored
 			handlers.NewShoppingPresenceHandler(services.NewShoppingPresenceService(cnt.ListRepo(), cnt.GroupRepo(), cnt.SSEHub())).RegisterRoutes(r)
 			listItemPhotoHandler.RegisterRoutes(r)

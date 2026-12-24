@@ -48,7 +48,7 @@ func newListOpsRouter(t *testing.T, groups repositories.GroupRepo, hub *sse.Hub)
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(middleware.Idempotency(trip.New(testDB)))
 		h.RegisterRoutes(r)
-		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(trip.New(testDB))).RegisterRoutes(r)
+		NewListOpsHandler(h, "/api/v1", trip.New(testDB), middleware.Idempotency(trip.New(testDB))).RegisterRoutes(r)
 	})
 	return r
 }
