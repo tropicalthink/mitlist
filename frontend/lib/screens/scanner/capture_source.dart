@@ -25,12 +25,12 @@ Future<ImageSource?> pickCaptureSource(
       mainAxisSize: MainAxisSize.min,
       children: [
         ListTile(
-          leading: const AppIcon(name: 'devicePhoneMobile'),
+          leading: const AppIcon(name: 'camera'),
           title: Text(l10n.scanTakePhoto),
           onTap: () => Navigator.of(context).pop(ImageSource.camera),
         ),
         ListTile(
-          leading: const AppIcon(name: 'eye'),
+          leading: const AppIcon(name: 'image'),
           title: Text(l10n.scanChooseFromGallery),
           onTap: () => Navigator.of(context).pop(ImageSource.gallery),
         ),

@@ -182,6 +182,31 @@ void main() {
     expect(find.text('first'), findsNothing);
   });
 
+  // With a screen reader on, a toast with something to press waits a minute:
+  // the next thing that happens is still told at once.
+  testWidgets(
+      'with a screen reader on, the next toast takes the last one\'s place',
+      (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final context = await _fire(
+        tester,
+        (context) => AppToast.success(context, '7 things went on Groceries',
+            actionLabel: 'Open', onAction: () {}));
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('7 things went on Groceries'), findsOneWidget);
+    if (!context.mounted) return;
+    AppToast.success(context, 'Expense added');
+    await tester.pumpAndSettle();
+    expect(find.text('7 things went on Groceries'), findsNothing);
+    expect(find.text('Expense added'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Expense added'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an action fires and the toast announces itself', (tester) async {
     final handle = tester.ensureSemantics();
     var tapped = false;
