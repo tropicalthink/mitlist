@@ -839,35 +839,32 @@ class AuthService {
     if (token == null) {
       if (ApiConfig.isWeb) {
         if (!await _finishSignOut()) return false;
-        final outcome = await TokenRefreshCoordinator(
-          _tokenStore,
-          _dio,
-        ).refreshDetailed();
-        if (outcome.type == TokenRefreshOutcomeType.transportError) {
-          // The web keeps its session in a cookie that only the server can
-          // vouch for. Unreachable is not "signed out": with a remembered
-          // account on this browser, open on the cached data, and the first
-          // request back online refreshes the session (or ends it if the
-          // server refuses).
-          return cachedMe != null &&
-              _prefs.getBool(ApiConfig.persistSessionKey) != false;
-        }
-        if (outcome.type != TokenRefreshOutcomeType.success) return false;
-        // The cookie's session owns the local data from here; another
-        // account's is wiped first, as a sign-in would. Without an owner the
-        // first token this session saves would wipe its own queued writes.
-        final restored = await _tokenStore.getAccessToken();
-        if (restored != null) {
-          final owner = _ownerOf(restored);
-          if (_prefs.containsKey(localDataOwnerKey)) {
-            await _claimLocalData(owner);
-          } else {
-            // As on a native restore: a session from before local data had
-            // an owner owns what it wrote.
-            await _prefs.setString(localDataOwnerKey, owner);
+        final me = cachedMe;
+        final refresh = TokenRefreshCoordinator(_tokenStore, _dio,
+                patience: me == null ? webVisitorPatience : null)
+            .refreshDetailed()
+            .then((outcome) async {
+          if (outcome.type == TokenRefreshOutcomeType.success) {
+            await _ownRestoredSession();
           }
+          return outcome.type;
+        });
+        // The web keeps its session in a cookie that only the server can
+        // vouch for. Unreachable is not "signed out": with a remembered
+        // account on this browser, open on the cached data, and the first
+        // request back online refreshes the session (or ends it if the
+        // server refuses). A line that only hangs gets [webSessionPatience];
+        // the answer still counts when it comes.
+        final remembered =
+            me != null && _prefs.getBool(ApiConfig.persistSessionKey) != false;
+        final outcome = remembered && _prefs.containsKey(localDataOwnerKey)
+            ? await refresh.timeout(webSessionPatience,
+                onTimeout: () => TokenRefreshOutcomeType.transportError)
+            : await refresh;
+        if (outcome == TokenRefreshOutcomeType.transportError) {
+          return remembered;
         }
-        return true;
+        return outcome == TokenRefreshOutcomeType.success;
       }
       return false;
     }
@@ -885,6 +882,30 @@ class AuthService {
       await _prefs.setString(localDataOwnerKey, _ownerOf(token));
     }
     return true;
+  }
+
+  /// How long a browser that remembers who is signed in waits for the server
+  /// to say so before it opens on what it has.
+  static const webSessionPatience = Duration(milliseconds: 2500);
+
+  /// The same for a browser that knows nobody: past it, nobody is signed in.
+  /// Comes on top of [ApiConfig.connectTimeout], as browsers count.
+  static const webVisitorPatience = Duration(seconds: 2);
+
+  /// The cookie's session owns the local data from here; another account's is
+  /// wiped first, as a sign-in would. Without an owner the first token this
+  /// session saves would wipe its own queued writes.
+  Future<void> _ownRestoredSession() async {
+    final restored = await _tokenStore.getAccessToken();
+    if (restored == null) return;
+    final owner = _ownerOf(restored);
+    if (_prefs.containsKey(localDataOwnerKey)) {
+      await _claimLocalData(owner);
+    } else {
+      // As on a native restore: a session from before local data had an owner
+      // owns what it wrote.
+      await _prefs.setString(localDataOwnerKey, owner);
+    }
   }
 
   /// Who the local data belongs to while [localDataOwnerKey]'s session is

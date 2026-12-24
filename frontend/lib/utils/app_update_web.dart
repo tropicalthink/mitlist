@@ -4,6 +4,8 @@ import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart' as web;
 
+import 'app_worker_web.dart';
+
 /// The build this page came from: tool/finish_web_build.dart writes it into
 /// index.html. Null in a build it did not finish (`flutter run`).
 String? get _runningBuild => _buildIn(web.document);
@@ -68,6 +70,15 @@ Future<void> whenBrowserIsIdle() async {
     web.IdleRequestOptions(timeout: 2000),
   );
   return done.future;
+}
+
+/// Saves the app on this device once it runs and has gone quiet, so it opens
+/// without a connection from then on.
+Future<void> saveAppForOffline() async {
+  final running = _runningBuild;
+  if (running == null) return;
+  await whenBrowserIsIdle();
+  await saveAppInWorker(running, saveData: savesData());
 }
 
 /// The person asked their browser to save data.
