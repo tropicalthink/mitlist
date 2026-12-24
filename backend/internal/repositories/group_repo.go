@@ -519,6 +519,13 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 			DELETE FROM member_away a
 			USING ended
 			WHERE a.group_id = ended.group_id AND a.user_id = ended.user_id
+		), unclaimed AS (
+			-- A "That was me" by or about someone who left can no longer be
+			-- answered, and would keep the guest from being claimed again.
+			UPDATE member_claims mc SET ended_at = now(),
+				outcome = CASE WHEN mc.claimer_id = ended.user_id THEN 'withdrawn' ELSE 'lapsed' END
+			FROM ended
+			WHERE mc.ended_at IS NULL AND mc.group_id = ended.group_id AND ended.user_id IN (mc.claimer_id, mc.guest_id)
 		)
 		SELECT DISTINCT group_id, user_id FROM ended ORDER BY group_id, user_id`, arg)
 	if err != nil {

@@ -442,6 +442,8 @@ func (s *MemberClaimService) afterMerge(ctx context.Context, c models.MemberClai
 		"user_id": c.GuestID.String(), "merged_into": c.ClaimerID.String(),
 	})
 	publishDomainEvent(s.hub, "expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
+	// The calendars the guest shared went with them.
+	publishDomainEvent(s.hub, EventCalendarExternalChanged, c.GroupID, map[string]string{"user_id": c.GuestID.String()})
 	s.publishClaimChanged(c.GroupID)
 }
 
@@ -460,6 +462,7 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (merged int, err err
 	}
 	for _, d := range due {
 		var done *models.MemberClaim
+		ended := false
 		err := s.repo.WithTx(ctx, func(repo *repositories.MemberClaimRepository) error {
 			if err := repo.LockGroup(ctx, d.GroupID); err != nil {
 				return err
@@ -470,11 +473,11 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (merged int, err err
 			} else if err != nil {
 				return err
 			}
-			if ended, err := s.endIfReturned(ctx, repo, c); err != nil || ended {
+			if ended, err = s.endIfReturned(ctx, repo, c); err != nil || ended {
 				return err
 			}
 			if now.Sub(c.CreatedAt) >= claimLapseAfter {
-				_, err := repo.EndClaim(ctx, c.ID, models.ClaimLapsed, nil)
+				ended, err = repo.EndClaim(ctx, c.ID, models.ClaimLapsed, nil)
 				return err
 			}
 			members, err := repo.ListMemberStanding(ctx, c.GroupID)
@@ -494,10 +497,12 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (merged int, err err
 			log.Warn().Err(err).Str("group_id", d.GroupID.String()).Msg("settling a member claim failed")
 			continue
 		}
-		if done != nil {
+		switch {
+		case done != nil:
 			merged++
 			s.afterMerge(ctx, *done)
-		} else {
+		case ended:
+			// One still waiting for an answer is no news.
 			s.publishClaimChanged(d.GroupID)
 		}
 	}
