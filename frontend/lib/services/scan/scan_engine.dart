@@ -7,7 +7,6 @@ import 'package:image/image.dart' as img;
 import '../words/word_list.dart';
 import 'line_decoder.dart';
 import 'name_spotter.dart';
-import 'ocr_lexicon.dart';
 import 'page_layout.dart';
 import 'page_photo.dart';
 import 'ppocr_processor.dart';
@@ -15,9 +14,6 @@ import 'receipt_parser.dart';
 import 'receipt_words.dart';
 import 'ocr_line.dart';
 import 'scan_models.dart' show kSureReading;
-
-/// Slant below which a photo is read as it is.
-const double kMinDeskewDegrees = 2;
 
 /// Text boxes read from one page. A list rarely has more than a few dozen; a
 /// long receipt has a name box and a price box on every row.
@@ -202,19 +198,9 @@ class ScanEngine {
   }
 
   static final Map<String, double> _names = WordList.shipped.weights();
-  late final CharacterBigramModel _unknownWords =
-      CharacterBigramModel.train(_names.keys);
-  late final CatalogShortlist _catalog = CatalogShortlist(_names.keys);
   late final LineDecoder _decoder =
       LineDecoder(words: _names.keys, characters: _characters);
   late final Int32List _symbols = LineEvidence.symbolsOf(_characters);
-  late final Map<String, int> _positions =
-      PpOcrProcessor.positionsByCharacter(_characters, _allowedClasses);
-
-  Future<List<List<double>>> _detect(img.Image source) async {
-    final input = _processor.detectorTensor(source);
-    return _detector(input.data, [1, 3, input.height, input.width]);
-  }
 
   /// Reads an image that already is one cut-out line.
   Future<PpOcrDecodedText> readLine(Uint8List imageBytes) async {
@@ -226,9 +212,7 @@ class ScanEngine {
     );
   }
 
-  /// Reads [photo] with each line cut out along its own slant. This is the
-  /// reading the one small scanner uses on every platform; [recognise] stays
-  /// for the phones' larger models until those go.
+  /// Reads [photo] with each line cut out along its own slant.
   Future<List<OcrLine>> read(
     PagePhoto photo,
     Map<String, int> household,
@@ -632,8 +616,7 @@ class ScanEngine {
     DecoderWeights weights = const DecoderWeights(),
   }) {
     if (page.kind == OcrPageKind.document) {
-      return _placed(
-          _processor.mergeLineFragments(page.strips, print: true), page.place);
+      return _placed(_processor.mergeLineFragments(page.strips), page.place);
     }
     final names = NameTree(
         household.isEmpty
@@ -902,100 +885,6 @@ class ScanEngine {
     return count == 0 ? 1 : sum / count;
   }
 
-  /// Reads the photo in [imageBytes]. [household] is used only for a
-  /// [OcrPageKind.list].
-  Future<List<OcrLine>> recognise(
-    Uint8List imageBytes,
-    Map<String, int> household,
-    OcrPageKind kind,
-  ) async {
-    final photo = _processor.decode(imageBytes);
-    // Thumbnails and screenshots are enlarged so handwriting reaches the
-    // recognizer at a readable height.
-    var source = _processor.normalizeScale(photo);
-    var geometry = PpOcrGeometry(
-      originalWidth: photo.width,
-      originalHeight: photo.height,
-      scale: source.width / photo.width,
-    );
-    var probability = await _detect(source);
-    // A list photographed at an angle gives axis-aligned boxes that cut
-    // through neighbouring lines. Straighten it and detect again.
-    final skew = _processor.estimateSkewDegrees(probability);
-    if (skew.abs() >= kMinDeskewDegrees) {
-      source = _processor.rotate(source, -skew);
-      geometry = PpOcrGeometry(
-        originalWidth: photo.width,
-        originalHeight: photo.height,
-        scale: geometry.scale,
-        rotationDegrees: -skew,
-        rotatedWidth: source.width,
-        rotatedHeight: source.height,
-      );
-      probability = await _detect(source);
-    }
-    final regions = _processor.detectorRegions(
-      probability,
-      originalWidth: source.width,
-      originalHeight: source.height,
-    );
-
-    final recognized = <PpOcrRecognizedRegion>[];
-    final evidence = Map<PpOcrRecognizedRegion, PpOcrLineEvidence>.identity();
-    final maxRegions = switch (kind) {
-      OcrPageKind.list => kMaxListRegions,
-      OcrPageKind.document => kMaxDocumentRegions,
-    };
-    for (final region in regions.take(maxRegions)) {
-      final crop = _processor.crop(source, region);
-      final recognitionInput = _processor.recognitionTensor(crop);
-      final logits = await _recognizer(
-        recognitionInput.data,
-        [1, 3, recognitionInput.height, recognitionInput.width],
-      );
-      final candidates = _processor.decodeCtcCandidates(
-        logits,
-        _characters,
-        allowedClasses: _allowedClasses,
-      );
-      final decoded = candidates.first;
-      if (decoded.text.isEmpty) continue;
-      final fragment = PpOcrRecognizedRegion(
-        region: region,
-        text: decoded.text,
-        confidence: decoded.confidence,
-        crossedOut: _processor.hasStrikethrough(crop),
-        alternatives: candidates.skip(1).toList(growable: false),
-      );
-      recognized.add(fragment);
-      evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
-    }
-
-    return _lines(recognized, evidence, householdLexiconEntries(household),
-        kind, geometry.mapBack);
-  }
-
-  List<OcrLine> _lines(
-    List<PpOcrRecognizedRegion> recognized,
-    Map<PpOcrRecognizedRegion, PpOcrLineEvidence> evidence,
-    List<OcrLexiconEntry> lexicon,
-    OcrPageKind kind,
-    PpOcrRegion Function(PpOcrRegion region) place,
-  ) {
-    final decided = <PpOcrRecognizedRegion>[];
-    if (kind == OcrPageKind.document) {
-      // A receipt or a recipe says what it says: an item called
-      // "Apfelschorle" must not be read as the household's "Apfelsaft".
-      decided.addAll(recognized);
-    } else {
-      for (final group in _processor.lineGroups(recognized)) {
-        decided.addAll(_readAgainstVocabulary(group, evidence, lexicon));
-      }
-    }
-
-    return _placed(_processor.mergeLineFragments(decided), place);
-  }
-
   static List<OcrLine> _placed(
     List<PpOcrRecognizedRegion> lines,
     PpOcrRegion Function(PpOcrRegion region) place, [
@@ -1023,41 +912,5 @@ class ScanEngine {
         ],
       );
     }).toList(growable: false);
-  }
-
-  /// Re-reads one visual line against the household's words and the closest
-  /// catalog names. The recognizer's own reading stays the first alternative
-  /// whenever a word replaces it.
-  List<PpOcrRecognizedRegion> _readAgainstVocabulary(
-    List<PpOcrRecognizedRegion> line,
-    Map<PpOcrRecognizedRegion, PpOcrLineEvidence> evidence,
-    List<OcrLexiconEntry> lexicon,
-  ) {
-    // A crossed-out line is not added to the list; re-reading it only risks
-    // changing how it is matched against the strike.
-    if (line.any((fragment) => fragment.crossedOut)) return line;
-    final raw = line.map((fragment) => fragment.text).join(' ');
-    final chosen = PpOcrProcessor.decodeLineWithLexicon(
-      [for (final fragment in line) evidence[fragment]!],
-      [for (final fragment in line) fragment.text],
-      [...lexicon, ..._catalog.near(raw)],
-      _positions,
-      rawLogPrior:
-          math.log(kUnknownWordMass) + _unknownWords.logProbability(raw),
-    );
-    if (chosen == null) return line;
-    return [
-      for (var i = 0; i < line.length; i++)
-        PpOcrRecognizedRegion(
-          region: line[i].region,
-          text: chosen[i],
-          confidence: line[i].confidence,
-          crossedOut: line[i].crossedOut,
-          alternatives: [
-            if (chosen[i] != line[i].text) PpOcrDecodedText(line[i].text, 1),
-            ...line[i].alternatives,
-          ],
-        ),
-    ];
   }
 }

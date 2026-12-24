@@ -7,13 +7,10 @@
 //     --out runs/ours.json
 //
 // --kind line reads each image as one cut-out line (recogniser only).
-// --path old reads the way the phones' first scanner does (whole photo turned,
-// upright boxes) instead of the one scanner's way.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:mitlist/services/scan/page_photo.dart';
-import 'package:mitlist/services/scan/ppocr_processor.dart';
 import 'package:mitlist/services/scan/scan_engine.dart';
 import 'package:mitlist/services/scan/ocr_line.dart';
 
@@ -68,8 +65,6 @@ Future<void> main(List<String> arguments) async {
     },
     characters: characters,
     words: args['words'] == null ? '' : File(args['words']!).readAsStringSync(),
-    processor:
-        PpOcrProcessor(detectorMaxSide: int.parse(args['det-side'] ?? '1600')),
   );
 
   final source = need('images');
@@ -96,9 +91,7 @@ Future<void> main(List<String> arguments) async {
         continue;
       }
       final page = kind == 'list' ? OcrPageKind.list : OcrPageKind.document;
-      final lines = args['path'] == 'old'
-          ? await engine.recognise(bytes, const {}, page)
-          : await engine.read(PagePhoto.decode(bytes), const {}, page);
+      final lines = await engine.read(PagePhoto.decode(bytes), const {}, page);
       graphMicros = graph.elapsedMicroseconds;
       pages[id] = {
         'ms': clock.elapsedMilliseconds,

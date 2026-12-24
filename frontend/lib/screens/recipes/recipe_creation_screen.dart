@@ -1128,17 +1128,15 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           selected: false,
           onTap: _isSaving ? null : () => _choose(_RecipeEntryMode.url),
         ),
-        if (canReadDocumentPhotos) ...[
-          const SizedBox(height: MitlistSpacing.sm),
-          _buildEntryOption(
-            colorScheme: colorScheme,
-            icon: 'camera',
-            title: l10n.recipeCreationFromPhoto,
-            subtitle: l10n.recipeCreationFromPhotoDesc,
-            selected: false,
-            onTap: _isSaving ? null : _readFromPhoto,
-          ),
-        ],
+        const SizedBox(height: MitlistSpacing.sm),
+        _buildEntryOption(
+          colorScheme: colorScheme,
+          icon: 'camera',
+          title: l10n.recipeCreationFromPhoto,
+          subtitle: l10n.recipeCreationFromPhotoDesc,
+          selected: false,
+          onTap: _isSaving ? null : _readFromPhoto,
+        ),
       ],
     );
   }

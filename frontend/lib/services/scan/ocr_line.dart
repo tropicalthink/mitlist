@@ -56,8 +56,7 @@ class OcrLine {
   /// provide position data.
   final OcrBBox? bbox;
 
-  /// Where the line stands on the photo. Only the one scanner says it, and
-  /// only of a list.
+  /// Where the line stands on the photo; only a list's lines have one.
   final OcrPlace? place;
 
   /// Recognition-engine confidence when the engine exposes one. Null means

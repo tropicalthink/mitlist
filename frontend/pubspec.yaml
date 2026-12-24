@@ -154,15 +154,8 @@ flutter:
     - assets/words/
     # Where things are in the shops the app knows.
     - assets/grocery/
-    # The one scanner's small models, for phones and browsers alike
-    # (lib/config/scan_config.dart).
+    # The scanner's small models, for phones and browsers alike.
     - assets/models/scan/
-    # The first scanner's OCR graphs run only in native builds, so the web
-    # build leaves them out.
-    - path: assets/models/ocr/ppocrv6_small_det/
-      platforms: [android, ios, linux, macos, windows]
-    - path: assets/models/ocr/ppocrv6_medium_rec/
-      platforms: [android, ios, linux, macos, windows]
 
   # Plan 072's ink: a fresh mark's wet rim, the paper grain (baked once into a
   # tile), and two inks meeting. Warmed after the first frame when idle

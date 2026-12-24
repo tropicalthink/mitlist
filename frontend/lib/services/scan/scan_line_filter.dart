@@ -15,18 +15,13 @@ final RegExp _letter = RegExp(r'\p{L}', unicode: true);
 /// line. They go to the review's Ignored section, one tap from restored, so a
 /// wrong call costs a tap rather than a phantom item on the list.
 ///
-/// [readsWithNames]: the reader is only sure of a line with a name it knows
-/// in it, so two letters it is sure of are one ("OJ", "TP").
-Set<int> likelyNotListLines(
-  List<OcrLine> lines, {
-  bool readsWithNames = false,
-}) {
+/// The reader is only sure of a line with a name it knows in it, so two
+/// letters it is sure of are one ("OJ", "TP").
+Set<int> likelyNotListLines(List<OcrLine> lines) {
   bool names(OcrLine line) {
     final letters = _letters(line.text);
     return letters >= kMinItemLetters ||
-        readsWithNames &&
-            letters == 2 &&
-            (line.confidence ?? 0) >= kSureReading;
+        letters == 2 && (line.confidence ?? 0) >= kSureReading;
   }
 
   final heights = <double>[

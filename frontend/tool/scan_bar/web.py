@@ -51,7 +51,7 @@ def main() -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("browser", nargs="?", default="chromium", choices=("chromium", "firefox"))
     parser.add_argument("--models", type=Path, default=FRONTEND / "assets/models/scan")
-    parser.add_argument("--timeout", type=float, default=3000)
+    parser.add_argument("--timeout", type=float, default=9000)
     args = parser.parse_args()
     text = args.jobs.read_text(encoding="utf-8")
     lists = text.lstrip().startswith("[")

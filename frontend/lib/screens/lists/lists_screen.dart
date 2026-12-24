@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../config/scan_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../models/section_models.dart';
@@ -593,20 +592,19 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                       ],
                     ),
                   ),
-                  if (canScanPhotos)
-                    PopupMenuItem(
-                      value: _ListMenuAction.scanReceipt,
-                      child: Row(
-                        children: [
-                          AppIcon(
-                              name: 'camera',
-                              size: 18,
-                              color: Theme.of(context).colorScheme.onSurface),
-                          const SizedBox(width: MitlistSpacing.sm),
-                          Text(l10n.listScanTooltip),
-                        ],
-                      ),
+                  PopupMenuItem(
+                    value: _ListMenuAction.scanReceipt,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'camera',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(l10n.listScanTooltip),
+                      ],
                     ),
+                  ),
                   const PopupMenuDivider(),
                   PopupMenuItem(
                     enabled: false,

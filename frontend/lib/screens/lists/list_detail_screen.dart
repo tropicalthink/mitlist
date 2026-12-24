@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import '../../config/scan_config.dart';
 import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/list_provider.dart' show syncSchedulerProvider;
@@ -2569,7 +2568,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       picker: _handedLine.picker,
       onAdd: _addItem,
       // Photos are read on the device, which a browser cannot do.
-      onScan: canScanPhotos ? () => _launchScan() : null,
+      onScan: _launchScan,
       hint: hint,
     );
     _addLine = (pictures: _shoppingList, hint: hint, line: line);

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../config/scan_config.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/app_areas_provider.dart';
@@ -77,8 +76,7 @@ Future<void> showQuickAddSheet(
             () => PinwallComposer.show(context, groupId: groupId, me: me),
           ),
           // On-device OCR reads receipts and lists.
-          if (canScanPhotos &&
-              (areas.contains(AppArea.money) || areas.contains(AppArea.lists)))
+          if (areas.contains(AppArea.money) || areas.contains(AppArea.lists))
             (
               l10n.hubQuickAddScan,
               const Icon(Icons.document_scanner_outlined),

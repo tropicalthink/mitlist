@@ -9,27 +9,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
-import '../../config/scan_config.dart';
 import 'page_photo.dart';
-import 'ppocr_processor.dart';
 import 'scan_engine.dart';
 import 'scan_models.dart';
 
-const _detectorAsset = kOneScanner
-    ? 'assets/models/scan/detector.onnx'
-    : 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
-const _listDetectorAsset =
-    kOneScanner ? 'assets/models/scan/list_detector.onnx' : null;
-const _recognizerAsset = kOneScanner
-    ? 'assets/models/scan/recognizer.onnx'
-    : 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
-const _charactersAsset = kOneScanner
-    ? 'assets/models/scan/characters.json'
-    : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
+const _detectorAsset = 'assets/models/scan/detector.onnx';
+const _listDetectorAsset = 'assets/models/scan/list_detector.onnx';
+const _recognizerAsset = 'assets/models/scan/recognizer.onnx';
+const _charactersAsset = 'assets/models/scan/characters.json';
+const _wordsAsset = 'assets/models/scan/words.txt';
 
-const _wordsAsset = kOneScanner ? 'assets/models/scan/words.txt' : null;
-
-/// Runs both PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
+/// Runs the PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
 /// Android and iOS. No platform OCR API, network request, or cloud model is
 /// involved.
 ///
@@ -37,12 +27,8 @@ const _wordsAsset = kOneScanner ? 'assets/models/scan/words.txt' : null;
 /// JPEG decode, tensor building, detector post-processing, line crops, CTC
 /// beam search and strikethrough analysis are seconds of pure Dart per page,
 /// and on the calling (UI) isolate they froze the scan screen. The worker owns
-/// both ONNX sessions and runs them synchronously.
+/// the ONNX sessions and runs them synchronously.
 class PpOcrInference {
-  PpOcrInference({PpOcrProcessor processor = const PpOcrProcessor()})
-      : _processor = processor;
-
-  final PpOcrProcessor _processor;
   Future<_OcrWorker>? _worker;
   Completer<void>? _operationLock;
   bool _disposed = false;
@@ -65,7 +51,7 @@ class PpOcrInference {
       recognise(await File(path).readAsBytes());
 
   Future<_OcrWorker> _ensureWorker() {
-    return _worker ??= _OcrWorker.start(_processor).catchError(
+    return _worker ??= _OcrWorker.start().catchError(
       (Object error, StackTrace stackTrace) {
         // A failed start (missing models) may succeed after a later fetch.
         _worker = null;
@@ -115,20 +101,16 @@ class _OcrWorker {
   final Isolate _isolate;
   final SendPort _commands;
 
-  static Future<_OcrWorker> start(PpOcrProcessor processor) async {
+  static Future<_OcrWorker> start() async {
     // rootBundle is a platform channel, so the bytes are read here and moved
     // (not copied) to the worker.
     final detector = await _loadAsset(_detectorAsset);
-    final listDetector = _listDetectorAsset == null
-        ? null
-        : await _loadAsset(_listDetectorAsset!);
+    final listDetector = await _loadAsset(_listDetectorAsset);
     final recognizer = await _loadAsset(_recognizerAsset);
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
             .cast<String>();
-    final words = _wordsAsset == null
-        ? ''
-        : await rootBundle.loadString(_wordsAsset!, cache: false);
+    final words = await rootBundle.loadString(_wordsAsset, cache: false);
 
     final handshake = ReceivePort();
     final isolate = await Isolate.spawn(
@@ -143,13 +125,10 @@ class _OcrWorker {
     commands.send(_InitRequest(
       reply: reply.sendPort,
       detector: TransferableTypedData.fromList([detector]),
-      listDetector: listDetector == null
-          ? null
-          : TransferableTypedData.fromList([listDetector]),
+      listDetector: TransferableTypedData.fromList([listDetector]),
       recognizer: TransferableTypedData.fromList([recognizer]),
       characters: characters,
       words: words,
-      detectorMaxSide: processor.detectorMaxSide,
     ));
     final result = await reply.first;
     reply.close();
@@ -166,7 +145,7 @@ class _OcrWorker {
     OcrPageKind kind,
     void Function(PageSeen seen)? onSeen,
   ) async {
-    final pixels = kOneScanner ? await decodePixels(imageBytes) : null;
+    final pixels = await decodePixels(imageBytes);
     final reply = ReceivePort();
     _commands.send(_RecogniseRequest(
       reply: reply.sendPort,
@@ -258,16 +237,14 @@ class _InitRequest {
     required this.recognizer,
     required this.characters,
     required this.words,
-    required this.detectorMaxSide,
   });
 
   final SendPort reply;
   final TransferableTypedData detector;
-  final TransferableTypedData? listDetector;
+  final TransferableTypedData listDetector;
   final TransferableTypedData recognizer;
   final List<String> characters;
   final String words;
-  final int detectorMaxSide;
 }
 
 class _RecogniseRequest {
@@ -367,8 +344,7 @@ class _OcrEngine {
 
     try {
       final detector = open(request.detector);
-      final listModel = request.listDetector;
-      final listDetector = listModel == null ? detector : open(listModel);
+      final listDetector = open(request.listDetector);
       final recognizer = open(request.recognizer);
       return _OcrEngine._(
         sessions,
@@ -378,7 +354,6 @@ class _OcrEngine {
           recognizer: (data, shape) => _run(recognizer, data, shape),
           characters: request.characters,
           words: request.words,
-          processor: PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
         ),
       );
     } catch (_) {
@@ -399,11 +374,9 @@ class _OcrEngine {
     OcrPageKind kind,
     void Function(PageSeen seen)? onSeen,
   ) =>
-      kOneScanner
-          ? _reader.read(
-              pixels?.photo() ?? PagePhoto.decode(imageBytes!), household, kind,
-              onSeen: onSeen)
-          : _reader.recognise(imageBytes!, household, kind);
+      _reader.read(
+          pixels?.photo() ?? PagePhoto.decode(imageBytes!), household, kind,
+          onSeen: onSeen);
 
   /// Runs a graph and returns the last two sides of what it answers as rows.
   static List<List<double>> _run(

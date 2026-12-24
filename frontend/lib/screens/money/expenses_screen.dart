@@ -43,7 +43,6 @@ import '../../widgets/tab_intro_line.dart';
 import 'expense_format.dart';
 import 'expenses_controller.dart';
 import 'widgets/expense_balance_card.dart';
-import '../scanner/document_photo_reader.dart';
 import 'month_spending_screen.dart';
 import 'receipt_scan.dart';
 import 'widgets/money_link_row.dart';
@@ -976,7 +975,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         l10n.expenseAppBarTitle,
         showHousehold: true,
         actions: [
-          if (canReadDocumentPhotos && !beforeFirstExpense)
+          if (!beforeFirstExpense)
             IconButton(
               icon: const AppIcon(name: 'camera'),
               tooltip: l10n.expenseScanReceiptTooltip,

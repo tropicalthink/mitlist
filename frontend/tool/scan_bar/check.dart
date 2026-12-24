@@ -141,7 +141,7 @@ void main(List<String> arguments) {
         final read = (photo['reads'] as List)[seed] as Map;
         final own = (read['household'] as Map).keys.cast<String>();
         final lines = decodeOcrLines(read['lines'] as List);
-        final aside = likelyNotListLines(lines, readsWithNames: true);
+        final aside = likelyNotListLines(lines);
         final items = <Item>[
           for (final (i, line) in lines.indexed)
             for (final item in _extraction.extractAll([line]))

@@ -38,8 +38,6 @@ import '../utils/format_currency.dart';
 import '../utils/format_number.dart';
 import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
-import '../screens/scanner/document_photo_reader.dart'
-    show canReadDocumentPhotos;
 import '../theme/theme.dart';
 import '../moments/moment_director.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -2025,7 +2023,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           ],
         ],
         if (widget.offerReceiptScan &&
-            canReadDocumentPhotos &&
             _amountController.text.isEmpty &&
             _descriptionController.text.isEmpty) ...[
           const SizedBox(height: MitlistSpacing.sm),

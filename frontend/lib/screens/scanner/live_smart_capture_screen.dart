@@ -119,7 +119,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
       _sensorOrientation = camera.sensorOrientation;
       final controller = CameraController(
         camera,
-        ResolutionPreset.high,
+        // Print reads as well from 1280 pixels, handwriting a little worse.
+        widget.look ? ResolutionPreset.high : ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.yuv420,
       );
