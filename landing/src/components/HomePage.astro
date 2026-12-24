@@ -101,7 +101,7 @@ const jsonLd = {
             <PlayBadge language={language} eager />
             <a class="text-link" href={site.testFlightUrl} rel="noopener">{copy.iphoneBeta}</a>
           </div>
-          <p class="note">{copy.availability}</p>
+          <p class="note">{copy.availability} <a href="#self-host">{copy.selfHostFree}</a></p>
         </div>
         <div class="hero__phone">
           <Phone language={language} before="list-before" beforeAlt={typed.beforeAlt} after="list-after" afterAlt={typed.afterAlt} replay={copy.replay} replayFor={typed.title} eager />
@@ -262,6 +262,7 @@ const jsonLd = {
   .hero .display { max-width: 15ch; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: .5rem; }
   .note { color: var(--text-2); font-size: .9375rem; max-width: 56ch; }
+  .note a { color: var(--accent-text); font-weight: 600; }
   .hero__phone { display: grid; gap: 1rem; justify-items: center; max-width: 280px; width: 100%; justify-self: center; }
   .hero__caption { font-size: .9375rem; color: var(--text-2); text-align: center; max-width: 34ch; }
   .hero__caption strong { display: block; color: var(--text); font-weight: 600; }

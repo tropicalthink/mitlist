@@ -76,7 +76,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "One command, one question",
     quickNeeds: "On a computer that stays on, with 1 GB of memory: a Raspberry Pi 4 or 5, an old laptop, a NAS or a small rented server.",
     homeTitle: "Or run it yourself",
-    homeBody: "The whole app on your own computer, free for any number of people. One command, one question.",
+    homeBody: "The whole app on your own computer, free forever, for any number of people. One command, one question.",
     quickSteps: [
       { title: "Run the command", body: "It offers to install Docker if it is missing, and asks how your household will open mitlist." },
       { title: "Open the address it shows", body: "Make the first account. It is yours, and after it only people you invite get in." },
@@ -128,7 +128,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Ein Befehl, eine Frage",
     quickNeeds: "Auf einem Rechner, der anbleibt und 1 GB Arbeitsspeicher hat: ein Raspberry Pi 4 oder 5, ein alter Laptop, ein NAS oder ein kleiner gemieteter Server.",
     homeTitle: "Oder du betreibst es selbst",
-    homeBody: "Die ganze App auf deinem eigenen Rechner, kostenlos für beliebig viele Personen. Ein Befehl, eine Frage.",
+    homeBody: "Die ganze App auf deinem eigenen Rechner, für immer kostenlos, für beliebig viele Personen. Ein Befehl, eine Frage.",
     quickSteps: [
       { title: "Befehl ausführen", body: "Fehlt Docker, bietet er an, es zu installieren. Dann fragt er, wie dein Haushalt mitlist öffnen soll." },
       { title: "Die angezeigte Adresse öffnen", body: "Leg das erste Konto an. Es gehört dir, danach kommen nur Leute rein, die du einlädst." },
@@ -181,7 +181,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Un comando, una pregunta",
     quickNeeds: "En un ordenador que se quede encendido, con 1 GB de memoria: una Raspberry Pi 4 o 5, un portátil viejo, un NAS o un pequeño servidor alquilado.",
     homeTitle: "O instálalo tú",
-    homeBody: "Toda la app en tu propio ordenador, gratis para cualquier número de personas. Un comando, una pregunta.",
+    homeBody: "Toda la app en tu propio ordenador, gratis para siempre y para cualquier número de personas. Un comando, una pregunta.",
     quickSteps: [
       { title: "Ejecuta el comando", body: "Si falta Docker, te ofrece instalarlo, y te pregunta cómo abrirá mitlist tu hogar." },
       { title: "Abre la dirección que muestra", body: "Crea la primera cuenta. Es la tuya, y después solo entra quien tú invites." },
@@ -234,7 +234,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Une commande, une question",
     quickNeeds: "Sur un ordinateur qui reste allumé, avec 1 Go de mémoire : un Raspberry Pi 4 ou 5, un vieux portable, un NAS ou un petit serveur loué.",
     homeTitle: "Ou héberge-le toi-même",
-    homeBody: "Toute l’application sur ton propre ordinateur, gratuite quel que soit le nombre de personnes. Une commande, une question.",
+    homeBody: "Toute l’application sur ton propre ordinateur, gratuite pour toujours, quel que soit le nombre de personnes. Une commande, une question.",
     quickSteps: [
       { title: "Lance la commande", body: "Si Docker manque, elle propose de l’installer, puis demande comment ton foyer ouvrira mitlist." },
       { title: "Ouvre l’adresse affichée", body: "Crée le premier compte. C’est le tien, et ensuite seules les personnes que tu invites peuvent entrer." },
@@ -287,7 +287,7 @@ export const hostingCopy: Record<SiteLanguage, HostingCopy> = {
     quickTitle: "Eén opdracht, één vraag",
     quickNeeds: "Op een computer die aan blijft staan, met 1 GB geheugen: een Raspberry Pi 4 of 5, een oude laptop, een NAS of een kleine gehuurde server.",
     homeTitle: "Of draai het zelf",
-    homeBody: "De hele app op je eigen computer, gratis voor hoeveel mensen je ook wilt. Eén opdracht, één vraag.",
+    homeBody: "De hele app op je eigen computer, voor altijd gratis, voor hoeveel mensen je ook wilt. Eén opdracht, één vraag.",
     quickSteps: [
       { title: "Voer de opdracht uit", body: "Als Docker ontbreekt, biedt hij aan het te installeren. Daarna vraagt hij hoe je huishouden mitlist gaat openen." },
       { title: "Open het adres dat je ziet", body: "Maak het eerste account. Dat is van jou, daarna komen alleen mensen binnen die jij uitnodigt." },

@@ -54,7 +54,7 @@ The small jobs nobody wants are done before anyone has to ask.
 
 ## Run it yourself
 
-The whole app on your own computer, free for any number of people. A Raspberry Pi 4, a NAS or an old laptop will do.
+The whole app on your own computer: everything free, forever, for any number of people. A Raspberry Pi 4, a NAS or an old laptop will do.
 
 ```sh
 curl -fsSL https://mitlist.me/install.sh | sh
