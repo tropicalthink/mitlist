@@ -25,6 +25,11 @@ const (
 	HeaderInstance  = "X-Mitlist-Relay-Instance"
 	HeaderTimestamp = "X-Mitlist-Relay-Timestamp"
 	HeaderSignature = "X-Mitlist-Relay-Signature"
+	// HeaderKey is the instance's public key (as in RegisterRequest). With it
+	// a relay that never heard of the instance takes the push all the same:
+	// several relays can stand behind one address. Servers up to 1.2.0 send
+	// none and register again.
+	HeaderKey = "X-Mitlist-Relay-Key"
 )
 
 // MaxSkew is how far a request's timestamp may be from the relay's clock.
@@ -101,6 +106,13 @@ type errorBody struct {
 func InstanceID(pub ed25519.PublicKey) string {
 	sum := sha256.Sum256(pub)
 	return base64.RawURLEncoding.EncodeToString(sum[:16])
+}
+
+func encodeKey(pub ed25519.PublicKey) string { return base64.RawURLEncoding.EncodeToString(pub) }
+
+func decodeKey(s string) (ed25519.PublicKey, bool) {
+	pub, err := base64.RawURLEncoding.DecodeString(s)
+	return pub, err == nil && len(pub) == ed25519.PublicKeySize
 }
 
 // signingInput is what the instance signs: the route, the time and a hash

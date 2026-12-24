@@ -1,22 +1,4 @@
-// Command push-relay runs the push relay (plans/056 2c): it holds the official
-// FCM and APNs credentials and forwards pushes that registered self-hosted
-// servers send it. It is its own binary and deploys apart from the API.
-//
-// Environment:
-//
-//	RELAY_ADDR                     listen address (default :8090)
-//	RELAY_DATA_DIR                 where instances.json lives (required)
-//	FIREBASE_PROJECT_ID            official Firebase project (required)
-//	FIREBASE_SERVICE_ACCOUNT_JSON  its service account JSON (required)
-//	APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID, APNS_SANDBOX
-//	                               WidgetKit pushes (optional)
-//	RELAY_REVOKED_INSTANCES        comma-separated instance ids to refuse
-//	RELAY_TRUST_PROXY              true behind a proxy that sets X-Real-IP
-//	RELAY_INSTANCE_PER_MINUTE, RELAY_INSTANCE_BURST,
-//	RELAY_TOKEN_PER_MINUTE, RELAY_TOKEN_BURST,
-//	RELAY_REGISTER_PER_HOUR, RELAY_MAX_INSTANCES
-//	                               limits (defaults: pushrelay.DefaultLimits)
-package main
+package pushrelay
 
 import (
 	"context"
@@ -30,19 +12,28 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/services/push"
 )
 
-func main() {
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if err := run(log); err != nil {
-		log.Error("push relay stopped", "err", err)
-		os.Exit(1)
-	}
-}
-
-func run(log *slog.Logger) error {
+// Run is "mitlist push-relay": the relay (plans/056 2c), until it is told to
+// stop. It holds the official FCM and APNs credentials and forwards pushes that
+// registered self-hosted servers send it. It is a part of the image, not of the
+// API: it reads only these settings and no database.
+//
+//	RELAY_ADDR                     listen address (default :8090)
+//	RELAY_DATA_DIR                 where instances.json lives (required)
+//	FIREBASE_PROJECT_ID            official Firebase project (required)
+//	FIREBASE_SERVICE_ACCOUNT_JSON  its service account JSON (required)
+//	APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID, APNS_SANDBOX
+//	                               WidgetKit pushes (optional)
+//	RELAY_REVOKED_INSTANCES        comma-separated instance ids to refuse
+//	RELAY_CLIENT_IP_HEADER         header the proxy in front sets to the
+//	                               caller's address (CF-Connecting-IP)
+//	RELAY_INSTANCE_PER_MINUTE, RELAY_INSTANCE_BURST,
+//	RELAY_TOKEN_PER_MINUTE, RELAY_TOKEN_BURST,
+//	RELAY_REGISTER_PER_HOUR, RELAY_MAX_INSTANCES
+//	                               limits (defaults: DefaultLimits)
+func Run(log *slog.Logger) error {
 	fcm := push.NewFCMClient(os.Getenv("FIREBASE_PROJECT_ID"), os.Getenv("FIREBASE_SERVICE_ACCOUNT_JSON"))
 	if fcm == nil {
 		return errors.New("FIREBASE_PROJECT_ID and FIREBASE_SERVICE_ACCOUNT_JSON are required")
@@ -60,13 +51,13 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	srv, err := pushrelay.NewServer(pushrelay.Config{
-		DataDir:    dataDir,
-		Provider:   provider{fcm: fcm, apns: apns},
-		Log:        log,
-		Limits:     limits,
-		Revoked:    strings.Split(os.Getenv("RELAY_REVOKED_INSTANCES"), ","),
-		TrustProxy: os.Getenv("RELAY_TRUST_PROXY") == "true",
+	srv, err := NewServer(Config{
+		DataDir:        dataDir,
+		Provider:       provider{fcm: fcm, apns: apns},
+		Log:            log,
+		Limits:         limits,
+		Revoked:        strings.Split(os.Getenv("RELAY_REVOKED_INSTANCES"), ","),
+		ClientIPHeader: os.Getenv("RELAY_CLIENT_IP_HEADER"),
 	})
 	if err != nil {
 		return err
@@ -109,13 +100,13 @@ func (p provider) SendFCM(ctx context.Context, msg push.FCMMessage) error {
 
 func (p provider) SendWidgetKit(ctx context.Context, token string) error {
 	if p.apns == nil {
-		return pushrelay.ErrUnsupported
+		return ErrUnsupported
 	}
 	return p.apns.SendWidgetPush(ctx, token)
 }
 
-func limitsFromEnv() (pushrelay.Limits, error) {
-	l := pushrelay.DefaultLimits()
+func limitsFromEnv() (Limits, error) {
+	l := DefaultLimits()
 	for name, target := range map[string]*float64{
 		"RELAY_INSTANCE_PER_MINUTE": &l.InstancePerMinute,
 		"RELAY_INSTANCE_BURST":      &l.InstanceBurst,

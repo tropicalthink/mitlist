@@ -182,6 +182,26 @@ func TestClient_RegistersAgainWhenTheRelayForgot(t *testing.T) {
 	require.Equal(t, 1, lr.server.Instances())
 }
 
+// Two relays that share nothing stand behind one address (one on each node),
+// and requests reach either: every push gets through, each time.
+func TestClient_TwoRelaysBehindOneAddress(t *testing.T) {
+	relays := []*liveRelay{startRelay(t, DefaultLimits()), startRelay(t, DefaultLimits())}
+	var turn atomic.Int64
+	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		lr := relays[turn.Add(1)%2]
+		lr.handler.Load().(http.Handler).ServeHTTP(w, r)
+	}))
+	t.Cleanup(front.Close)
+	client, err := NewClient(front.URL, testSecret)
+	require.NoError(t, err)
+	for range 6 {
+		require.NoError(t, client.SendNotification(context.Background(), models.DeviceToken{Platform: "android", Token: "device-a"}, notification(uuid.New())))
+	}
+	require.Len(t, relays[0].provider.fcm, 3)
+	require.Len(t, relays[1].provider.fcm, 3)
+	require.EqualValues(t, 7, turn.Load(), "one registration and six pushes, none sent twice")
+}
+
 func TestClient_InstanceFollowsTheSecret(t *testing.T) {
 	a, err := NewClient("https://push.example.org", testSecret)
 	require.NoError(t, err)

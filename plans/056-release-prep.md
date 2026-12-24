@@ -45,7 +45,7 @@ Size: a new deployable (relay), server changes (key storage, encryption, a relay
 
 Built (the user asked for it after D-27; it lands when ready):
 
-- Relay: `backend/cmd/push-relay` + `internal/pushrelay` (server, store, limits, messages). `POST /v1/instances` registers an Ed25519 public key; `POST /v1/push` takes one signed push (`alert`, `refresh` or `widgetkit`). Tests: `server_test.go`.
+- Relay: `internal/pushrelay`, run by `mitlist push-relay` (server, store, limits, messages). `POST /v1/instances` registers an Ed25519 public key; `POST /v1/push` takes one signed push (`alert`, `refresh` or `widgetkit`). Tests: `server_test.go`.
 - Server: `PUSH_RELAY_URL` (off when empty) routes notifications, widget refreshes and WidgetKit pushes through `pushrelay.Client`, a `push.MobileSender` like direct FCM. `POST /auth/device-tokens` takes `relay_key`; migration 000103 stores it. Tests: `client_test.go` (against a live relay), `push_relay_test.go` and `device_token_relay_key_test.go` (on the DB), `mobile_test.go`.
 - App: nothing needed for delivery. A store build pointed at a self-host already registers its FCM token (`FcmService` → `/auth/device-tokens` on the chosen server) and its WidgetKit token (`PUT /widget/push-token`). Device contract: `contracts/push-relay.md`.
 
@@ -57,13 +57,13 @@ Where this deviates from the design, and why:
 - Counts: rate limits are in memory (token buckets per instance, per device token and per address for registration); no daily counts are stored. A restart resets the buckets.
 - Not built: the app side of the encryption (key generation, sending `relay_key`, opening `c` in an iOS notification service extension and in the Android handler). It needs a new Xcode target and native Android work that cannot be built or tested on ada. Until then every relayed notification shows the placeholder and opens the app; widgets refresh normally.
 
-Deploy note (nothing deployed; not run on ada or prod):
+Deployed 2026-12-24 as a service of the `mitlist` stack on both nodes (infra repo), from the same image as the API:
 
-1. Build: `cd backend && CGO_ENABLED=0 go build -trimpath -o push-relay ./cmd/push-relay`. One static binary, no database.
-2. Environment: `RELAY_DATA_DIR` (a persistent volume, holds `instances.json`; back it up, though losing it only makes instances register again), `FIREBASE_PROJECT_ID` + `FIREBASE_SERVICE_ACCOUNT_JSON` of the official project, and for WidgetKit `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` (`APNS_BUNDLE_ID` defaults to `me.mitlist`). Optional: `RELAY_ADDR` (`:8090`), `RELAY_TRUST_PROXY=true` behind a proxy that sets `X-Real-IP`, the `RELAY_*_PER_MINUTE`/`_BURST`/`RELAY_REGISTER_PER_HOUR`/`RELAY_MAX_INSTANCES` limits, `RELAY_REVOKED_INSTANCES` (comma-separated ids; restart to apply).
-3. Expose it as `https://push.mitlist.me` behind TLS (the server refuses a non-https `PUSH_RELAY_URL` except on loopback). Health: `GET /healthz` answers 204. Logs are JSON on stdout: registrations (instance id), provider failures (instance id, kind, error without URL); never tokens or ciphertexts. Do not add an access log that records request bodies.
-4. Smoke test from any self-host: set `PUSH_RELAY_URL`, restart, look for `mobile push goes through the push relay` with the instance id, then trigger a notification to a phone with a store build.
-5. The guide (docs/SELF_HOSTING.md, Phone notifications) already names `https://push.mitlist.me`: deploy before a release points self-hosters at it.
+1. `mitlist push-relay` (`pushrelay.Run`) is the relay. It reads its own settings only and no database; the container gets the two `FIREBASE_*` values and none of the API's secrets.
+2. Environment: `RELAY_DATA_DIR` (`instances.json`; it may be lost: an instance becomes known again with its next push), `FIREBASE_PROJECT_ID` + `FIREBASE_SERVICE_ACCOUNT_JSON` of the official project, and for WidgetKit `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID` (`APNS_BUNDLE_ID` defaults to `me.mitlist`; not set yet, so widgets on self-hosts refresh by FCM only). Behind Cloudflare `RELAY_CLIENT_IP_HEADER=CF-Connecting-IP`, or every server shares one registration allowance. Optional: `RELAY_ADDR` (`:8090`), the `RELAY_*_PER_MINUTE`/`_BURST`/`RELAY_REGISTER_PER_HOUR`/`RELAY_MAX_INSTANCES` limits, `RELAY_REVOKED_INSTANCES` (comma-separated ids; restart to apply, on both nodes).
+3. Two relays share nothing and either may get a request. A push therefore carries its instance's public key (`X-Mitlist-Relay-Key`), and a relay that does not know the instance takes it from there once the signature holds. A server up to 1.2.0 sends no key and registers again, which can cost it a push when the two calls reach different nodes.
+4. `https://push.mitlist.me` is a route of the `mitlist-ha` tunnel. Health: `GET /healthz` answers 204. Logs are JSON on stdout: registrations (instance id), provider failures (instance id, kind, error without URL); never tokens or ciphertexts. Do not add an access log that records request bodies.
+5. Smoke test from any self-host: set `PUSH_RELAY_URL`, restart, look for `mobile push goes through the push relay` with the instance id, then trigger a notification to a phone with a store build.
 
 ### 3. Server error reporting
 
@@ -186,7 +186,7 @@ What the short locks still risk: each waits behind any open transaction on its t
 1. `pg_dump` the production database.
 2. Deploy the server (migrations run at start: 000090 to 000105). At this rehearsal's scale the API is down for about 90 s, nearly all of it 000104; production today is far smaller, so a plain restart is fine. Every step is also safe under the old API (it never reads splits.group_id, the trigger fills new splits, nothing it calls reads the template tables), so a database at this scale can be migrated ahead with `cmd/migrate up` (not in the image: `go run ./cmd/migrate up` from a checkout, `DATABASE_URL` set) while the old API serves, and the switch is then only a restart.
 3. Before a release that sends RFC 3339 calendar bounds, `remember_me`, `app_state` or `invite_code`: the server first (AGENTS.md lists them).
-4. The push relay is its own deployable (`cmd/push-relay`, section 2c); deploy it before a release that points self-hosters at it.
+4. The push relay is a service of its own from the same image (section 2c); deploy it before a release that points self-hosters at it.
 5. The app release.
 
 ### Security and correctness review

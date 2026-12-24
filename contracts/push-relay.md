@@ -1,7 +1,7 @@
 # Push relay: what the app receives
 
 A self-hosted server with `PUSH_RELAY_URL` sends phone pushes through the
-project's push relay (`backend/cmd/push-relay`, plans/056 2c). This is the
+project's push relay (`backend/internal/pushrelay`, plans/056 2c). This is the
 part of the protocol the app sees.
 
 ## Registering

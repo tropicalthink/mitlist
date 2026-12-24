@@ -43,23 +43,22 @@ type Config struct {
 	Limits   Limits
 	// Revoked instance ids are refused.
 	Revoked []string
-	// TrustProxy reads the client address from X-Real-IP (set it only
-	// behind a proxy that sets that header). It only scopes the
-	// registration limit.
-	TrustProxy bool
+	// ClientIPHeader is where the proxy in front writes the caller's
+	// address; empty without one. It only scopes the registration limit.
+	ClientIPHeader string
 	// Now is the clock; time.Now when nil.
 	Now func() time.Time
 }
 
 // Server is the relay's HTTP side.
 type Server struct {
-	store      *store
-	provider   Provider
-	log        *slog.Logger
-	limits     Limits
-	revoked    map[string]bool
-	trustProxy bool
-	now        func() time.Time
+	store    *store
+	provider Provider
+	log      *slog.Logger
+	limits   Limits
+	revoked  map[string]bool
+	ipHeader string
+	now      func() time.Time
 
 	mu        sync.Mutex
 	instances map[string]*bucket
@@ -96,7 +95,7 @@ func NewServer(cfg Config) (*Server, error) {
 	}
 	return &Server{
 		store: st, provider: cfg.Provider, log: log, limits: cfg.Limits,
-		revoked: revoked, trustProxy: cfg.TrustProxy, now: now,
+		revoked: revoked, ipHeader: cfg.ClientIPHeader, now: now,
 		instances: map[string]*bucket{},
 		tokens:    map[[32]byte]*bucket{},
 		addrs:     map[string]*bucket{},
@@ -120,9 +119,7 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	now := s.now()
-	perSecond := s.limits.RegisterPerHour / 3600
-	if ok, wait := s.take(now, func() *bucket { return bucketFor(s.addrs, s.clientAddr(r)) }, perSecond, s.limits.RegisterPerHour); !ok {
-		refuseLimited(w, wait)
+	if !s.mayRegister(w, r, now) {
 		return
 	}
 	var req RegisterRequest
@@ -130,8 +127,8 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusBadRequest, CodeInvalid)
 		return
 	}
-	pub, err := base64.RawURLEncoding.DecodeString(req.PublicKey)
-	if err != nil || len(pub) != ed25519.PublicKeySize {
+	pub, ok := decodeKey(req.PublicKey)
+	if !ok {
 		refuse(w, http.StatusBadRequest, CodeInvalid)
 		return
 	}
@@ -139,22 +136,39 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusForbidden, CodeRevoked)
 		return
 	}
+	if !s.register(w, pub, now) {
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(RegisterResponse{InstanceID: InstanceID(pub)})
+}
+
+// mayRegister spends one registration of the caller's address, or refuses.
+func (s *Server) mayRegister(w http.ResponseWriter, r *http.Request, now time.Time) bool {
+	ok, wait := s.take(now, func() *bucket { return bucketFor(s.addrs, s.clientAddr(r)) }, s.limits.RegisterPerHour/3600, s.limits.RegisterPerHour)
+	if !ok {
+		refuseLimited(w, wait)
+	}
+	return ok
+}
+
+// register stores an instance, or refuses.
+func (s *Server) register(w http.ResponseWriter, pub ed25519.PublicKey, now time.Time) bool {
 	id, added, err := s.store.register(pub, now)
 	switch {
 	case errors.Is(err, errStoreFull):
 		s.log.Warn("registration refused: instance store is full")
 		refuse(w, http.StatusServiceUnavailable, CodeFull)
-		return
+		return false
 	case err != nil:
 		s.log.Error("registration failed", "err", err)
 		refuse(w, http.StatusInternalServerError, CodeProviderError)
-		return
+		return false
 	}
 	if added {
 		s.log.Info("instance registered", "instance", id)
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(RegisterResponse{InstanceID: id})
+	return true
 }
 
 func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
@@ -169,10 +183,14 @@ func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := s.now()
-	pub, ok := s.store.key(instance, now)
-	if !ok {
-		refuse(w, http.StatusUnauthorized, CodeUnknownInstance)
-		return
+	pub, known := s.store.key(instance, now)
+	if !known {
+		sent, ok := decodeKey(r.Header.Get(HeaderKey))
+		if !ok || InstanceID(sent) != instance {
+			refuse(w, http.StatusUnauthorized, CodeUnknownInstance)
+			return
+		}
+		pub = sent
 	}
 	unix, err := strconv.ParseInt(r.Header.Get(HeaderTimestamp), 10, 64)
 	if err != nil || math.Abs(now.Sub(time.Unix(unix, 0)).Seconds()) > MaxSkew.Seconds() {
@@ -187,6 +205,10 @@ func (s *Server) handlePush(w http.ResponseWriter, r *http.Request) {
 	var req PushRequest
 	if err := decodeStrict(strings.NewReader(string(body)), &req); err != nil || req.validate() != nil {
 		refuse(w, http.StatusBadRequest, CodeInvalid)
+		return
+	}
+	// Only a push that is signed and well formed makes an instance known.
+	if !known && (!s.mayRegister(w, r, now) || !s.register(w, pub, now)) {
 		return
 	}
 	if code, wait := s.admit(now, instance, req); code != "" {
@@ -303,8 +325,8 @@ func forgetFull[K comparable](m map[K]*bucket, now time.Time, perSecond, burst f
 // the /64 of an IPv6 one, since a single host usually holds a whole /64.
 func (s *Server) clientAddr(r *http.Request) string {
 	addr := ""
-	if s.trustProxy {
-		addr = strings.TrimSpace(r.Header.Get("X-Real-IP"))
+	if s.ipHeader != "" {
+		addr = strings.TrimSpace(r.Header.Get(s.ipHeader))
 	}
 	if addr == "" {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
