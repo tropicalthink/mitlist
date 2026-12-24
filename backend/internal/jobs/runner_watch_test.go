@@ -70,7 +70,7 @@ func (d *deadMailer) SendHTMLWithHeadersOnce(string, string, string, string, []m
 // so each one tried in an outage is a mail that person never gets.
 func TestCampaigns_StopWhenEmailDoes(t *testing.T) {
 	now := time.Now().UTC()
-	repo := &fakeOnboardingRepo{}
+	repo := &fakeOnboardingRepo{ledger: map[uuid.UUID]map[string]onboardingLedgerEntry{}}
 	for range 20 {
 		repo.candidates = append(repo.candidates, onboardingCandidate{ID: uuid.New(), Email: "a@example.com", CreatedAt: now.Add(-onboarding.Steps[0].After - time.Hour)})
 	}
