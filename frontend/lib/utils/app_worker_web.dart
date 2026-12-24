@@ -34,7 +34,11 @@ Future<void> saveAppInWorker(String build, {required bool saveData}) async {
     final registration = await registerAppWorker();
     await registration.update().toDart;
     final next = registration.installing ?? registration.waiting;
-    if (next != null) await _takenOver(next);
+    if (next != null) {
+      // One that cannot (of an older build, going) does not hold the saving up.
+      await _takenOver(next)
+          .timeout(const Duration(seconds: 10), onTimeout: () {});
+    }
     final wish = JSObject()
       ..['build'] = build.toJS
       ..['variant'] = _canvasKitVariant?.toJS
