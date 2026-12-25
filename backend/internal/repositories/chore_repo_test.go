@@ -29,8 +29,8 @@ func TestChoreRepository_CreateChore(t *testing.T) {
 		IsActive:     true,
 	}
 
-	rows := pgxmock.NewRows([]string{"created_at", "updated_at"}).
-		AddRow(fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"created_at", "updated_at", "assignment_config"}).
+		AddRow(fixedTime(), fixedTime(), []uuid.UUID{})
 
 	mock.ExpectQuery("INSERT INTO chores").
 		WithArgs(
@@ -104,14 +104,17 @@ func TestChoreRepository_UpdateChore(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"updated_at"}).AddRow(fixedTime())
+	rows := pgxmock.NewRows([]string{"updated_at", "assignment_config"}).AddRow(fixedTime(), []uuid.UUID{})
 
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups WHERE id = .* FOR KEY SHARE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("UPDATE chores SET").
 		WithArgs(
 			"Mop", pgxmock.AnyArg(), "schedule", "daily", 0, []string(nil),
 			pgxmock.AnyArg(), false, false, "", []uuid.UUID(nil), false, []string(nil), pgxmock.AnyArg(), pgxmock.AnyArg(), id,
 		).
 		WillReturnRows(rows)
+	mock.ExpectCommit()
 
 	chore := &models.Chore{ID: id, Name: "Mop", RotationType: "schedule", Frequency: "daily", IsActive: false}
 	err := repo.UpdateChore(context.Background(), chore)
@@ -124,12 +127,15 @@ func TestChoreRepository_UpdateChore_NotFound(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups WHERE id = .* FOR KEY SHARE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("UPDATE chores SET").
 		WithArgs(
 			"Mop", pgxmock.AnyArg(), "schedule", "daily", 0, []string(nil),
 			pgxmock.AnyArg(), false, false, "", []uuid.UUID(nil), false, []string(nil), pgxmock.AnyArg(), pgxmock.AnyArg(), id,
 		).
 		WillReturnError(pgx.ErrNoRows)
+	mock.ExpectRollback()
 
 	chore := &models.Chore{ID: id, Name: "Mop", RotationType: "schedule", Frequency: "daily", IsActive: false}
 	err := repo.UpdateChore(context.Background(), chore)

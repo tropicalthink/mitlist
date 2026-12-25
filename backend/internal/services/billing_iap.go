@@ -255,7 +255,7 @@ func (s *BillingService) ensureMemberIfSet(ctx context.Context, userID, groupID 
 		return nil
 	}
 	if _, err := s.groupRepo.GetMembership(ctx, groupID, userID); err != nil {
-		return &api.PermissionDeniedError{Action: "buy premium for this household"}
+		return refusal(err, &api.PermissionDeniedError{Action: "buy premium for this household"})
 	}
 	return nil
 }

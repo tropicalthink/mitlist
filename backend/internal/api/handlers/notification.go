@@ -381,22 +381,24 @@ func (h *NotificationHandler) UpdatePreferences(w http.ResponseWriter, r *http.R
 		api.RespondError(w, err)
 		return
 	}
-	applyBool := func(value *bool, target *bool) {
+	changed := []string{}
+	applyBool := func(value *bool, target *bool, name string) {
 		if value != nil {
 			*target = *value
+			changed = append(changed, name)
 		}
 	}
-	applyBool(req.ChoreDue, &pref.ChoreDue)
-	applyBool(req.ChoreDueDayOf, &pref.ChoreDueDayOf)
-	applyBool(req.ListItemAdded, &pref.ListItemAdded)
-	applyBool(req.ExpenseCreated, &pref.ExpenseCreated)
-	applyBool(req.MealPlanChanged, &pref.MealPlanChanged)
-	applyBool(req.WeeklyDigest, &pref.WeeklyDigest)
-	applyBool(req.PinwallReminder, &pref.PinwallReminder)
-	applyBool(req.PushEnabled, &pref.PushEnabled)
-	applyBool(req.EmailEnabled, &pref.EmailEnabled)
+	applyBool(req.ChoreDue, &pref.ChoreDue, "chore_due")
+	applyBool(req.ChoreDueDayOf, &pref.ChoreDueDayOf, "chore_due_day_of")
+	applyBool(req.ListItemAdded, &pref.ListItemAdded, "list_item_added")
+	applyBool(req.ExpenseCreated, &pref.ExpenseCreated, "expense_created")
+	applyBool(req.MealPlanChanged, &pref.MealPlanChanged, "meal_plan_changed")
+	applyBool(req.WeeklyDigest, &pref.WeeklyDigest, "weekly_digest")
+	applyBool(req.PinwallReminder, &pref.PinwallReminder, "pinwall_reminder")
+	applyBool(req.PushEnabled, &pref.PushEnabled, "push_enabled")
+	applyBool(req.EmailEnabled, &pref.EmailEnabled, "email_enabled")
 
-	if err := h.service.UpdatePreferences(r.Context(), userID, pref); err != nil {
+	if err := h.service.UpdatePreferences(r.Context(), userID, pref, changed...); err != nil {
 		api.RespondError(w, err)
 		return
 	}

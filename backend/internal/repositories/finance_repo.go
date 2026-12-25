@@ -109,7 +109,8 @@ func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expense
 	return lists, nil
 }
 
-// ListsChargedIn answers the lists with an item that expenseID covers.
+// ListsChargedIn answers the lists with an item that expenseID covers, or
+// whose receipt ticked it: deleting the expense changes those lines.
 func (r *FinanceRepo) ListsChargedIn(ctx context.Context, expenseID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := r.pool.Query(ctx, listsChargedIn, expenseID)
 	if err != nil {
@@ -212,7 +213,7 @@ func (r *FinanceRepo) ListSplitsOfPage(ctx context.Context, groupID uuid.UUID, l
 			WHERE group_id = $1
 			ORDER BY date DESC, created_at DESC, id DESC
 			LIMIT $2 OFFSET $3))
-		ORDER BY created_at ASC
+		ORDER BY created_at ASC, id ASC
 	`, groupID, clampLimit(limit), offset)
 	if err != nil {
 		return nil, err
@@ -410,20 +411,6 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID
 // Splits
 // ------------------------------------------------------------------
 
-// CreateSplit inserts a new split.
-func (r *FinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
-	if s.ID == uuid.Nil {
-		s.ID = uuid.New()
-	}
-	s.CreatedAt = time.Now().UTC()
-
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-		VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-	`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
-	return err
-}
-
 // InsertSplits writes splits, each with its expense's household, in one
 // statement: an expense shared by a whole hall is one insert, not one per
 // person.
@@ -471,7 +458,7 @@ func (r *FinanceRepo) ListSplitsByExpense(ctx context.Context, expenseID uuid.UU
 		SELECT id, expense_id, user_id, amount, is_settled, created_at
 		FROM splits
 		WHERE expense_id = $1
-		ORDER BY created_at ASC
+		ORDER BY created_at ASC, id ASC
 	`, expenseID)
 	if err != nil {
 		return nil, err
@@ -490,7 +477,7 @@ func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []u
 		SELECT id, expense_id, user_id, amount, is_settled, created_at
 		FROM splits
 		WHERE expense_id = ANY($1)
-		ORDER BY created_at ASC
+		ORDER BY created_at ASC, id ASC
 	`, expenseIDs)
 	if err != nil {
 		return nil, err
@@ -498,34 +485,6 @@ func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []u
 	defer rows.Close()
 
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
-}
-
-// UpdateSplit updates an existing split.
-func (r *FinanceRepo) UpdateSplit(ctx context.Context, s *models.Split) error {
-	cmd, err := r.pool.Exec(ctx, `
-		UPDATE splits
-		SET user_id = $1, amount = $2, is_settled = $3
-		WHERE id = $4
-	`, s.UserID, s.Amount, s.IsSettled, s.ID)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("split not found: %w", pgx.ErrNoRows)
-	}
-	return nil
-}
-
-// DeleteSplit removes a split by ID.
-func (r *FinanceRepo) DeleteSplit(ctx context.Context, id uuid.UUID) error {
-	cmd, err := r.pool.Exec(ctx, `DELETE FROM splits WHERE id = $1`, id)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("split not found: %w", pgx.ErrNoRows)
-	}
-	return nil
 }
 
 // ------------------------------------------------------------------
@@ -1036,7 +995,7 @@ func (r *FinanceRepo) DeleteExpenseAhead(ctx context.Context, by, id uuid.UUID) 
 
 const (
 	listsChargedIn = `
-		SELECT DISTINCT list_id FROM list_items WHERE generated_expense_id = $1 AND deleted_at IS NULL`
+		SELECT DISTINCT list_id FROM list_items WHERE (generated_expense_id = $1 OR ticked_by_expense_id = $1) AND deleted_at IS NULL`
 	deleteSplits       = `DELETE FROM splits WHERE expense_id = $1`
 	noteExpenseDeleted = `
 		INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by)

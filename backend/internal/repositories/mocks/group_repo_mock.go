@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -37,7 +38,7 @@ func (m *MockGroupRepo) Join(ctx context.Context, code string, userID uuid.UUID,
 	if err := args.Error(2); err != nil {
 		return nil, err
 	}
-	if err := may(args.Get(0).(repositories.InvitedInto)); err != nil {
+	if err := may(args.Get(0).(repositories.InvitedInto)); err != nil && !errors.Is(err, repositories.ErrMembershipExists) {
 		return nil, err
 	}
 	return args.Get(1).(*repositories.Joined), nil

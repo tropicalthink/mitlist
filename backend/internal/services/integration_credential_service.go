@@ -105,7 +105,7 @@ func (s *IntegrationCredentialService) Create(ctx context.Context, userID uuid.U
 	for _, groupID := range groupIDs {
 		membership, membershipErr := s.groups.GetMembership(ctx, groupID, userID)
 		if membershipErr != nil || membership == nil || (membership.Role != "admin" && membership.Role != "member") {
-			return nil, "", &api.PermissionDeniedError{Message: "you must belong to every selected group"}
+			return nil, "", refusal(membershipErr, &api.PermissionDeniedError{Message: "you must belong to every selected group"})
 		}
 	}
 

@@ -902,7 +902,7 @@ func (s *NotificationService) GetGroupPreference(ctx context.Context, userID, gr
 }
 
 // UpdatePreferences upserts notification preferences for a user/group.
-func (s *NotificationService) UpdatePreferences(ctx context.Context, userID uuid.UUID, pref *models.NotificationPreference) error {
+func (s *NotificationService) UpdatePreferences(ctx context.Context, userID uuid.UUID, pref *models.NotificationPreference, changed ...string) error {
 	if pref.UserID != uuid.Nil && pref.UserID != userID {
 		return &api.PermissionDeniedError{Action: "update notification preference"}
 	}
@@ -910,7 +910,7 @@ func (s *NotificationService) UpdatePreferences(ctx context.Context, userID uuid
 	if err := requireGroupMember(ctx, s.groupRepo, pref.GroupID, userID); err != nil {
 		return err
 	}
-	return s.notificationRepo.UpsertPreference(ctx, pref)
+	return s.notificationRepo.UpsertPreference(ctx, pref, changed...)
 }
 
 // WeeklyDigest aggregates household activity for the past week.

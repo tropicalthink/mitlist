@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
 )
@@ -153,7 +154,7 @@ func TestChoreService_AddSuppliesToListLinksCanonicalItems(t *testing.T) {
 	listRepo.On("GetListByID", mock.Anything, listID).
 		Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	listRepo.On("CreateItems", mock.Anything, mock.MatchedBy(func(items []models.ListItem) bool {
-		return len(items) == 1 && items[0].Name == "Dish soap" &&
+		return len(items) == 1 && items[0].Name == "Dish soap" && items[0].Quantity == 1 &&
 			items[0].CanonicalItemID != nil &&
 			*items[0].CanonicalItemID == canonicalID
 	})).Return(nil)
@@ -759,6 +760,27 @@ func TestChoreService_TimeAwayIsAnnounced(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, svc.ClearAway(ctx, user, groupID))
 	got := events()
-	require.Equal(t, []string{"member:stay_changed", "member:stay_changed"}, eventTypes(got))
+	require.Equal(t, []string{"member:stay_changed", "chore:updated", "member:stay_changed", "chore:updated"}, eventTypes(got))
 	assert.Equal(t, user.ID.String(), got[0].Payload["user_id"])
+}
+
+// A chore that is nobody's in particular: whoever does it, housemates' open
+// apps must hear of it like of any other.
+func TestChoreService_DoingAChoreOfNobodyIsAnnounced(t *testing.T) {
+	ctx := context.Background()
+	user := &models.User{ID: uuid.New(), IsActive: true, IsVerified: true}
+	chore := &models.Chore{ID: uuid.New(), GroupID: uuid.New(), AssignmentType: "no-assignment", Frequency: "weekly"}
+	choreRepo, groupRepo := new(mocks.MockChoreRepo), new(mocks.MockGroupRepo)
+	svc := NewChoreService(choreRepo, groupRepo, new(mocks.MockListRepo))
+	hub, events := recordEvents(t)
+	svc.SetHub(hub)
+	groupRepo.On("GetMembership", mock.Anything, chore.GroupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	choreRepo.On("GetChoreByID", mock.Anything, chore.ID).Return(chore, nil)
+	choreRepo.On("GetPendingAssignmentByChore", mock.Anything, chore.ID).Return(nil, pgx.ErrNoRows)
+	choreRepo.On("GetRotationState", mock.Anything, chore.ID).Return(nil, pgx.ErrNoRows)
+	choreRepo.On("RotationOfChore", mock.Anything, chore.ID).Return(&choreschedule.Household{Zone: "UTC"}, nil)
+	choreRepo.On("RecordExecution", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+	require.NoError(t, svc.CompleteChore(ctx, user, chore.ID, nil))
+	require.Equal(t, []string{"chore:completed"}, eventTypes(events()))
 }

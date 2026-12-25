@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/trip"
@@ -292,7 +294,20 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // tokens stop working immediately, and revokes refresh sessions and recovery
 // credentials in the same transaction. The account leaves every household it
 // was in; the households it left are returned for the caller to tell.
-func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
+func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) (left []EndedMembership, err error) {
+	// It touches rows in every corner of a household, so a housemate saving
+	// something right then can end up waiting for it while it waits for them.
+	// The database breaks one off; the person who pressed Delete need not know.
+	for range 3 {
+		left, err = r.softDelete(ctx, id)
+		if pgErr := (*pgconn.PgError)(nil); !errors.As(err, &pgErr) || pgErr.Code != pgerrcode.DeadlockDetected {
+			break
+		}
+	}
+	return left, err
+}
+
+func (r *UserRepository) softDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -369,6 +384,16 @@ var personalDataQueries = []string{
 // and the guest cleanup job both retire accounts through it. It returns how
 // many accounts it anonymized and the households they left.
 func AnonymizeAccounts(ctx context.Context, db DBTX, ids []uuid.UUID, now time.Time) (int64, []EndedMembership, error) {
+	// The households before the accounts. Whoever holds a household and then
+	// names one of its people (a list charged as an expense, on a connection
+	// of its own) waited for this, and this for them: ten seconds in which
+	// nobody could change anything there, and then both failed.
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM groups
+		WHERE id IN (SELECT group_id FROM group_memberships WHERE left_at IS NULL AND user_id = ANY($1))
+		ORDER BY id FOR UPDATE`, ids); err != nil {
+		return 0, nil, fmt.Errorf("lock households: %w", err)
+	}
 	cmd, err := db.Exec(ctx, `
 		UPDATE users
 		SET email = 'deleted+' || id::text || '@deleted.invalid',

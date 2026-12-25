@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -388,6 +390,7 @@ func TestUserRepository_SoftDelete(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectExec("UPDATE users SET email = .* WHERE id = .* AND deleted_at IS NULL").
 		WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -413,6 +416,7 @@ func TestUserRepository_SoftDelete_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectExec("UPDATE users SET email = .* WHERE id = .* AND deleted_at IS NULL").
 		WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
@@ -421,6 +425,28 @@ func TestUserRepository_SoftDelete_NotFound(t *testing.T) {
 	_, err := repo.SoftDelete(context.Background(), id)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+// A housemate saving something at the same moment: the database ends one of
+// the two, and "Delete account" answered that the server was busy.
+func TestUserRepository_SoftDelete_StandsInSomeonesWay(t *testing.T) {
+	mock := newMockDB(t)
+	repo := NewUserRepository(mock)
+	id := fixedUUID()
+
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).
+		WillReturnError(&pgconn.PgError{Code: pgerrcode.DeadlockDetected})
+	mock.ExpectRollback()
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
+	mock.ExpectExec("UPDATE users SET email = .*").WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	mock.ExpectRollback()
+
+	_, err := repo.SoftDelete(context.Background(), id)
+	assert.ErrorContains(t, err, "not found", "tried again")
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

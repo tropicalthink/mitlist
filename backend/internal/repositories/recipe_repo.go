@@ -337,9 +337,9 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 	}
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE recipes
-		SET share_token = $1, share_token_created_at = $2, updated_at = $3
-		WHERE id = $4
-	`, token, createdAt, time.Now().UTC(), recipeID)
+		SET share_token = $1, share_token_created_at = $2
+		WHERE id = $3
+	`, token, createdAt, recipeID)
 	if err != nil {
 		return err
 	}
@@ -529,22 +529,30 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 }
 
 // DeleteRecipe removes a recipe with its ingredients, its steps and the
-// meals planned with it, and returns those meals (id and household only), so
-// the households that planned them hear that they are gone.
+// meals planned with it, and returns those meals (id, household and kind only),
+// so the households that planned them hear that they are gone. A leftovers
+// night among them stays, without the recipe it reused.
 func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) (plans []models.MealPlan, err error) {
 	of := []any{id}
+	var kept []models.MealPlan
 	err = trip.Save(ctx, r.pool,
 		trip.Statement{SQL: `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, Args: of},
 		trip.Statement{SQL: `DELETE FROM recipe_steps WHERE recipe_id = $1`, Args: of},
 		// A leftovers night outlives the recipe it reused: it lets go of the
 		// recipe before the meals planned with it are deleted below.
-		trip.Statement{SQL: `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, Args: of},
+		trip.Statement{SQL: `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers' RETURNING id, group_id, kind`, Args: of,
+			Rows: func(rows pgx.Rows) (err error) {
+				kept, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
+					return p, row.Scan(&p.ID, &p.GroupID, &p.Kind)
+				})
+				return err
+			}},
 		// The recipe's delete would cascade to the other meals too; deleting
 		// them here says which they were.
-		trip.Statement{SQL: `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, Args: of,
+		trip.Statement{SQL: `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id, kind`, Args: of,
 			Rows: func(rows pgx.Rows) (err error) {
 				plans, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
-					return p, row.Scan(&p.ID, &p.GroupID)
+					return p, row.Scan(&p.ID, &p.GroupID, &p.Kind)
 				})
 				return err
 			}},
@@ -552,7 +560,7 @@ func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) (plans []mo
 	if err != nil {
 		return nil, err
 	}
-	return plans, nil
+	return append(kept, plans...), nil
 }
 
 // ------------------------------------------------------------------

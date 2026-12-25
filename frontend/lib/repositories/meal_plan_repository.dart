@@ -599,33 +599,45 @@ class MealPlanRepository {
   }) async {
     final localId = '$localIdPrefix${_uuid.v4()}';
     final now = DateTime.now();
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: createType,
-      payload: {
-        'localId': localId,
-        'groupId': req.groupId,
-        'request': req.toJson(),
-        if (recipeTitle != null) 'title': recipeTitle,
-        'createdAt': now.toIso8601String(),
-        'seq': now.microsecondsSinceEpoch,
-      },
-      idempotencyKey: '$createType:$localId',
-      entityType: 'mealPlan',
-      entityId: localId,
-    );
+    // The recipe by the id it has now, in one step with the op: the page it
+    // was planned from may still know it by the one from before it synced.
+    final entry = await _db.transaction(() async {
+      await _db.enqueueOutbox(
+        id: _uuid.v4(),
+        type: createType,
+        payload: {
+          'localId': localId,
+          'groupId': req.groupId,
+          'request': _recipeAsSynced(req.toJson()),
+          if (recipeTitle != null) 'title': recipeTitle,
+          'createdAt': now.toIso8601String(),
+          'seq': now.microsecondsSinceEpoch,
+        },
+        idempotencyKey: '$createType:$localId',
+        entityType: 'mealPlan',
+        entityId: localId,
+      );
+      return MealEntry.fromJson(_recipeAsSynced(req.entry.toJson()));
+    });
     _afterLocalWrite();
     return MealPlan(
       id: localId,
       groupId: req.groupId,
       date: DateTime.parse(req.date),
       slot: req.slot,
-      entry: req.entry,
+      entry: entry,
       servings: req.servings,
       cookUserId: req.cookUserId,
       createdAt: now,
       updatedAt: now,
     );
+  }
+
+  /// [json], a meal or a request about one, naming its recipe by the server's
+  /// id when that recipe was made here and has synced since.
+  Map<String, dynamic> _recipeAsSynced(Map<String, dynamic> json) {
+    final synced = _db.syncedIds[json['recipe_id']];
+    return synced == null ? json : {...json, 'recipe_id': synced};
   }
 
   /// Changes a planned meal. [current] is the plan as the user sees it; the op
@@ -645,11 +657,12 @@ class MealPlanRepository {
           groupId: current.groupId,
           date: patch.date != null ? DateTime.parse(patch.date!) : current.date,
           slot: patch.slot ?? current.slot,
-          entry: patch.entry ??
-              switch (patch.recipeId) {
-                final id? => RecipeMeal(id),
-                null => current.entry,
-              },
+          entry: MealEntry.fromJson(_recipeAsSynced((patch.entry ??
+                  switch (patch.recipeId) {
+                    final id? => RecipeMeal(id),
+                    null => current.entry,
+                  })
+              .toJson())),
           servings: patch.servings ?? current.servings,
           cookUserId: patch.cookUserId ?? current.cookUserId,
           createdAt: current.createdAt,
@@ -665,7 +678,7 @@ class MealPlanRepository {
         payload: {
           'planId': updated.id,
           'groupId': current.groupId,
-          'patch': patch.toJson(),
+          'patch': _recipeAsSynced(patch.toJson()),
           'plan': updated.toJson(),
           if (recipeTitle != null) 'title': recipeTitle,
           'seq': now.microsecondsSinceEpoch,
@@ -918,11 +931,12 @@ class MealPlanRepository {
         handlers: {
           createType: (op, payload) async {
             final localId = payload['localId'] as String?;
-            final request = payload['request'];
-            if (localId == null || request is! Map) {
+            final body = payload['request'];
+            if (localId == null || body is! Map) {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            final request = _recipeAsSynced(body.cast<String, dynamic>());
             // A recipe made offline: the server knows it only once its own
             // create lands, which rewrites its id in here. Sent before, the
             // meal is refused (404) and its key keeps that answer.
@@ -932,9 +946,9 @@ class MealPlanRepository {
                     createType: 'createRecipe', entityId: recipeId)) {
               return;
             }
-            await _requireEntriesFor(request.cast<String, dynamic>());
+            await _requireEntriesFor(request);
             final created = await _remote.createMealPlanRaw(
-              request.cast<String, dynamic>(),
+              request,
               idempotencyKey: op.idempotencyKey,
             );
             await _db.transaction(() async {
@@ -956,11 +970,12 @@ class MealPlanRepository {
           },
           updateType: (op, payload) async {
             final planId = payload['planId'] as String?;
-            final patch = payload['patch'];
-            if (planId == null || patch is! Map) {
+            final change = payload['patch'];
+            if (planId == null || change is! Map) {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            final patch = _recipeAsSynced(change.cast<String, dynamic>());
             if (await _waitsForCreate(op, planId)) return;
             // Sent before the recipe's create, the server answers 404, read
             // below as the meal being gone.
@@ -970,12 +985,12 @@ class MealPlanRepository {
                     createType: 'createRecipe', entityId: recipeId)) {
               return;
             }
-            await _requireEntriesFor(patch.cast<String, dynamic>());
+            await _requireEntriesFor(patch);
             final MealPlan updated;
             try {
               updated = await _remote.updateMealPlanRaw(
                 planId,
-                patch.cast<String, dynamic>(),
+                patch,
                 idempotencyKey: op.idempotencyKey,
               );
             } catch (e) {

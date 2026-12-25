@@ -786,7 +786,11 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 				return &api.ConflictError{Message: "that turn of the chore is already done"}
 			}
 			if chore.AssignmentType == "no-assignment" {
-				return s.recordUnassignedExecution(ctx, user.ID, chore, notes, false, done)
+				if err := s.recordUnassignedExecution(ctx, user.ID, chore, notes, false, done); err != nil {
+					return err
+				}
+				s.publishChore("chore:completed", chore.GroupID, choreID)
+				return nil
 			}
 			return &api.NotFoundError{Resource: "pending assignment", ID: choreID.String()}
 		}
@@ -1356,7 +1360,7 @@ func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID
 // publishStay tells open apps that a member's time away changed, with the
 // event for a last day (D-62): apps already read members and news again on it.
 func (s *ChoreService) publishStay(groupID, userID uuid.UUID) {
-	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
+	publishStay(s.hub, groupID, userID)
 }
 
 // turnsAfterStay is who takes a temporary member's open turns due after their
@@ -1676,6 +1680,7 @@ func (s *ChoreService) AddSuppliesToList(ctx context.Context, user *models.User,
 		items[i] = models.ListItem{
 			ListID:          listID,
 			Name:            supply,
+			Quantity:        1,
 			Checked:         false,
 			AddedBy:         &user.ID,
 			CanonicalItemID: links[i],

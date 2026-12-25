@@ -146,7 +146,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		return group, err
 	}
 	if err := s.groupRepo.CreateHousehold(ctx, group, &models.GroupMembership{UserID: userID, Role: "member"}); err != nil {
-		return nil, err
+		return nil, accountGone(err)
 	}
 	publishDomainEvent(s.hub, "group:created", group.ID, map[string]string{"group_id": group.ID.String()})
 
@@ -476,9 +476,15 @@ func (s *GroupService) PreviewInvitePublic(ctx context.Context, code string) (*m
 	}, nil
 }
 
+// joinedJustNow is how long after moving in another tap on Join is the same
+// join, not a mistake.
+const joinedJustNow = 10 * time.Minute
+
 // JoinGroup makes userID a member of the household an invite code opens, if
 // the premium gate lets it grow. The code is reusable until it expires, so
-// joining only checks the deadline and adds the membership.
+// joining only checks the deadline and adds the membership. Within
+// joinedJustNow of moving in, joining again is the same join: the phone may
+// never have heard the first answer.
 func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code string) (*repositories.Joined, error) {
 	var joined *repositories.Joined
 	code = NormalizeInviteCode(code)
@@ -491,7 +497,7 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 				return &api.ValidationError{Message: "invite expired"}
 			}
 			if newStanding(into.Members, time.Now()).rank(userID) >= 0 {
-				return &api.ConflictError{Message: "already a member of this group"}
+				return repositories.ErrMembershipExists
 			}
 			return s.ensureRoom(ctx, into.Invite.GroupID, len(into.Members))
 		})
@@ -501,10 +507,24 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 		return nil, &api.ValidationError{Message: "invalid invite code"}
 	}
 	if err != nil {
-		return nil, err
+		return nil, accountGone(err)
+	}
+	if joined.Before != nil {
+		if time.Since(*joined.Before) > joinedJustNow {
+			return nil, &api.ConflictError{Message: "already a member of this group"}
+		}
+		return joined, nil
 	}
 	publishDomainEvent(s.hub, "member:joined", joined.Group.ID, map[string]string{"user_id": userID.String()})
 	return joined, nil
+}
+
+// accountGone answers someone whose account was deleted while they joined.
+func accountGone(err error) error {
+	if errors.Is(err, repositories.ErrAccountDeleted) {
+		return api.ErrUnauthorized
+	}
+	return err
 }
 
 // SetInviteGuessGuard holds back guessing of spoken invite codes.
@@ -549,7 +569,7 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID
 	}
 	tell()
 	// Their calendar shares with the household ended with the membership.
-	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID.String()})
+	publishWentWith(s.hub, groupID, userID.String())
 	return nil
 }
 
@@ -613,7 +633,7 @@ func (s *GroupService) SetMemberStay(ctx context.Context, userID, groupID, targe
 		s.publishStayChanged(groupID, targetUserID)
 		return nil, nil
 	}
-	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": targetUserID.String()})
+	publishStay(s.hub, groupID, targetUserID)
 	if day == nil {
 		return nil, nil
 	}
@@ -679,7 +699,7 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 	}
 	tell()
 	// Their calendar shares with the household ended with the membership.
-	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": targetUserID.String()})
+	publishWentWith(s.hub, groupID, targetUserID.String())
 	return nil
 }
 
@@ -733,6 +753,9 @@ func (s *GroupService) RestoreMember(ctx context.Context, userID, groupID, targe
 				GroupID: groupID, Kind: models.HouseholdChangeMemberRestored, ActorID: userID, TargetUserID: &targetUserID,
 			}}, nil
 		})
+	if errors.Is(err, repositories.ErrAccountDeleted) {
+		return &api.ConflictError{Reason: ReasonNotRemoved, Message: "they deleted their account"}
+	}
 	if err != nil {
 		return err
 	}
@@ -822,7 +845,7 @@ func (s standing) answerMovedOut(groupID, actor, target uuid.UUID) (none reposit
 // publishStayChanged tells the household's apps a member's last day changed:
 // member:stay_changed (D-62) and group:updated, which every app reloads on.
 func (s *GroupService) publishStayChanged(groupID, userID uuid.UUID) {
-	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
+	publishStay(s.hub, groupID, userID)
 	publishDomainEvent(s.hub, "group:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 

@@ -649,7 +649,8 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, ` + touched("list_items") + `,
 		checked_at = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_at ELSE NOW() END,
 		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END,
-		ticked_by_expense_id = CASE WHEN $6 AND checked THEN ticked_by_expense_id END
+		ticked_by_expense_id = CASE WHEN $6 AND checked THEN ticked_by_expense_id END,
+		generated_expense_id = CASE WHEN $6 OR NOT checked THEN generated_expense_id END
 		WHERE id = $11 AND deleted_at IS NULL RETURNING updated_at`
 	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.CanonicalItemID, item.ID, item.CheckedBy).Scan(&item.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -660,7 +661,8 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 
 // UpdateItemFields saves what changed from before to after, and only that:
 // a housemate's change to another field since before was read stays. The
-// item as it now reads comes back into after.
+// item as it now reads comes back into after. pgx.ErrNoRows when it has been
+// deleted since.
 func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *models.ListItem) error {
 	return updatingItem(before, after).Run(ctx, r.pool)
 }
@@ -719,19 +721,24 @@ func updatingItem(before, after *models.ListItem) trip.Statement {
 		args = append(args, after.ForChoreID)
 		sets = append(sets, "for_chore_id = "+ownChore(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
 	}
-	// The receipt that ticked it: only an expense of the list's household.
-	if !sameUUIDPtr(after.TickedByExpenseID, before.TickedByExpenseID) {
+	// The receipt that ticked it: only an expense of the list's household. A
+	// tick or untick says anew whose it is, and a receipt named alone is kept
+	// only on a line still ticked: a housemate may have unticked it, or named
+	// the receipt, since before was read.
+	if after.Checked != before.Checked {
 		args = append(args, after.TickedByExpenseID)
 		sets = append(sets, "ticked_by_expense_id = "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
+	} else if !sameUUIDPtr(after.TickedByExpenseID, before.TickedByExpenseID) {
+		args = append(args, after.TickedByExpenseID)
+		sets = append(sets, "ticked_by_expense_id = CASE WHEN checked THEN "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id")+" END")
+	}
+	if after.GeneratedExpenseID == nil && before.GeneratedExpenseID != nil {
+		sets = append(sets, "generated_expense_id = NULL")
 	}
 	sets = append(sets, touched("list_items"))
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
 	return trip.Statement{SQL: query, Args: args, Scan: func(row pgx.Row) error {
-		err := row.Scan(listItemFields(after)...)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		return err
+		return row.Scan(listItemFields(after)...)
 	}}
 }
 
@@ -788,6 +795,12 @@ func lockItemName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit s
 func lockingItemName(listID uuid.UUID, name, unit string) trip.Statement {
 	return trip.Statement{SQL: `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`,
 		Args: []any{listID.String(), name, unit}}
+}
+
+// nameKey is what lockingItemName holds of an item, in the order several are
+// to be held in.
+func nameKey(i models.ListItem) string {
+	return strings.ToLower(strings.Join(strings.Fields(i.Name), " ") + "|" + strings.Join(strings.Fields(i.Unit), " "))
 }
 
 // AddAmountByName adds add.Quantity to the open line of add's name and unit
@@ -898,9 +911,7 @@ func (r *ListRepository) AddAmounts(ctx context.Context, batch, userID, listID u
 	// Every name first and in one order, so two batches never hold what the
 	// other waits for.
 	inOrder := append([]models.ListItem(nil), adds...)
-	key := func(i models.ListItem) string {
-		return strings.ToLower(strings.Join(strings.Fields(i.Name), " ") + "|" + strings.Join(strings.Fields(i.Unit), " "))
-	}
+	key := nameKey
 	sort.SliceStable(inOrder, func(a, b int) bool { return key(inOrder[a]) < key(inOrder[b]) })
 	for _, add := range inOrder {
 		if err := lockItemName(ctx, tx, listID, add.Name, add.Unit); err != nil {
@@ -1034,6 +1045,7 @@ func addAmount(line *models.ListItem, add models.ListItem, check func(*models.Li
 	item = *line
 	item.Quantity = add.Quantity
 	item.Checked = false
+	item.TickedByExpenseID, item.GeneratedExpenseID = nil, nil
 	if strings.TrimSpace(item.Note) == "" && add.Note != "" {
 		item.Note = add.Note
 	}
@@ -1399,7 +1411,7 @@ func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UU
 	tx, err := hold(ctx, r.pool, []trip.Statement{{SQL: `SELECT 1 FROM groups WHERE id = ` + its + ` FOR SHARE`, Args: []any{listID}}},
 		func(tx pgx.Tx) []func(context.Context) error {
 			return []func(context.Context) error{func(ctx context.Context) error {
-				return tx.QueryRow(ctx, `SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE`, listID).Scan(&charge.Last)
+				return tx.QueryRow(ctx, `SELECT generated_expense_id FROM lists WHERE id = $1 FOR NO KEY UPDATE`, listID).Scan(&charge.Last)
 			}, func(ctx context.Context) error {
 				list, err := NewListRepository(tx).GetListByID(ctx, listID)
 				if err == nil {

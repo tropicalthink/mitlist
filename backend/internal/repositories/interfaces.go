@@ -280,7 +280,7 @@ type FinanceRepoIface interface {
 	ListSplitsByExpense(ctx context.Context, expenseID uuid.UUID) ([]models.Split, error)
 	ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error)
 	UpdateSplit(ctx context.Context, s *models.Split) error
-	DeleteSplit(ctx context.Context, id uuid.UUID) error
+	DeleteSplit(ctx context.Context, expenseID, id uuid.UUID) error
 	CreateSettlement(ctx context.Context, s *models.Settlement) error
 	ListSettlementsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Settlement, error)
 	// ListSettlementsInvolving is ListSettlementsByGroup kept to userID's own.
@@ -363,7 +363,7 @@ type NotificationRepo interface {
 	QueueActivityNotification(ctx context.Context, batch models.ActivityNotificationBatch) error
 	FlushActivityNotificationBatches(ctx context.Context, actorID, groupID uuid.UUID, nType string) error
 	FlushAllNotificationBatches(ctx context.Context, actorID uuid.UUID) error
-	UpsertPreference(ctx context.Context, pref *models.NotificationPreference) error
+	UpsertPreference(ctx context.Context, pref *models.NotificationPreference, changed ...string) error
 }
 
 // ActivityRepo is the interface for activity repository operations.

@@ -136,12 +136,28 @@ func (f *FirstTries) Answered(key string, status int, contentType string, body [
 	f.mu.Unlock()
 }
 
-// Records is the statement that saves the answers. It fails when another try
-// has taken one of the keys meanwhile, and nothing of the transaction is
-// saved then.
+// Records is what saves the answers. It fails when another try has taken one
+// of the keys meanwhile, and nothing of the transaction is saved then: also
+// for a change that was refused, as it may have been for what that try did (a
+// line it deleted is not there to be deleted).
 func (f *FirstTries) Records() []trip.Statement {
+	kept := map[string]bool{}
+	for _, rec := range f.done {
+		kept[rec.key] = true
+	}
+	var refused []string
+	for _, key := range f.keys {
+		if !kept[key] {
+			refused = append(refused, key)
+		}
+	}
+	var records []trip.Statement
+	if len(refused) > 0 {
+		records = append(records, trip.Check(errKeyKnown,
+			`NOT EXISTS (SELECT 1 FROM request_idempotency WHERE user_id = $1 AND idempotency_key = ANY($2))`, f.userID, refused))
+	}
 	if len(f.done) == 0 {
-		return nil
+		return records
 	}
 	var keys, hashes, types []string
 	var statuses []int32
@@ -150,11 +166,11 @@ func (f *FirstTries) Records() []trip.Statement {
 		keys, hashes, types = append(keys, rec.key), append(hashes, f.hashes[rec.key]), append(types, rec.contentType)
 		statuses, bodies = append(statuses, int32(rec.status)), append(bodies, rec.body)
 	}
-	return []trip.Statement{{SQL: `
+	return append(records, trip.Statement{SQL: `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state,
 			response_status, response_content_type, response_body, completed_at)
 		SELECT $1, a.key, a.hash, 'completed', a.status, a.content_type, a.body, NOW()
 		FROM unnest($2::text[], $3::text[], $4::int[], $5::text[], $6::bytea[]) AS a(key, hash, status, content_type, body)
 		ORDER BY a.key
-	`, Args: []any{f.userID, keys, hashes, statuses, types, bodies}}}
+	`, Args: []any{f.userID, keys, hashes, statuses, types, bodies}})
 }

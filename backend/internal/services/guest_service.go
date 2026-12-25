@@ -17,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/validation"
@@ -70,7 +71,12 @@ type GuestService struct {
 	// emailDisabled: the server has no email provider, so a conversion
 	// cannot mail a code (see SetEmailConfigured).
 	emailDisabled bool
+	hub           *sse.Hub
 }
+
+// SetHub enables telling a guest's housemates the name they save their
+// account under.
+func (s *GuestService) SetHub(hub *sse.Hub) { s.hub = hub }
 
 // guestLetters mails the code of an upgrade: Letters, or a stand-in in tests.
 type guestLetters interface {
@@ -251,7 +257,7 @@ func guestQuotaKey(kind, value string) string {
 func (s *GuestService) GetGuest(ctx context.Context, userID uuid.UUID) (*models.User, error) {
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
-		return nil, &api.NotFoundError{Resource: "guest user", ID: userID.String()}
+		return nil, refusal(err, &api.NotFoundError{Resource: "guest user", ID: userID.String()})
 	}
 	if !user.IsGuest {
 		return nil, &api.ValidationError{Field: "user", Message: "user is not a guest"}
@@ -295,7 +301,7 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	}
 	user, err := s.userRepo.GetByID(ctx, guestID)
 	if err != nil {
-		return nil, &api.NotFoundError{Resource: "guest user", ID: guestID.String()}
+		return nil, refusal(err, &api.NotFoundError{Resource: "guest user", ID: guestID.String()})
 	}
 	if !user.IsGuest {
 		return nil, &api.ValidationError{Field: "user", Message: "user is not a guest"}
@@ -326,10 +332,9 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 		return nil, fmt.Errorf("create guest verification: %w", err)
 	}
 	watch.Count("guest_upgrade", "begun")
-	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
-		return nil, fmt.Errorf("revoke guest sessions: %w", err)
-	}
-
+	// The guest stays signed in as they are until the code is proven, which
+	// ends their sessions itself: were they ended here and this answer lost on
+	// the way, the phone would be signed out of the only way in.
 	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), []string{"guest"})
 	if err != nil {
 		return nil, fmt.Errorf("generate tokens: %w", err)
@@ -361,6 +366,7 @@ func (s *GuestService) convertGuestWithoutEmail(ctx context.Context, user *model
 	if err != nil {
 		return nil, fmt.Errorf("upgrade guest: %w", err)
 	}
+	publishMemberUpdated(ctx, s.hub, s.userRepo, user.ID, nil)
 	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
 		return nil, fmt.Errorf("revoke guest sessions: %w", err)
 	}

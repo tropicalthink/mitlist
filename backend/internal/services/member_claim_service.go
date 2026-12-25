@@ -385,14 +385,14 @@ var errNotClaimed = &api.ConflictError{Reason: ReasonNotClaimed, Message: "nobod
 // being claimed again for 30 days.
 func (s *MemberClaimService) Refuse(ctx context.Context, reader, groupID, guestID uuid.UUID) error {
 	_, err := s.repo.ChangeClaim(ctx, groupID, guestID, func(now repositories.ClaimNow) (none repositories.ClaimChange, err error) {
+		if newStanding(now.Members, s.now()).rank(reader) < 0 {
+			return none, &api.PermissionDeniedError{Message: "not a member of this group"}
+		}
 		if now.Open == nil {
 			return none, errNotClaimed
 		}
 		if reader == now.Open.ClaimerID {
 			return repositories.ClaimChange{Outcome: models.ClaimWithdrawn, EndedBy: &reader}, nil
-		}
-		if newStanding(now.Members, s.now()).rank(reader) < 0 {
-			return none, &api.PermissionDeniedError{Message: "not a member of this group"}
 		}
 		return repositories.ClaimChange{Outcome: models.ClaimRefused, EndedBy: &reader}, nil
 	})
@@ -421,8 +421,13 @@ func (s *MemberClaimService) merged(c models.MemberClaim, confirmer *uuid.UUID) 
 	}}
 	return change, func() {
 		gone()
+		publishWentWith(s.hub, c.GroupID, c.GuestID.String())
 		publishDomainEvent(s.hub, "expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
+		publishDomainEvent(s.hub, "recurring_expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
 		s.publishClaimChanged(c.GroupID)
+		// Every row that named the guest names the claimer now: notes, recipes,
+		// cooks, lines. An app reads all it has open again, as after a gap.
+		publishDomainEvent(s.hub, "sse:resync", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
 	}
 }
 
@@ -440,7 +445,7 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (completed int, err 
 		return 0, err
 	}
 	for _, d := range due {
-		tell := func() { s.publishClaimChanged(d.GroupID) }
+		tell := func() {} // one still waiting for an answer is no news
 		done := false
 		_, err := s.repo.ChangeClaim(ctx, d.GroupID, d.GuestID, func(now repositories.ClaimNow) (none repositories.ClaimChange, err error) {
 			c := now.Open
@@ -448,8 +453,10 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (completed int, err 
 			case c == nil || c.ID != d.ID:
 				return none, nil
 			case guestReturned(now.GuestSeenAt, *c):
+				tell = func() { s.publishClaimChanged(d.GroupID) }
 				return repositories.ClaimChange{Outcome: models.ClaimReturned}, nil
 			case at.Sub(c.CreatedAt) >= claimLapseAfter:
+				tell = func() { s.publishClaimChanged(d.GroupID) }
 				return repositories.ClaimChange{Outcome: models.ClaimLapsed}, nil
 			case at.Sub(c.CreatedAt) < claimPairAfter || !pairOnly(newStanding(now.Members, at), *c):
 				return none, nil

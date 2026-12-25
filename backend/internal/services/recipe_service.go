@@ -485,9 +485,14 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 	if err != nil {
 		return err
 	}
-	// Its planned meals went with it; housemates' apps and widgets drop them.
+	// Its planned meals went with it, and a leftovers night no longer names
+	// it; housemates' apps and widgets follow.
 	for _, p := range plans {
-		publishDomainEvent(s.hub, "meal_plan:deleted", p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
+		event := "meal_plan:deleted"
+		if p.Kind == models.MealKindLeftovers {
+			event = "meal_plan:updated"
+		}
+		publishDomainEvent(s.hub, event, p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
 	}
 	s.publishRecipe("recipe:deleted", existing)
 	return nil
@@ -508,7 +513,7 @@ func (s *RecipeService) ShareRecipe(ctx context.Context, userID, recipeID, share
 		// Confirm the recipient exists. Without this the endpoint happily
 		// stored a share row for any UUID posted at it.
 		if _, err := s.userRepo.GetByID(ctx, sharedWithUserID); err != nil {
-			return &api.ValidationError{Field: "shared_with_user_id", Message: "unknown user"}
+			return refusal(err, &api.ValidationError{Field: "shared_with_user_id", Message: "unknown user"})
 		}
 		return nil
 	})

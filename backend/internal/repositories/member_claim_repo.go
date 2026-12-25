@@ -428,6 +428,18 @@ var mergeSteps = []struct{ name, sql string }{
 		FROM group_memberships g
 		WHERE c.group_id = $1 AND c.user_id = $3 AND c.left_at IS NULL
 		  AND g.group_id = $1 AND g.user_id = $2`},
+	// The guest's own calendars were shared by them, not by the claimer: they
+	// go with the membership, as when someone leaves.
+	{"calendars the guest shared", `
+		DELETE FROM external_calendar_shares s USING external_calendars c
+		WHERE c.id = s.calendar_id AND c.user_id = $2 AND s.group_id = $1 AND $3::uuid IS NOT NULL`},
+	// What the guest said of another lost guest, the claimer says now; that
+	// they were the claimer is settled by this merge.
+	{"claims the guest made", `
+		UPDATE member_claims SET claimer_id = $3,
+		  ended_at = CASE WHEN guest_id = $3 THEN now() END,
+		  outcome  = CASE WHEN guest_id = $3 THEN 'withdrawn' END
+		WHERE group_id = $1 AND claimer_id = $2 AND ended_at IS NULL`},
 	{"the guest's membership", `
 		UPDATE group_memberships SET left_at = now(), merged_into = $3
 		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`},

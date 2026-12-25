@@ -91,7 +91,6 @@ func TestGuestService_ConvertGuest(t *testing.T) {
 		userRepo.On("GetByID", ctx, guestID).Return(&models.User{ID: guestID, IsGuest: true, IsActive: true}, nil)
 		userRepo.On("GetByEmail", ctx, "new@example.com").Return(nil, fmt.Errorf("user not found"))
 		passSvc.On("Hash", "Password123!").Return("hash", nil)
-		jwtSvc.On("RevokeUserSessions", guestID).Return(nil)
 		jwtSvc.On("GenerateTokenPair", guestID.String(), mock.Anything).Return("access", "refresh", nil)
 
 		conv, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "Password123!", "Test", "User", "")

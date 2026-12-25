@@ -121,7 +121,7 @@ func (r *GroupRepository) ChangeMember(ctx context.Context, q MemberQuestion, de
 	case change.Leaves:
 		writes = leaving(q.GroupID, q.UserID, change.RemovedBy)
 	case change.Returns:
-		writes = append(writes, trip.Statement{SQL: `
+		writes = append(holdingAccount(q.UserID), trip.Statement{SQL: `
 			UPDATE group_memberships
 			SET left_at = NULL, removed_by = NULL, leaves_on = NULL, leave_reminded_on = NULL,
 			    leave_requested_by = NULL, leave_requested_at = NULL
@@ -240,6 +240,17 @@ func following(rotations []heldRotation, members []uuid.UUID) (writes []trip.Sta
 	return writes
 }
 
+// holdingAccount keeps an account from being deleted until the commit, or
+// refuses with ErrAccountDeleted when it was. Deleting ends the memberships
+// there are: one made just after would stay for good, a housemate without a
+// name nobody can reach.
+func holdingAccount(userID uuid.UUID) []trip.Statement {
+	return []trip.Statement{
+		{SQL: `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, Args: []any{userID}},
+		trip.Check(ErrAccountDeleted, `EXISTS (SELECT 1 FROM users WHERE id = $1 AND deleted_at IS NULL)`, userID),
+	}
+}
+
 // InvitedInto is the household that an invite code opens, held.
 type InvitedInto struct {
 	Invite  models.GroupInvite
@@ -252,6 +263,9 @@ type Joined struct {
 	// OpenListID is its newest list that is not archived, nil when it has
 	// none: where the person who joined is taken (D-79).
 	OpenListID *uuid.UUID
+	// Before is when they moved in, for someone who lived there already (may
+	// answered ErrMembershipExists) and joined nothing now.
+	Before *time.Time
 }
 
 // Join makes userID a member of the household that code (long or spoken, in
@@ -291,13 +305,21 @@ func (r *GroupRepository) Join(ctx context.Context, code string, userID uuid.UUI
 		return nil, pgx.ErrNoRows
 	}
 	into.Invite = *invite
-	if err := may(into); err != nil {
+	joined := Joined{Group: &models.Group{}}
+	var writes []trip.Statement
+	switch err := may(into); {
+	case err == nil:
+		insert, args := insertingMembership(&models.GroupMembership{GroupID: invite.GroupID, UserID: userID, Role: "member"})
+		writes = append(append(holdingAccount(userID), trip.Statement{SQL: insert, Args: args}), admitting(rotations, into.Members, userID)...)
+	case errors.Is(err, ErrMembershipExists):
+		writes = []trip.Statement{{
+			SQL:  `SELECT joined_at FROM group_memberships WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`,
+			Args: []any{invite.GroupID, userID},
+			Scan: func(row pgx.Row) error { return row.Scan(&joined.Before) },
+		}}
+	default:
 		return nil, err
 	}
-
-	joined := Joined{Group: &models.Group{}}
-	insert, args := insertingMembership(&models.GroupMembership{GroupID: invite.GroupID, UserID: userID, Role: "member"})
-	writes := append([]trip.Statement{{SQL: insert, Args: args}}, admitting(rotations, into.Members, userID)...)
 	writes = append(writes, trip.Statement{
 		SQL: groupByID, Args: []any{invite.GroupID},
 		Scan: func(row pgx.Row) error { return scanGroup(row, joined.Group) },

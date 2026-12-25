@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -67,6 +68,7 @@ func (r *ListRepository) ChangeItemsAhead(ctx context.Context, by uuid.UUID, cha
 		SELECT l.id, l.group_id, l.name, l.type, l.archived_at, l.remind_at, l.reminder_sent_at, l.created_at, l.updated_at
 		FROM lists l
 		WHERE l.id = ANY($1) AND `+livesIn("$2", "l.group_id"), listIDs, by))
+	all = append(all, holdingLines(changes, listIDs)...)
 	for len(changes) > 0 {
 		alike := changes[:alikeItemChanges(changes)]
 		changes = changes[len(alike):]
@@ -82,6 +84,37 @@ func (r *ListRepository) ChangeItemsAhead(ctx context.Context, by uuid.UUID, cha
 		}
 	}
 	return lists, ahead(ctx, r.pool, all...)
+}
+
+// holdingLines holds every line several changes are about before the first of
+// them, in one order for everybody: two phones at the same lines, each in an
+// order of its own, would wait for each other until Postgres stops one.
+func holdingLines(changes []*ItemChange, listIDs []uuid.UUID) []trip.Statement {
+	var ids []uuid.UUID
+	var topUps []models.ListItem
+	for _, c := range changes {
+		if c.TopUp != nil {
+			topUps = append(topUps, *c.TopUp)
+		} else if c.New == nil {
+			ids = append(ids, c.ItemID)
+		}
+	}
+	if len(ids)+len(topUps) < 2 {
+		return nil
+	}
+	slices.SortStableFunc(topUps, func(a, b models.ListItem) int { return strings.Compare(nameKey(a), nameKey(b)) })
+	topUps = slices.CompactFunc(topUps, func(a, b models.ListItem) bool { return a.ListID == b.ListID && nameKey(a) == nameKey(b) })
+	hold := make([]trip.Statement, 0, len(topUps)+1)
+	lists, names, units := make([]uuid.UUID, len(topUps)), make([]string, len(topUps)), make([]string, len(topUps))
+	for i, line := range topUps {
+		lists[i], names[i], units[i] = line.ListID, line.Name, line.Unit
+		hold = append(hold, lockingItemName(line.ListID, line.Name, line.Unit))
+	}
+	return append(hold, trip.Statement{SQL: `
+		SELECT 1 FROM list_items WHERE list_id = ANY($1) AND deleted_at IS NULL AND (id = ANY($2)
+			OR NOT checked AND EXISTS (SELECT 1 FROM unnest($3::uuid[], $4::text[], $5::text[]) AS t(a_list, a_name, a_unit)
+				WHERE list_id = t.a_list AND ` + sameWords("name", "t.a_name") + ` AND ` + sameWords("coalesce(unit, '')", "t.a_unit") + `))
+		ORDER BY id FOR UPDATE`, Args: []any{listIDs, ids, lists, names, units}})
 }
 
 // alikeItemChanges counts the changes changes starts with that one statement
@@ -137,10 +170,14 @@ func toppingUp(c *ItemChange) []trip.Statement {
 	return []trip.Statement{
 		lockingItemName(line.ListID, line.Name, line.Unit),
 		trip.Check(trip.ErrWaits, `NOT EXISTS (SELECT 1 FROM list_items WHERE `+openItemOfName+` AND quantity + $4 > $5)`, append(name, line.Quantity, c.Max)...),
-		{SQL: `UPDATE list_items SET ` + topUpSets("$4", "$5", "$6", "$7", "$8") + ` WHERE id = (` + open + `) RETURNING ` + listItemColumns,
+		// The line once more beside its id: another phone may just be ticking
+		// or deleting it, which this waits for.
+		{SQL: `UPDATE list_items SET ` + topUpSets("$4", "$5", "$6", "$7", "$8") + ` WHERE id = (` + open + `) AND ` + openItemOfName + ` RETURNING ` + listItemColumns,
 			Args: append(name, line.Quantity, line.Note, line.CanonicalItemID, line.ForMealPlanID, line.ForChoreID),
 			Rows: readItems([]*ItemChange{c})},
 		insert,
+		// The open line went and another came between the two: neither took it.
+		trip.Check(trip.ErrWaits, `EXISTS (SELECT 1 FROM list_items WHERE `+openItemOfName+` AND xmin = pg_current_xact_id()::xid)`, name...),
 		{SQL: `
 			INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state, completed_at)
 			SELECT $4, $5, line.id::text, 'completed', NOW() FROM (` + open + `) AS line WHERE line.id <> $6`,

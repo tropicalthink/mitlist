@@ -583,7 +583,13 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, listID, 
 	}
 	before := *item
 	patch.Apply(item)
-	if err := checkItem(item); err != nil {
+	// A chore's supplies went on lists with an amount of nothing once: such a
+	// line can still be ticked off and edited.
+	checked := *item
+	if checked.Quantity == before.Quantity {
+		checked.Quantity = 1
+	}
+	if err := checkItem(&checked); err != nil {
 		return nil, nil, err
 	}
 	// A tick in this edit is this person's (the household feed says who).
@@ -591,6 +597,9 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, listID, 
 	// Only what the edit changed is written: a housemate's tick or note saved
 	// since the item was read stays.
 	if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) { // a housemate deleted it just now
+			return nil, nil, &api.NotFoundError{Resource: "list item", ID: itemID.String()}
+		}
 		return nil, nil, err
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)

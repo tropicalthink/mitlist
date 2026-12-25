@@ -486,7 +486,7 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	// Get or create the target list
 	if listID != nil {
 		if listErr != nil {
-			return nil, nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
+			return nil, nil, refusal(listErr, &api.NotFoundError{Resource: "list", ID: listID.String()})
 		}
 		if targetList.GroupID != groupID {
 			return nil, nil, &api.PermissionDeniedError{Message: "list does not belong to this group"}

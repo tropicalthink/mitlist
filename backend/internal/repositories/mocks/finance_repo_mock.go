@@ -95,8 +95,8 @@ func (m *MockFinanceRepo) UpdateSplit(ctx context.Context, s *models.Split) erro
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) DeleteSplit(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
+func (m *MockFinanceRepo) DeleteSplit(ctx context.Context, expenseID, id uuid.UUID) error {
+	args := m.Called(ctx, expenseID, id)
 	return args.Error(0)
 }
 

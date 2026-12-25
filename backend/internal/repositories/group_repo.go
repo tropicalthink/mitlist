@@ -17,6 +17,10 @@ import (
 // ErrMembershipExists is returned when an active member is added again.
 var ErrMembershipExists = errors.New("membership already exists")
 
+// ErrAccountDeleted is returned when someone would live in a household again
+// whose account is gone.
+var ErrAccountDeleted = errors.New("the account was deleted")
+
 // GroupRepository provides data access for groups and related entities.
 type GroupRepository struct {
 	pool DBTX
@@ -38,7 +42,7 @@ func (r *GroupRepository) CreateHousehold(ctx context.Context, group *models.Gro
 	group.ID = newIfNil(group.ID)
 	first.GroupID = group.ID
 	member, args := insertingMembership(first)
-	return trip.Save(ctx, r.pool, insertingGroup(group), trip.Statement{SQL: member, Args: args})
+	return trip.Save(ctx, r.pool, append(holdingAccount(first.UserID), insertingGroup(group), trip.Statement{SQL: member, Args: args})...)
 }
 
 func newIfNil(id uuid.UUID) uuid.UUID {
@@ -552,6 +556,11 @@ func endingMemberships(match string) string {
 			DELETE FROM member_away a
 			USING ended
 			WHERE a.group_id = ended.group_id AND a.user_id = ended.user_id
+		), unclaimed AS (
+			UPDATE member_claims mc SET ended_at = now(),
+				outcome = CASE WHEN mc.claimer_id = ended.user_id THEN 'withdrawn' ELSE 'lapsed' END
+			FROM ended
+			WHERE mc.ended_at IS NULL AND mc.group_id = ended.group_id AND ended.user_id IN (mc.claimer_id, mc.guest_id)
 		)`
 }
 

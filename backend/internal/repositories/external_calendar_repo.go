@@ -319,11 +319,13 @@ func (r *ExternalCalendarRepository) ReplaceShares(ctx context.Context, calendar
 	var cals []models.ExternalCalendar
 	err := trip.Save(ctx, r.db,
 		trip.Check(pgx.ErrNoRows, `EXISTS (SELECT 1 FROM external_calendars WHERE id = $1 AND user_id = $2)`, calendarID, userID),
+		trip.Statement{SQL: `SELECT 1 FROM groups WHERE id = ANY($1) ORDER BY id FOR KEY SHARE`, Args: []any{groups}},
 		trip.Statement{SQL: `DELETE FROM external_calendar_shares WHERE calendar_id = $1`, Args: []any{calendarID}},
 		trip.Statement{SQL: `
 		INSERT INTO external_calendar_shares (calendar_id, group_id, visibility)
-		SELECT $1, share.group_id, share.visibility FROM unnest($2::uuid[], $3::text[]) AS share(group_id, visibility)`,
-			Args: []any{calendarID, groups, visibilities}},
+		SELECT $1, share.group_id, share.visibility FROM unnest($2::uuid[], $3::text[]) AS share(group_id, visibility)
+		JOIN group_memberships m ON m.group_id = share.group_id AND m.user_id = $4 AND m.left_at IS NULL`,
+			Args: []any{calendarID, groups, visibilities, userID}},
 		calendarsOf(ctx, &cals, userID, `c.id = $3`, calendarID))
 	if err != nil {
 		return nil, err

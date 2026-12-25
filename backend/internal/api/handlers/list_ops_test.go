@@ -263,6 +263,32 @@ func TestListOps_EventsNameTheAppThatMadeTheChange(t *testing.T) {
 	assert.False(t, named)
 }
 
+// The lines a queued reorder names are all gone by now: it moves nothing, and a
+// repeat of it is no news to the household.
+func TestReorderSentAgain_IsNotToldAgain(t *testing.T) {
+	f := newListOpsFixture(t, "ops-reorder@example.com")
+	hub := sse.New()
+	events := hub.Subscribe(f.group.ID.String(), "")
+	defer hub.Unsubscribe(f.group.ID.String(), events)
+	routes := newListOpsRouter(t, newTestGroupRepo(), hub)
+	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, end := trip.Start(r.Context()) // as middleware.Session does
+		defer end()
+		routes.ServeHTTP(w, r.WithContext(ctx))
+	})
+	reorder := []map[string]any{{"method": http.MethodPost, "path": "/lists/" + f.listID.String() + "/reorder",
+		"idempotency_key": "reorder:gone", "body": map[string]any{"item_ids": []string{uuid.NewString()}}}}
+
+	require.Equal(t, http.StatusNoContent, sendListOps(t, router, f.token, reorder, nil)[0].Status)
+	readEventPayload(t, events)
+	require.Equal(t, http.StatusNoContent, sendListOps(t, router, f.token, reorder, nil)[0].Status)
+	select {
+	case raw := <-events:
+		t.Fatalf("told again: %s", raw)
+	case <-time.After(200 * time.Millisecond):
+	}
+}
+
 func readEventPayload(t *testing.T, events chan []byte) map[string]string {
 	t.Helper()
 	select {

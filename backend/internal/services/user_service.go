@@ -293,8 +293,10 @@ func (s *UserService) VerifyEmail(ctx context.Context, token, claim string) (*mo
 	}
 	userID, err := s.authRepo.ConsumeEmailVerification(ctx, resetTokenHash(token), claimID)
 	if err != nil {
-		return nil, invalid
+		return nil, refusal(err, invalid)
 	}
+	// A guest who saves their account goes by the name they gave with it.
+	publishMemberUpdated(ctx, s.hub, s.userRepo, userID, nil)
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -685,26 +687,26 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	}
 	if before.FirstName != user.FirstName || before.LastName != user.LastName ||
 		input.AvatarURL != nil {
-		s.publishMemberUpdated(ctx, user)
+		publishMemberUpdated(ctx, s.hub, s.userRepo, user.ID, user.Households)
 	}
 	return user, nil
 }
 
 // publishMemberUpdated tells the person's households that how they are shown
 // changed, so open apps stop saying the old name. It never fails the change.
-func (s *UserService) publishMemberUpdated(ctx context.Context, user *models.User) {
-	if s.hub == nil {
+// households are the person's when they were read with the session, else nil.
+func publishMemberUpdated(ctx context.Context, hub *sse.Hub, users repositories.UserRepo, userID uuid.UUID, households []uuid.UUID) {
+	if hub == nil {
 		return
 	}
-	households := user.Households // read with the session
 	if households == nil {
 		var err error
-		if households, err = s.userRepo.HouseholdIDs(ctx, user.ID); err != nil {
+		if households, err = users.HouseholdIDs(ctx, userID); err != nil {
 			return
 		}
 	}
 	for _, id := range households {
-		publishDomainEvent(s.hub, "member:updated", id, map[string]string{"user_id": user.ID.String()})
+		publishDomainEvent(hub, "member:updated", id, map[string]string{"user_id": userID.String()})
 	}
 }
 
@@ -730,11 +732,9 @@ func (s *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
 // "Delete account" and the back office's (internal/people) both end here, so
 // both mean the same for the household.
 func (s *UserService) DeleteAccount(ctx context.Context, userID uuid.UUID) error {
-	if s.jwt != nil {
-		if err := s.jwt.RevokeUserSessions(userID); err != nil {
-			return err
-		}
-	}
+	// Deleting ends every session with the account. Ended before, a deletion
+	// the database then could not do left a guest signed out of an account
+	// they have no other way into.
 	left, err := s.userRepo.SoftDelete(ctx, userID)
 	if err != nil {
 		return err
@@ -819,7 +819,7 @@ func (s *UserService) ConfirmPasswordReset(ctx context.Context, token, newPasswo
 	}
 	userID, err := s.authRepo.ConsumePasswordReset(ctx, resetTokenHash(token), hash)
 	if err != nil {
-		return nil, &api.ValidationError{Message: "invalid or expired token"}
+		return nil, refusal(err, &api.ValidationError{Message: "invalid or expired token"})
 	}
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -991,6 +991,16 @@ func (s *UserService) DeleteDeviceToken(ctx context.Context, userID, tokenID uui
 		return &api.NotFoundError{Resource: "device token", ID: tokenID.String()}
 	}
 	return err
+}
+
+// refusal is what a failed look-up means for the person: because, or that the
+// database is away. A phone gives a refused change up for good, and tries one
+// the server could not look at again.
+func refusal(err, because error) error {
+	if api.Unavailable(err) {
+		return err
+	}
+	return because
 }
 
 // isNotFound reports whether err indicates a missing resource from any repository.

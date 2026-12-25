@@ -89,6 +89,10 @@ jobs:
         # database, and the handler tests' clearTables deletes every
         # household the sse tests' events point at.
         run: cd backend && go test -p 1 -timeout 30m ./...
+      - name: A household in a storm
+        # Made-up households against two real API processes; the long run is
+        # by hand (backend/internal/storm).
+        run: cd backend && MITLIST_STORM=1 go test ./internal/storm -count=1 -timeout 10m
 
   landing:
     runs-on: ubuntu-latest

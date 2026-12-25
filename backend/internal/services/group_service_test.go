@@ -398,9 +398,23 @@ func TestGroupService_JoinGroup(t *testing.T) {
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
 
+	livesThereSince := func(ago time.Duration) (*repositories.Joined, error) {
+		groupRepo, before := new(mocks.MockGroupRepo), time.Now().Add(-ago)
+		groupRepo.On("Join", mock.Anything, "CODE123", userID).
+			Return(invited(time.Hour, uuid.New(), userID), &repositories.Joined{Group: &models.Group{ID: groupID}, Before: &before}, nil)
+		return NewGroupService(groupRepo, nil).JoinGroup(ctx, userID, "CODE123")
+	}
 	t.Run("already a member", func(t *testing.T) {
-		_, err := join(invited(time.Hour, uuid.New(), userID), nil)
+		_, err := livesThereSince(time.Hour)
 		assert.IsType(t, &api.ConflictError{}, err)
+	})
+
+	// The answer to the first tap got lost on the way: "You're already a
+	// member" left people standing before the door of their own household.
+	t.Run("tapping join again just after joining", func(t *testing.T) {
+		joined, err := livesThereSince(time.Minute)
+		require.NoError(t, err)
+		assert.Equal(t, groupID, joined.Group.ID)
 	})
 
 	t.Run("a full household", func(t *testing.T) {

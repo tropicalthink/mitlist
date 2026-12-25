@@ -36,7 +36,17 @@ func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) 
 func (r *ChoreRepository) SaveNewChore(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, first *models.ChoreAssignment) error {
 	insert := insertingChore(chore)
 	state.ChoreID = chore.ID
-	statements := []trip.Statement{insert, insertingRotation(state)}
+	statements := []trip.Statement{
+		// Held, nobody becomes someone else (D-83) until this is saved.
+		{SQL: `SELECT 1 FROM groups WHERE id = $1 FOR KEY SHARE`, Args: []any{chore.GroupID}},
+		insert, insertingRotation(state),
+	}
+	if len(state.MemberOrder) > 0 {
+		statements = append(statements, trip.Statement{
+			SQL:  `UPDATE chore_rotation_states SET member_order = ` + byTheirNamesNow("$2", "$3") + ` WHERE chore_id = $1`,
+			Args: []any{chore.ID, state.MemberOrder, chore.GroupID},
+		})
+	}
 	if first == nil {
 		return trip.Save(ctx, r.pool, statements...)
 	}
@@ -52,9 +62,8 @@ func insertingChore(chore *models.Chore) trip.Statement {
 	if periodConfig == nil {
 		periodConfig = []string{}
 	}
-	assignmentConfig := chore.AssignmentConfig
-	if assignmentConfig == nil {
-		assignmentConfig = []uuid.UUID{}
+	if chore.AssignmentConfig == nil {
+		chore.AssignmentConfig = []uuid.UUID{}
 	}
 	query := `
 		INSERT INTO chores (
@@ -62,8 +71,8 @@ func insertingChore(chore *models.Chore) trip.Statement {
 			period_interval, period_config, start_date, track_date_only, rollover,
 			assignment_type, assignment_config, is_active, supplies, category, effort, created_at, updated_at
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NOW(), NOW())
-		RETURNING created_at, updated_at
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ` + byTheirNamesNow("$13", "$2") + `, $14, $15, $16, $17, NOW(), NOW())
+		RETURNING created_at, updated_at, assignment_config
 	`
 	return trip.Statement{
 		SQL: query,
@@ -71,9 +80,9 @@ func insertingChore(chore *models.Chore) trip.Statement {
 			chore.ID, chore.GroupID, chore.Name, chore.Description,
 			chore.RotationType, chore.Frequency, chore.PeriodInterval, periodConfig,
 			chore.StartDate, chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
-			assignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort,
+			chore.AssignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort,
 		},
-		Scan: func(row pgx.Row) error { return row.Scan(&chore.CreatedAt, &chore.UpdatedAt) },
+		Scan: func(row pgx.Row) error { return row.Scan(&chore.CreatedAt, &chore.UpdatedAt, &chore.AssignmentConfig) },
 	}
 }
 
@@ -610,6 +619,17 @@ func (a nullableAssignment) assignment() *models.ChoreAssignment {
 	}
 }
 
+// byTheirNamesNow is people, an SQL expression for the ids chosen for a
+// rotation, with a guest who became a member since (D-83) as that member. In a
+// statement after one that holds the household.
+func byTheirNamesNow(people, group string) string {
+	return `(SELECT COALESCE(array_agg(who ORDER BY nth), '{}') FROM (
+		SELECT COALESCE(m.merged_into, chosen.id) AS who, min(chosen.nth) AS nth
+		FROM unnest(` + people + `::uuid[]) WITH ORDINALITY AS chosen(id, nth)
+		LEFT JOIN group_memberships m ON m.group_id = ` + group + ` AND m.user_id = chosen.id AND m.left_at IS NOT NULL
+		GROUP BY 1) AS named)`
+}
+
 // UpdateChore updates a chore.
 func (r *ChoreRepository) UpdateChore(ctx context.Context, chore *models.Chore) error {
 	query := `
@@ -617,16 +637,18 @@ func (r *ChoreRepository) UpdateChore(ctx context.Context, chore *models.Chore) 
 		SET name = $1, description = $2, rotation_type = $3, frequency = $4,
 			period_interval = $5, period_config = $6, start_date = $7,
 			track_date_only = $8, rollover = $9, assignment_type = $10,
-			assignment_config = $11, is_active = $12, supplies = $13, category = $14, effort = $15, updated_at = NOW()
+			assignment_config = ` + byTheirNamesNow("$11", "chores.group_id") + `, is_active = $12, supplies = $13, category = $14, effort = $15, updated_at = NOW()
 		WHERE id = $16
-		RETURNING updated_at
+		RETURNING updated_at, assignment_config
 	`
-	err := r.pool.QueryRow(ctx, query,
-		chore.Name, chore.Description, chore.RotationType,
-		chore.Frequency, chore.PeriodInterval, chore.PeriodConfig, chore.StartDate,
-		chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
-		chore.AssignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort, chore.ID,
-	).Scan(&chore.UpdatedAt)
+	err := trip.Save(ctx, r.pool,
+		trip.Statement{SQL: `SELECT 1 FROM groups WHERE id = (SELECT group_id FROM chores WHERE id = $1) FOR KEY SHARE`, Args: []any{chore.ID}},
+		trip.Statement{SQL: query, Args: []any{
+			chore.Name, chore.Description, chore.RotationType,
+			chore.Frequency, chore.PeriodInterval, chore.PeriodConfig, chore.StartDate,
+			chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
+			chore.AssignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort, chore.ID,
+		}, Scan: func(row pgx.Row) error { return row.Scan(&chore.UpdatedAt, &chore.AssignmentConfig) }})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("chore not found: %w", err)
