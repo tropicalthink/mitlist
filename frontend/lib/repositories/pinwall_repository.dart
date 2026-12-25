@@ -163,8 +163,20 @@ class PinwallRepository {
   /// Replaces the cached post list for [groupId] with the server's whole
   /// board, read page by page: the cache is one shared blob, so a refresh
   /// that read only the newest notes would drop every older one from it.
-  Future<void> refreshPosts(String groupId) =>
-      _answers.refresh((asked) => _refreshPosts(groupId, asked));
+  Future<void> refreshPosts(String groupId) {
+    final running = _answers.refresh((asked) => _refreshPosts(groupId, asked));
+    _underWay[groupId] = running;
+    running.whenComplete(() {
+      if (identical(_underWay[groupId], running)) _underWay.remove(groupId);
+    }).ignore();
+    return running;
+  }
+
+  final Map<String, Future<void>> _underWay = {};
+
+  /// Done once a refresh of [groupId]'s notes that is on its way is.
+  Future<void> refreshUnderWay(String groupId) async =>
+      _underWay[groupId]?.catchError((Object _) {});
 
   Future<void> _refreshPosts(String groupId, Asked asked) async {
     // Live only (the service also marks the request): a stale offline body

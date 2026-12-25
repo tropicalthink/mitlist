@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 )
 
 // LoadRotationContext reads what a fair pick in a household needs (see
@@ -44,7 +45,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 	since := time.Now().UTC().AddDate(0, 0, -choreschedule.ReadBack)
 
 	zone := func(ctx context.Context) error {
-		err := db.QueryRow(ctx, `SELECT household_time_zone(g.id) FROM groups g WHERE g.id = `+group, id).Scan(&h.Zone)
+		err := db.QueryRow(ctx, `SELECT `+householdtime.SQL("g.id")+` FROM groups g WHERE g.id = `+group, id).Scan(&h.Zone)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("household time zone: %w", err)
 		}
@@ -96,7 +97,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 	open := func(ctx context.Context) error {
 		rows, err := db.Query(ctx, `
 			SELECT ca.chore_id, ca.user_id,
-				(COALESCE(ca.due_date, NOW()) AT TIME ZONE (SELECT household_time_zone(`+group+`)))::date,
+				(COALESCE(ca.due_date, NOW()) AT TIME ZONE `+householdtime.SQL(group)+`)::date,
 				COALESCE(c.effort, $2)::INTEGER
 			FROM chore_assignments ca
 			INNER JOIN chores c ON c.id = ca.chore_id
@@ -118,7 +119,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 	done := func(ctx context.Context) error {
 		rows, err := db.Query(ctx, `
 			SELECT cc.completed_by,
-				(cc.completed_at AT TIME ZONE (SELECT household_time_zone(`+group+`)))::date,
+				(cc.completed_at AT TIME ZONE `+householdtime.SQL(group)+`)::date,
 				SUM(COALESCE((
 					SELECT c.effort FROM chore_assignments ca
 					INNER JOIN chores c ON c.id = ca.chore_id

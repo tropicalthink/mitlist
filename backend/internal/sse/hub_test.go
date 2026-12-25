@@ -333,21 +333,23 @@ func TestUnsubscribeUpdatesPresence(t *testing.T) {
 	assert.Equal(t, toSet([]string{"u2"}), toSet(ids), "u1 should be gone after unsubscribe")
 }
 
-// ── Step 3b: PresenceEvent builder ───────────────────────────────────────────
+// ── Step 3b: the whole presence set ──────────────────────────────────────────
 
-// TestPresenceEvent verifies that PresenceEvent returns an event with
+// TestPresenceFrame verifies that PresenceFrame is an event with
 // Type=="presence:state" and a Payload whose user_ids match OnlineUserIDs for
-// the same group (order-agnostic). BroadcastPresence delegates to it, so the
-// wire shape is defined in exactly one place.
-func TestPresenceEvent(t *testing.T) {
+// the same group (order-agnostic).
+func TestPresenceFrame(t *testing.T) {
 	h := New()
 	h.Subscribe("g", "u1")
 	h.Subscribe("g", "u2")
 	h.Subscribe("g", "u2") // duplicate — should be deduplicated
 	h.Subscribe("g", "")   // anonymous — should be excluded
 
-	ev, err := h.PresenceEvent("g")
+	frame, err := h.PresenceFrame("g")
 	require.NoError(t, err)
+	var ev Event
+	require.NoError(t, json.Unmarshal(frame.JSON, &ev))
+	assert.Equal(t, "data: "+string(frame.JSON)+"\n\n", string(frame.Wire))
 
 	assert.Equal(t, "presence:state", ev.Type)
 	assert.Equal(t, "g", ev.GroupID)
@@ -359,7 +361,7 @@ func TestPresenceEvent(t *testing.T) {
 
 	wantIDs := h.OnlineUserIDs("g")
 	assert.Equal(t, toSet(wantIDs), toSet(pld.UserIDs),
-		"PresenceEvent user_ids must match OnlineUserIDs for the same group")
+		"PresenceFrame user_ids must match OnlineUserIDs for the same group")
 }
 
 // ── Step 4: Concurrency / race test ──────────────────────────────────────────

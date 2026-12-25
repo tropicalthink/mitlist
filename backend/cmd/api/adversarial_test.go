@@ -927,7 +927,9 @@ func TestConnectionWithoutMoneySeesNone(t *testing.T) {
 		require.NotEmpty(t, token)
 		return token
 	}
-	money := []string{"groceries and more", "AlphaSecret rent", "AlphaSecret receipt", `"type":"settlement_`, `"type":"expense_`, "95000"}
+	// The amount as a number of its own: a line's tag or time may hold the
+	// same digits.
+	money := regexp.MustCompile(`groceries and more|AlphaSecret rent|AlphaSecret receipt|"type":"settlement_|"type":"expense_|\b95000\b`)
 	today := time.Now().UTC()
 	q := url.Values{
 		"group_id": {a.ids["group"]}, "limit": {"100"}, "date": {today.Format(time.DateOnly)},
@@ -947,10 +949,8 @@ func TestConnectionWithoutMoneySeesNone(t *testing.T) {
 				continue
 			}
 			routes[rt.pattern] = path
-			for _, word := range money {
-				if bytes.Contains(r.body, []byte(word)) {
-					leaks[rt.pattern] = word
-				}
+			if word := money.Find(r.body); word != nil {
+				leaks[rt.pattern] = string(word)
 			}
 		}
 		return routes, leaks

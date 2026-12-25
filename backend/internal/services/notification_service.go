@@ -538,6 +538,35 @@ func (s *NotificationService) logDispatchFailure(err error, groupID uuid.UUID, n
 		Msg("notification dispatch failed")
 }
 
+// withDevices leaves out the people no push can reach, asked for all of them
+// at once: one change in a household of two hundred otherwise asked the
+// database four hundred times for devices that mostly are not there.
+func (s *NotificationService) withDevices(targets []notificationPushTarget) []notificationPushTarget {
+	devices, ok := s.pushService.(interface {
+		HaveDevices(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error)
+	})
+	if !ok || len(targets) < 2 {
+		return targets
+	}
+	ids := make([]uuid.UUID, len(targets))
+	for i, target := range targets {
+		ids[i] = target.userID
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	have, err := devices.HaveDevices(ctx, ids)
+	if err != nil {
+		return targets // each is asked for on its own, as for one person
+	}
+	var reachable []notificationPushTarget
+	for _, target := range targets {
+		if have[target.userID] {
+			reachable = append(reachable, target)
+		}
+	}
+	return reachable
+}
+
 func (s *NotificationService) deliverPushAsync(targets []notificationPushTarget, title, body string, payload models.NotificationPayload, groupID uuid.UUID, nType string) {
 	if s.pushService == nil || len(targets) == 0 {
 		return
@@ -552,6 +581,7 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 	if s.pushService == nil || len(targets) == 0 {
 		return nil
 	}
+	targets = s.withDevices(targets)
 	var deliveryErrors []error
 	reached := 0
 	for _, target := range targets {

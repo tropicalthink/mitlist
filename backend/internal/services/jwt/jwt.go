@@ -324,7 +324,7 @@ type Service struct {
 	cfg      *config.Config
 	sessions RefreshSessionStore
 
-	revokedMu     sync.Mutex
+	revokedMu     sync.RWMutex
 	revokedAccess map[string]time.Time
 }
 
@@ -504,17 +504,28 @@ func (s *Service) RevokeRefreshToken(jti string) error {
 
 func (s *Service) RevokeAccessToken(jti string) error {
 	until := time.Now().Add(s.accessTokenLifetime())
+	s.noteRevoked(jti, until)
+	if s.sessions == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
+	defer cancel()
+	return s.sessions.RevokeAccess(ctx, jti, until)
+}
+
+// noteRevoked remembers that an access token no longer counts. Every request
+// looks here, so the lock is not held while the database is told, and what has
+// expired is dropped now and not by each of them.
+func (s *Service) noteRevoked(jti string, until time.Time) {
+	now := time.Now()
 	s.revokedMu.Lock()
-	s.revokedAccess[jti] = until
-	s.revokedMu.Unlock() // every request asks for it: not held while the database is asked
-	if s.sessions != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
-		defer cancel()
-		if err := s.sessions.RevokeAccess(ctx, jti, until); err != nil {
-			return err
+	defer s.revokedMu.Unlock()
+	for id, expiresAt := range s.revokedAccess {
+		if !expiresAt.After(now) {
+			delete(s.revokedAccess, id)
 		}
 	}
-	return nil
+	s.revokedAccess[jti] = until
 }
 
 // EndSession is what signing out does: neither the refresh token nor the access
@@ -527,9 +538,7 @@ func (s *Service) EndSession(refreshToken, accessToken string) error {
 	until := time.Now().Add(s.accessTokenLifetime())
 	if claims, err := s.parse(accessToken, TokenTypeAccess); err == nil {
 		accessJTI = claims.ID
-		s.revokedMu.Lock()
-		s.revokedAccess[accessJTI] = until
-		s.revokedMu.Unlock()
+		s.noteRevoked(accessJTI, until)
 	}
 	if s.sessions == nil || refreshJTI == "" && accessJTI == "" {
 		return nil
@@ -578,16 +587,10 @@ func (s *Service) accessTokenLifetime() time.Duration {
 }
 
 func (s *Service) isAccessRevoked(jti string) bool {
-	s.revokedMu.Lock()
-	defer s.revokedMu.Unlock()
-	now := time.Now()
-	for id, expiresAt := range s.revokedAccess {
-		if !expiresAt.After(now) {
-			delete(s.revokedAccess, id)
-		}
-	}
-	_, revoked := s.revokedAccess[jti]
-	return revoked
+	s.revokedMu.RLock()
+	defer s.revokedMu.RUnlock()
+	expiresAt, revoked := s.revokedAccess[jti]
+	return revoked && expiresAt.After(time.Now())
 }
 
 func (s *Service) newClaims(userID string, roles []string, tokenType string, issuedAt, expiresAt time.Time) *Claims {

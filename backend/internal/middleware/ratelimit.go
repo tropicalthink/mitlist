@@ -218,6 +218,18 @@ func UserRateLimit() func(next http.Handler) http.Handler {
 	}
 }
 
+// AllowUser counts n more requests of ctx's user, and says whether they may be
+// made.
+func AllowUser(ctx context.Context, n int) bool {
+	userID := UserIDFromContext(ctx)
+	for range n {
+		if userID != "" && !CheckLimit("ratelimit:user:"+userID, userCapacity, userRefillRate) {
+			return false
+		}
+	}
+	return true
+}
+
 func CheckLimit(key string, capacity int, refillRate float64, now ...float64) bool {
 	t := float64(time.Now().UnixNano()) / 1e9
 	if len(now) > 0 {

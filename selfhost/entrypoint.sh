@@ -6,7 +6,6 @@
 set -eu
 [ $# -eq 0 ] || exec /app/mitlist-api "$@"
 /docker-entrypoint.sh nginx -t -q # fills in the settings, then checks them
-nginx
 # Should the web server ever die, the container ends too and Docker starts it again.
-(while sleep 5; do nc -z 127.0.0.1 80 || kill 1; done) &
+(nginx -g 'daemon off;' || true; kill 1) &
 exec /app/mitlist-api

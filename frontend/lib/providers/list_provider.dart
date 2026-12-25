@@ -86,6 +86,7 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
       },
     ),
   );
+  repo.syncsLists = true;
   // A server that takes more bought-together links per upload says so;
   // asked on the first drain.
   repo.purchasePeerLinksLookup =

@@ -84,7 +84,7 @@ func TestSetMemberAway_AllOrNothing(t *testing.T) {
 	w := newChoreTurnsWorld(t)
 	ctx := context.Background()
 	w.createChore(t, map[string]any{"name": "Bins", "frequency": "daily", "assignment_type": "round-robin"})
-	w.createChore(t, map[string]any{"name": "Floors", "frequency": "daily", "assignment_type": "round-robin", "assignment_config": []any{w.alice.ID, w.bob.ID}})
+	w.createChore(t, map[string]any{"name": "Floors", "frequency": "daily", "assignment_type": "round-robin", "assignment_config": []any{w.alice.ID}})
 	today := time.Now().UTC()
 	news := models.HouseholdChange{GroupID: w.group.ID, Kind: models.HouseholdChangeMemberAway, ActorID: w.alice.ID}
 	var held []repositories.HeldTurn

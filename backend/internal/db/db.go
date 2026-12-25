@@ -105,6 +105,13 @@ func applyDefaults(poolCfg *pgxpool.Config) {
 	}
 	poolCfg.ConnConfig.RuntimeParams["statement_timeout"] = defaultStatementTimeoutMS
 	poolCfg.ConnConfig.RuntimeParams["jit"] = "off"
+	// Plan a statement once and keep the plan. Left to choose, Postgres plans
+	// many anew every time, a third of all its work over the routes
+	// (plans/074). A request's queries start from a
+	// household, a list or a person, so the best way does not depend on which.
+	// What to mind: the plan is made without the values, so a date or an array
+	// is guessed at (a third of the table, ten entries).
+	poolCfg.ConnConfig.RuntimeParams["plan_cache_mode"] = "force_generic_plan"
 	poolCfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
 		boundSession(ctx, conn)
 		if conn.IsClosed() {

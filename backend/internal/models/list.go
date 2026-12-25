@@ -86,6 +86,27 @@ type ListItem struct {
 	// "Generate expense" or a shopping trip's own. Absent while none does, or
 	// once that expense was deleted.
 	GeneratedExpenseID *uuid.UUID `json:"generated_expense_id,omitempty"`
+
+	// Tag stands for all of the line as it is stored (repositories.itemTag);
+	// 0 where it was not read. Two of the same line are the same only when
+	// nothing at all changed.
+	Tag int64 `json:"tag,omitempty"`
+}
+
+// GoneItem is a line that is no longer on its list, and since when: no time
+// when nothing of it is left.
+type GoneItem struct {
+	ID        uuid.UUID `json:"id"`
+	UpdatedAt time.Time `json:"updated_at,omitzero"`
+}
+
+// SyncedList is a list with its items. Items is nil when the reader holds
+// them as they are; Later says that there were too many to send at once, and
+// they are to be read on their own.
+type SyncedList struct {
+	List
+	Items *[]ListItem `json:"items,omitempty"`
+	Later bool        `json:"later,omitempty"`
 }
 
 // ListItemLinks are what a line is for, in another feature (plans/072

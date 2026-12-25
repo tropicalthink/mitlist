@@ -67,9 +67,9 @@ class _List {
 }
 
 class _Lists {
-  _Lists(int seed) {
+  _Lists(int seed, {bool tells = false}) {
     api = ListsApi();
-    s = SyncScenario(seed, SyncServer([api]));
+    s = SyncScenario(seed, SyncServer([api], tells: tells));
   }
 
   late final ListsApi api;
@@ -109,6 +109,8 @@ class _Lists {
         }));
       },
     );
+    // An older server refuses the one question for everything, once.
+    made.syncsLists = true;
     made.listenSseForTest(run.live.stream, SyncServer.groupId);
     repo = made;
     undo.clear();
@@ -123,6 +125,7 @@ class _Lists {
 
   Future<void> _readAll(ListRepository from) async {
     await from.refreshLists(SyncServer.groupId);
+    if (s.server.tells) return from.fetchUnsyncedItems(SyncServer.groupId);
     for (final list in rowsOf('SELECT id FROM lists_table')) {
       await from.refreshItems(list['id'] as String);
     }
@@ -607,9 +610,9 @@ class _Lists {
   }
 
   void play() {
-    s.deliverEvents();
     s.server.handle(SyncRequest('POST', '/lists',
         body: {'group_id': SyncServer.groupId, 'name': 'Groceries'}));
+    s.deliverEvents();
     lists.add(_List('Groceries'));
     s.invariant = check;
     s.play(() async {
@@ -781,7 +784,12 @@ class _Lists {
           db: tab.db,
           remote: await container.read(_service.future),
           uuid: s.uuid,
-          onLocalWrite: () {});
+          onLocalWrite: () {})
+        ..syncsLists = true;
+      if (s.server.tells) {
+        s.deliverEvents();
+        other.listenSseForTest(tab.live.stream, SyncServer.groupId);
+      }
       for (var i = 0; i < 40; i++) {
         final roll = random.nextInt(10);
         final list = _pickList();
@@ -953,6 +961,8 @@ void main() {
   for (final seed in fuzzSeeds(40)) {
     test('nothing on a list is lost or doubled (seed $seed)',
         () => _Lists(seed).play());
+    test('nor with a server that says what changed (seed $seed)',
+        () => _Lists(seed, tells: true).play());
   }
   test('an undone delete brings back the tick that met the line deleted', () {
     for (var after = 0; after < 600; after += 20) {
@@ -968,6 +978,7 @@ void main() {
   test("a housemate's line shows whatever refreshes it crosses", () {
     for (var after = 0; after < 1500; after += 15) {
       _Lists(after + 1).playCrossingRefreshes(after);
+      _Lists(after + 1, tells: true).playCrossingRefreshes(after);
     }
   });
   test('a line put back after its list went out goes to that list',
@@ -980,7 +991,14 @@ void main() {
       addTearDown(() => AppDatabase.tabsShareDatabase = false);
       _Lists(seed).playInTwoTabs();
     });
-    test('nothing comes back after a sign-out (seed $seed)',
-        () => _Lists(seed).playSignOut());
+    test('nor in two tabs that are told what changed (seed $seed)', () {
+      AppDatabase.tabsShareDatabase = true;
+      addTearDown(() => AppDatabase.tabsShareDatabase = false);
+      _Lists(seed, tells: true).playInTwoTabs();
+    });
+    for (final tells in [false, true]) {
+      test('nothing comes back after a sign-out (seed $seed, told: $tells)',
+          () => _Lists(seed, tells: tells).playSignOut());
+    }
   }
 }

@@ -177,7 +177,7 @@ func patchingItems(by uuid.UUID, changes []*ItemChange) trip.Statement {
 			checked_at = CASE WHEN COALESCE(p.a_checked, checked) = checked THEN checked_at WHEN p.a_checked THEN NOW() END,
 			checked_by = CASE WHEN COALESCE(p.a_checked, checked) = checked THEN checked_by WHEN p.a_checked THEN $1::uuid END,
 			ticked_by_expense_id = CASE WHEN COALESCE(p.a_checked, checked) = checked THEN ticked_by_expense_id END,
-			updated_at = NOW()
+			`+touched("list_items")+`
 		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::int[], $13::bool[], $14::timestamptz[])
 			AS p(a_id, a_list, a_name, a_quantity, a_unit, a_note, a_price, a_product, a_store, a_canonical, a_position, a_checked, a_base)
 		WHERE id = p.a_id AND list_id = p.a_list AND deleted_at IS NULL
@@ -192,7 +192,7 @@ func deletingItems(changes []*ItemChange) trip.Statement {
 		ids[i], lists[i] = c.ItemID, c.ListID
 	}
 	return trip.Exactly(trip.ErrWaits, len(changes), readItems(changes), `
-		UPDATE list_items SET deleted_at = NOW(), updated_at = NOW()
+		UPDATE list_items SET deleted_at = NOW(), `+touched("list_items")+`
 		FROM unnest($1::uuid[], $2::uuid[]) AS d(a_id, a_list)
 		WHERE id = d.a_id AND list_id = d.a_list AND deleted_at IS NULL
 		RETURNING `+listItemColumns, ids, lists)

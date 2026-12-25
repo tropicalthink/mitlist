@@ -40,8 +40,9 @@ func NewActivityRepository(pool DBTX) *ActivityRepository {
 //
 // Each source contributes only its own newest Limit rows from q.Before on,
 // read from an index in that order, so the cost follows Limit, not the
-// household's history. Events at the same instant are ordered by type, then
-// id.
+// household's history. What is only known from other rows (a chore's name, who
+// did it) is looked up for the page's own events, once they are chosen: ref is
+// the row to look in. Events at the same instant are ordered by type, then id.
 func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID, q models.ActivityQuery) ([]models.ActivityEvent, error) {
 	limit := q.Limit
 	if limit <= 0 {
@@ -61,18 +62,17 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 
 	// Joins are named in full: with household_only they are the first source,
 	// which names the columns.
-	joined := `(SELECT jm.id::text AS id, 'member_joined' AS type, COALESCE(NULLIF(TRIM(ju.first_name), ''), '') AS title, jm.joined_at AS created_at, jm.user_id AS user_id, jm.group_id AS group_id, 'member' AS entity_type, jm.user_id::text AS entity_id,
-			CASE WHEN jm.first_joined_at IS NOT NULL THEN 'rejoined' END AS context, NULL::text AS change, NULL::bigint AS amount, NULL::text AS currency, NULL::uuid AS target_user_id, NULL::timestamptz AS due_at
+	joined := `(SELECT jm.id::text AS id, 'member_joined' AS type, '' AS title, jm.joined_at AS created_at, jm.user_id AS user_id, jm.group_id AS group_id, 'member' AS entity_type, jm.user_id::text AS entity_id,
+			CASE WHEN jm.first_joined_at IS NOT NULL THEN 'rejoined' END AS context, NULL::text AS change, NULL::bigint AS amount, NULL::text AS currency, NULL::uuid AS target_user_id, NULL::timestamptz AS due_at, NULL::uuid AS ref
 		FROM group_memberships jm
 		JOIN groups jg ON jg.id = jm.group_id
-		JOIN users ju ON ju.id = jm.user_id
 		WHERE jm.group_id = $1
 		  AND NOT (jm.user_id = jg.created_by AND jm.joined_at <= jg.created_at + INTERVAL '1 minute')` + upTo("jm.joined_at") + `
 		ORDER BY jm.joined_at DESC, jm.id
 		LIMIT $2)`
 	sources := []string{
 		`(SELECT li.id::text, 'list_item_added' as type, li.name as title, li.created_at, li.added_by as user_id, l.group_id, 'list' as entity_type, l.id::text as entity_id, l.name as context, NULL::text as change,
-		        NULL::bigint as amount, NULL::text as currency, NULL::uuid as target_user_id, NULL::timestamptz as due_at
+		        NULL::bigint as amount, NULL::text as currency, NULL::uuid as target_user_id, NULL::timestamptz as due_at, NULL::uuid as ref
 		FROM lists l
 		CROSS JOIN LATERAL (
 			SELECT id, name, created_at, added_by
@@ -84,54 +84,37 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		WHERE l.group_id = $1
 		ORDER BY li.created_at DESC, li.id
 		LIMIT $2)`,
-		`(SELECT id::text, 'expense_created', description, created_at, payer_id, group_id, 'expense', id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		`(SELECT id::text, 'expense_created', description, created_at, payer_id, group_id, 'expense', id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM expenses
 		WHERE group_id = $1` + upTo("created_at") + `
 		ORDER BY created_at DESC, id
 		LIMIT $2)`,
 		// A deleted expense was still added: its line stays where it was.
-		`(SELECT expense_id::text, 'expense_created', description, expense_created_at, payer_id, group_id, 'expense', expense_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		`(SELECT expense_id::text, 'expense_created', description, expense_created_at, payer_id, group_id, 'expense', expense_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM expense_deletions
 		WHERE group_id = $1` + upTo("expense_created_at") + `
 		ORDER BY expense_created_at DESC, id
 		LIMIT $2)`,
-		`(SELECT ee.id::text, 'expense_edited', COALESCE(e.description, d.description), ee.edited_at, ee.edited_by, ee.group_id, 'expense', ee.expense_id::text, NULL::text,
-		        json_build_object('changed', ee.changed, 'amount_before', ee.amount_before, 'amount_after', ee.amount_after,
-		                          'currency', ee.currency_after,
-		                          'currency_before', NULLIF(ee.currency_before, ee.currency_after))::text,
-		        NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
-		FROM (
-			SELECT id, expense_id, group_id, edited_by, edited_at, changed, amount_before, amount_after, currency_before, currency_after
-			FROM expense_edits
-			WHERE group_id = $1` + upTo("edited_at") + `
-			ORDER BY edited_at DESC, id
-			LIMIT $2
-		) ee
-		LEFT JOIN expenses e ON e.id = ee.expense_id
-		LEFT JOIN LATERAL (
-			SELECT description FROM expense_deletions WHERE expense_id = ee.expense_id ORDER BY deleted_at DESC LIMIT 1
-		) d ON true
-		WHERE e.id IS NOT NULL OR d.description IS NOT NULL)`,
-		`(SELECT c.id::text, 'chore_completed', ch.name, c.completed_at as created_at, c.completed_by as user_id, ch.group_id, 'chore', ch.id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
-		FROM (
-			SELECT id, assignment_id, completed_at, completed_by
-			FROM chore_completions
-			WHERE group_id = $1` + upTo("completed_at") + `
-			ORDER BY completed_at DESC, id
-			LIMIT $2
-		) c
-		JOIN chore_assignments a ON a.id = c.assignment_id
-		JOIN chores ch ON ch.id = a.chore_id)`,
-		`(SELECT mp.id::text, 'meal_plan_created', CASE WHEN mp.kind = 'recipe' AND ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, COALESCE(mp.created_by, mp.cook_user_id), mp.group_id, 'meal_plan', mp.id::text, mp.slot, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
-		FROM (
-			SELECT id, group_id, recipe_id, kind, created_at, created_by, cook_user_id, slot
-			FROM meal_plans
-			WHERE group_id = $1` + upTo("created_at") + `
-			ORDER BY created_at DESC, id
-			LIMIT $2
-		) mp
-		LEFT JOIN recipes r ON r.id = mp.recipe_id)`,
-		`(SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, rcp.group_id, 'recipe', rcp.id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		`(SELECT id::text, 'expense_edited', '', edited_at, edited_by, group_id, 'expense', expense_id::text, NULL::text,
+		        json_build_object('changed', changed, 'amount_before', amount_before, 'amount_after', amount_after,
+		                          'currency', currency_after,
+		                          'currency_before', NULLIF(currency_before, currency_after))::text,
+		        NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, expense_id
+		FROM expense_edits
+		WHERE group_id = $1` + upTo("edited_at") + `
+		ORDER BY edited_at DESC, id
+		LIMIT $2)`,
+		`(SELECT id::text, 'chore_completed', '', completed_at, completed_by, group_id, 'chore', NULL::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, assignment_id
+		FROM chore_completions
+		WHERE group_id = $1` + upTo("completed_at") + `
+		ORDER BY completed_at DESC, id
+		LIMIT $2)`,
+		`(SELECT id::text, 'meal_plan_created', '', created_at, COALESCE(created_by, cook_user_id), group_id, 'meal_plan', id::text, slot, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, CASE WHEN kind = 'recipe' THEN recipe_id END
+		FROM meal_plans
+		WHERE group_id = $1` + upTo("created_at") + `
+		ORDER BY created_at DESC, id
+		LIMIT $2)`,
+		`(SELECT rcp.id::text, 'recipe_added', rcp.title, rcp.created_at, rcp.user_id, rcp.group_id, 'recipe', rcp.id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM recipes rcp
 		WHERE ` + recipeSharedWithGroup("rcp", "$1") + upTo("rcp.created_at") + `
 		ORDER BY rcp.created_at DESC, rcp.id
@@ -153,15 +136,14 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 			// A merge is its own line (member_merged, D-83).
 			removals += " AND lm.merged_into IS NULL"
 		}
-		sources = append(sources, `(SELECT 'left:' || lm.id::text, 'member_left', COALESCE(NULLIF(TRIM(lu.first_name), ''), ''), lm.left_at, lm.user_id, lm.group_id, 'member', lm.user_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		sources = append(sources, `(SELECT 'left:' || lm.id::text, 'member_left', '', lm.left_at, lm.user_id, lm.group_id, 'member', lm.user_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM group_memberships lm
-		JOIN users lu ON lu.id = lm.user_id
 		WHERE lm.group_id = $1 AND lm.left_at IS NOT NULL`+removals+upTo("lm.left_at")+`
 		ORDER BY lm.left_at DESC, lm.id
 		LIMIT $2)`)
 	}
 	if q.Kinds.ExpenseDeleted {
-		sources = append(sources, `(SELECT 'deleted:' || id::text, 'expense_deleted', description, deleted_at, deleted_by, group_id, 'expense', expense_id::text, NULL::text, NULL::text, amount, currency, NULL::uuid, NULL::timestamptz
+		sources = append(sources, `(SELECT 'deleted:' || id::text, 'expense_deleted', description, deleted_at, deleted_by, group_id, 'expense', expense_id::text, NULL::text, NULL::text, amount, currency, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM expense_deletions
 		WHERE group_id = $1`+upTo("deleted_at")+`
 		ORDER BY deleted_at DESC, id
@@ -170,7 +152,7 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 	if q.Kinds.Settlements {
 		// Settlements are few per household: the group index and a sort.
 		// The answer is the counterparty's (the one who did not record it).
-		sources = append(sources, `(SELECT s.id::text, 'settlement_sent', '', s.created_at, s.from_user_id, s.group_id, 'settlement', s.id::text, 'to', NULL::text, s.amount, sg.currency, s.to_user_id, NULL::timestamptz
+		sources = append(sources, `(SELECT s.id::text, 'settlement_sent', '', s.created_at, s.from_user_id, s.group_id, 'settlement', s.id::text, 'to', NULL::text, s.amount, sg.currency, s.to_user_id, NULL::timestamptz, NULL::uuid
 		FROM settlements s
 		JOIN groups sg ON sg.id = s.group_id
 		WHERE s.group_id = $1`+upTo("s.created_at")+`
@@ -183,7 +165,7 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		        CASE WHEN s.created_by = s.from_user_id THEN 'from' ELSE 'to' END,
 		        NULL::text, s.amount, sg.currency,
 		        CASE WHEN s.created_by = s.from_user_id THEN s.from_user_id ELSE s.to_user_id END,
-		        NULL::timestamptz
+		        NULL::timestamptz, NULL::uuid
 		FROM settlements s
 		JOIN groups sg ON sg.id = s.group_id
 		WHERE s.group_id = $1 AND s.status IN ('confirmed', 'declined') AND s.responded_at IS NOT NULL`+upTo("s.responded_at")+`
@@ -191,7 +173,7 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		LIMIT $2)`)
 	}
 	if q.Kinds.ListChecks {
-		sources = append(sources, `(SELECT 'checked:' || ci.id::text, 'list_item_checked', ci.name, ci.checked_at, ci.checked_by, l.group_id, 'list', l.id::text, l.name, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		sources = append(sources, `(SELECT 'checked:' || ci.id::text, 'list_item_checked', ci.name, ci.checked_at, ci.checked_by, l.group_id, 'list', l.id::text, l.name, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM lists l
 		CROSS JOIN LATERAL (
 			SELECT id, name, checked_at, checked_by
@@ -205,17 +187,13 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		LIMIT $2)`)
 	}
 	if q.Kinds.ChoreTurns {
-		sources = append(sources, `(SELECT tc.id::text, 'chore_' || tc.kind, tch.name, tc.changed_at, tc.changed_by, tc.group_id, 'chore', tc.chore_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text,
-		        CASE WHEN tc.kind = 'handed_on' THEN tc.assignee_after END,
-		        CASE WHEN tc.kind = 'rescheduled' THEN tc.due_after END
-		FROM (
-			SELECT id, group_id, chore_id, kind, changed_by, assignee_after, due_after, changed_at
-			FROM chore_turn_changes
-			WHERE group_id = $1`+upTo("changed_at")+`
-			ORDER BY changed_at DESC, id
-			LIMIT $2
-		) tc
-		JOIN chores tch ON tch.id = tc.chore_id)`)
+		sources = append(sources, `(SELECT id::text, 'chore_' || kind, '', changed_at, changed_by, group_id, 'chore', chore_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text,
+		        CASE WHEN kind = 'handed_on' THEN assignee_after END,
+		        CASE WHEN kind = 'rescheduled' THEN due_after END, chore_id
+		FROM chore_turn_changes
+		WHERE group_id = $1`+upTo("changed_at")+`
+		ORDER BY changed_at DESC, id
+		LIMIT $2)`)
 	}
 	if q.Kinds.Household {
 		// "That was me" lines only for an app that asks (D-83); an older one
@@ -228,23 +206,21 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		if !q.Kinds.Away {
 			mergeKinds += " AND kind <> 'member_away'"
 		}
-		sources = append(sources, `(SELECT 'hc:' || hc.id::text, hc.kind,
-		        CASE WHEN hc.target_user_id IS NOT NULL THEN COALESCE(NULLIF(TRIM(hu.first_name), ''), '') ELSE hc.title END,
+		sources = append(sources, `(SELECT 'hc:' || hc.id::text, hc.kind, hc.title,
 		        hc.created_at, hc.actor_id, hc.group_id,
 		        CASE hc.kind WHEN 'household_edited' THEN 'group' WHEN 'section_edited' THEN 'section' ELSE 'member' END,
 		        COALESCE(hc.target_user_id::text, hc.group_id::text), hc.detail, NULL::text, NULL::bigint, NULL::text,
-		        hc.target_user_id, (hc.due_on::timestamp AT TIME ZONE 'UTC')
+		        hc.target_user_id, (hc.due_on::timestamp AT TIME ZONE 'UTC'), hc.target_user_id
 		FROM (
 			SELECT id, group_id, kind, actor_id, target_user_id, title, detail, due_on, created_at
 			FROM household_changes
 			WHERE group_id = $1`+mergeKinds+upTo("created_at")+`
 			ORDER BY created_at DESC, id
 			LIMIT $2
-		) hc
-		LEFT JOIN users hu ON hu.id = hc.target_user_id)`)
+		) hc)`)
 	}
 	if q.Kinds.Pinwall {
-		sources = append(sources, `(SELECT id::text, 'pinwall_post_created', LEFT(regexp_replace(btrim(content), '\s+', ' ', 'g'), 120), created_at, user_id, group_id, 'pinwall_post', id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		sources = append(sources, `(SELECT id::text, 'pinwall_post_created', LEFT(regexp_replace(btrim(content), '\s+', ' ', 'g'), 120), created_at, user_id, group_id, 'pinwall_post', id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz, NULL::uuid
 		FROM pinwall_posts
 		WHERE group_id = $1`+upTo("created_at")+`
 		ORDER BY created_at DESC, id
@@ -252,19 +228,35 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 	}
 
 	query := `
-		SELECT events.id, events.type, events.title, events.created_at, events.user_id, events.group_id,
-		       events.entity_type, events.entity_id, events.context, events.change,
+		SELECT events.id, events.type,
+		       COALESCE(CASE
+		           WHEN events.type = 'expense_edited' THEN (SELECT COALESCE(
+		               (SELECT description FROM expenses WHERE id = events.ref),
+		               (SELECT description FROM expense_deletions WHERE expense_id = events.ref ORDER BY deleted_at DESC LIMIT 1)))
+		           WHEN events.type = 'meal_plan_created' THEN (SELECT r.title FROM recipes r WHERE r.id = events.ref AND ` + recipeSharedWithGroup("r", "$1") + `)
+		           WHEN events.entity_type = 'chore' THEN ch.name
+		           WHEN events.type IN ('member_joined', 'member_left') THEN TRIM(u.first_name)
+		           WHEN events.id LIKE 'hc:%' AND events.ref IS NOT NULL THEN TRIM(tu.first_name)
+		           ELSE events.title END, ''),
+		       events.created_at, events.user_id, events.group_id,
+		       events.entity_type, COALESCE(events.entity_id, ch.id::text), events.context, events.change,
 		       events.amount, events.currency, events.target_user_id, events.due_at,
 		       NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), '') AS user_name,
 		       NULLIF(TRIM(CONCAT(tu.first_name, ' ', tu.last_name)), '') AS target_user_name
 		FROM (
+			SELECT * FROM (
 			` + strings.Join(sources, "\n\t\t\tUNION ALL\n\t\t\t") + `
+			) events
+			` + outer + `
+			ORDER BY created_at DESC, type, id
+			LIMIT $2
 		) events
 		LEFT JOIN users u ON u.id = events.user_id
 		LEFT JOIN users tu ON tu.id = events.target_user_id
-		` + outer + `
+		LEFT JOIN chores ch ON ch.id = CASE
+			WHEN events.type = 'chore_completed' THEN (SELECT chore_id FROM chore_assignments WHERE id = events.ref)
+			WHEN events.entity_type = 'chore' THEN events.ref END
 		ORDER BY events.created_at DESC, events.type, events.id
-		LIMIT $2
 	`
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

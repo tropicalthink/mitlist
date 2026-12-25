@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -137,6 +138,44 @@ func TestPresenceCrossesNodes(t *testing.T) {
 	nodeA.BroadcastPresence(groupID)
 	waitPresence(t, onB, "user-b")
 }
+
+// However many households have an app open, the word on who is here is one
+// statement, and one with more people than a notification holds does not
+// keep the others from being told of.
+func TestPresenceOfEveryHouseholdIsOneStatement(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	statements := &countStatements{}
+	_, db, groupID := testDatabase(ctx, t)
+	_, counted := testDatabasePool(ctx, t, func(cfg *pgxpool.Config) { cfg.ConnConfig.Tracer = statements })
+	node := New()
+	node.SetStore(NewPostgresStore(db, "one-word-b"))
+	defer node.Close()
+	ch := node.Subscribe(groupID, "user-b")
+	waitRelaying(ctx, t, db, groupID, ch)
+
+	online := map[string][]string{groupID: {"user-a"}}
+	for i := range 300 {
+		online[uuid.NewString()] = []string{"user-" + strconv.Itoa(i)}
+	}
+	crowd := uuid.NewString()
+	for range 400 {
+		online[crowd] = append(online[crowd], uuid.NewString())
+	}
+	statements.n.Store(0)
+	require.NoError(t, NewPostgresStore(counted, "one-word-a").SharePresence(ctx, online))
+	assert.EqualValues(t, 1, statements.n.Load())
+	waitPresence(t, ch, "user-a", "user-b")
+	require.Eventually(t, func() bool { return len(node.OnlineUserIDs(crowd)) == mostReported }, 5*time.Second, 10*time.Millisecond)
+}
+
+type countStatements struct{ n atomic.Int64 }
+
+func (c *countStatements) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
+	c.n.Add(1)
+	return ctx
+}
+func (c *countStatements) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
 // A node keeps relaying the other node's events after its listening
 // connection drops while the database refuses new connections for a moment,

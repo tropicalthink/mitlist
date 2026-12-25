@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/trip"
 )
@@ -77,10 +78,10 @@ func (r *GroupRepository) GetGroupByID(ctx context.Context, id uuid.UUID) (*mode
 	return &g, nil
 }
 
-const groupByID = groupRow + ` WHERE id = $1`
+var groupByID = groupRow + ` WHERE id = $1`
 
-const groupRow = `
-	SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, household_time_zone(id)
+var groupRow = `
+	SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, ` + householdtime.SQL("groups.id") + `
 	FROM groups`
 
 func scanGroup(row pgx.Row, g *models.Group) error {
@@ -97,7 +98,7 @@ func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uu
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
 		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count,
-		       household_time_zone(g.id)
+		       ` + householdtime.SQL("g.id") + `
 		FROM groups g
 		JOIN group_memberships gm ON gm.group_id = g.id
 		WHERE g.id = $1 AND gm.user_id = $2 AND gm.left_at IS NULL
@@ -122,7 +123,7 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
 		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count,
-		       household_time_zone(g.id)
+		       ` + householdtime.SQL("g.id") + `
 		FROM groups g
 		JOIN group_memberships gm ON g.id = gm.group_id
 		WHERE gm.user_id = $1 AND gm.left_at IS NULL
@@ -218,7 +219,7 @@ func movingTimeZone(groupID uuid.UUID, zone string) []trip.Statement {
 		return column + ` = (` + column + ` AT TIME ZONE ` + old + `) AT TIME ZONE $2`
 	}
 	return []trip.Statement{
-		keeping("old_zone", `household_time_zone($1)`, groupID),
+		keeping("old_zone", householdtime.SQL("$1::uuid"), groupID),
 		{SQL: `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, Args: args},
 		{SQL: `
 			UPDATE chore_assignments a SET due_date = (a.due_date AT TIME ZONE ` + old + `) AT TIME ZONE $2
@@ -234,7 +235,7 @@ func movingTimeZone(groupID uuid.UUID, zone string) []trip.Statement {
 // HouseholdTimeZone is the IANA zone a household's days are counted in.
 func (r *GroupRepository) HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error) {
 	var zone string
-	err := r.pool.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&zone)
+	err := r.pool.QueryRow(ctx, "SELECT "+householdtime.SQL("$1::uuid"), groupID).Scan(&zone)
 	return zone, err
 }
 
@@ -567,15 +568,15 @@ func releasingHolds(ended []EndedMembership) []trip.Statement {
 	}
 	return []trip.Statement{{SQL: `
 		UPDATE list_items li
-		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
+		SET claimed_by = NULL, claimed_at = NULL, ` + touched("li") + `
 		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
 		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id`, Args: []any{groupIDs, userIDs}},
 		{SQL: `
 		UPDATE meal_plans mp
 		SET cook_user_id = NULL, updated_at = now()
-		FROM unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
-		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id
-		  AND mp.date >= (now() AT TIME ZONE household_time_zone(mp.group_id))::date`, Args: []any{groupIDs, userIDs}}}
+		FROM (SELECT DISTINCT group_id, user_id, (now() AT TIME ZONE household_time_zone(group_id))::date AS today
+		      FROM unnest($1::uuid[], $2::uuid[]) AS u(group_id, user_id)) e
+		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id AND mp.date >= e.today`, Args: []any{groupIDs, userIDs}}}
 }
 
 // passOnFormerMembersChoreTurns takes people who are no longer members out of
