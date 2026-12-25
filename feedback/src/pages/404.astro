@@ -4,63 +4,42 @@ import { squirrel } from "../lib/lockup";
 Astro.response.status = 404;
 ---
 
-<Layout title="Not found">
-  <section class="wrap nf">
-    <div class="panel">
-      <div class="panel__body nf__body">
-        <span class="stamp">404</span>
-        <h1 class="h1">Nothing pinned here.</h1>
-        <p class="lead">
-          That page is not on the board. Try <a href="/">all feedback</a>, the{" "}
-          <a href="/roadmap">roadmap</a>, or <a href="/updates">what shipped</a>.
-        </p>
-        {/* The trick: the acorn is behind its back, and the paw it holds out is empty. */}
-        <svg class="nf__squirrel" viewBox={squirrel.box} aria-hidden="true" set:html={squirrel.trick} />
-      </div>
+<Layout title="Not found" ask="quiet">
+  <section class="wrap top nf">
+    <div>
+      <h1 class="h1">Nothing pinned here</h1>
+      <p class="lead">
+        That page is not on the board. Try <a href="/">all feedback</a>, the{" "}
+        <a href="/roadmap">roadmap</a>, or <a href="/updates">what shipped</a>.
+      </p>
     </div>
+    {/* The trick: the acorn is behind its back, and the paw it holds out is empty. */}
+    <svg class="nf__squirrel" viewBox={squirrel.box} aria-hidden="true" set:html={squirrel.trick} />
   </section>
 </Layout>
 
 <style>
   .nf {
-    max-width: 40rem;
-    padding-top: 3rem;
-  }
-  .nf__body {
-    padding: 2.5rem 1.5rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 1.25rem;
-    row-gap: 1rem;
-    justify-items: start;
+    align-items: center;
+    gap: 2rem;
+    min-height: 60vh;
   }
-  .nf__body > * {
-    grid-column: 1 / -1;
-  }
-  /* It sits beside the last words, so the words above stay where they were. */
-  .nf__body > .lead {
-    grid-column: 1;
-  }
-  .nf__body > .nf__squirrel {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: end;
-    width: 7.5rem;
+  .nf__squirrel {
+    width: clamp(12rem, 26vw, 19rem);
     height: auto;
     aspect-ratio: 1;
-    margin-bottom: -0.4rem;
   }
-  .nf a {
-    color: var(--ink);
-  }
-  @media (max-width: 520px) {
-    .nf__body > .lead {
-      grid-column: 1 / -1;
+  @media (max-width: 640px) {
+    .nf {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 1.25rem;
     }
-    .nf__body > .nf__squirrel {
-      grid-column: 1 / -1;
+    .nf__squirrel {
       grid-row: 1;
-      margin: -0.75rem 0 0 -0.5rem;
+      margin-left: -0.5rem;
     }
   }
 </style>

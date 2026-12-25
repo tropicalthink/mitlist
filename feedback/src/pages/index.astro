@@ -11,6 +11,7 @@ import {
 } from "../lib/board";
 import { KIND, STATUS, STATUS_ORDER } from "../lib/format";
 import { friendlyError, loginHref } from "../lib/http";
+import { squirrel } from "../lib/lockup";
 
 const user = Astro.locals.user;
 const params = Astro.url.searchParams;
@@ -71,10 +72,9 @@ const FLASH: Record<string, string> = {
 ---
 
 <Layout tab="feedback" title={kind || status ? `${heading}${status ? ` · ${STATUS[status].label}` : ""}` : undefined}>
-  <section class="hero">
-    <div class="wrap hero__inner">
-      <div>
-        <span class="stamp">Built with your input</span>
+  <section class="top">
+    <div class="wrap hero">
+      <div class="hero__words">
         <h1 class="h1">What should mitlist do next?</h1>
         <p class="lead">
           Ideas and bug reports from the people who use mitlist, in the open. Upvote what matters to
@@ -82,6 +82,8 @@ const FLASH: Record<string, string> = {
           {!user && <>Sign in with your mitlist account to join in.</>}
         </p>
       </div>
+      {/* It sits on the line under it. */}
+      <svg class="hero__squirrel" viewBox={squirrel.box} aria-hidden="true" set:html={squirrel.full} />
     </div>
   </section>
 
@@ -90,33 +92,27 @@ const FLASH: Record<string, string> = {
       <nav class="chips" aria-label="Filter by status">
         <a class="chip" href={view({ status: null })} aria-current={status === null ? "true" : undefined}>
           All
-          <span class="chip__count">{posts.length}</span>
+          <span class="count">{posts.length}</span>
         </a>
         {
           STATUS_ORDER.map((value) => (
             <a class="chip" href={view({ status: value })} aria-current={status === value ? "true" : undefined}>
               <span class:list={["dot", `dot--${value}`]} aria-hidden="true" />
               {STATUS[value].label}
-              <span class="chip__count">{byStatus[value]}</span>
+              <span class="count">{byStatus[value]}</span>
             </a>
           ))
         }
       </nav>
-      <div class="filters__right">
-        <form class="search" method="get" action="/" role="search">
-          {status && <input type="hidden" name="status" value={status} />}
-          {kind && <input type="hidden" name="kind" value={kind} />}
-          {sort === "new" && <input type="hidden" name="sort" value="new" />}
-          <svg viewBox="0 0 24 24" aria-hidden="true"
-            ><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
-          >
-          <input class="search__input" type="search" name="q" value={q} placeholder="Search feedback" aria-label="Search feedback" />
-        </form>
-        <nav class="segmented segmented--links" aria-label="Sort">
-          <a href={view({ sort: null })} aria-current={sort === "top" ? "true" : undefined}>Top</a>
-          <a href={view({ sort: "new" })} aria-current={sort === "new" ? "true" : undefined}>New</a>
-        </nav>
-      </div>
+      <form class="search" method="get" action="/" role="search">
+        {status && <input type="hidden" name="status" value={status} />}
+        {kind && <input type="hidden" name="kind" value={kind} />}
+        {sort === "new" && <input type="hidden" name="sort" value="new" />}
+        <svg viewBox="0 0 24 24" aria-hidden="true"
+          ><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg
+        >
+        <input class="search__input" type="search" name="q" value={q} placeholder="Search feedback" aria-label="Search feedback" />
+      </form>
     </div>
   </div>
 
@@ -127,8 +123,7 @@ const FLASH: Record<string, string> = {
 
       {
         !loadError && visible.length === 0 && (
-          <div class="empty panel">
-            <div class="panel__body">
+          <div class="blank">
               <h2 class="h2">{q ? "Nothing matches that" : "Nothing here yet"}</h2>
               <p class="lead">
                 {q
@@ -137,23 +132,23 @@ const FLASH: Record<string, string> = {
                     ? "Nothing shipped in this view yet. Check the Updates tab for the full history."
                     : "Be the first to say what would make mitlist better for your household."}
               </p>
-              <p style="margin-top:1rem">
-                <a class="btn btn--primary" href={user ? newHref : loginHref(newHref)}>Give feedback</a>
-              </p>
-            </div>
+              <a class="btn" href={user ? newHref : loginHref(newHref)}>Give feedback</a>
           </div>
         )
       }
 
       {
         visible.length > 0 && (
-          <div class="list panel">
-            <div class="panel__head">
-              <span class="panel__title">
+          <div class="list">
+            <div class="list__head">
+              <h2 class="list__title">
                 {heading}
                 {status ? ` · ${STATUS[status].label}` : ""}
-              </span>
-              <span class="meta mono">{visible.length}</span>
+              </h2>
+              <nav class="sort" aria-label="Sort">
+                <a href={view({ sort: null })} aria-current={sort === "top" ? "true" : undefined}>Top</a>
+                <a href={view({ sort: "new" })} aria-current={sort === "new" ? "true" : undefined}>New</a>
+              </nav>
             </div>
             {visible.map((post) => (
               <PostRow post={post} signedIn={Boolean(user)} />
@@ -164,253 +159,259 @@ const FLASH: Record<string, string> = {
     </div>
 
     <aside class="board__side">
-      <a class="btn btn--primary side__cta" href={newHref}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-        Give feedback
-      </a>
-
-      <nav class="panel panel--flat side__boards" aria-label="Boards">
-        <div class="panel__head"><span class="panel__title">Boards</span></div>
+      <nav class="boards" aria-label="Boards">
         <a href={view({ kind: null })} aria-current={kind === null ? "true" : undefined}>
-          <span class="dot" aria-hidden="true"></span> All feedback
-          <span class="chip__count">{posts.length}</span>
+          All feedback
+          <span class="count">{posts.length}</span>
         </a>
         <a href={view({ kind: "feature" })} aria-current={kind === "feature" ? "true" : undefined}>
-          <span class="dot dot--feature" aria-hidden="true"></span> Features
-          <span class="chip__count">{byKind.feature}</span>
+          Features
+          <span class="count">{byKind.feature}</span>
         </a>
         <a href={view({ kind: "bug" })} aria-current={kind === "bug" ? "true" : undefined}>
-          <span class="dot dot--bug" aria-hidden="true"></span> Bugs
-          <span class="chip__count">{byKind.bug}</span>
+          Bugs
+          <span class="count">{byKind.bug}</span>
         </a>
       </nav>
 
       <div class="side__note">
+        <h2 class="side__title">How it works</h2>
         <p class="meta">
-          <strong>How it works.</strong> New posts start under review. When we pick something up it
+          New posts start under review. When we pick something up it
           moves to in progress, and when it ships it lands on the{" "}
-          <a href="/updates">Updates</a> page. The same board lives in the app under You → Feature
-          board, and your votes are shared between the two.
+          <a href="/updates">Updates</a> page. The same board lives in the app under You → About and
+          support, and your votes are shared between the two.
         </p>
-        <p class="meta side__actions">
-          <button class="btn btn--ghost btn--sm" type="button" data-copy-link={Astro.url.toString()}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"
-              ><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"></path><path
-                d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"></path></svg
-            >
-            Copy link
-          </button>
-        </p>
+        <button class="text-link" type="button" data-copy-link={Astro.url.toString()}>Copy a link to this view</button>
       </div>
     </aside>
   </section>
 </Layout>
 
 <style>
-  .hero {
-    background: var(--paper-2);
-    padding-block: clamp(2rem, 1.5rem + 2vw, 3.2rem) 1.6rem;
+  .top {
+    padding-bottom: 0;
   }
-  .hero .stamp {
-    margin-bottom: 1rem;
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 2rem;
+  }
+  .hero__words {
+    padding-bottom: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
   }
   .hero .h1 {
-    margin-bottom: 0.7rem;
-    max-width: 18ch;
+    max-width: 14ch;
+  }
+  .hero__squirrel {
+    width: clamp(11rem, 20vw, 15rem);
+    height: auto;
+    aspect-ratio: 1;
+    /* Its feet end at 239 of the drawing's 256. */
+    margin: 0 clamp(0rem, 3vw, 2.5rem) -6.4% 0;
+    margin-bottom: calc(clamp(11rem, 20vw, 15rem) * -0.066);
   }
 
   .filters {
-    position: sticky;
-    top: 64px;
-    z-index: calc(var(--z-nav) - 1);
-    background: var(--paper-2);
-    border-top: var(--border);
-    border-bottom: var(--border);
+    border-block: 1px solid var(--hairline);
   }
   .filters__inner {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding-block: 0.6rem;
-    flex-wrap: wrap;
-  }
-  .filters__right {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-block: 0.9rem;
   }
   .chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: 100%;
-    padding-bottom: 2px;
+    display: flex;
+    gap: 0.5rem;
   }
-  .dot--new {
-    color: #0288d1;
-  }
-  .dot--in_progress {
-    color: var(--orange-600);
-  }
-  .dot--done {
-    color: var(--success-700);
-  }
-  .dot--feature {
-    color: var(--success-700);
-  }
-  .dot--bug {
-    color: var(--error);
-  }
-  .chip[aria-current="true"] .dot {
-    color: var(--paper);
-  }
-
   .search {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    border: var(--border);
-    background: var(--paper);
-    padding: 0 0.6rem;
-    height: 2.35rem;
+    gap: 0.6rem;
+    margin: 0;
+    padding-inline: 0.85rem;
+    min-height: 44px;
+    border: 1px solid var(--control);
+    background: var(--raised);
   }
   .search svg {
-    width: 1rem;
-    height: 1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
     fill: none;
-    stroke: var(--ink-3);
-    stroke-width: 2.4;
+    stroke: var(--text-2);
+    stroke-width: 2;
     stroke-linecap: round;
   }
   .search__input {
+    width: 13rem;
+    min-width: 0;
+    padding: 0;
     border: none;
     background: transparent;
-    width: 11rem;
     outline: none;
-    font-size: 0.93rem;
+  }
+  .search__input::placeholder {
+    color: var(--text-3);
+    opacity: 1;
   }
   .search__input::-webkit-search-decoration {
     display: none;
   }
   .search:focus-within {
-    outline: 3px solid var(--orange-600);
-    outline-offset: 2px;
-  }
-
-  .segmented--links a {
-    padding: 0.45rem 0.85rem;
-    font-weight: 600;
-    font-size: 0.9rem;
-    text-decoration: none;
-    border-right: var(--border);
-  }
-  .segmented--links a:last-child {
-    border-right: none;
-  }
-  .segmented--links a[aria-current="true"] {
-    background: var(--ink);
-    color: var(--paper);
+    outline: 2px solid var(--accent-text);
   }
 
   .board {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: clamp(2rem, 5vw, 4.5rem);
     padding-top: 1.75rem;
     align-items: start;
   }
-  .board__side {
+  .board__main {
     display: grid;
     gap: 1rem;
-    position: sticky;
-    top: calc(64px + 3.6rem + 1rem);
   }
-  .side__cta {
-    width: 100%;
-    padding-block: 0.85rem;
-    font-size: 1rem;
-    box-shadow: var(--shadow);
-  }
-  .side__boards a {
+  .list__head {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.6rem 1rem;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 0.4rem;
+  }
+  .list__title {
+    font-size: 1.375rem;
+  }
+  .sort {
+    display: flex;
+    gap: 1.25rem;
+  }
+  .sort a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: none;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+  .sort a:hover {
+    color: var(--text);
+  }
+  .sort a[aria-current="true"] {
+    color: var(--accent-text);
     font-weight: 600;
-    border-bottom: var(--border-soft);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.45em;
   }
-  .side__boards a:last-child {
-    border-bottom: none;
+
+  .board__side {
+    display: grid;
+    gap: 2rem;
+    position: sticky;
+    top: calc(68px + 1.75rem);
   }
-  .side__boards a:hover {
-    background: var(--paper-3);
+  .boards {
+    display: grid;
   }
-  .side__boards a[aria-current="true"] {
-    background: var(--orange-100);
+  .boards a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 48px;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background-color 150ms var(--ease-exit);
   }
-  .side__boards .chip__count {
-    margin-left: auto;
+  .boards a:hover {
+    background: var(--surface-2);
+  }
+  .boards a[aria-current="true"] {
+    background: var(--chosen);
+    color: var(--on-chosen);
+    font-weight: 600;
+  }
+  .boards a[aria-current="true"] .count {
+    color: inherit;
   }
   .side__note {
     display: grid;
-    gap: 0.75rem;
+    justify-items: start;
+    gap: 0.4rem;
+    padding-inline: 1rem;
   }
-  .side__note a {
-    color: var(--ink);
-  }
-  .empty .panel__body {
-    padding: 2.5rem 1.5rem;
-    text-align: center;
-  }
-  .empty .lead {
-    margin: 0.6rem auto 0;
+  .side__title {
+    font-size: 1.0625rem;
   }
 
-  @media (max-width: 900px) {
-    .board {
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
+  @media (max-width: 1000px) {
+    .filters__inner {
+      flex-direction: column;
+      align-items: stretch;
     }
-    .board__side {
-      position: static;
-      order: -1;
-    }
-    .side__cta {
-      display: none;
-    }
-    .side__boards {
-      display: flex;
-      flex-wrap: wrap;
-      box-shadow: none;
-    }
-    .side__boards .panel__head {
-      display: none;
-    }
-    .side__boards a {
-      border-bottom: none;
-      border-right: var(--border);
-      padding: 0.5rem 0.8rem;
-      font-size: 0.9rem;
-    }
-    .side__boards a:last-child {
-      border-right: none;
-    }
-    .side__note {
-      display: none;
-    }
-    .filters {
-      position: static;
-    }
-    .filters__right {
-      margin-left: 0;
-      width: 100%;
-    }
-    .search {
-      flex: 1;
+    .chips {
+      margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2.5rem));
+      padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+      padding-block: 3px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
     .search__input {
       width: 100%;
+    }
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+      padding-top: 1rem;
+    }
+    .board__side {
+      display: contents;
+    }
+    .boards {
+      order: -1;
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .boards a {
+      min-height: 44px;
+      padding-inline: 0.9rem;
+      gap: 0.5rem;
+    }
+    .side__note {
+      padding-inline: 0;
+      padding-top: 0.75rem;
+    }
+  }
+  @media (max-width: 380px) {
+    .boards a {
+      padding-inline: 0.7rem;
+    }
+  }
+  /* A phone: the squirrel sits beside the question, small, and the words run under both. */
+  @media (max-width: 640px) {
+    .hero {
+      display: block;
+      position: relative;
+    }
+    .hero .h1 {
+      max-width: 9ch;
+      min-height: 3.2em;
+    }
+    .hero__squirrel {
+      position: absolute;
+      top: -0.6rem;
+      right: clamp(1.25rem, 4vw, 2.5rem);
+      width: 7.5rem;
+      margin: 0;
     }
   }
 </style>

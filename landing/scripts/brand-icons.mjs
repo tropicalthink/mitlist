@@ -52,7 +52,10 @@ await write("landing/public/apple-touch-icon.png", await png(K.icon(), 180, { op
 // favicon.ico: 16/32/48 PNG-in-ICO
 const ico = [await png(K.pixels16(), 16, { box: "0 0 16 16", crisp: true }), await png(K.small(), 32), await png(K.mark(), 48)];
 await write("landing/public/favicon.ico", buildIco([16, 32, 48], ico));
+// The feedback site: the same three.
 await write("feedback/public/favicon.svg", K.svg(K.BOX, K.small()));
+await write("feedback/public/favicon.ico", buildIco([16, 32, 48], ico));
+await write("feedback/public/apple-touch-icon.png", await png(K.icon(), 180, { opaque: true }));
 
 // ---- The app's launcher sources (flutter_launcher_icons reads these) ----
 // On paper, full-bleed: iPhones and old Androids cut their own corners.

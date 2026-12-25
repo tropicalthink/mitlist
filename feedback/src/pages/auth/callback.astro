@@ -9,14 +9,12 @@ const error = params.get("error");
 const provider = params.get("provider") ?? "";
 ---
 
-<Layout title="Signing in">
-  <section class="wrap callback">
+<Layout title="Signing in" ask="none">
+  <section class="wrap top callback">
     {
       error ? (
-        <div class="panel">
-          <div class="panel__body callback__body">
-            <span class="stamp">Sign in</span>
-            <h1 class="h2">That sign-in did not complete</h1>
+        <div class="callback__body">
+            <h1 class="h1">That sign-in did not complete</h1>
             <p class="lead">
               {provider ? `${provider[0]?.toUpperCase()}${provider.slice(1)} said: ` : ""}
               {error}
@@ -26,13 +24,10 @@ const provider = params.get("provider") ?? "";
                 Try again
               </a>
             </p>
-          </div>
         </div>
       ) : (
-        <div class="panel">
-          <div class="panel__body callback__body">
-            <span class="stamp">Sign in</span>
-            <h1 class="h2">Finishing your sign-in…</h1>
+        <div class="callback__body">
+            <h1 class="h1">Finishing your sign-in…</h1>
             <p class="lead" id="callback-status">One moment.</p>
             <noscript>
               <p class="notice notice--error">This step needs JavaScript. Enable it and <a href="/login">sign in again</a>.</p>
@@ -40,7 +35,6 @@ const provider = params.get("provider") ?? "";
             <form id="handoff" method="post" action="/api/auth/handoff" hidden>
               <input type="hidden" name="code" id="handoff-code" />
             </form>
-          </div>
         </div>
       )
     }
@@ -70,11 +64,9 @@ const provider = params.get("provider") ?? "";
 
 <style>
   .callback {
-    max-width: 32rem;
-    padding-top: 3rem;
+    max-width: 40rem;
   }
   .callback__body {
-    padding: 2rem 1.5rem;
     display: grid;
     gap: 1rem;
     justify-items: start;

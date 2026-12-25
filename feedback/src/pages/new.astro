@@ -1,6 +1,5 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { loginHref } from "../lib/http";
 
 const params = Astro.url.searchParams;
 const kind = params.get("kind") === "bug" ? "bug" : "feature";
@@ -19,11 +18,10 @@ const ERRORS: Record<string, string> = {
 const message = error ? (ERRORS[error] ?? ERRORS.upstream) : null;
 ---
 
-<Layout tab="feedback" title="Give feedback" description="Post an idea or a bug report to the public mitlist board.">
-  <section class="wrap form-page">
-    <header class="form-page__head">
-      <span class="stamp">New post</span>
-      <h1 class="h1">Tell us what would help.</h1>
+<Layout tab="feedback" title="Give feedback" description="Post an idea or a bug report to the public mitlist board." ask="none">
+  <section class="wrap top form-page">
+    <header>
+      <h1 class="h1">Tell us what would help</h1>
       <p class="lead">
         Your post goes straight onto the public board with your upvote already counted. Keep it to
         one idea or one bug per post so others can vote on exactly that.
@@ -32,16 +30,16 @@ const message = error ? (ERRORS[error] ?? ERRORS.upstream) : null;
 
     {message && <p class="notice notice--error" role="alert">{message}</p>}
 
-    <form class="panel form" method="post" action="/api/posts">
-      <div class="panel__body form__body">
+    <form class="form" method="post" action="/api/posts">
+      <div class="form__body">
         <fieldset class="field">
           <legend class="field__label">What is it?</legend>
-          <div class="segmented">
-            <label>
+          <div class="either">
+            <label class="chip">
               <input type="radio" name="kind" value="feature" checked={kind === "feature"} />
               Feature idea
             </label>
-            <label>
+            <label class="chip">
               <input type="radio" name="kind" value="bug" checked={kind === "bug"} />
               Bug report
             </label>
@@ -99,21 +97,13 @@ const message = error ? (ERRORS[error] ?? ERRORS.upstream) : null;
 
 <style>
   .form-page {
-    max-width: 44rem;
-    padding-top: clamp(2rem, 1.5rem + 2vw, 3.2rem);
+    max-width: 46rem;
     display: grid;
-    gap: 1.5rem;
-  }
-  .form-page__head .stamp {
-    margin-bottom: 1rem;
-  }
-  .form-page__head .h1 {
-    margin-bottom: 0.7rem;
+    gap: 2rem;
   }
   .form__body {
     display: grid;
-    gap: 1.25rem;
-    padding: 1.4rem;
+    gap: 1.5rem;
   }
   fieldset {
     border: none;
@@ -122,24 +112,28 @@ const message = error ? (ERRORS[error] ?? ERRORS.upstream) : null;
   }
   legend {
     padding: 0;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.5rem;
   }
   .form__foot {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.8rem 1rem;
-    padding: 0.9rem 1.4rem;
-    border-top: var(--border);
-    background: var(--paper-2);
+    gap: 1rem 2rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--hairline);
+  }
+  .form__foot .meta {
+    flex: 1 1 18rem;
   }
   .form__foot strong {
-    color: var(--ink);
+    color: var(--text);
+    font-weight: 600;
   }
   .form__buttons {
     display: flex;
-    gap: 0.6rem;
+    gap: 0.5rem;
     margin-left: auto;
   }
 </style>

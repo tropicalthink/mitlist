@@ -1,23 +1,27 @@
 ---
 import { env } from "cloudflare:workers";
+import { lockup } from "../lib/lockup";
 const APP_URL = env.APP_URL || "https://app.mitlist.me";
 ---
 
 <footer class="foot">
   <div class="wrap foot__inner">
+    <div class="foot__brand">
+      <svg viewBox={lockup.box} role="img" aria-label="mitlist" set:html={lockup.art} />
+      <p>The trick to living together.</p>
+    </div>
     <nav class="foot__links" aria-label="Footer">
       <a href="https://mitlist.me">mitlist.me</a>
       <a href={APP_URL}>Web app</a>
-      <a href="/roadmap">Roadmap</a>
-      <a href="/updates">Updates</a>
-      <a href="https://github.com/whtvrboo/mitlist" rel="noopener">GitHub</a>
-      <a href="https://mitlist.me/privacy">Privacy</a>
-      <a href="https://mitlist.me/impressum">Impressum</a>
+      <a href="https://github.com/tropicalthink/mitlist" rel="noopener">Source code</a>
+      <a href="https://mitlist.me/privacy/">Privacy</a>
+      <a href="https://mitlist.me/impressum/">Legal notice</a>
     </nav>
     <p class="foot__copy">
-      Votes, posts and comments here are public. To keep each vote to one per browser this site sets a
-      single random-id cookie the first time you vote or post, and stores nothing else about you.
-      <br />Built with <img src="/tt.svg" alt="" class="foot__tt" aria-hidden="true" /> by{" "}
+      Posts, comments and vote counts here are public. The only cookies are the ones that sign you in.
+    </p>
+    <p class="foot__copy">
+      Made with <img src="/tt.svg" alt="love" class="foot__tt" /> by{" "}
       <a href="https://tropicalthink.com" target="_blank" rel="noopener">tropicalthink</a> · © 2026 mitlist
     </p>
   </div>
@@ -25,39 +29,66 @@ const APP_URL = env.APP_URL || "https://app.mitlist.me";
 
 <style>
   .foot {
-    margin-top: 4rem;
-    background: var(--paper-2);
-    border-top: var(--border);
-    padding-block: 2rem;
+    margin-top: clamp(3rem, 2rem + 4vw, 5rem);
+    background: var(--surface-2);
+    border-top: 1px solid var(--hairline);
+    padding-block: 2.5rem 1.75rem;
   }
   .foot__inner {
     display: grid;
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem 2rem;
+    font-size: 0.9375rem;
+    color: var(--text-2);
+  }
+  .foot__brand {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+  }
+  .foot__brand svg {
+    height: 36px;
+    width: auto;
+    aspect-ratio: 902 / 256;
+    color: var(--text);
+  }
+  .foot__brand :global(.sq-gone) {
+    opacity: 0;
   }
   .foot__links {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.2rem;
-    font-weight: 500;
-    font-size: 0.93rem;
+    align-content: start;
+    column-gap: 1.5rem;
   }
   .foot__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: none;
-    color: var(--ink-3);
   }
   .foot__links a:hover {
-    color: var(--ink);
+    color: var(--text);
+    text-decoration: underline;
   }
   .foot__copy {
-    color: var(--ink-4);
-    font-size: 0.86rem;
-    font-weight: 500;
-    max-width: 70ch;
+    font-size: 0.875rem;
+  }
+  .foot__copy:last-child {
+    justify-self: end;
   }
   .foot__tt {
     display: inline-block;
     width: 1.1em;
     height: 1.1em;
     vertical-align: -0.15em;
+  }
+  @media (max-width: 860px) {
+    .foot__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .foot__copy:last-child {
+      justify-self: start;
+    }
   }
 </style>

@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 const url = (file) => pathToFileURL(path.join(pub, file)).href;
 const { C } = K;
 
-const card = (lang, address = "mitlist.me") => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
+const card = (lang, address = "mitlist.me", title = line[lang]) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
 @font-face { font-family: Grotesk; src: url("${url("fonts/grotesk.woff2")}"); font-weight: 500 700; }
 @font-face { font-family: Inter; src: url("${url("fonts/inter.woff2")}"); font-weight: 400 600; }
 * { box-sizing: border-box; margin: 0; }
@@ -32,7 +32,7 @@ p { margin-top: 30px; font-size: 26px; color: #5a5147; }
 </style></head><body>
 <div class="copy">
   <svg class="name" viewBox="${K.WORDBOX}">${K.wordmark()}</svg>
-  <h1>${line[lang]}</h1>
+  <h1>${title}</h1>
   ${address ? `<p>${address}</p>` : ""}
 </div>
 <div class="sheet"><svg viewBox="${K.PAPERBOX}">${K.paper()}</svg></div>
@@ -49,15 +49,19 @@ for (const lang of Object.keys(line)) {
   fs.rmSync(html);
   console.log(`social/${lang}.png`);
 }
-// The app's own card, for a link to it pasted in a chat (frontend/web/index.html).
-// It names no address: a self-hosted app shows it too.
-{
-  const html = path.join(out, ".app.html");
-  fs.writeFileSync(html, card("en", ""));
+for (const [file, html_] of [
+  // The app's own card, for a link to it pasted in a chat (frontend/web/index.html).
+  // It names no address: a self-hosted app shows it too.
+  ["frontend/web/icons/link-card.png", card("en", "")],
+  // The feedback site asks its own question (feedback/src/layouts/Layout.astro).
+  ["feedback/public/link-card.png", card("en", "feedback.mitlist.me", "What should mitlist do next?")],
+]) {
+  const html = path.join(out, ".other.html");
+  fs.writeFileSync(html, html_);
   await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(here, "../../frontend/web/icons/link-card.png") });
+  await page.screenshot({ path: path.join(here, "../..", file) });
   fs.rmSync(html);
-  console.log("frontend/web/icons/link-card.png");
+  console.log(file);
 }
 await browser.close();

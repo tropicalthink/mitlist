@@ -2,22 +2,19 @@ import type { BoardKind, BoardStatus } from "./board";
 
 export const STATUS: Record<
   BoardStatus,
-  { label: string; hint: string; className: string }
+  { label: string; hint: string }
 > = {
   new: {
     label: "Under review",
     hint: "We have seen it and are weighing it up. Votes and comments help us decide.",
-    className: "pill--review",
   },
   in_progress: {
     label: "In progress",
     hint: "Someone on the team is building this right now.",
-    className: "pill--progress",
   },
   done: {
     label: "Shipped",
     hint: "This is live. Update the app if you do not see it yet.",
-    className: "pill--shipped",
   },
 };
 
