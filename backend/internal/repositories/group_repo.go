@@ -821,6 +821,7 @@ func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID u
 		  AND gm.left_at IS NULL
 		  AND u.deleted_at IS NULL
 		  AND u.is_verified
+		  AND u.is_active
 	`
 	rows, err := r.pool.Query(ctx, query, groupID)
 	if err != nil {

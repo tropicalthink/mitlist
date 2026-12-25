@@ -280,6 +280,12 @@ func (r *Runner) RegisterExternalCalendarRefresh(job *ExternalCalendarRefresh) {
 	r.register("external-calendar-refresh", "*/30 * * * *", job.Run, true)
 }
 
+// RegisterDailyNumbers sends finished days' counts to the studio's back
+// office (internal/people), every hour so that a missed one follows soon.
+func (r *Runner) RegisterDailyNumbers(fn func()) {
+	r.register("daily-numbers", "17 * * * *", fn, true)
+}
+
 // RegisterAttachmentCleanup adds the storage reservation sweeper. It is kept
 // separate from RegisterAll because it depends on the configured object store.
 func (r *Runner) RegisterAttachmentCleanup(fn func()) {

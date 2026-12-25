@@ -543,7 +543,15 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 // token is invalid or revoked, or the account is gone or inactive. Apps sign
 // the person out on that 401, so a database hiccup must not look like one;
 // it gets a 5xx and the app keeps its session and retries later.
+//
+// A guest switched off by hand (internal/people) must be able to come back
+// when switched on, and their session is all they have: 423, which apps
+// treat like a server that is busy, not the 401 that would lose it.
 func respondRefreshError(w http.ResponseWriter, err error) {
+	if errors.Is(err, repositories.ErrGuestStaysOff) {
+		api.RespondJSON(w, http.StatusLocked, map[string]string{"error": "account_off", "message": "account is inactive"})
+		return
+	}
 	var validationErr *api.ValidationError
 	if errors.Is(err, jwtservice.ErrInvalidToken) ||
 		errors.Is(err, jwtservice.ErrRevokedToken) ||

@@ -190,6 +190,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO integration_credentials (user_id, name, token_prefix, token_hash, kind, device_id, expires_at, push_token, last_used_ip)
 		VALUES ($1, 'Phone widgets', 'mlw_', 'del-widget', 'widget', 'device-1', $2, 'apns-widget-token', '203.0.113.7')`, u, later)
 	exec(`INSERT INTO request_idempotency (user_id, idempotency_key, request_hash) VALUES ($1, 'del-key', 'h')`, u)
+	exec(`INSERT INTO people_labels (user_id, label, note, set_by) VALUES ($1, 'ours', 'Helps with the texts', 'team@example.com')`, u)
 	exec(`INSERT INTO product_events (occurred_at, name, user_id) VALUES (now(), 'home_viewed', $1)`, u)
 	exec(`INSERT INTO onboarding_email_sends (user_id, step) VALUES ($1, 'welcome')`, u)
 	exec(`INSERT INTO reengagement_email_sends (user_id, inactive_since) VALUES ($1, now())`, u)

@@ -24,6 +24,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/observability"
+	"github.com/mitlist-app/mitlist/internal/people"
 	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/selfhost"
@@ -211,6 +212,9 @@ func main() {
 			}
 		})
 	}
+	if numbers := people.NewNumbers(cfg, pool, runner.Log("daily-numbers")); numbers != nil {
+		runner.RegisterDailyNumbers(numbers.Run)
+	}
 	pruneLog := runner.Log("billing-webhook-prune")
 	runner.RegisterBillingWebhookPrune(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -325,6 +329,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 	authHandler.SetTurnstileVerifier(turnstileVerifier)
 	authHandler.SetSignupPolicy(cnt.SignupPolicy())
 	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
+	var mountErr error
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
 		r.Use(middleware.Deadline(middleware.RequestDeadline))
 		authHandler.RegisterRoutes(r)
@@ -344,6 +349,12 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 		// work; to an unsigned request the route does not exist.
 		if cfg.ServerStatus {
 			r.Get("/server/probe", selfhost.New(cfg, version).ServeProbe)
+		}
+
+		// Who uses this server, for the studio's back office. Not there
+		// unless STAFFROOM_PUBLIC_KEY is set.
+		if mountErr = people.Mount(r, cfg, cnt.DB(), cnt.UserService(), cnt.JWT(), repositories.NewAuthRepository(cnt.DB())); mountErr != nil {
+			return
 		}
 
 		// Public configuration endpoints
@@ -505,5 +516,5 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			shareHandler.RegisterRoutes(r)
 		})
 	})
-	return nil
+	return mountErr
 }
