@@ -1,6 +1,8 @@
 # mitlist
 
-Lists, chores, money and meals for the people you live with, on your own server. This one image is the app and its server; it needs a PostgreSQL 16 database beside it.
+![mitlist: the trick to living together](https://mitlist.me/social/en.png)
+
+The trick to living together: lists, chores, money and meals for the people you live with, on your own server. This one image is the app and its server; it needs a PostgreSQL 16 database beside it.
 
 **[mitlist.me](https://mitlist.me)** · [Guide](https://github.com/tropicalthink/mitlist/blob/new-main-fr/docs/SELF_HOSTING.md) · [Source](https://github.com/tropicalthink/mitlist)
 
