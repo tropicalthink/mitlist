@@ -851,11 +851,14 @@ class ListRepository {
           if (outboxOpMayHaveLanded(op))
             if (_decodePayload(op.payloadJson) case final payload?
                 when payload['listId'] == listId)
-              if (_itemAddedBy(op.type, payload) case final id?)
+              if (_itemAddedBy(op.type, payload) ??
+                      (op.type == 'addItemAmount' ? op.entityId : null)
+                  case final id?)
                 (
-                  id: id,
+                  id: resolveItemId(id),
                   name: payload['name'] as String? ?? '',
                   unit: payload['unit'] as String? ?? '',
+                  onto: _itemAddedBy(op.type, payload) == null,
                 ),
       ],
       restored: {
@@ -960,7 +963,15 @@ class ListRepository {
     // this device still shows it under its temporary id. Shown as well, it
     // would be there twice until the create is sent again and answered. One
     // taken off again meanwhile would be back.
-    final unanswered = [...pending.unanswered];
+    // An amount for a line that is still open there went onto that one.
+    final open = {
+      for (final item in serverItems)
+        if (!item.checked) item.id,
+    };
+    final unanswered = [
+      for (final made in pending.unanswered)
+        if (!made.onto || !open.contains(made.id)) made,
+    ];
     // Something of the server's is left aside for a change of ours.
     var held = false;
     final rows = <ListItemsTableCompanion>[];
@@ -1047,15 +1058,20 @@ class ListRepository {
   }
 
   /// Which of the [unanswered] creates of this device [item] came from, whose
-  /// line is among [rows] under its temporary id; -1 when none.
+  /// line is among [rows] under its temporary id; -1 when none. Or which of
+  /// the amounts: the server makes a new line of one whose line a housemate
+  /// deleted or ticked, and the old one stands for it until the answer.
   static int _twinIn(
-    List<({String id, String name, String unit})> unanswered,
+    List<({String id, String name, String unit, bool onto})> unanswered,
     ListItem item,
     Map<String, ListItemsTableData> rows,
   ) =>
       unanswered.indexWhere((made) {
         final row = rows[made.id];
-        if (row?.addedBy != null &&
+        if (made.onto && row == null) return false;
+        // (The line added to may be anyone's.)
+        if (!made.onto &&
+            row?.addedBy != null &&
             item.addedBy != null &&
             row!.addedBy != item.addedBy) {
           return false;
@@ -5109,8 +5125,8 @@ typedef _PendingListWrites = ({
   Map<String, Set<String>> editedFields,
 
   /// Items made here whose create went out and was not answered, as it was
-  /// sent.
-  List<({String id, String name, String unit})> unanswered,
+  /// sent, and the ones an amount went out for ([onto]).
+  List<({String id, String name, String unit, bool onto})> unanswered,
 
   /// Items an undo puts back.
   Set<String> restored,
