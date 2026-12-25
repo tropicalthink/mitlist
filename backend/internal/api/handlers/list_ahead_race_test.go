@@ -60,6 +60,29 @@ func TestAddingAnAmount_WhileTheLineGoes(t *testing.T) {
 	}
 }
 
+// The line goes and another of its name comes back in one moment: the amount
+// went on neither, and the phone was answered an empty line.
+func TestAddingAnAmount_WhileOneLineGoesAndAnotherComes(t *testing.T) {
+	w := newReceiptWorld(t)
+	ctx := context.Background()
+	line, back := w.addItem(t, "Bread", nil), w.addItem(t, "bread", nil)
+	_, err := testDB.Exec(ctx, "UPDATE list_items SET deleted_at = NOW() WHERE id = $1", back)
+	require.NoError(t, err)
+	other, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer other.Rollback(ctx) //nolint:errcheck // over by then
+	_, err = other.Exec(ctx, "UPDATE list_items SET deleted_at = CASE WHEN id = $1 THEN NOW() END WHERE id IN ($1, $2)", line, back)
+	require.NoError(t, err)
+	added := make(chan error, 1)
+	go func() {
+		added <- changeAhead(w, &repositories.ItemChange{ListID: w.listID, Max: 1000,
+			TopUp: &models.ListItem{ID: uuid.New(), ListID: w.listID, Name: "bread", Quantity: 2, AddedBy: &w.user.ID}})
+	}()
+	time.Sleep(200 * time.Millisecond)
+	require.NoError(t, other.Commit(ctx))
+	require.ErrorIs(t, <-added, trip.ErrWaits, "the ordinary way puts it on the line that is there")
+}
+
 // changeAhead is a request of the list's owner that saves changes ahead.
 func changeAhead(w receiptWorld, changes ...*repositories.ItemChange) error {
 	request, end := trip.Start(context.Background())

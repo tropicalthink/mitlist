@@ -176,6 +176,8 @@ func toppingUp(c *ItemChange) []trip.Statement {
 			Args: append(name, line.Quantity, line.Note, line.CanonicalItemID, line.ForMealPlanID, line.ForChoreID),
 			Rows: readItems([]*ItemChange{c})},
 		insert,
+		// The open line went and another came between the two: neither took it.
+		trip.Check(trip.ErrWaits, `EXISTS (SELECT 1 FROM list_items WHERE `+openItemOfName+` AND xmin = pg_current_xact_id()::xid)`, name...),
 		{SQL: `
 			INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state, completed_at)
 			SELECT $4, $5, line.id::text, 'completed', NOW() FROM (` + open + `) AS line WHERE line.id <> $6`,
