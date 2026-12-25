@@ -137,6 +137,12 @@ func buildAPI() (string, error) {
 			return "", err
 		}
 	}
+	// Pushes to phones go to whoever STORM_FCM names (post_test.go).
+	if err := patch(filepath.Join(src, "internal/services/push/fcm.go"),
+		"import (\n", "import (\n\t\"cmp\"\n\t\"os\"\n",
+		"fmt.Sprintf(\"https://fcm.googleapis.com/v1/", "fmt.Sprintf(cmp.Or(os.Getenv(\"STORM_FCM\"), \"https://fcm.googleapis.com\")+\"/v1/"); err != nil {
+		return "", err
+	}
 	if conns := os.Getenv("STORM_CONNS"); conns != "" {
 		// Few database connections: whoever holds one and needs a second stands out.
 		if err := patch(filepath.Join(src, "internal/db/db.go"),
