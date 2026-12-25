@@ -54,8 +54,10 @@ func (w *world) digestSQL() string {
 func (w *world) still() string {
 	w.once.Do(func() {
 		w.digest = w.digestSQL()
+		// How a request ended may be written down just after its answer.
+		w.owed = "SELECT 'a request' WHERE EXISTS (SELECT 1 FROM request_idempotency WHERE state = 'processing' AND created_at > 'epoch')"
 		if len(w.strings("SELECT 'letters' WHERE to_regclass('public.letters') IS NOT NULL")) > 0 {
-			w.owed = "SELECT 'a letter' WHERE EXISTS (SELECT 1 FROM letters WHERE state = 'waiting' AND kind IN ('push', 'moved_out', 'claim_told') AND due_at <= now() AND useful_until > now())"
+			w.owed += " UNION ALL SELECT 'a letter' WHERE EXISTS (SELECT 1 FROM letters WHERE state = 'waiting' AND kind IN ('push', 'moved_out', 'claim_told') AND due_at <= now() AND useful_until > now())"
 		}
 	})
 	last := ""
@@ -63,7 +65,7 @@ func (w *world) still() string {
 		rows := w.strings(w.digest)
 		slices.Sort(rows)
 		now := strings.Join(rows, "\n")
-		if now == last && (w.owed == "" || len(w.strings(w.owed)) == 0) || try > 400 {
+		if now == last && len(w.strings(w.owed)) == 0 || try > 400 {
 			return now
 		}
 		last = now
