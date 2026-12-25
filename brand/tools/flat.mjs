@@ -68,8 +68,14 @@ export function oneColour(ink=C.ink,id='one',o={yaw:12,pitch:-7,roll:0,gaze:[.2,
    +piece(moved(D.acorn.nut,nutM))+piece(moved(cap,nutM))+piece(right)+piece(left)+'</mask>';
   return m+'<rect width="256" height="256" fill="'+ink+'" mask="url(#'+id+')"/>';
 }
-// 32 px and below: the still mark with a bigger acorn and a face of dots.
-export const small=()=>{const s=D.small;return path(D.tail.hollow,C.back)+path(D.tail.rim,C.fur)+path(D.body,C.fur)+path(s.belly,C.belly)+path(s.feet,C.fur)+path(s.head,C.fur)+path(s.rings,C.belly)+path(s.eyes,C.ink)+path(s.muzzle,C.belly)+path(s.nose,C.ink)+acorn(...s.acorn)+path(s.paws,C.fur);};
+// 32 px and below: the still mark with a bigger acorn and a face of dots. Its pieces, back to front: the tail, [hidden: the acorn
+// behind its back], the body, then [nut, paws] for the mark or [empty: one paw held out, the other behind its back] for the trick.
+export const smallParts=()=>{const s=D.small,[x,y,r]=D.nuts[D.nuts.length-1];return{tail:path(D.tail.hollow,C.back)+path(D.tail.rim,C.fur),hidden:acorn(x,y,r,s.acorn[3]),
+  body:path(D.body,C.fur)+path(s.belly,C.belly)+path(s.feet,C.fur)+path(s.head,C.fur)+path(s.rings,C.belly)+path(s.eyes,C.ink)+path(s.muzzle,C.belly)+path(s.nose,C.ink),
+  nut:acorn(...s.acorn),paws:path(s.paws,C.fur),empty:path(D.contour(D.far,1),C.fur)+path(D.contour(D.near,1),C.fur)};};
+export const small=()=>{const p=smallParts();return p.tail+p.body+p.nut+p.paws;};
+// The trick at that size: the acorn, as big as in its paws, shows behind its back.
+export const smallTrick=()=>{const p=smallParts();return p.tail+p.hidden+p.body+p.empty;};
 
 // Runs of one colour become one rectangle.
 export const pixelRects=(rows,h=1)=>rows.flatMap((row,y)=>[...row.matchAll(/([A-Z])\1*/g)].map(m=>'<rect x="'+m.index+'" y="'+y+'" width="'+m[0].length+'" height="'+h+'" fill="'+D.pixelInk[m[1]]+'"/>')).join('');

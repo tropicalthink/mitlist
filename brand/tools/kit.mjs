@@ -17,6 +17,10 @@ export const mark = () => F.mark();
 export const trick = () => F.trick();
 // Under 40 px the acorn and the eyes grow.
 export const small = () => F.small();
+// The trick at that size, for a place that shows both: a logo that hides its acorn while it is pointed at.
+export const smallTrick = () => F.smallTrick();
+// The small squirrel in pieces, back to front, for a page that changes between the two: tail, hidden, body, then nut and paws, or empty.
+export const smallParts = () => F.smallParts();
 // One ink, for stamps, engraving, a status bar: every gap has the same width, and what is not ink is clear.
 export const oneColour = (ink = C.ink, id = 'one') => F.oneColour(ink, id);
 
@@ -33,6 +37,10 @@ export function glyph(ink = C.ink, id = 'glyph', gap = 10) {
     + '</mask><rect width="256" height="256" fill="' + ink + '" mask="url(#' + id + ')"/>';
 }
 
+// ---- the acorn alone, where the squirrel itself would be too much: a bullet in a list
+export const ACORNBOX = '189 137 50 60';
+export const acorn = () => F.path(D.acorn.nut, C.nut) + F.path(D.acorn.cap, C.cap);
+
 // ---- icons: the squirrel on a ground. A square or rounded square has room for it at 80 %; a round mask cuts the corners
 // where the tail and the feet are, so there it sits at 75 %; a maskable web icon may lose everything outside a circle of 80 %.
 export const SEAT = { square: [25.4, 29.4, .8], round: [32, 36, .75], maskable: [51.2, 54.4, .6] };
@@ -45,6 +53,35 @@ export const pixels16 = (watched = false) => F.pixelRects(watched ? D.pixels.wat
 export const pixels24 = () => F.pixelRects(D.palm24);
 const crisp = says + ' shape-rendering="crispEdges"';
 export const pixelFile = (inner, n) => svg('0 0 ' + n + ' ' + n, inner, crisp);
+// The same 16 pixels in a terminal: 8 lines of half blocks, two pixels to a character (the upper one its colour, the lower one its
+// ground). A pixel left out shows the terminal's own ground, so it stands on light and dark. colours: 'true' (24 bit) or '256'
+// (the nearest of xterm's 256, for a terminal that does not say it takes more). Each line ends with its colours set back.
+export function terminal(watched = false, colours = 'true') {
+  const rows = watched ? D.pixels.watched : D.pixels.alone, E = '\x1b[';
+  const rgb = k => D.pixelInk[k].match(/[0-9a-f]{2}/gi).map(h => parseInt(h, 16));
+  const steps = [0, 95, 135, 175, 215, 255], step = v => steps.reduce((b, s, i) => (Math.abs(s - v) <= Math.abs(steps[b] - v) ? i : b), 0);
+  const far = (a, b) => a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0);
+  const of256 = c => {
+    const q = c.map(step), cube = q.map(i => steps[i]), g = Math.max(0, Math.min(23, Math.round((c.reduce((s, v) => s + v, 0) / 3 - 8) / 10))), grey = [8 + 10 * g, 8 + 10 * g, 8 + 10 * g];
+    return far(c, grey) < far(c, cube) ? 232 + g : 16 + 36 * q[0] + 6 * q[1] + q[2];
+  };
+  const ink = (k, ground) => (k === '.' ? (ground ? '49' : '39') : (ground ? '48;' : '38;') + (colours === '256' ? '5;' + of256(rgb(k)) : '2;' + rgb(k).join(';')));
+  const lines = [];
+  for (let y = 0; y < rows.length; y += 2) {
+    let line = '', fg = '.', bg = '.';
+    const set = (f, b) => { const c = []; if (f !== fg) c.push(ink(fg = f, false)); if (b !== bg) c.push(ink(bg = b, true)); return c.length ? E + c.join(';') + 'm' : ''; };
+    [...rows[y]].forEach((t, x) => {
+      const b = rows[y + 1][x];
+      if (t === '.' && b === '.') line += set(fg, '.') + ' ';
+      else if (t === b) line += set(t, '.') + '█';
+      else if (b === '.') line += set(t, '.') + '▀';
+      else if (t === '.') line += set(b, '.') + '▄';
+      else line += set(t, b) + '▀';
+    });
+    lines.push(line.replace(/( |\x1b\[49m)+$/, '') + E + '0m');
+  }
+  return lines;
+}
 
 // ---- the drawn name: always "mitlist", lowercase, one word. The first dot is the squirrel's orange.
 const L = {
