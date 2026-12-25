@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io' show HttpDate;
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
@@ -164,6 +165,16 @@ class SseService {
   /// next stream that opens tells them to read again, replayed or not.
   final Set<String> _readAgainOwed = {};
 
+  /// When a stream to each household was first asked for: about when its
+  /// screens first read.
+  final Map<String, DateTime> _firstAsked = {};
+
+  /// A stream that opens without a cursor starts with what the household
+  /// did in the server's last 15 seconds, which holds what happened between
+  /// the screens' first reads and the stream opening. One that took longer
+  /// than this to open may have a gap before that.
+  static const _openingCovered = Duration(seconds: 10);
+
   /// Bounds the TCP connect on a dead uplink. Without it a captive or
   /// silently dropped network held each attempt for the OS default (over a
   /// minute) before the backoff even started.
@@ -235,6 +246,7 @@ class SseService {
       return;
     }
     _currentGroupId = groupId;
+    _firstAsked.putIfAbsent(groupId, clock.now);
     _connection?.close();
     _connection = null;
     final gen = ++_generation;
@@ -403,7 +415,12 @@ class SseService {
       _log.i('SSE connected for group $groupId');
       _streaming = true;
       final streamedBefore = !_streamedGroups.add(groupId);
-      if (_readAgainOwed.remove(groupId) || cursor == null && streamedBefore) {
+      final asked = _firstAsked[groupId];
+      final openedLate = !streamedBefore &&
+          asked != null &&
+          clock.now().difference(asked) > _openingCovered;
+      if (_readAgainOwed.remove(groupId) ||
+          cursor == null && (streamedBefore || openedLate)) {
         _emit(SseEvent(
             type: SseEvent.resyncType, groupId: groupId, payload: const {}));
       }

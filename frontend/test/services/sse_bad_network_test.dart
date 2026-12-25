@@ -387,6 +387,26 @@ void main() {
     });
   });
 
+  testWidgets(
+      'a first stream that took long to open makes every screen read again',
+      (tester) async {
+    // The server starts a new stream with what the household did in its
+    // last moments, which covers the time between an opening app's reads
+    // and its stream. Not when the stream took this long.
+    final server = FakeSseServer()..answersAfter = const Duration(seconds: 12);
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 14));
+
+      expect(server.requests, hasLength(1));
+      expect(types, [SseEvent.resyncType]);
+      return sse;
+    });
+  });
+
   testWidgets('a 401 refreshes the token and reconnects with the new one',
       (tester) async {
     final server = FakeSseServer()

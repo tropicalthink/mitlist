@@ -52,6 +52,9 @@ class FakeSseServer extends HttpOverrides {
   /// What the next connects meet.
   SseLink link = SseLink.up;
 
+  /// How long a connect that reaches the server waits for its answer.
+  Duration answersAfter = Duration.zero;
+
   /// When set, connects that reach the server get this answer instead of a
   /// stream (429 with Retry-After, a proxy's 502).
   ({int status, Map<String, String> headers, String body})? refuseWith;
@@ -267,6 +270,11 @@ class _FakeRequest implements HttpClientRequest {
       final pending = Completer<HttpClientResponse>();
       client._hanging.add(pending);
       return pending.future;
+    }
+    final wait = client.server.answersAfter;
+    if (wait > Duration.zero) {
+      return Future<void>.delayed(wait)
+          .then((_) => client.server._answer(request, client));
     }
     return client.server._answer(request, client);
   }
