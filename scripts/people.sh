@@ -7,6 +7,7 @@
 #   MITLIST_PEOPLE=300,600 scripts/people.sh   these many at once
 #   MITLIST_PEOPLE_COST=1 scripts/people.sh    what one request costs, per route
 #   MITLIST_PEOPLE_IDLE=1 scripts/people.sh    what nobody, and a thousand open apps, cost
+#   MITLIST_PEOPLE_OPENING=1 scripts/people.sh what opening the app, and a tick, ask for
 #   scripts/people.sh stop                     removes the database
 #
 # Postgres keeps its data in memory (about 2 GB beside its 1 GB): what a disk
@@ -31,7 +32,7 @@ if ! docker inspect "$name" >/dev/null 2>&1; then
 fi
 export MITLIST_PEOPLE_PG=$name TEST_DATABASE_URL="postgres://mitlist:mitlist@127.0.0.1:$port/mitlist_test?sslmode=disable"
 sql() { docker exec "$name" psql -q -h 127.0.0.1 -U mitlist -d mitlist_test -Atc "$1"; }
-[ -n "${MITLIST_PEOPLE_COST:-}${MITLIST_PEOPLE_IDLE:-}" ] || export MITLIST_PEOPLE="${MITLIST_PEOPLE:-250,500,1000,1500,2000,3000}"
+[ -n "${MITLIST_PEOPLE_COST:-}${MITLIST_PEOPLE_IDLE:-}${MITLIST_PEOPLE_OPENING:-}" ] || export MITLIST_PEOPLE="${MITLIST_PEOPLE:-250,500,1000,1500,2000,3000}"
 cd "$here/backend"
 if [ -z "$(sql "SELECT 1 FROM pg_database WHERE datname = 'mitlist_seeded'")" ]; then
     MITLIST_PEOPLE_SEED=1 go test ./cmd/api -run '^TestCrowdSeed$' -count=1 -v -timeout 30m

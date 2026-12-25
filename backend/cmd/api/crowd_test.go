@@ -39,6 +39,7 @@ import (
 // their app, look around, tick, add and leave while others do the same.
 //
 //	scripts/people.sh                          the whole ramp
+//	MITLIST_PEOPLE_OPENING=1 scripts/people.sh what opening the app and a housemate's tick ask for
 //	MITLIST_PEOPLE=300,600 scripts/people.sh   these many at once
 //	MITLIST_PEOPLE_COST=1 scripts/people.sh    CPU, WAL and bytes per request
 //	MITLIST_PEOPLE_IDLE=1 scripts/people.sh    what nobody and a thousand open apps cost
@@ -122,6 +123,7 @@ type town struct {
 	cnt      *container.Container
 	client   *http.Client
 	people   []*resident
+	openers  chan *resident // whose phones had the app open earlier today
 	mu       sync.Mutex
 	times    map[string][]time.Duration
 	when     map[string][]time.Duration // since `since`, of each of times
@@ -269,6 +271,8 @@ func (p *resident) headers(req *http.Request) {
 	}
 	if req.Method != http.MethodGet {
 		req.Header.Set("Idempotency-Key", uuid.NewString())
+	}
+	if req.Method != http.MethodGet || !oldApp {
 		req.Header.Set("X-Mitlist-Client-Id", p.client)
 	}
 }
@@ -404,7 +408,8 @@ func (w *town) open(p *resident) {
 
 // live holds p's stream until ctx ends, and reads again what a housemate
 // changed, as the app does.
-func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}) {
+// heard, if any, is told of each frame's size.
+func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}, heard func(bytes int)) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, w.base+v1+"/events?group_id="+p.group+"&presence=delta", nil)
 	p.headers(req)
 	transport := &http.Transport{DisableCompression: true, ReadBufferSize: 1024, WriteBufferSize: 1024}
@@ -453,6 +458,9 @@ func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}) {
 				ClientID string `json:"client_id"`
 			} `json:"payload"`
 			Contents json.RawMessage `json:"contents"`
+		}
+		if heard != nil {
+			heard(len(line))
 		}
 		if json.Unmarshal([]byte(data), &event) != nil || event.Payload.ClientID == p.client {
 			continue
@@ -583,7 +591,7 @@ func (w *town) drop(ctx context.Context, p *resident, isOpen bool) {
 	open := make(chan struct{})
 	var wg sync.WaitGroup
 	defer wg.Wait()
-	wg.Go(func() { w.live(ctx, p, open) })
+	wg.Go(func() { w.live(ctx, p, open, nil) })
 	if !isOpen {
 		w.open(p)
 	}
@@ -668,7 +676,18 @@ func (w *town) run(ctx context.Context, at int, d time.Duration) step {
 		})
 	}
 	opens := float64(at) / visit.Seconds()
-	often(opens, func() { w.drop(ctx, w.anyone(), false) })
+	if !oldApp {
+		w.warm(int(opens * (30 + d.Seconds()) * 1.2))
+	}
+	often(opens, func() {
+		select {
+		case p := <-w.openers:
+			p.later()
+			w.drop(ctx, p, false)
+		default:
+			w.drop(ctx, w.anyone(), false)
+		}
+	})
 	often(opens*widgetsADay/opensADay, func() {
 		p := w.people[rand.Intn(len(w.people))]
 		w.ask(p, "GET /widget/snapshot", "/widget/snapshot", nil)
@@ -965,7 +984,7 @@ func TestCrowdIdle(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, p := range w.people[:streams] {
 		open := make(chan struct{})
-		wg.Go(func() { w.live(ctx, p, open) })
+		wg.Go(func() { w.live(ctx, p, open, nil) })
 		<-open
 	}
 	require.EqualValues(t, streams, w.online.Load())

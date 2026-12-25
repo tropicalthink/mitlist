@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
+	"math/rand"
 	"net/http"
 	"net/url"
 	"os"
@@ -10,6 +13,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
 )
 
 // The app of today as the crowd uses it: it asks what it wants to know at one
@@ -197,4 +206,101 @@ func (p *resident) told(listID string, contents json.RawMessage) bool {
 		p.app.drop(listID, g.ID)
 	}
 	return true
+}
+
+// later is what a few hours do to what a phone has: Home and the feed moved
+// on, one list changed, and every other time money and chores did.
+func (p *resident) later() {
+	p.app.mu.Lock()
+	defer p.app.mu.Unlock()
+	some := rand.Intn(2) == 0
+	maps.DeleteFunc(p.app.marks, func(path, _ string) bool {
+		return strings.Contains(path, "/home?") || strings.HasPrefix(path, "/activity") || strings.HasPrefix(path, "/notifications") ||
+			some && (strings.HasPrefix(path, "/expenses") || strings.HasPrefix(path, "/finance") || strings.HasPrefix(path, "/chores"))
+	})
+	delete(p.app.lines, p.lists[rand.Intn(len(p.lists))])
+}
+
+// warm opens the app on n phones, so that opening it again finds what it left.
+func (w *town) warm(n int) {
+	w.openers = make(chan *resident, n)
+	var wg sync.WaitGroup
+	for range 24 {
+		wg.Go(func() {
+			for len(w.openers) < cap(w.openers) {
+				p := w.anyone()
+				w.openGathered(p)
+				select {
+				case w.openers <- p:
+				default:
+					p.busy.Store(false)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+}
+
+// TestCrowdOpening says what an opening of the app and a housemate's tick ask
+// of the server, in requests and bytes (before compression).
+func TestCrowdOpening(t *testing.T) {
+	if os.Getenv("MITLIST_PEOPLE_OPENING") == "" {
+		t.Skip("run MITLIST_PEOPLE_OPENING=1 scripts/people.sh")
+	}
+	w := newTown(t)
+	w.settle(5)
+	p := w.people[0]
+	mate := w.people[slices.IndexFunc(w.people, func(m *resident) bool { return m.group == p.group && m != p })]
+	count := func(what string, do func()) {
+		w.mu.Lock()
+		w.times, w.when, w.failed = map[string][]time.Duration{}, map[string][]time.Duration{}, map[string]int{}
+		w.mu.Unlock()
+		w.bytes.Store(0)
+		w.measured.Store(true)
+		do()
+		w.measured.Store(false)
+		n := 0
+		for name, x := range w.times {
+			if name != "a housemate's change arrives" {
+				n += len(x)
+			}
+		}
+		require.Empty(t, w.failed)
+		fmt.Printf("%-44s %3d requests, %7d bytes\n", what, n, w.bytes.Load())
+	}
+	count("opening, nothing on the phone", func() { w.open(p) })
+	count("opening again, nothing changed", func() { w.open(p) })
+	p.later()
+	count("opening again, some hours later", func() { w.open(p) })
+
+	var rows []lineNow
+	require.NoError(t, json.Unmarshal(w.ask(mate, "GET /lists/{id}/items", "/lists/"+p.lists[0]+"/items?limit=500&offset=0", nil), &rows))
+	ctx, cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	defer cancel()
+	open := make(chan struct{})
+	var frames, size atomic.Int64
+	wg.Go(func() {
+		w.live(ctx, p, open, func(n int) { frames.Add(1); size.Add(int64(n)) })
+	})
+	<-open
+	time.Sleep(2 * time.Second)
+	for _, many := range []int{1, 8} {
+		var ops []map[string]any
+		for _, row := range rows[:many] {
+			ops = append(ops, map[string]any{"method": "PATCH", "path": "/lists/" + row.ListID + "/items/" + row.ID, "idempotency_key": uuid.NewString(), "body": map[string]any{"checked": many == 1}})
+		}
+		frames.Store(0)
+		size.Store(0)
+		count(fmt.Sprintf("a housemate changes %d lines", many), func() {
+			w.measured.Store(false)
+			w.ask(mate, "POST /lists/ops", "/lists/ops", map[string]any{"ops": ops})
+			w.bytes.Store(0)
+			w.measured.Store(true)
+			time.Sleep(3 * time.Second)
+		})
+		fmt.Printf("%-44s %3d events,   %7d bytes\n", "", frames.Load(), size.Load())
+	}
 }
