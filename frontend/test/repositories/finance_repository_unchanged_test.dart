@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -32,15 +34,21 @@ void main() {
   late AppDatabase db;
   late FinanceRepository repo;
   var version = 1;
+  int asOf() => version;
   var notModified = 0;
+  Future<void> Function()? travels;
 
   setUp(() async {
     version = 1;
     notModified = 0;
+    travels = null;
     db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
         closeStreamsSynchronously: true));
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
-      ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      ..interceptors
+          .add(InterceptorsWrapper(onRequest: (options, handler) async {
+        final version = asOf();
+        if (options.path == '/expenses') await travels?.call();
         final tag = '"${options.path}-$version"';
         if (options.headers['If-None-Match'] == tag) {
           notModified++;
@@ -67,6 +75,30 @@ void main() {
   });
 
   tearDown(() => db.close());
+
+  // Told twice in one moment that something changed, the app asked twice, and
+  // the two answers crossed: neither is written over the other, and the
+  // third question gets "unchanged" since the second answer, which was not
+  // applied. A housemate's expense was missing until the next change.
+  test('unchanged since an answer that was left out is not nothing', () async {
+    final roads = [Completer<void>(), Completer<void>()];
+    final way = roads.iterator;
+    travels = () async {
+      if (way.moveNext()) await way.current.future;
+    };
+    final first = repo.refreshGroup(groupId, limit: 500);
+    await pumpEventQueue();
+    version = 2;
+    final second = repo.refreshGroup(groupId, limit: 500);
+    await pumpEventQueue();
+    roads[0].complete();
+    await first;
+    roads[1].complete();
+    await second;
+
+    expect((await db.getExpensesByGroupOnce(groupId)).map((e) => e.id),
+        unorderedEquals(['e0', 'e1']));
+  });
 
   test('nothing changed anywhere: the rows are not rewritten', () async {
     await repo.refreshGroup(groupId, limit: 500);

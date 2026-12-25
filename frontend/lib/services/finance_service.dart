@@ -9,13 +9,6 @@ import 'group_id_validator.dart';
 import 'outbox_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Marks an answer a read handed back because the server said it had not
-/// changed since that answer (304): a caller that already applied it may skip
-/// applying it again.
-final _unchangedAnswers = Expando<bool>('unchanged');
-
-bool isUnchangedAnswer(Object answer) => _unchangedAnswers[answer] ?? false;
-
 class FinanceService {
   final Dio _dio;
   final Logger _logger = Logger();
@@ -26,8 +19,9 @@ class FinanceService {
   final Map<String, ({String etag, Object answer})> _tagged = {};
 
   /// GETs [path], asking with the tag of the last answer when the server
-  /// gave one. On 304 it returns that answer, marked unchanged; otherwise it
-  /// decodes the new one and keeps it with its tag.
+  /// gave one. On 304 it returns that very answer: a caller that applied it
+  /// may skip applying it again. Otherwise it decodes the new one and keeps
+  /// it with its tag.
   Future<T> _getTagged<T extends Object>(String path,
       Map<String, dynamic> query, T Function(Object? data) decode) async {
     final key = '$path?${Uri(queryParameters: {
@@ -41,9 +35,7 @@ class FinanceService {
           validateStatus: (s) => s != null && s >= 200 && s < 300 || s == 304,
         ));
     if (r.statusCode == 304 && known != null && known.answer is T) {
-      final answer = known.answer as T;
-      _unchangedAnswers[answer] = true;
-      return answer;
+      return known.answer as T;
     }
     final answer = decode(r.data);
     final etag = r.headers.value('etag');

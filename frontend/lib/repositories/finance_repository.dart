@@ -108,10 +108,12 @@ class FinanceRepository {
     }
   }
 
-  /// What each household's expense rows were right after a refresh applied
-  /// the server's answer, so a later refresh told "unchanged" (304) can see
-  /// nothing here moved either and skip rewriting them (plans/064).
-  final Map<String, int> _rowsAfterRefresh = {};
+  /// The answer each household's expense rows are from, and what they were
+  /// right after a refresh applied it, so a later refresh told "unchanged"
+  /// (304) can see nothing here moved either and skip rewriting them
+  /// (plans/064). The answer itself, as unchanged is only said of the last
+  /// one received: one left out for crossing another was never applied.
+  final Map<String, ({Object answer, int rows})> _applied = {};
 
   Future<int> refreshGroup(String groupId, {int limit = 50, int offset = 0}) =>
       _answers.refresh((asked) =>
@@ -135,8 +137,8 @@ class FinanceRepository {
     // The server's answer is the one this device last applied, and nothing
     // was written here since: applying it again would change nothing.
     final unchanged = offset == 0 &&
-        isUnchangedAnswer(expenses) &&
-        _rowsAfterRefresh[groupId] == Object.hashAll(localRows!);
+        identical(_applied[groupId]?.answer, expenses) &&
+        _applied[groupId]?.rows == Object.hashAll(localRows!);
     if (!unchanged) {
       // A server snapshot must not erase optimistic rows while their outbox
       // operations are still pending, nor resurrect rows the user deleted
@@ -172,8 +174,10 @@ class FinanceRepository {
               if (!mergedIds.contains(row.id) && _listedAfter(row, oldest))
                 row.toCompanion(false),
         ]);
-        _rowsAfterRefresh[groupId] =
-            Object.hashAll(await _db.getExpensesByGroupOnce(groupId));
+        _applied[groupId] = (
+          answer: expenses,
+          rows: Object.hashAll(await _db.getExpensesByGroupOnce(groupId)),
+        );
       });
     }
     if (summary != null) await _storeSummary(groupId, summary, asked);
