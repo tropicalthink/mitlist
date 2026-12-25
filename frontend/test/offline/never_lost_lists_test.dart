@@ -15,6 +15,7 @@ import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/list_service.dart';
+import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart' show AppDatabase;
 
 import '../support/sync_harness.dart';
@@ -718,6 +719,45 @@ class _Lists {
         expect(api.liveItems.single, containsPair('quantity', 17));
       });
 
+  /// The news of our own delete comes late, to a run of the app that no longer
+  /// knows it for its own: the line was put back and renamed since.
+  void playLateNewsOfAnUndoneDelete() => _withMilk((listId, milk) async {
+        final was = (await repo.getItemsByListOnce(listId)).single;
+        await repo.deleteItemOfflineFirst(listId, milk);
+        await repo.drainOutboxOnce();
+        await s.wait(2000);
+        await repo.restoreItemsOfflineFirst(listId, [was]);
+        await repo.drainOutboxOnce();
+        await s.wait(2000);
+        s.weather = const Weather(offline: true);
+        await repo.updateItemOfflineFirst(
+            listId, milk, const UpdateListItemRequest(name: 'oat milk'));
+        s.device.run.live.add(SseEvent(
+            type: 'list:item_deleted',
+            groupId: SyncServer.groupId,
+            payload: {'list_id': listId, 'item_id': milk}));
+        await s.wait(100);
+        expect((await repo.getItemsByListOnce(listId)).single.name, 'oat milk');
+      });
+
+  /// A tick, taken back, meets a housemate's note (409); the amount added
+  /// after it goes out in the same request. The copy the 409 brings is from
+  /// before that amount, which never leaves the screen.
+  void playAmountAfterAMetTick() => _withMilk((listId, milk) async {
+        _sam('PATCH', '/lists/$listId/items/$milk', {'note': 'oat'});
+        for (final checked in [true, false]) {
+          await repo.updateItemOfflineFirst(
+              listId, milk, UpdateListItemRequest(checked: checked));
+        }
+        await repo.addItemAmountOfflineFirst(listId, name: 'milk', amount: 2);
+        final shown = <Object?>[];
+        s.invariant = () => shown.add(rows.single['quantity']);
+        await repo.drainOutboxOnce();
+        await s.wait(60000);
+        expect(shown, everyElement(3));
+        expect(rows.single, containsPair('note', 'oat'));
+      });
+
   /// Two refreshes at once, answered in either order, and a line of Sam's
   /// [after] milliseconds into them, which the app is told of live: it shows,
   /// without anyone asking again.
@@ -975,6 +1015,10 @@ void main() {
       () => _Lists(2002).playUndoTwice());
   test('an older edit of ours is no clash with a newer one',
       () => _Lists(2003).playOwnLaterEdit());
+  test('the late news of a delete undone since takes no line away',
+      () => _Lists(2006).playLateNewsOfAnUndoneDelete());
+  test('an older copy a clash brings does not take an amount back',
+      () => _Lists(2007).playAmountAfterAMetTick());
   test("a housemate's line shows whatever refreshes it crosses", () {
     for (var after = 0; after < 1500; after += 15) {
       _Lists(after + 1).playCrossingRefreshes(after);

@@ -3616,8 +3616,12 @@ class ListRepository {
         final row = await (_db.select(_db.listItemsTable)
               ..where((t) => t.id.equals(itemId)))
             .getSingleOrNull();
-        if (row != null) {
-          final theirs = ListItem.fromJson(current);
+        final theirs = ListItem.fromJson(current);
+        if (row != null && _isOlder(theirs, row)) {
+          // A later op of ours was answered since, with more on the line than
+          // this copy has: the read brings all of it.
+          _owedRefresh.add(row.listId);
+        } else if (row != null) {
           await _db.upsertListItemsRows([
             _toListItemsRow(_withLocalFields(
                 theirs,
@@ -4311,13 +4315,11 @@ class ListRepository {
       case 'list:item_deleted':
         // The delete itself is unambiguous, so apply it right away; the
         // refresh reconciles positions and anything else that moved. Unless
-        // this device has since put the row back (an undo whose restore is
-        // still queued): the event is the late echo of the delete it undid.
+        // a change of this device's to the row is queued: the event may be
+        // the late echo of a delete undone since, so the read decides.
         if (itemId != null) {
           await _db.transaction(() async {
-            if (await _db.pendingOpCountForEntity('restoreItem', itemId) > 0) {
-              return;
-            }
+            if (await _hasQueuedOpFor(itemId)) return;
             _deletedElsewhere[itemId] = _asked;
             await _db.deleteListItemsByIds([itemId]);
             await _patchListPreviewFromLocalItems(listId);
