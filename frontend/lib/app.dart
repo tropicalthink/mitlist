@@ -32,9 +32,11 @@ import 'providers/home_widgets_provider.dart';
 import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/first_list_page.dart';
 import 'services/invite_door.dart';
 import 'services/product_events.dart';
 import 'services/words/words.dart';
+import 'utils/silent_failure.dart';
 import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/menu_arrow_keys.dart';
@@ -85,6 +87,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       _wasOffline = false;
     });
     unawaited(InviteDoor(ref).open());
+    if (ref.read(firstListPageProvider) case final page?) {
+      // They have an account here after all: the app's own way in.
+      unawaited(ref.read(authBootstrapProvider.future).then((signedIn) async {
+        if (!signedIn) return;
+        await WidgetsBinding.instance.endOfFrame;
+        await page.leave();
+      }).catchError(reportSilentFailure));
+    }
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
       // finishes. Subscribe immediately; failed delivery is retained and

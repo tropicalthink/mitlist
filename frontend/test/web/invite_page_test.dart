@@ -89,6 +89,8 @@ void main() {
         ('accent', scheme.primary),
         ('accentText', tones.primaryText),
         ('error', scheme.error),
+        ('line', scheme.outlineVariant),
+        ('hint', theme.inputDecorationTheme.hintStyle!.color!),
       ]) {
         expect(block, contains('--$name: ${css(colour)};'),
             reason: '$name, ${scheme.brightness.name}');

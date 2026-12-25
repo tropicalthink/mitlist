@@ -47,20 +47,23 @@
     :root {
       --surface: #FFFCF7; --raised: #FFFFFF; --ink: #1A1714; --muted: #5A5147;
       --control: #766C60; --off: #EDEAE5; --accent: #F97316;
-      --accentText: #C2410C; --error: #B91C1C;
+      --accentText: #C2410C; --error: #B91C1C; --line: #DCD6C7;
+      --hint: #766C60;
     }
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] {
       color-scheme: dark;
       --surface: #1A1714; --raised: #26211D; --ink: #FFFCF7; --muted: #DCD6C7;
       --control: #988F80; --off: #2C2926; --accent: #FB923C;
-      --accentText: #FB923C; --error: #F87171;
+      --accentText: #FB923C; --error: #F87171; --line: #453D36;
+      --hint: #BAB1A1;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme]) {
         --surface: #1A1714; --raised: #26211D; --ink: #FFFCF7; --muted: #DCD6C7;
         --control: #988F80; --off: #2C2926; --accent: #FB923C;
-        --accentText: #FB923C; --error: #F87171;
+        --accentText: #FB923C; --error: #F87171; --line: #453D36;
+        --hint: #BAB1A1;
       }
     }
     html, body { background: var(--surface); }
@@ -85,10 +88,11 @@
 </head>
 <body>
   <div id="loading" aria-hidden="true">mitlist</div>
-  <!-- tool/finish_web_build.dart puts both scripts into this file, with the
+  <!-- tool/finish_web_build.dart puts these scripts into this file, with the
        names of the build's files, so a visit starts without a second round
        trip. As they stand they work too (flutter run). -->
   <script src="invite_page.js"></script>
+  <script src="first_list.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

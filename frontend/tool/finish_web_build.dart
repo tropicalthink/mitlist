@@ -120,6 +120,10 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   at('sqlite3.wasm').copySync('$root/$sqlite');
   main = _replaceOnce(main, '"/sqlite3.wasm"', '"/$sqlite"');
   at('main.dart.js').writeAsStringSync(main);
+  // What the first list's page reads lines with, for whoever types before the
+  // app is there.
+  final reader = 'js/words.${_hash([at('first_list_words.dart.js')])}.js';
+  at('first_list_words.dart.js').renameSync('$root/$reader');
   final early = _partsFor(main, ['de', 'en', 'es', 'fr', 'nl', 'lists']);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
@@ -187,6 +191,16 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
       'var PARTS = {};', 'var PARTS = ${jsonEncode(early)};');
   html = _replaceOnce(html, '<script src="invite_page.js"></script>',
       '<script>${_inline(invitePage)}</script>');
+  var firstList = at('first_list.js').readAsStringSync();
+  firstList =
+      _replaceOnce(firstList, "'first_list_words.dart.js'", "'/$reader'");
+  if (!firstList.contains("'assets/assets/fonts/")) {
+    throw StateError('first_list.js names no fonts');
+  }
+  firstList = firstList.replaceAll(
+      "'assets/assets/fonts/", "'/$assets/assets/assets/fonts/");
+  html = _replaceOnce(html, '<script src="first_list.js"></script>',
+      '<script>${_inline(firstList)}</script>');
   html = _replaceOnce(
       html,
       '<script src="flutter_bootstrap.js" async></script>',
@@ -219,14 +233,19 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     part.deleteSync();
   }
 
-  for (final gone in ['invite_page.js', 'flutter_bootstrap.js', 'flutter.js']) {
+  for (final gone in [
+    'invite_page.js',
+    'first_list.js',
+    'flutter_bootstrap.js',
+    'flutter.js',
+  ]) {
     at(gone).deleteSync();
   }
 }
 
 /// [address, size, hash] of each file kept on a device that has opened the app
 /// once. The licences (1.5 MB, one page about the app) stay with the server,
-/// and so do the scanner's models and runtime (21 MB): its worker keeps those
+/// as do the words of the first list's page (it never opens offline), and so do the scanner's models and runtime (21 MB): its worker keeps those
 /// itself from the first scan on.
 List<List<Object>> _filesToSave(Directory web) {
   final files = [
@@ -245,6 +264,7 @@ List<List<Object>> _filesToSave(Directory web) {
   return [
     for (final file in files)
       if (!file.path.endsWith('/NOTICES') &&
+          !file.path.contains('/js/words.') &&
           !file.path.contains('/assets/models/scan/'))
         [
           Uri.encodeFull(file.path.substring(web.path.length)),
@@ -312,8 +332,12 @@ String _attribute(String value) =>
     const HtmlEscape(HtmlEscapeMode.attribute).convert(value);
 
 /// A script inside a page ends at the first closing tag, wherever it is.
-String _inline(String script) =>
-    script.replaceAll('</script', r'<\/script').replaceAll('<!--', r'<\!--');
+/// Nor does a visitor's phone need the comments; only whole lines of them go,
+/// so nothing inside a string does.
+String _inline(String script) => script
+    .replaceAll(RegExp(r'^[ \t]*(//.*)?\n', multiLine: true), '')
+    .replaceAll('</script', r'<\/script')
+    .replaceAll('<!--', r'<\!--');
 
 String _hash(List<File> files, {String? relativeTo}) {
   var hash = _seed;

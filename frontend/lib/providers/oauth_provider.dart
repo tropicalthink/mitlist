@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../config/api_config.dart';
 import '../config/api_level.dart';
 import '../services/api_client.dart';
+import '../services/first_list_page.dart' show takeFirstAnswer;
 
 /// Which sign-in methods the backend offers. `password` covers the whole
 /// email + password surface: login, registration, reset and change-password.
@@ -52,6 +56,15 @@ final serverProvidersAnswerProvider = FutureProvider<Map<String, dynamic>?>((
   ref,
 ) async {
   final dio = ref.watch(dioProvider);
+  if (takeFirstAnswer(ApiConfig.baseUrl) case final told?) {
+    ServerFit.current = ServerFit.of(told);
+    // Asked again when nobody waits for it, for the copy a launch without a
+    // connection starts from (ResponseCacheInterceptor).
+    Timer(const Duration(seconds: 10), () {
+      unawaited(dio.get('/oauth/providers').then((_) {}, onError: (_) {}));
+    });
+    return told;
+  }
   try {
     final response = await dio.get('/oauth/providers');
     final data = response.data;

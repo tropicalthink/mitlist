@@ -19,6 +19,8 @@ import '../../services/api_error_mapper.dart' show ApiException;
 import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/device_time_zone.dart';
 import '../../services/first_home.dart';
+import '../../services/first_list_page.dart';
+import '../../services/first_list_words.dart';
 import '../../services/guest_check.dart' show GuestCheckException;
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
@@ -130,9 +132,17 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       ProductEventName.welcomeShown,
       props: {'path': 'cold_start'},
     );
+    // Drawn in HTML already, and written on: this goes on from there.
+    final page = ref.read(firstListPageProvider);
+    final there = page?.state;
     // Lines from an earlier visit are on the first frame.
     final kept = loadedPrefs?.getStringList(ColdStartLines.key);
-    if (kept != null) {
+    if (page != null && there != null) {
+      _page = page;
+      _show(there);
+      if (_typingAWord) _suggestFor(composerQuery(_composer.text));
+      page.listen(_onPage);
+    } else if (kept != null) {
       _lines.addAll(kept);
     } else if (loadedPrefs == null) {
       unawaited(_restoreLines());
@@ -140,10 +150,61 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (_page case final page?) return page.ready();
       _composerFocus.requestFocus();
-      // Lines typed on an earlier visit still need their list.
-      if (_lines.isNotEmpty || !ref.read(coldStartWaitsProvider)) _begin();
+      _beginIfWanted();
     });
+  }
+
+  /// The HTML page this screen takes over from, while it is still in front.
+  FirstListPage? _page;
+
+  void _show(FirstListState there) {
+    _lines
+      ..clear()
+      ..addAll(there.lines);
+    _ticked
+      ..clear()
+      ..addAll(there.ticked);
+    _backWanted = there.back;
+    _editWanted = there.edit;
+    _composer.value =
+        TextEditingValue(text: there.text, selection: there.selection);
+  }
+
+  /// Behind the page this screen shows the same as it changes, so nothing
+  /// moves when it goes.
+  void _onPage(FirstListState there) {
+    if (!mounted) return;
+    setState(() => _show(there));
+    if (there.last) unawaited(_takeOver(there));
+  }
+
+  Future<void> _takeOver(FirstListState there) async {
+    final page = _page;
+    if (page == null) return;
+    _page = null;
+    if (there.focused) _composerFocus.requestFocus();
+    await WidgetsBinding.instance.endOfFrame;
+    // What was typed in between still comes, before this is done.
+    await page.leave();
+    if (!mounted) return;
+    _keepLines();
+    switch (there.act) {
+      case FirstListAct.invite:
+        await _haveInvite();
+      case FirstListAct.signIn:
+        return _signIn();
+      case null:
+    }
+    if (mounted) _beginIfWanted();
+  }
+
+  /// Lines typed before still need their list, and so does back.
+  void _beginIfWanted() {
+    if (_lines.isNotEmpty || _backWanted || !ref.read(coldStartWaitsProvider)) {
+      _begin();
+    }
   }
 
   bool _begun = false;
@@ -163,14 +224,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   void _onComposerText() {
     final words = _typingAWord ? composerQuery(_composer.text) : '';
     if (words == _suggestedFor) return;
+    setState(() => _suggestFor(words));
+  }
+
+  void _suggestFor(String words) {
     // The everyday words answer with the keystroke, as on the list.
-    setState(() {
-      _suggestedFor = words;
-      _suggestions
-        ..beginQuery(words)
-        ..setListItemSuggestions(linesLike(_items, words))
-        ..setEveryday(everydayGroceries(words, lang: groceryDisplayLang));
-    });
+    _suggestedFor = words;
+    _suggestions
+      ..beginQuery(words)
+      ..setListItemSuggestions(linesLike(_items, words))
+      ..setEveryday(everydayGroceries(words, lang: groceryDisplayLang));
     _suggestWait?.cancel();
     if (words.length < 2) return;
     _suggestWait = Timer(const Duration(milliseconds: 100),
@@ -208,7 +271,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (!picked.isOnList) return;
     // With an amount, or among others, it goes in as typed.
     if (splitComposerItems(_composer.text).length > 1 ||
-        !_bare(parseAddLine(_composer.text))) {
+        !isBareItem(parseAddLine(_composer.text))) {
       return;
     }
     _addLines([picked.name]);
@@ -216,29 +279,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _composerFocus.requestFocus();
   }
 
-  /// Line [i] as the list will have it: "2 kg rice" is rice, two kilos.
-  ListItem _itemAt(int i) {
-    final parsed = parseAddLine(_lines[i]);
-    return ListItem(
-      id: 'cold-start-$i',
-      listId: 'cold-start',
-      name: parsed.name,
-      quantity: parsed.quantity,
-      unit: parsed.unit,
-      note: parsed.note,
-      checked: _ticked.contains(i),
-      position: i,
-      createdAt: _shownAt,
-      updatedAt: _shownAt,
-    );
-  }
-
-  Iterable<ListItem> get _items =>
-      [for (var i = 0; i < _lines.length; i++) _itemAt(i)];
-
-  static bool _bare(ParsedComposerItem item) =>
-      item.quantity == 1 && item.unit.isEmpty;
-  final _shownAt = DateTime.now();
+  List<ListItem> get _items => firstListItems(_lines, _ticked);
 
   @override
   void dispose() {
@@ -307,7 +348,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// it is more of it, a line of its own until the list exists.
   bool _alreadyHere(String line, {required bool alone}) {
     final item = parseAddLine(line);
-    if (!_bare(item)) return false;
+    if (!isBareItem(item)) return false;
     final there = matchingThing(_items, item.name);
     if (there == null) return false;
     final at = there.position;
@@ -834,7 +875,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                           for (var i = 0; i < _lines.length; i++)
                             ListItemLine(
                               key: ValueKey('cold-start-line-$i'),
-                              item: _itemAt(i),
+                              item: firstListItem(_lines, _ticked, i),
                               showPicture: true,
                               // The person's own tick, drawn by the pen (plan 072);
                               // its haptic plays as the pen lifts.

@@ -31,6 +31,7 @@ void main() {
     File('web/index.html').copySync('${web.path}/index.html');
     for (final name in [
       'invite_page.js',
+      'first_list.js',
       'service_worker.js',
       'notification_copy.js',
       'offline_worker.js',
@@ -45,6 +46,7 @@ void main() {
     put('sqlite3.wasm', 'sqlite');
     put('drift_worker.dart.js', worker);
     put('scan_worker.dart.js', 'scanner');
+    put('first_list_words.dart.js', 'words');
     put('scan/ort.wasm.min.js', 'runtime');
     put('assets/assets/models/scan/recognizer.onnx', 'model');
     put('assets/NOTICES', 'licences');
@@ -113,6 +115,17 @@ void main() {
     expect(html, isNot(contains('src="')));
     expect(html, contains('mitlistInvite'));
     expect(File('${web.path}/flutter_bootstrap.js').existsSync(), isFalse);
+    // The first list's page is in it too, with the build's own faces and
+    // reader of lines.
+    expect(html, contains('mitlistFirstList'));
+    final faces = RegExp(r"'/(a/[^']+\.ttf)'").allMatches(html);
+    expect(faces, hasLength(3));
+    expect(File('${web.path}/${faces.first[1]}').readAsStringSync(), 'the cut');
+    final words = RegExp(r"READER = '/([^']+)'").firstMatch(html)![1]!;
+    expect(File('${web.path}/$words').readAsStringSync(), 'words');
+    for (final gone in ['first_list.js', 'first_list_words.dart.js']) {
+      expect(File('${web.path}/$gone').existsSync(), isFalse);
+    }
     expect(
         web.listSync(recursive: true).whereType<File>().where((f) =>
             f.path.contains('part.js') ||
@@ -144,6 +157,8 @@ void main() {
       expect(hash, 'sha256-${base64.encode(sha256.convert(bytes).bytes)}',
           reason: path);
     }
+    // The first list's page never opens offline: the app does.
+    expect(files.keys.where((path) => path.contains('words')), isEmpty);
     // All the page names, the app, its parts, the database and its worker.
     for (final file in named(page()).where((f) => f.contains('/'))) {
       expect(files, contains('/$file'));
@@ -152,7 +167,7 @@ void main() {
       for (final f in Directory('${web.path}/$dir')
           .listSync(recursive: true)
           .whereType<File>()
-          .where((f) => !f.path.contains('js/files.'))) {
+          .where((f) => !RegExp(r'js/(files|words)\.').hasMatch(f.path))) {
         expect(files, contains(f.path.substring(web.path.length)));
       }
     }

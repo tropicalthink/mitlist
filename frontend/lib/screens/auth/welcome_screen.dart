@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../router_redirect.dart';
+import '../../services/first_list_page.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../theme/spacing.dart';
@@ -118,6 +119,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         return const ColdStartScreen();
       }
     }
+    // The list drawn in HTML was not the way in after all.
+    unawaited(ref.read(firstListPageProvider)?.leave());
     return _buildAccountFirst(invited ? invite : null);
   }
 

@@ -15,6 +15,7 @@ import 'app_check_service.dart';
 import 'turnstile_service.dart';
 import 'fcm_service.dart';
 import 'first_home.dart' show ColdStartLines;
+import 'first_list_page.dart' show takeSignedOut;
 import 'pending_guest_conversion.dart';
 import 'push_subscription_service.dart';
 import 'token_store.dart';
@@ -840,6 +841,8 @@ class AuthService {
       if (ApiConfig.isWeb) {
         if (!await _finishSignOut()) return false;
         final me = cachedMe;
+        // The page asked that already, while the app was on its way.
+        if (me == null && takeSignedOut(ApiConfig.baseUrl)) return false;
         final refresh = TokenRefreshCoordinator(_tokenStore, _dio,
                 patience: me == null ? webVisitorPatience : null)
             .refreshDetailed()
