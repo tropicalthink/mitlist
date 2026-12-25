@@ -66,4 +66,9 @@ ENV MITLIST_API_UPSTREAM=http://backend:8000
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 # off: every browser throws away the app it saved, on its next visit.
 ENV MITLIST_WEB_OFFLINE=on
+# Which sites may show the app inside a page of theirs, and what a browser
+# that came over https is told about keeping to it (empty: nothing), see
+# nginx/default.conf.template.
+ENV MITLIST_FRAME_ANCESTORS="'self'"
+ENV MITLIST_HSTS=""
 EXPOSE 80

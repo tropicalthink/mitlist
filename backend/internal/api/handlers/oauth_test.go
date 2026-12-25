@@ -117,17 +117,49 @@ func TestOAuth_AppleCallback_FormPost_UsesServerRedirectFlow(t *testing.T) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	// The server-side flow needs the redirect cookie; a mismatched state cookie
 	// forces the pre-login redirect-with-error branch (no service call).
+	back := "mitlist:///auth/callback"
 	req.AddCookie(&http.Cookie{
 		Name:  "oauth_redirect_uri",
-		Value: base64.URLEncoding.EncodeToString([]byte("https://app.mitlist.me/auth/callback")),
+		Value: base64.URLEncoding.EncodeToString([]byte(back)),
 	})
 	req.AddCookie(&http.Cookie{Name: "oauth_state", Value: "cookie_state"})
 	r.ServeHTTP(rec, req)
 
 	require.Equal(t, http.StatusFound, rec.Code)
 	loc := rec.Header().Get("Location")
-	assert.Contains(t, loc, "https://app.mitlist.me/auth/callback")
+	assert.Contains(t, loc, back)
 	assert.Contains(t, loc, "error=invalid+oauth+state")
+}
+
+// The address a sign-in round trip ends on comes back in a cookie. One that
+// is not on the allowlist is never redirected to, whatever else the request
+// says: not with an error, and not with a sign-in.
+func TestOAuth_Callback_OnlyRedirectsToAllowedAddresses(t *testing.T) {
+	h := NewOAuthHandler(testCfg, nil)
+	r := chi.NewRouter()
+	r.Get("/api/v1/oauth/google/callback", h.GetGoogleCallback)
+	r.Get("/api/v1/oauth/apple/callback", h.GetAppleCallback)
+	r.Post("/api/v1/oauth/apple/callback", h.PostAppleCallback)
+
+	for _, elsewhere := range []string{
+		"https://elsewhere.example/auth/callback",
+		strings.TrimRight(testCfg.FrontendURL, "/") + ".elsewhere.example/auth/callback",
+		strings.TrimRight(testCfg.FrontendURL, "/") + "/auth/callback/../../elsewhere",
+		"mitlist://elsewhere/auth/callback",
+		"javascript:alert(1)",
+	} {
+		for _, query := range []string{"?state=s&error=access_denied", "?state=other&code=c", "?state=s&code=c"} {
+			for _, path := range []string{"/api/v1/oauth/google/callback", "/api/v1/oauth/apple/callback"} {
+				rec := httptest.NewRecorder()
+				req := httptest.NewRequest("GET", path+query, nil)
+				req.AddCookie(&http.Cookie{Name: "oauth_redirect_uri", Value: base64.URLEncoding.EncodeToString([]byte(elsewhere))})
+				req.AddCookie(&http.Cookie{Name: "oauth_state", Value: "s"})
+				r.ServeHTTP(rec, req)
+				assert.Equal(t, http.StatusBadRequest, rec.Code, "%s %s%s", elsewhere, path, query)
+				assert.Empty(t, rec.Header().Get("Location"), "%s %s%s", elsewhere, path, query)
+			}
+		}
+	}
 }
 
 func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {

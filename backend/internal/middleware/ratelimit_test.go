@@ -166,3 +166,46 @@ func TestRateLimitLetsAHouseholdInTogether(t *testing.T) {
 		map[int]int{http.StatusOK: authIPCapacity, http.StatusTooManyRequests: 5},
 		statusesFrom(t, ip, "/api/v1/auth/password-reset", authIPCapacity+5))
 }
+
+// A request that stands for many is counted whole or not at all: refused, it
+// has spent nothing, so the next try is not further from being let through.
+func TestLimiterCountsManyAtOnceOrNone(t *testing.T) {
+	limiter := NewLimiter()
+	ok, _ := limiter.AllowN("person", 10, 1, 100, 6)
+	require.True(t, ok)
+	ok, wait := limiter.AllowN("person", 10, 1, 100, 6)
+	require.False(t, ok)
+	require.InDelta(t, 2, wait, 0.001, "four are left, six are asked: two seconds")
+	ok, _ = limiter.AllowN("person", 10, 1, 100, 4)
+	require.True(t, ok, "the refusal spent nothing")
+	ok, _ = limiter.AllowN("person", 10, 1, 100, 1)
+	require.False(t, ok)
+	ok, _ = limiter.AllowN("person", 10, 1, 106, 6)
+	require.True(t, ok)
+	// More than a full budget is asked as a full one, so it can ever pass.
+	ok, _ = limiter.AllowN("other", 10, 1, 100, 50)
+	require.True(t, ok)
+}
+
+// One IPv6 network is one caller to the per-address budget, as one IPv4
+// address is; another network is another caller.
+func TestRateLimitCountsANetworkAsOneCaller(t *testing.T) {
+	handler := RateLimit("/api")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	send := func(addr string) int {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/lists", nil)
+		req.RemoteAddr = addr
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	last := 0
+	for i := range ipCapacity + 50 {
+		last = send("[2001:db8:77:1:" + strconv.FormatInt(int64(i+1), 16) + "::9]:4000")
+	}
+	require.Equal(t, http.StatusTooManyRequests, last)
+	require.Equal(t, http.StatusNoContent, send("[2001:db8:77:2::9]:4000"))
+	require.Equal(t, "2001:db8:77:1::/64", LimitAddress(&http.Request{RemoteAddr: "[2001:db8:77:1:aa:bb:cc:dd]:1"}))
+	require.Equal(t, "203.0.113.9", LimitAddress(&http.Request{RemoteAddr: "203.0.113.9:1"}))
+}

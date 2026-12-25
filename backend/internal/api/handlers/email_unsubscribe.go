@@ -70,7 +70,7 @@ func (h *EmailUnsubscribeHandler) Unsubscribe(w http.ResponseWriter, r *http.Req
 		linkLanguage = ""
 	}
 	text := onboarding.UnsubscribePageCopy(pageLanguage(linkLanguage, nil, r))
-	if !middleware.CheckLimit("email-unsubscribe:"+middleware.ExtractIP(r), 20, 20.0/600) {
+	if !middleware.CheckLimit("email-unsubscribe:"+middleware.LimitAddress(r), 20, 20.0/600) {
 		w.Header().Set("Retry-After", "60")
 		http.Error(w, text.Busy, http.StatusTooManyRequests)
 		return

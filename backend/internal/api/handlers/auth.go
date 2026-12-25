@@ -411,13 +411,13 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A spoken invite code is budgeted by the sender's address.
-	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	ctx := services.WithClientIP(r.Context(), middleware.LimitAddress(r))
 	user, claim, err := h.userService.Register(ctx, services.RegisterInput{
 		Email:      req.Email,
 		Password:   req.Password,
 		FirstName:  req.FirstName,
 		LastName:   req.LastName,
-		ClientIP:   middleware.ExtractIP(r),
+		ClientIP:   middleware.LimitAddress(r),
 		InviteCode: req.InviteCode,
 		Language:   requestLanguage(r),
 	})
@@ -474,7 +474,7 @@ func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Req
 	}
 	// Deliberately return the same response for every address: whatever fails
 	// does so before anyone looks whose it is.
-	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.ExtractIP(r), requestLanguage(r)); err != nil {
+	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.LimitAddress(r), requestLanguage(r)); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -488,7 +488,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password, middleware.ExtractIP(r))
+	user, access, refresh, err := h.userService.Login(r.Context(), req.Email, req.Password, middleware.LimitAddress(r))
 	triedSignIn(watch.GateSignInPass, r, err)
 	if err != nil {
 		api.RespondError(w, err)
@@ -516,7 +516,7 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	credential := refreshCredential(r, req.RefreshToken)
 	tried := func(err error) {
 		if credential != "" { // a browser nobody is signed in on asks too
-			watch.Tried(watch.GateRefresh, middleware.ExtractIP(r), err == nil)
+			watch.Tried(watch.GateRefresh, middleware.LimitAddress(r), err == nil)
 		}
 	}
 	claims, err := h.jwtService.ParseRefreshToken(credential)
@@ -590,7 +590,7 @@ func (h *AuthHandler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.ExtractIP(r), requestLanguage(r)); err != nil {
+	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.LimitAddress(r), requestLanguage(r)); err != nil {
 		// Whatever failed did so before anyone looked whose address it is, so
 		// the answer reveals nothing; it beats claiming a code was sent.
 		api.RespondError(w, err)
@@ -744,7 +744,7 @@ func guestWho(r *http.Request) string {
 	if id := r.Header.Get("X-Mitlist-Install-ID"); id != "" {
 		return id
 	}
-	return middleware.ExtractIP(r)
+	return middleware.LimitAddress(r)
 }
 
 // triedSignIn counts a sign-in for the watch: through, turned away, or
@@ -752,12 +752,12 @@ func guestWho(r *http.Request) string {
 func triedSignIn(gate watch.Gate, r *http.Request, err error) {
 	switch status := api.HTTPStatusForError(err); {
 	case err == nil:
-		watch.Tried(gate, middleware.ExtractIP(r), true)
+		watch.Tried(gate, middleware.LimitAddress(r), true)
 		watch.Count(string(gate), "ok")
 	// 400 is what a wrong password answers, and what everyone would get if
 	// passwords could no longer be checked.
 	case status == http.StatusBadRequest, status == http.StatusUnauthorized, status >= http.StatusInternalServerError:
-		watch.Tried(gate, middleware.ExtractIP(r), false)
+		watch.Tried(gate, middleware.LimitAddress(r), false)
 		watch.Count(string(gate), "failed")
 	}
 }
@@ -814,7 +814,7 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	// a working household invite (?invite_code=), a closed one does not.
 	// Without an invite a guest starts only where guest start is on (D-79);
 	// elsewhere it needs a working invite whatever the mode.
-	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	ctx := services.WithClientIP(r.Context(), middleware.LimitAddress(r))
 	r = r.WithContext(ctx)
 	inviteCode := r.URL.Query().Get("invite_code")
 	allow := h.signup.Allow
@@ -864,7 +864,7 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, access, refresh, err := h.guestService.CreateGuestForIdentity(
-		ctx, middleware.ExtractIP(r), installIdentity, r.Header.Get("X-Mitlist-Install-ID"),
+		ctx, middleware.LimitAddress(r), installIdentity, r.Header.Get("X-Mitlist-Install-ID"),
 		services.GuestProfile{FirstName: req.FirstName, Language: language, TimeZone: req.TimeZone},
 	)
 	if err != nil {
