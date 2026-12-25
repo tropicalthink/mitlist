@@ -414,7 +414,7 @@ class Life implements Surroundings {
       _tagOfId[c.id] ?? '?${c.id}',
       1,
       c.id,
-      '${c.id} of ${_id(c.recipeId)} planned ${_id(c.mealPlanId)} '
+      '${c.id} of ${_id(c.recipeId)} planned ${_id(_there(c.mealPlanId))} '
           'for ${c.servings}',
       links: {'recipe': c.recipeId, 'meal': c.mealPlanId});
 
@@ -426,9 +426,9 @@ class Life implements Surroundings {
           '${n.color} ${n.linkedEntityType} ${_id(n.linkedEntityId)}',
       links: {'link': n.linkedEntityId});
 
-  /// What a line is for, while that is there. When a dinner or chore is
-  /// deleted the server lets the line's link go without a word to the open
-  /// apps, which keep it: it leads nowhere and shows nowhere (what is asked
+  /// What a line is for (or which dinner a cook was of), while that is
+  /// there. When a dinner or chore is deleted the server lets the link go
+  /// without a word to the open apps, which keep it: it leads nowhere and shows nowhere (what is asked
   /// is "the lines of this dinner", never "the dinner of this line"), so a
   /// link to something gone counts as none. A receipt is different: the
   /// line says "Ticked by the receipt", and must stop when it is deleted.
