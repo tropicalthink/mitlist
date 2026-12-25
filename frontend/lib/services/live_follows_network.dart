@@ -13,7 +13,10 @@ import 'sse_service.dart';
 /// ([SseService.backOnline]); the same when a single read was lost without
 /// the network ever being known gone ([ConnectivityService.onReadsMissed]).
 class LiveFollowsNetwork {
-  LiveFollowsNetwork(ConnectivityService connectivity, this._sse) {
+  LiveFollowsNetwork(ConnectivityService connectivity, this._sse)
+      // Made after the network was found gone (an app opened without one),
+      // it never hears that flip: what was read then failed all the same.
+      : _wasOffline = connectivity.isKnownOffline {
     _subs = [
       connectivity.onStatusChange.listen((online) {
         if (!online) {
@@ -30,7 +33,7 @@ class LiveFollowsNetwork {
 
   final SseService Function() _sse;
   late final List<StreamSubscription<Object?>> _subs;
-  bool _wasOffline = false;
+  bool _wasOffline;
 
   void dispose() {
     for (final sub in _subs) {

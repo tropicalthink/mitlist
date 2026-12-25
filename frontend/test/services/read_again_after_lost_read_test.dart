@@ -177,6 +177,41 @@ void main() {
   });
 
   test(
+      'an app that found the network gone before it began to follow it still '
+      'has every screen read again once it is back', () {
+    fakeAsync((async) {
+      var up = false;
+      final connectivity = _connectivity(reachable: () => up);
+      // What it read at its start failed.
+      for (var i = 0; i < 5; i++) {
+        connectivity.reportRequestOutcome(reachable: false);
+      }
+      async.elapse(const Duration(seconds: 1));
+      expect(connectivity.isKnownOffline, isTrue);
+
+      final tokens = FakeTokenStore();
+      unawaited(tokens.save(accessToken: 'a', refreshToken: 'r'));
+      final sse = SseService(tokens, TokenRefreshCoordinator(tokens, Dio()),
+          () => connectivity.isKnownOffline, Random(1), (_) => _Line(() => up));
+      LiveFollowsNetwork(connectivity, () => sse);
+      final heard = <SseEvent>[];
+      sse.events.listen(heard.add);
+      unawaited(sse.connect('g1'));
+      async.elapse(const Duration(seconds: 1));
+
+      up = true;
+      // (Not the minute after which a silent stream is replaced, which has
+      // the screens read again by itself.)
+      async.elapse(const Duration(seconds: 10));
+      expect(connectivity.isKnownOffline, isFalse);
+      expect(
+          [for (final e in heard.where((e) => e.isResync)) e.groupId], ['g1']);
+      sse.dispose();
+      connectivity.dispose();
+    });
+  });
+
+  test(
       'with nothing else asking, the stream notices that the server is gone '
       'and is back within moments of its return', () {
     fakeAsync((async) {
