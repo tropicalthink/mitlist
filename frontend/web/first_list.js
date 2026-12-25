@@ -710,14 +710,28 @@
 
   // ---- Whether to draw it --------------------------------------------------
 
+  // The page asks for the app's fonts ahead (tool/finish_web_build.dart).
+  // Asked again while they are on their way, WebKit fetches them a second
+  // time, so this waits for them and then has them from the browser.
+  function bytesOf(name) {
+    var url = FACES[name];
+    var ahead = document.querySelector('link[rel=preload][href="' + url + '"]');
+    var come = !ahead || !ahead.relList.supports('preload') ||
+        performance.getEntriesByName(ahead.href).length;
+    return (come ? Promise.resolve() : new Promise(function (go) {
+      ahead.addEventListener('load', go);
+      ahead.addEventListener('error', go);
+    })).then(function () { return fetch(url); })
+      .then(function (r) { return r.arrayBuffer(); });
+  }
   Promise.all(['text', 'title'].map(function (name) {
-    return fetch(FACES[name]).then(function (r) { return r.arrayBuffer(); })
+    return bytesOf(name)
       .then(function (bytes) { return new FontFace('mitlist ' + name, bytes, {weight: '100 900'}).load(); })
       .then(function (face) { document.fonts.add(face); });
   })).then(function () {
     if (list) { measure(); fit(); strikes(); }
-    return fetch(FACES.picture);
-  }).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
+    return bytesOf('picture');
+  }).then(function (bytes) {
     return new FontFace('mitlist picture', bytes).load();
   }).then(function (face) { document.fonts.add(face); }).catch(function () {});
 
