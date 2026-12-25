@@ -4,6 +4,7 @@
 package observability
 
 import (
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/getsentry/sentry-go"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // keptHeaders are the only request headers a report keeps: enough to read
@@ -58,10 +60,12 @@ func Init(cfg *config.Config, version string) (flush func(), enabled bool, err e
 		TracesSampleRate: cfg.SentryTracesSampleRate,
 		SendDefaultPII:   false,
 		BeforeSend:       scrubEvent,
+		HTTPTransport:    deliveries{http.DefaultTransport},
 	})
 	if initErr != nil {
 		return noop, false, initErr
 	}
+	watch.Here().InUse(watch.ErrorReports, 0, nil)
 
 	return func() { sentry.Flush(2 * time.Second) }, true, nil
 }

@@ -315,7 +315,7 @@ func TestAttachmentService_CleanupRetriesFailedObjectDeletion(t *testing.T) {
 
 	cleaned, err := svc.CleanupExpiredUploads(context.Background())
 
-	require.NoError(t, err)
+	require.ErrorContains(t, err, "none of 1 stored files", "a sweep that deletes nothing at all has failed")
 	require.Zero(t, cleaned)
-	require.False(t, repo.deleteCalled)
+	require.False(t, repo.deleteCalled, "and the file is tried again")
 }

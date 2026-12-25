@@ -44,6 +44,15 @@ class ApiException implements Exception {
   /// the action depends on (a password reset). Callers say so plainly.
   bool get isEmailUnavailable => code == 'email_unavailable';
 
+  /// With [isEmailUnavailable]: true when the server usually can send email
+  /// and only cannot at the moment, so trying again later helps.
+  bool get isEmailDown {
+    final data = cause?.response?.data;
+    return isEmailUnavailable &&
+        data is Map<String, dynamic> &&
+        data['reason'] == 'right_now';
+  }
+
   @override
   String toString() => message;
 }

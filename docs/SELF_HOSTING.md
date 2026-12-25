@@ -231,6 +231,12 @@ start, `./mitlist start` prints the setting at fault and how to fix it.
 - **I changed `POSTGRES_PASSWORD` and now it does not start.** The database
   keeps the password it was made with. Put the old one back.
 
+- **Email or notifications stopped.** The server page in the app (You > Server)
+  and `./mitlist doctor` say what is down, since when and why, for instance a
+  password the mail server no longer takes. Fix the setting and run
+  `./mitlist start`; it notices by itself within minutes that it works again,
+  and codes that people still wait for go out then.
+
 ### What does it send out?
 
 Once a day it asks the image registry which versions exist, without saying who
@@ -256,7 +262,8 @@ All optional, all in `.env`, applied with `./mitlist start`.
 | Browsers do not keep the app for when there is no connection | `MITLIST_WEB_OFFLINE=off`; those that have it drop it on their next visit |
 | Limits for guests and spoken invite codes | `GUEST_*` and `INVITE_CODE_*` |
 | Old guest-only households deleted | `ABANDONED_HOUSEHOLD_CLEANUP=delete` |
-| Error reports to your own Sentry or GlitchTip | `SENTRY_DSN` |
+| Error reports to your own Sentry or GlitchTip | `SENTRY_DSN`; also one report when something outside stops working and one when it is back |
+| Your monitoring asks whether all is well | `ADMIN_USER` and `ADMIN_PASS`, then `GET /internal/outages` with them: 200, or 503 with what is down. Closed to everyone while they are empty. Not on the web address: ask from a container on the same Docker network, `http://mitlist:8000/internal/outages` |
 | The image from Docker Hub | `MITLIST_IMAGE=tropicalthink/mitlist`: the same image as the default on `ghcr.io` |
 | Your own images | `MITLIST_IMAGE` and `MITLIST_TAG`; [release-images.yml](../.github/workflows/release-images.yml) builds them in a fork |
 | Build from source | see [below](#build-it-yourself) |

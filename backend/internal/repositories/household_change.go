@@ -128,7 +128,7 @@ func (r *GroupRepository) ChangeMember(ctx context.Context, q MemberQuestion, de
 			WHERE group_id = $1 AND user_id = $2`, Args: []any{q.GroupID, q.UserID}})
 		writes = append(writes, admitting(rotations, now.Members, q.UserID)...)
 	case change.Stay != nil:
-		writes = append(writes, staying(q.GroupID, q.UserID, *change.Stay))
+		writes = append(writes, staying(q.GroupID, q.UserID, *change.Stay)...)
 		if day := change.Stay.LeavesOn; day != nil {
 			var give []trip.Statement
 			turns.household.LeavingOn(q.UserID, *day)
@@ -172,15 +172,19 @@ func leaving(groupID, userID uuid.UUID, removedBy *uuid.UUID) []trip.Statement {
 	return writes
 }
 
-func staying(groupID, userID uuid.UUID, s Stay) trip.Statement {
+func staying(groupID, userID uuid.UUID, s Stay) []trip.Statement {
 	// A changed day is reminded again.
-	return trip.Statement{SQL: `
+	writes := []trip.Statement{{SQL: `
 		UPDATE group_memberships
 		SET leaves_on = $3::date, leave_reminded_on = NULL,
 		    leave_requested_by = $4, leave_requested_at = CASE WHEN $4::uuid IS NOT NULL THEN now() END,
 		    leave_contested_at = CASE WHEN $5 THEN now() ELSE leave_contested_at END
 		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`,
-		Args: []any{groupID, userID, s.LeavesOn, s.AskedBy, s.StillLivesHere}}
+		Args: []any{groupID, userID, s.LeavesOn, s.AskedBy, s.StillLivesHere}}}
+	if s.AskedBy != nil {
+		writes = append(writes, noticeLetter(LetterMovedOut, groupID, userID, *s.AskedBy, "6 days"))
+	}
+	return writes
 }
 
 // heldRotation is a chore's rotation, held, with the members it is limited to

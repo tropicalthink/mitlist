@@ -2,9 +2,12 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/animations.dart';
 
-/// A row of a list arriving with its screen's first content: it fades and
-/// rises over [MitlistAnimations.listItemEnter], starting
+/// A row of a list settling into place with its screen's first content: it
+/// rises the last few pixels over [MitlistAnimations.listItemEnter], starting
 /// [MitlistAnimations.listStagger] after the row above it.
+///
+/// It can be read and pressed from its first frame: what is on the device is
+/// never kept from the person by an animation, so nothing here fades in.
 ///
 /// Only the first [maxAnimatedItems] rows take part; the rest are below the
 /// fold anyway. A row built while its list is scrolled (a lazy list bringing
@@ -25,7 +28,6 @@ class ListEntrance extends StatefulWidget {
 class _ListEntranceState extends State<ListEntrance>
     with SingleTickerProviderStateMixin {
   AnimationController? _controller;
-  Animation<double>? _fade;
   Animation<Offset>? _slide;
 
   bool _shouldAnimate() {
@@ -56,7 +58,6 @@ class _ListEntranceState extends State<ListEntrance>
         curve: MitlistAnimations.easeEnter,
       ),
     );
-    _fade = curved;
     _slide = Tween<Offset>(
       begin: const Offset(0, 0.04),
       end: Offset.zero,
@@ -75,9 +76,6 @@ class _ListEntranceState extends State<ListEntrance>
     // The wrapper stays once a row has it, so a rebuild after the entrance
     // never swaps the row's subtree (and its state) for a new one.
     if (_controller == null) return widget.child;
-    return FadeTransition(
-      opacity: _fade!,
-      child: SlideTransition(position: _slide!, child: widget.child),
-    );
+    return SlideTransition(position: _slide!, child: widget.child);
   }
 }

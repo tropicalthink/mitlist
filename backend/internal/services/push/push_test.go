@@ -44,9 +44,6 @@ func (r *stubAuthRepo) CreateOAuthAccount(_ context.Context, _ *models.OAuthAcco
 func (r *stubAuthRepo) GetOAuthByProviderID(_ context.Context, _, _ string) (*models.OAuthAccount, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) CreatePasswordResetToken(_ context.Context, _ *models.PasswordResetToken) error {
-	panic("not impl")
-}
 func (r *stubAuthRepo) GetPasswordResetToken(_ context.Context, _ string) (*models.PasswordResetToken, error) {
 	panic("not impl")
 }
@@ -64,12 +61,6 @@ func (r *stubAuthRepo) UpgradeGuestUnproven(_ context.Context, _ uuid.UUID, _, _
 	panic("not impl")
 }
 func (r *stubAuthRepo) IsEmailUnproven(_ context.Context, _ uuid.UUID) (bool, error) {
-	panic("not impl")
-}
-func (r *stubAuthRepo) CreateEmailClaim(_ context.Context, _ *models.EmailClaim, _ string, _ time.Time) error {
-	panic("not impl")
-}
-func (r *stubAuthRepo) RenewEmailClaim(_ context.Context, _ uuid.UUID, _, _ string, _ time.Time) (bool, error) {
 	panic("not impl")
 }
 func (r *stubAuthRepo) PendingClaims(_ context.Context, _ string) ([]models.EmailClaim, error) {

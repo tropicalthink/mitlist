@@ -177,7 +177,7 @@ func (r *MemberClaimRepository) ChangeClaim(ctx context.Context, groupID, guestI
 			Scan: func(row pgx.Row) (err error) {
 				opened, err = scanMemberClaim(row)
 				return err
-			}})
+			}}, noticeLetter(LetterClaimTold, groupID, guestID, *by, "13 days"))
 	}
 	if change.Outcome == models.ClaimMerged {
 		merge, err := merging(groupID, guestID, now.Open.ClaimerID, splits)

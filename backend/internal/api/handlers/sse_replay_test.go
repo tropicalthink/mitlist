@@ -59,7 +59,7 @@ func newReplayServer(t *testing.T, replayLimit int) (*httptest.Server, *sse.Hub)
 	t.Helper()
 	hub := sse.New()
 	hub.SetStore(&memoryEventLog{})
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	stream := NewSSEHandler(hub, testJWT, userSvc, newTestGroupRepo())
 	if replayLimit > 0 {
 		stream.replayLimit = replayLimit

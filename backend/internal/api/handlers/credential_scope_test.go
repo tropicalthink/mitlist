@@ -45,7 +45,7 @@ func newScopeWorld(t *testing.T) *scopeWorld {
 	t.Cleanup(func() { _, _ = testDB.Exec(context.Background(), "DELETE FROM integration_credentials") })
 
 	groupRepo, listRepo, recipeRepo := newTestGroupRepo(), newTestListRepo(), newTestRecipeRepo()
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), newTestMailService())
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	credentials := services.NewIntegrationCredentialService(repositories.NewIntegrationCredentialRepository(testDB), groupRepo)
 
 	r := chi.NewRouter()

@@ -57,11 +57,11 @@ class MitlistAnimations {
   // on. Long enough to register, short enough not to hold the door.
   static const Duration authSuccessHold = Duration(milliseconds: 250);
 
-  // A list row arriving with its screen's first content: each row fades and
-  // rises over [listItemEnter], the next one starts [listStagger] later, so a
-  // screen of rows is readable in about a quarter second.
-  static const Duration listItemEnter = Duration(milliseconds: 200);
-  static const Duration listStagger = Duration(milliseconds: 30);
+  // A list row settling with its screen's first content: readable from the
+  // first frame, it rises its last pixels over [listItemEnter], the next one
+  // starting [listStagger] later, so a screen of rows is still in about 0.3 s.
+  static const Duration listItemEnter = Duration(milliseconds: 180);
+  static const Duration listStagger = Duration(milliseconds: 10);
 
   // Plan 072's ink: a fresh mark's wet rim dries over this (a fade), then
   // nothing runs.

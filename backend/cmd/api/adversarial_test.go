@@ -45,7 +45,10 @@ type apiServer struct {
 	n       int
 }
 
-func newAPIServer(t *testing.T) *apiServer {
+func newAPIServer(t *testing.T) *apiServer { return newAPIServerWith(t, nil) }
+
+// newAPIServerWith builds a server whose settings change may alter.
+func newAPIServerWith(t *testing.T, change func(*config.Config)) *apiServer {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -66,6 +69,9 @@ func newAPIServer(t *testing.T) *apiServer {
 		PublicAPIURL:             "http://localhost",
 		MaxFileSizeBytes:         10 << 20,
 		MaxStoragePerGroupGB:     10,
+	}
+	if change != nil {
+		change(cfg)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

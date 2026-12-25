@@ -692,10 +692,12 @@ class ListRepository {
     await Future.wait([for (var i = 0; i < 3; i++) worker()]);
   }
 
-  Future<void> refreshListDetail(String listId) async {
+  /// Reads the list and its items anew into the database, and answers the list
+  /// as the server has it.
+  Future<ItemList?> refreshListDetail(String listId) async {
     listId = resolveListId(listId);
     // Created offline and not synced yet: there is nothing to fetch.
-    if (isLocalListId(listId)) return;
+    if (isLocalListId(listId)) return null;
     final since = _db.moment;
     final asked = ++_asked;
     final results = await Future.wait<Object>([
@@ -713,6 +715,7 @@ class ListRepository {
           asked: asked, since: since));
     });
     await _reconcileListItems(listId, items, since: since, asked: asked);
+    return list;
   }
 
   /// This device's changes to [listId]'s items an answer asked for at [since]

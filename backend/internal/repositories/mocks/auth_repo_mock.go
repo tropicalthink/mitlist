@@ -33,16 +33,6 @@ func (m *MockAuthRepo) IsEmailUnproven(ctx context.Context, userID uuid.UUID) (b
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockAuthRepo) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
-	args := m.Called(ctx, claim, tokenHash, expiresAt)
-	return args.Error(0)
-}
-
-func (m *MockAuthRepo) RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error) {
-	args := m.Called(ctx, claimID, email, tokenHash, expiresAt)
-	return args.Bool(0), args.Error(1)
-}
-
 func (m *MockAuthRepo) PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error) {
 	args := m.Called(ctx, email)
 	claims, _ := args.Get(0).([]models.EmailClaim)
@@ -100,11 +90,6 @@ func (m *MockAuthRepo) GetOAuthByProviderID(ctx context.Context, provider, provi
 		return a.(*models.OAuthAccount), args.Error(1)
 	}
 	return nil, args.Error(1)
-}
-
-func (m *MockAuthRepo) CreatePasswordResetToken(ctx context.Context, token *models.PasswordResetToken) error {
-	args := m.Called(ctx, token)
-	return args.Error(0)
 }
 
 func (m *MockAuthRepo) GetPasswordResetToken(ctx context.Context, token string) (*models.PasswordResetToken, error) {

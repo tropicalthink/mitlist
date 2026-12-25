@@ -640,11 +640,15 @@ class ListDetailController extends ChangeNotifier {
         return;
       }
 
+      // Who lives here needs nothing of the list's own answer.
+      final savedGroupId = _groupId;
+      if (savedGroupId != null) unawaited(_loadPeople(savedGroupId));
+
       // Refresh list + items in background; stream will update.
       ItemList? list;
       try {
-        await repo.refreshListDetail(listId);
-        list = await service.getList(listId);
+        list = await repo.refreshListDetail(listId) ??
+            await service.getList(listId);
       } catch (e) {
         _gone = isGoneError(e);
         // Offline with the list cached: keep showing the cache, quietly.
