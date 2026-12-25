@@ -1425,12 +1425,113 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // among the open lines, then aim exactly once it is built.
     final index = _controller.openItemsSorted
         .indexWhere((item) => _controller.rowKeyFor(item.id) == key);
-    final estimate =
-        index < 0 ? position.maxScrollExtent : index * _averageLineHeight();
+    final far = index < 0 ? null : _farJump(key, position);
+    final estimate = far?.offset ??
+        (index < 0 ? position.maxScrollExtent : index * _averageLineHeight());
+    if (far != null && far.to - far.from >= _passFrom) {
+      _passing = (from: far.from, to: far.to, height: far.height);
+      // The frame that ends the passing comes even when the jump moves nothing.
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
     position.jumpTo(
         estimate.clamp(position.minScrollExtent, position.maxScrollExtent));
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _scrollTo(key, attempts - 1));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _endPassing();
+      _scrollTo(key, attempts - 1);
+    });
+  }
+
+  /// A jump over fewer lines than this builds them as before.
+  static const _passFrom = 20;
+
+  /// The open lines a far jump only passes ([_scrollTo]): the slots from
+  /// [from] up to [to] keep an average line's room in the jump's one layout
+  /// and are not built. A list lays out every line between where it is and
+  /// where it jumps to, and a line takes about a millisecond: jumping to the
+  /// end of a 500-line list was a frame of half a second.
+  ({int from, int to, double height})? _passing;
+
+  /// The places still standing in for a line. None once the jump's layout is
+  /// over, as the list drops what lies behind it.
+  final _passed = _Standing();
+
+  void _endPassing() {
+    if (_passing == null) return;
+    _passing = null;
+    // One that is still there gets its line.
+    if (_passed.count > 0 && mounted) setState(() {});
+  }
+
+  /// Where a jump to the open line [key], which is not built, lands, measured
+  /// from the nearest line that is; and the slots it passes on the way, each
+  /// taken as [height] high. So many lines round the landing are built that
+  /// none of the passed ones is near the screen: the room between the last
+  /// built line and the landing is exactly theirs. Null with no line built
+  /// to measure from.
+  ({double offset, int from, int to, double height})? _farJump(
+      String key, ScrollPosition position) {
+    final slots = _controller.openSlots;
+    var target = -1, lo = -1, hi = -1;
+    RenderBox? loBox, hiBox;
+    final open = List<bool>.filled(slots.length, false);
+    for (var s = 0; s < slots.length; s++) {
+      if (_controller.holdsPlace(slots[s])) continue;
+      open[s] = true;
+      final rowKey = _controller.rowKeyFor(slots[s].id);
+      if (rowKey == key) target = s;
+      final box = _lineContexts[rowKey]?.findRenderObject();
+      if (box is RenderBox && box.attached && box.hasSize) {
+        if (lo < 0) {
+          lo = s;
+          loBox = box;
+        }
+        hi = s;
+        hiBox = box;
+      }
+    }
+    if (target < 0 || loBox == null || hiBox == null) return null;
+    if (target >= lo && target <= hi) return null;
+    final viewport = RenderAbstractViewport.maybeOf(hiBox);
+    final height = _averageLineHeight();
+    if (viewport == null || height <= 0) return null;
+    int openBetween(int from, int to) {
+      var n = 0;
+      for (var s = from; s < to; s++) {
+        if (open[s]) n++;
+      }
+      return n;
+    }
+
+    const kept = RenderAbstractViewport.defaultCacheExtent;
+    if (target > hi) {
+      // Down: the target's top, were every line between of average height.
+      final offset = viewport.getOffsetToReveal(hiBox, 0).offset +
+          hiBox.size.height +
+          openBetween(hi + 1, target) * height;
+      final short = math.max(0.0, offset - position.maxScrollExtent);
+      // Lines above the landing the list keeps built.
+      var before = ((kept + short) / height).ceil() + 2;
+      var to = target;
+      while (to > hi + 1 && before > 0) {
+        to--;
+        if (open[to]) before--;
+      }
+      return (offset: offset, from: hi + 1, to: to, height: height);
+    }
+    // Up: the lines between the target and the first built one.
+    final offset = viewport.getOffsetToReveal(loBox, 0).offset -
+        openBetween(target, lo) * height;
+    final short = math.max(0.0, position.minScrollExtent - offset);
+    // Lines from the landing down that fill the screen and what the list
+    // keeps built below it.
+    var after =
+        ((position.viewportDimension + kept + short) / height).ceil() + 2;
+    var from = target;
+    while (from < lo && after > 0) {
+      if (open[from]) after--;
+      from++;
+    }
+    return (offset: offset, from: from, to: lo, height: height);
   }
 
   double _averageLineHeight() {
@@ -2446,6 +2547,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 return SizedBox.shrink(
                     key: ValueKey('held-${_controller.rowKeyFor(item.id)}'));
               }
+              if (_passing case final passing?
+                  when slot >= passing.from && slot < passing.to) {
+                return _PassedLine(
+                  key: ValueKey('passed-${_controller.rowKeyFor(item.id)}'),
+                  height: passing.height,
+                  standing: _passed,
+                );
+              }
               final at = _controller.openIndexOfSlot(slot);
               return LinePlace(
                 key: ValueKey(_controller.rowKeyFor(item.id)),
@@ -3098,3 +3207,41 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
 /// Where a lone guest's "Invite code" and "Sign in" are ([ListGuestDoors]).
 enum _GuestDoors { none, inBar, inMenu }
+
+/// How many [_PassedLine]s are in the tree.
+class _Standing {
+  int count = 0;
+}
+
+/// The room of a line a far jump passes without building it
+/// ([_ListDetailScreenState._passing]).
+class _PassedLine extends StatefulWidget {
+  const _PassedLine({
+    super.key,
+    required this.height,
+    required this.standing,
+  });
+
+  final double height;
+  final _Standing standing;
+
+  @override
+  State<_PassedLine> createState() => _PassedLineState();
+}
+
+class _PassedLineState extends State<_PassedLine> {
+  @override
+  void initState() {
+    super.initState();
+    widget.standing.count++;
+  }
+
+  @override
+  void dispose() {
+    widget.standing.count--;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: widget.height);
+}
