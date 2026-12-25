@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -327,4 +328,32 @@ func TestChargedLines_AreSentAndAnnounced(t *testing.T) {
 	parseJSONResponse(t, rec, &trip)
 	require.Equal(t, map[uuid.UUID]any{milk: trip.ID.String()}, covered())
 	announced("a trip's expense")
+}
+
+// Someone unticks a line while a housemate's receipt is named on it: the open
+// line keeps no receipt, whichever of the two is saved first.
+func TestReceiptInk_UntickedAtTheSameMoment(t *testing.T) {
+	w := newReceiptWorld(t)
+	ctx := context.Background()
+	repo := newTestListRepo()
+	for _, untickFirst := range []bool{true, false} {
+		id := w.addItem(t, "Milk "+strconv.FormatBool(untickFirst), nil)
+		w.patchItem(t, id, map[string]any{"checked": true})
+		before, err := repo.GetItemByID(ctx, id)
+		require.NoError(t, err)
+		untick, named := *before, *before
+		untick.Checked, untick.CheckedBy = false, nil
+		named.TickedByExpenseID = &w.expense
+		steps := []*models.ListItem{&untick, &named}
+		if !untickFirst {
+			steps[0], steps[1] = steps[1], steps[0]
+		}
+		for _, after := range steps {
+			require.NoError(t, repo.UpdateItemFields(ctx, before, after))
+		}
+		item, err := repo.GetItemByID(ctx, id)
+		require.NoError(t, err)
+		require.False(t, item.Checked)
+		require.Nil(t, item.TickedByExpenseID)
+	}
 }

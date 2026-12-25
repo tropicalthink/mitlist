@@ -679,10 +679,16 @@ func updateItemFields(ctx context.Context, q interface {
 		args = append(args, after.ForChoreID)
 		sets = append(sets, "for_chore_id = "+ownChore(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
 	}
-	// The receipt that ticked it: only an expense of the list's household.
-	if !sameUUIDPtr(after.TickedByExpenseID, before.TickedByExpenseID) {
+	// The receipt that ticked it: only an expense of the list's household. A
+	// tick or untick says anew whose it is, and a receipt named alone is kept
+	// only on a line still ticked: a housemate may have unticked it, or named
+	// the receipt, since before was read.
+	if after.Checked != before.Checked {
 		args = append(args, after.TickedByExpenseID)
 		sets = append(sets, "ticked_by_expense_id = "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
+	} else if !sameUUIDPtr(after.TickedByExpenseID, before.TickedByExpenseID) {
+		args = append(args, after.TickedByExpenseID)
+		sets = append(sets, "ticked_by_expense_id = CASE WHEN checked THEN "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id")+" END")
 	}
 	sets = append(sets, "updated_at = NOW()")
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
