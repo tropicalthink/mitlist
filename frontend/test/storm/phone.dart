@@ -13,9 +13,15 @@ import 'package:drift/drift.dart'
         QueryExecutor,
         QueryExecutorUser,
         QueryInterceptor,
+        TableUpdate,
         TransactionExecutor,
         ApplyInterceptor;
 import 'package:drift/native.dart';
+// ignore: implementation_imports
+import 'package:drift/src/runtime/executor/stream_queries.dart'
+    // ignore: invalid_use_of_internal_member
+    show
+        StreamQueryStore;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mitlist/config/api_config.dart';
 import 'package:mitlist/providers/auth_provider.dart';
@@ -119,6 +125,34 @@ class PhonePrefs implements SharedPreferences {
   Future<void> reload() async {}
 }
 
+/// The preferences as one page of a browser knows them: read once when it
+/// loads, and written through. What another tab writes after that, it does
+/// not see.
+class PagePrefs extends PhonePrefs {
+  PagePrefs(this._browser) {
+    _values.addAll(_browser._values);
+  }
+  final PhonePrefs _browser;
+
+  @override
+  Future<bool> _set(String key, Object value) {
+    _browser._values[key] = value;
+    return super._set(key, value);
+  }
+
+  @override
+  Future<bool> remove(String key) {
+    _browser._values.remove(key);
+    return super.remove(key);
+  }
+
+  @override
+  Future<bool> clear() {
+    _browser._values.clear();
+    return super.clear();
+  }
+}
+
 /// The phone's own link to a network: wifi, or none.
 class Radio implements Connectivity {
   bool up = true;
@@ -204,6 +238,12 @@ class Phone {
   /// A second tab of a browser, once opened.
   AppRun? tab;
 
+  /// The app wherever it is open here.
+  List<AppRun> get pages => [
+        for (final r in [run, tab])
+          if (r != null && r.alive) r
+      ];
+
   /// Kills the app wherever it is. An open transaction is rolled back, as
   /// SQLite does with a journal it finds.
   Future<void> kill() async {
@@ -219,12 +259,29 @@ class Phone {
   /// Opens the app again after [kill].
   Future<AppRun> open() async {
     killed = false;
+    // It may have died in a transaction, as [kill] has it.
+    if (!raw.autocommit) raw.execute('ROLLBACK');
     run = AppRun(this, ++_runs);
     await run.start();
     return run;
   }
 
-  AppRun openTab() => tab = AppRun(this, ++_runs, tabOf: run);
+  /// Opens the app in a second tab of this browser.
+  Future<AppRun> openTab() async {
+    final second = tab = AppRun(this, ++_runs, tabOf: run);
+    await second.start();
+    return second;
+  }
+
+  /// One of two tabs is closed, wherever it is: the other goes on. What the
+  /// closed one had begun to write is undone by the database's worker, which
+  /// notices that the page is gone (lib/storage/web/departed_pages.dart).
+  Future<void> closeTab(AppRun gone) async {
+    if (identical(gone, run)) run = tab!;
+    tab = null;
+    gone._die();
+    await gone._gate.undo();
+  }
 
   void dispose() {
     for (final r in [run, tab]) {
@@ -262,11 +319,10 @@ class AppRun {
       ),
     );
     zone = guarded.run(AppMemory.fork);
-    final executor =
-        NativeDatabase.opened(phone.raw, closeUnderlyingOnClose: false)
-            .interceptWith(_Gate(this));
-    db = AppDatabase(
-        DatabaseConnection(executor, closeStreamsSynchronously: true));
+    _connection = tabOf?._connection ??
+        NativeDatabase.opened(phone.raw, closeUnderlyingOnClose: false);
+    db = AppDatabase(DatabaseConnection(_connection.interceptWith(_gate),
+        streamQueries: _told));
     app = zone.run(() => ProviderContainer(overrides: [
           appDatabaseProvider.overrideWithValue(db),
           widgetBridgeProvider.overrideWithValue(FakeWidgetBridge()),
@@ -311,7 +367,9 @@ class AppRun {
           }),
           authServiceProviderAsync.overrideWith((ref) async =>
               AuthService.forTest(
-                  ref.read(dioProvider), phone.prefs, phone.tokens,
+                  ref.read(dioProvider),
+                  phone.web ? PagePrefs(phone.prefs) : phone.prefs,
+                  phone.tokens,
                   wipeLocalData: localDataWipe(ref),
                   appCheck: const _NoProof(),
                   turnstile: const _NoProof(),
@@ -327,6 +385,12 @@ class AppRun {
   late final ProviderContainer app;
   late final OutboxCoordinator coordinator;
   late final AuthService auth;
+
+  /// The phone's database as this process holds it; a browser's tabs share
+  /// one, in the worker.
+  late final QueryExecutor _connection;
+  late final _Gate _gate = _Gate(this);
+  late final _Told _told = _Told(this);
 
   /// The live streams this run has open.
   final Set<_LiveWire> _streams = {};
@@ -437,10 +501,43 @@ class AppRun {
   }
 }
 
+/// What one tab writes, the database's worker tells the other tabs, whose
+/// watched queries then read again.
+// ignore: invalid_use_of_internal_member
+class _Told extends StreamQueryStore {
+  _Told(this._run) : super(closeStreamsSynchronously: true);
+  final AppRun _run;
+
+  @override
+  void handleTableUpdates(Set<TableUpdate> updates) {
+    super.handleTableUpdates(updates);
+    for (final other in _run.phone.pages) {
+      if (identical(other, _run)) continue;
+      other.zone.scheduleMicrotask(() => other._told._hear(updates));
+    }
+  }
+
+  void _hear(Set<TableUpdate> updates) => super.handleTableUpdates(updates);
+}
+
 /// Holds the statements of a dead run for good.
 class _Gate extends QueryInterceptor {
   _Gate(this._run);
   final AppRun _run;
+
+  /// The transactions this run has begun and not ended, the innermost last,
+  /// each with its beginning: it may still wait for another tab's to end.
+  final Map<TransactionExecutor, Future<bool>> _begun = {};
+
+  /// Undoes what a closed tab had begun to write.
+  Future<void> undo() async {
+    for (final MapEntry(key: transaction, value: begun)
+        in _begun.entries.toList().reversed) {
+      await begun;
+      await transaction.rollback();
+    }
+    _begun.clear();
+  }
 
   Future<T> _go<T>(Future<T> Function() statement) async {
     await _run.whileAlive();
@@ -453,7 +550,16 @@ class _Gate extends QueryInterceptor {
   Future<bool> ensureOpen(
       QueryExecutor executor, QueryExecutorUser user) async {
     await _run.whileAlive();
-    return executor.ensureOpen(user);
+    final opened = executor.ensureOpen(user);
+    if (executor is TransactionExecutor) _begun[executor] ??= opened;
+    return opened;
+  }
+
+  @override
+  Future<void> rollbackTransaction(TransactionExecutor inner) async {
+    await _run.whileAlive();
+    _begun.remove(inner)?.ignore();
+    await inner.rollback();
   }
 
   @override
@@ -489,6 +595,7 @@ class _Gate extends QueryInterceptor {
   @override
   Future<void> commitTransaction(TransactionExecutor inner) async {
     await _run.whileAlive();
+    _begun.remove(inner)?.ignore();
     await inner.send();
     await _run.whileAlive();
   }
@@ -554,8 +661,12 @@ class _Wire implements HttpClientAdapter {
       if (write && phone.diesOnAnswer > 0 && answer.statusCode < 400) {
         phone.diesOnAnswer--;
         around.note('  ${_run.label} is killed before it hears of $what');
-        _run._die();
-        phone.killed = true;
+        if (phone.pages.length > 1) {
+          await phone.closeTab(_run);
+        } else {
+          _run._die();
+          phone.killed = true;
+        }
       }
       await _run.whileAlive();
       if (!phone.online) _gone(options, 'storm: no network for the answer');

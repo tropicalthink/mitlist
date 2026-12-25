@@ -22,6 +22,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:mitlist/config/api_config.dart';
+import 'package:mitlist/storage/app_database.dart' show AppDatabase;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life.dart';
@@ -86,6 +87,8 @@ void main() {
       final watch = Stopwatch()..start();
       for (final seed in seeds) {
         final life = Life(world, seed, mix, rounds: rounds);
+        // On in browsers, where tabs share the database.
+        AppDatabase.tabsShareDatabase = mix == Mix.tabs;
         final lived = Stopwatch()..start();
         await life.live();
         if (_env['APP_STORM_STORY'] == 'all') {

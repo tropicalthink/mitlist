@@ -56,6 +56,11 @@ enum Mix {
   /// out and in again, and a guest who lost their phone comes back as
   /// someone new and says "that was me".
   people,
+
+  /// The app open twice in one browser: two tabs over one database, each
+  /// sending, reading and hearing the live stream for itself, opened,
+  /// closed and reloaded at any moment. With the bad network, too.
+  tabs,
 }
 
 const _kinds = {
@@ -98,6 +103,9 @@ class Thing {
   /// answered it at once, the app died while it was written, its writer
   /// was removed. It may be there or not, in any version written.
   bool unsure = false;
+
+  /// Two tabs of one browser changed it in the same moment: either was last.
+  bool raced = false;
 
   /// Who made it.
   String by = '';
@@ -151,6 +159,19 @@ class Person {
 
   /// The app is open on their phone, signed in, in the household.
   Seat? seat;
+
+  /// The same in the second tab of their browser.
+  Seat? secondSeat;
+
+  /// [run] is gone: a tab closed, or the app killed. The one that is left
+  /// is their seat.
+  void rises(AppRun run) {
+    if (identical(secondSeat?.run, run)) secondSeat = null;
+    if (identical(seat?.run, run)) {
+      seat = secondSeat;
+      secondSeat = null;
+    }
+  }
 }
 
 class Refusal {
@@ -713,7 +734,8 @@ class Life implements Surroundings {
   List<String> get livingIds => [for (final p in living) p.id];
   List<Seat> get seats => [
         for (final p in people)
-          if (p.seat case final seat? when seat.run.alive) seat
+          for (final seat in [p.seat, p.secondSeat])
+            if (seat != null && seat.run.alive) seat
       ];
   int count(String kind) =>
       things.values.where((t) => t.kind == kind && !t.gone).length;
@@ -730,7 +752,15 @@ class Life implements Surroundings {
   void _touch(Thing thing, Seat by) {
     thing.writers.add(by.person.phone);
     _touched.add(thing);
+    if (_racers case final racers?) {
+      if (!identical(racers.putIfAbsent(thing, () => by), by)) {
+        thing.raced = true;
+      }
+    }
   }
+
+  /// While both tabs of a browser are used at once: which touched what.
+  Map<Thing, Seat>? _racers;
 
   /// [by] wrote a new version of [thing].
   void wrote(Thing thing, Seat by, {int? v}) {
@@ -743,6 +773,7 @@ class Life implements Surroundings {
   void turned(Thing thing, Seat by) {
     if (thing.writers.any((w) => w != by.person.phone)) thing.unsure = true;
     _touch(thing, by);
+    if (thing.raced) thing.unsure = true;
   }
 
   void ended(Thing thing, Seat by) {
@@ -1168,6 +1199,10 @@ class Life implements Surroundings {
           m
     ];
     final MealPlan? of = meals.isEmpty || plan.nextBool() ? null : pick(meals);
+    // The other tab was quicker with either.
+    if (named(r.title) == null || (of != null && _meal(of) == null)) {
+      return false;
+    }
     final t = born('k', s);
     // The app makes a cook's id itself, and no two lives may share one.
     final id = const Uuid().v4();
@@ -1390,7 +1425,8 @@ class Life implements Surroundings {
     final at = seats;
     if (at.isEmpty) return;
     final s = pick(at), phone = s.person.phone;
-    switch (plan.nextInt(mix == Mix.bad ? 14 : 9)) {
+    if (mix == Mix.tabs && plan.nextInt(3) == 0) return _tabs(s.person);
+    switch (plan.nextInt(mix == Mix.bad || mix == Mix.tabs ? 14 : 9)) {
       case 0:
         note('${phone.name} loses its network');
         phone.radio.set(false);
@@ -1441,11 +1477,45 @@ class Life implements Surroundings {
     }
   }
 
+  /// A tab that died while it sent something in the background is no seat.
+  void _deadAreGone() {
+    for (final p in people) {
+      for (final seat in [p.secondSeat, p.seat]) {
+        if (seat != null && !seat.run.alive) p.rises(seat.run);
+      }
+    }
+  }
+
+  /// What was done before is saved: the app answers a tap only once it is.
   Future<void> _kill(Person p) async {
-    p.seat = null;
+    p.seat = p.secondSeat = null;
     await p.phone.kill();
     p.phone.killed = true;
-    _unsureOf(p.phone);
+  }
+
+  /// The app is opened in a second tab, or one of the two is closed or
+  /// loaded anew.
+  Future<void> _tabs(Person p) async {
+    final phone = p.phone;
+    if (!phone.web || p.seat == null || phone.killed) return;
+    if (p.secondSeat == null) return _opensTab(p);
+    final gone = pick([p.seat!, p.secondSeat!]);
+    final again = plan.nextBool();
+    note('${gone.run.label} is ${again ? 'loaded anew' : 'closed'}');
+    await phone.closeTab(gone.run);
+    p.rises(gone.run);
+    if (again) await _opensTab(p);
+  }
+
+  Future<void> _opensTab(Person p) async {
+    final run = await p.phone.openTab();
+    note('${p.name} opens the app in another tab (${run.label})');
+    if (!run.inside(() => run.app.read(authStateProvider))) {
+      wrong('${p.name} is signed out in a new tab');
+      return;
+    }
+    final seat = Seat(this, p, run);
+    if (await seat.open()) p.secondSeat = seat;
   }
 
   /// What [phone] was writing when it died may or may not be written.
@@ -1457,7 +1527,7 @@ class Life implements Surroundings {
 
   Future<void> _reopen(Person p) async {
     note('${p.phone.name} is opened again');
-    p.seat = null;
+    p.seat = p.secondSeat = null;
     if (p.phone.run.alive) await p.phone.kill();
     final run = await p.phone.open();
     if (!run.inside(() => run.app.read(authStateProvider))) {
@@ -1864,12 +1934,23 @@ class Life implements Surroundings {
 
   // ----------------------------------------------------------------- life
 
+  /// [s] does something.
+  Future<void> _does(Seat s) async {
+    final all = _steps.fold(0, (sum, step) => sum + step.$1);
+    for (var tries = 0; tries < 6 && s.run.alive; tries++) {
+      var roll = plan.nextInt(all);
+      final step = _steps.firstWhere((step) => (roll -= step.$1) < 0);
+      if (await step.$2(s)) break;
+    }
+  }
+
   Future<void> live() async {
     try {
       await _begin();
       for (var round = 1; round <= rounds && faults.isEmpty; round++) {
         note('—— round $round ——');
         for (var step = 0; step < steps && faults.isEmpty; step++) {
+          _deadAreGone();
           for (final p in living) {
             if (p.phone.killed &&
                 !p.lost &&
@@ -1889,18 +1970,25 @@ class Life implements Surroundings {
           if (at.isEmpty) continue;
           final s = pick(at);
           _touched.clear();
-          final all = _steps.fold(0, (sum, step) => sum + step.$1);
-          for (var tries = 0; tries < 6; tries++) {
-            var roll = plan.nextInt(all);
-            final step = _steps.firstWhere((step) => (roll -= step.$1) < 0);
-            if (await step.$2(s)) break;
+          final both = [
+            for (final other in at)
+              if (identical(other.person, s.person)) other
+          ];
+          if (both.length > 1 && plan.nextInt(3) == 0) {
+            note('both tabs of ${s.person.name} at once:');
+            _racers = {};
+            await Future.wait([for (final tab in both) _does(tab)]);
+            _racers = null;
+          } else {
+            await _does(s);
           }
           // Killed while it was written: written or not.
-          if (!s.run.alive) {
-            note('  ${s.run.label} died in the middle of that');
-            s.person.seat = null;
-            s.person.phone.killed = true;
-            _unsureOf(s.person.phone);
+          for (final seat in both) {
+            if (seat.run.alive) continue;
+            note('  ${seat.run.label} died in the middle of that');
+            seat.person.rises(seat.run);
+            if (seat.person.seat == null) seat.person.phone.killed = true;
+            _unsureOf(seat.person.phone);
           }
           await _pause(mix == Mix.calm ? 30 : 60);
         }
@@ -1955,7 +2043,9 @@ class Life implements Surroundings {
   Future<void> _begin() async {
     final count = (mix == Mix.people ? 3 : 2) + plan.nextInt(2);
     for (var i = 0; i < count; i++) {
-      people.add(Person(i, Phone(this, i + 1, node: i)));
+      // Two of them in a browser, one on a phone.
+      final web = mix == Mix.tabs && i != 1;
+      people.add(Person(i, Phone(this, i + 1, web: web, node: i)));
     }
     for (final p in people) {
       // Where people come and go, the second is a guest (who can lose their
@@ -1983,6 +2073,7 @@ class Life implements Surroundings {
     listId = list.map['id'] as String;
     for (final p in people) {
       await _sit(p);
+      if (p.phone.web) await _opensTab(p);
     }
     note('seed $seed, ${mix.name}: ${[
       for (final p in people) p.name
@@ -1995,6 +2086,7 @@ class Life implements Surroundings {
   /// hold. Nobody pulls to refresh.
   Future<void> _quiet() async {
     note('—— quiet ——');
+    _deadAreGone();
     for (final p in people) {
       final phone = p.phone;
       phone.reaches = true;
@@ -2065,6 +2157,7 @@ class Life implements Surroundings {
         ..clear()
         ..addAll(away);
       thing.unsure = away.isNotEmpty;
+      thing.raced = false;
     }
     _refusals.clear();
   }
@@ -2140,7 +2233,7 @@ class Life implements Surroundings {
       }.whereType<Thing>();
 
   static bool _changedUnder(Thing t) =>
-      t.gone || t.unsure || t.writers.length > 1;
+      t.gone || t.unsure || t.raced || t.writers.length > 1;
 
   /// No change was given up on, unless what it was about is gone. The
   /// person drops each such change. What only waited on it is not theirs
@@ -2291,8 +2384,9 @@ class Life implements Surroundings {
         wrong('the ${thing.kind} ${thing.text} is lost');
         continue;
       }
-      final allowed =
-          thing.writers.length > 1 ? thing.open.toSet() : {thing.open.last};
+      final allowed = thing.writers.length > 1 || thing.raced
+          ? thing.open.toSet()
+          : {thing.open.last};
       if (_ticked.contains(thing.tag) && !found.sig.contains(' ticked for ')) {
         wrong('the tick of ${thing.tag} is lost: ${found.sig}');
       }
