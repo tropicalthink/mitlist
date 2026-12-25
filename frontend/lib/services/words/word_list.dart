@@ -101,6 +101,24 @@ class WordList {
   final Map<int, List<_Word>> _letter = {};
   final List<_Word> _several = [];
 
+  /// [_several] by each two letters that follow a space in them, in the same
+  /// order: who typed "to" is asked about the names with a word that begins
+  /// so, not about every name there is, at every letter and for every line
+  /// whose words name nothing.
+  late final Map<String, List<_Word>> _inside = () {
+    final by = <String, List<_Word>>{};
+    for (final word in _several) {
+      final name = word.folded;
+      for (var at = name.indexOf(' ');
+          at >= 0 && at + 3 <= name.length;
+          at = name.indexOf(' ', at + 1)) {
+        final words = by[name.substring(at + 1, at + 3)] ??= [];
+        if (words.isEmpty || !identical(words.last, word)) words.add(word);
+      }
+    }
+    return by;
+  }();
+
   WordThing? operator [](String id) => _byId[id];
 
   /// Every name of the thing [id], folded.
@@ -401,7 +419,7 @@ class WordList {
     var best = folded.length >= 9 ? 3 : 2;
     for (final word in _letter[folded.codeUnitAt(0)] ?? const <_Word>[]) {
       // ("ricemilk" is a slip from "rice milk", not two.)
-      final name = joined ? word.folded.replaceAll(' ', '') : word.folded;
+      final name = joined ? word.joined : word.folded;
       var (slips, whole) = _slips(folded, name, best - 1, begun: false);
       // ("aepfl": an umlaut in two letters is no slip.)
       if (plain != folded && !whole) {
@@ -569,9 +587,7 @@ class WordList {
       if (word.isAt(typed, 0, begun: true)) starts.add(word);
     }
     if (q.length >= 3) {
-      final two = ' ${q.substring(0, 2)}';
-      for (final word in _several) {
-        if (!word.folded.contains(two)) continue;
+      for (final word in _inside[q.substring(0, 2)] ?? const <_Word>[]) {
         for (var at = 1; at + typed.length <= word.words.length; at++) {
           // (Stir-fry vegetables are no fries.)
           final last = at + typed.length == word.words.length;
@@ -704,6 +720,9 @@ class _Word {
 
   /// Whether it is the name [lang] shows.
   late final first = thing.names(lang).firstOrNull == name;
+
+  /// [folded] written as one word.
+  late final joined = folded.replaceAll(' ', '');
 
   /// Its words, each in the singular and the plural.
   late final List<List<String>> words = [

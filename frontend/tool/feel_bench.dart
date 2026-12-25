@@ -1,0 +1,1186 @@
+// What the app feels like, measured on a real build: the whole app (router,
+// shell, every tab) on a household two years in, driven with real pointer
+// events, and for every step what a person waits for and how the frames
+// went. The server is in the process (test/support's fake network, 50 ms
+// away), the database a file on a background isolate as on a phone.
+//
+//   flutter build linux --profile -t tool/feel_bench.dart
+//   MITLIST_WINDOW=390x844 build/linux/x64/profile/bundle/mitlist
+//
+// (Build notes: tool/tick_bench.dart.) Each step prints a FEEL line:
+//   answer  frames and ms from the tap until the frame that shows what was
+//           asked for has been drawn (1 frame = the next one)
+//   frames  how many frames the step drew; build / raster / total are the
+//           worst of them in ms, >16 and >32 how many took longer
+//   stall   the longest stretch the UI isolate did not get a turn
+// FEEL_BENCH_OUT=<file> writes all of it as JSON; FEEL_BENCH_ONLY=tabs,list
+// runs only those parts (tabs, list, sheets, pinwall, calendar, money).
+// Laptop numbers: compare builds with each other.
+//
+// ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
+// ignore_for_file: invalid_use_of_protected_member
+
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:developer' as developer;
+import 'dart:developer' show Timeline;
+import 'dart:io';
+import 'dart:isolate' show Isolate;
+import 'dart:ui';
+
+import 'package:drift/drift.dart'
+    show
+        ApplyInterceptor,
+        BatchedStatements,
+        QueryExecutor,
+        QueryInterceptor,
+        Value;
+import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OffsetLayer;
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mitlist/app.dart';
+import 'package:mitlist/config/api_config.dart';
+import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
+import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/outbox_provider.dart';
+import 'package:mitlist/router.dart';
+import 'package:mitlist/screens/calendar/calendar_screen.dart';
+import 'package:mitlist/screens/chores/chores_screen.dart';
+import 'package:mitlist/screens/home/household_hub_screen.dart';
+import 'package:mitlist/screens/lists/list_detail_screen.dart';
+import 'package:mitlist/screens/lists/lists_screen.dart';
+import 'package:mitlist/screens/money/expenses_screen.dart';
+import 'package:mitlist/screens/pinwall/pinwall_board_screen.dart';
+import 'package:mitlist/screens/recipes/recipes_screen.dart';
+import 'package:mitlist/services/api_client.dart';
+import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/sse_service.dart';
+import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/loaded_prefs.dart';
+import 'package:mitlist/widgets/item_icon.dart';
+import 'package:mitlist/widgets/list/list_composer_bar.dart';
+import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:vm_service/vm_service.dart' as vms;
+// ignore: depend_on_referenced_packages
+import 'package:vm_service/vm_service_io.dart';
+
+import '../test/perf/scale/two_year_household.dart';
+import '../test/support/fake_network.dart';
+import '../test/support/fakes.dart';
+import '../test/support/offline_app.dart' show Household;
+
+/// The weekly shop has this many lines in the bench (the scale household's
+/// 300 and 200 more, all open).
+const _lines = 500;
+const _extraLines = _lines - H.bigListItems;
+
+String _iso(DateTime t) => t.toUtc().toIso8601String();
+
+String _id(String head, int i) =>
+    '$head-0000-4000-8000-${i.toString().padLeft(12, '0')}';
+
+/// The scale household with what its other tabs need to have weight too:
+/// four people, chores, recipes and a full calendar.
+class _Server extends ScaleServer {
+  _Server() {
+    for (var i = 0; i < _extraLines; i++) {
+      final row = _extraLine(i);
+      items[row['id'] as String] = row;
+    }
+  }
+
+  static final _created = DateTime.utc(2026, 1, 1);
+
+  static Map<String, dynamic> _extraLine(int i) => {
+        'id': H.itemId(99, i),
+        'list_id': H.bigListId,
+        'name': 'Thing ${i + 1}',
+        'quantity': 1,
+        'unit': '',
+        'checked': false,
+        'position': H.bigListItems + i,
+        'added_by': H.members[i % H.members.length],
+        'created_at': _iso(H.now),
+        'updated_at': _iso(H.now),
+      };
+
+  static const _names = ['Mira Kaya', 'Sam Berg', 'Aylin Demir', 'Jonas Weber'];
+
+  List<Map<String, dynamic>> get _members => [
+        for (final (i, id) in H.members.indexed)
+          {
+            'user_id': id,
+            'display_name': _names[i],
+            'role': 'member',
+            'first_joined_at': _iso(_created),
+            'last_seen_at': _iso(DateTime.now()),
+            'can_remove': i > 0,
+          },
+      ];
+
+  List<Map<String, dynamic>> get _chores => [
+        for (var i = 0; i < 24; i++)
+          {
+            'chore': {
+              ...chore,
+              'id': _id('cccc0000', i),
+              'name': 'Chore $i',
+              'zone': const ['Kitchen', 'Bath', 'Hall', 'Garden'][i % 4],
+            },
+            'pending_assignment': {
+              'id': _id('cccc1111', i),
+              'chore_id': _id('cccc0000', i),
+              'user_id': H.members[i % H.members.length],
+              'status': 'pending',
+              'due_date': _iso(DateTime.now().add(Duration(days: i % 7))),
+              'assigned_at': _iso(_created),
+            },
+            'due_status': i % 7 == 0 ? 'due_today' : 'upcoming',
+            'assigned_to_me': i % H.members.length == 0,
+          },
+      ];
+
+  List<Map<String, dynamic>> get _recipes => [
+        for (var i = 0; i < 150; i++)
+          {...recipe, 'id': _id('eeee0000', i), 'title': 'Recipe $i'},
+      ];
+
+  List<Map<String, dynamic>> get _events {
+    final today = DateTime.now();
+    return [
+      for (var i = 0; i < 120; i++)
+        {
+          'id': 'chore-ev-$i',
+          'type': 'chore',
+          'title': 'Chore ${i % 24}',
+          'date': _iso(today.add(Duration(days: i ~/ 2 - 10, hours: i % 5))),
+          'group_id': Household.groupId,
+        },
+    ];
+  }
+
+  @override
+  Map<String, FakeRoute> routes() => {
+        ...super.routes(),
+        'GET /groups/${Household.groupId}/members': (_) =>
+            FakeReply.ok(_members),
+        'GET /chores/current': (_) => FakeReply.ok(_chores),
+        'GET /chores': (_) => FakeReply.ok([
+              for (final c in _chores) c['chore'],
+            ]),
+        'GET /recipes': (_) => FakeReply.ok(_recipes),
+        'GET /calendar': (_) => FakeReply.ok({'events': _events}),
+      };
+
+  /// The extra lines as this phone holds them.
+  static Future<void> seedExtra(AppDatabase db) => db.upsertListItemsRows([
+        for (var i = 0; i < _extraLines; i++)
+          ListItemsTableCompanion(
+            id: Value(H.itemId(99, i)),
+            listId: const Value(H.bigListId),
+            name: Value('Thing ${i + 1}'),
+            quantity: const Value(1.0),
+            unit: const Value(''),
+            checked: const Value(false),
+            position: Value(H.bigListItems + i),
+            addedBy: Value(H.members[i % H.members.length]),
+            createdAt: Value(H.now),
+            updatedAt: Value(H.now),
+          ),
+      ]);
+}
+
+class _Auth implements AuthService {
+  static final _me = User(
+    id: Household.me,
+    email: 'mira@example.com',
+    firstName: 'Mira',
+    lastName: 'Kaya',
+    isActive: true,
+    isVerified: true,
+    isGuest: false,
+    createdAt: DateTime.utc(2026, 1, 1),
+    updatedAt: DateTime.utc(2026, 1, 1),
+  );
+
+  @override
+  Future<bool> bootstrapSession() async => true;
+
+  @override
+  Future<bool> isAuthenticated() async => true;
+
+  @override
+  User? get cachedMe => _me;
+
+  @override
+  Future<User> getMe() async => _me;
+
+  @override
+  String? get localDataOwner => Household.me;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => invocation.isGetter
+      ? null
+      : Future<Never>.error(
+          StateError('not in the bench: ${invocation.memberName}'));
+}
+
+class _NoSse extends SseService {
+  final _c = StreamController<SseEvent>.broadcast();
+  @override
+  Future<void> connect(String groupId) async {}
+  @override
+  Stream<SseEvent> get events => _c.stream;
+  @override
+  void dispose() => _c.close();
+}
+
+/// The longest gaps between 1 ms timer turns: how long the UI isolate was
+/// busy without a break.
+class _Stalls {
+  final _watch = Stopwatch()..start();
+
+  /// What to add to this clock's time for the timeline's.
+  late final int toTimeline = Timeline.now - _watch.elapsedMicroseconds;
+  int _last = 0;
+  final gaps = <({int at, int us})>[];
+
+  void start() {
+    toTimeline;
+    _last = _watch.elapsedMicroseconds;
+    Timer.periodic(const Duration(milliseconds: 1), (_) {
+      final now = _watch.elapsedMicroseconds;
+      final gap = now - _last;
+      if (gap > 4000) gaps.add((at: now, us: gap));
+      _last = now;
+    });
+  }
+
+  int get now => _watch.elapsedMicroseconds;
+}
+
+void _say(String s) => stderr.writeln('feel_bench: $s');
+
+// ---- finding and touching what is on screen --------------------------------
+
+Iterable<Element> _elements() sync* {
+  final stack = <Element>[];
+  WidgetsBinding.instance.rootElement?.visitChildren(stack.add);
+  while (stack.isNotEmpty) {
+    final e = stack.removeLast();
+    yield e;
+    e.visitChildren(stack.add);
+  }
+}
+
+Offset? _centre(Element e) {
+  final box = e.renderObject;
+  if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+  return box.localToGlobal(box.size.center(Offset.zero));
+}
+
+Size get _screen {
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  return view.physicalSize / view.devicePixelRatio;
+}
+
+/// Whether [e] is what the person looks at: on the screen, in no tab or
+/// page that is put away, and on the page that is on top.
+bool _reachable(Element e) {
+  final at = _centre(e);
+  if (at == null) return false;
+  final size = _screen;
+  if (at.dx < 0 || at.dy < 0 || at.dx > size.width || at.dy > size.height) {
+    return false;
+  }
+  var shown = true;
+  e.visitAncestorElements((a) {
+    final w = a.widget;
+    if (w is Offstage && w.offstage) shown = false;
+    if (w is Visibility && !w.visible) shown = false;
+    return shown;
+  });
+  if (!shown) return false;
+  BuildContext? context = e;
+  while (context != null) {
+    final route = ModalRoute.of(context);
+    if (route == null) break;
+    if (!route.isCurrent) return false;
+    context = route.navigator?.context;
+  }
+  return true;
+}
+
+Element? _find(bool Function(Widget w) test,
+    {bool last = false, bool Function(Offset centre)? where}) {
+  Element? found;
+  for (final e in _elements()) {
+    if (test(e.widget) &&
+        _reachable(e) &&
+        (where == null || where(_centre(e)!))) {
+      if (!last) return e;
+      found = e;
+    }
+  }
+  return found;
+}
+
+Element? _text(Pattern text, {bool last = false}) => _find(
+    (w) =>
+        w is Text &&
+        w.data != null &&
+        (text is String ? w.data == text : w.data!.contains(text)),
+    last: last);
+
+Element? _tooltip(String message) =>
+    _find((w) => w is Tooltip && w.message == message);
+
+bool _shows<T extends Widget>() => _find((w) => w is T) != null;
+
+var _pointer = 1;
+
+Duration _stamp() => Duration(microseconds: Timeline.now);
+
+void _tapAt(Offset at) {
+  final id = _pointer++;
+  GestureBinding.instance
+    ..handlePointerEvent(
+        PointerDownEvent(pointer: id, position: at, timeStamp: _stamp()))
+    ..handlePointerEvent(
+        PointerUpEvent(pointer: id, position: at, timeStamp: _stamp()));
+}
+
+bool _tap(Element? e) {
+  final at = e == null ? null : _centre(e);
+  if (at == null) return false;
+  _tapAt(at);
+  return true;
+}
+
+/// A finger's swipe from [from] by [delta] over [ms], let go moving, so the
+/// page flings on.
+Future<void> _swipe(Offset from, Offset delta, {int ms = 120}) async {
+  final id = _pointer++;
+  final binding = GestureBinding.instance;
+  binding.handlePointerEvent(
+      PointerDownEvent(pointer: id, position: from, timeStamp: _stamp()));
+  const steps = 10;
+  for (var i = 1; i <= steps; i++) {
+    await Future<void>.delayed(Duration(milliseconds: ms ~/ steps));
+    binding.handlePointerEvent(PointerMoveEvent(
+      pointer: id,
+      position: from + delta * (i / steps),
+      delta: delta / steps.toDouble(),
+      timeStamp: _stamp(),
+    ));
+  }
+  binding.handlePointerEvent(
+      PointerUpEvent(pointer: id, position: from + delta, timeStamp: _stamp()));
+}
+
+// ---- measuring --------------------------------------------------------------
+
+double _ms(int micros) => (micros / 100).round() / 10;
+
+/// What the UI isolate ran in a stretch of time, from the VM's own samples.
+class _Profiler {
+  vms.VmService? _service;
+  String? _isolate;
+
+  Future<void> start() async {
+    try {
+      final info = await developer.Service.getInfo();
+      final uri = info.serverWebSocketUri;
+      if (uri == null) return;
+      _service = await vmServiceConnectUri(uri.toString());
+      _isolate = developer.Service.getIsolateId(Isolate.current);
+    } catch (e) {
+      _say('no profiler: $e');
+    }
+  }
+
+  /// The app's functions that were on the stack most in [extentUs] from
+  /// [fromUs], and the functions the time was spent in.
+  Future<String?> why(int fromUs, int extentUs) async {
+    final service = _service, isolate = _isolate;
+    if (service == null || isolate == null) return null;
+    try {
+      final cpu = await service.getCpuSamples(isolate, fromUs, extentUs);
+      final functions = cpu.functions ?? const [];
+      final samples = cpu.samples ?? const [];
+      if (samples.isEmpty) return null;
+      if (Platform.environment['FEEL_BENCH_DEBUG'] != null) {
+        for (final f in functions.skip(functions.length ~/ 2).take(6)) {
+          _say('function ${jsonEncode(f.toJson())}');
+        }
+      }
+      final on = <int, int>{};
+      final self = <int, int>{};
+      for (final s in samples) {
+        final stack = s.stack ?? const [];
+        if (stack.isEmpty) continue;
+        self[stack.first] = (self[stack.first] ?? 0) + 1;
+        for (final f in stack.toSet()) {
+          on[f] = (on[f] ?? 0) + 1;
+        }
+      }
+      String name(int i) {
+        final f = functions[i].function;
+        if (f is vms.FuncRef) {
+          final owner = f.owner;
+          final of = owner is vms.ClassRef ? '${owner.name}.' : '';
+          return '$of${f.name}';
+        }
+        if (f is vms.NativeFunction) return '[${f.name}]';
+        return '?';
+      }
+
+      String? library(Object? owner) => switch (owner) {
+            vms.LibraryRef(:final uri) => uri,
+            vms.ClassRef(library: final l) => l?.uri,
+            vms.FuncRef(owner: final o) => library(o),
+            _ => null,
+          };
+      bool ours(int i) {
+        final f = functions[i].function;
+        final uri = (f is vms.FuncRef ? library(f.owner) : null) ??
+            functions[i].resolvedUrl ??
+            '';
+        return uri.startsWith('package:mitlist/');
+      }
+
+      String top(Map<int, int> counts, bool Function(int) keep, int n) {
+        final entries = counts.entries.where((e) => keep(e.key)).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        return entries
+            .take(n)
+            .map((e) => '${name(e.key)} ${e.value}')
+            .join(', ');
+      }
+
+      return '${samples.length} samples. On the stack, ours: '
+          '${top(on, ours, 28)}. Time spent in: ${top(self, (_) => true, 12)}';
+    } catch (e) {
+      return 'no samples: $e';
+    }
+  }
+}
+
+/// The server's routes, noting what the app asked that it has no answer
+/// for: a bench that leaves the app with a refused change measures an app
+/// with an error bar.
+class _Routes extends MapBase<String, FakeRoute> {
+  _Routes(this._routes);
+
+  final Map<String, FakeRoute> _routes;
+  final missed = <String, int>{};
+
+  /// When the server answered what (after the line's latency).
+  final served = <(int, String)>[];
+
+  @override
+  FakeRoute? operator [](Object? key) {
+    if (key is String) served.add((Timeline.now, key));
+    final route = _routes[key];
+    if (route == null && key is String) {
+      missed[key] = (missed[key] ?? 0) + 1;
+      // A write this server does not know is taken, so nothing stays queued.
+      if (!key.startsWith('GET ')) return (_) => const FakeReply.ok({});
+    }
+    return route;
+  }
+
+  @override
+  void operator []=(String key, FakeRoute value) => _routes[key] = value;
+
+  @override
+  void clear() => _routes.clear();
+
+  @override
+  Iterable<String> get keys => _routes.keys;
+
+  @override
+  FakeRoute? remove(Object? key) => _routes.remove(key);
+}
+
+/// What the screens asked the database, with how long each answer took to
+/// come back to this isolate (waiting behind other statements included).
+class _Sql extends QueryInterceptor {
+  final log = <(int at, int us, String sql)>[];
+
+  Future<T> _timed<T>(String sql, Future<T> Function() run) async {
+    final at = Timeline.now;
+    final result = await run();
+    final short = sql.replaceAll(RegExp(r'\s+'), ' ').trim();
+    log.add((
+      at,
+      Timeline.now - at,
+      short.length > 110 ? short.substring(0, 110) : short
+    ));
+    return result;
+  }
+
+  /// The statements from [from] on that took over 20 ms: when (ms after
+  /// [from]), how long, what.
+  List<String> slow(int from, [int? until]) => [
+        for (final (at, us, sql) in log)
+          if (at >= from && (until == null || at <= until) && us > 20000)
+            '${_ms(at - from)}+${_ms(us)} $sql'
+      ];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runSelect(executor, statement, args));
+
+  @override
+  Future<int> runInsert(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runUpdate(executor, statement, args));
+
+  @override
+  Future<int> runDelete(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runDelete(executor, statement, args));
+
+  @override
+  Future<void> runCustom(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runCustom(executor, statement, args));
+
+  @override
+  Future<void> runBatched(
+          QueryExecutor executor, BatchedStatements statements) =>
+      _timed(
+          'batch of ${statements.arguments.length}: '
+          '${statements.statements.firstOrNull}',
+          () => super.runBatched(executor, statements));
+}
+
+class _Bench {
+  /// What the server answered so far, and when: for what a step asked.
+  _Bench(this.sql);
+
+  List<(int, String)> Function() served = () => const [];
+  final _Sql sql;
+
+  final profiler = _Profiler();
+  final timings = <FrameTiming>[];
+  final stalls = _Stalls();
+  final steps = <Map<String, Object?>>[];
+
+  void start() {
+    SchedulerBinding.instance.addTimingsCallback(timings.addAll);
+    stalls.start();
+  }
+
+  /// Runs [act] and watches until [answered] (when given) and [settle] more.
+  Future<Map<String, Object?>> step(
+    String name,
+    FutureOr<void> Function() act, {
+    bool Function()? answered,
+    Duration settle = const Duration(milliseconds: 700),
+  }) async {
+    // Whatever the step before left running is not this step's.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    timings.clear();
+    final already = answered?.call() ?? false;
+    final startGaps = stalls.gaps.length;
+    final stallStart = stalls.now;
+    final servedBefore = served().length;
+    final t0 = Timeline.now;
+    await act();
+    int? answerUs;
+    var answerFrames = 0;
+    if (answered != null && !already) {
+      final done = Completer<void>();
+      void frame(Duration _) {
+        answerFrames++;
+        final at = Timeline.now;
+        // Looked at after the frame, so the looking is not in its time.
+        Timer.run(() {
+          if (answered()) {
+            answerUs = at - t0;
+            done.complete();
+          } else if (Timeline.now - t0 > 10000000) {
+            done.complete();
+          } else {
+            SchedulerBinding.instance
+              ..addPostFrameCallback(frame)
+              ..scheduleFrame();
+          }
+        });
+      }
+
+      SchedulerBinding.instance
+        ..addPostFrameCallback(frame)
+        ..scheduleFrame();
+      await done.future;
+    }
+    await Future<void>.delayed(settle);
+    // FrameTiming arrives in batches.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    int us(Duration d) => d.inMicroseconds;
+    final frames = [
+      for (final f in timings)
+        if (f.timestampInMicroseconds(FramePhase.vsyncStart) >= t0 - 1000) f
+    ];
+    // The frame that showed the answer, and when it was on the glass.
+    int? shownUs;
+    final answerAt = answerUs;
+    if (answerAt != null) {
+      for (final f in frames) {
+        if (f.timestampInMicroseconds(FramePhase.buildFinish) >=
+            t0 + answerAt - 2000) {
+          shownUs = f.timestampInMicroseconds(FramePhase.rasterFinish) - t0;
+          break;
+        }
+      }
+    }
+    int worst(int Function(FrameTiming f) of) =>
+        frames.fold<int>(0, (a, f) => of(f) > a ? of(f) : a);
+    final stalled = [
+      for (final g in stalls.gaps.skip(startGaps))
+        if (g.at >= stallStart) g
+    ];
+    final gaps = [for (final g in stalled) g.us];
+    final result = <String, Object?>{
+      'step': name,
+      'answered':
+          answered == null ? null : (already ? 'already' : answerAt != null),
+      'answerFrames': answerAt == null ? null : answerFrames,
+      'answerMs': answerAt == null ? null : _ms(shownUs ?? answerAt),
+      'frames': frames.length,
+      'buildMs': _ms(worst((f) => us(f.buildDuration))),
+      'rasterMs': _ms(worst((f) => us(f.rasterDuration))),
+      'totalMs': _ms(worst((f) => us(f.totalSpan))),
+      'over16': frames.where((f) => us(f.totalSpan) > 16667).length,
+      'over32': frames.where((f) => us(f.totalSpan) > 32000).length,
+      'buildOver16': frames.where((f) => us(f.buildDuration) > 16667).length,
+      'stallMs': _ms(gaps.fold<int>(0, (a, g) => g > a ? g : a)),
+      // What the server answered meanwhile, at how many ms after the tap.
+      'asked': [
+        for (final (at, key) in served().skip(servedBefore))
+          '${_ms(at - t0)} $key',
+      ],
+      'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
+    };
+    // A slow frame says what it was doing.
+    FrameTiming? slowest;
+    for (final f in frames) {
+      if (slowest == null || us(f.buildDuration) > us(slowest.buildDuration)) {
+        slowest = f;
+      }
+    }
+    String? why;
+    if (slowest != null && us(slowest.buildDuration) > 24000) {
+      why = await profiler.why(
+          slowest.timestampInMicroseconds(FramePhase.buildStart),
+          us(slowest.buildDuration));
+      result['why'] = why;
+    }
+    // So does a wait that was in no frame.
+    String? whyStall;
+    if (stalled.isNotEmpty) {
+      final longest = stalled.reduce((a, b) => a.us >= b.us ? a : b);
+      if (longest.us > 32000 &&
+          longest.us > worst((f) => us(f.buildDuration)) + 10000) {
+        whyStall = await profiler.why(
+            longest.at - longest.us + stalls.toTimeline, longest.us);
+        result['whyStall'] = whyStall;
+      }
+    }
+    steps.add(result);
+    final answer = answered == null
+        ? ''
+        : already
+            ? 'answer already there; '
+            : answerAt == null
+                ? 'NO ANSWER in 10 s; '
+                : 'answer $answerFrames frame${answerFrames == 1 ? '' : 's'} '
+                    '${result['answerMs']} ms; ';
+    print('FEEL $name: ${answer}frames ${frames.length}, '
+        'build ${result['buildMs']} raster ${result['rasterMs']} '
+        'total ${result['totalMs']} ms, >16: ${result['over16']}, '
+        '>32: ${result['over32']}, stall ${result['stallMs']} ms');
+    if (answerFrames > 2) {
+      print('  answered meanwhile, at ms: ${result['asked']}');
+      final slow = sql.slow(t0, t0 + (answerAt ?? 0) + 200000);
+      if (slow.isNotEmpty) print('  the database, at+ms: $slow');
+    }
+    if (why != null) print('  its slowest frame: $why');
+    if (whyStall != null) print('  its longest stall: $whyStall');
+    await _shot(name);
+    timings.clear();
+    return result;
+  }
+}
+
+var _shots = 0;
+
+/// FEEL_BENCH_SHOTS=folder: a picture of the screen after each step.
+Future<void> _shot(String name) async {
+  final dir = Platform.environment['FEEL_BENCH_SHOTS'];
+  if (dir == null) return;
+  try {
+    final view = WidgetsBinding.instance.renderViews.first;
+    final image = await (view.layer! as OffsetLayer)
+        .toImage(Offset.zero & view.size, pixelRatio: 1);
+    final bytes = await image.toByteData(format: ImageByteFormat.png);
+    final file = name.replaceAll(RegExp('[^a-zA-Z0-9]+'), '_');
+    File('$dir/${(_shots++).toString().padLeft(2, '0')}_$file.png')
+        .writeAsBytesSync(bytes!.buffer.asUint8List());
+  } catch (e) {
+    _say('no picture: $e');
+  }
+}
+
+/// The system's back: closes the sheet or page on top.
+void _back() => unawaited(WidgetsBinding.instance.handlePopRoute());
+
+Future<bool> _until(bool Function() test, {int ms = 8000}) async {
+  final end = Timeline.now + ms * 1000;
+  while (Timeline.now < end) {
+    if (test()) return true;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  return test();
+}
+
+/// A tab of the bar. Its label is drawn twice (the ink copy is clipped to
+/// the selection), so the last one that takes a tap.
+Element? _navTab(String label) {
+  Element? found;
+  for (final e in _elements()) {
+    if (e.widget is MitlistBottomNav) {
+      void visit(Element c) {
+        final w = c.widget;
+        if (w is Text && w.data == label) found = c;
+        c.visitChildren(visit);
+      }
+
+      e.visitChildren(visit);
+    }
+  }
+  return found;
+}
+
+List<Element> _checks() => [
+      for (final e in _elements())
+        if (e.widget is InkCheck && _reachable(e)) e
+    ];
+
+EditableTextState? _addLine() {
+  for (final e in _elements()) {
+    if (e.widget is ListAddLine) {
+      EditableTextState? field;
+      void visit(Element c) {
+        if (field != null) return;
+        if (c is StatefulElement && c.state is EditableTextState) {
+          field = c.state as EditableTextState;
+          return;
+        }
+        c.visitChildren(visit);
+      }
+
+      e.visitChildren(visit);
+      if (field != null) return field;
+    }
+  }
+  return null;
+}
+
+void _type(EditableTextState field, String text) =>
+    field.userUpdateTextEditingValue(
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+      SelectionChangedCause.keyboard,
+    );
+
+Future<void> main() => runZonedGuarded(_main, (e, st) {
+      _say('error $e\n$st');
+    })!;
+
+Future<void> _main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final only = Platform.environment['FEEL_BENCH_ONLY']?.split(',').toSet();
+  bool runs(String part) => only == null || only.contains(part);
+  _say('start');
+  // Nothing of this build may reach a real server.
+  ApiConfig.setRuntimeBaseUrl('http://127.0.0.1:9');
+  SharedPreferences.setMockInitialValues({
+    'current_group_id': Household.groupId,
+    'app_locale': 'en',
+    // Lists, the tab most launches open on.
+    'nav_last_tab_index': 4,
+  });
+  // No keyring: the Linux secure storage would wait on it.
+  FlutterSecureStorage.setMockInitialValues({});
+  loadedPrefs = await SharedPreferences.getInstance();
+  ItemIcon.prepare();
+
+  // FEEL_BENCH_DB: where the database goes. A disk whose every commit takes
+  // 100 ms (a loop device, say) measures the disk, not the app.
+  // FEEL_BENCH_KEEP: a database file that stays. The first run with it makes
+  // it, the next ones open what that run left: a launch with everything the
+  // device already has (run both with FEEL_BENCH_ONLY=tabs, which changes
+  // nothing in the household).
+  final home = Platform.environment['FEEL_BENCH_DB'];
+  final keep = Platform.environment['FEEL_BENCH_KEEP'];
+  final file = keep != null
+      ? File(keep)
+      : File(
+          '${(await (home == null ? Directory.systemTemp : Directory(home)).createTemp('feel_bench')).path}/bench.db');
+  final kept = file.existsSync();
+  final sql = _Sql();
+  final db =
+      AppDatabase(NativeDatabase.createInBackground(file).interceptWith(sql));
+  if (!kept) {
+    await H.seed(db);
+    await _Server.seedExtra(db);
+  }
+  _say(kept ? 'opened what an earlier run left' : 'seeded');
+
+  final server = _Server();
+  final routes = _Routes(server.routes());
+  final net = FakeNetwork(
+    routes: routes,
+    link: const Healthy(latency: Duration(milliseconds: 50)),
+  );
+  final tokens = FakeTokenStore();
+  await tokens.save(accessToken: 'access', refreshToken: 'refresh');
+
+  final bench = _Bench(sql)
+    ..served = (() => routes.served)
+    ..start();
+  await bench.profiler.start();
+  final launchAt = Timeline.now;
+  int? shellAt;
+  int? contentAt;
+  void watchLaunch(Duration _) {
+    final at = Timeline.now;
+    Timer.run(() {
+      if (shellAt == null && _shows<MitlistBottomNav>()) shellAt = at;
+      if (contentAt == null && _text(Household.listName) != null) {
+        contentAt = at;
+      }
+      if (contentAt == null && at - launchAt < 15000000) {
+        SchedulerBinding.instance
+          ..addPostFrameCallback(watchLaunch)
+          ..scheduleFrame();
+      }
+    });
+  }
+
+  runApp(ProviderScope(
+    overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      connectivityServiceProvider.overrideWithValue(FakeConnectivityService()),
+      dioProvider.overrideWith(
+          (ref) => createApiClient(ref, tokens)..httpClientAdapter = net),
+      authServiceProviderAsync.overrideWith((ref) async => _Auth()),
+      sseServiceProvider.overrideWithValue(_NoSse()),
+    ],
+    child: const MitlistApp(),
+  ));
+  SchedulerBinding.instance.addPostFrameCallback(watchLaunch);
+
+  await _until(() => contentAt != null, ms: 15000);
+  await Future<void>.delayed(const Duration(milliseconds: 1500));
+  {
+    int us(Duration d) => d.inMicroseconds;
+    final frames = List<FrameTiming>.of(bench.timings);
+    final shell = shellAt, content = contentAt;
+    final launch = <String, Object?>{
+      'step': 'launch',
+      'shellMs': shell == null ? null : _ms(shell - launchAt),
+      'contentMs': content == null ? null : _ms(content - launchAt),
+      'requestsBefore': [
+        for (final (at, key) in routes.served)
+          if (content == null || at <= content) '${_ms(at - launchAt)} $key'
+      ],
+      'frames': frames.length,
+      'buildMs': _ms(frames.fold<int>(
+          0, (a, f) => us(f.buildDuration) > a ? us(f.buildDuration) : a)),
+      'rasterMs': _ms(frames.fold<int>(
+          0, (a, f) => us(f.rasterDuration) > a ? us(f.rasterDuration) : a)),
+      'over32': frames.where((f) => us(f.totalSpan) > 32000).length,
+      'builds': [for (final f in frames) _ms(us(f.buildDuration))],
+    };
+    final why = await bench.profiler
+        .why(launchAt, (content ?? shell ?? launchAt + 3000000) - launchAt);
+    launch['why'] = why;
+    bench.steps.add(launch);
+    print('FEEL launch: tabs on screen after ${launch['shellMs']} ms, the '
+        'lists after ${launch['contentMs']} ms; frames ${frames.length}, '
+        'build ${launch['buildMs']} raster ${launch['rasterMs']} ms, '
+        '>32: ${launch['over32']}');
+    if (why != null) print('  until then: $why');
+    print('  answered before the lists showed, at ms: '
+        '${launch['requestsBefore']}');
+    print('  the database, at+ms: ${sql.slow(launchAt, content)}');
+    await _shot('launch');
+    bench.timings.clear();
+  }
+  // The launch refresh and what the first screen starts when idle.
+  await Future<void>.delayed(const Duration(seconds: 6));
+  bench.timings.clear();
+
+  Element? appElement;
+  for (final e in _elements()) {
+    if (e.widget is MitlistApp) appElement = e;
+  }
+  final router = ProviderScope.containerOf(appElement!).read(routerProvider);
+
+  // ---- tabs: first open, then coming back ---------------------------------
+  if (runs('tabs')) {
+    final tabs = <(String, bool Function())>[
+      (
+        'Chores',
+        () => _shows<ChoresScreen>() && _text(RegExp(r'^Chore \d')) != null
+      ),
+      (
+        'Kitchen',
+        () => _shows<RecipesScreen>() && _text(RegExp(r'^Recipe \d')) != null
+      ),
+      (
+        'Money',
+        () => _shows<ExpensesScreen>() && _text(RegExp(r'^Expense \d')) != null
+      ),
+      ('Home', () => _shows<HouseholdHubScreen>()),
+      (
+        'Lists',
+        () => _shows<ListsScreen>() && _text(Household.listName) != null
+      ),
+    ];
+    for (final round in const ['first open', 'again']) {
+      for (final (label, shown) in tabs) {
+        await bench.step('tab $label, $round', () => _tap(_navTab(label)),
+            answered: shown, settle: const Duration(milliseconds: 1200));
+      }
+    }
+  }
+
+  // ---- the 500-line list --------------------------------------------------
+  if (runs('list')) {
+    if (!_shows<ListsScreen>()) {
+      _tap(_navTab('Lists'));
+      await _until(() => _text(Household.listName) != null);
+    }
+    await bench.step(
+        'open the $_lines-line list', () => _tap(_text(Household.listName)),
+        answered: () => _shows<ListDetailScreen>() && _checks().isNotEmpty,
+        settle: const Duration(milliseconds: 2500));
+    for (var i = 0; i < 8; i++) {
+      final open =
+          _checks().where((e) => !(e.widget as InkCheck).value).toList();
+      if (open.length < 3) break;
+      final at = _centre(open[2])!;
+      await bench.step('tick ${i + 1}', () => _tapAt(at),
+          answered: () => _checks().any((e) =>
+              (e.widget as InkCheck).value &&
+              ((_centre(e) ?? Offset.zero) - at).distance < 4),
+          settle: const Duration(milliseconds: 1500));
+    }
+    final field = _addLine();
+    if (field == null) {
+      _say('no add line');
+    } else {
+      await bench.step('focus the add line', () {
+        _tapAt(_centre(field.context as Element)!);
+      }, settle: const Duration(milliseconds: 900));
+      for (final word in const ['tomatoes', 'oat milk 2l', 'spülmittel']) {
+        await bench.step('type "$word"', () async {
+          for (var i = 1; i <= word.length; i++) {
+            _type(field, word.substring(0, i));
+            await Future<void>.delayed(const Duration(milliseconds: 90));
+          }
+        }, settle: const Duration(milliseconds: 500));
+        final before = _checks().length;
+        await bench.step(
+            'add "$word"', () => field.performAction(TextInputAction.done),
+            answered: () =>
+                field.textEditingValue.text.isEmpty &&
+                (_text(RegExp(word.split(' ').first, caseSensitive: false)) !=
+                        null ||
+                    _checks().length > before),
+            settle: const Duration(milliseconds: 1200));
+      }
+      await bench.step('leave the add line', () {
+        FocusManager.instance.primaryFocus?.unfocus();
+      }, settle: const Duration(milliseconds: 600));
+    }
+    final mid = Offset(_screen.width / 2, _screen.height * 0.6);
+    for (var i = 0; i < 6; i++) {
+      await bench.step('fling the list down ${i + 1}',
+          () => _swipe(mid, Offset(0, -_screen.height * 0.45)),
+          settle: const Duration(milliseconds: 1400));
+    }
+    for (var i = 0; i < 3; i++) {
+      await bench.step('fling the list up ${i + 1}',
+          () => _swipe(mid, Offset(0, _screen.height * 0.45)),
+          settle: const Duration(milliseconds: 1400));
+    }
+    await bench.step('back to Lists', _back,
+        answered: () => _shows<ListsScreen>() && _text('New list') != null,
+        settle: const Duration(milliseconds: 900));
+  }
+
+  // ---- sheets -------------------------------------------------------------
+  if (runs('sheets')) {
+    Future<void> sheet(String tab, String tooltip) async {
+      _tap(_navTab(tab));
+      if (!await _until(() => _tooltip(tooltip) != null)) {
+        _say('no "$tooltip" on $tab');
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await bench.step('open "$tooltip"', () => _tap(_tooltip(tooltip)),
+          answered: () =>
+              _tooltip(tooltip) == null &&
+              _find((w) => w is EditableText) != null,
+          settle: const Duration(milliseconds: 1000));
+      await bench.step('close "$tooltip"', _back,
+          answered: () => _tooltip(tooltip) != null,
+          settle: const Duration(milliseconds: 900));
+    }
+
+    await sheet('Money', 'Add expense');
+    await sheet('Chores', 'Add chore');
+    await sheet('Lists', 'New list');
+  }
+
+  // ---- the pinwall board --------------------------------------------------
+  if (runs('pinwall')) {
+    _tap(_navTab('Home'));
+    await _until(() => _shows<HouseholdHubScreen>());
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    final button = _find((w) => w.key == const ValueKey('hub-pinwall-button'));
+    await bench.step('open the pinwall board', () {
+      if (!_tap(button)) unawaited(router.push('/home/pinwall'));
+    },
+        answered: () => _shows<PinwallBoardScreen>(),
+        settle: const Duration(milliseconds: 2500));
+    final mid = Offset(_screen.width / 2, _screen.height / 2);
+    for (final (i, delta) in const [
+      Offset(-220, -120),
+      Offset(-220, 160),
+      Offset(260, 140),
+      Offset(200, -200),
+    ].indexed) {
+      await bench.step(
+          'pan the board ${i + 1}', () => _swipe(mid, delta, ms: 260),
+          settle: const Duration(milliseconds: 1200));
+    }
+    await bench.step('leave the board', _back,
+        answered: () => _shows<HouseholdHubScreen>(),
+        settle: const Duration(milliseconds: 900));
+  }
+
+  // ---- the calendar -------------------------------------------------------
+  if (runs('calendar')) {
+    _tap(_navTab('Home'));
+    await _until(() => _shows<HouseholdHubScreen>());
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await bench.step('open the calendar', () {
+      unawaited(router.push('/calendar'));
+    },
+        answered: () =>
+            _shows<CalendarScreen>() && _text(RegExp(r'^Chore \d')) != null,
+        settle: const Duration(milliseconds: 2000));
+    final mid = Offset(_screen.width / 2, _screen.height * 0.66);
+    for (var i = 0; i < 3; i++) {
+      await bench.step(
+          'next week ${i + 1}', () => _swipe(mid, const Offset(-240, 0)),
+          settle: const Duration(milliseconds: 1200));
+    }
+    final low = Offset(_screen.width / 2, _screen.height * 0.7);
+    for (var i = 0; i < 2; i++) {
+      await bench.step('scroll the calendar ${i + 1}',
+          () => _swipe(low, Offset(0, -_screen.height * 0.4)),
+          settle: const Duration(milliseconds: 1200));
+    }
+    await bench.step('leave the calendar', _back,
+        answered: () => _shows<HouseholdHubScreen>(),
+        settle: const Duration(milliseconds: 900));
+  }
+
+  // ---- Money with 800 expenses --------------------------------------------
+  if (runs('money')) {
+    _tap(_navTab('Money'));
+    await _until(() => _text(RegExp(r'^Expense \d')) != null);
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    final mid = Offset(_screen.width / 2, _screen.height * 0.6);
+    for (var i = 0; i < 6; i++) {
+      await bench.step('fling Money down ${i + 1}',
+          () => _swipe(mid, Offset(0, -_screen.height * 0.45)),
+          settle: const Duration(milliseconds: 1400));
+    }
+    // A row in the open, not one under the tab bar or the add button.
+    final row = _find((w) {
+      return w is Text && (w.data ?? '').startsWith('Expense ');
+    },
+        where: (at) =>
+            at.dy > _screen.height * 0.3 && at.dy < _screen.height * 0.6);
+    await bench.step('open an expense', () => _tap(row),
+        answered: () => !_shows<ExpensesScreen>(),
+        settle: const Duration(milliseconds: 1200));
+    await bench.step('close the expense', _back,
+        answered: () => _shows<ExpensesScreen>(),
+        settle: const Duration(milliseconds: 900));
+  }
+
+  // ---- the whole run ------------------------------------------------------
+  final measured = bench.steps.where((s) => s['step'] != 'launch').toList();
+  num most(String key) => measured.fold<num>(
+      0, (a, s) => ((s[key] as num?) ?? 0) > a ? s[key]! as num : a);
+  int sum(String key) =>
+      measured.fold<int>(0, (a, s) => a + ((s[key] as int?) ?? 0));
+  final summary = {
+    'steps': measured.length,
+    'worstBuildMs': most('buildMs'),
+    'worstRasterMs': most('rasterMs'),
+    'worstTotalMs': most('totalMs'),
+    'framesOver32': sum('over32'),
+    'framesOver16': sum('over16'),
+    'buildsOver16': sum('buildOver16'),
+    'frames': sum('frames'),
+    'worstStallMs': most('stallMs'),
+    'unanswered': [
+      for (final s in measured)
+        if (s['answered'] == false) s['step']
+    ],
+    'answeredLaterThanNextFrame': [
+      for (final s in measured)
+        if (((s['answerFrames'] as int?) ?? 0) > 1)
+          '${s['step']} (${s['answerFrames']})'
+    ],
+    'requests': net.requests.length,
+    'notAnswered': routes.missed,
+    'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
+  };
+  print('FEEL_BENCH ${jsonEncode(summary)}');
+  final out = Platform.environment['FEEL_BENCH_OUT'];
+  if (out != null) {
+    File(out).writeAsStringSync(const JsonEncoder.withIndent(' ')
+        .convert({'summary': summary, 'steps': bench.steps}));
+  }
+  await db.close();
+  exit(0);
+}

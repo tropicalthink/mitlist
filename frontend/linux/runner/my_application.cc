@@ -47,7 +47,18 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "mitlist");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  // MITLIST_WINDOW=390x844 opens the window at a phone's size (the benches
+  // in tool/ measure there).
+  gint width = 1280, height = 720;
+  const gchar* asked = g_getenv("MITLIST_WINDOW");
+  if (asked != nullptr) {
+    gint w = 0, h = 0;
+    if (sscanf(asked, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) {
+      width = w;
+      height = h;
+    }
+  }
+  gtk_window_set_default_size(window, width, height);
   gtk_widget_show(GTK_WIDGET(window));
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();

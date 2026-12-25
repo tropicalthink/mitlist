@@ -159,10 +159,13 @@ class GrocerySuggestionService {
       for (final a in aliases)
         if (foldItemWords(a.aliasText) == folded) a.canonicalItemId,
     };
+    // Asked many times over by the sort below: worked out once per thing.
+    final onList = listContextIds.toSet();
+    final likelihood = <String, double>{};
     double likely(String id) => prior == null
         ? 0
-        : _prior.priorOnlyScore(
-            _prior.featuresFor(id, prior, listContextIds: listContextIds));
+        : likelihood[id] ??= _prior.priorOnlyScore(
+            _prior.featuresFor(id, prior, listContextIds: onList));
     final unknown = _prior.priorOnlyScore(const HouseholdPriorFeatures());
     bool begins(String name) => ' ${foldItemWords(name)}'.contains(' $folded');
 
@@ -264,9 +267,10 @@ class GrocerySuggestionService {
     }
 
     final scored = <(double, GrocerySuggestion, List<String>)>[];
+    final onList = listContextIds.toSet();
     for (final item in items) {
       final prior =
-          _prior.featuresFor(item.id, context, listContextIds: listContextIds);
+          _prior.featuresFor(item.id, context, listContextIds: onList);
       if (prior.familiarity < _stillBought) continue;
       final own = _ownName(item);
       final names = [..._canonicalNames(item)];

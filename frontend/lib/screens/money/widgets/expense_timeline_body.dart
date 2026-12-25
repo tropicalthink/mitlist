@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show Intl;
 import '../../../widgets/app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -77,6 +78,24 @@ class ExpenseTimelineBody extends StatefulWidget {
   /// empty state's place, since both would say the same thing.
   final Widget? intro;
 
+  /// How many times the rows' words were laid out only to measure them.
+  @visibleForTesting
+  static int get rowsMeasured => _RowFit.measured;
+
+  /// How wide the "You owe €12" line of [expense] is, and how wide the same
+  /// line is with zeros for its figures: the timeline measures the second in
+  /// place of the first.
+  @visibleForTesting
+  static ({double asWritten, double asMeasured})? shareLineWidths(
+      BuildContext context, ExpenseDisplay expense) {
+    final share = _ShareLine.of(context, expense);
+    if (share == null) return null;
+    return (
+      asWritten: share.width(context),
+      asMeasured: share.shape.width(context),
+    );
+  }
+
   @override
   State<ExpenseTimelineBody> createState() => _ExpenseTimelineBodyState();
 }
@@ -92,10 +111,14 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
   final Map<int, BuildContext> _headers = {};
   final _sticky = ValueNotifier<_Sticky>((group: null, push: 0));
 
+  /// What the rows' words measured, so a build asks each kind of row once.
+  final _fit = _RowFit();
+
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_placeSticky);
+    PaintingBinding.instance.systemFonts.addListener(_fit.forget);
   }
 
   @override
@@ -111,6 +134,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
   @override
   void dispose() {
     widget.controller.removeListener(_placeSticky);
+    PaintingBinding.instance.systemFonts.removeListener(_fit.forget);
     _sticky.dispose();
     super.dispose();
   }
@@ -189,8 +213,8 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
       // When any row needs the amounts under its words (German, large text),
       // every row takes that shape, so the column reads evenly.
       final rowWidth = constraints.maxWidth - 2 * MitlistSpacing.md;
-      final stacked = groups.any((g) => g.expenses
-          .any((e) => _ExpenseRow.needsStacking(context, e, rowWidth)));
+      final stacked = _fit.anyNeedsStacking(
+          context, groups.expand((g) => g.expenses), rowWidth);
       return AppRefresh(
         onRefresh: widget.onRefresh,
         child: Stack(
@@ -389,7 +413,8 @@ class _ExpenseRow extends ConsumerWidget {
   final VoidCallback onTap;
 
   /// The amounts go under the words instead of beside them; decided for
-  /// the whole list ([needsStacking]), so every row has the same shape.
+  /// the whole list ([_RowFit.anyNeedsStacking]), so every row has the same
+  /// shape.
   final bool stacked;
 
   const _ExpenseRow({
@@ -404,32 +429,6 @@ class _ExpenseRow extends ConsumerWidget {
 
   /// The amount side takes at most this share of a row.
   static const _amountShare = 0.4;
-
-  /// Whether [expense] does not fit as words beside amounts in a row
-  /// [rowWidth] wide (inside its padding): its category would not fit beside
-  /// the amount side, or what the reader owes would not fit in it.
-  static bool needsStacking(
-      BuildContext context, ExpenseDisplay expense, double rowWidth) {
-    final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final amountMax = rowWidth * _amountShare;
-    final textWidth = rowWidth -
-        MitlistSpacing.space10 -
-        MitlistSpacing.md -
-        MitlistSpacing.sm -
-        amountMax -
-        (expenseCategoryIcon(expense.category) == null
-            ? 0
-            : MitlistSpacing.space4 + MitlistSpacing.xs);
-    if (isNamedExpenseCategory(expense.category) &&
-        _widthOf(context, expenseCategoryLabel(l10n, expense.category),
-                textTheme.bodySmall) >
-            textWidth) {
-      return true;
-    }
-    final share = _ShareLine.of(context, expense);
-    return share != null && share.width(context) > amountMax;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -605,6 +604,92 @@ class _ExpenseRow extends ConsumerWidget {
   }
 }
 
+/// Whether a row's words fit beside its amounts, remembered. The timeline
+/// asks every expense it holds on every build, and measuring the words of 800
+/// of them anew took a tenth of a second each time; what a row measures
+/// depends only on its category, the reader's share and the text setting.
+class _RowFit {
+  /// What every width here was measured in.
+  Object? _setting;
+  final _widths = <String, double>{};
+  final _answers = <(String, int?, String, double), bool>{};
+
+  /// How many times words were laid out to measure them (tests hold it).
+  static int measured = 0;
+
+  /// The fonts changed: nothing measured so far holds.
+  void forget() {
+    _widths.clear();
+    _answers.clear();
+  }
+
+  /// Whether any of [expenses] does not fit as words beside amounts in a row
+  /// [rowWidth] wide (inside its padding): its category would not fit beside
+  /// the amount side, or what the reader owes would not fit in it. The text
+  /// setting is looked up once for all of them, not once for each.
+  bool anyNeedsStacking(BuildContext context, Iterable<ExpenseDisplay> expenses,
+      double rowWidth) {
+    _settle(context);
+    return expenses.any((e) => _answer(context, e, rowWidth));
+  }
+
+  /// Forgets what was measured in another text setting.
+  void _settle(BuildContext context) {
+    final setting = (
+      MediaQuery.textScalerOf(context),
+      Theme.of(context).textTheme.bodySmall,
+      DefaultTextStyle.of(context).style,
+      Directionality.of(context),
+      Localizations.localeOf(context),
+      Intl.getCurrentLocale(),
+    );
+    if (setting != _setting) {
+      _setting = setting;
+      forget();
+    }
+    if (_answers.length > 4000) _answers.clear();
+  }
+
+  bool _answer(BuildContext context, ExpenseDisplay expense, double rowWidth) {
+    return _answers[(
+      expense.category,
+      expense.myNetMinor,
+      expense.baseCurrency,
+      rowWidth,
+    )] ??= _measure(context, expense, rowWidth);
+  }
+
+  bool _measure(BuildContext context, ExpenseDisplay expense, double rowWidth) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final amountMax = rowWidth * _ExpenseRow._amountShare;
+    final textWidth = rowWidth -
+        MitlistSpacing.space10 -
+        MitlistSpacing.md -
+        MitlistSpacing.sm -
+        amountMax -
+        (expenseCategoryIcon(expense.category) == null
+            ? 0
+            : MitlistSpacing.space4 + MitlistSpacing.xs);
+    if (isNamedExpenseCategory(expense.category)) {
+      final label = expenseCategoryLabel(l10n, expense.category);
+      final width = _widths['c$label'] ??=
+          _count(() => _widthOf(context, label, textTheme.bodySmall));
+      if (width > textWidth) return true;
+    }
+    final share = _ShareLine.of(context, expense)?.shape;
+    if (share == null) return false;
+    final width =
+        _widths['s${share.text}'] ??= _count(() => share.width(context));
+    return width > amountMax;
+  }
+
+  static double _count(double Function() measure) {
+    measured++;
+    return measure();
+  }
+}
+
 /// How wide [text] is in [style] at the reader's text size, on one line.
 double _widthOf(BuildContext context, String text, TextStyle? style) =>
     _widthOfSpan(context, TextSpan(text: text, style: style));
@@ -705,6 +790,19 @@ class _ShareLine extends StatelessWidget {
 
   /// How wide the line is on one line at the reader's text size.
   double width(BuildContext context) => _widthOfSpan(context, _span(context));
+
+  static final _figure = RegExp('[0-9]');
+
+  /// This line with every figure of its amount a zero. It is exactly as wide:
+  /// the amount is set in the money face, whose figures all take one width,
+  /// so lines that differ only in their figures are measured once.
+  _ShareLine get shape {
+    final at = text.indexOf(amount);
+    if (at < 0) return this;
+    final zeros = amount.replaceAll(_figure, '0');
+    return _ShareLine._(
+        text.replaceRange(at, at + amount.length, zeros), zeros, owes);
+  }
 
   @override
   Widget build(BuildContext context) {
