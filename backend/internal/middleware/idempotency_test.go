@@ -63,7 +63,7 @@ func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any)
 	}
 }
 
-func (d *memoryIdempotencyDB) WriteRow(ctx context.Context, sql string, args ...any) pgx.Row {
+func (d *memoryIdempotencyDB) WriteRowOr(ctx context.Context, _, sql string, args ...any) pgx.Row {
 	return d.QueryRow(ctx, sql, args...)
 }
 

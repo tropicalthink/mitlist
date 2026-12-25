@@ -55,5 +55,21 @@ func ID(ctx context.Context, kind string) uuid.UUID {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.made[kind]++
-	return uuid.NewSHA1(namespace, []byte(r.name+"\n"+kind+"\n"+strconv.Itoa(r.made[kind])))
+	return r.id(kind, r.made[kind])
+}
+
+// Next is what ID will answer next, for something that may yet turn out not
+// to be made this way.
+func Next(ctx context.Context, kind string) uuid.UUID {
+	r, ok := ctx.Value(contextKey{}).(*request)
+	if !ok {
+		return uuid.Nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.id(kind, r.made[kind]+1)
+}
+
+func (r *request) id(kind string, n int) uuid.UUID {
+	return uuid.NewSHA1(namespace, []byte(r.name+"\n"+kind+"\n"+strconv.Itoa(n)))
 }

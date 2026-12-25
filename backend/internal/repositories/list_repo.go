@@ -36,9 +36,25 @@ func (r *ListRepository) CreateList(ctx context.Context, list *models.List) erro
 	list.CreatedAt = now
 	list.UpdatedAt = now
 
-	query := `INSERT INTO lists (id, group_id, name, type, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)`
-	_, err := r.pool.Exec(ctx, query, list.ID, list.GroupID, list.Name, list.Type, list.CreatedAt, list.UpdatedAt)
+	_, err := r.pool.Exec(ctx, insertList, list.ID, list.GroupID, list.Name, list.Type, list.CreatedAt, list.UpdatedAt)
 	return err
+}
+
+const insertList = `INSERT INTO lists (id, group_id, name, type, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)`
+
+// CreateListWithItems saves a new list and what is on it, all or nothing.
+func (r *ListRepository) CreateListWithItems(ctx context.Context, list *models.List, items []models.ListItem) error {
+	list.ID = newIfNil(list.ID)
+	list.CreatedAt = time.Now().UTC()
+	list.UpdatedAt = list.CreatedAt
+	save := []trip.Statement{{SQL: insertList, Args: []any{list.ID, list.GroupID, list.Name, list.Type, list.CreatedAt, list.UpdatedAt}}}
+	if len(items) > 0 {
+		for i := range items {
+			items[i].ListID = list.ID
+		}
+		save = append(save, insertingItems(items))
+	}
+	return trip.Save(ctx, r.pool, save...)
 }
 
 // scanList reads a lists row selected as id, group_id, name, type,
@@ -128,8 +144,13 @@ func (r *ListRepository) ListCardsOfPage(ctx context.Context, groupID uuid.UUID,
 	if limit <= 0 {
 		limit = 50
 	}
-	return r.listCards(ctx, `ARRAY(SELECT id FROM lists WHERE group_id = $2 AND archived_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4)`,
+	return r.listCards(ctx, `ARRAY(`+pageOfLists("$2", "$3", "$4")+`)`,
 		perList, groupID, limit, offset)
+}
+
+// pageOfLists is, in SQL, the ids of the lists ListListsByGroup answers with.
+func pageOfLists(group, limit, offset string) string {
+	return `SELECT id FROM lists WHERE group_id = ` + group + ` AND archived_at IS NULL ORDER BY created_at DESC, id DESC LIMIT ` + limit + ` OFFSET ` + offset
 }
 
 // listCards reads the cards of the lists that listIDs, an SQL array over the
@@ -221,33 +242,18 @@ func (r *ListRepository) ListListsByGroupAndRemindAtRange(ctx context.Context, g
 // HardDeleteList permanently deletes a list by ID with its items. It returns
 // the photos of those items, deleted ones included, that nothing else shows,
 // which the caller deletes with their files.
-func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT lia.attachment_id
-		FROM list_item_attachments lia
-		JOIN list_items li ON li.id = lia.list_item_id
-		WHERE li.list_id = $1`, id)
-	if err != nil {
-		return nil, fmt.Errorf("list item photos of list: %w", err)
-	}
-	photos, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-	if err != nil {
-		return nil, fmt.Errorf("list item photos of list: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM lists WHERE id = $1`, id); err != nil {
-		return nil, err
-	}
-	orphans, err := unlinkedAttachments(ctx, tx, photos)
-	if err != nil {
-		return nil, err
-	}
-	return orphans, tx.Commit(ctx)
+func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) (orphans []uuid.UUID, err error) {
+	return orphans, trip.Save(ctx, r.pool,
+		keeping("photos", `
+			SELECT array_agg(DISTINCT lia.attachment_id)
+			FROM list_item_attachments lia
+			JOIN list_items li ON li.id = lia.list_item_id
+			WHERE li.list_id = $1`, id),
+		trip.Statement{SQL: `DELETE FROM lists WHERE id = $1`, Args: []any{id}},
+		trip.Statement{SQL: unlinkedAmong(kept("photos", "uuid[]")), Rows: func(rows pgx.Rows) (err error) {
+			orphans, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			return err
+		}})
 }
 
 // SetListArchived sets or clears the archived_at timestamp for a list.
@@ -272,12 +278,11 @@ func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.U
 
 // CreateItem inserts a new list item.
 func (r *ListRepository) CreateItem(ctx context.Context, item *models.ListItem) error {
-	return insertItem(ctx, r.pool, item)
+	return insertingItem(item).Run(ctx, r.pool)
 }
 
-func insertItem(ctx context.Context, q interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, item *models.ListItem) error {
+// insertingItem is item as a new line; its place and links come back into it.
+func insertingItem(item *models.ListItem) trip.Statement {
 	if item.ID == uuid.Nil {
 		item.ID = uuid.New()
 	}
@@ -302,9 +307,13 @@ func insertItem(ctx context.Context, q interface {
 		RETURNING position, for_meal_plan_id, for_chore_id`
 	// Scan the resolved position back so an "append" sentinel ($13 < 0) is
 	// reflected in the response — the client writes this onto its optimistic row.
-	return q.QueryRow(ctx, query,
-		item.ID, item.ListID, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.ProductID, item.StoreID, item.CanonicalItemID, item.AddedBy, item.Checked, item.Position, item.CreatedAt, item.UpdatedAt, item.ForMealPlanID, item.ForChoreID,
-	).Scan(&item.Position, &item.ForMealPlanID, &item.ForChoreID)
+	return trip.Statement{
+		SQL:  query,
+		Args: []any{item.ID, item.ListID, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.ProductID, item.StoreID, item.CanonicalItemID, item.AddedBy, item.Checked, item.Position, item.CreatedAt, item.UpdatedAt, item.ForMealPlanID, item.ForChoreID},
+		Scan: func(row pgx.Row) error {
+			return row.Scan(&item.Position, &item.ForMealPlanID, &item.ForChoreID)
+		},
+	}
 }
 
 // ownMealPlan is SQL for the planned meal id (a uuid expression) when it is
@@ -330,6 +339,13 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 	if len(items) == 0 {
 		return nil
 	}
+	return insertingItems(items).Run(ctx, r.pool)
+}
+
+func insertingItems(items []models.ListItem) trip.Statement { return insertingItemsIf("true", items) }
+
+// insertingItemsIf leaves out the items, t, that wanted is not true of.
+func insertingItemsIf(wanted string, items []models.ListItem) trip.Statement {
 	now := time.Now().UTC()
 	ids := make([]uuid.UUID, len(items))
 	listIDs := make([]uuid.UUID, len(items))
@@ -370,22 +386,25 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 	}
 	// A negative position appends, as in CreateItem: those rows follow the
 	// list's last row in the order given.
-	rows, err := r.pool.Query(ctx, `
+	return trip.Statement{SQL: `
 		INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at, for_meal_plan_id, for_chore_id)
 		SELECT t.id, t.list_id, t.name, t.quantity, t.unit, t.note, t.price_cents, t.product_id, t.store_id, t.canonical_item_id, t.added_by, t.checked,
 			CASE WHEN t.position >= 0 THEN t.position
-			ELSE (SELECT COALESCE(MAX(li.position), -1) FROM list_items li WHERE li.list_id = t.list_id AND li.deleted_at IS NULL)
-				+ ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
-			$1, $1, `+ownMealPlan("t.for_meal_plan_id", "t.list_id")+`, `+ownChore("t.for_chore_id", "t.list_id")+`
+			ELSE COALESCE(last.position, -1) + ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
+			$1, $1, ` + ownMealPlan("t.for_meal_plan_id", "t.list_id") + `, ` + ownChore("t.for_chore_id", "t.list_id") + `
 		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[], $15::uuid[], $16::uuid[]) WITH ORDINALITY AS t(
 			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id, for_meal_plan_id, for_chore_id, ord
 		)
+		LEFT JOIN (SELECT li.list_id, MAX(li.position) AS position FROM list_items li
+			WHERE li.list_id = ANY($3) AND li.deleted_at IS NULL GROUP BY li.list_id) AS last ON last.list_id = t.list_id
+		WHERE ` + wanted + `
 		RETURNING id, position, for_meal_plan_id, for_chore_id
-	`, now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs, forMealPlanIDs, forChoreIDs)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
+	`, Args: []any{now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs, forMealPlanIDs, forChoreIDs},
+		Rows: func(rows pgx.Rows) error { return itemsPlaced(rows, items) }}
+}
+
+// itemsPlaced reads what insertingItems settled for items.
+func itemsPlaced(rows pgx.Rows, items []models.ListItem) error {
 	type saved struct {
 		position      int
 		forMealPlanID *uuid.UUID
@@ -404,7 +423,10 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 		return err
 	}
 	for i := range items {
-		s := savedByID[items[i].ID]
+		s, ok := savedByID[items[i].ID]
+		if !ok {
+			continue
+		}
 		items[i].Position = s.position
 		items[i].ForMealPlanID, items[i].ForChoreID = s.forMealPlanID, s.forChoreID
 	}
@@ -525,15 +547,13 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 	return items, nil
 }
 
-// OpenItemsOfGroupLists returns, for each of listIDs that belongs to groupID,
-// its first show open (unchecked) items in list order (position, then id)
-// and how many open items are among its first window live items: what a
-// list preview shows, without reading the items it would skip.
-func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
-	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
-	if len(listIDs) == 0 {
-		return out, nil
-	}
+// OpenItemsOfNewestLists returns, for each of the household's newest lists
+// (the first page of ListListsByGroup), its first show open (unchecked) items
+// in list order (position, then id) and how many open items are among its
+// first window live items: what a list preview shows, without reading the
+// items it would skip.
+func (r *ListRepository) OpenItemsOfNewestLists(ctx context.Context, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	out := make(map[uuid.UUID]models.OpenListItems, newest)
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id,
 			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, generated_expense_id, open_count
@@ -547,14 +567,13 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 				       li.for_meal_plan_id, li.for_chore_id, li.generated_expense_id,
 				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
 				FROM list_items li
-				JOIN lists l ON l.id = li.list_id
-				WHERE li.list_id = ANY($1) AND l.group_id = $2 AND li.deleted_at IS NULL
+				WHERE li.list_id = ANY(ARRAY(`+pageOfLists("$2", "$1", "0")+`)) AND li.deleted_at IS NULL
 			) live
 			WHERE live.rn <= $3 AND NOT live.checked
 		) open
 		WHERE open_rn <= $4
 		ORDER BY list_id, open_rn
-	`, listIDs, groupID, window, show)
+	`, newest, groupID, window, show)
 	if err != nil {
 		return nil, err
 	}
@@ -626,12 +645,10 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 // a housemate's change to another field since before was read stays. The
 // item as it now reads comes back into after.
 func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *models.ListItem) error {
-	return updateItemFields(ctx, r.pool, before, after)
+	return updatingItem(before, after).Run(ctx, r.pool)
 }
 
-func updateItemFields(ctx context.Context, q interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}, before, after *models.ListItem) error {
+func updatingItem(before, after *models.ListItem) trip.Statement {
 	sets := []string{}
 	args := []any{after.ID}
 	set := func(column string, value any) {
@@ -676,7 +693,7 @@ func updateItemFields(ctx context.Context, q interface {
 		set("canonical_item_id", after.CanonicalItemID)
 	}
 	// A link is kept only to the household's own meal or chore (see
-	// insertItem).
+	// insertingItem).
 	if !sameUUIDPtr(after.ForMealPlanID, before.ForMealPlanID) {
 		args = append(args, after.ForMealPlanID)
 		sets = append(sets, "for_meal_plan_id = "+ownMealPlan(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
@@ -692,11 +709,13 @@ func updateItemFields(ctx context.Context, q interface {
 	}
 	sets = append(sets, "updated_at = NOW()")
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
-	err := q.QueryRow(ctx, query, args...).Scan(listItemFields(after)...)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	return err
+	return trip.Statement{SQL: query, Args: args, Scan: func(row pgx.Row) error {
+		err := row.Scan(listItemFields(after)...)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}}
 }
 
 func sameIntPtr(a, b *int) bool {
@@ -709,12 +728,20 @@ func sameUUIDPtr(a, b *uuid.UUID) bool {
 
 // openItemOfName matches GetOpenItemByListNameUnit's line: $1 list, $2 name,
 // $3 unit.
-const openItemOfName = itemOfName + ` AND checked = false`
+var openItemOfName = itemOfName + ` AND checked = false`
 
-const itemOfName = `list_id = $1
-		AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($2), '\s+', ' ', 'g'))
-		AND lower(regexp_replace(btrim(coalesce(unit, '')), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($3), '\s+', ' ', 'g'))
-		AND deleted_at IS NULL`
+var itemOfName = sameLine("$1", "$2", "$3")
+
+// sameLine is whether a line of list_items has a name and unit, however they are spaced and written.
+func sameLine(list, name, unit string) string {
+	return `list_id = ` + list + ` AND ` + sameWords("name", name) + ` AND ` + sameWords("coalesce(unit, '')", unit) + ` AND deleted_at IS NULL`
+}
+
+// sameWords compares two texts however they are spaced and written.
+func sameWords(a, b string) string {
+	words := func(text string) string { return `lower(regexp_replace(btrim(` + text + `), '\s+', ' ', 'g'))` }
+	return words(a) + ` = ` + words(b)
+}
 
 // lockedOpenItemOfName takes, for the rest of tx, the open line of name and
 // unit on listID (or the right to make it), and reads it: pgx.ErrNoRows when
@@ -725,17 +752,25 @@ func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name
 		return nil, err
 	}
 	var i models.ListItem
-	err := tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+openItemOfName+` ORDER BY position ASC LIMIT 1 FOR UPDATE`, listID, name, unit).Scan(listItemFields(&i)...)
-	if err != nil {
+	if err := openItemForUpdate(ctx, tx, listID, name, unit, &i); err != nil {
 		return nil, err
 	}
 	return &i, nil
 }
 
+func openItemForUpdate(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string, item *models.ListItem) error {
+	return tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+openItemOfName+` ORDER BY position ASC LIMIT 1 FOR UPDATE`, listID, name, unit).Scan(listItemFields(item)...)
+}
+
 func lockItemName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string) error {
 	// Its own statement, which goes out with the next one: that one sees what
 	// whoever held the lock before has saved.
-	return trip.Later(ctx, tx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`, listID.String(), name, unit)
+	return trip.Owe(ctx, tx, lockingItemName(listID, name, unit))
+}
+
+func lockingItemName(listID uuid.UUID, name, unit string) trip.Statement {
+	return trip.Statement{SQL: `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`,
+		Args: []any{listID.String(), name, unit}}
 }
 
 // AddAmountByName adds add.Quantity to the open line of add's name and unit
@@ -754,11 +789,18 @@ func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListIt
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	existing, err := lockedOpenItemOfName(ctx, tx, add.ListID, add.Name, add.Unit)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, err
-	}
-	if already, err := amountAlreadyAdded(ctx, tx, add); err != nil || already != nil {
+	var existing, already *models.ListItem
+	err = atOnce(ctx, tx, func(ctx context.Context) (err error) {
+		existing, err = lockedOpenItemOfName(ctx, tx, add.ListID, add.Name, add.Unit)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}, func(ctx context.Context) (err error) {
+		already, err = amountAlreadyAdded(ctx, tx, add)
+		return err
+	})
+	if err != nil || already != nil {
 		return already, false, err
 	}
 	if existing == nil {
@@ -766,42 +808,45 @@ func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListIt
 		if err := check(&item); err != nil {
 			return nil, false, err
 		}
-		if err := insertItem(ctx, tx, &item); err != nil {
+		if err := trip.Finish(ctx, tx, insertingItem(&item)); err != nil {
 			return nil, false, err
 		}
-		return &item, true, tx.Commit(ctx)
+		return &item, true, nil
 	}
-	item, err := topUp(ctx, tx, existing, add, check)
-	if err != nil {
+	if err := checkTopUp(existing, add, check); err != nil {
 		return nil, false, err
 	}
-	if err := noteAmountAdded(ctx, tx, add, existing.ID); err != nil {
+	if err := trip.Finish(ctx, tx, append([]trip.Statement{topUp(existing, add)}, noteAmountAdded(add, existing.ID)...)...); err != nil {
 		return nil, false, err
 	}
-	return item, false, tx.Commit(ctx)
+	return existing, false, nil
 }
 
-// topUp puts add's amount onto the open line existing, which tx holds.
-func topUp(ctx context.Context, tx pgx.Tx, existing, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, error) {
-	projected := *existing
+// checkTopUp has check look at line as topUp would leave it.
+func checkTopUp(line, add *models.ListItem, check func(*models.ListItem) error) error {
+	projected := *line
 	projected.Quantity += add.Quantity
-	if err := check(&projected); err != nil {
-		return nil, err
-	}
-	var i models.ListItem
+	return check(&projected)
+}
+
+// topUp puts add's amount onto the open line line, which the transaction
+// holds; the line as it then is comes back into it.
+func topUp(line, add *models.ListItem) trip.Statement {
 	// A line already for a meal or a chore stays for it; one for nothing
 	// takes the add's link, as it does the grocery link.
-	err := tx.QueryRow(ctx, `UPDATE list_items SET quantity = quantity + $2,
-		note = CASE WHEN btrim(coalesce(note, '')) = '' AND $3 <> '' THEN $3 ELSE note END,
-		canonical_item_id = coalesce(canonical_item_id, $4),
-		for_meal_plan_id = coalesce(for_meal_plan_id, `+ownMealPlan("$5::uuid", "list_items.list_id")+`),
-		for_chore_id = coalesce(for_chore_id, `+ownChore("$6::uuid", "list_items.list_id")+`),
-		updated_at = NOW()
-		WHERE id = $1 RETURNING `+listItemColumns, existing.ID, add.Quantity, add.Note, add.CanonicalItemID, add.ForMealPlanID, add.ForChoreID).Scan(listItemFields(&i)...)
-	if err != nil {
-		return nil, err
-	}
-	return &i, nil
+	return trip.Statement{SQL: `UPDATE list_items SET ` + topUpSets("$2", "$3", "$4", "$5", "$6") + `
+		WHERE id = $1 RETURNING ` + listItemColumns,
+		Args: []any{line.ID, add.Quantity, add.Note, add.CanonicalItemID, add.ForMealPlanID, add.ForChoreID},
+		Scan: func(row pgx.Row) error { return row.Scan(listItemFields(line)...) }}
+}
+
+func topUpSets(amount, note, canonical, mealPlan, chore string) string {
+	return `quantity = quantity + ` + amount + `,
+		note = CASE WHEN btrim(coalesce(note, '')) = '' AND ` + note + ` <> '' THEN ` + note + ` ELSE note END,
+		canonical_item_id = coalesce(canonical_item_id, ` + canonical + `),
+		for_meal_plan_id = coalesce(for_meal_plan_id, ` + ownMealPlan(mealPlan+"::uuid", "list_items.list_id") + `),
+		for_chore_id = coalesce(for_chore_id, ` + ownChore(chore+"::uuid", "list_items.list_id") + `),
+		updated_at = NOW()`
 }
 
 // AddedAmount is the line one add of AddAmounts went onto, or made (Created).
@@ -810,15 +855,23 @@ type AddedAmount struct {
 	Created bool
 }
 
+// GroceryWords are the words adds are linked to groceries by, one per add
+// ("" links nothing), as the household GroupID knows them.
+type GroceryWords struct {
+	GroupID uuid.UUID
+	Words   []string
+}
+
 // AddAmounts adds several amounts to listID by name, all of them or none: each
 // goes onto the open line of its name and unit as in AddAmountByName, else onto
 // the one ticked off last time, which opens again with this amount alone, else
-// it makes a line. check sees each line as it would be saved.
+// it makes a line. An add without a grocery link takes that of its word in
+// words. check sees each line as it would be saved.
 //
 // batch, when set, is the request's own (replay.ID) and is recorded with the
 // amounts: sent again because its answer was lost, the request gets the lines
 // they went onto as those are now, even ticked off or deleted since (again).
-func (r *ListRepository) AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error) {
+func (r *ListRepository) AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, words GroceryWords, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, false, err
@@ -838,38 +891,69 @@ func (r *ListRepository) AddAmounts(ctx context.Context, batch, userID, listID u
 		}
 	}
 
+	// Of adds with the same name each needs the line the one before it left,
+	// so they take turns; else everything is read in one round trip and
+	// written in the next.
+	added = make([]AddedAmount, len(adds))
 	record := "amounts-added:" + batch.String()
-	if batch != uuid.Nil {
-		var lines string
-		err := tx.QueryRow(ctx, `SELECT request_hash FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2`, userID, record).Scan(&lines)
-		if err == nil {
-			rows, err := tx.Query(ctx, `SELECT `+listItemColumns+` FROM unnest(string_to_array($1, ',')::uuid[]) WITH ORDINALITY AS went(line, nth)
-				JOIN list_items ON list_items.id = went.line ORDER BY went.nth`, lines)
+	for turn, now := range turnsOfNames(adds, key) {
+		var before string // the lines an earlier try of the request added to
+		reads := make([]func(context.Context) error, 0, 2*len(now)+1)
+		if batch != uuid.Nil && turn == 0 {
+			reads = append(reads, func(ctx context.Context) error {
+				err := tx.QueryRow(ctx, `SELECT request_hash FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2`, userID, record).Scan(&before)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return nil
+				}
+				return err
+			})
+		}
+		lines := make([]*models.ListItem, len(now))
+		links := make([]*uuid.UUID, len(now))
+		for i, nth := range now {
+			reads = append(reads, func(ctx context.Context) (err error) {
+				lines[i], err = lineOfName(ctx, tx, listID, adds[nth].Name, adds[nth].Unit)
+				return err
+			})
+			if adds[nth].CanonicalItemID == nil && nth < len(words.Words) && words.Words[nth] != "" {
+				reads = append(reads, func(ctx context.Context) error {
+					id, found, err := NewGroceryRepository(tx).ResolveAlias(ctx, words.GroupID, words.Words[nth])
+					if found {
+						links[i] = &id
+					}
+					return err
+				})
+			}
+		}
+		if err := atOnce(ctx, tx, reads...); err != nil {
+			return nil, false, err
+		}
+		if before != "" {
+			added, err := linesAddedBefore(ctx, tx, before)
+			return added, true, err
+		}
+		for i, nth := range now {
+			add := adds[nth]
+			add.ListID = listID
+			if add.CanonicalItemID == nil {
+				add.CanonicalItemID = links[i]
+			}
+			item, created, put, err := addAmount(lines[i], add, check)
 			if err != nil {
 				return nil, false, err
 			}
-			added, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (AddedAmount, error) {
-				var a AddedAmount
-				return a, row.Scan(listItemFields(&a.Item)...)
-			})
-			return added, true, err
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return nil, false, err
+			added[nth] = AddedAmount{Item: item, Created: created}
+			if err := trip.Owe(ctx, tx, put(&added[nth].Item)); err != nil {
+				return nil, false, err
+			}
 		}
 	}
-
-	lines := make([]string, 0, len(adds))
-	for i := range adds {
-		item, created, err := addAmount(ctx, tx, listID, adds[i], check)
-		if err != nil {
-			return nil, false, err
+	if batch != uuid.Nil && len(added) > 0 {
+		lines := make([]string, len(added))
+		for i := range added {
+			lines[i] = added[i].Item.ID.String()
 		}
-		added = append(added, AddedAmount{Item: *item, Created: created})
-		lines = append(lines, item.ID.String())
-	}
-	if batch != uuid.Nil && len(lines) > 0 {
-		if _, err := tx.Exec(ctx, `
+		if err := trip.Later(ctx, tx, `
 			INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state, completed_at)
 			VALUES ($1, $2, $3, 'completed', NOW())`, userID, record, strings.Join(lines, ",")); err != nil {
 			return nil, false, err
@@ -878,39 +962,68 @@ func (r *ListRepository) AddAmounts(ctx context.Context, batch, userID, listID u
 	return added, false, tx.Commit(ctx)
 }
 
-// addAmount is one add of AddAmounts, which holds the lock of its name.
-func addAmount(ctx context.Context, tx pgx.Tx, listID uuid.UUID, add models.ListItem, check func(*models.ListItem) error) (item *models.ListItem, created bool, err error) {
-	add.ListID = listID
-	var line models.ListItem
-	err = tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+itemOfName+`
-		ORDER BY checked, CASE WHEN checked THEN -position ELSE position END LIMIT 1 FOR UPDATE`,
-		listID, add.Name, add.Unit).Scan(listItemFields(&line)...)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		if err := check(&add); err != nil {
-			return nil, false, err
+// turnsOfNames sorts adds, by index, into rounds with no name twice in one:
+// the second add of a name is in the second round.
+func turnsOfNames(adds []models.ListItem, key func(models.ListItem) string) [][]int {
+	var turns [][]int
+	seen := map[string]int{}
+	for i, add := range adds {
+		turn := seen[key(add)]
+		seen[key(add)]++
+		if turn == len(turns) {
+			turns = append(turns, nil)
 		}
-		return &add, true, insertItem(ctx, tx, &add)
-	case err != nil:
-		return nil, false, err
-	case !line.Checked:
-		item, err = topUp(ctx, tx, &line, &add, check)
-		return item, false, err
+		turns[turn] = append(turns[turn], i)
+	}
+	return turns
+}
+
+// linesAddedBefore reads the lines of a record of AddAmounts as they are now.
+func linesAddedBefore(ctx context.Context, tx pgx.Tx, lines string) ([]AddedAmount, error) {
+	rows, err := tx.Query(ctx, `SELECT `+listItemColumns+` FROM unnest(string_to_array($1, ',')::uuid[]) WITH ORDINALITY AS went(line, nth)
+		JOIN list_items ON list_items.id = went.line ORDER BY went.nth`, lines)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (AddedAmount, error) {
+		var a AddedAmount
+		return a, row.Scan(listItemFields(&a.Item)...)
+	})
+}
+
+// lineOfName takes the line an add of name and unit goes onto, the open one or
+// else the one ticked off last; nil when there is none. The caller holds the
+// name's lock.
+func lineOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
+	var line models.ListItem
+	err := tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+itemOfName+`
+		ORDER BY checked, CASE WHEN checked THEN -position ELSE position END LIMIT 1 FOR UPDATE`,
+		listID, name, unit).Scan(listItemFields(&line)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &line, err
+}
+
+// addAmount puts one add of AddAmounts onto line, its name's (nil makes one).
+func addAmount(line *models.ListItem, add models.ListItem, check func(*models.ListItem) error) (item models.ListItem, created bool, put func(*models.ListItem) trip.Statement, err error) {
+	if line == nil {
+		return add, true, insertingItem, check(&add)
+	}
+	if !line.Checked {
+		return *line, false, func(item *models.ListItem) trip.Statement { return topUp(item, &add) }, checkTopUp(line, &add, check)
 	}
 	// Bought last time: this is a fresh need, not more of the old one.
-	before := line
-	line.Quantity = add.Quantity
-	line.Checked = false
-	if strings.TrimSpace(line.Note) == "" && add.Note != "" {
-		line.Note = add.Note
+	item = *line
+	item.Quantity = add.Quantity
+	item.Checked = false
+	if strings.TrimSpace(item.Note) == "" && add.Note != "" {
+		item.Note = add.Note
 	}
-	if line.CanonicalItemID == nil {
-		line.CanonicalItemID = add.CanonicalItemID
+	if item.CanonicalItemID == nil {
+		item.CanonicalItemID = add.CanonicalItemID
 	}
-	if err := check(&line); err != nil {
-		return nil, false, err
-	}
-	return &line, false, updateItemFields(ctx, tx, &before, &line)
+	return item, false, func(item *models.ListItem) trip.Statement { return updatingItem(line, item) }, check(&item)
 }
 
 // amountAdded keys the record that add's request put its amount onto a line.
@@ -919,13 +1032,13 @@ func addAmount(ctx context.Context, tx pgx.Tx, listID uuid.UUID, add models.List
 func amountAdded(add *models.ListItem) string { return "amount-added:" + add.ID.String() }
 
 // noteAmountAdded records that add's request put its amount onto line.
-func noteAmountAdded(ctx context.Context, tx pgx.Tx, add *models.ListItem, line uuid.UUID) error {
+func noteAmountAdded(add *models.ListItem, line uuid.UUID) []trip.Statement {
 	if add.ID == uuid.Nil || add.AddedBy == nil {
 		return nil
 	}
-	return trip.Later(ctx, tx, `
+	return []trip.Statement{{SQL: `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state, completed_at)
-		VALUES ($1, $2, $3, 'completed', NOW())`, *add.AddedBy, amountAdded(add), line.String())
+		VALUES ($1, $2, $3, 'completed', NOW())`, Args: []any{*add.AddedBy, amountAdded(add), line.String()}}}
 }
 
 // amountAlreadyAdded reads the line add's request put its amount onto before,
@@ -948,31 +1061,43 @@ func amountAlreadyAdded(ctx context.Context, tx pgx.Tx, add *models.ListItem) (*
 }
 
 // RemoveAmountByName takes amount off the open line of name and unit on
-// listID, deleting the line when that leaves nothing (deleted).
-// pgx.ErrNoRows when there is no such line.
-func (r *ListRepository) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {
-	tx, err := r.pool.Begin(ctx)
+// listID, deleting the line when that leaves nothing (deleted). may is asked
+// first, with the list; its error answers instead. pgx.ErrNoRows when there is
+// no such list (may was not asked) or no such line.
+func (r *ListRepository) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64, may func(*models.List) error) (*models.ListItem, bool, error) {
+	var list *models.List
+	existing := new(models.ListItem)
+	var none error
+	tx, err := hold(ctx, r.pool, []trip.Statement{lockingItemName(listID, name, unit)}, func(tx pgx.Tx) []func(context.Context) error {
+		return []func(context.Context) error{func(ctx context.Context) (err error) {
+			list, err = NewListRepository(tx).GetListByID(ctx, listID)
+			return err
+		}, func(ctx context.Context) error {
+			none = openItemForUpdate(ctx, tx, listID, name, unit, existing)
+			if errors.Is(none, pgx.ErrNoRows) {
+				return nil
+			}
+			return none
+		}}
+	})
 	if err != nil {
 		return nil, false, err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	existing, err := lockedOpenItemOfName(ctx, tx, listID, name, unit)
-	if err != nil {
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+	if err := may(list); err != nil {
 		return nil, false, err
+	}
+	if none != nil {
+		return nil, false, none
 	}
 	if existing.Quantity <= amount {
-		if _, err := tx.Exec(ctx, `UPDATE list_items SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, existing.ID); err != nil {
-			return nil, false, err
-		}
-		return existing, true, tx.Commit(ctx)
+		return existing, true, trip.Finish(ctx, tx, trip.Statement{
+			SQL: `UPDATE list_items SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, Args: []any{existing.ID}})
 	}
-	var i models.ListItem
-	err = tx.QueryRow(ctx, `UPDATE list_items SET quantity = quantity - $2, updated_at = NOW() WHERE id = $1 RETURNING `+listItemColumns, existing.ID, amount).Scan(listItemFields(&i)...)
-	if err != nil {
-		return nil, false, err
-	}
-	return &i, false, tx.Commit(ctx)
+	return existing, false, trip.Finish(ctx, tx, trip.Statement{
+		SQL:  `UPDATE list_items SET quantity = quantity - $2, updated_at = NOW() WHERE id = $1 RETURNING ` + listItemColumns,
+		Args: []any{existing.ID, amount},
+		Scan: func(row pgx.Row) error { return row.Scan(listItemFields(existing)...) }})
 }
 
 // HardDeleteItem permanently removes a list item.
@@ -1210,126 +1335,109 @@ func (r *ListRepository) SearchProducts(ctx context.Context, groupID uuid.UUID, 
 
 // CostSummary returns cost breakdown for a list.
 func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (totalCents int, equalShareCents int, userContributions map[uuid.UUID]int, err error) {
+	rows, err := r.pool.Query(ctx, `SELECT added_by, SUM(price_cents) FROM list_items WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL GROUP BY added_by`, listID)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+	defer rows.Close()
 	userContributions = make(map[uuid.UUID]int)
-	query := `SELECT COALESCE(SUM(price_cents), 0), COUNT(DISTINCT added_by) FROM list_items WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL`
-	var adders int
-	if err := r.pool.QueryRow(ctx, query, listID).Scan(&totalCents, &adders); err != nil {
+	adders := 0
+	for rows.Next() {
+		var userID *uuid.UUID
+		var total int
+		if err := rows.Scan(&userID, &total); err != nil {
+			return 0, 0, nil, err
+		}
+		totalCents += total
+		// Items whose adders' accounts are gone (added_by is set to NULL)
+		// still count in the total; the share is over the adders still known.
+		if userID == nil {
+			userContributions[uuid.Nil] = total
+			continue
+		}
+		userContributions[*userID] = total
+		adders++
+	}
+	if err := rows.Err(); err != nil {
 		return 0, 0, nil, err
 	}
 	if totalCents == 0 {
-		return 0, 0, userContributions, nil
+		return 0, 0, make(map[uuid.UUID]int), nil
 	}
-	// Items whose adders' accounts are gone (added_by is set to NULL) still
-	// count in the total; the share is over the adders still known.
 	if adders > 0 {
 		equalShareCents = totalCents / adders
 	}
-
-	userRows, err := r.pool.Query(ctx, `SELECT COALESCE(added_by, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(SUM(price_cents), 0) FROM list_items WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL GROUP BY added_by`, listID)
-	if err != nil {
-		return 0, 0, nil, err
-	}
-	defer userRows.Close()
-
-	for userRows.Next() {
-		var userID uuid.UUID
-		var total int
-		if err := userRows.Scan(&userID, &total); err != nil {
-			return 0, 0, nil, err
-		}
-		userContributions[userID] = total
-	}
-	if err := userRows.Err(); err != nil {
-		return 0, 0, nil, err
-	}
-
 	return totalCents, equalShareCents, userContributions, nil
 }
 
-// generating bounds how many GenerateExpenseOnce run at once: each holds one
-// connection while create takes a second, so as many as there are connections
-// would all wait for one that never comes free.
-var generating = make(chan struct{}, 2)
+// ListCharge is what a list's next expense is made from, as it is while the
+// list, its uncharged priced items and its household are held.
+type ListCharge struct {
+	List       models.List
+	TotalCents int64      // of the priced items that no expense covers yet
+	Last       *uuid.UUID // the list's last generated expense, still recorded
+	Group      *models.Group
+	Members    []models.GroupMembership
+}
 
 // GenerateExpenseOnce charges listID's priced items that no expense covers
-// yet: create gets their total and answers the expense it recorded, which
-// the items are then marked with. With nothing new to charge it answers the
-// list's last generated expense, still recorded, with created false, and
-// does not call create. The list's row and those items are held meanwhile,
-// so a second generate from another phone waits for the first and finds its
-// expense, and an item added meanwhile is left for the next generate.
-// Deleting an expense frees its items (ON DELETE SET NULL).
-func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func(totalCents int64) (uuid.UUID, error)) (expenseID uuid.UUID, created bool, err error) {
-	select {
-	case generating <- struct{}{}:
-		defer func() { <-generating }()
-	case <-ctx.Done():
-		return uuid.Nil, false, ctx.Err()
-	}
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return uuid.Nil, false, err
-	}
-	defer tx.Rollback(ctx)
-
-	// The household before its list, as leaving takes them: create holds the
-	// household on its own connection, where the database cannot see the two
-	// waiting for each other.
-	if err := trip.Later(ctx, tx, `
-		SELECT 1 FROM groups g JOIN lists l ON l.group_id = g.id WHERE l.id = $1 FOR SHARE OF g
-	`, listID); err != nil {
-		return uuid.Nil, false, err
-	}
-	var last *uuid.UUID
-	if err := tx.QueryRow(ctx, `
-		SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE
-	`, listID).Scan(&last); err != nil {
-		return uuid.Nil, false, err
-	}
-	rows, err := tx.Query(ctx, `
-		SELECT id, price_cents FROM list_items
-		WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL
-		  AND generated_expense_id IS NULL
-		FOR UPDATE
-	`, listID)
-	if err != nil {
-		return uuid.Nil, false, err
-	}
+// yet in the expense decide makes of them, which is saved with the items
+// marked, or neither is. decide also says whether the caller may, and answers
+// no expense when there is nothing to save. pgx.ErrNoRows when the list is
+// gone. A second generate from another phone waits for the first and finds its
+// expense, and an item added meanwhile is left for the next generate. Deleting
+// an expense frees its items (ON DELETE SET NULL).
+func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, decide func(ListCharge) (*models.Expense, []models.Split, error)) error {
+	var charge ListCharge
 	var items []uuid.UUID
-	var total int64
-	for rows.Next() {
-		var id uuid.UUID
-		var price int64
-		if err := rows.Scan(&id, &price); err != nil {
-			rows.Close()
-			return uuid.Nil, false, err
-		}
-		items = append(items, id)
-		total += price
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return uuid.Nil, false, err
-	}
-	if total == 0 && last != nil {
-		return *last, false, tx.Commit(ctx)
-	}
-	id, err := create(total)
+	// The household before its list, as leaving takes them; held, its people
+	// and its currency stay as they are read here.
+	const its = `(SELECT group_id FROM lists WHERE id = $1)`
+	tx, err := hold(ctx, r.pool, []trip.Statement{{SQL: `SELECT 1 FROM groups WHERE id = ` + its + ` FOR SHARE`, Args: []any{listID}}},
+		func(tx pgx.Tx) []func(context.Context) error {
+			return []func(context.Context) error{func(ctx context.Context) error {
+				return tx.QueryRow(ctx, `SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE`, listID).Scan(&charge.Last)
+			}, func(ctx context.Context) error {
+				list, err := NewListRepository(tx).GetListByID(ctx, listID)
+				if err == nil {
+					charge.List = *list
+				}
+				return err
+			}, func(ctx context.Context) error {
+				rows, err := tx.Query(ctx, `
+					SELECT id, price_cents FROM list_items
+					WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL
+					  AND generated_expense_id IS NULL
+					FOR UPDATE
+				`, listID)
+				if err != nil {
+					return err
+				}
+				var id uuid.UUID
+				var price int64
+				_, err = pgx.ForEachRow(rows, []any{&id, &price}, func() error {
+					items = append(items, id)
+					charge.TotalCents += price
+					return nil
+				})
+				return err
+			}, func(ctx context.Context) error {
+				charge.Group = new(models.Group)
+				return scanGroup(tx.QueryRow(ctx, groupRow+` WHERE id = `+its, listID), charge.Group)
+			}, func(ctx context.Context) (err error) {
+				charge.Members, err = listMemberships(ctx, tx, its, listID)
+				return err
+			}}
+		})
 	if err != nil {
-		return uuid.Nil, false, err
+		return err
 	}
-	// The expense is saved: marking what it charged finishes even when the
-	// phone has gone, or its next try would charge the same items again.
-	ctx = context.WithoutCancel(ctx)
-	if err := trip.Later(ctx, tx, `
-		UPDATE list_items SET generated_expense_id = $2 WHERE id = ANY($1)
-	`, items, id); err != nil {
-		return uuid.Nil, false, err
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+	expense, splits, err := decide(charge)
+	if err != nil || expense == nil {
+		return err
 	}
-	if err := trip.Later(ctx, tx, `
-		UPDATE lists SET generated_expense_id = $2 WHERE id = $1
-	`, listID, id); err != nil {
-		return uuid.Nil, false, err
-	}
-	return id, true, tx.Commit(ctx)
+	return trip.Finish(ctx, tx, append(insertingExpense(expense, splits),
+		trip.Statement{SQL: `UPDATE list_items SET generated_expense_id = $2 WHERE id = ANY($1)`, Args: []any{items, expense.ID}},
+		trip.Statement{SQL: `UPDATE lists SET generated_expense_id = $2 WHERE id = $1`, Args: []any{listID, expense.ID}})...)
 }

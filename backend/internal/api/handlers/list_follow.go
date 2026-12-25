@@ -16,9 +16,8 @@ import (
 )
 
 type listFollowStore interface {
-	RecordOpened(ctx context.Context, listID, userID uuid.UUID) error
-	Get(ctx context.Context, listID, userID uuid.UUID) (repositories.ListFollow, error)
-	SetNotify(ctx context.Context, listID, userID uuid.UUID, notify bool) error
+	RecordOpened(ctx context.Context, listID, userID uuid.UUID) (repositories.ListFollow, error)
+	SetNotify(ctx context.Context, listID, userID uuid.UUID, notify bool) (repositories.ListFollow, error)
 }
 
 // ListFollowHandler serves a list's "Notify me" in big households (plans/067,
@@ -57,11 +56,8 @@ func (h *ListFollowHandler) Opened(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.store.RecordOpened(r.Context(), listID, userID); err != nil {
-		respondListFollowError(w, err)
-		return
-	}
-	h.respond(w, r, listID, userID)
+	f, err := h.store.RecordOpened(r.Context(), listID, userID)
+	respondListFollow(w, f, err)
 }
 
 // Put handles PUT /lists/{id}/notifications/follow {"notify": bool}.
@@ -79,17 +75,16 @@ func (h *ListFollowHandler) Put(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "notify", Message: "notify is required"})
 		return
 	}
-	if err := h.store.SetNotify(r.Context(), listID, userID, *req.Notify); err != nil {
-		respondListFollowError(w, err)
-		return
-	}
-	h.respond(w, r, listID, userID)
+	f, err := h.store.SetNotify(r.Context(), listID, userID, *req.Notify)
+	respondListFollow(w, f, err)
 }
 
-func (h *ListFollowHandler) respond(w http.ResponseWriter, r *http.Request, listID, userID uuid.UUID) {
-	f, err := h.store.Get(r.Context(), listID, userID)
+func respondListFollow(w http.ResponseWriter, f repositories.ListFollow, err error) {
+	if errors.Is(err, repositories.ErrListNotVisible) {
+		err = &api.NotFoundError{Resource: "list"}
+	}
 	if err != nil {
-		respondListFollowError(w, err)
+		api.RespondError(w, err)
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, listFollowResponse{Notify: f.Notify, BigHousehold: f.Members > models.BigHouseholdMembers})
@@ -113,12 +108,4 @@ func listFollowArgs(w http.ResponseWriter, r *http.Request) (uuid.UUID, uuid.UUI
 		return uuid.Nil, uuid.Nil, false
 	}
 	return userID, listID, true
-}
-
-func respondListFollowError(w http.ResponseWriter, err error) {
-	if errors.Is(err, repositories.ErrListNotVisible) {
-		api.RespondError(w, &api.NotFoundError{Resource: "list"})
-		return
-	}
-	api.RespondError(w, err)
 }

@@ -92,10 +92,6 @@ func (h *ListOpsHandler) RegisterRoutes(r chi.Router) {
 // will retry (a 5xx, or a Retry-After): it keeps its queue in order, so the
 // ops behind it (later edits of the same item) are not run before it.
 func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
-	if _, ok := userFromContext(r); !ok {
-		api.RespondError(w, api.ErrUnauthorized)
-		return
-	}
 	// Ops run behind this request's authentication, past the per-route
 	// checks a scoped credential (a home screen widget) gets.
 	if middleware.IsIntegrationCredential(r.Context()) {
@@ -122,12 +118,21 @@ func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
 	// (and still go out if an op panics).
 	ctx, publishEvents := services.WithDeferredEvents(ctx)
 	defer publishEvents()
-	results := make([]listOpResult, 0, len(req.Ops))
+	// Nothing has waited for the session's check yet: this neither, as it
+	// carries its own proof. Everything else does.
+	results := h.runAhead(ctx, req.Ops)
+	if len(results) == 0 {
+		if _, ok := userFromContext(r); !ok {
+			api.RespondError(w, api.ErrUnauthorized)
+			return
+		}
+	}
 	oneByOne := 0 // so many of the next ones do not go together
-	for ops := req.Ops; len(ops) > 0; {
+	for ops := req.Ops[len(results):]; len(ops) > 0; {
 		if oneByOne == 0 {
-			oneByOne = independentOps(ops)
-			if together, ok := h.runAsOne(ctx, ops[:oneByOne]); ok {
+			var follows []int
+			oneByOne, follows = itemOps(ops)
+			if together, ok := h.runAsOne(ctx, ops[:oneByOne], follows); ok {
 				results, ops, oneByOne = append(results, together...), ops[oneByOne:], 0
 				continue
 			}
@@ -150,24 +155,27 @@ func (r listOpResult) toRetry() bool {
 // oneItemOp is the path of an op on one item: a new one, or one that is there.
 var oneItemOp = regexp.MustCompile(`^/lists/[0-9a-fA-F-]{36}/items(?:/([0-9a-fA-F-]{36}))?$`)
 
-// independentOps counts the ops ops starts with that need nothing of each
-// other: items added, and changes and deletions of one item each, no item
-// twice. It is 1 at least, whatever the first op is.
-func independentOps(ops []listOp) int {
-	seen := map[string]bool{}
+// itemOps counts the ops ops starts with that can be saved together: items
+// added, and changes and deletions of one item each. Such an op needs nothing
+// of the others but of the one before it on the same item: follows says which
+// that is, or -1. n is 1 at least, whatever the first op is.
+func itemOps(ops []listOp) (n int, follows []int) {
+	last := map[string]int{}
 	for i, op := range ops {
 		path := oneItemOp.FindStringSubmatch(op.Path)
 		if path == nil || (op.Method == http.MethodPost) != (path[1] == "") {
-			return max(i, 1)
+			return max(i, 1), follows
 		}
+		before := -1
 		if item := strings.ToLower(path[1]); item != "" {
-			if seen[item] {
-				return i
+			if earlier, ok := last[item]; ok {
+				before = earlier
 			}
-			seen[item] = true
+			last[item] = i
 		}
+		follows = append(follows, before)
 	}
-	return len(ops)
+	return len(ops), follows
 }
 
 // errOpsBroke is what the ops of a batch are told when it broke off; nobody
@@ -176,22 +184,87 @@ var errOpsBroke = fmt.Errorf("the batch runs op by op: %w", api.ErrPermissionDen
 
 var errOpToRetry = errors.New("an op of the batch is to be retried")
 
-// runAsOne runs ops, which need nothing of each other, at the same time and
-// saves them and their idempotency records in one transaction, so a visit's
-// hundred changes wait for a few round trips and one commit. ok is false when
+// runAsOne runs ops (see itemOps) at the same time and saves them and their
+// idempotency records in one transaction, so a visit's hundred changes wait
+// for a few round trips and one commit. ok is false when
 // anything at all went wrong: then nothing was saved and nobody told, and
 // they are to be run one by one, each answered on its own.
-func (h *ListOpsHandler) runAsOne(ctx context.Context, ops []listOp) (results []listOpResult, ok bool) {
+func (h *ListOpsHandler) runAsOne(ctx context.Context, ops []listOp, follows []int) (results []listOpResult, ok bool) {
 	if h.db == nil || len(ops) < 2 {
 		return nil, false
 	}
+	b, ok := h.batchOf(ctx, ops)
+	if !ok {
+		return nil, false
+	}
+	runs := append(b.runs, func(ctx context.Context) error { return b.tries.New(ctx, h.db) })
+	err := h.db.AsOne(ctx, errOpsBroke, func() []trip.Statement {
+		b.answered()
+		return b.tries.Records()
+	}, follows, runs...)
+	if err != nil {
+		return nil, false
+	}
+	b.tell()
+	return b.results, true
+}
+
+// aheadOp is the path of an op that may be saved ahead: an item added,
+// changed or deleted, or an amount added to one.
+var aheadOp = regexp.MustCompile(`^/lists/[0-9a-fA-F-]{36}/items(?:/(add|[0-9a-fA-F-]{36}))?$`)
+
+// runAhead runs the ops ops starts with in one round trip (services.
+// ItemsAhead), as nearly every visit's changes can: they need nothing looked
+// up. It answers none when it cannot be done, or when any of them is refused:
+// then nothing was saved and nobody told.
+func (h *ListOpsHandler) runAhead(ctx context.Context, ops []listOp) []listOpResult {
+	for i, op := range ops {
+		path := aheadOp.FindStringSubmatch(op.Path)
+		if path == nil || (op.Method == http.MethodPost) != (path[1] == "" || path[1] == "add") {
+			ops = ops[:i]
+			break
+		}
+	}
+	if len(ops) == 0 {
+		return nil
+	}
+	b, ok := h.batchOf(ctx, ops)
+	if !ok {
+		return nil
+	}
+	claims, ok := b.tries.Claims()
+	if !ok {
+		return nil
+	}
+	if err := services.ItemsAhead(ctx, claims, b.runs...); err != nil {
+		if !errors.Is(err, trip.ErrWaits) {
+			b.tries.Release(ctx)
+		}
+		return nil
+	}
+	b.answered()
+	b.tries.Record(ctx)
+	b.tell()
+	return b.results
+}
+
+// opBatch is ops about to be run at the same time and saved as one.
+type opBatch struct {
+	ops     []listOp
+	tries   *middleware.FirstTries
+	runs    []func(context.Context) error
+	results []listOpResult
+	tells   []func()
+}
+
+// batchOf is false for ops whose keys cannot be used so.
+func (h *ListOpsHandler) batchOf(ctx context.Context, ops []listOp) (*opBatch, bool) {
 	tries, err := middleware.NewFirstTries(ctx)
 	if err != nil {
 		return nil, false
 	}
-	results = make([]listOpResult, len(ops))
-	tells := make([]func(), len(ops))
-	runs := make([]func(context.Context) error, len(ops), len(ops)+1)
+	b := &opBatch{ops: ops, tries: tries, runs: make([]func(context.Context) error, len(ops)),
+		results: make([]listOpResult, len(ops)), tells: make([]func(), len(ops))}
 	for i, op := range ops {
 		body := op.Body
 		if string(body) == "null" {
@@ -201,29 +274,30 @@ func (h *ListOpsHandler) runAsOne(ctx context.Context, ops []listOp) (results []
 		if !ok {
 			return nil, false
 		}
-		named, tells[i] = services.HoldNews(named)
-		runs[i] = func(ctx context.Context) error {
-			results[i] = h.run(trip.In(ctx, named), h.bare, op)
-			if results[i].toRetry() {
+		named, b.tells[i] = services.HoldNews(named)
+		b.runs[i] = func(ctx context.Context) error {
+			b.results[i] = h.run(services.SeatedIn(ctx, trip.In(ctx, named)), h.bare, op)
+			if b.results[i].toRetry() {
 				return errOpToRetry
 			}
 			return nil
 		}
 	}
-	runs = append(runs, func(ctx context.Context) error { return tries.New(ctx, h.db) })
-	err = h.db.AsOne(ctx, errOpsBroke, func() []trip.Statement {
-		for i, op := range ops {
-			tries.Answered(op.IdempotencyKey, results[i].Status, results[i].contentType, results[i].raw)
-		}
-		return tries.Records()
-	}, runs...)
-	if err != nil {
-		return nil, false
+	return b, true
+}
+
+// answered notes what the ops were answered for their idempotency records.
+func (b *opBatch) answered() {
+	for i, op := range b.ops {
+		b.tries.Answered(op.IdempotencyKey, b.results[i].Status, b.results[i].contentType, b.results[i].raw)
 	}
-	for _, tell := range tells {
+}
+
+// tell has the household told what the ops did, in their order.
+func (b *opBatch) tell() {
+	for _, tell := range b.tells {
 		tell()
 	}
-	return results, true
 }
 
 func (h *ListOpsHandler) run(ctx context.Context, routes chi.Router, op listOp) listOpResult {

@@ -13,12 +13,12 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
-	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -27,19 +27,9 @@ import (
 // where every household grows without limit.
 type memberGate interface {
 	EnsureCanAddMember(ctx context.Context, groupID uuid.UUID) error
-}
-
-// memberOrderSyncer brings a household's chore rotations in line with its
-// members. Implemented by ChoreService; left nil, rotations keep the members
-// they had when each chore was created.
-type memberOrderSyncer interface {
-	SyncMemberOrderForGroup(ctx context.Context, groupID uuid.UUID) error
-}
-
-// stayTurnPasser hands on a temporary member's chore turns due after their
-// last day (ChoreService). Optional, like memberOrderSyncer.
-type stayTurnPasser interface {
-	PassOnTurnsAfterStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn time.Time) error
+	// EnsureRoom is the same for a household whose members were just counted,
+	// while it was held.
+	EnsureRoom(ctx context.Context, groupID uuid.UUID, members int) error
 }
 
 // maxStayDays is how far ahead a temporary member's last day may be set.
@@ -52,12 +42,11 @@ type fileDeleter interface {
 
 // GroupService provides business logic for group and membership management.
 type GroupService struct {
-	groupRepo    repositories.GroupRepo
-	userRepo     repositories.UserRepo
-	billing      memberGate
-	hub          *sse.Hub
-	memberOrders memberOrderSyncer
-	files        fileDeleter // optional; nil leaves a deleted household's files stored
+	groupRepo repositories.GroupRepo
+	userRepo  repositories.UserRepo
+	billing   memberGate
+	hub       *sse.Hub
+	files     fileDeleter // optional; nil leaves a deleted household's files stored
 	// guesses holds back guessing of spoken invite codes; nil holds nothing.
 	guesses *InviteGuessGuard
 	// dispatcher tells someone a housemate said they moved out; nil tells
@@ -74,24 +63,6 @@ func (s *GroupService) SetHub(h *sse.Hub) { s.hub = h }
 // SetFiles injects the attachment service that deletes a deleted household's
 // stored files.
 func (s *GroupService) SetFiles(f fileDeleter) { s.files = f }
-
-// SetMemberOrderSyncer installs the chore rotation rebuild run after someone
-// joins or leaves a household.
-func (s *GroupService) SetMemberOrderSyncer(syncer memberOrderSyncer) { s.memberOrders = syncer }
-
-// syncMemberOrders rebuilds the household's chore rotations after a
-// membership change. The change has already been saved, so a failure is
-// logged, not returned: the person is in (or out of) the household either way,
-// and the next membership change repairs the rotation. The rebuild outlives
-// a cancelled request for the same reason.
-func (s *GroupService) syncMemberOrders(ctx context.Context, groupID uuid.UUID) {
-	if s.memberOrders == nil {
-		return
-	}
-	if err := s.memberOrders.SyncMemberOrderForGroup(context.WithoutCancel(ctx), groupID); err != nil {
-		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("chore rotation rebuild after membership change failed")
-	}
-}
 
 // NewGroupService creates a new GroupService.
 func NewGroupService(groupRepo repositories.GroupRepo, userRepo repositories.UserRepo) *GroupService {
@@ -114,6 +85,13 @@ func (s *GroupService) ensureCanAddMember(ctx context.Context, groupID uuid.UUID
 		return nil
 	}
 	return s.billing.EnsureCanAddMember(ctx, groupID)
+}
+
+func (s *GroupService) ensureRoom(ctx context.Context, groupID uuid.UUID, members int) error {
+	if s.billing == nil {
+		return nil
+	}
+	return s.billing.EnsureRoom(ctx, groupID, members)
 }
 
 // CreateGroupInput holds fields for creating a group.
@@ -167,18 +145,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 	}); done || err != nil {
 		return group, err
 	}
-	// Both or neither: a household saved without its first member is one
-	// nobody can open.
-	if err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.CreateGroup(ctx, group); err != nil {
-			return err
-		}
-		return repo.CreateMembership(ctx, &models.GroupMembership{
-			GroupID: group.ID,
-			UserID:  userID,
-			Role:    "member",
-		})
-	}); err != nil {
+	if err := s.groupRepo.CreateHousehold(ctx, group, &models.GroupMembership{UserID: userID, Role: "member"}); err != nil {
 		return nil, err
 	}
 	publishDomainEvent(s.hub, "group:created", group.ID, map[string]string{"group_id": group.ID.String()})
@@ -328,45 +295,24 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
 	}
 
+	with := repositories.GroupEdit{TimeZone: input.TimeZone}
 	if changingCurrency {
-		err = s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-			// Stored amounts carry no currency of their own: every expense,
-			// settlement and recurring expense counts in the household's. A
-			// new currency would relabel what everyone owes, so it is chosen
-			// before any money is recorded. The lock makes a first expense
-			// being added right now either seen here or refused itself.
-			if err := repo.LockGroup(ctx, groupID); err != nil {
-				return err
-			}
-			recorded, err := repo.HasMoneyRecords(ctx, groupID)
-			if err != nil {
-				return err
-			}
-			if recorded {
-				return &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
-			}
-			return repo.UpdateGroup(ctx, group)
-		})
-	} else {
-		err = s.groupRepo.UpdateGroup(ctx, group)
+		with.NewCurrency = &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
 	}
-	if err != nil {
+	if input.TimeZone != nil && *input.TimeZone != group.TimeZone {
+		changed = append(changed, "time_zone")
+	}
+	if len(changed) > 0 {
+		with.News = &models.HouseholdChange{
+			GroupID: groupID, Kind: models.HouseholdChangeHouseholdEdited, ActorID: userID,
+			Title: group.Name, Detail: strings.Join(changed, ","),
+		}
+	}
+	if err := s.groupRepo.SaveGroup(ctx, group, with); err != nil {
 		return nil, err
 	}
 	if input.TimeZone != nil {
-		if *input.TimeZone != group.TimeZone {
-			changed = append(changed, "time_zone")
-		}
-		if err := s.groupRepo.SetTimeZone(ctx, groupID, *input.TimeZone); err != nil {
-			return nil, err
-		}
 		group.TimeZone = *input.TimeZone
-	}
-	if len(changed) > 0 {
-		s.recordChange(ctx, models.HouseholdChange{
-			GroupID: groupID, Kind: models.HouseholdChangeHouseholdEdited, ActorID: userID,
-			Title: group.Name, Detail: strings.Join(changed, ","),
-		})
 	}
 	publishDomainEvent(s.hub, "group:updated", group.ID, map[string]string{"group_id": group.ID.String()})
 	return group, nil
@@ -387,30 +333,18 @@ func (s *GroupService) DeleteGroup(ctx context.Context, userID, groupID uuid.UUI
 	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return err
 	}
-	// Read before the delete: afterwards nobody can tell who was in it, and
-	// their widgets still show it (WidgetRefreshNotifier).
-	members, err := s.groupRepo.ListMembershipsByGroup(ctx, groupID)
-	if err != nil {
-		return err
-	}
-	othersLiveHere := &api.PermissionDeniedError{Reason: ReasonOthersLiveHere,
-		Message: "others still live in this household; leave it instead"}
-	if len(members) > 1 {
-		return othersLiveHere
-	}
-	keys, err := s.groupRepo.DeleteGroup(ctx, groupID)
+	keys, err := s.groupRepo.DeleteGroup(ctx, groupID, userID)
 	if errors.Is(err, repositories.ErrOthersLiveHere) {
-		return othersLiveHere
+		return &api.PermissionDeniedError{Reason: ReasonOthersLiveHere,
+			Message: "others still live in this household; leave it instead"}
 	}
 	if err != nil {
 		return err
 	}
-	memberIDs := make([]string, len(members))
-	for i, m := range members {
-		memberIDs[i] = m.UserID.String()
-	}
+	// Names who was in it: afterwards nobody can tell, and their widgets
+	// still show it (WidgetRefreshNotifier).
 	publishDomainEvent(s.hub, "group:deleted", groupID, map[string]string{
-		"group_id": groupID.String(), "member_ids": strings.Join(memberIDs, ","),
+		"group_id": groupID.String(), "member_ids": userID.String(),
 	})
 	if s.files != nil && len(keys) > 0 {
 		// A household can hold thousands of files, more than one request
@@ -487,46 +421,41 @@ func (s *GroupService) InviteMember(ctx context.Context, userID, groupID uuid.UU
 // a 404; expired and already-a-member codes still resolve so the page can
 // explain why accepting will not work.
 func (s *GroupService) PreviewInvite(ctx context.Context, userID uuid.UUID, code string) (*models.InvitePreview, error) {
-	invite, err := s.findInvite(ctx, code)
-	if err != nil {
-		if errors.Is(err, errNoSuchInvite) {
-			return nil, &api.NotFoundError{Resource: "invite"}
-		}
-		return nil, err
-	}
-
-	group, err := s.groupRepo.GetGroupByID(ctx, invite.GroupID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-			return nil, &api.NotFoundError{Resource: "invite"}
-		}
-		return nil, err
-	}
-
-	members, err := s.groupRepo.ListMembershipsByGroup(ctx, invite.GroupID)
+	view, err := s.viewInvite(ctx, code, &userID)
 	if err != nil {
 		return nil, err
 	}
-
-	status := models.InviteStatusValid
-	if time.Now().UTC().After(invite.ExpiresAt) {
-		status = models.InviteStatusExpired
+	status := inviteStatus(view.Invite)
+	if view.LivesThere {
+		status = models.InviteStatusAlreadyMember
 	}
-	for _, m := range members {
-		if m.UserID == userID {
-			status = models.InviteStatusAlreadyMember
-			break
-		}
-	}
-
 	return &models.InvitePreview{
-		Code:        invite.Code,
-		GroupID:     group.ID,
-		GroupName:   group.Name,
-		MemberCount: len(members),
-		ExpiresAt:   invite.ExpiresAt,
+		Code:        view.Invite.Code,
+		GroupID:     view.Invite.GroupID,
+		GroupName:   view.GroupName,
+		MemberCount: view.Members,
+		ExpiresAt:   view.Invite.ExpiresAt,
 		Status:      status,
 	}, nil
+}
+
+func (s *GroupService) viewInvite(ctx context.Context, code string, reader *uuid.UUID) (view *repositories.InviteView, err error) {
+	code = NormalizeInviteCode(code)
+	err = s.guesses.Guard(ctx, code, func(ctx context.Context, _ func() error) (err error) {
+		view, err = s.groupRepo.ViewInvite(ctx, code, reader)
+		return err
+	})
+	if errors.Is(err, errNoSuchInvite) {
+		return nil, &api.NotFoundError{Resource: "invite"}
+	}
+	return view, err
+}
+
+func inviteStatus(invite models.GroupInvite) string {
+	if time.Now().UTC().After(invite.ExpiresAt) {
+		return models.InviteStatusExpired
+	}
+	return models.InviteStatusValid
 }
 
 // PreviewInvitePublic is the signed-out preview of an invite code: the
@@ -535,155 +464,67 @@ func (s *GroupService) PreviewInvite(ctx context.Context, userID uuid.UUID, code
 // showing both names to anyone holding the code). Unknown codes and codes
 // whose household is gone are a plain 404.
 func (s *GroupService) PreviewInvitePublic(ctx context.Context, code string) (*models.PublicInvitePreview, error) {
-	invite, err := s.findInvite(ctx, code)
-	if err != nil {
-		if errors.Is(err, errNoSuchInvite) {
-			return nil, &api.NotFoundError{Resource: "invite"}
-		}
-		return nil, err
-	}
-
-	group, err := s.groupRepo.GetGroupByID(ctx, invite.GroupID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-			return nil, &api.NotFoundError{Resource: "invite"}
-		}
-		return nil, err
-	}
-
-	members, err := s.groupRepo.ListMembershipsByGroup(ctx, invite.GroupID)
+	view, err := s.viewInvite(ctx, code, nil)
 	if err != nil {
 		return nil, err
 	}
-
-	status := models.InviteStatusValid
-	if time.Now().UTC().After(invite.ExpiresAt) {
-		status = models.InviteStatusExpired
-	}
-
 	return &models.PublicInvitePreview{
-		HouseholdName: group.Name,
-		InviterName:   s.inviterFirstName(ctx, invite, members),
-		MemberCount:   len(members),
-		Status:        status,
+		HouseholdName: view.GroupName,
+		InviterName:   view.Inviter,
+		MemberCount:   view.Members,
+		Status:        inviteStatus(view.Invite),
 	}, nil
 }
 
-// inviterFirstName names who sent the code, but only while they are still in
-// the household: a former member's or a deleted account's name has no
-// business on someone else's invitation. Best-effort; nil hides the name.
-func (s *GroupService) inviterFirstName(ctx context.Context, invite *models.GroupInvite, members []models.GroupMembership) *string {
-	if invite.CreatedBy == nil || s.userRepo == nil {
-		return nil
-	}
-	stillHere := false
-	for _, m := range members {
-		if m.UserID == *invite.CreatedBy {
-			stillHere = true
-			break
-		}
-	}
-	if !stillHere {
-		return nil
-	}
-	user, err := s.userRepo.GetByID(ctx, *invite.CreatedBy)
-	if err != nil || user == nil || !user.IsActive {
-		return nil
-	}
-	name := strings.TrimSpace(user.FirstName)
-	if name == "" {
-		return nil
-	}
-	return &name
-}
-
-// JoinGroup allows a user to join a group using an invite code. The code is
-// reusable until it expires, so joining only checks the deadline and adds
-// the membership.
-func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code string) (*models.Group, error) {
-	invite, err := s.findInvite(ctx, code)
-	if err != nil {
-		if errors.Is(err, errNoSuchInvite) {
-			return nil, &api.ValidationError{Message: "invalid invite code"}
-		}
-		return nil, err
-	}
-
-	if time.Now().UTC().After(invite.ExpiresAt) {
-		return nil, &api.ValidationError{Message: "invite expired"}
-	}
-
-	if err := s.addMember(ctx, invite.GroupID, userID); err != nil {
-		var conflict *api.ConflictError
-		if errors.As(err, &conflict) {
-			return nil, &api.ConflictError{Message: "already a member of this group"}
-		}
-		return nil, err
-	}
-	var group *models.Group
-	err = trip.Together(ctx, func(ctx context.Context) error {
-		s.syncMemberOrders(ctx, invite.GroupID)
-		return nil
-	}, func(ctx context.Context) (err error) {
-		group, err = s.groupRepo.GetGroupByID(ctx, invite.GroupID)
+// JoinGroup makes userID a member of the household an invite code opens, if
+// the premium gate lets it grow. The code is reusable until it expires, so
+// joining only checks the deadline and adds the membership.
+func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code string) (*repositories.Joined, error) {
+	var joined *repositories.Joined
+	code = NormalizeInviteCode(code)
+	err := s.guesses.Guard(ctx, code, func(ctx context.Context, allowed func() error) (err error) {
+		joined, err = s.groupRepo.Join(ctx, code, userID, func(into repositories.InvitedInto) error {
+			if err := allowed(); err != nil {
+				return err
+			}
+			if time.Now().UTC().After(into.Invite.ExpiresAt) {
+				return &api.ValidationError{Message: "invite expired"}
+			}
+			if newStanding(into.Members, time.Now()).rank(userID) >= 0 {
+				return &api.ConflictError{Message: "already a member of this group"}
+			}
+			return s.ensureRoom(ctx, into.Invite.GroupID, len(into.Members))
+		})
 		return err
 	})
-	publishDomainEvent(s.hub, "member:joined", invite.GroupID, map[string]string{"user_id": userID.String()})
-	return group, err
-}
-
-// NewestOpenListID is the list someone who just joined the household is
-// shown first (D-79: an invitee lands in the list that was shared): its
-// newest list that is not archived, or nil. The caller must be a member.
-func (s *GroupService) NewestOpenListID(ctx context.Context, userID, groupID uuid.UUID) (*uuid.UUID, error) {
-	var list *uuid.UUID
-	err := trip.Together(ctx,
-		func(ctx context.Context) error { return s.requireMembership(ctx, userID, groupID) },
-		func(ctx context.Context) (err error) {
-			list, err = s.groupRepo.NewestOpenListID(ctx, groupID)
-			return err
-		})
+	if errors.Is(err, errNoSuchInvite) {
+		return nil, &api.ValidationError{Message: "invalid invite code"}
+	}
 	if err != nil {
 		return nil, err
 	}
-	return list, nil
+	publishDomainEvent(s.hub, "member:joined", joined.Group.ID, map[string]string{"user_id": userID.String()})
+	return joined, nil
 }
 
 // SetInviteGuessGuard holds back guessing of spoken invite codes.
 func (s *GroupService) SetInviteGuessGuard(g *InviteGuessGuard) { s.guesses = g }
 
-// errNoSuchInvite is findInvite's answer for a code that opens nothing.
+// errNoSuchInvite is the answer for a code that opens nothing.
 var errNoSuchInvite = errors.New("no such invite")
 
-// findInvite looks an invite up by a code as a person typed it, long or
-// spoken, in any case. A spoken code passes the guess guard first, and one
-// that matches nothing counts against its sender.
-func (s *GroupService) findInvite(ctx context.Context, code string) (*models.GroupInvite, error) {
-	return lookupInvite(ctx, s.groupRepo, s.guesses, code)
-}
-
-// lookupInvite is findInvite for any reader of invites (the sign-up policy
-// too).
+// lookupInvite looks an invite up by a code as a person typed it, long or
+// spoken, in any case. A spoken code passes the guess guard, and one that
+// matches nothing counts against its sender.
 func lookupInvite(ctx context.Context, invites interface {
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
-}, guard *InviteGuessGuard, code string) (*models.GroupInvite, error) {
+}, guard *InviteGuessGuard, code string) (invite *models.GroupInvite, err error) {
 	code = NormalizeInviteCode(code)
-	spoken := IsSpokenInviteCode(code)
-	if spoken {
-		if err := guard.Check(ctx); err != nil {
-			return nil, err
-		}
-	}
-	invite, err := invites.GetInviteByCode(ctx, code)
+	err = guard.Guard(ctx, code, func(ctx context.Context, _ func() error) (err error) {
+		invite, err = invites.GetInviteByCode(ctx, code)
+		return err
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-			if spoken {
-				if missErr := guard.Miss(ctx); missErr != nil {
-					return nil, missErr
-				}
-			}
-			return nil, errNoSuchInvite
-		}
 		return nil, err
 	}
 	return invite, nil
@@ -692,33 +533,24 @@ func lookupInvite(ctx context.Context, invites interface {
 // LeaveGroup ends the user's membership. Anyone may leave at any time; the
 // only member cannot, and deletes the household instead.
 func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID) error {
-	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		membership, err := repo.GetMembership(ctx, groupID, userID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-				return &api.NotFoundError{Resource: "membership"}
+	ended, tell := accessEnds(s.hub, "member:left", groupID, map[string]string{"user_id": userID.String()})
+	_, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: userID},
+		func(now repositories.HouseholdNow) (repositories.MemberChange, error) {
+			if newStanding(now.Members, time.Now()).rank(userID) < 0 {
+				return repositories.MemberChange{}, &api.NotFoundError{Resource: "membership"}
 			}
-			return err
-		}
-		members, err := repo.ListMembershipsByGroup(ctx, groupID)
-		if err != nil {
-			return err
-		}
-		if len(members) <= 1 {
-			return &api.ValidationError{Message: "cannot leave a household you are the only member of; delete it instead"}
-		}
-		return repo.EndMembership(ctx, membership.ID)
-	})
-	if err == nil {
-		s.syncMemberOrders(ctx, groupID)
-		publishDomainEvent(s.hub, "member:left", groupID, map[string]string{"user_id": userID.String()})
-		// Their calendar shares with the household ended with the membership.
-		publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID.String()})
+			if len(now.Members) == 1 {
+				return repositories.MemberChange{}, &api.ValidationError{Message: "cannot leave a household you are the only member of; delete it instead"}
+			}
+			return repositories.MemberChange{Leaves: true, Along: ended}, nil
+		})
+	if err != nil {
+		return err
 	}
-	return err
+	tell()
+	// Their calendar shares with the household ended with the membership.
+	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID.String()})
+	return nil
 }
 
 // SetMemberStay sets the last day a temporary member stays in a household
@@ -740,64 +572,46 @@ func (s *GroupService) SetMemberStay(ctx context.Context, userID, groupID, targe
 		if err != nil {
 			return nil, &api.ValidationError{Field: "leaves_on", Message: "leaves_on must be a date (YYYY-MM-DD)"}
 		}
-		zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
-		if err != nil {
-			return nil, err
-		}
-		now := time.Now().In(householdtime.Location(zone))
-		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-		switch {
-		case d.Before(today):
-			return nil, &api.ValidationError{Field: "leaves_on", Message: "that day is already over"}
-		case d.After(today.AddDate(0, 0, maxStayDays)):
-			return nil, &api.ValidationError{Field: "leaves_on", Message: "leaves_on is at most a year away"}
-		}
 		day = &d
 	}
-	if day == nil {
-		// Taking back a "Moved out" goes the way of its own route.
-		st, err := loadStanding(ctx, s.groupRepo, groupID)
-		if err != nil {
-			return nil, err
-		}
-		if target, ok := st.member(targetUserID); ok && target.LeaveRequestedBy != nil &&
-			(targetUserID == userID || *target.LeaveRequestedBy == userID) {
-			return nil, s.AnswerMovedOut(ctx, userID, groupID, targetUserID)
-		}
-	}
-	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		if targetUserID != userID {
-			if err := requireRemover(ctx, repo, groupID, userID, targetUserID); err != nil {
-				return err
+	var answered bool // a "Moved out" is taken back
+	passed, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: targetUserID, Stay: true},
+		func(now repositories.HouseholdNow) (none repositories.MemberChange, err error) {
+			st := newStanding(now.Members, time.Now())
+			if target, ok := st.member(targetUserID); day == nil && ok && target.LeaveRequestedBy != nil &&
+				(targetUserID == userID || *target.LeaveRequestedBy == userID) {
+				answered = true
+				return st.answerMovedOut(groupID, userID, targetUserID)
 			}
-		}
-		if _, err := repo.GetMembership(ctx, groupID, targetUserID); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-				return &api.NotFoundError{Resource: "membership"}
+			if targetUserID != userID {
+				if err := st.removeRefusal(userID, targetUserID); err != nil {
+					return none, err
+				}
 			}
-			return err
-		}
-		if day != nil {
-			members, err := repo.ListMembershipsByGroup(ctx, groupID)
-			if err != nil {
-				return err
+			if st.rank(targetUserID) < 0 {
+				return none, &api.NotFoundError{Resource: "membership"}
 			}
-			if len(members) <= 1 {
-				return &api.ValidationError{Field: "leaves_on", Message: "the only member of a household cannot leave it"}
+			if day == nil {
+				return repositories.MemberChange{Stay: &repositories.Stay{}}, nil
 			}
-		}
-		return repo.SetMemberStay(ctx, groupID, targetUserID, day)
-	})
+			today := todayIn(now.Zone)
+			switch {
+			case day.Before(today):
+				return none, &api.ValidationError{Field: "leaves_on", Message: "that day is already over"}
+			case day.After(today.AddDate(0, 0, maxStayDays)):
+				return none, &api.ValidationError{Field: "leaves_on", Message: "leaves_on is at most a year away"}
+			case len(now.Members) == 1:
+				return none, &api.ValidationError{Field: "leaves_on", Message: "the only member of a household cannot leave it"}
+			}
+			return repositories.MemberChange{Stay: &repositories.Stay{LeavesOn: day, Pass: turnsAfterStay(targetUserID, *day)}}, nil
+		})
 	if err != nil {
 		return nil, err
 	}
-	if passer, ok := s.memberOrders.(stayTurnPasser); ok && day != nil {
-		if err := passer.PassOnTurnsAfterStay(context.WithoutCancel(ctx), groupID, targetUserID, *day); err != nil {
-			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("passing on turns after a stay failed")
-		}
+	s.publishTurnsPassed(groupID, passed)
+	if answered {
+		s.publishStayChanged(groupID, targetUserID)
+		return nil, nil
 	}
 	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": targetUserID.String()})
 	if day == nil {
@@ -807,21 +621,27 @@ func (s *GroupService) SetMemberStay(ctx context.Context, userID, groupID, targe
 	return &out, nil
 }
 
-// requireRemover refuses unless userID may remove targetUserID (D-82): the
-// target moved in after them, or is a guest nobody has seen for a week. Read
-// in the caller's transaction, after the household is locked.
-func requireRemover(ctx context.Context, repo repositories.GroupRepo, groupID, userID, targetUserID uuid.UUID) error {
-	st, err := loadStanding(ctx, repo, groupID)
-	if err != nil {
-		return err
+// todayIn is today's date in a time zone, as a UTC midnight.
+func todayIn(zone string) time.Time {
+	return choreschedule.Day(time.Now().In(householdtime.Location(zone)))
+}
+
+func (s *GroupService) publishTurnsPassed(groupID uuid.UUID, chores []uuid.UUID) {
+	for _, id := range chores {
+		publishDomainEvent(s.hub, "chore:updated", groupID, map[string]string{"chore_id": id.String()})
 	}
-	if st.rank(userID) < 0 {
+}
+
+// removeRefusal says why actor may not remove target at once, nil when they
+// may (canRemove).
+func (s standing) removeRefusal(actor, target uuid.UUID) error {
+	if s.rank(actor) < 0 {
 		return &api.PermissionDeniedError{Message: "not a member of this group"}
 	}
-	if st.rank(targetUserID) < 0 {
+	if s.rank(target) < 0 {
 		return &api.NotFoundError{Resource: "membership"}
 	}
-	if !st.canRemove(userID, targetUserID) {
+	if !s.canRemove(actor, target) {
 		return &api.PermissionDeniedError{Reason: ReasonMovedInBeforeYou,
 			Message: "they moved in before you; say they moved out instead"}
 	}
@@ -844,37 +664,20 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 	if targetUserID == userID {
 		return s.LeaveGroup(ctx, userID, groupID)
 	}
-	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		if _, err := requireMembership(ctx, repo, userID, groupID); err != nil {
-			return err
-		}
-		membership, err := repo.GetMembership(ctx, groupID, targetUserID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-				return &api.NotFoundError{Resource: "membership"}
+	ended, tell := accessEnds(s.hub, "member:removed", groupID, map[string]string{"user_id": targetUserID.String(), "removed_by": userID.String()})
+	_, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: targetUserID},
+		func(now repositories.HouseholdNow) (repositories.MemberChange, error) {
+			if err := newStanding(now.Members, time.Now()).removeRefusal(userID, targetUserID); err != nil {
+				return repositories.MemberChange{}, err
 			}
-			return err
-		}
-		if err := requireRemover(ctx, repo, groupID, userID, targetUserID); err != nil {
-			return err
-		}
-		if err := repo.RemoveMembership(ctx, membership.ID, userID); err != nil {
-			return err
-		}
-		return repo.ExpireInvites(ctx, groupID)
-	})
+			return repositories.MemberChange{Leaves: true, RemovedBy: &userID, Along: ended, News: &models.HouseholdChange{
+				GroupID: groupID, Kind: models.HouseholdChangeMemberRemoved, ActorID: userID, TargetUserID: &targetUserID,
+			}}, nil
+		})
 	if err != nil {
 		return err
 	}
-	s.syncMemberOrders(ctx, groupID)
-	target := targetUserID
-	s.recordChange(ctx, models.HouseholdChange{
-		GroupID: groupID, Kind: models.HouseholdChangeMemberRemoved, ActorID: userID, TargetUserID: &target,
-	})
-	publishDomainEvent(s.hub, "member:removed", groupID, map[string]string{"user_id": targetUserID.String(), "removed_by": userID.String()})
+	tell()
 	// Their calendar shares with the household ended with the membership.
 	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": targetUserID.String()})
 	return nil
@@ -909,43 +712,30 @@ func (s standing) canRestore(reader uuid.UUID, past models.PastMembership) error
 // they were. What leaving let go (chore turns, item claims, dinners to cook,
 // calendar shares, time away, the invite codes out) stays let go.
 func (s *GroupService) RestoreMember(ctx context.Context, userID, groupID, targetUserID uuid.UUID) error {
-	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		if _, err := requireMembership(ctx, repo, userID, groupID); err != nil {
-			return err
-		}
-		if _, err := repo.GetMembership(ctx, groupID, targetUserID); err == nil {
-			return &api.ConflictError{Reason: ReasonNotRemoved, Message: "they live here"}
-		}
-		past, err := repo.GetPastMembership(ctx, groupID, targetUserID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-				return &api.NotFoundError{Resource: "membership"}
+	_, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: targetUserID},
+		func(now repositories.HouseholdNow) (none repositories.MemberChange, err error) {
+			st := newStanding(now.Members, time.Now())
+			switch {
+			case st.rank(userID) < 0:
+				return none, &api.PermissionDeniedError{Message: "not a member of this group"}
+			case st.rank(targetUserID) >= 0:
+				return none, &api.ConflictError{Reason: ReasonNotRemoved, Message: "they live here"}
+			case now.Past == nil:
+				return none, &api.NotFoundError{Resource: "membership"}
 			}
-			return err
-		}
-		st, err := loadStanding(ctx, repo, groupID)
-		if err != nil {
-			return err
-		}
-		if err := st.canRestore(userID, *past); err != nil {
-			return err
-		}
-		if err := s.ensureCanAddMember(ctx, groupID); err != nil {
-			return err
-		}
-		return repo.RestoreMembership(ctx, past.ID)
-	})
+			if err := st.canRestore(userID, *now.Past); err != nil {
+				return none, err
+			}
+			if err := s.ensureRoom(ctx, groupID, len(now.Members)); err != nil {
+				return none, err
+			}
+			return repositories.MemberChange{Returns: true, News: &models.HouseholdChange{
+				GroupID: groupID, Kind: models.HouseholdChangeMemberRestored, ActorID: userID, TargetUserID: &targetUserID,
+			}}, nil
+		})
 	if err != nil {
 		return err
 	}
-	s.syncMemberOrders(ctx, groupID)
-	target := targetUserID
-	s.recordChange(ctx, models.HouseholdChange{
-		GroupID: groupID, Kind: models.HouseholdChangeMemberRestored, ActorID: userID, TargetUserID: &target,
-	})
 	publishDomainEvent(s.hub, "member:joined", groupID, map[string]string{"user_id": targetUserID.String(), "restored": "true"})
 	return nil
 }
@@ -959,45 +749,31 @@ func (s *GroupService) RestoreMember(ctx context.Context, userID, groupID, targe
 // they already have a last day, and for 30 days after they said they still
 // live here. Returns the last day (YYYY-MM-DD).
 func (s *GroupService) AskMovedOut(ctx context.Context, userID, groupID, targetUserID uuid.UUID) (string, error) {
-	zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
+	var leavesOn time.Time
+	passed, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: targetUserID, Stay: true},
+		func(now repositories.HouseholdNow) (repositories.MemberChange, error) {
+			if err := newStanding(now.Members, time.Now()).movedOutRefusal(userID, targetUserID); err != nil {
+				return repositories.MemberChange{}, err
+			}
+			leavesOn = todayIn(now.Zone).AddDate(0, 0, movedOutNoticeDays)
+			return repositories.MemberChange{
+				Stay: &repositories.Stay{LeavesOn: &leavesOn, AskedBy: &userID, Pass: turnsAfterStay(targetUserID, leavesOn)},
+				News: &models.HouseholdChange{
+					GroupID: groupID, Kind: models.HouseholdChangeMovedOutAsked, ActorID: userID, TargetUserID: &targetUserID, DueOn: &leavesOn,
+				},
+			}, nil
+		})
 	if err != nil {
 		return "", err
 	}
-	now := time.Now().In(householdtime.Location(zone))
-	leavesOn := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, movedOutNoticeDays)
-	err = s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		if _, err := requireMembership(ctx, repo, userID, groupID); err != nil {
-			return err
-		}
-		st, err := loadStanding(ctx, repo, groupID)
-		if err != nil {
-			return err
-		}
-		if err := st.movedOutRefusal(userID, targetUserID); err != nil {
-			return err
-		}
-		return repo.AskMovedOut(ctx, groupID, targetUserID, userID, leavesOn)
-	})
-	if err != nil {
-		return "", err
-	}
-	if passer, ok := s.memberOrders.(stayTurnPasser); ok {
-		if err := passer.PassOnTurnsAfterStay(context.WithoutCancel(ctx), groupID, targetUserID, leavesOn); err != nil {
-			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("passing on turns after a moved-out failed")
-		}
-	}
-	target := targetUserID
-	s.recordChange(ctx, models.HouseholdChange{
-		GroupID: groupID, Kind: models.HouseholdChangeMovedOutAsked, ActorID: userID, TargetUserID: &target, DueOn: &leavesOn,
-	})
-	if err := s.tellMovedOut(ctx, userID, groupID, targetUserID, leavesOn); err != nil {
-		// Its letter (AskMovedOut) says it again in a minute.
-		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("moved-out notice not sent yet")
-	}
+	s.publishTurnsPassed(groupID, passed)
 	s.publishStayChanged(groupID, targetUserID)
+	tellAfter(ctx, userID, func(ctx context.Context) {
+		if err := s.tellMovedOut(ctx, userID, groupID, targetUserID, leavesOn); err != nil {
+			// Its letter, saved with the change, says it again in a minute.
+			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("moved-out notice not sent yet")
+		}
+	})
 	return leavesOn.Format(time.DateOnly), nil
 }
 
@@ -1006,44 +782,41 @@ func (s *GroupService) AskMovedOut(ctx context.Context, userID, groupID, targetU
 // ask about them again for 30 days. The one who asked may also withdraw it,
 // which starts no quiet. Anyone else is refused.
 func (s *GroupService) AnswerMovedOut(ctx context.Context, userID, groupID, targetUserID uuid.UUID) error {
-	var kind string
-	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		if _, err := requireMembership(ctx, repo, userID, groupID); err != nil {
-			return err
-		}
-		st, err := loadStanding(ctx, repo, groupID)
-		if err != nil {
-			return err
-		}
-		target, ok := st.member(targetUserID)
-		if !ok {
-			return &api.NotFoundError{Resource: "membership"}
-		}
-		if target.LeaveRequestedBy == nil {
-			return &api.ConflictError{Reason: ReasonNotAsked, Message: "nobody has said they moved out"}
-		}
-		switch userID {
-		case targetUserID:
-			kind = models.HouseholdChangeStillLivesHere
-		case *target.LeaveRequestedBy:
-			kind = models.HouseholdChangeMovedOutWithdrawn
-		default:
-			return &api.PermissionDeniedError{Message: "only they, or who asked, can take it back"}
-		}
-		return repo.EndMovedOutAsk(ctx, groupID, targetUserID, kind == models.HouseholdChangeStillLivesHere)
-	})
+	_, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: targetUserID},
+		func(now repositories.HouseholdNow) (repositories.MemberChange, error) {
+			return newStanding(now.Members, time.Now()).answerMovedOut(groupID, userID, targetUserID)
+		})
 	if err != nil {
 		return err
 	}
-	target := targetUserID
-	s.recordChange(ctx, models.HouseholdChange{
-		GroupID: groupID, Kind: kind, ActorID: userID, TargetUserID: &target,
-	})
 	s.publishStayChanged(groupID, targetUserID)
 	return nil
+}
+
+// answerMovedOut takes back a "Moved out" asked about target, if actor may.
+func (s standing) answerMovedOut(groupID, actor, target uuid.UUID) (none repositories.MemberChange, err error) {
+	if s.rank(actor) < 0 {
+		return none, &api.PermissionDeniedError{Message: "not a member of this group"}
+	}
+	t, ok := s.member(target)
+	if !ok {
+		return none, &api.NotFoundError{Resource: "membership"}
+	}
+	if t.LeaveRequestedBy == nil {
+		return none, &api.ConflictError{Reason: ReasonNotAsked, Message: "nobody has said they moved out"}
+	}
+	kind := models.HouseholdChangeMovedOutWithdrawn
+	switch actor {
+	case target:
+		kind = models.HouseholdChangeStillLivesHere
+	case *t.LeaveRequestedBy:
+	default:
+		return none, &api.PermissionDeniedError{Message: "only they, or who asked, can take it back"}
+	}
+	return repositories.MemberChange{
+		Stay: &repositories.Stay{StillLivesHere: actor == target},
+		News: &models.HouseholdChange{GroupID: groupID, Kind: kind, ActorID: actor, TargetUserID: &target},
+	}, nil
 }
 
 // publishStayChanged tells the household's apps a member's last day changed:
@@ -1091,51 +864,20 @@ func (s *GroupService) tellMovedOut(ctx context.Context, userID, groupID, target
 		models.NotificationTypeMovedOut, title, body, payload)
 }
 
-// addMember makes userID a member of groupID if the premium gate lets the
-// household grow. The household is locked from the gate's count to the
-// insert, so two people joining at once cannot both take its last free seat.
-// It returns a ConflictError when userID is already a member.
-func (s *GroupService) addMember(ctx context.Context, groupID, userID uuid.UUID) error {
-	return s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.LockGroup(ctx, groupID); err != nil {
-			return err
-		}
-		if existing, _ := repo.GetMembership(ctx, groupID, userID); existing != nil {
-			return &api.ConflictError{Message: "already a member"}
-		}
-		// The gate counts on its own connection; with the lock held, every
-		// earlier join it has to see is committed.
-		if err := s.ensureCanAddMember(ctx, groupID); err != nil {
-			return err
-		}
-		return repo.CreateMembership(ctx, &models.GroupMembership{GroupID: groupID, UserID: userID, Role: "member"})
-	})
-}
-
-// requireMembership refuses who does not live in the household. Inside a
-// transaction that holds the household's lock, use the function of the same
-// name: it reads the membership as it is under the lock.
+// requireMembership refuses who does not live in the household.
 func (s *GroupService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
 	if api.CallerLivesIn(ctx, userID, groupID) {
 		return nil
 	}
-	_, err := requireMembership(ctx, s.groupRepo, userID, groupID)
-	return err
-}
-
-func requireMembership(ctx context.Context, repo repositories.GroupRepo, userID, groupID uuid.UUID) (*models.GroupMembership, error) {
-	m, err := repo.GetMembership(ctx, groupID, userID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
-			return nil, &api.PermissionDeniedError{Message: "not a member of this group"}
-		}
-		return nil, err
+	m, err := s.groupRepo.GetMembership(ctx, groupID, userID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) && !isNotFound(err) {
+		return err
 	}
-	if !isGroupMember(m) {
-		return nil, &api.PermissionDeniedError{Message: "not a member of this group"}
+	if err != nil || !isGroupMember(m) {
+		return &api.PermissionDeniedError{Message: "not a member of this group"}
 	}
 	// A request that memoises memberships need not look this one up again.
 	memo, _ := ctx.Value(membershipMemoKey{}).(*membershipMemo)
 	memo.add(groupID, userID)
-	return m, nil
+	return nil
 }

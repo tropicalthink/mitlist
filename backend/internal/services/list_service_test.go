@@ -311,10 +311,9 @@ func TestListService_UpdateItem(t *testing.T) {
 		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 		listRepo.On("UpdateItemFields", mock.Anything, mock.AnythingOfType("*models.ListItem"), mock.AnythingOfType("*models.ListItem")).Return(nil)
 
-		item, err := svc.PatchItem(ctx, user, listID, itemID, func(item *models.ListItem) error {
-			item.Name, item.Quantity = "Updated", 1
-			return nil
-		})
+		name, one := "Updated", 1.0
+		item, conflict, err := svc.PatchItem(ctx, user, listID, itemID, &models.ItemPatch{Name: &name, Quantity: &one})
+		assert.Nil(t, conflict)
 		require.NoError(t, err)
 		assert.Equal(t, "Updated", item.Name)
 		assert.Equal(t, listID, item.ListID)

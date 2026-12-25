@@ -32,7 +32,13 @@ type FirstTries struct {
 	keys   []string
 	hashes map[string]string
 	done   []record
+	// later writes the records of changes saved ahead (Claims).
+	later *records
+	token string
 }
+
+// recordsKey is where Idempotency leaves its records for a batch.
+type recordsKey struct{}
 
 // errKeyKnown says that one of the keys has been sent before.
 var errKeyKnown = errors.New("an idempotency key of the batch is known already")
@@ -43,7 +49,46 @@ func NewFirstTries(ctx context.Context) (*FirstTries, error) {
 	if err != nil {
 		return nil, api.ErrUnauthorized
 	}
-	return &FirstTries{userID: userID, hashes: map[string]string{}}, nil
+	later, _ := ctx.Value(recordsKey{}).(*records)
+	return &FirstTries{userID: userID, hashes: map[string]string{}, later: later, token: uuid.NewString()}, nil
+}
+
+// Claims are the statements that take the keys in the transaction of the
+// changes themselves (trip.DB.Ahead), which one that is known ends. The
+// answers follow once they are given (Record), as for a single change.
+// ok is false where nobody would write them.
+func (f *FirstTries) Claims() (claims []trip.Statement, ok bool) {
+	if f.later == nil {
+		return nil, false
+	}
+	if len(f.keys) == 0 {
+		return nil, true
+	}
+	hashes := make([]string, len(f.keys))
+	for i, key := range f.keys {
+		hashes[i] = f.hashes[key]
+	}
+	return []trip.Statement{trip.Exactly(errKeyKnown, len(f.keys), func(pgx.Rows) error { return nil }, `
+		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, response_content_type)
+		SELECT $1::uuid, a.key, a.hash, $4 FROM unnest($2::text[], $3::text[]) AS a(key, hash)
+		ON CONFLICT DO NOTHING RETURNING 1`, f.userID, f.keys, hashes, f.token)}, true
+}
+
+// Release lets the keys Claims may have taken be claimed again at once: what
+// became of the changes is open.
+func (f *FirstTries) Release(ctx context.Context) {
+	for _, key := range f.keys {
+		releaseIdempotency(ctx, f.later.db, f.userID, key, f.token)
+	}
+}
+
+// Record writes what the changes were answered (Answered) to the keys Claims
+// took, without holding up the answer.
+func (f *FirstTries) Record(ctx context.Context) {
+	for _, rec := range f.done {
+		rec.token = f.token
+		f.later.add(ctx, rec)
+	}
 }
 
 // Add names a change by its key and answers the context it runs in. False

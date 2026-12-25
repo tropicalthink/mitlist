@@ -53,7 +53,7 @@ func TestManyChangesAreOneTransactionInTheirOrder(t *testing.T) {
 	wire.Reset()
 	require.NoError(t, db.AsOne(ctx, errBroken, func() []trip.Statement {
 		return []trip.Statement{{SQL: "INSERT INTO " + table + " (n) VALUES ($1)", Args: []any{1000}}}
-	}, fns...))
+	}, nil, fns...))
 	require.Less(t, wire.Count().Flights, 40)
 
 	rows, err := db.Query(ctx, "SELECT n FROM "+table+" ORDER BY place")
@@ -79,7 +79,7 @@ func TestManyChangesAreOneTransactionInTheirOrder(t *testing.T) {
 		}
 	}
 	wire.Reset()
-	require.NoError(t, db.AsOne(ctx, errBroken, nothingMore, same...))
+	require.NoError(t, db.AsOne(ctx, errBroken, nothingMore, nil, same...))
 	require.LessOrEqual(t, wire.Count().Flights, 4)
 }
 
@@ -119,7 +119,7 @@ func TestManyChangesAreSavedAllOrNotAtAll(t *testing.T) {
 				}
 				return add(4)(ctx)
 			}
-			err := db.AsOne(context.Background(), errBroken, nothingMore, hear(0, add(1)), hear(1, bad), hear(2, after))
+			err := db.AsOne(context.Background(), errBroken, nothingMore, nil, hear(0, add(1)), hear(1, bad), hear(2, after))
 			require.Error(t, err)
 			if name != "a function fails" && name != "a function panics" {
 				require.NotErrorIs(t, err, errBroken, "the caller hears why")
@@ -133,13 +133,13 @@ func TestManyChangesAreSavedAllOrNotAtAll(t *testing.T) {
 	// What goes with the commit counts too.
 	err := db.AsOne(context.Background(), errBroken, func() []trip.Statement {
 		return []trip.Statement{{SQL: "INSERT INTO " + table + " VALUES (1)"}}
-	}, add(1))
+	}, nil, add(1))
 	require.Error(t, err)
 	require.Equal(t, 0, count(t, db, table))
 
 	// And a request that is over leaves the connection usable.
 	ctx, cancel := context.WithCancel(context.Background())
-	err = db.AsOne(ctx, errBroken, nothingMore, add(1), func(ctx context.Context) error {
+	err = db.AsOne(ctx, errBroken, nothingMore, nil, add(1), nil, func(ctx context.Context) error {
 		cancel()
 		return add(2)(ctx)
 	})
@@ -153,6 +153,35 @@ func TestManyChangesAreSavedAllOrNotAtAll(t *testing.T) {
 func TestAnEmptyOneSavesNothing(t *testing.T) {
 	db, wire := far(t)
 	wire.Reset()
-	require.NoError(t, db.AsOne(context.Background(), errBroken, nothingMore, func(context.Context) error { return nil }))
+	require.NoError(t, db.AsOne(context.Background(), errBroken, nothingMore, nil, func(context.Context) error { return nil }))
 	require.Zero(t, wire.Count().Flights)
+}
+
+// A change that follows another reads what that one wrote, though both are on
+// their way at once.
+func TestAChangeSeesTheOneItFollows(t *testing.T) {
+	db, wire := far(t)
+	ctx := context.Background()
+	table := notes(t, db)
+	const steps = 6
+	run := func(base int) (seen [steps]int) {
+		fns := make([]func(context.Context) error, steps)
+		follows := make([]int, steps)
+		for i := range steps {
+			follows[i] = i - 1
+			fns[i] = func(ctx context.Context) error {
+				if err := db.QueryRow(ctx, "SELECT count(*) FROM "+table+" WHERE n >= $1", base).Scan(&seen[i]); err != nil {
+					return err
+				}
+				_, err := db.Exec(ctx, "INSERT INTO "+table+" VALUES ($1)", base+i)
+				return err
+			}
+		}
+		require.NoError(t, db.AsOne(ctx, errBroken, nothingMore, follows, fns...))
+		return seen
+	}
+	run(100)
+	wire.Reset()
+	require.Equal(t, [steps]int{0, 1, 2, 3, 4, 5}, run(200))
+	require.LessOrEqual(t, wire.Count().Flights, steps+2, "a read goes out behind the change it has to see")
 }

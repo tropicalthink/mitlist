@@ -77,13 +77,11 @@ func TestRecipeService_GetSharedRecipe(t *testing.T) {
 		groupID := uuid.New()
 		ownerID := uuid.New()
 		svc, recipeRepo, _, _ := newRecipeSvc()
-		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(&models.Recipe{
+		recipeRepo.On("GetSharedRecipe", ctx, token).Return(&models.Recipe{
 			ID: recipeID, UserID: ownerID, Title: "Cake",
 			Visibility: models.RecipeVisibilityHousehold, GroupID: &groupID,
 			ShareToken: &token,
-		}, nil)
-		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{{Name: "flour"}}, nil)
-		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{{Description: "mix"}}, nil)
+		}, []models.RecipeIngredient{{Name: "flour"}}, []models.RecipeStep{{Description: "mix"}}, nil)
 
 		shared, err := svc.GetSharedRecipe(ctx, token)
 		require.NoError(t, err)
@@ -104,12 +102,12 @@ func TestRecipeService_GetSharedRecipe(t *testing.T) {
 		_, err := svc.GetSharedRecipe(ctx, "")
 		require.ErrorIs(t, err, api.ErrNotFound)
 		// Never let a blank token reach the database as a lookup.
-		recipeRepo.AssertNotCalled(t, "GetRecipeByShareToken", mock.Anything, mock.Anything)
+		recipeRepo.AssertNotCalled(t, "GetSharedRecipe", mock.Anything, mock.Anything)
 	})
 
 	t.Run("revoked token is not found", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
-		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(nil, errors.New("recipe not found"))
+		recipeRepo.On("GetSharedRecipe", ctx, token).Return(nil, nil, nil, errors.New("recipe not found"))
 
 		_, err := svc.GetSharedRecipe(ctx, token)
 		assert.ErrorIs(t, err, api.ErrNotFound)
@@ -131,9 +129,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 
 	t.Run("copies into the caller's library as private by default", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
-		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(sharedRecipe(), nil)
-		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{{Name: "flour"}}, nil)
-		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{{Description: "mix"}}, nil)
+		recipeRepo.On("GetSharedRecipe", ctx, token).Return(sharedRecipe(), []models.RecipeIngredient{{Name: "flour"}}, []models.RecipeStep{{Description: "mix"}}, nil)
 		// The copy and its content are written together, in one transaction.
 		recipeRepo.On("CreateRecipeWithContent", ctx, mock.AnythingOfType("*models.Recipe"),
 			[]models.RecipeIngredient{{Name: "flour"}}, []models.RecipeStep{{Description: "mix"}}).Return(nil)
@@ -151,9 +147,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 	t.Run("saving into a household requires membership", func(t *testing.T) {
 		groupID := uuid.New()
 		svc, recipeRepo, groupRepo, _ := newRecipeSvc()
-		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(sharedRecipe(), nil)
-		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{}, nil)
-		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{}, nil)
+		recipeRepo.On("GetSharedRecipe", ctx, token).Return(sharedRecipe(), []models.RecipeIngredient{}, []models.RecipeStep{}, nil)
 		notMemberOf(groupRepo, groupID, userID)
 
 		_, err := svc.SaveSharedRecipe(ctx, userID, token, models.RecipeVisibilityHousehold, &groupID)
@@ -165,9 +159,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 	t.Run("saving to a household the caller belongs to succeeds", func(t *testing.T) {
 		groupID := uuid.New()
 		svc, recipeRepo, groupRepo, _ := newRecipeSvc()
-		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(sharedRecipe(), nil)
-		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{}, nil)
-		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{}, nil)
+		recipeRepo.On("GetSharedRecipe", ctx, token).Return(sharedRecipe(), []models.RecipeIngredient{}, []models.RecipeStep{}, nil)
 		memberOf(groupRepo, groupID, userID)
 		recipeRepo.On("CreateRecipeWithContent", ctx, mock.AnythingOfType("*models.Recipe"), mock.Anything, mock.Anything).Return(nil)
 
@@ -182,9 +174,7 @@ func TestRecipeService_SaveSharedRecipe(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 		src := sharedRecipe()
 		src.ShareToken = &token
-		recipeRepo.On("GetRecipeByShareToken", ctx, token).Return(src, nil)
-		recipeRepo.On("ListIngredients", ctx, recipeID).Return([]models.RecipeIngredient{}, nil)
-		recipeRepo.On("ListSteps", ctx, recipeID).Return([]models.RecipeStep{}, nil)
+		recipeRepo.On("GetSharedRecipe", ctx, token).Return(src, []models.RecipeIngredient{}, []models.RecipeStep{}, nil)
 		recipeRepo.On("CreateRecipeWithContent", ctx, mock.AnythingOfType("*models.Recipe"), mock.Anything, mock.Anything).Return(nil)
 
 		copied, err := svc.SaveSharedRecipe(ctx, userID, token, "", nil)

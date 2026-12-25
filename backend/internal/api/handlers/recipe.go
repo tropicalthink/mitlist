@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -14,17 +15,17 @@ import (
 	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/parsing"
 )
 
 // RecipeHandler exposes recipe and collection endpoints.
 type RecipeHandler struct {
-	service    *services.RecipeService
-	scrapeSvc  *services.RecipeScrapingService
-	clipCache  *services.RecipeClipCache
-	listSvc    *services.ListService
-	grocerySvc *services.GroceryService
-	cooks      *services.RecipeCookService
+	service   *services.RecipeService
+	scrapeSvc *services.RecipeScrapingService
+	clipCache *services.RecipeClipCache
+	listSvc   *services.ListService
+	cooks     *services.RecipeCookService
 }
 
 // NewRecipeHandler creates a new RecipeHandler.
@@ -34,11 +35,6 @@ func NewRecipeHandler(service *services.RecipeService, scrapeSvc *services.Recip
 		h.listSvc = listSvc[0]
 	}
 	return h
-}
-
-// SetGroceryService injects the grocery service for ingredient resolution.
-func (h *RecipeHandler) SetGroceryService(svc *services.GroceryService) {
-	h.grocerySvc = svc
 }
 
 // SetCookService injects the cooked history (plans/064). Without it the
@@ -55,10 +51,10 @@ func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/recipes/{id}", h.GetRecipe)
 	r.Patch("/recipes/{id}", middleware.Hasty(h.UpdateRecipe))
 	r.Delete("/recipes/{id}", middleware.Hasty(h.DeleteRecipe))
-	r.Post("/recipes/{id}/share", h.ShareRecipe)
-	r.Post("/recipes/{id}/share-link", h.CreateShareLink)
-	r.Delete("/recipes/{id}/share-link", h.RevokeShareLink)
-	r.Post("/shared-recipes/{token}/save", h.SaveSharedRecipe)
+	r.Post("/recipes/{id}/share", middleware.Hasty(h.ShareRecipe))
+	r.Post("/recipes/{id}/share-link", middleware.Hasty(h.CreateShareLink))
+	r.Delete("/recipes/{id}/share-link", middleware.Hasty(h.RevokeShareLink))
+	r.Post("/shared-recipes/{token}/save", middleware.Hasty(h.SaveSharedRecipe))
 	r.Get("/recipes/{id}/ingredients", h.GetRecipeIngredients)
 	r.Get("/recipes/{id}/steps", h.GetRecipeSteps)
 	r.Post("/recipes/{id}/add-to-list", middleware.Hasty(h.AddToList))
@@ -237,22 +233,24 @@ func (h *RecipeHandler) ListRecipes(w http.ResponseWriter, r *http.Request) {
 	}
 
 	limit, offset := parsePagination(r)
-	recipes, err := h.service.ListRecipes(r.Context(), userID, repositories.RecipeFilter{
-		GroupID: groupID,
-		Tags:    queryTags(r),
-		Search:  r.URL.Query().Get("q"),
-		Limit:   limit,
-		Offset:  offset,
-	})
+	read := func(ctx context.Context) ([]models.Recipe, error) {
+		return h.service.ListRecipes(ctx, userID, repositories.RecipeFilter{
+			GroupID: groupID,
+			Tags:    queryTags(r),
+			Search:  r.URL.Query().Get("q"),
+			Limit:   limit,
+			Offset:  offset,
+		})
+	}
+	var recipes []models.Recipe
+	if h.cooks != nil && groupID != nil {
+		recipes, err = h.cooks.AddStats(r.Context(), *groupID, read)
+	} else {
+		recipes, err = read(r.Context())
+	}
 	if err != nil {
 		api.RespondError(w, err)
 		return
-	}
-	if h.cooks != nil && groupID != nil {
-		if err := h.cooks.AddStats(r.Context(), *groupID, recipes); err != nil {
-			api.RespondError(w, err)
-			return
-		}
 	}
 
 	api.RespondJSON(w, http.StatusOK, recipes)
@@ -296,30 +294,21 @@ func (h *RecipeHandler) GetRecipe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	recipe, err := h.service.GetRecipe(r.Context(), userID, id)
+	read := func(ctx context.Context) (*models.Recipe, error) { return h.service.GetRecipe(ctx, userID, id) }
+	var recipe *models.Recipe
+	if h.cooks != nil {
+		asked, badGroup := optionalGroupID(r)
+		if badGroup != nil {
+			api.RespondError(w, badGroup)
+			return
+		}
+		recipe, err = h.cooks.AddRecipeStats(r.Context(), userID, id, asked, read)
+	} else {
+		recipe, err = read(r.Context())
+	}
 	if err != nil {
 		api.RespondError(w, err)
 		return
-	}
-	if h.cooks != nil {
-		asked, err := optionalGroupID(r)
-		if err != nil {
-			api.RespondError(w, err)
-			return
-		}
-		household, err := h.cooks.StatsHousehold(r.Context(), userID, asked, recipe)
-		if err != nil {
-			api.RespondError(w, err)
-			return
-		}
-		if household != nil {
-			one := []models.Recipe{*recipe}
-			if err := h.cooks.AddStats(r.Context(), *household, one); err != nil {
-				api.RespondError(w, err)
-				return
-			}
-			recipe = &one[0]
-		}
 	}
 
 	api.RespondJSON(w, http.StatusOK, recipe)
@@ -542,13 +531,12 @@ func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	recipe, err := h.service.GetRecipe(r.Context(), user.ID, recipeID)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
-	ingredients, err := h.service.ListIngredientsForRecipe(r.Context(), user.ID, recipeID)
+	ctx := services.WithMembershipMemo(r.Context())
+	recipe, ingredients, err := h.recipeForList(ctx, user, recipeID, func(ctx context.Context) error {
+		// Adding to the list asks for it again, and answers for it.
+		_, _ = h.listSvc.GetList(ctx, user, req.ListID)
+		return nil
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -575,14 +563,6 @@ func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
 		scale = float64(*req.Servings) / float64(recipe.Servings)
 	}
 
-	// Resolve group ID for canonical lookups (best-effort: skip if list unavailable).
-	var groupID uuid.UUID
-	if h.grocerySvc != nil {
-		if lst, lerr := h.listSvc.GetList(r.Context(), user, req.ListID); lerr == nil {
-			groupID = lst.GroupID
-		}
-	}
-
 	batchInputs := make([]services.ListItemAmountInput, 0, len(selected))
 	note := recipeListNote(user, recipe.Title)
 	for _, ing := range selected {
@@ -596,15 +576,9 @@ func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
 			Unit:   ing.Unit,
 			Note:   note,
 		}
-		// Best-effort canonical resolution — failure does not block the add.
-		if h.grocerySvc != nil && groupID != uuid.Nil {
-			if canonID, rerr := h.grocerySvc.ResolveIngredientName(r.Context(), groupID, ing.Name); rerr == nil {
-				input.CanonicalItemID = canonID
-			}
-		}
 		batchInputs = append(batchInputs, input)
 	}
-	added, err := h.listSvc.AddItemsBatch(r.Context(), user, req.ListID, batchInputs)
+	added, err := h.listSvc.AddItemsBatch(ctx, user, req.ListID, batchInputs)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -641,20 +615,13 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	recipe, err := h.service.GetRecipe(r.Context(), user.ID, recipeID)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
-	ingredients, err := h.service.ListIngredientsForRecipe(r.Context(), user.ID, recipeID)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
-	// Get existing list items for deduplication
-	existingItems, err := h.listSvc.ListItems(r.Context(), user, req.ListID, 0, 0)
+	// The list's items too, for what is already on it.
+	ctx := services.WithMembershipMemo(r.Context())
+	var existingItems []models.ListItem
+	recipe, ingredients, err := h.recipeForList(ctx, user, recipeID, func(ctx context.Context) (err error) {
+		existingItems, err = h.listSvc.ListItems(ctx, user, req.ListID, 0, 0)
+		return err
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -668,14 +635,6 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 			continue
 		}
 		existingNames[normalizeName(item.Name)] = struct{}{}
-	}
-
-	// Resolve group ID for canonical lookups (best-effort: skip if list unavailable).
-	var missingGroupID uuid.UUID
-	if h.grocerySvc != nil {
-		if lst, lerr := h.listSvc.GetList(r.Context(), user, req.ListID); lerr == nil {
-			missingGroupID = lst.GroupID
-		}
 	}
 
 	skipped := make([]string, 0)
@@ -696,23 +655,30 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 			Unit:   ing.Unit,
 			Note:   note,
 		}
-		// Best-effort canonical resolution — failure does not block the add.
-		if h.grocerySvc != nil && missingGroupID != uuid.Nil {
-			if canonID, rerr := h.grocerySvc.ResolveIngredientName(r.Context(), missingGroupID, ing.Name); rerr == nil {
-				input.CanonicalItemID = canonID
-			}
-		}
 		batchInputs = append(batchInputs, input)
 	}
 	var added []models.ListItem
 	if len(batchInputs) > 0 {
-		added, err = h.listSvc.AddItemsBatch(r.Context(), user, req.ListID, batchInputs)
+		added, err = h.listSvc.AddItemsBatch(ctx, user, req.ListID, batchInputs)
 		if err != nil {
 			api.RespondError(w, err)
 			return
 		}
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped})
+}
+
+// recipeForList reads a recipe user may open and its ingredients, and runs
+// theList, what its list needs read, beside them.
+func (h *RecipeHandler) recipeForList(ctx context.Context, user *models.User, recipeID uuid.UUID, theList func(context.Context) error) (recipe *models.Recipe, ingredients []models.RecipeIngredient, err error) {
+	err = trip.Together(ctx, func(ctx context.Context) (err error) {
+		recipe, err = h.service.GetRecipe(ctx, user.ID, recipeID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		ingredients, err = h.service.ListIngredientsForRecipe(ctx, user.ID, recipeID)
+		return err
+	}, theList)
+	return recipe, ingredients, err
 }
 
 // recipeListNote is the note on list items added from a recipe, in the
@@ -979,27 +945,22 @@ func (h *RecipeHandler) UpdateCollection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	existing, err := h.service.GetCollection(r.Context(), userID, id)
+	collection, err := h.service.UpdateCollection(r.Context(), userID, id, func(c *models.Collection) {
+		if req.Name != nil {
+			c.Name = *req.Name
+		}
+		if req.MakePrivate {
+			c.GroupID = nil
+		} else if req.GroupID != nil {
+			c.GroupID = req.GroupID
+		}
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
 
-	if req.Name != nil {
-		existing.Name = *req.Name
-	}
-	if req.MakePrivate {
-		existing.GroupID = nil
-	} else if req.GroupID != nil {
-		existing.GroupID = req.GroupID
-	}
-
-	if err := h.service.UpdateCollection(r.Context(), userID, existing); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, collection)
 }
 
 func (h *RecipeHandler) DeleteCollection(w http.ResponseWriter, r *http.Request) {

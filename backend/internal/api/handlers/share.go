@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -22,7 +23,7 @@ func NewShareHandler(service *services.ShareService) *ShareHandler {
 
 // RegisterRoutes mounts share-target routes.
 func (h *ShareHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/share-target/lists", h.CreateListFromShare)
+	r.Post("/share-target/lists", middleware.Hasty(h.CreateListFromShare))
 	r.Post("/share-target/recipes", h.CreateRecipeFromShare)
 }
 

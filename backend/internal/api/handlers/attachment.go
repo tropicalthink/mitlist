@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -19,7 +20,7 @@ func NewAttachmentHandler(service *services.AttachmentService) *AttachmentHandle
 }
 
 func (h *AttachmentHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/attachments/upload-intent", h.CreateUploadIntent)
+	r.Post("/attachments/upload-intent", middleware.Hasty(h.CreateUploadIntent))
 	r.Get("/attachments/storage-usage", h.GetStorageUsage)
 	r.Post("/attachments/{id}/finalize", h.Finalize)
 	r.Get("/attachments/{id}/url", h.GetURL)

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -24,9 +25,9 @@ func NewMemberClaimHandler(service *services.MemberClaimService) *MemberClaimHan
 func (h *MemberClaimHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/groups/{id}/claims", h.List)
 	r.Get("/groups/{id}/members/{user_id}/claim", h.Preview)
-	r.Post("/groups/{id}/members/{user_id}/claim", h.Claim)
-	r.Delete("/groups/{id}/members/{user_id}/claim", h.Refuse)
-	r.Post("/groups/{id}/members/{user_id}/claim/confirm", h.Confirm)
+	r.Post("/groups/{id}/members/{user_id}/claim", middleware.Hasty(h.Claim))
+	r.Delete("/groups/{id}/members/{user_id}/claim", middleware.Hasty(h.Refuse))
+	r.Post("/groups/{id}/members/{user_id}/claim/confirm", middleware.Hasty(h.Confirm))
 }
 
 // List handles GET /groups/{id}/claims: the household's open claims with what

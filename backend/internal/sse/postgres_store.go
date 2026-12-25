@@ -16,7 +16,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 const postgresNotifyChannel = "mitlist_sse_events"
@@ -143,6 +145,24 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	// issue a second notification here: doing so would duplicate fan-out on
 	// every API instance.
 	return event, nil
+}
+
+// Keep stores event as part of the caller's transaction.
+func (s *PostgresStore) Keep(event *Event) trip.Statement {
+	return trip.Statement{SQL: `
+		INSERT INTO sse_events (group_id, event_type, payload, origin)
+		VALUES ($1, $2, $3::jsonb, $4)
+		RETURNING id, version, origin, created_at`,
+		Args: []any{event.GroupID, event.Type, []byte(event.Payload), s.origin},
+		Scan: func(row pgx.Row) error {
+			var id int64
+			if err := row.Scan(&id, &event.Version, &event.Origin, &event.Time); err != nil {
+				return err
+			}
+			s.noteOwn(id)
+			event.ID = strconv.FormatInt(id, 10)
+			return nil
+		}}
 }
 
 // AppendMany stores events in one INSERT, so a batch of writes commits its

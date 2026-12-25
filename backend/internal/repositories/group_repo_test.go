@@ -123,18 +123,17 @@ func TestGroupRepository_UpdateGroup(t *testing.T) {
 func TestGroupRepository_DeleteGroup(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroupRepository(mock)
-	id := fixedUUID()
+	id, last := fixedUUID(), uuid.New()
 
 	mock.ExpectBegin()
 	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
-	mock.ExpectQuery("SELECT COUNT.* FROM group_memberships").WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
+	mock.ExpectExec("NOT EXISTS .*FROM group_memberships").WithArgs(id, last).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("DELETE FROM groups WHERE id = .*").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "object_key"}).AddRow(id, strPtr("groups/a/photo.jpg")))
 	mock.ExpectCommit()
 
-	keys, err := repo.DeleteGroup(context.Background(), id)
+	keys, err := repo.DeleteGroup(context.Background(), id, last)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"groups/a/photo.jpg"}, keys)
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -271,7 +270,7 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, userID))
 	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
-	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
+	for _, query := range []string{"SELECT 1 FROM chores .* FOR KEY SHARE", "WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
 		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	}
 	// Their claims on items and the dinners they were to cook are let go.

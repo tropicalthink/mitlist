@@ -21,10 +21,6 @@ func (m *MockActivityRepo) ListActivity(ctx context.Context, groupID uuid.UUID, 
 	return nil, args.Error(1)
 }
 
-func (m *MockActivityRepo) RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error {
-	return m.Called(ctx, c).Error(0)
-}
-
 func (m *MockActivityRepo) CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error) {
 	args := m.Called(ctx, groupID)
 	if a := args.Get(0); a != nil {

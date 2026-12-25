@@ -254,7 +254,7 @@ func TestWritesWaitForThePermitReadsDoNot(t *testing.T) {
 	db, _ := far(t)
 	no := errors.New("signed out")
 	asked := make(chan struct{})
-	ctx := trip.WritesAfter(context.Background(), func(context.Context) error { <-asked; return no })
+	ctx := trip.WritesAfter(context.Background(), func(context.Context) error { <-asked; return no }, nil)
 	var a int
 	require.NoError(t, number(db, 3, &a)(ctx))
 	require.NoError(t, db.QueryRow(ctx, "WITH x AS (SELECT 4 AS n) SELECT n FROM x").Scan(&a))

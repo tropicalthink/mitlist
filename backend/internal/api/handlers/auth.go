@@ -513,28 +513,34 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	// The rotation alone decides whether the token refreshes: under the
 	// session's row lock it tells a retry from a replay and revokes the family
 	// on a replay, which a check in front of it would answer 401 first.
-	token := refreshCredential(r, req.RefreshToken)
-	access, refresh, err := h.jwtService.RotateRefreshToken(token)
-	if token != "" { // a browser nobody is signed in on asks too
-		watch.Tried(watch.GateRefresh, middleware.ExtractIP(r), err == nil)
+	credential := refreshCredential(r, req.RefreshToken)
+	tried := func(err error) {
+		if credential != "" { // a browser nobody is signed in on asks too
+			watch.Tried(watch.GateRefresh, middleware.ExtractIP(r), err == nil)
+		}
 	}
+	claims, err := h.jwtService.ParseRefreshToken(credential)
 	if err != nil {
-		respondRefreshError(w, err)
+		tried(err)
+		respondRefreshError(w, jwtservice.ErrInvalidToken)
 		return
 	}
-	claims, err := h.jwtService.ParseRefreshToken(refresh)
+	userID, err := uuid.Parse(claims.Subject)
 	if err != nil {
-		respondRefreshError(w, err)
+		respondRefreshError(w, jwtservice.ErrInvalidToken)
 		return
 	}
 	// A locked guest may return only by presenting a still-valid refresh
-	// session, which the rotation just proved. Normal inactive accounts are
-	// not reactivated here.
-	if userID, parseErr := uuid.Parse(claims.Subject); parseErr == nil {
-		if err := h.userService.ReactivateGuestForRefresh(r.Context(), userID); err != nil {
-			respondRefreshError(w, err)
-			return
-		}
+	// session, which the rotation proves. Normal inactive accounts are not
+	// reactivated here.
+	var access, refresh string
+	if err := h.userService.RefreshFor(r.Context(), userID, func() (err error) {
+		access, refresh, err = h.jwtService.RotateRefreshToken(credential)
+		tried(err)
+		return err
+	}); err != nil {
+		respondRefreshError(w, err)
+		return
 	}
 	tokenResponseUntil(w, r, http.StatusOK, nil, access, refresh, h.rememberedUntil(refresh))
 }
@@ -570,21 +576,8 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Revoke the refresh token first.
-	claims, err := h.jwtService.ValidateRefreshToken(refreshCredential(r, req.RefreshToken))
-	if err == nil {
-		if err := h.jwtService.RevokeRefreshToken(claims.ID); err != nil {
-			log.Warn().Err(err).Msg("signed out on the device, but its session here could not be ended")
-		}
-	}
-
-	// Also revoke the access token if one is present in the request.
-	if accessToken := middleware.ExtractToken(r); accessToken != "" {
-		if accessClaims, err := h.jwtService.ParseAccessToken(accessToken); err == nil {
-			if err := h.jwtService.RevokeAccessToken(accessClaims.ID); err != nil {
-				log.Warn().Err(err).Msg("signed out on the device, but its access token could not be ended")
-			}
-		}
+	if err := h.jwtService.EndSession(refreshCredential(r, req.RefreshToken), middleware.ExtractToken(r)); err != nil {
+		log.Error().Err(err).Msg("sign-out was not saved")
 	}
 
 	clearBrowserRefreshCookie(w, r)

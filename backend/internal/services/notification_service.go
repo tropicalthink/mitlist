@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -199,8 +200,12 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 		if err != nil {
 			return fmt.Errorf("dispatch: invalid list id: %w", err)
 		}
+		names := payload.ItemNames
+		if len(names) == 0 {
+			names = []string{payload.ItemName}
+		}
 		if err := s.notificationRepo.QueueListItemNotification(
-			ctx, groupID, actorID, listID, payload.ActorName, payload.EntityName, payload.ItemName,
+			ctx, groupID, actorID, listID, payload.ActorName, payload.EntityName, names,
 		); err != nil {
 			s.logDispatchFailure(err, groupID, nType, "queue list notification digest")
 			return fmt.Errorf("dispatch: queue list digest: %w", err)
@@ -274,13 +279,16 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 	return nil
 }
 
+// A flush only brings forward what would go out by itself a while later, so
+// none of these waits for the disk.
+
 // FlushListItemDigest releases any queued list-item digest for this user and
 // list so the digest job delivers it on its next run. Called when the person
 // leaves the list screen after adding items; a no-op when nothing is queued.
 // Only the caller's own batches are affected, so no membership check is needed.
 func (s *NotificationService) FlushListItemDigest(ctx context.Context, userID, listID uuid.UUID) error {
 	told(ctx, userID)
-	return s.notificationRepo.FlushListNotificationBatches(ctx, userID, listID)
+	return s.notificationRepo.FlushListNotificationBatches(trip.Unhurried(ctx), userID, listID)
 }
 
 // FlushActivityDigest releases the caller's queued digest of one coalesced type
@@ -293,7 +301,7 @@ func (s *NotificationService) FlushActivityDigest(ctx context.Context, userID, g
 		return &api.ValidationError{Field: "type", Message: "not a batched notification type"}
 	}
 	told(ctx, userID)
-	return s.notificationRepo.FlushActivityNotificationBatches(ctx, userID, groupID, nType)
+	return s.notificationRepo.FlushActivityNotificationBatches(trip.Unhurried(ctx), userID, groupID, nType)
 }
 
 // FlushAllDigests releases every queued digest of the caller: list items in any
@@ -303,7 +311,7 @@ func (s *NotificationService) FlushActivityDigest(ctx context.Context, userID, g
 // window. A no-op when nothing is queued.
 func (s *NotificationService) FlushAllDigests(ctx context.Context, userID uuid.UUID) error {
 	told(ctx, userID)
-	return s.notificationRepo.FlushAllNotificationBatches(ctx, userID)
+	return s.notificationRepo.FlushAllNotificationBatches(trip.Unhurried(ctx), userID)
 }
 
 // DispatchToUsers persists in-app notifications and sends push to the specified

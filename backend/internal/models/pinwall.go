@@ -48,6 +48,13 @@ type PinwallReminderEdit struct {
 	At *time.Time
 }
 
+// PinwallPostEdit is an edit of a note: what is nil stays as it is, and an
+// empty colour or size clears it.
+type PinwallPostEdit struct {
+	Content, Color, Size *string
+	Reminder             *PinwallReminderEdit
+}
+
 // PinwallPostMedia is one photo on a note, with a URL signed for this
 // response.
 type PinwallPostMedia struct {

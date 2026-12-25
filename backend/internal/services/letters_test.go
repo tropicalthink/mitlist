@@ -432,6 +432,18 @@ type noDevices struct{ PushService }
 
 func (*noDevices) SendToUser(uuid.UUID, string) error { return nil }
 
+// saysMovedOut saves asker's "Moved out" about gone, and tells nobody.
+func (w *letterWorld) saysMovedOut(household, gone, asker uuid.UUID) {
+	w.t.Helper()
+	leavesOn := time.Now().AddDate(0, 0, 7)
+	_, err := repositories.NewGroupRepository(w.db).ChangeMember(context.Background(),
+		repositories.MemberQuestion{GroupID: household, UserID: gone, Stay: true},
+		func(repositories.HouseholdNow) (repositories.MemberChange, error) {
+			return repositories.MemberChange{Stay: &repositories.Stay{LeavesOn: &leavesOn, AskedBy: &asker, Pass: turnsAfterStay(gone, leavesOn)}}, nil
+		})
+	require.NoError(w.t, err)
+}
+
 // "Moved out" is said, and the server dies before it tells anyone; email is
 // down when the next one takes over. The person asked about still hears it,
 // once, by email and in the app.
@@ -445,7 +457,7 @@ func TestLetters_MovedOutSurvivesCrashAndOutage(t *testing.T) {
 		_, err := w.db.Exec(ctx, "INSERT INTO group_memberships (id, group_id, user_id, role, joined_at) VALUES (gen_random_uuid(), $1, $2, 'member', now())", household, id)
 		require.NoError(t, err)
 	}
-	require.NoError(t, repositories.NewGroupRepository(w.db).AskMovedOut(ctx, household, gone, asker, time.Now().AddDate(0, 0, 7)))
+	w.saysMovedOut(household, gone, asker)
 
 	l := w.server()
 	w.notices(l)
@@ -486,8 +498,7 @@ func TestLetters_NothingSaidThatNoLongerStands(t *testing.T) {
 		_, err := w.db.Exec(ctx, "INSERT INTO group_memberships (id, group_id, user_id, role, joined_at) VALUES (gen_random_uuid(), $1, $2, 'member', now())", household, id)
 		require.NoError(t, err)
 	}
-	groups := repositories.NewGroupRepository(w.db)
-	require.NoError(t, groups.AskMovedOut(ctx, household, gone, asker, time.Now().AddDate(0, 0, 7)))
+	w.saysMovedOut(household, gone, asker)
 	l := w.server()
 	w.notices(l)
 	w.box.set(errRefused)
@@ -499,4 +510,37 @@ func TestLetters_NothingSaidThatNoLongerStands(t *testing.T) {
 	w.pass(time.Hour)
 	l.Deliver(ctx)
 	assert.Empty(t, w.box.all())
+}
+
+// A claim is made and the server dies before it tells anyone: the guest and
+// the housemates still hear it, once.
+func TestLetters_ClaimSurvivesACrash(t *testing.T) {
+	ctx := context.Background()
+	w := newLetterWorld(t)
+	claimer, guest, housemate := w.user("ann@example.com", "en"), w.user("guest@example.com", "en"), w.user("cem@example.com", "en")
+	var household uuid.UUID
+	require.NoError(t, w.db.QueryRow(ctx, "INSERT INTO groups (id, name, created_by) VALUES (gen_random_uuid(), 'Home', $1) RETURNING id", claimer).Scan(&household))
+	for _, id := range []uuid.UUID{claimer, guest, housemate} {
+		_, err := w.db.Exec(ctx, "INSERT INTO group_memberships (id, group_id, user_id, role, joined_at) VALUES (gen_random_uuid(), $1, $2, 'member', now())", household, id)
+		require.NoError(t, err)
+	}
+	_, err := repositories.NewMemberClaimRepository(w.db).ChangeClaim(ctx, household, guest, func(repositories.ClaimNow) (repositories.ClaimChange, error) {
+		return repositories.ClaimChange{ClaimedBy: &claimer}, nil
+	})
+	require.NoError(t, err)
+
+	l := w.server()
+	w.notices(l)
+	told := func() (n int) {
+		require.NoError(t, w.db.QueryRow(ctx, "SELECT count(*) FROM notifications WHERE user_id = ANY($1)", []uuid.UUID{guest, housemate}).Scan(&n))
+		return n
+	}
+	l.Deliver(ctx)
+	assert.Zero(t, told(), "the server that took the request has its minute first")
+	w.pass(61 * time.Second)
+	l.Deliver(ctx)
+	assert.Equal(t, 2, told())
+	w.pass(time.Hour)
+	l.Deliver(ctx)
+	assert.Equal(t, 2, told())
 }

@@ -46,10 +46,11 @@ func TestWeeklySummary_CountsTheHouseholdsWeek(t *testing.T) {
 	expense(w.bob.ID, ago(20))                // outside both weeks
 
 	chore := uuid.New()
-	assignment := uuid.New()
 	exec(`INSERT INTO chores (id, group_id, name, rotation_type, frequency, start_date) VALUES ($1, $2, 'Bins', 'round-robin', 'weekly', $3)`, chore, w.flat1.ID, ago(30))
-	exec(`INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at) VALUES ($1, $2, $3, 'completed', $4, $4)`, assignment, chore, w.alice.ID, ago(3))
-	require.NoError(t, repositories.NewChoreRepository(testDB).CreateCompletion(ctx, &models.ChoreCompletion{AssignmentID: assignment, CompletedBy: w.alice.ID, CompletedAt: ago(3)}))
+	done := ago(3)
+	require.NoError(t, repositories.NewChoreRepository(testDB).RecordExecution(ctx,
+		&models.ChoreAssignment{ChoreID: chore, UserID: w.alice.ID, Status: "completed", DueDate: &done, AssignedAt: done, CompletedAt: &done},
+		&models.ChoreCompletion{CompletedBy: w.alice.ID, CompletedAt: done}))
 
 	soup := w.recipe(t, w.alice, "Soup", &w.flat1.ID)
 	exec(`INSERT INTO meal_plans (group_id, date, slot, recipe_id, created_at) VALUES ($1, $2, 'dinner', $3, $4)`, w.flat1.ID, ago(1), soup.ID, ago(1)) // nobody cooks

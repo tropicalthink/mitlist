@@ -19,9 +19,11 @@ import (
 // them one by one, so each hears of its own errors. So nothing outside the
 // database may happen in fns before AsOne has returned nil.
 //
-// last gives the statements that go out with the commit, once every function
-// is done.
-func (d *DB) AsOne(ctx context.Context, broken error, last func() []Statement, fns ...func(context.Context) error) error {
+// follows says which function's change another has to see: follows[i] is the
+// one before fns[i], or -1; what fns[i] asks goes out behind that one's
+// change. It is nil when none does. last gives the statements that go out
+// with the commit, once every function is done.
+func (d *DB) AsOne(ctx context.Context, broken error, last func() []Statement, follows []int, fns ...func(context.Context) error) error {
 	if err := allowed(ctx); err != nil {
 		return err
 	}
@@ -30,13 +32,9 @@ func (d *DB) AsOne(ctx context.Context, broken error, last func() []Statement, f
 		return err
 	}
 	t := open.(*tx)
-	one := &oneTx{ctx: ctx, tx: t, broken: broken, settled: make([]bool, len(fns))}
+	one := &oneTx{ctx: ctx, tx: t, broken: broken, settled: make([]bool, len(fns)), follows: follows}
 	p := &party{moving: len(fns), one: one}
-	err = p.run(ctx, fns, func(i int) {
-		p.mu.Lock()
-		one.settled[i] = true
-		p.mu.Unlock()
-	})
+	err = p.run(ctx, fns, one.done(p))
 	if why := one.failed(); why != nil {
 		err = why
 	}
@@ -64,10 +62,20 @@ type oneTx struct {
 	tx  *tx
 	// settled are the functions that have written or are done.
 	settled []bool
+	follows []int // see AsOne
 	// why it broke off, and what its functions are told then.
 	mu     sync.Mutex
 	why    error
 	broken error
+}
+
+// done notes that one of p's functions has ended.
+func (o *oneTx) done(p *party) func(i int) {
+	return func(i int) {
+		p.mu.Lock()
+		o.settled[i] = true
+		p.mu.Unlock()
+	}
 }
 
 // breakOff ends the transaction for all its functions, and answers what they
@@ -110,7 +118,8 @@ func (m *traveller) askInOne(ctx context.Context, sql string, args []any) (pgx.R
 }
 
 // inOrder picks what of batch goes out now, in the functions' order. A write
-// waits while a function before its own may still write.
+// waits while a function before its own may still write, and everything of a
+// function until the one it follows has written.
 func (o *oneTx) inOrder(batch []*question) (now, later []*question) {
 	slices.SortStableFunc(batch, func(a, b *question) int { return a.rank - b.rank })
 	first := 0 // the first function that may still write
@@ -118,7 +127,8 @@ func (o *oneTx) inOrder(batch []*question) (now, later []*question) {
 		for first < len(o.settled) && o.settled[first] {
 			first++
 		}
-		if q.changes && q.rank > first {
+		waits := q.rank < len(o.follows) && o.follows[q.rank] >= 0 && !o.settled[o.follows[q.rank]]
+		if waits || q.changes && q.rank > first {
 			later = append(later, q)
 			continue
 		}

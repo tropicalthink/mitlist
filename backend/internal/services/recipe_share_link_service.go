@@ -78,7 +78,7 @@ func (s *RecipeService) GetSharedRecipe(ctx context.Context, token string) (*Sha
 	if token == "" {
 		return nil, api.ErrNotFound
 	}
-	recipe, err := s.recipeRepo.GetRecipeByShareToken(ctx, token)
+	recipe, ingredients, steps, err := s.recipeRepo.GetSharedRecipe(ctx, token)
 	if err != nil {
 		if err.Error() == "recipe not found" {
 			return nil, api.ErrNotFound
@@ -86,15 +86,7 @@ func (s *RecipeService) GetSharedRecipe(ctx context.Context, token string) (*Sha
 		return nil, err
 	}
 
-	ingredients, err := s.recipeRepo.ListIngredients(ctx, recipe.ID)
-	if err != nil {
-		return nil, err
-	}
 	ingredients = withRanges(ingredients)
-	steps, err := s.recipeRepo.ListSteps(ctx, recipe.ID)
-	if err != nil {
-		return nil, err
-	}
 
 	// The viewer is anonymous, so strip everything about where this recipe
 	// lives. They get the cooking content, not the owner's filing.

@@ -15,6 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // testDatabase opens the test database and picks a household in it, skipping
@@ -308,4 +310,62 @@ func TestAListenerThatFailsLeavesNoListeningConnectionInThePool(t *testing.T) {
 	var channels []string
 	require.NoError(t, conn.QueryRow(ctx, `SELECT COALESCE(array_agg(c), '{}') FROM pg_listening_channels() c`).Scan(&channels))
 	assert.Empty(t, channels, "the pool handed out a connection still listening")
+}
+
+// News that ends someone's access is saved with the change that ends it: a
+// change that is undone leaves none, and one that is saved is heard once here
+// and once on the other node, also when this one dies before it can tell.
+func TestNewsSavedAlongWithItsChange(t *testing.T) {
+	ctx := context.Background()
+	_, db, groupID := testDatabase(ctx, t)
+	node := func(origin string) (*Hub, chan []byte) {
+		hub := New()
+		hub.SetStore(NewPostgresStore(db, origin))
+		t.Cleanup(hub.Close)
+		ch := hub.Subscribe(groupID, uuid.NewString())
+		waitRelaying(ctx, t, db, groupID, ch)
+		return hub, ch
+	}
+	here, hereCh := node("along-here")
+	_, thereCh := node("along-there")
+	heard := func(ch chan []byte) (n int) {
+		for {
+			select {
+			case data := <-ch:
+				var event Event
+				require.NoError(t, json.Unmarshal(data, &event))
+				if event.Type == "member:left" {
+					n++
+				}
+			case <-time.After(300 * time.Millisecond):
+				return n
+			}
+		}
+	}
+	change := func(commit, dies bool) {
+		save, tell := here.Along(Event{GroupID: groupID, Type: "member:left", Payload: json.RawMessage(`{"user_id":"someone"}`)})
+		require.Len(t, save, 1)
+		tx, err := trip.New(db).Begin(ctx)
+		require.NoError(t, err)
+		if !commit {
+			save = append(save, trip.Statement{SQL: "SELECT 1 / 0"})
+		}
+		err = trip.Finish(ctx, tx, save...)
+		if !commit {
+			require.Error(t, err)
+			require.NoError(t, tx.Rollback(ctx))
+			return
+		}
+		require.NoError(t, err)
+		if !dies {
+			tell()
+		}
+	}
+	change(false, false)
+	require.Zero(t, heard(hereCh)+heard(thereCh))
+	change(true, false)
+	require.Equal(t, 1, heard(hereCh))
+	require.Equal(t, 1, heard(thereCh))
+	change(true, true)
+	require.Equal(t, 1, heard(thereCh))
 }

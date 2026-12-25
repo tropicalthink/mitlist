@@ -19,6 +19,9 @@ type NotificationPayload struct {
 	// Recipients, when set, narrows a household notification to these
 	// people: still only current members, never the actor. Not sent.
 	Recipients []uuid.UUID `json:"-"`
+	// ItemNames are the names when several items were added at once, ItemName
+	// the last of them. Not sent.
+	ItemNames []string `json:"-"`
 	// ActorID is the housemate whose action this is, for news that waits out
 	// the household's night (heldOvernightTypes). Not sent.
 	ActorID uuid.UUID `json:"-"`

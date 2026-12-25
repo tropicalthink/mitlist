@@ -55,9 +55,14 @@ func (f *widgetListsFake) ListListsWithoutPreviews(_ context.Context, _ *models.
 	return lists, nil
 }
 
-func (f *widgetListsFake) OpenItemsOfLists(_ context.Context, _ *models.User, _ uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
-	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
-	for _, id := range listIDs {
+func (f *widgetListsFake) OpenItemsOfNewestLists(ctx context.Context, user *models.User, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	lists, err := f.ListListsWithoutPreviews(ctx, user, groupID, newest, 0)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]models.OpenListItems, len(lists))
+	for _, list := range lists {
+		id := list.ID
 		var open models.OpenListItems
 		for i, item := range f.items[id] {
 			if i >= window || item.Checked {

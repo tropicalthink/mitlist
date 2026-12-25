@@ -264,7 +264,7 @@ func TestRecipeRepo_DeleteRecipe_NotFound(t *testing.T) {
 		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id"}))
 	mock.ExpectExec("DELETE FROM recipes WHERE id = .*").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 
 	_, err := repo.DeleteRecipe(context.Background(), id)
@@ -605,7 +605,7 @@ func TestRecipeRepo_DeleteCollection_NotFound(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 	mock.ExpectExec("DELETE FROM collections WHERE id = .*").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 
 	err := repo.DeleteCollection(context.Background(), id)

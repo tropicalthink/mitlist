@@ -78,7 +78,7 @@ func TestPolarRenewalStillAppliesAfterTheCoveredHouseholdIsDeleted(t *testing.T)
 
 	// The household the checkout named is deleted. Every later delivery for
 	// the subscription still carries that household in its checkout metadata.
-	_, err := newTestGroupRepo().DeleteGroup(ctx, house.ID)
+	_, err := newTestGroupRepo().DeleteGroup(ctx, house.ID, owner.ID)
 	require.NoError(t, err)
 
 	renewed := time.Now()

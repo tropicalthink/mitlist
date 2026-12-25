@@ -443,107 +443,13 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	// to look first.
 	listID, _ := uuid.Parse(chi.URLParam(r, "id"))
 
-	var req struct {
-		Name       *string    `json:"name,omitempty"`
-		Quantity   *float64   `json:"quantity,omitempty"`
-		Unit       *string    `json:"unit,omitempty"`
-		Note       *string    `json:"note,omitempty"`
-		PriceCents *int       `json:"price_cents,omitempty"`
-		ProductID  *uuid.UUID `json:"product_id,omitempty"`
-		StoreID    *uuid.UUID `json:"store_id,omitempty"`
-		Checked    *bool      `json:"checked,omitempty"`
-		Position   *int       `json:"position,omitempty"`
-		// CanonicalItemID is the grocery link the edited words have, when the
-		// app knows it.
-		CanonicalItemID *uuid.UUID `json:"canonical_item_id,omitempty"`
-		// ForMealPlanID and ForChoreID set what the line is for (plans/072
-		// threads); left out, they stay.
-		ForMealPlanID *uuid.UUID `json:"for_meal_plan_id,omitempty"`
-		ForChoreID    *uuid.UUID `json:"for_chore_id,omitempty"`
-		// TickedByExpenseID is the expense whose receipt ticks the item
-		// (plans/072 thread 3): with the tick, or alone on an item already
-		// ticked that has none (the receipt's expense synced after the tick).
-		TickedByExpenseID *uuid.UUID `json:"ticked_by_expense_id,omitempty"`
-		// ExpectedUpdatedAt enables optimistic concurrency: the client sends the
-		// updated_at it based its edit on. If the server's row has moved on since
-		// (another member edited it), we return 409 with the current item instead
-		// of silently clobbering their change.
-		ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
+	var patch models.ItemPatch
+	if err := decodeJSON(r, &patch); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	// The edit applies to the item as it is now, read once.
-	var conflict *models.ListItem
-	item, err := h.service.PatchItem(r.Context(), user, listID, itemID, func(existing *models.ListItem) error {
-		// Optimistic-concurrency check. Compared at second granularity: the client
-		// stores updated_at in Drift, whose default DateTime storage is unix
-		// SECONDS, so the round-tripped base loses sub-second precision. Truncating
-		// both sides to the second avoids a false conflict on every edit while still
-		// catching genuine concurrent edits (which differ by seconds).
-		if req.ExpectedUpdatedAt != nil &&
-			existing.UpdatedAt.Truncate(time.Second).
-				After(req.ExpectedUpdatedAt.Truncate(time.Second)) {
-			current := *existing
-			conflict = &current
-			return errItemChanged
-		}
-		if req.Name != nil {
-			// Other words name another thing: the old grocery link would tick
-			// this row off a receipt and count its purchases as the old item.
-			if !sameItemWords(existing.Name, *req.Name) {
-				existing.CanonicalItemID = nil
-			}
-			existing.Name = *req.Name
-		}
-		if req.CanonicalItemID != nil {
-			existing.CanonicalItemID = req.CanonicalItemID
-		}
-		if req.Quantity != nil {
-			existing.Quantity = *req.Quantity
-		}
-		if req.Unit != nil {
-			existing.Unit = *req.Unit
-		}
-		if req.Note != nil {
-			existing.Note = *req.Note
-		}
-		if req.PriceCents != nil {
-			existing.PriceCents = req.PriceCents
-		}
-		if req.ProductID != nil {
-			existing.ProductID = req.ProductID
-		}
-		if req.StoreID != nil {
-			existing.StoreID = req.StoreID
-		}
-		// A tick or untick clears the receipt that ticked it; the receipt's
-		// own tick names it again below.
-		ticks := false
-		if req.Checked != nil {
-			if *req.Checked != existing.Checked {
-				existing.TickedByExpenseID = nil
-				ticks = *req.Checked
-			}
-			existing.Checked = *req.Checked
-		}
-		if req.TickedByExpenseID != nil &&
-			(ticks || (req.Checked == nil && existing.Checked && existing.TickedByExpenseID == nil)) {
-			existing.TickedByExpenseID = req.TickedByExpenseID
-		}
-		if req.Position != nil {
-			existing.Position = *req.Position
-		}
-		if req.ForMealPlanID != nil {
-			existing.ForMealPlanID = req.ForMealPlanID
-		}
-		if req.ForChoreID != nil {
-			existing.ForChoreID = req.ForChoreID
-		}
-		return nil
-	})
+	item, conflict, err := h.service.PatchItem(r.Context(), user, listID, itemID, &patch)
 	if conflict != nil {
 		api.RespondJSON(w, http.StatusConflict, map[string]any{
 			"error":   "conflict",
@@ -561,12 +467,6 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 
 // errItemChanged stops an item edit based on an older copy of the item.
 var errItemChanged = errors.New("list item changed since the edit began")
-
-// sameItemWords reports whether two item names are the same words, ignoring
-// case and spacing, as the app compares them.
-func sameItemWords(a, b string) bool {
-	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
-}
 
 // ClearItems handles POST /api/v1/lists/{id}/items/clear.
 func (h *ListHandler) ClearItems(w http.ResponseWriter, r *http.Request) {

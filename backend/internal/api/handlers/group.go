@@ -25,22 +25,22 @@ func NewGroupHandler(service *services.GroupService) *GroupHandler {
 
 // RegisterRoutes mounts all group routes.
 func (h *GroupHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/groups", h.CreateGroup)
+	r.Post("/groups", middleware.Hasty(h.CreateGroup))
 	r.Get("/groups", h.ListGroups)
 	r.Get("/groups/{id}", h.GetGroup)
-	r.Patch("/groups/{id}", h.UpdateGroup)
-	r.Delete("/groups/{id}", h.DeleteGroup)
+	r.Patch("/groups/{id}", middleware.Hasty(h.UpdateGroup))
+	r.Delete("/groups/{id}", middleware.Hasty(h.DeleteGroup))
 	r.Get("/groups/{id}/members", h.ListMembers)
-	r.Post("/groups/{id}/members", h.InviteMember)
+	r.Post("/groups/{id}/members", middleware.Hasty(h.InviteMember))
 	r.Get("/groups/invites/{code}", h.PreviewInvite)
-	r.Post("/groups/join", h.JoinGroup)
-	r.Delete("/groups/{id}/members/{user_id}", h.RemoveMember)
+	r.Post("/groups/join", middleware.Hasty(h.JoinGroup))
+	r.Delete("/groups/{id}/members/{user_id}", middleware.Hasty(h.RemoveMember))
 	r.Patch("/groups/{id}/members/{user_id}", h.UpdateMemberRole)
-	r.Put("/groups/{id}/members/{user_id}/stay", h.SetMemberStay)
-	r.Delete("/groups/{id}/members/{user_id}/stay", h.SetMemberStay)
-	r.Post("/groups/{id}/members/{user_id}/moved-out", h.MovedOut)
-	r.Delete("/groups/{id}/members/{user_id}/moved-out", h.MovedOut)
-	r.Post("/groups/{id}/members/{user_id}/restore", h.RestoreMember)
+	r.Put("/groups/{id}/members/{user_id}/stay", middleware.Hasty(h.SetMemberStay))
+	r.Delete("/groups/{id}/members/{user_id}/stay", middleware.Hasty(h.SetMemberStay))
+	r.Post("/groups/{id}/members/{user_id}/moved-out", middleware.Hasty(h.MovedOut))
+	r.Delete("/groups/{id}/members/{user_id}/moved-out", middleware.Hasty(h.MovedOut))
+	r.Post("/groups/{id}/members/{user_id}/restore", middleware.Hasty(h.RestoreMember))
 }
 
 // RegisterPublicRoutes mounts the group routes a signed-out visitor may call.
@@ -292,19 +292,14 @@ func (h *GroupHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
-	group, err := h.service.JoinGroup(ctx, user.ID, req.Code)
+	joined, err := h.service.JoinGroup(ctx, user.ID, req.Code)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-	// The household's newest open list, so the app opens the person
-	// straight into it (D-79: an invitee lands in the list that was
-	// shared). Best-effort: without it the app reads the lists.
-	answer := joinAnswer{Group: group}
-	if listID, err := h.service.NewestOpenListID(ctx, user.ID, group.ID); err == nil {
-		answer.OpenListID = listID
-	}
-	api.RespondJSON(w, http.StatusOK, answer)
+	// With the household's newest open list, so the app opens the person
+	// straight into it (D-79: an invitee lands in the list that was shared).
+	api.RespondJSON(w, http.StatusOK, joinAnswer{Group: joined.Group, OpenListID: joined.OpenListID})
 }
 
 // joinAnswer is POST /groups/join's answer: the household, and the id of

@@ -12,8 +12,10 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/parsing"
 )
 
@@ -126,6 +128,9 @@ func (s *MealPlanService) readableRecipe(ctx context.Context, userID, recipeID u
 
 // CreateMealPlan creates a new meal plan.
 func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User, mp *models.MealPlan) error {
+	if err := s.createMealPlanAhead(ctx, user, mp); !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
 	if err := s.requireMembership(ctx, user.ID, mp.GroupID); err != nil {
 		return err
 	}
@@ -137,12 +142,7 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 			return err
 		}
 	}
-	if mp.Slot == "" {
-		mp.Slot = "dinner"
-	}
-	if mp.Servings == 0 {
-		mp.Servings = 1
-	}
+	mealDefaults(mp)
 	if done, err := createOnce(ctx, "meal plan", &mp.ID, func(id uuid.UUID) error {
 		made, err := s.mealPlanRepo.GetMealPlanByID(ctx, id)
 		if err == nil {
@@ -160,9 +160,71 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if err := s.mealPlanRepo.CreateMealPlan(ctx, mp); err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "meal_plan:created", mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
-	s.notifyChanged(ctx, user.ID, mp)
+	s.tell(ctx, "meal_plan:created", user, mp)
 	return nil
+}
+
+func mealDefaults(mp *models.MealPlan) {
+	if mp.Slot == "" {
+		mp.Slot = "dinner"
+	}
+	if mp.Servings == 0 {
+		mp.Servings = 1
+	}
+}
+
+// createMealPlanAhead makes a meal in one round trip where nothing about it
+// has to be looked up first (trip.ErrWaits).
+func (s *MealPlanService) createMealPlanAhead(ctx context.Context, user *models.User, mp *models.MealPlan) error {
+	meal := *mp
+	meal.CreatedBy = &user.ID
+	if meal.ID = replay.Next(ctx, "meal plan"); meal.ID == uuid.Nil || validateMealEntry(&meal) != nil {
+		return trip.ErrWaits
+	}
+	if mealDefaults(&meal); checkServings(meal.Servings) != nil {
+		return trip.ErrWaits
+	}
+	if err := s.mealPlanRepo.CreateMealPlanAhead(ctx, user.ID, &meal); err != nil {
+		return err
+	}
+	*mp = meal
+	s.tell(ctx, "meal_plan:created", user, mp)
+	return nil
+}
+
+// tell says what user did to a meal.
+func (s *MealPlanService) tell(ctx context.Context, event string, user *models.User, mp *models.MealPlan) {
+	publishDomainEvent(s.hub, event, mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
+	s.notifyChanged(ctx, user.ID, mp)
+}
+
+// PatchMealPlan makes an edit of a meal and answers with it.
+func (s *MealPlanService) PatchMealPlan(ctx context.Context, user *models.User, id uuid.UUID, patch models.MealPlanPatch) (*models.MealPlan, error) {
+	// What the edit sets is checked by itself, on a meal that is fine.
+	alone := models.MealPlan{Kind: models.MealKindLeftovers, Servings: 1}
+	patch.Apply(&alone)
+	if validateMealEntry(&alone) == nil && checkServings(alone.Servings) == nil {
+		checked := patch
+		if patch.Kind != nil {
+			checked.Kind, checked.RecipeID = &alone.Kind, alone.RecipeID
+		}
+		if checked.Note = alone.Note; checked.Note == nil && patch.Note != nil {
+			checked.Note = new(string) // nothing but spaces: no note
+		}
+		mp, err := s.mealPlanRepo.UpdateMealPlanAhead(ctx, user.ID, id, checked)
+		if err == nil {
+			s.tell(ctx, "meal_plan:updated", user, mp)
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return mp, err
+		}
+	}
+	mp, err := s.GetMealPlan(ctx, user, id)
+	if err != nil {
+		return nil, err
+	}
+	patch.Apply(mp)
+	return mp, s.UpdateMealPlan(ctx, user, mp)
 }
 
 // validatePlan refuses a plan that serves nobody or is cooked by someone
@@ -207,9 +269,16 @@ func validateMealEntry(mp *models.MealPlan) error {
 	return nil
 }
 
-func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
-	if mp.Servings <= 0 || mp.Servings > maxPlanServings {
+func checkServings(n int) error {
+	if n <= 0 || n > maxPlanServings {
 		return &api.ValidationError{Field: "servings", Message: fmt.Sprintf("servings must be between 1 and %d", maxPlanServings)}
+	}
+	return nil
+}
+
+func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
+	if err := checkServings(mp.Servings); err != nil {
+		return err
 	}
 	if mp.CookUserID != nil {
 		cook, err := memberNamed(ctx, s.groupRepo, mp.GroupID, *mp.CookUserID)
@@ -292,7 +361,14 @@ func (s *MealPlanService) UpdateMealPlan(ctx context.Context, user *models.User,
 
 // DeleteMealPlan removes a meal plan.
 func (s *MealPlanService) DeleteMealPlan(ctx context.Context, user *models.User, mealPlanID uuid.UUID) error {
-	mp, err := s.mealPlanRepo.GetMealPlanByID(ctx, mealPlanID)
+	mp, err := s.mealPlanRepo.DeleteMealPlanAhead(ctx, user.ID, mealPlanID)
+	if err == nil {
+		s.tell(ctx, "meal_plan:deleted", user, mp)
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
+	mp, err = s.mealPlanRepo.GetMealPlanByID(ctx, mealPlanID)
 	if err != nil {
 		if err.Error() == "meal plan not found" {
 			return api.ErrNotFound
@@ -314,13 +390,44 @@ func (s *MealPlanService) DeleteMealPlan(ctx context.Context, user *models.User,
 // A recipe's ingredients are its content, so a plan whose recipe the caller
 // cannot open adds nothing to their list; it does not stop the rest.
 func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models.User, groupID uuid.UUID, from, to time.Time, listID *uuid.UUID) (*models.List, []models.ListItem, error) {
-	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
-		return nil, nil, err
-	}
-
-	plans, err := s.mealPlanRepo.ListMealPlansByGroup(ctx, groupID, from, to)
+	var (
+		plans         []models.MealPlan
+		recipes       map[uuid.UUID]*models.Recipe // those the caller may open
+		ingredientsOf map[uuid.UUID][]models.RecipeIngredient
+		targetList    *models.List
+		existingItems []models.ListItem
+		listErr       error
+	)
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		return s.requireMembership(ctx, user.ID, groupID)
+	}, func(ctx context.Context) (err error) {
+		if plans, err = s.mealPlanRepo.ListMealPlansByGroup(ctx, groupID, from, to); err != nil {
+			return fmt.Errorf("failed to list meal plans: %w", err)
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		recipes, err = s.recipeRepo.GetReadableRecipesOfMeals(ctx, user.ID, groupID, from, to)
+		return err
+	}, func(ctx context.Context) (err error) {
+		if ingredientsOf, err = s.recipeRepo.ListIngredientsOfMeals(ctx, groupID, from, to); err != nil {
+			return fmt.Errorf("failed to list ingredients: %w", err)
+		}
+		return nil
+	}, func(ctx context.Context) error {
+		if listID != nil {
+			targetList, listErr = s.listRepo.GetListByID(ctx, *listID)
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		if listID != nil {
+			if existingItems, err = s.listRepo.ListItemsByList(ctx, *listID, 0, 0); err != nil {
+				return fmt.Errorf("failed to list existing items: %w", err)
+			}
+		}
+		return nil
+	})
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to list meal plans: %w", err)
+		return nil, nil, err
 	}
 	// Leftovers and eating out are not cooked: they add nothing to a list,
 	// even leftovers that name the recipe they reuse.
@@ -345,36 +452,12 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	// that needs it, the one the shop has to be in for first.
 	mealOf := make(map[ingredientKey]uuid.UUID)
 
-	recipeIDs := make([]uuid.UUID, 0, len(plans))
-	recipes := make(map[uuid.UUID]*models.Recipe, len(plans))
-	seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
-	for _, plan := range plans {
-		id := *plan.RecipeID
-		if _, ok := seenRecipes[id]; ok {
-			continue
-		}
-		seenRecipes[id] = struct{}{}
-		recipe, err := s.readableRecipe(ctx, user.ID, id)
-		if errors.Is(err, api.ErrPermissionDenied) {
-			continue
-		}
-		if err != nil {
-			return nil, nil, err
-		}
-		recipes[id] = recipe
-		recipeIDs = append(recipeIDs, id)
-	}
-	ingredientsByRecipe, err := s.recipeRepo.ListIngredientsByRecipeIDs(ctx, recipeIDs)
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to list ingredients: %w", err)
-	}
-
 	for _, plan := range plans {
 		recipe, ok := recipes[*plan.RecipeID]
 		if !ok || recipe == nil {
 			continue
 		}
-		ingredients := ingredientsByRecipe[*plan.RecipeID]
+		ingredients := ingredientsOf[*plan.RecipeID]
 
 		scale := 1.0
 		if recipe.Servings > 0 && plan.Servings > 0 {
@@ -401,10 +484,8 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	}
 
 	// Get or create the target list
-	var targetList *models.List
 	if listID != nil {
-		targetList, err = s.listRepo.GetListByID(ctx, *listID)
-		if err != nil {
+		if listErr != nil {
 			return nil, nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
 		}
 		if targetList.GroupID != groupID {
@@ -422,11 +503,6 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 		publishDomainEvent(s.hub, "list:created", groupID, map[string]string{"list_id": targetList.ID.String()})
 	}
 
-	// Get existing items for deduplication
-	existingItems, err := s.listRepo.ListItemsByList(ctx, targetList.ID, 0, 0)
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to list existing items: %w", err)
-	}
 	// Only rows still waiting to be bought count as "already there". A checked
 	// row on a reused list was bought last time; it is restored instead.
 	openNames := make(map[string]struct{}, len(existingItems))
@@ -447,10 +523,16 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 		}
 	}
 
+	names := make([]string, len(keyOrder))
+	for i, key := range keyOrder {
+		names[i] = displayNames[key].name
+	}
+	links := s.resolveCanonical.all(ctx, groupID, names)
+
 	// Add ingredients to list
 	toCreate := make([]models.ListItem, 0, len(ingredientMap))
 	restored := make([]models.ListItem, 0)
-	for _, key := range keyOrder {
+	for nth, key := range keyOrder {
 		qty := ingredientMap[key]
 		if _, exists := openNames[key.name]; exists {
 			continue
@@ -459,9 +541,6 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 			previous.Checked = false
 			previous.Quantity = qty
 			previous.Unit = displayNames[key].unit
-			if err := s.listRepo.UpdateItem(ctx, previous); err != nil {
-				return nil, nil, fmt.Errorf("failed to restore item: %w", err)
-			}
 			restored = append(restored, *previous)
 			// Back on the list: the same ingredient in another unit is
 			// already there, as for any open row.
@@ -479,22 +558,32 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 			Position:      -1, // after the list's last row
 			ForMealPlanID: &mealID,
 		}
-		if s.resolveCanonical != nil {
-			if canonicalID, resolveErr := s.resolveCanonical(ctx, groupID, displayNames[key].name); resolveErr == nil {
-				item.CanonicalItemID = canonicalID
-				if canonicalID != nil {
-					if _, exists := openCanonicalIDs[*canonicalID]; exists {
-						continue
-					}
-				}
+		if item.CanonicalItemID = links[nth]; item.CanonicalItemID != nil {
+			if _, exists := openCanonicalIDs[*item.CanonicalItemID]; exists {
+				continue
 			}
 		}
 		toCreate = append(toCreate, item)
 	}
+	writes := make([]func(context.Context) error, 0, len(restored)+1)
+	for i := range restored {
+		writes = append(writes, func(ctx context.Context) error {
+			if err := s.listRepo.UpdateItem(ctx, &restored[i]); err != nil {
+				return fmt.Errorf("failed to restore item: %w", err)
+			}
+			return nil
+		})
+	}
 	if len(toCreate) > 0 {
-		if err := s.listRepo.CreateItems(ctx, toCreate); err != nil {
-			return nil, nil, fmt.Errorf("failed to create items: %w", err)
-		}
+		writes = append(writes, func(ctx context.Context) error {
+			if err := s.listRepo.CreateItems(ctx, toCreate); err != nil {
+				return fmt.Errorf("failed to create items: %w", err)
+			}
+			return nil
+		})
+	}
+	if err := trip.Together(ctx, writes...); err != nil {
+		return nil, nil, err
 	}
 	for _, item := range toCreate {
 		publishListItemEvent(s.hub, "list:item_created", groupID, targetList.ID, item.ID)

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -34,6 +35,44 @@ func (m *MockUserRepo) GetByAccessToken(ctx context.Context, id uuid.UUID, jti s
 		return u.(*models.User), args.Bool(1), args.Error(2)
 	}
 	return nil, args.Bool(1), args.Error(2)
+}
+
+func (m *MockUserRepo) ProvesAccess(uuid.UUID, string, time.Time) trip.Statement {
+	return trip.Statement{}
+}
+
+// UpdateProfile is an expected Update, and SetLanguage and SetTimeZone where
+// they are said.
+func (m *MockUserRepo) UpdateProfile(ctx context.Context, user *models.User, with repositories.ProfileEdit) error {
+	if err := m.Update(ctx, user); err != nil {
+		return err
+	}
+	if with.Language {
+		if err := m.SetLanguage(ctx, user.ID, user.Language); err != nil {
+			return err
+		}
+	}
+	if with.TimeZone != nil {
+		return m.SetTimeZone(ctx, user.ID, *with.TimeZone)
+	}
+	return nil
+}
+
+// CreateGuest is an expected Create, and SetLanguage and SetTimeZone where the
+// guest has them.
+func (m *MockUserRepo) CreateGuest(ctx context.Context, user *models.User, timeZone string, _ ...trip.Statement) error {
+	if err := m.Create(ctx, user); err != nil {
+		return err
+	}
+	if user.Language != nil {
+		if err := m.SetLanguage(ctx, user.ID, user.Language); err != nil {
+			return err
+		}
+	}
+	if timeZone != "" {
+		return m.SetTimeZone(ctx, user.ID, timeZone)
+	}
+	return nil
 }
 
 func (m *MockUserRepo) GetByEmail(ctx context.Context, email string) (*models.User, error) {

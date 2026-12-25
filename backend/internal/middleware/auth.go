@@ -180,7 +180,10 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 			asked := askSession(r.Context(), userID, func(ctx context.Context) (*models.User, error) {
 				return userSvc.GetMeForAccessToken(ctx, userID, claims.ID, issuedAt)
 			})
-			ahead := trip.Travels(r.Context()) && (readsAhead(r) || claimsKey(r))
+			asked.proof = func() []trip.Statement {
+				return []trip.Statement{userSvc.ProvesAccess(userID, claims.ID, issuedAt)}
+			}
+			ahead := trip.Travels(r.Context()) && (readsAhead(r) || claimsKey(r) || asksItself(r))
 			if !ahead {
 				if err := asked.stands(r.Context()); err != nil {
 					refuseSession(w, err)
