@@ -233,6 +233,9 @@ class OutboxDrainer {
       gathered.clear();
       // Sent from here on: the request may land even if no answer comes.
       var ops = await _db.claimOutboxOps(gatheredAs.keys.toList());
+      // Some of them cannot go in one request any more. What is queued behind
+      // may build on them (a tick on the add of its line), so it waits, too.
+      var leftBehind = false;
       if (ops.length != gatheredAs.length ||
           ops.any((op) => op.payloadJson != gatheredAs[op.id])) {
         // Changed or taken back while the request was being gathered: only
@@ -254,6 +257,7 @@ class OutboxDrainer {
             if (!op.sent) op.id
         ], sent: false);
         if (ops.isEmpty) return claimed.isEmpty;
+        leftBehind = ops.length < claimed.length;
       }
       final unsent = [
         for (final op in ops)
@@ -279,7 +283,7 @@ class OutboxDrainer {
         final error = errors[i];
         if (error != null && !await _settle(ops[i], error)) return false;
       }
-      return errors.length == ops.length;
+      return errors.length == ops.length && !leftBehind;
     }
 
     for (final queued in queue) {

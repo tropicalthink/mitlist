@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max, min;
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show DioException;
@@ -31,6 +32,8 @@ import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
 import 'server_answers.dart';
 import '../utils/silent_failure.dart';
+
+part 'list_live.dart';
 
 /// A list created on this device that the server has now accepted: [from] is
 /// the temporary id it carried while it only existed locally, [to] the
@@ -140,18 +143,36 @@ class ListRepository {
   StreamSubscription<SseEvent>? _sseSub;
   String? _sseGroupId;
 
-  /// SSE item events carry only ids (the body is untrusted and the durable
-  /// event log stays small), so each one triggers a refetch of the list's
-  /// items. A burst of events for one list is coalesced into a single fetch,
+  /// An event of a server that only names what changed, or one that has to be
+  /// asked about ([_hear]), triggers a refetch of the list's items. A burst of events for one list is coalesced into a single fetch,
   /// and events arriving while a fetch is in flight queue exactly one more.
   late final _sseRefreshes =
       CoalescedRefresh<String>((listId) => refreshItems(listId));
 
-  /// List events (a housemate's new, renamed, archived or deleted list) carry
-  /// only the list id: each refetches the household's lists, coalesced the
-  /// same way per household.
+  /// The same for the household's lists (a housemate's new, renamed, archived
+  /// or deleted one).
   late final _sseListRefreshes =
-      CoalescedRefresh<String>((groupId) => refreshLists(groupId));
+      CoalescedRefresh<String>((groupId) => _refreshListsAnew(groupId));
+
+  /// What live events said, per list, until it is written ([_writeNews]).
+  final Map<String, _ListNews> _news = {};
+  late final _newsWrites = CoalescedRefresh<String>(_writeNews,
+      window: const Duration(milliseconds: 40));
+  void _writeNewsSoon(String listId) =>
+      _db.outside(() => _newsWrites.schedule(listId));
+
+  /// Per household, the last event heard ([SseEvent.order]).
+  final Map<String, int> _lastHeard = {};
+
+  /// Lines live events said are gone, with the version they went at.
+  final Map<String, int?> _wentAt = {};
+
+  /// Lines the server took off with a clear of this device.
+  final Set<String> _clearedHere = {};
+
+  /// Whether to ask for all lists and their lines at once ([_syncLists]);
+  /// off after a server said it cannot.
+  bool syncsLists = false;
 
   // Also asked for by a refresh from inside the transaction that writes it.
   void _readItemsSoon(String listId) =>
@@ -428,9 +449,32 @@ class ListRepository {
   /// The household's lists the server gave (its items go by [_asked]).
   late final _answers = ServerAnswers(_db);
 
-  Future<int> refreshLists(String groupId, {int limit = 200, int offset = 0}) =>
-      _answers.refresh((question) =>
-          _refreshLists(groupId, question, limit: limit, offset: offset));
+  /// Answers how many lists came: fewer than [limit] when that is all.
+  Future<int> refreshLists(String groupId,
+      {int limit = 200, int offset = 0}) async {
+    if (offset > 0 || !syncsLists) {
+      return _refreshListsAnew(groupId, limit: limit, offset: offset);
+    }
+    // Home, the tab and the launch refresh ask at the same moment.
+    final count = await (_refreshing[groupId] ??=
+        _refreshListsAnew(groupId).whenComplete(() {
+      _refreshing.remove(groupId);
+    }));
+    return count < _LiveLists._allLists ? min(count, limit - 1) : limit;
+  }
+
+  final Map<String, Future<int>> _refreshing = {};
+
+  Future<int> _refreshListsAnew(String groupId,
+          {int limit = 200, int offset = 0}) =>
+      _answers.refresh((question) async {
+        if (offset == 0 && syncsLists) {
+          final count = await _syncLists(groupId, question);
+          if (count != null) return count;
+          syncsLists = false;
+        }
+        return _refreshLists(groupId, question, limit: limit, offset: offset);
+      });
 
   Future<int> _refreshLists(String groupId, Asked question,
       {required int limit, required int offset}) async {
@@ -527,12 +571,13 @@ class ListRepository {
   /// Server [lists] as cache rows, with this device's [changes] over them:
   /// minus the ones deleted or archived here, and with a rename or type
   /// change kept as it is locally. [asked] is the refresh they answer, asked
-  /// for at [since].
+  /// for at [since]; the lines of those [brought] came with it.
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
     _PendingListChanges changes, {
     required int asked,
     required DatabaseMoment since,
+    Set<String> brought = const {},
   }) async {
     final unanswered = [...changes.unanswered];
     final rows = <ListsTableCompanion>[];
@@ -574,7 +619,7 @@ class ListRepository {
             row = row.copyWith(
                 itemPreviewJson: Value(local.itemPreviewJson),
                 itemCount: adding ? Value(local.itemCount) : row.itemCount);
-          } else if (held.isNotEmpty) {
+          } else if (held.isNotEmpty && !brought.contains(list.id)) {
             _readItemsSoon(list.id);
           }
         }
@@ -666,14 +711,23 @@ class ListRepository {
   /// for the next call. A few lists at a time: one by one, Home's count
   /// waited a round trip per list.
   Future<void> fetchUnsyncedItems(String groupId) async {
-    final lists = await getListsByGroupOnce(groupId);
+    Future<List<String>> unfetched() async => [
+          for (final list in await getListsByGroupOnce(groupId))
+            if (!list.isArchived &&
+                !isLocalListId(list.id) &&
+                !_itemsFetched.contains(list.id))
+              list.id,
+        ];
+    if (syncsLists && (await unfetched()).isNotEmpty) {
+      try {
+        await refreshLists(groupId);
+      } catch (_) {
+        return; // As below: the cached preview stands.
+      }
+    }
     final pending = [
-      for (final list in lists)
-        if (!list.isArchived &&
-            !isLocalListId(list.id) &&
-            !_itemsFetched.contains(list.id) &&
-            _unsyncedAsked.add(list.id))
-          list.id,
+      for (final listId in await unfetched())
+        if (_unsyncedAsked.add(listId)) listId,
     ];
     var next = 0;
     Future<void> worker() async {
@@ -882,7 +936,12 @@ class ListRepository {
     for (final item in serverItems) {
       if (pending.itemIds.contains(item.id)) continue;
       final row = local.remove(item.id);
-      if (row == null || !_showsSame(item, _toListItem(row))) return false;
+      if (row == null) return false;
+      if (item.tag != null && row.serverTag != null
+          ? item.tag != row.serverTag
+          : !_showsSame(item, _toListItem(row))) {
+        return false;
+      }
     }
     return !whole || local.isEmpty;
   }
@@ -947,20 +1006,7 @@ class ListRepository {
         continue;
       }
       if (local == null) {
-        final mine = unanswered.indexWhere((made) {
-          final row = localById[made.id];
-          if (row?.addedBy != null &&
-              item.addedBy != null &&
-              row!.addedBy != item.addedBy) {
-            return false;
-          }
-          // As it was sent, or as it reads now: an edit may have landed too.
-          return _sameItemWords(made.name, item.name) &&
-                  made.unit == item.unit ||
-              row != null &&
-                  _sameItemWords(row.name, item.name) &&
-                  row.unit == item.unit;
-        });
+        final mine = _twinIn(unanswered, item, localById);
         if (mine >= 0) {
           unanswered.removeAt(mine);
           held = true;
@@ -991,21 +1037,61 @@ class ListRepository {
     // position so they never collide with a synced position and stay
     // appended at the bottom until they sync, matching prior behavior.
     if (pending.reorders) return;
-    final pendingRows = localRows
-        .where((r) =>
-            !serverIds.contains(r.id) &&
-            pending.itemIds.contains(r.id) &&
-            // One put back by an undo goes back to its place.
-            !pending.restored.contains(r.id))
-        .toList()
-      ..sort((a, b) => a.position.compareTo(b.position));
-    var pos =
-        serverItems.fold(-1, (max, i) => i.position > max ? i.position : max) +
-            1;
-    for (final row in pendingRows) {
-      if (row.position != pos) await _setPosition(row.id, pos);
-      pos++;
+    final pendingRows = localRows.where((r) =>
+        !serverIds.contains(r.id) &&
+        pending.itemIds.contains(r.id) &&
+        // One put back by an undo goes back to its place.
+        !pending.restored.contains(r.id));
+    await _putBelow(
+        pendingRows, serverItems.fold(-1, (last, i) => max(last, i.position)));
+  }
+
+  /// Which of the [unanswered] creates of this device [item] came from, whose
+  /// line is among [rows] under its temporary id; -1 when none.
+  static int _twinIn(
+    List<({String id, String name, String unit})> unanswered,
+    ListItem item,
+    Map<String, ListItemsTableData> rows,
+  ) =>
+      unanswered.indexWhere((made) {
+        final row = rows[made.id];
+        if (row?.addedBy != null &&
+            item.addedBy != null &&
+            row!.addedBy != item.addedBy) {
+          return false;
+        }
+        // As it was sent, or as it reads now: an edit may have landed too.
+        return _sameItemWords(made.name, item.name) && made.unit == item.unit ||
+            row != null &&
+                _sameItemWords(row.name, item.name) &&
+                row.unit == item.unit;
+      });
+
+  /// Moves [rows], in their order, to the places after [last].
+  Future<void> _putBelow(Iterable<ListItemsTableData> rows, int last) async {
+    var pos = last;
+    for (final row in rows.toList()
+      ..sort((a, b) => a.position.compareTo(b.position))) {
+      if (row.position != ++pos) await _setPosition(row.id, pos);
     }
+  }
+
+  /// Whether [row] was written from a later copy of the line than [item].
+  static bool _isOlder(ListItem item, ListItemsTableData? row) =>
+      item.version != null &&
+      row?.serverVersion != null &&
+      row!.serverVersion! > item.version!;
+
+  /// The row of [item] has what the server had by then, whatever of it a
+  /// change still queued covers: no older copy goes over it.
+  Future<void> _noteVersion(ListItem item) async {
+    if (item.version == null) return;
+    await (_db.update(_db.listItemsTable)
+          ..where((t) =>
+              t.id.equals(item.id) &
+              (t.serverVersion.isNull() |
+                  t.serverVersion.isSmallerThanValue(item.version!))))
+        .write(ListItemsTableCompanion(serverVersion: Value(item.version)));
   }
 
   Future<void> _setPosition(String itemId, int position) =>
@@ -1028,6 +1114,7 @@ class ListRepository {
   /// Reads [listId] again when a refresh left something of the server's
   /// aside ([_owedRefresh]) and nothing covers it any more.
   Future<void> _refreshIfOwed(String listId) async {
+    if (_news.containsKey(listId)) _writeNewsSoon(listId);
     if (!_owedRefresh.contains(listId) || await _hasQueuedItemOps(listId)) {
       return;
     }
@@ -1490,7 +1577,8 @@ class ListRepository {
     await _db.transaction(() async {
       if (swap) {
         await _adoptServerItemId(tempId, server);
-      } else if (!await _hasQueuedOpFor(server.id)) {
+      } else if (!await _hasQueuedOpFor(server.id) &&
+          !_isOlder(server, await _itemRow(server.id))) {
         // Changed again here meanwhile, the row stays as this device has it.
         await _db.upsertListItemsRows([_toListItemsRow(server)]);
       }
@@ -2311,9 +2399,10 @@ class ListRepository {
         _drainRequested = false;
         more = await _drainPass();
       } while (_drainRequested || (more && ++passes < 8));
-      for (final listId in [..._owedRefresh]) {
+      for (final listId in {..._owedRefresh, ..._news.keys}) {
         await _refreshIfOwed(listId);
       }
+      _unread.forEach(_readListsSoon);
     } finally {
       _isDraining = false;
       _activeDrain = null;
@@ -2476,7 +2565,7 @@ class ListRepository {
         if (op.entityType != 'list') return;
         final groupId = await _db.getListGroupId(listId);
         if (groupId == null) return;
-        unawaited(_answers.readAgain(() => refreshLists(groupId)));
+        unawaited(_answers.readAgain(() => _refreshListsAnew(groupId)));
       },
     );
     if (where != null) return false;
@@ -2999,6 +3088,7 @@ class ListRepository {
       if (await _db.getOutboxOpById(opId) == null) return;
       await _db.deleteOutboxOp(opId);
       if (await _itemRow(itemId) != null) {
+        await _noteVersion(server);
         if (!await _hasQueuedOpFor(itemId)) {
           await _db.upsertListItemsRows(
               [_toListItemsRow(_withCanonicalItemId(server, canonicalId))]);
@@ -3529,10 +3619,21 @@ class ListRepository {
         if (row != null) {
           final theirs = ListItem.fromJson(current);
           await _db.upsertListItemsRows([
-            _toListItemsRow(_withLocalFields(theirs, _toListItem(row),
-                {...patch.keys.cast<String>(), ...later},
+            _toListItemsRow(_withLocalFields(
+                theirs,
+                _toListItem(row),
+                {
+                  ...patch.keys.cast<String>(),
+                  ...later,
+                  // More of it was added here since.
+                  if (await _db.pendingOpCountForEntity(
+                          'addItemAmount', itemId) >
+                      0)
+                    'quantity',
+                },
                 keepVersion: remaining.isNotEmpty || later.isNotEmpty))
           ]);
+          await _noteVersion(theirs);
           await _patchListPreviewFromLocalItems(row.listId);
         }
         if (remaining.isEmpty || serverVersion == null) {
@@ -3858,7 +3959,10 @@ class ListRepository {
         // The server's answer must not paint over a row deleted, or changed
         // again, while it was on the way.
         final row = await _itemRow(item.id);
-        if (row == null || await _hasQueuedOpFor(item.id)) continue;
+        // A housemate's later change may have been told live meanwhile.
+        if (row == null || _isOlder(item, row)) continue;
+        await _noteVersion(item);
+        if (await _hasQueuedOpFor(item.id)) continue;
         if ((_itemsLanded[item.listId] ?? 0) > asked) {
           // A refresh asked for since has come in, and may hold a newer
           // copy: that one stands until the next.
@@ -3896,6 +4000,7 @@ class ListRepository {
                 .whereType<String>(),
       };
       if (removed.isNotEmpty) {
+        _clearedHere.addAll(removed);
         final restored = {
           for (final op in await _db.getOutboxOpsByType('restoreItem'))
             op.entityId,
@@ -4125,6 +4230,7 @@ class ListRepository {
     unawaited(_itemIdChanges.close());
     _sseRefreshes.cancel();
     _sseListRefreshes.cancel();
+    _newsWrites.cancel();
   }
 
   /// Stop the active SSE subscription without closing the service itself.
@@ -4135,17 +4241,29 @@ class ListRepository {
     _sseGroupId = null;
     _sseRefreshes.cancel();
     _sseListRefreshes.cancel();
+    _newsWrites.cancel();
+    // Asked for with the next refresh instead.
+    final unwritten = _news.keys.toList();
+    _news.clear();
+    _itemsFetched.removeAll(unwritten);
   }
 
-  /// Events name the list and item by id only (the server publishes thin
-  /// domain events; see `publishDomainEvent` in the backend), so the handler
-  /// never trusts the body for content and refetches the list instead.
+  /// An event brings what it is about as the server has it ([_hear]), or, from
+  /// an older server, only names the list and item: then the list is read.
   Future<void> _handleSseEvent(SseEvent event) async {
     if (_sseGroupId == null || event.groupId != _sseGroupId) return;
     if (event.isResync) return _resync(event.groupId);
     if (!event.type.startsWith('list:')) return;
-    // The echo of a write this run made, which it already shows.
-    if (event.payload['client_id'] == listSyncClientId) return;
+    final inOrder = _inOrder(event);
+    if (_unread.contains(event.groupId)) _readListsSoon(event.groupId);
+    // The echo of a write this run made, which it already shows. With
+    // contents it may tell of a housemate's change to the same line, too.
+    if (event.contents == null &&
+        event.payload['client_id'] == listSyncClientId) {
+      return;
+    }
+    final tells = event.contents != null && event.type != 'list:deleted';
+    if (tells && inOrder && _hear(event)) return;
     final itemId =
         event.payload['item_id'] as String? ?? event.payload['id'] as String?;
     final listId = event.payload['list_id'] as String? ??
@@ -4156,6 +4274,16 @@ class ListRepository {
     if (event.type == 'list:item_updated' && itemId != null) {
       final by = event.payload['checked_by'];
       if (by is String && by.isNotEmpty) InkMakers.instance.note(itemId, by);
+    }
+    if (tells) {
+      // From before or after what is here: nobody can tell.
+      const ofLists = {'list:created', 'list:updated', 'list:archived'};
+      if (ofLists.contains(event.type)) {
+        _readListsSoon(event.groupId);
+      } else {
+        _readItemsSoon(listId);
+      }
+      return;
     }
     switch (event.type) {
       // A list made, renamed or (un)archived elsewhere; the server sends
@@ -4172,7 +4300,7 @@ class ListRepository {
         if (!_listsDeletedElsewhere.isClosed) {
           _listsDeletedElsewhere.add(listId);
         }
-        _readListsSoon(event.groupId);
+        if (event.contents == null) _readListsSoon(event.groupId);
       case 'list:item_created':
       case 'list:item_updated':
       case 'list:item_claimed':
@@ -4199,13 +4327,25 @@ class ListRepository {
     }
   }
 
+  /// Households whose lists must still be read since the live stream missed
+  /// changes: the answer got lost. Asked again with the next event or drain.
+  final Set<String> _unread = {};
+
   /// The live stream missed changes it cannot replay: refetch the household's
   /// lists (names, counts, previews, lists deleted elsewhere) and the items
   /// of every list of it this run has fetched.
   Future<void> _resync(String groupId) async {
-    unawaited(refreshLists(groupId)
+    _lastHeard.remove(groupId);
+    if (syncsLists) _unread.add(groupId);
+    final all = _refreshListsAnew(groupId)
         .then<void>((_) {})
-        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
+        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st));
+    if (syncsLists) {
+      await all;
+      // One question brought them all.
+      if (syncsLists) return;
+      _unread.remove(groupId);
+    }
     for (final listId in [..._itemsFetched]) {
       if (await _db.getListGroupId(listId) == groupId) {
         _readItemsSoon(listId);
@@ -4216,8 +4356,11 @@ class ListRepository {
   /// Runs every coalesced SSE refresh now (including any queued behind an
   /// in-flight one) and returns once they have all completed.
   @visibleForTesting
-  Future<void> flushPendingSseRefreshes() =>
-      Future.wait([_sseRefreshes.flush(), _sseListRefreshes.flush()]);
+  Future<void> flushPendingSseRefreshes() => Future.wait([
+        _newsWrites.flush(),
+        _sseRefreshes.flush(),
+        _sseListRefreshes.flush(),
+      ]);
 
   // ---------------------------------------------------------------------------
   // Mapping
@@ -4287,6 +4430,10 @@ class ListRepository {
       // The server alone says which expense covers a line: a copy without one
       // is a line no expense covers (it was deleted, or the server is older).
       generatedExpenseId: Value(item.generatedExpenseId),
+      // Only the server's copies have them. A change made here takes the tag
+      // away in the database itself.
+      serverVersion: Value.absentIfNull(item.version),
+      serverTag: Value.absentIfNull(item.tag),
     );
   }
 
@@ -4313,6 +4460,7 @@ class ListRepository {
   }
 
   ListItem _withPosition(ListItem item, int position) {
+    if (item.position == position) return item;
     return ListItem(
       id: item.id,
       listId: item.listId,
@@ -4332,6 +4480,7 @@ class ListRepository {
       generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
+      version: item.version,
     );
   }
 
@@ -4365,6 +4514,8 @@ class ListRepository {
       generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
+      version: item.version,
+      tag: item.tag,
     );
   }
 

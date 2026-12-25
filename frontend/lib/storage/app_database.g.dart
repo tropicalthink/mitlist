@@ -542,6 +542,18 @@ class $ListItemsTableTable extends ListItemsTable
   late final GeneratedColumn<String> generatedExpenseId =
       GeneratedColumn<String>('generated_expense_id', aliasedName, true,
           type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _serverVersionMeta =
+      const VerificationMeta('serverVersion');
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+      'server_version', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _serverTagMeta =
+      const VerificationMeta('serverTag');
+  @override
+  late final GeneratedColumn<int> serverTag = GeneratedColumn<int>(
+      'server_tag', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -560,7 +572,9 @@ class $ListItemsTableTable extends ListItemsTable
         forMealPlanId,
         forChoreId,
         tickedByExpenseId,
-        generatedExpenseId
+        generatedExpenseId,
+        serverVersion,
+        serverTag
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -669,6 +683,16 @@ class $ListItemsTableTable extends ListItemsTable
           generatedExpenseId.isAcceptableOrUnknown(
               data['generated_expense_id']!, _generatedExpenseIdMeta));
     }
+    if (data.containsKey('server_version')) {
+      context.handle(
+          _serverVersionMeta,
+          serverVersion.isAcceptableOrUnknown(
+              data['server_version']!, _serverVersionMeta));
+    }
+    if (data.containsKey('server_tag')) {
+      context.handle(_serverTagMeta,
+          serverTag.isAcceptableOrUnknown(data['server_tag']!, _serverTagMeta));
+    }
     return context;
   }
 
@@ -712,6 +736,10 @@ class $ListItemsTableTable extends ListItemsTable
           DriftSqlType.string, data['${effectivePrefix}ticked_by_expense_id']),
       generatedExpenseId: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}generated_expense_id']),
+      serverVersion: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}server_version']),
+      serverTag: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}server_tag']),
     );
   }
 
@@ -752,6 +780,13 @@ class ListItemsTableData extends DataClass
   /// The expense that already covers the line's price, as the server last
   /// said (schema v26): a shopping trip leaves such a line out of its total.
   final String? generatedExpenseId;
+
+  /// [ListItem.version] and [ListItem.tag] of the server's copy this row was
+  /// last written from (schema v27). A change made here takes the tag away
+  /// (the trigger in `_createListItemTagTrigger`), whoever writes it: a row
+  /// with one is as the server had it.
+  final int? serverVersion;
+  final int? serverTag;
   const ListItemsTableData(
       {required this.id,
       required this.listId,
@@ -769,7 +804,9 @@ class ListItemsTableData extends DataClass
       this.forMealPlanId,
       this.forChoreId,
       this.tickedByExpenseId,
-      this.generatedExpenseId});
+      this.generatedExpenseId,
+      this.serverVersion,
+      this.serverTag});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -803,6 +840,12 @@ class ListItemsTableData extends DataClass
     }
     if (!nullToAbsent || generatedExpenseId != null) {
       map['generated_expense_id'] = Variable<String>(generatedExpenseId);
+    }
+    if (!nullToAbsent || serverVersion != null) {
+      map['server_version'] = Variable<int>(serverVersion);
+    }
+    if (!nullToAbsent || serverTag != null) {
+      map['server_tag'] = Variable<int>(serverTag);
     }
     return map;
   }
@@ -840,6 +883,12 @@ class ListItemsTableData extends DataClass
       generatedExpenseId: generatedExpenseId == null && nullToAbsent
           ? const Value.absent()
           : Value(generatedExpenseId),
+      serverVersion: serverVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverVersion),
+      serverTag: serverTag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverTag),
     );
   }
 
@@ -866,6 +915,8 @@ class ListItemsTableData extends DataClass
           serializer.fromJson<String?>(json['tickedByExpenseId']),
       generatedExpenseId:
           serializer.fromJson<String?>(json['generatedExpenseId']),
+      serverVersion: serializer.fromJson<int?>(json['serverVersion']),
+      serverTag: serializer.fromJson<int?>(json['serverTag']),
     );
   }
   @override
@@ -889,6 +940,8 @@ class ListItemsTableData extends DataClass
       'forChoreId': serializer.toJson<String?>(forChoreId),
       'tickedByExpenseId': serializer.toJson<String?>(tickedByExpenseId),
       'generatedExpenseId': serializer.toJson<String?>(generatedExpenseId),
+      'serverVersion': serializer.toJson<int?>(serverVersion),
+      'serverTag': serializer.toJson<int?>(serverTag),
     };
   }
 
@@ -909,7 +962,9 @@ class ListItemsTableData extends DataClass
           Value<String?> forMealPlanId = const Value.absent(),
           Value<String?> forChoreId = const Value.absent(),
           Value<String?> tickedByExpenseId = const Value.absent(),
-          Value<String?> generatedExpenseId = const Value.absent()}) =>
+          Value<String?> generatedExpenseId = const Value.absent(),
+          Value<int?> serverVersion = const Value.absent(),
+          Value<int?> serverTag = const Value.absent()}) =>
       ListItemsTableData(
         id: id ?? this.id,
         listId: listId ?? this.listId,
@@ -935,6 +990,9 @@ class ListItemsTableData extends DataClass
         generatedExpenseId: generatedExpenseId.present
             ? generatedExpenseId.value
             : this.generatedExpenseId,
+        serverVersion:
+            serverVersion.present ? serverVersion.value : this.serverVersion,
+        serverTag: serverTag.present ? serverTag.value : this.serverTag,
       );
   ListItemsTableData copyWithCompanion(ListItemsTableCompanion data) {
     return ListItemsTableData(
@@ -965,6 +1023,10 @@ class ListItemsTableData extends DataClass
       generatedExpenseId: data.generatedExpenseId.present
           ? data.generatedExpenseId.value
           : this.generatedExpenseId,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      serverTag: data.serverTag.present ? data.serverTag.value : this.serverTag,
     );
   }
 
@@ -987,7 +1049,9 @@ class ListItemsTableData extends DataClass
           ..write('forMealPlanId: $forMealPlanId, ')
           ..write('forChoreId: $forChoreId, ')
           ..write('tickedByExpenseId: $tickedByExpenseId, ')
-          ..write('generatedExpenseId: $generatedExpenseId')
+          ..write('generatedExpenseId: $generatedExpenseId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('serverTag: $serverTag')
           ..write(')'))
         .toString();
   }
@@ -1010,7 +1074,9 @@ class ListItemsTableData extends DataClass
       forMealPlanId,
       forChoreId,
       tickedByExpenseId,
-      generatedExpenseId);
+      generatedExpenseId,
+      serverVersion,
+      serverTag);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1031,7 +1097,9 @@ class ListItemsTableData extends DataClass
           other.forMealPlanId == this.forMealPlanId &&
           other.forChoreId == this.forChoreId &&
           other.tickedByExpenseId == this.tickedByExpenseId &&
-          other.generatedExpenseId == this.generatedExpenseId);
+          other.generatedExpenseId == this.generatedExpenseId &&
+          other.serverVersion == this.serverVersion &&
+          other.serverTag == this.serverTag);
 }
 
 class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
@@ -1052,6 +1120,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
   final Value<String?> forChoreId;
   final Value<String?> tickedByExpenseId;
   final Value<String?> generatedExpenseId;
+  final Value<int?> serverVersion;
+  final Value<int?> serverTag;
   final Value<int> rowid;
   const ListItemsTableCompanion({
     this.id = const Value.absent(),
@@ -1071,6 +1141,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     this.forChoreId = const Value.absent(),
     this.tickedByExpenseId = const Value.absent(),
     this.generatedExpenseId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.serverTag = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ListItemsTableCompanion.insert({
@@ -1091,6 +1163,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     this.forChoreId = const Value.absent(),
     this.tickedByExpenseId = const Value.absent(),
     this.generatedExpenseId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.serverTag = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         listId = Value(listId),
@@ -1119,6 +1193,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     Expression<String>? forChoreId,
     Expression<String>? tickedByExpenseId,
     Expression<String>? generatedExpenseId,
+    Expression<int>? serverVersion,
+    Expression<int>? serverTag,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1140,6 +1216,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
       if (tickedByExpenseId != null) 'ticked_by_expense_id': tickedByExpenseId,
       if (generatedExpenseId != null)
         'generated_expense_id': generatedExpenseId,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (serverTag != null) 'server_tag': serverTag,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1162,6 +1240,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
       Value<String?>? forChoreId,
       Value<String?>? tickedByExpenseId,
       Value<String?>? generatedExpenseId,
+      Value<int?>? serverVersion,
+      Value<int?>? serverTag,
       Value<int>? rowid}) {
     return ListItemsTableCompanion(
       id: id ?? this.id,
@@ -1181,6 +1261,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
       forChoreId: forChoreId ?? this.forChoreId,
       tickedByExpenseId: tickedByExpenseId ?? this.tickedByExpenseId,
       generatedExpenseId: generatedExpenseId ?? this.generatedExpenseId,
+      serverVersion: serverVersion ?? this.serverVersion,
+      serverTag: serverTag ?? this.serverTag,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1239,6 +1321,12 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     if (generatedExpenseId.present) {
       map['generated_expense_id'] = Variable<String>(generatedExpenseId.value);
     }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (serverTag.present) {
+      map['server_tag'] = Variable<int>(serverTag.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1265,6 +1353,8 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
           ..write('forChoreId: $forChoreId, ')
           ..write('tickedByExpenseId: $tickedByExpenseId, ')
           ..write('generatedExpenseId: $generatedExpenseId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('serverTag: $serverTag, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4928,9 +5018,14 @@ class $ResponseCachesTable extends ResponseCaches
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
       'updated_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+      'etag', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns =>
-      [cacheKey, statusCode, bodyJson, updatedAt];
+      [cacheKey, statusCode, bodyJson, updatedAt, etag];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4967,6 +5062,10 @@ class $ResponseCachesTable extends ResponseCaches
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('etag')) {
+      context.handle(
+          _etagMeta, etag.isAcceptableOrUnknown(data['etag']!, _etagMeta));
+    }
     return context;
   }
 
@@ -4984,6 +5083,8 @@ class $ResponseCachesTable extends ResponseCaches
           .read(DriftSqlType.string, data['${effectivePrefix}body_json'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      etag: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}etag']),
     );
   }
 
@@ -4998,11 +5099,16 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
   final int statusCode;
   final String bodyJson;
   final DateTime updatedAt;
+
+  /// The server's mark of this body: asked again with it, the server answers
+  /// "nothing changed" instead (`GatheredReads`).
+  final String? etag;
   const ResponseCache(
       {required this.cacheKey,
       required this.statusCode,
       required this.bodyJson,
-      required this.updatedAt});
+      required this.updatedAt,
+      this.etag});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5010,6 +5116,9 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
     map['status_code'] = Variable<int>(statusCode);
     map['body_json'] = Variable<String>(bodyJson);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || etag != null) {
+      map['etag'] = Variable<String>(etag);
+    }
     return map;
   }
 
@@ -5019,6 +5128,7 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
       statusCode: Value(statusCode),
       bodyJson: Value(bodyJson),
       updatedAt: Value(updatedAt),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
     );
   }
 
@@ -5030,6 +5140,7 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
       statusCode: serializer.fromJson<int>(json['statusCode']),
       bodyJson: serializer.fromJson<String>(json['bodyJson']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      etag: serializer.fromJson<String?>(json['etag']),
     );
   }
   @override
@@ -5040,6 +5151,7 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
       'statusCode': serializer.toJson<int>(statusCode),
       'bodyJson': serializer.toJson<String>(bodyJson),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'etag': serializer.toJson<String?>(etag),
     };
   }
 
@@ -5047,12 +5159,14 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
           {String? cacheKey,
           int? statusCode,
           String? bodyJson,
-          DateTime? updatedAt}) =>
+          DateTime? updatedAt,
+          Value<String?> etag = const Value.absent()}) =>
       ResponseCache(
         cacheKey: cacheKey ?? this.cacheKey,
         statusCode: statusCode ?? this.statusCode,
         bodyJson: bodyJson ?? this.bodyJson,
         updatedAt: updatedAt ?? this.updatedAt,
+        etag: etag.present ? etag.value : this.etag,
       );
   ResponseCache copyWithCompanion(ResponseCachesCompanion data) {
     return ResponseCache(
@@ -5061,6 +5175,7 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
           data.statusCode.present ? data.statusCode.value : this.statusCode,
       bodyJson: data.bodyJson.present ? data.bodyJson.value : this.bodyJson,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      etag: data.etag.present ? data.etag.value : this.etag,
     );
   }
 
@@ -5070,13 +5185,15 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
           ..write('cacheKey: $cacheKey, ')
           ..write('statusCode: $statusCode, ')
           ..write('bodyJson: $bodyJson, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('etag: $etag')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(cacheKey, statusCode, bodyJson, updatedAt);
+  int get hashCode =>
+      Object.hash(cacheKey, statusCode, bodyJson, updatedAt, etag);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5084,7 +5201,8 @@ class ResponseCache extends DataClass implements Insertable<ResponseCache> {
           other.cacheKey == this.cacheKey &&
           other.statusCode == this.statusCode &&
           other.bodyJson == this.bodyJson &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.etag == this.etag);
 }
 
 class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
@@ -5092,12 +5210,14 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
   final Value<int> statusCode;
   final Value<String> bodyJson;
   final Value<DateTime> updatedAt;
+  final Value<String?> etag;
   final Value<int> rowid;
   const ResponseCachesCompanion({
     this.cacheKey = const Value.absent(),
     this.statusCode = const Value.absent(),
     this.bodyJson = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.etag = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ResponseCachesCompanion.insert({
@@ -5105,6 +5225,7 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
     required int statusCode,
     required String bodyJson,
     required DateTime updatedAt,
+    this.etag = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : cacheKey = Value(cacheKey),
         statusCode = Value(statusCode),
@@ -5115,6 +5236,7 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
     Expression<int>? statusCode,
     Expression<String>? bodyJson,
     Expression<DateTime>? updatedAt,
+    Expression<String>? etag,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5122,6 +5244,7 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
       if (statusCode != null) 'status_code': statusCode,
       if (bodyJson != null) 'body_json': bodyJson,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (etag != null) 'etag': etag,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5131,12 +5254,14 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
       Value<int>? statusCode,
       Value<String>? bodyJson,
       Value<DateTime>? updatedAt,
+      Value<String?>? etag,
       Value<int>? rowid}) {
     return ResponseCachesCompanion(
       cacheKey: cacheKey ?? this.cacheKey,
       statusCode: statusCode ?? this.statusCode,
       bodyJson: bodyJson ?? this.bodyJson,
       updatedAt: updatedAt ?? this.updatedAt,
+      etag: etag ?? this.etag,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5156,6 +5281,9 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5169,6 +5297,7 @@ class ResponseCachesCompanion extends UpdateCompanion<ResponseCache> {
           ..write('statusCode: $statusCode, ')
           ..write('bodyJson: $bodyJson, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('etag: $etag, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10824,6 +10953,8 @@ typedef $$ListItemsTableTableCreateCompanionBuilder = ListItemsTableCompanion
   Value<String?> forChoreId,
   Value<String?> tickedByExpenseId,
   Value<String?> generatedExpenseId,
+  Value<int?> serverVersion,
+  Value<int?> serverTag,
   Value<int> rowid,
 });
 typedef $$ListItemsTableTableUpdateCompanionBuilder = ListItemsTableCompanion
@@ -10845,6 +10976,8 @@ typedef $$ListItemsTableTableUpdateCompanionBuilder = ListItemsTableCompanion
   Value<String?> forChoreId,
   Value<String?> tickedByExpenseId,
   Value<String?> generatedExpenseId,
+  Value<int?> serverVersion,
+  Value<int?> serverTag,
   Value<int> rowid,
 });
 
@@ -10910,6 +11043,12 @@ class $$ListItemsTableTableFilterComposer
   ColumnFilters<String> get generatedExpenseId => $composableBuilder(
       column: $table.generatedExpenseId,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+      column: $table.serverVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get serverTag => $composableBuilder(
+      column: $table.serverTag, builder: (column) => ColumnFilters(column));
 }
 
 class $$ListItemsTableTableOrderingComposer
@@ -10975,6 +11114,13 @@ class $$ListItemsTableTableOrderingComposer
   ColumnOrderings<String> get generatedExpenseId => $composableBuilder(
       column: $table.generatedExpenseId,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+      column: $table.serverVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get serverTag => $composableBuilder(
+      column: $table.serverTag, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ListItemsTableTableAnnotationComposer
@@ -11036,6 +11182,12 @@ class $$ListItemsTableTableAnnotationComposer
 
   GeneratedColumn<String> get generatedExpenseId => $composableBuilder(
       column: $table.generatedExpenseId, builder: (column) => column);
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+      column: $table.serverVersion, builder: (column) => column);
+
+  GeneratedColumn<int> get serverTag =>
+      $composableBuilder(column: $table.serverTag, builder: (column) => column);
 }
 
 class $$ListItemsTableTableTableManager extends RootTableManager<
@@ -11082,6 +11234,8 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             Value<String?> forChoreId = const Value.absent(),
             Value<String?> tickedByExpenseId = const Value.absent(),
             Value<String?> generatedExpenseId = const Value.absent(),
+            Value<int?> serverVersion = const Value.absent(),
+            Value<int?> serverTag = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ListItemsTableCompanion(
@@ -11102,6 +11256,8 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             forChoreId: forChoreId,
             tickedByExpenseId: tickedByExpenseId,
             generatedExpenseId: generatedExpenseId,
+            serverVersion: serverVersion,
+            serverTag: serverTag,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -11122,6 +11278,8 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             Value<String?> forChoreId = const Value.absent(),
             Value<String?> tickedByExpenseId = const Value.absent(),
             Value<String?> generatedExpenseId = const Value.absent(),
+            Value<int?> serverVersion = const Value.absent(),
+            Value<int?> serverTag = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ListItemsTableCompanion.insert(
@@ -11142,6 +11300,8 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             forChoreId: forChoreId,
             tickedByExpenseId: tickedByExpenseId,
             generatedExpenseId: generatedExpenseId,
+            serverVersion: serverVersion,
+            serverTag: serverTag,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -13139,6 +13299,7 @@ typedef $$ResponseCachesTableCreateCompanionBuilder = ResponseCachesCompanion
   required int statusCode,
   required String bodyJson,
   required DateTime updatedAt,
+  Value<String?> etag,
   Value<int> rowid,
 });
 typedef $$ResponseCachesTableUpdateCompanionBuilder = ResponseCachesCompanion
@@ -13147,6 +13308,7 @@ typedef $$ResponseCachesTableUpdateCompanionBuilder = ResponseCachesCompanion
   Value<int> statusCode,
   Value<String> bodyJson,
   Value<DateTime> updatedAt,
+  Value<String?> etag,
   Value<int> rowid,
 });
 
@@ -13170,6 +13332,9 @@ class $$ResponseCachesTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get etag => $composableBuilder(
+      column: $table.etag, builder: (column) => ColumnFilters(column));
 }
 
 class $$ResponseCachesTableOrderingComposer
@@ -13192,6 +13357,9 @@ class $$ResponseCachesTableOrderingComposer
 
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+      column: $table.etag, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ResponseCachesTableAnnotationComposer
@@ -13214,6 +13382,9 @@ class $$ResponseCachesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
 }
 
 class $$ResponseCachesTableTableManager extends RootTableManager<
@@ -13247,6 +13418,7 @@ class $$ResponseCachesTableTableManager extends RootTableManager<
             Value<int> statusCode = const Value.absent(),
             Value<String> bodyJson = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
+            Value<String?> etag = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ResponseCachesCompanion(
@@ -13254,6 +13426,7 @@ class $$ResponseCachesTableTableManager extends RootTableManager<
             statusCode: statusCode,
             bodyJson: bodyJson,
             updatedAt: updatedAt,
+            etag: etag,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -13261,6 +13434,7 @@ class $$ResponseCachesTableTableManager extends RootTableManager<
             required int statusCode,
             required String bodyJson,
             required DateTime updatedAt,
+            Value<String?> etag = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ResponseCachesCompanion.insert(
@@ -13268,6 +13442,7 @@ class $$ResponseCachesTableTableManager extends RootTableManager<
             statusCode: statusCode,
             bodyJson: bodyJson,
             updatedAt: updatedAt,
+            etag: etag,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
