@@ -1,6 +1,6 @@
 # 074 · Lean: as many people as possible on as little machine as possible
 
-Status: done on perf/lean (2026-12-25). Follows 073, which made fewer
+Status: two rounds done on perf/lean (2026-12-25). Follows 073, which made fewer
 questions wait; this one is about what each request, each open app and each
 row costs.
 
@@ -60,6 +60,61 @@ do other work): if Postgres gets two cores, 3,000 to 6,000 people at once,
 150,000 to 290,000 a day by the model. The API needs about one core and
 100 MB for that. Every question goes to the primary; the standby answers none.
 
+## Second round: the app asks less
+
+| | before | after |
+|---|---|---|
+| requests to open the app, 15 lists | 27 (counted in the first round) | 5 when opened again, 8 on a new device |
+| requests of an opening in the bench (3 lists, token, offers and snapshot included) | 22 | 8 |
+| its bytes before compression: nothing changed | 83.9 kB | 9.0 kB |
+| some hours later (Home, one list and half the time money and chores moved on) | 83.9 kB | 69.5 kB |
+| a housemate's tick, for each open app | 2 requests, 7.0 kB and an event of 0.4 kB | no request, an event of 0.8 kB |
+| eight changes at once | 2 requests, 6.9 kB, events of 2.8 kB | no request, events of 5.6 kB |
+| people at once with p99 under 100 ms | 3,000 | 4,000 |
+| a day by the model | 144,000 | 192,000 |
+
+| at once | requests a second | p99 | Postgres core | API core |
+|---|---|---|---|---|
+| 3,000 | 567 → 266 | 98 → 24 ms | 0.76 → 0.54 | 0.54 → 0.41 |
+| 3,500 | 682 → 303 | 388 → 36 | 0.92 → 0.64 | 0.64 → 0.48 |
+| 4,000 | · → 332 | · → 42 (36 again) | · → 0.71 | · → 0.53 |
+| 4,500 | · → 419 | · → 528 | · → 0.92 | · → 0.62 |
+
+The 5 and 8 are the app itself (`opening_requests_test.dart`). Not in them: a new
+token, what the server offers, the live stream, and the snapshot where there
+are widgets.
+
+Measured the same morning on the same laptop, which had other work beside it;
+the first round's own 3,000 was 70 ms. Older apps on the new server cost what
+they did (0.79 of a core at 3,000). The first table's right column is the left
+one here: together 2,000 became 4,000.
+
+1. **Live events say what changed** (`contracts/live`): the line, and what the
+   list's card needs, so nobody asks. Widgets and integrations get none.
+2. **One question for all lists** (`GET /lists/sync`): the app says the sum of
+   the tags of each list it holds, the server sends the lists that differ.
+3. **The reads of one moment are one request** (`POST /reads`), each with the mark
+   of what the app has, so an answer it has comes back as "unchanged". The app
+   makes its GETs as before; `GatheredReads` puts them together.
+4. **Home's feed** reads the lines it shows: 850 → 460 blocks for a usual
+   household, 18,700 → 670 for one that cleared 30,000 lines (migrations 000160,
+   000161). Old and new answers are the same for 400 households.
+5. **Found on the way**, each by random play: "2 more" queued here vanished from
+   the screen when a housemate had changed the line; a tick could overtake the
+   add it was for; a lost answer to the read after a gap was never asked again.
+
+Held by `TestLiveContract` and its reader in the app, `opening_requests_test.dart`,
+`gathered_reads_test.dart`, and the never-lost tests, whose server now sends
+events with contents that are lost, doubled, late and out of order (seeds 1 to
+300 of both files; 1 to 1,000 for lists with the new server). With an older
+server seed 737 of the lists still fails: a list renamed after an undone delete
+is missing for a moment. It is outside the range asked for and was not traced.
+
+The nightly job for abandoned households used two of the indexes the first round
+dropped. Its question on the big database (3,304 households, 168,525 expenses,
+397,644 splits) without them: 12 ms when nobody is gone; with a third of all
+households abandoned 373 ms, 321 with them. No table is read whole.
+
 ## Run it again
 
 ```
@@ -67,6 +122,8 @@ scripts/people.sh                          the ramp
 MITLIST_PEOPLE=2000,3000 scripts/people.sh these many at once
 MITLIST_PEOPLE_COST=400 scripts/people.sh  CPU, WAL and bytes per request
 MITLIST_PEOPLE_IDLE=1 scripts/people.sh    nobody, and 1,000 open apps
+MITLIST_PEOPLE_OPENING=1 scripts/people.sh requests and bytes of an opening and a tick
+MITLIST_PEOPLE_APP=old scripts/people.sh   people with the app from before the second round
 scripts/people.sh stop                     removes the database
 ```
 
@@ -142,14 +199,12 @@ trip guard is unchanged.
 
 ## Left
 
-- Home's feed is the dearest statement (12 % of Postgres under load, 713
-  blocks): each of its kinds reads 51 rows and joins names to all of them
-  before most are thrown away.
-- The app: live events about a list carry only ids, so every housemate's open
-  app reads the list and all lists again after each tick; 15 of the 27
-  requests of an opening are one list's items each. Sending the line in the
-  event, and one request for all lists' items, would save more than anything
-  left on the server.
+- Someone looking at Home reads its feed once a second at most while housemates
+  are busy (`_feedLive` in `household_hub_screen.dart`): the event could carry
+  the line there too.
+- `GET /groups/{id}/home` costs the database the same when nothing changed; only
+  its bytes are saved. The same holds for every read answered 304.
+- The widget snapshot is asked whole at every opening of a phone with widgets.
 - `frontend/nginx` keeps no connections to the API for `/healthz`,
   `/readyz` and the invite page.
 - `activity_logs` is written by nothing any more (6 MB seeded).
@@ -160,11 +215,12 @@ trip guard is unchanged.
 
 ## Deploying
 
-Migrations 000155 to 000159 must be the last of what is waiting:
+The server and the app of the second round go out in any order.
+Migrations 000155 to 000161 must be the last of what is waiting:
 golang-migrate never goes back for a lower number. It happened here: a
 database at 159 answered "no startup migrations to apply" with 139 to 150
 missing. So branches that hold 000142 to 000154 come first, or take numbers
-from 000160. Old and new servers run on either schema; the indexes are
+from 000162. Old and new servers run on either schema; the indexes are
 dropped with a lock that gives up after two seconds and is tried again every
 five, so nobody waits longer than that. Not during the nightly backup: it
 holds the tables, and lists would pause for two seconds in every seven until
