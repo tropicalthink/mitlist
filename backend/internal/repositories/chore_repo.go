@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/trip"
 )
@@ -147,11 +148,11 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			p.pa_handed_from, p.pa_handed_reason,
 			(SELECT ma.ends_on::text FROM member_away ma
 			 WHERE p.pa_handed_reason = 'away' AND ma.group_id = $1 AND ma.user_id = p.pa_handed_from
-			   AND (p.pa_due_date AT TIME ZONE household_time_zone($1))::date BETWEEN ma.starts_on AND ma.ends_on
+			   AND (p.pa_due_date AT TIME ZONE ` + householdtime.SQL("$1") + `)::date BETWEEN ma.starts_on AND ma.ends_on
 			 ORDER BY ma.ends_on DESC LIMIT 1),
 			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason,
 			la.completed_by,
-			(SELECT household_time_zone($1))
+			` + householdtime.SQL("$1") + `
 		FROM (
 			SELECT
 				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
@@ -699,7 +700,7 @@ func (r *ChoreRepository) GetRotationStatesByGroup(ctx context.Context, groupID 
 // TimeZoneOfChore is the time zone of a chore's household.
 func (r *ChoreRepository) TimeZoneOfChore(ctx context.Context, choreID uuid.UUID) (string, error) {
 	var zone string
-	err := r.pool.QueryRow(ctx, `SELECT household_time_zone(group_id) FROM chores WHERE id = $1`, choreID).Scan(&zone)
+	err := r.pool.QueryRow(ctx, "SELECT "+householdtime.SQL("chores.group_id")+" FROM chores WHERE id = $1", choreID).Scan(&zone)
 	return zone, err
 }
 

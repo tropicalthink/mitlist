@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
@@ -114,7 +115,7 @@ func (r *WeeklySummaryRepository) CountWeeklyEvents(
 // HouseholdTimeZone is the IANA zone a household's days are counted in.
 func (r *WeeklySummaryRepository) HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error) {
 	var zone string
-	err := r.pool.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&zone)
+	err := r.pool.QueryRow(ctx, "SELECT "+householdtime.SQL("$1::uuid"), groupID).Scan(&zone)
 	return zone, err
 }
 

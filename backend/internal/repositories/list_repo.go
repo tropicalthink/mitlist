@@ -511,9 +511,10 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 	defer rows.Close()
 
 	var items []models.ListItem
+	var i models.ListItem
+	fields := listItemFields(&i) // each row is read into i and copied out
 	for rows.Next() {
-		var i models.ListItem
-		if err := rows.Scan(listItemFields(&i)...); err != nil {
+		if err := rows.Scan(fields...); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -591,9 +592,10 @@ func (r *ListRepository) ListItemsByListIDs(ctx context.Context, listIDs []uuid.
 		return nil, err
 	}
 	defer rows.Close()
+	var i models.ListItem
+	fields := listItemFields(&i) // each row is read into i and copied out
 	for rows.Next() {
-		var i models.ListItem
-		if err := rows.Scan(listItemFields(&i)...); err != nil {
+		if err := rows.Scan(fields...); err != nil {
 			return nil, err
 		}
 		out[i.ListID] = append(out[i.ListID], i)

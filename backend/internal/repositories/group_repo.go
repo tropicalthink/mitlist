@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
@@ -73,7 +74,7 @@ func (r *GroupRepository) CreateGroup(ctx context.Context, group *models.Group) 
 // GetGroupByID retrieves a group by its ID.
 func (r *GroupRepository) GetGroupByID(ctx context.Context, id uuid.UUID) (*models.Group, error) {
 	query := `
-		SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, household_time_zone(id)
+		SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, ` + householdtime.SQL("groups.id") + `
 		FROM groups
 		WHERE id = $1
 	`
@@ -97,7 +98,7 @@ func (r *GroupRepository) GetGroupByIDForUser(ctx context.Context, id, userID uu
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
 		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count,
-		       household_time_zone(g.id)
+		       ` + householdtime.SQL("g.id") + `
 		FROM groups g
 		JOIN group_memberships gm ON gm.group_id = g.id
 		WHERE g.id = $1 AND gm.user_id = $2 AND gm.left_at IS NULL
@@ -122,7 +123,7 @@ func (r *GroupRepository) ListGroupsByUser(ctx context.Context, userID uuid.UUID
 	query := `
 		SELECT g.id, g.name, g.description, g.currency, g.chore_zones, g.created_by, g.created_at, g.updated_at,
 		       (SELECT count(*) FROM group_memberships am WHERE am.group_id = g.id AND am.left_at IS NULL)::int AS member_count,
-		       household_time_zone(g.id)
+		       ` + householdtime.SQL("g.id") + `
 		FROM groups g
 		JOIN group_memberships gm ON g.id = gm.group_id
 		WHERE gm.user_id = $1 AND gm.left_at IS NULL
@@ -191,7 +192,7 @@ func (r *GroupRepository) SetTimeZone(ctx context.Context, groupID uuid.UUID, zo
 		return err
 	}
 	var old string
-	if err := tx.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&old); err != nil {
+	if err := tx.QueryRow(ctx, "SELECT "+householdtime.SQL("$1::uuid"), groupID).Scan(&old); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE groups SET time_zone = $2, updated_at = NOW() WHERE id = $1`, groupID, zone); err != nil {
@@ -224,7 +225,7 @@ func (r *GroupRepository) SetTimeZone(ctx context.Context, groupID uuid.UUID, zo
 // HouseholdTimeZone is the IANA zone a household's days are counted in.
 func (r *GroupRepository) HouseholdTimeZone(ctx context.Context, groupID uuid.UUID) (string, error) {
 	var zone string
-	err := r.pool.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&zone)
+	err := r.pool.QueryRow(ctx, "SELECT "+householdtime.SQL("$1::uuid"), groupID).Scan(&zone)
 	return zone, err
 }
 
