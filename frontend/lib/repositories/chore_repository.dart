@@ -700,10 +700,16 @@ class ChoreRepository {
         'choreId': id,
         if (groupId != null) 'groupId': groupId,
       };
+      // An undo still queued puts the turn before the one shown back, and
+      // the one shown goes with it: a Done or Skip after it is of that
+      // earlier turn, named when the undo names it. Naming the turn shown,
+      // the server answered "already done" and the tap was lost.
+      final undone = namesTurn ? await _turnAQueuedUndoReopens(id) : null;
       if (groupId != null) {
         await _patchCache(groupId, (e) {
           if (namesTurn) {
-            final turn = _serverTurnId(_entryFor(e, id));
+            final turn =
+                undone == null ? _serverTurnId(_entryFor(e, id)) : undone.turn;
             if (turn != null) full['assignmentId'] = turn;
           }
           return _applyChoreOp(e, type, full);
@@ -727,6 +733,19 @@ class ChoreRepository {
       }
     }
     if (groupId != null) _afterLocalWrite(groupId);
+  }
+
+  /// The newest undo of [choreId] still queued, with the turn it puts back
+  /// when it names one; null when none is queued.
+  Future<({String? turn})?> _turnAQueuedUndoReopens(String choreId) async {
+    ({String? turn})? last;
+    for (final op in await _db.getOutboxOpsByType('undoChore')) {
+      final payload = _decodePayload(op.payloadJson);
+      if (op.entityId != choreId && payload?['choreId'] != choreId) continue;
+      final turn = payload?['assignmentId'];
+      last = (turn: turn is String ? turn : null);
+    }
+    return last;
   }
 
   // ---------------------------------------------------------------------------

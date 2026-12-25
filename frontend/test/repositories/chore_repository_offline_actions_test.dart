@@ -574,6 +574,55 @@ void main() {
       expect(remote.undoTurns, ['a-c1']);
     });
 
+    // The undo puts the earlier turn back and takes the one shown away
+    // (the server's UndoChoreTurn). A Done queued behind it that named the
+    // turn shown was answered "already done" and dropped: the person had
+    // done the chore, and it stayed open.
+    test('a Done behind an undo still queued is not of the turn that goes',
+        () async {
+      // Shown: the turn after a housemate's Done.
+      await seedServer([_current('c1')]);
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      // After the undo the server is on the housemate's turn again.
+      remote.turnNow['c1'] = 'a-c1-before';
+      await repo.drainOutboxOnce();
+
+      expect(remote.calls, ['undo:c1', 'complete:c1']);
+      expect(await db.outboxCount(), 0);
+    });
+
+    test('and names the turn the undo puts back when that is known', () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+      // The chore moved on to the next turn, which the screen now shows.
+      remote.currentChores = [
+        CurrentChore(
+          chore: _chore('c1'),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1-next',
+            choreId: 'c1',
+            userId: 'u2',
+            status: 'pending',
+            dueDate: DateTime.now(),
+            assignedAt: DateTime(2026, 1, 8),
+            completedAt: null,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: false,
+        ),
+      ];
+      await repo.refreshCurrentChores(_groupId);
+
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      final again = (await db.getOutboxOpsByType('completeChore')).single;
+      expect(jsonDecode(again.payloadJson)['assignmentId'], 'a-c1');
+    });
+
     test('skip with a reason is queued (no direct request)', () async {
       await seedServer([_current('c1')]);
       remote.offline = true;
