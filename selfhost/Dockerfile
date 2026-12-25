@@ -10,7 +10,11 @@ RUN ln -s /app/mitlist-api /usr/local/bin/mitlist \
     && mkdir -p /app/data/uploads /app/data/keys && chown -R nobody:nobody /app/data \
     # What the container says is what the server says: "./mitlist start" reads
     # it to tell why a start failed.
-    && sed -i -e 's#^\( *access_log\) .*#\1 off;#' -e 's#^\(error_log .*\) [a-z]*;#\1 crit;#' /etc/nginx/nginx.conf
+    && sed -i -e 's#^\( *access_log\) .*#\1 off;#' -e 's#^\(error_log .*\) [a-z]*;#\1 crit;#' \
+    # An open app holds two connections here for as long as it is open, and
+    # nginx stops at 1024 for each core: 512 open apps on a one-core machine.
+    # Two workers carry any household server, however many cores it has.
+    -e 's#^worker_processes .*#worker_processes 2; worker_rlimit_nofile 8192;#' -e 's#worker_connections .*#worker_connections 4096;#' /etc/nginx/nginx.conf
 COPY --from=web /etc/nginx/templates/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=web /usr/share/nginx/html /usr/share/nginx/html
 COPY entrypoint.sh /entrypoint.sh

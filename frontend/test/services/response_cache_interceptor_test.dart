@@ -21,7 +21,8 @@ class _MemoryStore implements ResponseCacheStore {
   }
 
   @override
-  Future<void> write(String key, int statusCode, String bodyJson) async {
+  Future<void> write(String key, int statusCode, String bodyJson,
+      {String? etag}) async {
     rows[key] = CachedResponseBody(
       statusCode: statusCode,
       bodyJson: bodyJson,

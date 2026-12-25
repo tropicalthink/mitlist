@@ -87,6 +87,8 @@ class InitialSyncNotifier extends StateNotifier<InitialSyncStatus> {
               await (await _ref.read(groupRepositoryProvider.future))
                   .getGroupsOnce(),
               null);
+      // Billing has no local cache table; dropping the provider refetches.
+      _ref.invalidate(billingStatusProvider);
       if (groupId != null) {
         final results = await Future.wait<bool>([
           _guard(() async {
@@ -104,15 +106,13 @@ class InitialSyncNotifier extends StateNotifier<InitialSyncStatus> {
             final repo = await _ref.read(pinwallRepositoryProvider.future);
             // Home's wall refreshes its notes as it opens, usually just
             // before this; a second pull moments later adds nothing.
+            await repo.refreshUnderWay(groupId);
             if (await repo.getFreshPosts(groupId) != null) return;
             return repo.refreshPosts(groupId);
           }),
         ]);
         failures += results.where((ok) => !ok).length;
       }
-
-      // Billing has no local cache table; dropping the provider refetches.
-      _ref.invalidate(billingStatusProvider);
 
       if (!mounted) return;
       state = failures == 0 ? InitialSyncStatus.done : InitialSyncStatus.failed;

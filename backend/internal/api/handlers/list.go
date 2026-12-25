@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -48,6 +49,7 @@ func NewListHandler(service *services.ListService, financeService *services.Fina
 func (h *ListHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/lists", middleware.Hasty(h.CreateList))
 	r.Get("/lists", h.ListLists)
+	r.Get("/lists/sync", h.SyncLists)
 	r.Post("/shopping-locations", middleware.Hasty(h.CreateShoppingLocation))
 	r.Get("/shopping-locations", h.ListShoppingLocations)
 	r.Post("/products", middleware.Hasty(h.CreateProduct))
@@ -132,6 +134,34 @@ func (h *ListHandler) ListLists(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, lists)
+}
+
+// SyncLists handles GET /lists/sync: the household's lists with the items of
+// those the app does not hold as they are (contracts/live). held is
+// what it holds: base-36 sums of tags, separated by commas.
+func (h *ListHandler) SyncLists(w http.ResponseWriter, r *http.Request) {
+	user, ok := readerFromContext(r)
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	groupID, err := uuid.Parse(r.URL.Query().Get("group_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "invalid UUID"})
+		return
+	}
+	var held []int64
+	for sum := range strings.SplitSeq(r.URL.Query().Get("held"), ",") {
+		if n, err := strconv.ParseInt(sum, 36, 64); err == nil {
+			held = append(held, n)
+		}
+	}
+	lists, err := h.service.SyncLists(r.Context(), user, groupID, held)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	respondJSONUnlessUnchanged(w, r, map[string]any{"lists": lists})
 }
 
 func (h *ListHandler) CreateShoppingLocation(w http.ResponseWriter, r *http.Request) {

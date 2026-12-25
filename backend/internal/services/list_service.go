@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -296,6 +297,71 @@ func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID 
 	}
 	return lists, nil
 }
+
+// SyncLists answers the household's lists with their items, except those of
+// the lists the reader holds as they are: held are the sums of the tags of
+// their lines there (models.ListItem.Tag, modulo 2^52), one for each list, in
+// any order. One request then says what changed anywhere on the lists since
+// they were last read.
+func (s *ListService) SyncLists(ctx context.Context, user *models.User, groupID uuid.UUID, held []int64) ([]models.SyncedList, error) {
+	var lists []models.List
+	states := map[uuid.UUID]repositories.ListState{}
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			lists, err = s.ListListsWithoutPreviews(ctx, user, groupID, syncedLists, 0)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			states, err = s.listRepo.ListStates(ctx, groupID, syncedLists)
+			return err
+		})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]models.SyncedList, len(lists))
+	var changed []uuid.UUID
+	reading := 0
+	for i, list := range lists {
+		state := states[list.ID]
+		list.ItemCount = &state.Items
+		out[i].List = list
+		switch {
+		case state.Items == 0:
+			out[i].Items = &[]models.ListItem{}
+		case slices.Contains(held, state.Tags):
+		case reading+state.Items > maxSyncedItems:
+			out[i].Later = true
+		default:
+			changed = append(changed, list.ID)
+			reading += state.Items
+		}
+	}
+	if len(changed) == 0 {
+		return out, nil
+	}
+	items, err := s.listRepo.ListItemsByListIDs(ctx, changed)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list items: %w", err)
+	}
+	for i := range out {
+		if slices.Contains(changed, out[i].ID) {
+			its := items[out[i].ID]
+			if its == nil {
+				its = []models.ListItem{}
+			}
+			out[i].Items, out[i].ItemCount = &its, new(len(its))
+		}
+	}
+	return out, nil
+}
+
+const (
+	// syncedLists is how many of a household's lists SyncLists answers: a full
+	// answer says that there may be more.
+	syncedLists = 200
+	// maxSyncedItems is how many lines it answers at most.
+	maxSyncedItems = 5000
+)
 
 // ListListsWithoutPreviews is ListLists for a caller that reads the items
 // itself (the widget snapshot): the lists without their preview lines.
@@ -689,7 +755,7 @@ func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID 
 		return nil, err
 	}
 	if len(ids) > 0 {
-		s.publishListEvent(ctx, "list:items_cleared", list.GroupID, listID)
+		publishDomainEventFrom(ctx, s.hub, "list:items_cleared", list.GroupID, namingItems(map[string]string{"list_id": listID.String()}, ids))
 	}
 	return ids, nil
 }
@@ -951,7 +1017,11 @@ func (s *ListService) ReorderItems(ctx context.Context, user *models.User, listI
 	if err := s.listRepo.BatchUpdateItemPositions(ctx, batch); err != nil {
 		return err
 	}
-	s.publishListEvent(ctx, "list:items_reordered", list.GroupID, listID)
+	moved := make([]uuid.UUID, len(batch))
+	for i := range batch {
+		moved[i] = batch[i].ID
+	}
+	publishDomainEventFrom(ctx, s.hub, "list:items_reordered", list.GroupID, namingItems(map[string]string{"list_id": listID.String()}, moved))
 	return nil
 }
 

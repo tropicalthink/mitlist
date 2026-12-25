@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/trip"
 )
@@ -167,11 +168,11 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			p.pa_handed_from, p.pa_handed_reason,
 			(SELECT ma.ends_on::text FROM member_away ma
 			 WHERE p.pa_handed_reason = 'away' AND ma.group_id = $1 AND ma.user_id = p.pa_handed_from
-			   AND (p.pa_due_date AT TIME ZONE household_time_zone($1))::date BETWEEN ma.starts_on AND ma.ends_on
+			   AND (p.pa_due_date AT TIME ZONE ` + householdtime.SQL("$1") + `)::date BETWEEN ma.starts_on AND ma.ends_on
 			 ORDER BY ma.ends_on DESC LIMIT 1),
 			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason,
 			la.completed_by,
-			(SELECT household_time_zone($1))
+			` + householdtime.SQL("$1") + `
 		FROM (
 			SELECT
 				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
@@ -282,7 +283,7 @@ func (r *ChoreRepository) ListAbsences(ctx context.Context, groupID uuid.UUID, f
 func (r *ChoreRepository) WhereaboutsOfChore(ctx context.Context, choreID uuid.UUID, from time.Time) (zone string, absences map[uuid.UUID][]choreschedule.DateRange, err error) {
 	const its = "(SELECT group_id FROM chores WHERE id = $1)"
 	err = atOnce(ctx, r.pool, func(ctx context.Context) error {
-		if err := r.pool.QueryRow(ctx, "SELECT household_time_zone("+its+")", choreID).Scan(&zone); err != nil {
+		if err := r.pool.QueryRow(ctx, "SELECT "+householdtime.SQL(its), choreID).Scan(&zone); err != nil {
 			return fmt.Errorf("household time zone: %w", err)
 		}
 		return nil
@@ -337,7 +338,7 @@ func (r *ChoreRepository) ListEndedAwayOf(ctx context.Context, groupID, userID u
 			INNER JOIN chores c ON c.id = ca.chore_id
 			WHERE c.group_id = ma.group_id AND ca.handed_from = ma.user_id
 			  AND ca.handed_reason = 'away'
-			  AND (ca.due_date AT TIME ZONE household_time_zone(ma.group_id))::date
+			  AND (ca.due_date AT TIME ZONE `+householdtime.SQL("ma.group_id")+`)::date
 			      BETWEEN ma.starts_on AND ma.ends_on
 		) h
 		WHERE ma.group_id = $1 AND ma.user_id = $2

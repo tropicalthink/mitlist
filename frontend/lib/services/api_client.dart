@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +11,7 @@ import '../providers/list_provider.dart' show appDatabaseProvider;
 import '../providers/locale_provider.dart';
 import '../providers/outbox_provider.dart' show connectivityServiceProvider;
 import 'api_error_mapper.dart';
+import 'gathered_reads.dart';
 import 'response_cache_interceptor.dart';
 import 'server_language_sync.dart' show effectiveLanguageCode;
 import 'token_refresh_coordinator.dart';
@@ -359,6 +362,18 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   );
 
   configureDioForPlatform(dio);
+  if (ref != null) {
+    dio
+      ..httpClientAdapter = GatheredReads(
+        dio.httpClientAdapter,
+        saved: (keys) => ref.read(appDatabaseProvider).getMarkedResponses(keys),
+        unchanged: (keys) => unawaited(ref
+            .read(appDatabaseProvider)
+            .touchResponses(keys)
+            .catchError((_) {})),
+      )
+      ..transformer = ReadBodyTransformer(dio.transformer);
+  }
 
   // Before everything else, so no other interceptor or service ever sees an
   // answer that did not come from our server.

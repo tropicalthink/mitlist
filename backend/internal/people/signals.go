@@ -94,6 +94,16 @@ func (r *reader) homesOf() string {
 	return " AND group_id IN (SELECT group_id FROM group_memberships WHERE user_id = ANY($2::uuid[]))"
 }
 
+// onTheirLists narrows list items to the lists of every household the asked
+// people were ever in: who added an item has no index, since every tick would
+// have to write into it (plans/074).
+func (r *reader) onTheirLists() string {
+	if r.ids == nil {
+		return ""
+	}
+	return " AND list_id IN (SELECT l.id FROM lists l WHERE l.group_id IN (SELECT group_id FROM group_memberships WHERE user_id = ANY($2::uuid[])))"
+}
+
 func (r *reader) each(ctx context.Context, what, sql string, scan func(pgx.Rows) error) error {
 	rows, err := r.db.Query(ctx, sql, r.asOf, r.ids)
 	if err != nil {
@@ -215,7 +225,7 @@ func (r *reader) read(ctx context.Context) ([]*Signals, error) {
 			func(s *Signals) []any { return []any{&s.HomesMade} }, nil},
 		{"items", `
 			SELECT added_by, count(*)::int, min(created_at) FROM list_items
-			WHERE created_at < $1 AND added_by IS NOT NULL` + r.some("added_by") + ` GROUP BY added_by`,
+			WHERE created_at < $1 AND added_by IS NOT NULL` + r.some("added_by") + r.onTheirLists() + ` GROUP BY added_by`,
 			func(s *Signals) []any { return []any{&s.Items, &s.FirstItem} }, nil},
 		{"storage", `
 			SELECT user_id, count(*)::int, sum(byte_size)::bigint FROM attachments

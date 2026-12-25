@@ -930,6 +930,7 @@ func (c *Container) SSEHub() *sse.Hub {
 		// local-only, while production instances get durable replay and
 		// PostgreSQL LISTEN/NOTIFY fan-out automatically.
 		if c.db != nil {
+			c.sseHub.SetDescriber(services.DescribeLists(c.ListRepo()))
 			c.sseHub.SetStore(sse.NewPostgresStore(c.Pool(), ""))
 		}
 	})

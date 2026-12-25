@@ -71,6 +71,7 @@ func main() {
 	// Two production crash-loops on 2026-08-21 are the reason it exists:
 	// nothing verified that a newly built image could start until it had
 	// already replaced a working one.
+	fitMemory()
 	checkConfig := flag.Bool("check-config", false, "validate configuration and exit")
 	flag.Parse()
 
@@ -406,114 +407,123 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			idempotency := middleware.Idempotency(cnt.DB())
 			r.Use(idempotency)
 
-			// How the server is doing, for its owner only (self-host)
-			if cfg.ServerStatus {
-				handlers.NewServerStatusHandler(selfhost.New(cfg, version), cnt.Pool()).RegisterRoutes(r)
+			signedIn := func(r chi.Router) {
+				// How the server is doing, for its owner only (self-host)
+				if cfg.ServerStatus {
+					handlers.NewServerStatusHandler(selfhost.New(cfg, version), cnt.Pool()).RegisterRoutes(r)
+				}
+
+				// Notifications
+				notificationHandler := handlers.NewNotificationHandler(cnt.NotificationService())
+				notificationHandler.RegisterRoutes(r)
+				// A list's "Notify me" in big households (plans/067).
+				handlers.NewListFollowHandler(repositories.NewListFollowRepository(cnt.DB())).RegisterRoutes(r)
+
+				// Activity logs
+				activityHandler := handlers.NewActivityHandler(cnt.ActivityService())
+				activityHandler.RegisterRoutes(r)
+
+				// Sections of a big household: floors, kitchens (plans/064)
+				sections := services.NewSectionService(
+					repositories.NewSectionRepository(cnt.DB()), cnt.GroupRepo(), cnt.SSEHub(),
+				)
+				// Anyone edits sections (D-82); each edit is a feed line.
+				handlers.NewSectionHandler(sections).RegisterRoutes(r)
+
+				// Initial Home payload (group, activity, pinwall, and today's meals)
+				homeHandler := handlers.NewHomeHandler(cnt.HomeService())
+				homeHandler.RegisterRoutes(r)
+
+				// Home screen widgets (snapshot; their writes use the list and
+				// chore routes below, narrowed by the auth middleware)
+				widgetHandler := handlers.NewWidgetHandler(cnt.WidgetService(), cnt.WidgetDeviceRepo())
+				widgetHandler.RegisterRoutes(r)
+
+				// Weekly summary
+				weeklySummaryHandler := handlers.NewWeeklySummaryHandler(cnt.WeeklySummaryService())
+				weeklySummaryHandler.RegisterRoutes(r)
+
+				// Pinwall
+				pinwallHandler := handlers.NewPinwallHandler(cnt.PinwallService())
+				pinwallHandler.RegisterRoutes(r)
+
+				pinwallMediaHandler := handlers.NewPinwallMediaHandler(cnt.PinwallMediaService())
+				pinwallMediaHandler.RegisterRoutes(r)
+
+				// Attachments
+				attachmentHandler := handlers.NewAttachmentHandler(cnt.AttachmentService())
+				attachmentHandler.RegisterRoutes(r)
+
+				// Groups
+				groupHandler := handlers.NewGroupHandler(cnt.GroupService())
+				groupHandler.RegisterRoutes(r)
+				// "That was me" (plans/071, D-83)
+				handlers.NewMemberClaimHandler(cnt.MemberClaimService()).RegisterRoutes(r)
+
+				// Billing (household premium)
+				billingHandler := handlers.NewBillingHandler(cnt.BillingService())
+				billingHandler.RegisterRoutes(r)
+
+				// Lists
+				listHandler := handlers.NewListHandler(cnt.ListService(), cnt.FinanceService())
+				listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
+				listHandler.RegisterRoutes(r)
+				handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", cnt.DB(), idempotency).RegisterRoutes(r)
+				// "Sam is shopping now": held in the SSE hub's memory, never stored
+				handlers.NewShoppingPresenceHandler(services.NewShoppingPresenceService(cnt.ListRepo(), cnt.GroupRepo(), cnt.SSEHub())).RegisterRoutes(r)
+				listItemPhotoHandler.RegisterRoutes(r)
+
+				// Chore templates
+				templateHandler := handlers.NewTemplateHandler(cnt.TemplateService())
+				templateHandler.RegisterRoutes(r)
+
+				// Chores
+				choreHandler := handlers.NewChoreHandler(cnt.ChoreService())
+				choreHandler.RegisterRoutes(r)
+
+				// Finance
+				financeHandler := handlers.NewFinanceHandler(cnt.FinanceService())
+				receiptHandler := handlers.NewExpenseReceiptHandler(cnt.ExpenseReceiptService())
+				financeHandler.RegisterRoutes(r)
+				receiptHandler.RegisterRoutes(r)
+
+				// FX rate advisory (opt-in; disabled when FX_RATE_API_URL is unset)
+				fxHandler := handlers.NewFxHandler(cnt.FxService())
+				fxHandler.RegisterRoutes(r)
+
+				// Recipes
+				recipeScrapeSvc := services.NewRecipeScrapingService()
+				recipeHandler := handlers.NewRecipeHandler(cnt.RecipeService(), recipeScrapeSvc, cnt.ListService())
+				recipeHandler.SetCookService(cnt.RecipeCookService())
+				recipeHandler.RegisterRoutes(r)
+
+				// Meal Plans
+				mealPlanHandler := handlers.NewMealPlanHandler(cnt.MealPlanService())
+				mealPlanHandler.RegisterRoutes(r)
+
+				// Calendar
+				calendarHandler := handlers.NewCalendarHandler(cnt.CalendarService())
+				calendarHandler.RegisterRoutes(r)
+
+				// Members' synced calendars shared with their households
+				// (interactive sessions only, enforced inside)
+				handlers.NewExternalCalendarHandler(cnt.ExternalCalendarService()).RegisterRoutes(r)
+
+				// Grocery graph sync
+				groceryHandler := handlers.NewGroceryHandler(cnt.GroceryService())
+				groceryHandler.RegisterRoutes(r)
+
+				// Share Target
+				shareHandler := handlers.NewShareHandler(cnt.ShareService())
+				shareHandler.RegisterRoutes(r)
 			}
-
-			// Notifications
-			notificationHandler := handlers.NewNotificationHandler(cnt.NotificationService())
-			notificationHandler.RegisterRoutes(r)
-			// A list's "Notify me" in big households (plans/067).
-			handlers.NewListFollowHandler(repositories.NewListFollowRepository(cnt.DB())).RegisterRoutes(r)
-
-			// Activity logs
-			activityHandler := handlers.NewActivityHandler(cnt.ActivityService())
-			activityHandler.RegisterRoutes(r)
-
-			// Sections of a big household: floors, kitchens (plans/064)
-			sections := services.NewSectionService(
-				repositories.NewSectionRepository(cnt.DB()), cnt.GroupRepo(), cnt.SSEHub(),
-			)
-			// Anyone edits sections (D-82); each edit is a feed line.
-			handlers.NewSectionHandler(sections).RegisterRoutes(r)
-
-			// Initial Home payload (group, activity, pinwall, and today's meals)
-			homeHandler := handlers.NewHomeHandler(cnt.HomeService())
-			homeHandler.RegisterRoutes(r)
-
-			// Home screen widgets (snapshot; their writes use the list and
-			// chore routes below, narrowed by the auth middleware)
-			widgetHandler := handlers.NewWidgetHandler(cnt.WidgetService(), cnt.WidgetDeviceRepo())
-			widgetHandler.RegisterRoutes(r)
-
-			// Weekly summary
-			weeklySummaryHandler := handlers.NewWeeklySummaryHandler(cnt.WeeklySummaryService())
-			weeklySummaryHandler.RegisterRoutes(r)
-
-			// Pinwall
-			pinwallHandler := handlers.NewPinwallHandler(cnt.PinwallService())
-			pinwallHandler.RegisterRoutes(r)
-
-			pinwallMediaHandler := handlers.NewPinwallMediaHandler(cnt.PinwallMediaService())
-			pinwallMediaHandler.RegisterRoutes(r)
-
-			// Attachments
-			attachmentHandler := handlers.NewAttachmentHandler(cnt.AttachmentService())
-			attachmentHandler.RegisterRoutes(r)
-
-			// Groups
-			groupHandler := handlers.NewGroupHandler(cnt.GroupService())
-			groupHandler.RegisterRoutes(r)
-			// "That was me" (plans/071, D-83)
-			handlers.NewMemberClaimHandler(cnt.MemberClaimService()).RegisterRoutes(r)
-
-			// Billing (household premium)
-			billingHandler := handlers.NewBillingHandler(cnt.BillingService())
-			billingHandler.RegisterRoutes(r)
-
-			// Lists
-			listHandler := handlers.NewListHandler(cnt.ListService(), cnt.FinanceService())
-			listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
-			listHandler.RegisterRoutes(r)
-			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", cnt.DB(), idempotency).RegisterRoutes(r)
-			// "Sam is shopping now": held in the SSE hub's memory, never stored
-			handlers.NewShoppingPresenceHandler(services.NewShoppingPresenceService(cnt.ListRepo(), cnt.GroupRepo(), cnt.SSEHub())).RegisterRoutes(r)
-			listItemPhotoHandler.RegisterRoutes(r)
-
-			// Chore templates
-			templateHandler := handlers.NewTemplateHandler(cnt.TemplateService())
-			templateHandler.RegisterRoutes(r)
-
-			// Chores
-			choreHandler := handlers.NewChoreHandler(cnt.ChoreService())
-			choreHandler.RegisterRoutes(r)
-
-			// Finance
-			financeHandler := handlers.NewFinanceHandler(cnt.FinanceService())
-			receiptHandler := handlers.NewExpenseReceiptHandler(cnt.ExpenseReceiptService())
-			financeHandler.RegisterRoutes(r)
-			receiptHandler.RegisterRoutes(r)
-
-			// FX rate advisory (opt-in; disabled when FX_RATE_API_URL is unset)
-			fxHandler := handlers.NewFxHandler(cnt.FxService())
-			fxHandler.RegisterRoutes(r)
-
-			// Recipes
-			recipeScrapeSvc := services.NewRecipeScrapingService()
-			recipeHandler := handlers.NewRecipeHandler(cnt.RecipeService(), recipeScrapeSvc, cnt.ListService())
-			recipeHandler.SetCookService(cnt.RecipeCookService())
-			recipeHandler.RegisterRoutes(r)
-
-			// Meal Plans
-			mealPlanHandler := handlers.NewMealPlanHandler(cnt.MealPlanService())
-			mealPlanHandler.RegisterRoutes(r)
-
-			// Calendar
-			calendarHandler := handlers.NewCalendarHandler(cnt.CalendarService())
-			calendarHandler.RegisterRoutes(r)
-
-			// Members' synced calendars shared with their households
-			// (interactive sessions only, enforced inside)
-			handlers.NewExternalCalendarHandler(cnt.ExternalCalendarService()).RegisterRoutes(r)
-
-			// Grocery graph sync
-			groceryHandler := handlers.NewGroceryHandler(cnt.GroceryService())
-			groceryHandler.RegisterRoutes(r)
-
-			// Share Target
-			shareHandler := handlers.NewShareHandler(cnt.ShareService())
-			shareHandler.RegisterRoutes(r)
+			signedIn(r)
+			// The same routes again, for the reads of one moment in one request.
+			reads := chi.NewRouter()
+			signedIn(reads)
+			reads.Get("/oauth/providers", oauthHandler.GetProviders)
+			reads.Get("/auth/me", authHandler.GetMe)
+			handlers.NewReadsHandler(reads, cfg.APIPrefix+"/v1").RegisterRoutes(r)
 		})
 	})
 	return mountErr

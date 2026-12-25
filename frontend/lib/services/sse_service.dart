@@ -8,6 +8,7 @@ import 'dart:math';
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
+import 'list_service.dart' show listSyncClientHeader, listSyncClientId;
 import 'sse_connection.dart';
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
@@ -18,17 +19,30 @@ class SseEvent {
   final String groupId;
   final Map<String, dynamic> payload;
 
+  /// What the event is about as the server had it when it sent the event
+  /// (contracts/live), so nobody has to ask. Null from a server that does not
+  /// say, or for an event that has to be asked about; empty when a later
+  /// event of the same burst brings it.
+  final Map<String, dynamic>? contents;
+
+  /// The event's place in the server's order; null for one that is not kept.
+  final int? order;
+
   const SseEvent({
     required this.type,
     required this.groupId,
     required this.payload,
+    this.contents,
+    this.order,
   });
 
-  factory SseEvent.fromJson(Map<String, dynamic> json) {
+  factory SseEvent.fromJson(Map<String, dynamic> json, {String? id}) {
     return SseEvent(
       type: json['type'] as String? ?? '',
       groupId: json['group_id'] as String? ?? '',
       payload: (json['payload'] as Map<String, dynamic>?) ?? {},
+      contents: json['contents'] as Map<String, dynamic>?,
+      order: id == null ? null : int.tryParse(id),
     );
   }
 
@@ -333,6 +347,9 @@ class SseService {
         'Accept': 'text/event-stream',
         'Cache-Control': 'no-cache',
         if (cursor != null) 'Last-Event-ID': cursor,
+        // A line this app sent itself needs no telling back unless someone
+        // else hears of it, too.
+        listSyncClientHeader: listSyncClientId,
       }).timeout(_connectTimeout + _responseTimeout);
       answered = true;
       final status = response.status;
@@ -380,7 +397,7 @@ class SseService {
             final id = frame.id;
             if (id != null) _cursors[groupId] = id;
             final data = frame.data;
-            if (data != null) _emitData(data);
+            if (data != null) _emitData(data, id);
           }
         }
       } finally {
@@ -426,10 +443,10 @@ class SseService {
     return wait > _maxRetryAfter ? _maxRetryAfter : wait;
   }
 
-  void _emitData(String data) {
+  void _emitData(String data, String? id) {
     try {
       final map = jsonDecode(data) as Map<String, dynamic>;
-      _emit(SseEvent.fromJson(map));
+      _emit(SseEvent.fromJson(map, id: id));
     } catch (e) {
       _log.w('SSE: dropping malformed event: $e');
     }

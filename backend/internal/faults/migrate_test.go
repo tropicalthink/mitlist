@@ -74,7 +74,7 @@ func TestMigratingUnderLoad(t *testing.T) {
 				select {
 				case <-stop:
 					return
-				case <-time.After(40 * time.Millisecond):
+				case <-time.After(150 * time.Millisecond): // within one person's limit
 				}
 				start := time.Now()
 				a := step(i)

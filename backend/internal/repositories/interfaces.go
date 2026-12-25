@@ -177,6 +177,7 @@ type ListRepo interface {
 	GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error)
 	ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
 	ListItemsByListIDs(ctx context.Context, listIDs []uuid.UUID) (map[uuid.UUID][]models.ListItem, error)
+	ListStates(ctx context.Context, groupID uuid.UUID, limit int) (map[uuid.UUID]ListState, error)
 	OpenItemsOfNewestLists(ctx context.Context, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	UpdateItemFields(ctx context.Context, before, after *models.ListItem) error

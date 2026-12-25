@@ -45,6 +45,8 @@ class ServerConnections implements HttpClientAdapter {
 
   static bool _repeatable(RequestOptions options) =>
       options.method == 'GET' ||
+      // Many GETs in one ([GatheredReads]).
+      options.path == '/reads' ||
       options.headers.containsKey('Idempotency-Key') ||
       // The server takes the same refresh token again while the one it gave
       // for it was not used.

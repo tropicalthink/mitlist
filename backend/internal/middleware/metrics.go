@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,7 +15,24 @@ import (
 type Metrics struct {
 	requestsTotal   *prometheus.CounterVec
 	requestDuration *prometheus.HistogramVec
-	dbConnections   *prometheus.GaugeVec
+	db              atomic.Pointer[pgxpool.Pool]
+}
+
+var dbConnections = prometheus.NewDesc("db_connections_active", "Active database connections.", []string{"state"}, nil)
+
+// Describe and Collect report the database connections when they are asked
+// for.
+func (m *Metrics) Describe(ch chan<- *prometheus.Desc) { ch <- dbConnections }
+
+func (m *Metrics) Collect(ch chan<- prometheus.Metric) {
+	db := m.db.Load()
+	if db == nil {
+		return
+	}
+	stats := db.Stat()
+	for state, n := range map[string]int32{"acquired": stats.AcquiredConns(), "idle": stats.IdleConns(), "total": stats.TotalConns()} {
+		ch <- prometheus.MustNewConstMetric(dbConnections, prometheus.GaugeValue, float64(n), state)
+	}
 }
 
 var (
@@ -35,12 +53,8 @@ func GetMetrics() *Metrics {
 				Help:    "HTTP request duration in seconds.",
 				Buckets: prometheus.DefBuckets,
 			}, []string{"method", "status"}),
-			dbConnections: prometheus.NewGaugeVec(prometheus.GaugeOpts{
-				Name: "db_connections_active",
-				Help: "Active database connections.",
-			}, []string{"state"}),
 		}
-		prometheus.MustRegister(m.requestsTotal, m.requestDuration, m.dbConnections)
+		prometheus.MustRegister(m.requestsTotal, m.requestDuration, m)
 		metricsInst = m
 	})
 	return metricsInst
@@ -49,6 +63,7 @@ func GetMetrics() *Metrics {
 // MetricsMiddleware records request metrics and exposes infrastructure stats.
 func MetricsMiddleware(db *pgxpool.Pool) func(next http.Handler) http.Handler {
 	m := GetMetrics()
+	m.db.Store(db)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
@@ -59,13 +74,6 @@ func MetricsMiddleware(db *pgxpool.Pool) func(next http.Handler) http.Handler {
 
 			m.requestsTotal.WithLabelValues(r.Method, status).Inc()
 			m.requestDuration.WithLabelValues(r.Method, status).Observe(duration)
-
-			if db != nil {
-				stats := db.Stat()
-				m.dbConnections.WithLabelValues("acquired").Set(float64(stats.AcquiredConns()))
-				m.dbConnections.WithLabelValues("idle").Set(float64(stats.IdleConns()))
-				m.dbConnections.WithLabelValues("total").Set(float64(stats.TotalConns()))
-			}
 		})
 	}
 }

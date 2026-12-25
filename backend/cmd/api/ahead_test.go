@@ -41,7 +41,7 @@ func said(a reply, drop ...string) string {
 	clean = func(v any) {
 		switch v := v.(type) {
 		case map[string]any:
-			for _, key := range append([]string{"created_at", "updated_at", "checked_at", "request_id"}, drop...) {
+			for _, key := range append([]string{"created_at", "updated_at", "checked_at", "request_id", "tag"}, drop...) {
 				delete(v, key)
 			}
 			for key, one := range v {

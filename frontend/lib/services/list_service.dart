@@ -6,6 +6,7 @@ import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
 import 'outbox_request.dart';
+import 'response_cache_interceptor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -18,6 +19,9 @@ const String listSyncClientHeader = 'X-Mitlist-Client-Id';
 /// what it already shows. New on every run: it only has to tell this run's
 /// echoes apart, and it identifies nothing beyond them.
 final String listSyncClientId = const Uuid().v4();
+
+/// One list of [ListService.syncLists].
+typedef SyncedList = ({ItemList list, List<ListItem>? items, bool later});
 
 /// What the server answered one [ListOp]: [value] when it went through (the
 /// item it returns, else null), otherwise [error], the exception the op's own
@@ -188,6 +192,43 @@ class ListService {
       return ItemList.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Create list failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Every list of [groupId] that is not archived, each with its items unless
+  /// the device holds them as they are: [held] are the sums of its lists' tags
+  /// ([AppDatabase.listTagSums]). [SyncedList.later] marks one whose items
+  /// were too many for this answer. Null from a server without the route.
+  Future<List<SyncedList>?> syncLists(
+      String groupId, Iterable<int> held) async {
+    ensureValidGroupId(groupId);
+    try {
+      final r = await _dio.get(
+        '/lists/sync',
+        queryParameters: {
+          'group_id': groupId,
+          if (held.isNotEmpty)
+            'held': held.map((sum) => sum.toRadixString(36)).join(','),
+        },
+        // What it answers is written to the database, and each question is
+        // another address.
+        options: Options(extra: {ResponseCacheInterceptor.noCacheExtra: true}),
+      );
+      return [
+        for (final list in (r.data as Map)['lists'] as List)
+          (
+            list: ItemList.fromJson((list as Map).cast<String, dynamic>()),
+            items: list['items'] == null
+                ? null
+                : _parseItemsResponse(list['items']),
+            later: list['later'] == true,
+          ),
+      ];
+    } on DioException catch (e) {
+      // "sync" read as a list's id, by a server that predates it.
+      if (const {400, 404, 405}.contains(e.response?.statusCode)) return null;
+      _logger.e('Sync lists failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
