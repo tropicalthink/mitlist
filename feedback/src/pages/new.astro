@@ -1,5 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
+// Needed by the redirect below, although `astro check` calls it unused (and stays quiet when it is gone).
+import { loginHref } from "../lib/http";
 
 const params = Astro.url.searchParams;
 const kind = params.get("kind") === "bug" ? "bug" : "feature";
