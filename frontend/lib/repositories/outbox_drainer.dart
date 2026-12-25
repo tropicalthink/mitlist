@@ -143,6 +143,41 @@ Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
   return false;
 }
 
+/// A dropped edit of a list line ([op]) was to tell the server what the line
+/// is for (its dinner, its chore) or which receipt ticked it. The server
+/// never heard, and its copy of a line without one leaves the device's alone
+/// (an older server sends none), so the read after the drop would not take
+/// it off: the line would say so on this device only, for good.
+Future<void> forgetUntoldLinks(AppDatabase db, OutboxOp op) async {
+  final itemId = op.entityId;
+  if (itemId == null) return;
+  final Map<dynamic, dynamic> patch;
+  try {
+    final payload = jsonDecode(op.payloadJson);
+    final told = payload is Map ? payload['patch'] : null;
+    if (told is! Map) return;
+    patch = told;
+  } catch (_) {
+    return;
+  }
+  final lines = db.listItemsTable;
+  final row = await (db.select(lines)..where((t) => t.id.equals(itemId)))
+      .getSingleOrNull();
+  if (row == null) return;
+  bool untold(String key, String? shown) =>
+      shown != null && patch[key] == shown;
+  final meal = untold('for_meal_plan_id', row.forMealPlanId);
+  final chore = untold('for_chore_id', row.forChoreId);
+  final receipt = untold('ticked_by_expense_id', row.tickedByExpenseId);
+  if (!meal && !chore && !receipt) return;
+  await (db.update(lines)..where((t) => t.id.equals(itemId)))
+      .write(ListItemsTableCompanion(
+    forMealPlanId: meal ? const Value(null) : const Value.absent(),
+    forChoreId: chore ? const Value(null) : const Value.absent(),
+    tickedByExpenseId: receipt ? const Value(null) : const Value.absent(),
+  ));
+}
+
 /// Something made on this device ([id]: an expense, a dinner, a chore) was
 /// deleted before its create was sent. It will never be on the server, so
 /// nothing still queued may name it, and nothing kept here may point at it:

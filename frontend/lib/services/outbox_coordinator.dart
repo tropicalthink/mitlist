@@ -4,7 +4,8 @@ import 'dart:convert';
 import 'package:logger/logger.dart';
 
 import '../repositories/account_repository.dart';
-import '../repositories/outbox_drainer.dart' show forgetLinksTo;
+import '../repositories/outbox_drainer.dart'
+    show forgetLinksTo, forgetUntoldLinks;
 import '../repositories/chore_repository.dart';
 import '../repositories/finance_repository.dart';
 import '../repositories/group_repository.dart';
@@ -422,6 +423,7 @@ class OutboxCoordinator {
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);
     }
+    if (op.type == 'updateItem') await forgetUntoldLinks(_db, op);
     await _db.deleteOutboxOp(opId);
     if (isCreate && entityId != null) {
       // Changes to what was never made can never be sent.

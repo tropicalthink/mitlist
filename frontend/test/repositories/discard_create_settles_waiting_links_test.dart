@@ -247,4 +247,64 @@ void main() {
         ['For Saturday', null, null]);
     expect(await db.outboxCount(), 0);
   });
+
+  test(
+      'dropping the change that was to say what a line is for takes that off '
+      'the line', () async {
+    const meal = '11111111-1111-4111-8111-111111111111';
+    final server = FakeListService();
+    final lists = ListRepository(db: db, remote: server, autoSync: false);
+    addTearDown(lists.dispose);
+    await db.upsertListsRows([
+      ListsTableCompanion(
+        id: const drift.Value('list-1'),
+        groupId: const drift.Value(_groupId),
+        name: const drift.Value('Groceries'),
+        type: const drift.Value('shopping'),
+        createdAt: drift.Value(DateTime.utc(2026)),
+        updatedAt: drift.Value(DateTime.utc(2026)),
+      ),
+    ]);
+    // The line went out before its dinner had synced, so without the link.
+    await lists.createItemOfflineFirst('list-1',
+        const CreateListItemRequest(name: 'Basil', forMealPlanId: meal));
+    await lists.drainOutboxOnce();
+    final line = (await db.getItemsByListOnce('list-1')).single;
+    expect(line.forMealPlanId, meal);
+    expect(server.createItemCalls.single.req.forMealPlanId, isNull);
+    // The edit that followed with it was refused (the person had just been
+    // removed from the household), and they drop it.
+    await db.enqueueOutbox(
+      id: 'tell-link',
+      type: 'updateItem',
+      payload: {
+        'listId': 'list-1',
+        'itemId': line.id,
+        'patch': {'for_meal_plan_id': meal},
+      },
+      idempotencyKey: 'updateItem:${line.id}:link:$meal',
+      entityType: 'listItem',
+      entityId: line.id,
+    );
+    server.itemsToReturn = [
+      ListItem(
+        id: line.id,
+        listId: 'list-1',
+        name: 'Basil',
+        quantity: 1,
+        unit: '',
+        checked: false,
+        position: 0,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    ];
+
+    await coordinator(lists: lists).discardFailedOp('tell-link');
+
+    final after = (await db.getItemsByListOnce('list-1')).single;
+    expect([after.name, after.forMealPlanId], ['Basil', null],
+        reason: 'the server never heard what it was for');
+    expect(await db.outboxCount(), 0);
+  });
 }
