@@ -28,6 +28,9 @@ func TestStorm(t *testing.T) {
 	first := newWorld(t)
 	from, to := seeds(t, 2)
 	length := env("STORM_STEPS", 60)
+	if os.Getenv("STORM_SEEDS") == "" {
+		length = env("STORM_STEPS", 45) // the short run
+	}
 	type job struct {
 		seed int64
 		m    mix

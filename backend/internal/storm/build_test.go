@@ -32,8 +32,10 @@
 // TestPhonesOnOneList (phones_test.go) is the other half: four phones at the
 // same few lines at once, in batches (POST /lists/ops) and one by one, over
 // both servers, with answers lost and requests sent twice, and someone removed
-// or signed out halfway. Run it after touching repositories/list_ahead.go,
-// internal/trip or the idempotency record:
+// or signed out halfway, while three open lists write down only what the live
+// events say (contracts/live). Run it after touching
+// repositories/list_ahead.go, services/list_contents.go, internal/trip or the
+// idempotency record:
 //
 //	MITLIST_STORM=1 STORM_SEEDS=1-300 TEST_DATABASE_URL=... go test ./internal/storm -run Phones -count=1 -timeout 2h
 //
