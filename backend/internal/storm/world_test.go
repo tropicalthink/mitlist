@@ -37,6 +37,7 @@ type world struct {
 	kept   []string
 	once   sync.Once
 	digest string
+	owed   string // finds letters that are due
 
 	deadlocks []string
 

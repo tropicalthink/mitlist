@@ -25,6 +25,10 @@ import (
 // what a request may leave behind without having changed anything.
 var passing = map[string]string{
 	"request_idempotency": "", "auth_sessions": "", "auth_login_limits": "", "auth_access_revocations": "", "storm_clock": "", "schema_migrations": "", "sse_event_retention": "",
+	// how the server itself is doing (internal/watch, internal/people)
+	"daily_counts": "", "gate_counts": "", "gate_states": "", "service_states": "", "outages": "", "numbers_sent": "",
+	// a letter is worked on by itself, whenever it is due; who is owed one is said at once
+	"letters":                 "'data','state','trouble','attempts','generation','code_at','due_at','lease','leased_until','done_at','judged'",
 	"users":                   "'last_active_at','guest_last_seen_at'",
 	"integration_credentials": "'last_used_at','last_used_ip','last_user_agent'",
 }
@@ -48,13 +52,18 @@ func (w *world) digestSQL() string {
 // still waits until nothing changes any more (what goes on after an answer:
 // notifications, digests) and answers the database's digest.
 func (w *world) still() string {
-	w.once.Do(func() { w.digest = w.digestSQL() })
+	w.once.Do(func() {
+		w.digest = w.digestSQL()
+		if len(w.strings("SELECT 'letters' WHERE to_regclass('public.letters') IS NOT NULL")) > 0 {
+			w.owed = "SELECT 'a letter' WHERE EXISTS (SELECT 1 FROM letters WHERE state = 'waiting' AND due_at <= now() AND useful_until > now())"
+		}
+	})
 	last := ""
 	for try := 0; ; try++ {
 		rows := w.strings(w.digest)
 		slices.Sort(rows)
 		now := strings.Join(rows, "\n")
-		if now == last || try > 400 {
+		if now == last && (w.owed == "" || len(w.strings(w.owed)) == 0) || try > 400 {
 			return now
 		}
 		last = now

@@ -120,6 +120,11 @@ func buildAPI() (string, error) {
 			return "", err
 		}
 	}
+	if letters := filepath.Join(src, "internal/services/letters.go"); exists(letters) {
+		if err := patch(letters, "letterPoll    = 5 * time.Second", "letterPoll    = 30 * time.Millisecond"); err != nil {
+			return "", err
+		}
+	}
 	if conns := os.Getenv("STORM_CONNS"); conns != "" {
 		// Few database connections: whoever holds one and needs a second stands out.
 		if err := patch(filepath.Join(src, "internal/db/db.go"),
@@ -147,6 +152,11 @@ func buildAPI() (string, error) {
 		return "", fmt.Errorf("build api: %w: %s", err, out)
 	}
 	return bin, nil
+}
+
+func exists(file string) bool {
+	_, err := os.Stat(file)
+	return err == nil
 }
 
 const controlSource = `package main
