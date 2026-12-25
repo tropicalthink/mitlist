@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"sync"
@@ -81,9 +82,17 @@ func NewLimiter() *Limiter {
 var defaultLimiter = NewLimiter()
 
 func (l *Limiter) Allow(key string, capacity int, refillRate float64, now float64) bool {
-	if capacity <= 0 || refillRate <= 0 {
-		return true
+	ok, _ := l.AllowN(key, capacity, refillRate, now, 1)
+	return ok
+}
+
+// AllowN counts n requests at once, all or none of them: refused, nothing is
+// counted, and wait is how many seconds until they would all be let through.
+func (l *Limiter) AllowN(key string, capacity int, refillRate float64, now float64, n int) (ok bool, wait float64) {
+	if capacity <= 0 || refillRate <= 0 || n <= 0 {
+		return true, 0
 	}
+	n = min(n, capacity)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -108,11 +117,11 @@ func (l *Limiter) Allow(key string, capacity int, refillRate float64, now float6
 	}
 	state.tokens = min(float64(capacity), state.tokens+elapsed*refillRate)
 	state.lastRefill = now
-	if state.tokens < 1 {
-		return false
+	if need := float64(n); state.tokens < need {
+		return false, (need - state.tokens) / refillRate
 	}
-	state.tokens--
-	return true
+	state.tokens -= float64(n)
+	return true, 0
 }
 
 func (l *Limiter) Reset(key string) {
@@ -221,13 +230,21 @@ func UserRateLimit() func(next http.Handler) http.Handler {
 // AllowUser counts n more requests of ctx's user, and says whether they may be
 // made.
 func AllowUser(ctx context.Context, n int) bool {
+	ok, _ := AllowUserOrWait(ctx, n)
+	return ok
+}
+
+// AllowUserOrWait counts n more requests of ctx's user, all or none of them.
+// Refused, nothing is counted, and wait is when they would all be let
+// through: a request that stands for many is not kept out for good by the
+// tries it makes meanwhile.
+func AllowUserOrWait(ctx context.Context, n int) (ok bool, wait time.Duration) {
 	userID := UserIDFromContext(ctx)
-	for range n {
-		if userID != "" && !CheckLimit("ratelimit:user:"+userID, userCapacity, userRefillRate) {
-			return false
-		}
+	if userID == "" {
+		return true, 0
 	}
-	return true
+	ok, seconds := defaultLimiter.AllowN("ratelimit:user:"+userID, userCapacity, userRefillRate, float64(time.Now().UnixNano())/1e9, n)
+	return ok, time.Duration(math.Ceil(seconds)) * time.Second
 }
 
 func CheckLimit(key string, capacity int, refillRate float64, now ...float64) bool {

@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -111,8 +112,8 @@ func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
 	}
 	// It counts as the requests it stands for (as POST /reads does): a batch
 	// is a visit's changes in one request, not a hundred times the budget.
-	if !middleware.AllowUser(r.Context(), len(req.Ops)-1) {
-		w.Header().Set("Retry-After", "1")
+	if ok, wait := middleware.AllowUserOrWait(r.Context(), len(req.Ops)-1); !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())))
 		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
 		return
 	}

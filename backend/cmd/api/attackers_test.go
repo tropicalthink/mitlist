@@ -121,8 +121,8 @@ func TestAListBatchCountsAsItsOps(t *testing.T) {
 	l := idOf(t, s.do("POST", v1+"/lists", map[string]any{"group_id": g, "name": "Batch list", "type": "shopping"}, tok), "list")
 	middleware.ResetLimit("ratelimit:user:" + owner.String())
 
-	batch := func() reply {
-		ops := make([]map[string]any, 100)
+	batch := func(n int) reply {
+		ops := make([]map[string]any, n)
 		for i := range ops {
 			ops[i] = map[string]any{"method": "POST", "path": "/lists/" + l + "/items", "idempotency_key": uuid.NewString(), "body": map[string]any{"name": "thing " + uuid.NewString()[:8]}}
 		}
@@ -130,7 +130,7 @@ func TestAListBatchCountsAsItsOps(t *testing.T) {
 	}
 	sent, refused := 0, 0
 	for range 14 {
-		switch r := batch(); r.status {
+		switch r := batch(100); r.status {
 		case http.StatusOK:
 			sent++
 		case http.StatusTooManyRequests:
@@ -145,6 +145,19 @@ func TestAListBatchCountsAsItsOps(t *testing.T) {
 	var items int
 	require.NoError(t, s.pool.QueryRow(context.Background(), `SELECT count(*) FROM list_items WHERE list_id = $1`, l).Scan(&items))
 	assert.LessOrEqual(t, items, 1100, "lines one person put on a list within seconds")
+
+	// A refused batch has spent nothing: what is left of the budget still
+	// serves the person, and the batch goes through once it has filled up.
+	middleware.ResetLimit("ratelimit:user:" + owner.String())
+	for range 9 {
+		require.Equal(t, http.StatusOK, batch(100).status)
+	}
+	require.Equal(t, http.StatusOK, batch(50).status)
+	require.Equal(t, http.StatusTooManyRequests, batch(100).status, "fifty are left")
+	require.Equal(t, http.StatusTooManyRequests, batch(100).status)
+	for i := range 30 {
+		require.Equal(t, http.StatusOK, batch(1).status, "single change %d after refused batches", i)
+	}
 
 	// A small visit is as cheap as ever.
 	middleware.ResetLimit("ratelimit:user:" + owner.String())
