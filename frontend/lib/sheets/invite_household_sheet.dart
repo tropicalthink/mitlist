@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import '../widgets/scan_code.dart';
 
 import '../models/group_models.dart';
 import '../providers/billing_provider.dart';
@@ -295,37 +295,19 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
                         width: InviteHouseholdSheet._qrSize,
                         height: InviteHouseholdSheet._qrSize,
                       )
-                    : Builder(
-                        builder: (context) {
-                          final qrFg =
-                              Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black;
-                          return QrImageView(
-                            data: buildWebInviteLink(
-                              code,
-                              base:
-                                  ref.watch(inviteLinkBaseProvider).valueOrNull,
-                            ),
-                            version: QrVersions.auto,
-                            size: InviteHouseholdSheet._qrSize,
-                            backgroundColor: Colors.transparent,
-                            eyeStyle: QrEyeStyle(color: qrFg),
-                            dataModuleStyle: QrDataModuleStyle(color: qrFg),
-                            errorCorrectionLevel: QrErrorCorrectLevel.M,
-                            semanticsLabel: l10n.inviteQrSemantic,
-                            errorStateBuilder: (context, _) => SizedBox(
-                              width: InviteHouseholdSheet._qrSize,
-                              height: InviteHouseholdSheet._qrSize,
-                              child: Center(
-                                child: Text(
-                                  l10n.inviteQrUnavailable,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                    : ScanCode(
+                        data: buildWebInviteLink(
+                          code,
+                          base: ref.watch(inviteLinkBaseProvider).valueOrNull,
+                        ),
+                        size: InviteHouseholdSheet._qrSize,
+                        semanticsLabel: l10n.inviteQrSemantic,
+                        unreadable: (context) => Center(
+                          child: Text(
+                            l10n.inviteQrUnavailable,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
                       ),
               ),
             ),
