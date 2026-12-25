@@ -288,6 +288,17 @@ func moneyWriteError(err error) error {
 	return err
 }
 
+// shareWriteError answers a share changed while someone edited the expense.
+func shareWriteError(err error) error {
+	switch {
+	case errors.Is(err, repositories.ErrExpenseChanged):
+		return &api.ConflictError{Message: "someone changed this expense meanwhile; load it again", Reason: "expense_changed"}
+	case errors.Is(err, pgx.ErrNoRows):
+		return api.ErrNotFound
+	}
+	return moneyWriteError(err)
+}
+
 // checkPayer applies the payer rule of one-off and recurring expenses alike:
 // any member may name any member as the payer (D-82). The payer is in the
 // expense, so they are told of it and may change or delete it.
@@ -954,7 +965,7 @@ func (s *FinanceService) CreateSplit(ctx context.Context, userID uuid.UUID, spli
 		split.IsSettled = true
 	}
 	if err := s.financeRepo.CreateSplit(ctx, split); err != nil {
-		return err
+		return shareWriteError(err)
 	}
 	s.publishFinanceEvent("expense:split_created", expense.GroupID, split.ID, "split_id")
 	return nil
@@ -989,7 +1000,7 @@ func (s *FinanceService) UpdateSplit(ctx context.Context, userID uuid.UUID, spli
 		return err
 	}
 	if err := s.financeRepo.UpdateSplit(ctx, split); err != nil {
-		return err
+		return shareWriteError(err)
 	}
 	s.publishFinanceEvent("expense:split_updated", expense.GroupID, split.ID, "split_id")
 	return nil
@@ -1017,8 +1028,8 @@ func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.U
 	if err := checkSplitSet(expense, next); err != nil {
 		return err
 	}
-	if err := s.financeRepo.DeleteSplit(ctx, splitID); err != nil {
-		return err
+	if err := s.financeRepo.DeleteSplit(ctx, expense.ID, splitID); err != nil {
+		return shareWriteError(err)
 	}
 	s.publishFinanceEvent("expense:split_deleted", expense.GroupID, splitID, "split_id")
 	return nil

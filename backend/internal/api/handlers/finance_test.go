@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 )
 
 func TestFinance_CreateExpense(t *testing.T) {
@@ -279,11 +280,11 @@ func TestFinance_ListExpenses(t *testing.T) {
 		CreatedAt:   time.Now().UTC(),
 		UpdatedAt:   time.Now().UTC(),
 	}))
-	require.NoError(t, financeRepo.CreateSplit(context.Background(), &models.Split{
+	require.NoError(t, repositories.InsertSplits(context.Background(), testDB, []models.Split{{
 		ExpenseID: expenseID,
 		UserID:    user.ID,
 		Amount:    5000,
-	}))
+	}}))
 
 	rec := execRequest(t, router, "GET", "/api/v1/expenses?group_id="+group.ID.String(), nil, token)
 	requireStatus(t, rec, http.StatusOK)
@@ -440,9 +441,9 @@ func TestFinance_UpdateExpense_OptimisticConcurrency(t *testing.T) {
 		UpdatedAt:   updatedAt,
 	}
 	require.NoError(t, financeRepo.CreateExpense(context.Background(), expense))
-	require.NoError(t, financeRepo.CreateSplit(context.Background(), &models.Split{
+	require.NoError(t, repositories.InsertSplits(context.Background(), testDB, []models.Split{{
 		ID: uuid.New(), ExpenseID: expense.ID, UserID: user.ID, Amount: 5000, CreatedAt: updatedAt,
-	}))
+	}}))
 
 	url := "/api/v1/expenses/" + expense.ID.String()
 

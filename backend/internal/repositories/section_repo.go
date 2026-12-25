@@ -116,8 +116,10 @@ func (r *SectionRepository) ListGroup(ctx context.Context, listID uuid.UUID) (uu
 }
 
 // SetListSection puts a list in a section, or the whole household's for nil.
+// What is on the list did not change, so neither does its place among the lists,
+// which show the last changed first.
 func (r *SectionRepository) SetListSection(ctx context.Context, listID uuid.UUID, sectionID *uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `UPDATE lists SET section_id = $2, updated_at = now() WHERE id = $1`, listID, sectionID)
+	_, err := r.pool.Exec(ctx, `UPDATE lists SET section_id = $2 WHERE id = $1`, listID, sectionID)
 	return err
 }
 

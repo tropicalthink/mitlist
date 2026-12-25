@@ -392,20 +392,6 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID
 // Splits
 // ------------------------------------------------------------------
 
-// CreateSplit inserts a new split.
-func (r *FinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
-	if s.ID == uuid.Nil {
-		s.ID = uuid.New()
-	}
-	s.CreatedAt = time.Now().UTC()
-
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-		VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-	`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
-	return err
-}
-
 // InsertSplits writes splits, each with its expense's household, in one
 // statement: an expense shared by a whole hall is one insert, not one per
 // person.
@@ -466,34 +452,6 @@ func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []u
 	defer rows.Close()
 
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Split])
-}
-
-// UpdateSplit updates an existing split.
-func (r *FinanceRepo) UpdateSplit(ctx context.Context, s *models.Split) error {
-	cmd, err := r.pool.Exec(ctx, `
-		UPDATE splits
-		SET user_id = $1, amount = $2, is_settled = $3
-		WHERE id = $4
-	`, s.UserID, s.Amount, s.IsSettled, s.ID)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("split not found: %w", pgx.ErrNoRows)
-	}
-	return nil
-}
-
-// DeleteSplit removes a split by ID.
-func (r *FinanceRepo) DeleteSplit(ctx context.Context, id uuid.UUID) error {
-	cmd, err := r.pool.Exec(ctx, `DELETE FROM splits WHERE id = $1`, id)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("split not found: %w", pgx.ErrNoRows)
-	}
-	return nil
 }
 
 // ------------------------------------------------------------------

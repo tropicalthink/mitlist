@@ -212,27 +212,6 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestFinanceRepo_CreateSplit(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewFinanceRepo(mock)
-
-	s := &models.Split{
-		ExpenseID: fixedUUID(),
-		UserID:    fixedUUID(),
-		Amount:    500,
-		IsSettled: false,
-	}
-
-	mock.ExpectExec("INSERT INTO splits").
-		WithArgs(pgxmock.AnyArg(), s.ExpenseID, s.UserID, s.Amount, s.IsSettled, pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-
-	err := repo.CreateSplit(context.Background(), s)
-	require.NoError(t, err)
-	assert.NotEqual(t, uuid.Nil, s.ID)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
 func TestFinanceRepo_ListSplitsByExpense(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewFinanceRepo(mock)
@@ -248,66 +227,6 @@ func TestFinanceRepo_ListSplitsByExpense(t *testing.T) {
 	splits, err := repo.ListSplitsByExpense(context.Background(), eid)
 	require.NoError(t, err)
 	assert.Len(t, splits, 1)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestFinanceRepo_UpdateSplit(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewFinanceRepo(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("UPDATE splits SET").
-		WithArgs(fixedUUID(), int64(300), true, id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
-
-	s := &models.Split{ID: id, UserID: fixedUUID(), Amount: 300, IsSettled: true}
-	err := repo.UpdateSplit(context.Background(), s)
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestFinanceRepo_UpdateSplit_NotFound(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewFinanceRepo(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("UPDATE splits SET").
-		WithArgs(fixedUUID(), int64(300), true, id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-
-	s := &models.Split{ID: id, UserID: fixedUUID(), Amount: 300, IsSettled: true}
-	err := repo.UpdateSplit(context.Background(), s)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "not found")
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestFinanceRepo_DeleteSplit(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewFinanceRepo(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("DELETE FROM splits WHERE id = .*").
-		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 1))
-
-	err := repo.DeleteSplit(context.Background(), id)
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestFinanceRepo_DeleteSplit_NotFound(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewFinanceRepo(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("DELETE FROM splits WHERE id = .*").
-		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 0))
-
-	err := repo.DeleteSplit(context.Background(), id)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
