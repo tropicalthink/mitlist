@@ -1,5 +1,5 @@
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp"><img src="docs/readme/hero-light.webp" width="100%" alt="mitlist: one shared place for the life you manage together. Two phones show a shared shopping list and what everyone owes."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp"><img src="docs/readme/hero-light.webp" width="100%" alt="mitlist: the trick to living together. A red squirrel holds an acorn beside the name; two phones show a shared shopping list and what everyone owes."></picture>
 </p>
 
 <p align="center">
