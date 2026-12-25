@@ -7,6 +7,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // RecipeService implements business logic for recipes and cookbooks.
@@ -325,34 +327,52 @@ func canReadRecipe(ctx context.Context, groups GroupMembershipChecker, shares re
 	return err
 }
 
-// getRecipesForMember batches recipe enrichment for a composite household
-// read whose caller has already proved membership in groupID. The repository
-// still enforces owner, household-visibility, and explicit-share rules.
-func (s *RecipeService) getRecipesForMember(ctx context.Context, userID, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
-	return s.recipeRepo.GetReadableRecipesByIDs(ctx, recipeIDs, userID, groupID)
+// recipesOfMealsForMember are the recipes of the household's meals of some
+// days, for a composite read whose caller proves membership in groupID. The
+// repository still enforces owner, household-visibility and explicit-share
+// rules.
+func (s *RecipeService) recipesOfMealsForMember(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error) {
+	return s.recipeRepo.GetReadableRecipesOfMeals(ctx, userID, groupID, from, to)
 }
 
 // ListRecipes returns the user's own recipes and, when filter.GroupID names a
 // household they belong to, everything shared with that household.
 func (s *RecipeService) ListRecipes(ctx context.Context, userID uuid.UUID, filter repositories.RecipeFilter) ([]models.Recipe, error) {
-	if filter.GroupID != nil {
-		if err := s.requireMembership(ctx, userID, *filter.GroupID); err != nil {
-			return nil, err
-		}
+	var recipes []models.Recipe
+	err := s.readWithGroup(ctx, userID, filter.GroupID, func(ctx context.Context) (err error) {
+		recipes, err = s.recipeRepo.ListRecipes(ctx, userID, filter)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	return s.recipeRepo.ListRecipes(ctx, userID, filter)
+	return recipes, nil
+}
+
+// readWithGroup runs read beside the check that userID lives in groupID, when
+// one is named, whose refusal comes first.
+func (s *RecipeService) readWithGroup(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, read func(context.Context) error) error {
+	return trip.Together(ctx, func(ctx context.Context) error {
+		if groupID == nil {
+			return nil
+		}
+		return s.requireMembership(ctx, userID, *groupID)
+	}, read)
 }
 
 // ListTags returns the tags in use across the recipes the caller can see, so
 // the client can render a filter bar over the whole library rather than over
 // whichever page it happens to have loaded.
 func (s *RecipeService) ListTags(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, limit int) ([]models.RecipeTagCount, error) {
-	if groupID != nil {
-		if err := s.requireMembership(ctx, userID, *groupID); err != nil {
-			return nil, err
-		}
+	var tags []models.RecipeTagCount
+	err := s.readWithGroup(ctx, userID, groupID, func(ctx context.Context) (err error) {
+		tags, err = s.recipeRepo.ListDistinctTags(ctx, userID, groupID, limit)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
-	return s.recipeRepo.ListDistinctTags(ctx, userID, groupID, limit)
+	return tags, nil
 }
 
 // CreateIngredient adds an ingredient to an existing recipe.
@@ -367,18 +387,36 @@ func (s *RecipeService) CreateStep(ctx context.Context, step *models.RecipeStep)
 }
 
 func (s *RecipeService) ListIngredientsForRecipe(ctx context.Context, userID, recipeID uuid.UUID) ([]models.RecipeIngredient, error) {
-	if _, err := s.GetRecipe(ctx, userID, recipeID); err != nil {
+	var ings []models.RecipeIngredient
+	err := s.readWithRecipe(ctx, userID, recipeID, func(ctx context.Context) (err error) {
+		ings, err = s.recipeRepo.ListIngredients(ctx, recipeID)
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
-	ings, err := s.recipeRepo.ListIngredients(ctx, recipeID)
-	return withRanges(ings), err
+	return withRanges(ings), nil
+}
+
+// readWithRecipe runs read beside the check that userID may open the recipe,
+// whose refusal comes first: what was read is not to be given out then.
+func (s *RecipeService) readWithRecipe(ctx context.Context, userID, recipeID uuid.UUID, read func(context.Context) error) error {
+	return trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.GetRecipe(ctx, userID, recipeID)
+		return err
+	}, read)
 }
 
 func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID uuid.UUID) ([]models.RecipeStep, error) {
-	if _, err := s.GetRecipe(ctx, userID, recipeID); err != nil {
+	var steps []models.RecipeStep
+	err := s.readWithRecipe(ctx, userID, recipeID, func(ctx context.Context) (err error) {
+		steps, err = s.recipeRepo.ListSteps(ctx, recipeID)
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
-	return s.recipeRepo.ListSteps(ctx, recipeID)
+	return steps, nil
 }
 
 // UpdateRecipe updates a recipe (owner only).
@@ -462,20 +500,25 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 
 // ShareRecipe shares a recipe with another user (owner only).
 func (s *RecipeService) ShareRecipe(ctx context.Context, userID, recipeID, sharedWithUserID uuid.UUID, permission string) error {
-	recipe, err := s.recipeRepo.GetRecipeByID(ctx, recipeID)
-	if err != nil {
-		if err.Error() == "recipe not found" {
-			return api.ErrNotFound
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		recipe, err := s.recipeRepo.GetRecipeByID(ctx, recipeID)
+		if err != nil {
+			if err.Error() == "recipe not found" {
+				return api.ErrNotFound
+			}
+			return err
 		}
+		return s.requireOwner(ctx, recipe, userID)
+	}, func(ctx context.Context) error {
+		// Confirm the recipient exists. Without this the endpoint happily
+		// stored a share row for any UUID posted at it.
+		if _, err := s.userRepo.GetByID(ctx, sharedWithUserID); err != nil {
+			return refusal(err, &api.ValidationError{Field: "shared_with_user_id", Message: "unknown user"})
+		}
+		return nil
+	})
+	if err != nil {
 		return err
-	}
-	if err := s.requireOwner(ctx, recipe, userID); err != nil {
-		return err
-	}
-	// Confirm the recipient exists. Without this the endpoint happily stored a
-	// share row for any UUID posted at it.
-	if _, err := s.userRepo.GetByID(ctx, sharedWithUserID); err != nil {
-		return refusal(err, &api.ValidationError{Field: "shared_with_user_id", Message: "unknown user"})
 	}
 	if permission == "" {
 		permission = "view"
@@ -539,54 +582,58 @@ func (s *RecipeService) ListCollections(ctx context.Context, userID uuid.UUID, g
 // reader gets it back when they rejoin the household or the owner re-shares
 // it. A page can therefore hold fewer than limit recipes.
 func (s *RecipeService) ListCollectionRecipes(ctx context.Context, userID, collectionID uuid.UUID, limit, offset int) ([]models.Recipe, error) {
-	collection, err := s.recipeRepo.GetCollectionByID(ctx, collectionID)
+	var filed []models.Recipe
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.GetCollection(ctx, userID, collectionID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		filed, err = s.recipeRepo.ListRecipesByCollection(ctx, collectionID, limit, offset)
+		return err
+	})
 	if err != nil {
-		if err.Error() == "collection not found" {
-			return nil, api.ErrNotFound
+		return nil, err
+	}
+	hidden := make([]bool, len(filed))
+	asks := make([]func(context.Context) error, len(filed))
+	for i := range filed {
+		asks[i] = func(ctx context.Context) error {
+			err := canReadRecipe(ctx, s.groupRepo, s.recipeRepo, userID, &filed[i])
+			hidden[i] = errors.Is(err, api.ErrPermissionDenied)
+			if hidden[i] {
+				return nil
+			}
+			return err
 		}
-		return nil, err
 	}
-	if err := s.requireCollectionReader(ctx, collection, userID); err != nil {
-		return nil, err
-	}
-	filed, err := s.recipeRepo.ListRecipesByCollection(ctx, collectionID, limit, offset)
-	if err != nil {
+	if err := trip.Together(ctx, asks...); err != nil {
 		return nil, err
 	}
 	readable := make([]models.Recipe, 0, len(filed))
 	for i := range filed {
-		err := canReadRecipe(ctx, s.groupRepo, s.recipeRepo, userID, &filed[i])
-		if err == nil {
+		if !hidden[i] {
 			readable = append(readable, filed[i])
-			continue
-		}
-		if !errors.Is(err, api.ErrPermissionDenied) {
-			return nil, err
 		}
 	}
 	return readable, nil
 }
 
-// UpdateCollection renames a cookbook or changes which household it is shared
-// with (owner only).
-func (s *RecipeService) UpdateCollection(ctx context.Context, userID uuid.UUID, collection *models.Collection) error {
-	existing, err := s.recipeRepo.GetCollectionByID(ctx, collection.ID)
+// UpdateCollection makes change to a cookbook: its name, or which household it
+// is shared with (owner only).
+func (s *RecipeService) UpdateCollection(ctx context.Context, userID, collectionID uuid.UUID, change func(*models.Collection)) (*models.Collection, error) {
+	collection, err := s.GetCollection(ctx, userID, collectionID)
 	if err != nil {
-		if err.Error() == "collection not found" {
-			return api.ErrNotFound
-		}
-		return err
+		return nil, err
 	}
-	if err := s.requireCollectionOwner(ctx, existing, userID); err != nil {
-		return err
+	if err := s.requireCollectionOwner(ctx, collection, userID); err != nil {
+		return nil, err
 	}
+	change(collection)
 	if collection.GroupID != nil {
 		if err := s.requireMembership(ctx, userID, *collection.GroupID); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	collection.UserID = existing.UserID
-	return s.recipeRepo.UpdateCollection(ctx, collection)
+	return collection, s.recipeRepo.UpdateCollection(ctx, collection)
 }
 
 // DeleteCollection removes a collection (owner only).
@@ -610,17 +657,13 @@ func (s *RecipeService) DeleteCollection(ctx context.Context, userID, collection
 // GetRecipe is what stops a caller filing a recipe that does not exist or that
 // they cannot see; before 000058 this checked neither.
 func (s *RecipeService) AddToCollection(ctx context.Context, userID, collectionID, recipeID uuid.UUID) error {
-	collection, err := s.recipeRepo.GetCollectionByID(ctx, collectionID)
-	if err != nil {
-		if err.Error() == "collection not found" {
-			return api.ErrNotFound
-		}
+	if err := trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.GetCollection(ctx, userID, collectionID)
 		return err
-	}
-	if err := s.requireCollectionReader(ctx, collection, userID); err != nil {
+	}, func(ctx context.Context) error {
+		_, err := s.GetRecipe(ctx, userID, recipeID)
 		return err
-	}
-	if _, err = s.GetRecipe(ctx, userID, recipeID); err != nil {
+	}); err != nil {
 		return err
 	}
 	cr := &models.CollectionRecipe{

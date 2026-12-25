@@ -12,6 +12,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 type ListItemPhotoService struct {
@@ -149,22 +150,25 @@ func (s *ListItemPhotoService) ListByList(ctx context.Context, userID, groupID, 
 	if groupID == uuid.Nil {
 		return nil, &api.ValidationError{Field: "group_id", Message: "group_id is required"}
 	}
-	if err := s.requireMembership(ctx, userID, groupID); err != nil {
-		return nil, err
-	}
-
-	list, err := s.listRepo.GetListByID(ctx, listID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
+	var byItem map[uuid.UUID][]models.Attachment
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		return s.requireMembership(ctx, userID, groupID)
+	}, func(ctx context.Context) error {
+		list, err := s.listRepo.GetListByID(ctx, listID)
+		if err != nil {
+			if err == pgx.ErrNoRows {
+				return &api.NotFoundError{Resource: "list", ID: listID.String()}
+			}
+			return err
 		}
-		return nil, err
-	}
-	if list.GroupID != groupID {
-		return nil, &api.PermissionDeniedError{Message: "list does not belong to this group"}
-	}
-
-	byItem, err := s.itemAttachRepo.ListReadyAttachmentsByList(ctx, listID)
+		if list.GroupID != groupID {
+			return &api.PermissionDeniedError{Message: "list does not belong to this group"}
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		byItem, err = s.itemAttachRepo.ListReadyAttachmentsByList(ctx, listID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

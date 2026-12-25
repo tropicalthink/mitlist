@@ -25,7 +25,7 @@ func (h *PinwallMediaHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *PinwallMediaHandler) Attach(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -54,7 +54,7 @@ func (h *PinwallMediaHandler) Attach(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PinwallMediaHandler) List(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -81,7 +81,7 @@ func (h *PinwallMediaHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PinwallMediaHandler) Detach(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

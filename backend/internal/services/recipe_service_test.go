@@ -270,7 +270,7 @@ func TestRecipeService_ListRecipes(t *testing.T) {
 		svc, recipeRepo, groupRepo, _ := newRecipeSvc()
 		memberOf(groupRepo, groupID, userID)
 		filter := repositories.RecipeFilter{GroupID: &groupID, Tags: []string{"dessert"}, Limit: 50}
-		recipeRepo.On("ListRecipes", ctx, userID, filter).Return([]models.Recipe{{Title: "Cake"}}, nil)
+		recipeRepo.On("ListRecipes", mock.Anything, userID, filter).Return([]models.Recipe{{Title: "Cake"}}, nil)
 
 		out, err := svc.ListRecipes(ctx, userID, filter)
 		require.NoError(t, err)
@@ -316,9 +316,9 @@ func TestRecipeService_ShareRecipe(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		svc, recipeRepo, _, userRepo := newRecipeSvc()
 
-		recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
-		userRepo.On("GetByID", ctx, sharedWith).Return(&models.User{ID: sharedWith}, nil)
-		recipeRepo.On("CreateRecipeShare", ctx, mock.AnythingOfType("*models.RecipeShare")).Return(nil)
+		recipeRepo.On("GetRecipeByID", mock.Anything, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
+		userRepo.On("GetByID", mock.Anything, sharedWith).Return(&models.User{ID: sharedWith}, nil)
+		recipeRepo.On("CreateRecipeShare", mock.Anything, mock.AnythingOfType("*models.RecipeShare")).Return(nil)
 
 		err := svc.ShareRecipe(ctx, userID, recipeID, sharedWith, "view")
 		require.NoError(t, err)
@@ -328,8 +328,8 @@ func TestRecipeService_ShareRecipe(t *testing.T) {
 		stranger := uuid.New()
 		svc, recipeRepo, _, userRepo := newRecipeSvc()
 
-		recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
-		userRepo.On("GetByID", ctx, stranger).Return(nil, errors.New("user not found"))
+		recipeRepo.On("GetRecipeByID", mock.Anything, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
+		userRepo.On("GetByID", mock.Anything, stranger).Return(nil, errors.New("user not found"))
 
 		err := svc.ShareRecipe(ctx, userID, recipeID, stranger, "view")
 		require.Error(t, err)
@@ -349,7 +349,7 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 	t.Run("create collection", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
-		recipeRepo.On("CreateCollection", ctx, mock.AnythingOfType("*models.Collection")).Return(nil)
+		recipeRepo.On("CreateCollection", mock.Anything, mock.AnythingOfType("*models.Collection")).Return(nil)
 
 		collection := &models.Collection{Name: "Favorites"}
 		err := svc.CreateCollection(ctx, userID, collection)
@@ -360,7 +360,7 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 	t.Run("get collection owner", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
-		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
+		recipeRepo.On("GetCollectionByID", mock.Anything, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
 
 		c, err := svc.GetCollection(ctx, userID, collectionID)
 		require.NoError(t, err)
@@ -370,9 +370,9 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 	t.Run("add to collection", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
-		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
-		recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
-		recipeRepo.On("CreateCollectionRecipe", ctx, mock.AnythingOfType("*models.CollectionRecipe")).Return(nil)
+		recipeRepo.On("GetCollectionByID", mock.Anything, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
+		recipeRepo.On("GetRecipeByID", mock.Anything, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
+		recipeRepo.On("CreateCollectionRecipe", mock.Anything, mock.AnythingOfType("*models.CollectionRecipe")).Return(nil)
 
 		err := svc.AddToCollection(ctx, userID, collectionID, recipeID)
 		require.NoError(t, err)
@@ -382,9 +382,9 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 		otherUserID := uuid.New()
 
-		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
-		recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: otherUserID}, nil)
-		recipeRepo.On("GetRecipeShareByUser", ctx, recipeID, userID).Return(nil, errors.New("recipe share not found"))
+		recipeRepo.On("GetCollectionByID", mock.Anything, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
+		recipeRepo.On("GetRecipeByID", mock.Anything, recipeID).Return(&models.Recipe{ID: recipeID, UserID: otherUserID}, nil)
+		recipeRepo.On("GetRecipeShareByUser", mock.Anything, recipeID, userID).Return(nil, errors.New("recipe share not found"))
 
 		err := svc.AddToCollection(ctx, userID, collectionID, recipeID)
 		require.Error(t, err)
@@ -395,8 +395,8 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 	t.Run("remove from collection", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
-		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
-		recipeRepo.On("DeleteCollectionRecipe", ctx, collectionID, recipeID).Return(nil)
+		recipeRepo.On("GetCollectionByID", mock.Anything, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
+		recipeRepo.On("DeleteCollectionRecipe", mock.Anything, collectionID, recipeID).Return(nil)
 
 		err := svc.RemoveFromCollection(ctx, userID, collectionID, recipeID)
 		require.NoError(t, err)
@@ -405,8 +405,8 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 	t.Run("list collection recipes as owner", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
-		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
-		recipeRepo.On("ListRecipesByCollection", ctx, collectionID, 50, 0).Return([]models.Recipe{{ID: recipeID, UserID: userID}}, nil)
+		recipeRepo.On("GetCollectionByID", mock.Anything, collectionID).Return(&models.Collection{ID: collectionID, UserID: userID}, nil)
+		recipeRepo.On("ListRecipesByCollection", mock.Anything, collectionID, 50, 0).Return([]models.Recipe{{ID: recipeID, UserID: userID}}, nil)
 
 		recipes, err := svc.ListCollectionRecipes(ctx, userID, collectionID, 50, 0)
 		require.NoError(t, err)
@@ -417,7 +417,7 @@ func TestRecipeService_CollectionOperations(t *testing.T) {
 	t.Run("list collection recipes denied for non-owner", func(t *testing.T) {
 		svc, recipeRepo, _, _ := newRecipeSvc()
 
-		recipeRepo.On("GetCollectionByID", ctx, collectionID).Return(&models.Collection{ID: collectionID, UserID: uuid.New()}, nil)
+		recipeRepo.On("GetCollectionByID", mock.Anything, collectionID).Return(&models.Collection{ID: collectionID, UserID: uuid.New()}, nil)
 
 		_, err := svc.ListCollectionRecipes(ctx, userID, collectionID, 50, 0)
 		require.Error(t, err)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // publishDomainEvent is the common service-side event boundary. Domain events
@@ -38,6 +39,17 @@ func publishDomainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, paylo
 	}
 }
 
+// accessEnds is the event that ends someone's streams and tells the
+// household: save goes with the change that ends their access, tell after it
+// (sse.Hub.Along).
+func accessEnds(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (save []trip.Statement, tell func()) {
+	event, ok := domainEvent(hub, eventType, groupID, payload)
+	if !ok {
+		return nil, func() {}
+	}
+	return hub.Along(event)
+}
+
 func domainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (sse.Event, bool) {
 	if hub == nil || groupID == uuid.Nil {
 		return sse.Event{}, false
@@ -65,7 +77,12 @@ func PublishMembersLeft(hub *sse.Hub, left []repositories.EndedMembership) {
 // the dinners nobody cooks yet.
 func publishMemberGone(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) {
 	publishDomainEvent(hub, eventType, groupID, payload)
-	publishDomainEvent(hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": payload["user_id"]})
+	publishWentWith(hub, groupID, payload["user_id"])
+}
+
+// publishWentWith is publishMemberGone's news of what went with userID.
+func publishWentWith(hub *sse.Hub, groupID uuid.UUID, userID string) {
+	publishDomainEvent(hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID})
 	publishDomainEvent(hub, "chore:updated", groupID, map[string]string{"group_id": groupID.String()})
 	publishDomainEvent(hub, "meal_plan:updated", groupID, map[string]string{"group_id": groupID.String()})
 }

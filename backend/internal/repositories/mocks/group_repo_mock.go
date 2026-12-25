@@ -2,7 +2,7 @@ package mocks
 
 import (
 	"context"
-	"time"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -14,19 +14,72 @@ import (
 // MockGroupRepo is a mock implementation of repositories.GroupRepo.
 type MockGroupRepo struct {
 	mock.Mock
+	// Changes is what ChangeMember was asked to save.
+	Changes []repositories.MemberChange
 }
 
-func (m *MockGroupRepo) WithTx(ctx context.Context, fn func(txRepo repositories.GroupRepo) error) error {
-	args := m.Called(ctx, mock.Anything)
-	if args.Error(0) != nil {
-		return args.Error(0)
+// ChangeMember asks decide about the household a test's expectation returns.
+func (m *MockGroupRepo) ChangeMember(ctx context.Context, q repositories.MemberQuestion, decide func(repositories.HouseholdNow) (repositories.MemberChange, error)) ([]uuid.UUID, error) {
+	args := m.Called(ctx, q)
+	change, err := decide(args.Get(0).(repositories.HouseholdNow))
+	if err != nil {
+		return nil, err
 	}
-	return fn(m)
+	if args.Error(1) == nil {
+		m.Changes = append(m.Changes, change)
+	}
+	return nil, args.Error(1)
 }
 
-func (m *MockGroupRepo) LockGroup(ctx context.Context, groupID uuid.UUID) error {
-	args := m.Called(ctx, groupID)
-	return args.Error(0)
+// Join asks may about the household a test's expectation returns first, and
+// answers the second.
+func (m *MockGroupRepo) Join(ctx context.Context, code string, userID uuid.UUID, may func(repositories.InvitedInto) error) (*repositories.Joined, error) {
+	args := m.Called(ctx, code, userID)
+	if err := args.Error(2); err != nil {
+		return nil, err
+	}
+	if err := may(args.Get(0).(repositories.InvitedInto)); err != nil && !errors.Is(err, repositories.ErrMembershipExists) {
+		return nil, err
+	}
+	return args.Get(1).(*repositories.Joined), nil
+}
+
+func (m *MockGroupRepo) ViewInvite(ctx context.Context, code string, reader *uuid.UUID) (*repositories.InviteView, error) {
+	args := m.Called(ctx, code, reader)
+	view, _ := args.Get(0).(*repositories.InviteView)
+	return view, args.Error(1)
+}
+
+// CreateHousehold is an expected CreateGroup and CreateMembership.
+func (m *MockGroupRepo) CreateHousehold(ctx context.Context, group *models.Group, first *models.GroupMembership) error {
+	if err := m.CreateGroup(ctx, group); err != nil {
+		return err
+	}
+	first.GroupID = group.ID
+	return m.CreateMembership(ctx, first)
+}
+
+// SaveGroup is an expected UpdateGroup, and what goes with it.
+func (m *MockGroupRepo) SaveGroup(ctx context.Context, group *models.Group, with repositories.GroupEdit) error {
+	if with.NewCurrency != nil {
+		if recorded, err := m.HasMoneyRecords(ctx, group.ID); err != nil {
+			return err
+		} else if recorded {
+			return with.NewCurrency
+		}
+	}
+	if err := m.UpdateGroup(ctx, group); err != nil {
+		return err
+	}
+	if with.TimeZone != nil {
+		if err := m.SetTimeZone(ctx, group.ID, *with.TimeZone); err != nil {
+			return err
+		}
+	}
+	if with.News != nil {
+		return m.RecordHouseholdChange(ctx, *with.News)
+	}
+	return nil
 }
 
 func (m *MockGroupRepo) CreateGroup(ctx context.Context, group *models.Group) error {
@@ -85,8 +138,8 @@ func (m *MockGroupRepo) HasMoneyRecords(ctx context.Context, groupID uuid.UUID) 
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
-	args := m.Called(ctx, id)
+func (m *MockGroupRepo) DeleteGroup(ctx context.Context, id, lastMember uuid.UUID) ([]string, error) {
+	args := m.Called(ctx, id, lastMember)
 	keys, _ := args.Get(0).([]string)
 	return keys, args.Error(1)
 }
@@ -109,21 +162,6 @@ func (m *MockGroupRepo) UpdateMembership(ctx context.Context, membership *models
 	return args.Error(0)
 }
 
-func (m *MockGroupRepo) EndMembership(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
-	return args.Error(0)
-}
-
-func (m *MockGroupRepo) SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error {
-	args := m.Called(ctx, groupID, userID, leavesOn)
-	return args.Error(0)
-}
-
-func (m *MockGroupRepo) ExpireInvites(ctx context.Context, groupID uuid.UUID) error {
-	args := m.Called(ctx, groupID)
-	return args.Error(0)
-}
-
 func (m *MockGroupRepo) CreateInvite(ctx context.Context, invite *models.GroupInvite) error {
 	args := m.Called(ctx, invite)
 	return args.Error(0)
@@ -133,14 +171,6 @@ func (m *MockGroupRepo) GetInviteByCode(ctx context.Context, code string) (*mode
 	args := m.Called(ctx, code)
 	if i := args.Get(0); i != nil {
 		return i.(*models.GroupInvite), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockGroupRepo) NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error) {
-	args := m.Called(ctx, groupID)
-	if id := args.Get(0); id != nil {
-		return id.(*uuid.UUID), args.Error(1)
 	}
 	return nil, args.Error(1)
 }
@@ -188,26 +218,6 @@ func (m *MockGroupRepo) GetPastMembership(ctx context.Context, groupID, userID u
 		return p.(*models.PastMembership), args.Error(1)
 	}
 	return nil, args.Error(1)
-}
-
-func (m *MockGroupRepo) RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error {
-	args := m.Called(ctx, id, removedBy)
-	return args.Error(0)
-}
-
-func (m *MockGroupRepo) RestoreMembership(ctx context.Context, id, userID uuid.UUID) error {
-	args := m.Called(ctx, id, userID)
-	return args.Error(0)
-}
-
-func (m *MockGroupRepo) AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error {
-	args := m.Called(ctx, groupID, userID, askedBy, leavesOn)
-	return args.Error(0)
-}
-
-func (m *MockGroupRepo) EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error {
-	args := m.Called(ctx, groupID, userID, contested)
-	return args.Error(0)
 }
 
 // RecordHouseholdChange records nothing unless a test sets an expectation

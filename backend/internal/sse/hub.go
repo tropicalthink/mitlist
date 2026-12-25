@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -14,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // Event is a message broadcast to SSE subscribers.
@@ -50,6 +52,13 @@ type Store interface {
 // existing embedders retain the original, local-only behavior.
 type Watcher interface {
 	Watch(ctx context.Context) (<-chan Event, error)
+}
+
+// Keeper is implemented by stores that can store an event within the
+// transaction of the change it tells of.
+type Keeper interface {
+	// Keep stores event and completes it with what the store gave it.
+	Keep(event *Event) trip.Statement
 }
 
 // PresenceSharer is implemented by stores that tell the other API nodes who
@@ -97,11 +106,18 @@ type Hub struct {
 	seenOrder     []string // the ids in seen, oldest at seenNext once full
 	seenNext      int
 	// storing counts the batches storeLater is still trying to store.
-	storing     atomic.Int32
+	storing atomic.Int32
+	// outbox is what was published and is not stored yet; posting says a
+	// goroutine is at it.
+	outboxMu    sync.Mutex
+	outbox      []outgoing
+	posting     bool
 	observersMu sync.RWMutex
 	observers   []func(Event)
 	// shopping is who is on a shopping trip in each household (shopping.go).
 	shopping *shoppingBoard
+	// sharing tells the other nodes of the trips said to this one.
+	sharing safego.Lanes
 	// shown is each household's online users as its streams last saw them,
 	// what the next presence delta is counted from. Guarded by mu.
 	shown map[string]map[string]struct{}
@@ -412,6 +428,17 @@ func (h *Hub) Publish(groupID string, event Event) {
 	h.PublishMany([]Event{event})
 }
 
+// Along is for news that takes someone's access away: save stores event with
+// the change it tells of, so that neither is ever there without the other,
+// and tell publishes it once that is saved.
+func (h *Hub) Along(event Event) (save []trip.Statement, tell func()) {
+	kept := &event
+	if store, ok := h.store.(Keeper); ok {
+		save = []trip.Statement{store.Keep(kept)}
+	}
+	return save, func() { h.Publish(kept.GroupID, *kept) }
+}
+
 // BatchAppender is implemented by stores that can persist several events in
 // one write (PostgresStore: one INSERT, so one commit).
 type BatchAppender interface {
@@ -420,7 +447,103 @@ type BatchAppender interface {
 
 // PublishMany publishes events in order, as Publish publishes each, storing
 // them in one write when the store can. Each event needs its GroupID.
+//
+// With a store it returns before they are stored: whoever made the change
+// need not wait for its news to be saved. One line (outbox) keeps every
+// event of this process in the order it was published, and what gathers
+// while one write is under way goes in the next. The exception is news that
+// takes someone's access away, which is out when PublishMany returns.
 func (h *Hub) PublishMany(events []Event) {
+	if len(events) == 0 {
+		return
+	}
+	if h.store == nil {
+		h.publish(events)
+		return
+	}
+	waiting := h.post(outgoing{events: slices.Clone(events)})
+	if waiting > maxOutbox || slices.ContainsFunc(events, endsAccess) {
+		h.Flush(persistTimeout)
+	}
+}
+
+// outgoing is one publish on its way out; done, if set, is closed when
+// everything before it and it are out.
+type outgoing struct {
+	events []Event
+	done   chan struct{}
+}
+
+// maxOutbox is how many publishes may wait to be stored; past that, the
+// next waits for them.
+const maxOutbox = 2048
+
+// post puts out in line and says how long the line is.
+func (h *Hub) post(out outgoing) int {
+	h.outboxMu.Lock()
+	h.outbox = append(h.outbox, out)
+	waiting := len(h.outbox)
+	start := !h.posting
+	h.posting = true
+	h.outboxMu.Unlock()
+	if start {
+		safego.Go("publish live events", h.publishOutbox)
+	}
+	return waiting
+}
+
+// endsAccess reports whether event is what ends the streams of someone who
+// is no longer in the household.
+func endsAccess(event Event) bool {
+	return event.Type == "member:removed" || event.Type == "member:left" || event.Type == "group:deleted"
+}
+
+// Flush waits, up to limit, until every event published so far is out.
+func (h *Hub) Flush(limit time.Duration) {
+	done := make(chan struct{})
+	h.post(outgoing{done: done})
+	select {
+	case <-done:
+	case <-time.After(limit):
+	}
+}
+
+func (h *Hub) publishOutbox() {
+	for {
+		h.outboxMu.Lock()
+		line := h.outbox
+		h.outbox = nil
+		h.posting = len(line) > 0
+		h.outboxMu.Unlock()
+		if len(line) == 0 {
+			return
+		}
+		var events []Event
+		send := func() {
+			batch := events
+			events = nil
+			if len(batch) > 0 {
+				_ = safego.Run("publish live events", func() { h.publish(batch) })
+			}
+		}
+		for _, out := range line {
+			if len(events) > 0 && len(events)+len(out.events) > maxStored {
+				send()
+			}
+			events = append(events, out.events...)
+			if out.done != nil {
+				send()
+				close(out.done)
+			}
+		}
+		send()
+	}
+}
+
+// maxStored is how many events go in one write.
+const maxStored = 500
+
+func (h *Hub) publish(events []Event) {
 	for i := range events {
 		if events[i].Version == 0 {
 			events[i].Version = EventSchemaVersion
@@ -469,7 +592,10 @@ func (h *Hub) endShoppingOfFormerMember(event Event) {
 		UserID string `json:"user_id"`
 	}
 	if json.Unmarshal(event.Payload, &left) == nil && left.UserID != "" {
-		h.EndShopping(event.GroupID, left.UserID)
+		if h.shopping.end(event.GroupID, left.UserID) {
+			h.publishShopping(event.GroupID)
+		}
+		h.shareShopping(event.GroupID, ShoppingTrip{UserID: left.UserID})
 	}
 }
 
@@ -483,7 +609,9 @@ const persistTimeout = 5 * time.Second
 func (h *Hub) persist(events []Event) {
 	var durable []int
 	for i := range events {
-		if !events[i].Transient {
+		// A household that is gone keeps no events; one with an id is stored
+		// (Along).
+		if !events[i].Transient && events[i].ID == "" && events[i].Type != "group:deleted" {
 			durable = append(durable, i)
 		}
 	}

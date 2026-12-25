@@ -59,6 +59,7 @@ func TestFinanceSettlementNewsWaitsOutTheNight(t *testing.T) {
 	requireStatus(t, rec, http.StatusOK)
 
 	count := func(user uuid.UUID, nType string) int {
+		newsSaved(t)
 		var n int
 		require.NoError(t, testDB.QueryRow(ctx,
 			`SELECT count(*) FROM notifications WHERE user_id = $1 AND type = $2`, user, nType).Scan(&n))
@@ -71,6 +72,7 @@ func TestFinanceSettlementNewsWaitsOutTheNight(t *testing.T) {
 	code, waiting := recordSettlement(t, router, h.group.ID, h.member.ID, h.other.ID, 1000, memberTok)
 	require.Equal(t, http.StatusCreated, code)
 
+	newsSaved(t)
 	jobs.NewActivityNotificationDigest(testDB, notif, logger.New("test")).RunAt(now.Add(5*time.Hour + 30*time.Minute))
 	require.Equal(t, 1, count(h.other.ID, models.NotificationTypeSettlementRequested),
 		"the waiting payment arrives in the morning, the one its receiver already confirmed does not")
@@ -125,11 +127,13 @@ func TestFinanceSettlementNewsHeldOvernightFollowsThePayment(t *testing.T) {
 	require.Less(t, rec.Code, 300)
 
 	count := func(user uuid.UUID, nType string) int {
+		newsSaved(t)
 		var n int
 		require.NoError(t, testDB.QueryRow(ctx,
 			`SELECT count(*) FROM notifications WHERE user_id = $1 AND type = $2`, user, nType).Scan(&n))
 		return n
 	}
+	newsSaved(t)
 	jobs.NewActivityNotificationDigest(testDB, notif, logger.New("test")).RunAt(now.Add(5*time.Hour + 30*time.Minute))
 	require.Zero(t, count(h.other.ID, models.NotificationTypeSettlementRequested),
 		"a payment cancelled, declined or deleted in the night still asked to be confirmed in the morning")

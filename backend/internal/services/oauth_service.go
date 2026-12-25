@@ -241,7 +241,7 @@ func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *pro
 	if err := s.userRepo.Update(ctx, guest); err != nil {
 		return nil, fmt.Errorf("upgrade guest: %w", err)
 	}
-	publishMemberUpdated(ctx, s.hub, s.userRepo, guest.ID)
+	publishMemberUpdated(ctx, s.hub, s.userRepo, guest.ID, nil)
 	if err := s.authRepo.CreateOAuthAccount(ctx, &models.OAuthAccount{
 		UserID:         guest.ID,
 		Provider:       id.Provider,

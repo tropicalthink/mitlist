@@ -4,9 +4,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ErrInviteGuessLimit answers a spoken invite code from a sender who has
@@ -67,16 +71,50 @@ func (g *InviteGuessGuard) Check(ctx context.Context) error {
 	if g == nil || g.limits == nil {
 		return nil
 	}
+	var checks []func(context.Context) error
 	for _, b := range g.budgets(ctx) {
-		spent, err := g.limits.AttemptsSpent(ctx, b.key, b.limit, inviteGuessWindow)
-		if err != nil {
+		checks = append(checks, func(ctx context.Context) error {
+			spent, err := g.limits.AttemptsSpent(ctx, b.key, b.limit, inviteGuessWindow)
+			if err == nil && spent {
+				err = ErrInviteGuessLimit
+			}
+			return err
+		})
+	}
+	return trip.Together(ctx, checks...)
+}
+
+// Guard runs open, which looks up what code opens, for whoever may still guess
+// spoken codes: one that opens nothing (pgx.ErrNoRows) counts against its
+// sender. It returns errNoSuchInvite for a code that opens nothing. open runs
+// beside the check, and must ask allowed before it changes anything.
+func (g *InviteGuessGuard) Guard(ctx context.Context, code string, open func(ctx context.Context, allowed func() error) error) error {
+	spoken := IsSpokenInviteCode(code)
+	checked := make(chan struct{})
+	refused := errors.New("the invite guess check did not end")
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		defer close(checked)
+		var err error
+		if spoken {
+			err = g.Check(ctx)
+		}
+		refused = err
+		return err
+	}, func(ctx context.Context) error {
+		return open(ctx, func() error {
+			trip.Pause(ctx, func() { <-checked })
+			return refused
+		})
+	})
+	if !errors.Is(err, pgx.ErrNoRows) && !isNotFound(err) {
+		return err
+	}
+	if spoken {
+		if err := g.Miss(ctx); err != nil {
 			return err
 		}
-		if spent {
-			return ErrInviteGuessLimit
-		}
 	}
-	return nil
+	return errNoSuchInvite
 }
 
 // Miss records a spoken code that matched no invite.

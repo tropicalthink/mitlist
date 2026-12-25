@@ -301,19 +301,6 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 	return events, nil
 }
 
-// RecordChoreTurnChange keeps a chore turn skipped, rescheduled or handed on
-// for the feed.
-func (r *ActivityRepository) RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error {
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO chore_turn_changes (group_id, chore_id, kind, changed_by, assignee_before, assignee_after, due_after)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		c.GroupID, c.ChoreID, c.Kind, c.ChangedBy, c.AssigneeBefore, c.AssigneeAfter, c.DueAfter)
-	if err != nil {
-		return fmt.Errorf("record chore turn change: %w", err)
-	}
-	return nil
-}
-
 // CountWeeklyActivity returns counts of household activity over the past 7 days.
 func (r *ActivityRepository) CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error) {
 	cutoff := time.Now().UTC().AddDate(0, 0, -7)

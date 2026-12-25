@@ -25,7 +25,7 @@ func (h *ExpenseReceiptHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *ExpenseReceiptHandler) AttachReceipt(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -54,7 +54,7 @@ func (h *ExpenseReceiptHandler) AttachReceipt(w http.ResponseWriter, r *http.Req
 }
 
 func (h *ExpenseReceiptHandler) ListReceipts(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -81,7 +81,7 @@ func (h *ExpenseReceiptHandler) ListReceipts(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *ExpenseReceiptHandler) DetachReceipt(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

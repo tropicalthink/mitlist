@@ -7,11 +7,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"errors"
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 type PinwallMediaService struct {
@@ -64,6 +66,16 @@ func (s *PinwallMediaService) fillPostMedia(ctx context.Context, posts []models.
 	if err != nil {
 		return err
 	}
+	s.setPostMedia(posts, byPost)
+	return nil
+}
+
+// photosOfPage reads the photos of a page of notes beside the page itself.
+func (s *PinwallMediaService) photosOfPage(ctx context.Context, groupID uuid.UUID, limit, offset int) (map[uuid.UUID][]models.Attachment, error) {
+	return s.postAttachRepo.ListReadyAttachmentsOfPage(ctx, groupID, limit, offset)
+}
+
+func (s *PinwallMediaService) setPostMedia(posts []models.PinwallPost, byPost map[uuid.UUID][]models.Attachment) {
 	for i := range posts {
 		atts := byPost[posts[i].ID]
 		media := make([]models.PinwallPostMedia, 0, len(atts))
@@ -85,7 +97,6 @@ func (s *PinwallMediaService) fillPostMedia(ctx context.Context, posts []models.
 			posts[i].Media = &media
 		}
 	}
-	return nil
 }
 
 func (s *PinwallMediaService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
@@ -136,22 +147,25 @@ func (s *PinwallMediaService) List(ctx context.Context, userID, groupID, postID 
 	if groupID == uuid.Nil {
 		return nil, &api.ValidationError{Field: "group_id", Message: "group_id is required"}
 	}
-	if err := s.requireMembership(ctx, userID, groupID); err != nil {
-		return nil, err
-	}
-
-	post, err := s.pinwallRepo.GetPostByID(ctx, postID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, &api.NotFoundError{Resource: "pinwall post", ID: postID.String()}
+	var atts []models.Attachment
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		return s.requireMembership(ctx, userID, groupID)
+	}, func(ctx context.Context) error {
+		post, err := s.pinwallRepo.GetPostByID(ctx, postID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return &api.NotFoundError{Resource: "pinwall post", ID: postID.String()}
+			}
+			return err
 		}
-		return nil, err
-	}
-	if post.GroupID != groupID {
-		return nil, &api.PermissionDeniedError{Message: "post does not belong to this group"}
-	}
-
-	atts, err := s.postAttachRepo.ListReadyAttachmentsByPost(ctx, postID)
+		if post.GroupID != groupID {
+			return &api.PermissionDeniedError{Message: "post does not belong to this group"}
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		atts, err = s.postAttachRepo.ListReadyAttachmentsByPost(ctx, postID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

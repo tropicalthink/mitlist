@@ -6,16 +6,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 type ExpenseAttachmentRepository struct {
-	db *pgxpool.Pool
+	db DBTX
 }
 
-func NewExpenseAttachmentRepository(db *pgxpool.Pool) *ExpenseAttachmentRepository {
+func NewExpenseAttachmentRepository(db DBTX) *ExpenseAttachmentRepository {
 	return &ExpenseAttachmentRepository{db: db}
 }
 

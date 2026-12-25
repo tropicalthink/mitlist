@@ -215,21 +215,24 @@ func TestReplaceShares_Authorization(t *testing.T) {
 	t.Run("someone else's calendar is not found", func(t *testing.T) {
 		svc, repo, _, _, _ := newExtService(t)
 		repo.On("GetCalendar", mock.Anything, calID, user).Return(nil, pgx.ErrNoRows)
+		repo.On("ListShareGroupsForCalendar", mock.Anything, calID).Return([]uuid.UUID{mine}, nil).Maybe()
 		_, err := svc.ReplaceShares(ctx, user, calID, nil)
 		assert.Equal(t, 404, api.HTTPStatusForError(err))
 	})
 	t.Run("a household the caller is not in is forbidden", func(t *testing.T) {
 		svc, repo, groups, _, _ := newExtService(t)
 		repo.On("GetCalendar", mock.Anything, calID, user).Return(&models.ExternalCalendar{ID: calID}, nil)
+		repo.On("ListShareGroupsForCalendar", mock.Anything, calID).Return(nil, nil)
 		groups.On("GetMembership", mock.Anything, mine, user).Return(&models.GroupMembership{Role: "member"}, nil)
 		groups.On("GetMembership", mock.Anything, notMine, user).Return(nil, pgx.ErrNoRows)
 		_, err := svc.ReplaceShares(ctx, user, calID, []models.CalendarShare{{GroupID: mine, Visibility: "busy"}, {GroupID: notMine, Visibility: "details"}})
 		assert.Equal(t, 403, api.HTTPStatusForError(err))
-		repo.AssertNotCalled(t, "ReplaceShares", mock.Anything, mock.Anything, mock.Anything)
+		repo.AssertNotCalled(t, "ReplaceShares", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 	})
 	t.Run("bad visibility and duplicates are rejected", func(t *testing.T) {
 		svc, repo, _, _, _ := newExtService(t)
 		repo.On("GetCalendar", mock.Anything, calID, user).Return(&models.ExternalCalendar{ID: calID}, nil)
+		repo.On("ListShareGroupsForCalendar", mock.Anything, calID).Return(nil, nil)
 		_, err := svc.ReplaceShares(ctx, user, calID, []models.CalendarShare{{GroupID: mine, Visibility: "everything"}})
 		assert.Equal(t, 400, api.HTTPStatusForError(err))
 		_, err = svc.ReplaceShares(ctx, user, calID, []models.CalendarShare{{GroupID: mine, Visibility: "busy"}, {GroupID: mine, Visibility: "details"}})
@@ -242,7 +245,7 @@ func TestReplaceShares_Authorization(t *testing.T) {
 		groups.On("GetMembership", mock.Anything, mine, user).Return(&models.GroupMembership{Role: "admin"}, nil)
 		repo.On("ListShareGroupsForCalendar", mock.Anything, calID).Return([]uuid.UUID{old}, nil)
 		shares := []models.CalendarShare{{GroupID: mine, Visibility: "details"}}
-		repo.On("ReplaceShares", mock.Anything, calID, shares).Return(nil)
+		repo.On("ReplaceShares", mock.Anything, calID, user, shares).Return(&models.ExternalCalendar{ID: calID}, nil)
 		_, err := svc.ReplaceShares(ctx, user, calID, shares)
 		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{old.String(), mine.String()}, pub.groups())
@@ -257,15 +260,13 @@ func TestSetOverride_Validation(t *testing.T) {
 	ctx := context.Background()
 	svc, repo, _, _, pub := newExtService(t)
 	user, calID, other := uuid.New(), uuid.New(), uuid.New()
-	repo.On("GetCalendar", mock.Anything, other, user).Return(nil, pgx.ErrNoRows)
+	repo.On("SetOverride", mock.Anything, user, other, "uid", mock.Anything).Return(nil, pgx.ErrNoRows)
 	assert.Equal(t, 404, api.HTTPStatusForError(svc.SetOverride(ctx, user, other, "uid", strp("hidden"))))
 	assert.Equal(t, 400, api.HTTPStatusForError(svc.SetOverride(ctx, user, calID, "uid", strp("public"))))
 	assert.Equal(t, 400, api.HTTPStatusForError(svc.SetOverride(ctx, user, calID, " ", nil)))
 
 	g := uuid.New()
-	repo.On("GetCalendar", mock.Anything, calID, user).Return(&models.ExternalCalendar{ID: calID}, nil)
-	repo.On("SetOverride", mock.Anything, user, calID, "uid", (*string)(nil)).Return(nil)
-	repo.On("ListShareGroupsForCalendar", mock.Anything, calID).Return([]uuid.UUID{g}, nil)
+	repo.On("SetOverride", mock.Anything, user, calID, "uid", (*string)(nil)).Return([]uuid.UUID{g}, nil)
 	require.NoError(t, svc.SetOverride(ctx, user, calID, "uid", nil))
 	assert.Equal(t, []string{g.String()}, pub.groups())
 }
@@ -296,7 +297,7 @@ func TestDeviceSync_NormalizesAndReplaces(t *testing.T) {
 		Run(func(a mock.Arguments) {
 			gotCals = a.Get(3).([]models.ExternalCalendar)
 			gotEvents = a.Get(4).([]repositories.DeviceSyncEvent)
-		}).Return(nil)
+		}).Return(&models.CalendarConnection{ID: connID}, []uuid.UUID{g}, nil)
 	_, err := svc.DeviceSync(ctx, user, connID, in)
 	require.NoError(t, err)
 
@@ -318,6 +319,7 @@ func TestDeviceSync_Rejections(t *testing.T) {
 	repo.On("GetConnection", mock.Anything, dev, user).Return(&models.CalendarConnection{ID: dev, Kind: "device"}, nil)
 	repo.On("GetConnection", mock.Anything, ics, user).Return(&models.CalendarConnection{ID: ics, Kind: "ics"}, nil)
 	repo.On("GetConnection", mock.Anything, other, user).Return(nil, pgx.ErrNoRows)
+	repo.On("ListShareGroupsForConnection", mock.Anything, mock.Anything).Return(nil, nil)
 
 	_, err := svc.DeviceSync(ctx, user, other, DeviceSyncInput{})
 	assert.Equal(t, 404, api.HTTPStatusForError(err))

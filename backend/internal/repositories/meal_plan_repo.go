@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // MealPlanRepo handles raw SQL operations for meal plans.
@@ -33,6 +34,58 @@ func cookLivingHere(group, user string) string {
 
 // CreateMealPlan inserts a new meal plan.
 func (r *MealPlanRepo) CreateMealPlan(ctx context.Context, mp *models.MealPlan) error {
+	return insertingMealPlan(mp).Run(ctx, r.pool)
+}
+
+// CreateMealPlanAhead is CreateMealPlan for by, together with what has to hold
+// for it (see ahead): by and the cook live there, and the recipe is one by may
+// read.
+func (r *MealPlanRepo) CreateMealPlanAhead(ctx context.Context, by uuid.UUID, mp *models.MealPlan) error {
+	people := []uuid.UUID{by}
+	if mp.CookUserID != nil {
+		people = append(people, *mp.CookUserID)
+	}
+	return ahead(ctx, r.pool, liveIn(mp.GroupID, people...),
+		trip.Check(trip.ErrWaits, mayPlan("$3::uuid", "$1::uuid", "$2::uuid"), by, mp.GroupID, mp.RecipeID), insertingMealPlan(mp))
+}
+
+// mayPlan is whether user may read recipe, by what they know in group; true
+// for no recipe.
+func mayPlan(recipe, user, group string) string {
+	return `(` + recipe + ` IS NULL OR EXISTS (SELECT 1 FROM recipes r WHERE r.id = ` + recipe + ` AND ` + readableRecipe(user, group) + `))`
+}
+
+const mealPlanColumns = `id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_at, updated_at`
+
+// UpdateMealPlanAhead makes patch for by, who lives with the meal (see ahead).
+func (r *MealPlanRepo) UpdateMealPlanAhead(ctx context.Context, by, id uuid.UUID, patch models.MealPlanPatch) (*models.MealPlan, error) {
+	if patch.Kind == nil && patch.RecipeID != nil {
+		return nil, trip.ErrWaits // whether it fits depends on the meal
+	}
+	return r.mealAhead(ctx, `
+		UPDATE meal_plans SET
+			date = COALESCE($3, date), slot = COALESCE($4, slot), servings = COALESCE($5, servings), cook_user_id = COALESCE($6, cook_user_id),
+			kind = COALESCE($7, kind), recipe_id = CASE WHEN $7::text IS NULL THEN recipe_id ELSE $8::uuid END,
+			note = CASE WHEN $7::text IS NULL AND $9::text IS NULL THEN note ELSE NULLIF($9, '') END, updated_at = NOW()
+		WHERE id = $1 AND `+livesIn("$2", "meal_plans.group_id")+` AND ($6::uuid IS NULL OR `+livesIn("$6", "meal_plans.group_id")+`)
+			AND (recipe_id = $8 OR `+mayPlan("$8::uuid", "$2", "meal_plans.group_id")+`)`,
+		id, by, patch.Date, patch.Slot, patch.Servings, patch.CookUserID, patch.Kind, patch.RecipeID, patch.Note)
+}
+
+// DeleteMealPlanAhead deletes a meal for by, who lives with it, and answers
+// what it was (see ahead).
+func (r *MealPlanRepo) DeleteMealPlanAhead(ctx context.Context, by, id uuid.UUID) (*models.MealPlan, error) {
+	return r.mealAhead(ctx, `DELETE FROM meal_plans WHERE id = $1 AND `+livesIn("$2", "meal_plans.group_id"), id, by)
+}
+
+func (r *MealPlanRepo) mealAhead(ctx context.Context, change string, args ...any) (mp *models.MealPlan, err error) {
+	return mp, ahead(ctx, r.pool, trip.Exactly(trip.ErrWaits, 1, func(rows pgx.Rows) (err error) {
+		mp, err = pgx.CollectOneRow(rows, func(row pgx.CollectableRow) (*models.MealPlan, error) { return scanMealPlan(row) })
+		return err
+	}, change+` RETURNING `+mealPlanColumns, args...))
+}
+
+func insertingMealPlan(mp *models.MealPlan) trip.Statement {
 	if mp.ID == uuid.Nil {
 		mp.ID = uuid.New()
 	}
@@ -43,17 +96,16 @@ func (r *MealPlanRepo) CreateMealPlan(ctx context.Context, mp *models.MealPlan) 
 	mp.CreatedAt = now
 	mp.UpdatedAt = now
 
-	_, err := r.pool.Exec(ctx, `
+	return trip.Statement{SQL: `
 		INSERT INTO meal_plans (id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, `+cookLivingHere("$2", "$9")+`, $10, $11, $12)
-	`, mp.ID, mp.GroupID, mp.Date, mp.Slot, mp.Kind, mp.RecipeID, mp.Note, mp.Servings, mp.CookUserID, mp.CreatedBy, mp.CreatedAt, mp.UpdatedAt)
-	return err
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, ` + cookLivingHere("$2", "$9") + `, $10, $11, $12)
+	`, Args: []any{mp.ID, mp.GroupID, mp.Date, mp.Slot, mp.Kind, mp.RecipeID, mp.Note, mp.Servings, mp.CookUserID, mp.CreatedBy, mp.CreatedAt, mp.UpdatedAt}}
 }
 
 // GetMealPlanByID retrieves a meal plan by its ID.
 func (r *MealPlanRepo) GetMealPlanByID(ctx context.Context, id uuid.UUID) (*models.MealPlan, error) {
 	row := r.pool.QueryRow(ctx, `
-		SELECT id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_at, updated_at
+		SELECT `+mealPlanColumns+`
 		FROM meal_plans
 		WHERE id = $1
 	`, id)
@@ -80,7 +132,7 @@ func scanMealPlan(row pgx.Row) (*models.MealPlan, error) {
 // ListMealPlansByGroup returns meal plans for a group within a date range.
 func (r *MealPlanRepo) ListMealPlansByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.MealPlan, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_at, updated_at
+		SELECT `+mealPlanColumns+`
 		FROM meal_plans
 		WHERE group_id = $1 AND date >= $2 AND date <= $3
 		ORDER BY date ASC, slot ASC

@@ -123,18 +123,17 @@ func TestGroupRepository_UpdateGroup(t *testing.T) {
 func TestGroupRepository_DeleteGroup(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroupRepository(mock)
-	id := fixedUUID()
+	id, last := fixedUUID(), uuid.New()
 
 	mock.ExpectBegin()
 	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
-	mock.ExpectQuery("SELECT COUNT.* FROM group_memberships").WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
+	mock.ExpectExec("NOT EXISTS .*FROM group_memberships").WithArgs(id, last).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("DELETE FROM groups WHERE id = .*").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "object_key"}).AddRow(id, strPtr("groups/a/photo.jpg")))
 	mock.ExpectCommit()
 
-	keys, err := repo.DeleteGroup(context.Background(), id)
+	keys, err := repo.DeleteGroup(context.Background(), id, last)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"groups/a/photo.jpg"}, keys)
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -150,8 +149,6 @@ func TestGroupRepository_CreateMembership(t *testing.T) {
 		Role:    "admin",
 	}
 
-	mock.ExpectQuery("SELECT true FROM users WHERE id = .* AND deleted_at IS NULL FOR KEY SHARE").
-		WithArgs(m.UserID).WillReturnRows(pgxmock.NewRows([]string{"there"}).AddRow(true))
 	mock.ExpectQuery("INSERT INTO group_memberships").
 		WithArgs(pgxmock.AnyArg(), m.GroupID, m.UserID, m.Role, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(fixedUUID()))
@@ -176,8 +173,6 @@ func TestGroupRepository_CreateMembership_RejoinKeepsOldRow(t *testing.T) {
 
 	// A former member rejoining hits ON CONFLICT ... DO UPDATE and the query
 	// returns the id of the retired row, which the caller must carry on using.
-	mock.ExpectQuery("SELECT true FROM users WHERE id = .* AND deleted_at IS NULL FOR KEY SHARE").
-		WithArgs(m.UserID).WillReturnRows(pgxmock.NewRows([]string{"there"}).AddRow(true))
 	mock.ExpectQuery("INSERT INTO group_memberships .* ON CONFLICT").
 		WithArgs(m.ID, m.GroupID, m.UserID, m.Role, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(oldID))
@@ -201,8 +196,6 @@ func TestGroupRepository_CreateMembership_ActiveMemberIsRejected(t *testing.T) {
 
 	// The conflict update is guarded by left_at IS NOT NULL, so an active
 	// member produces no row at all.
-	mock.ExpectQuery("SELECT true FROM users WHERE id = .* AND deleted_at IS NULL FOR KEY SHARE").
-		WithArgs(m.UserID).WillReturnRows(pgxmock.NewRows([]string{"there"}).AddRow(true))
 	mock.ExpectQuery("INSERT INTO group_memberships").
 		WithArgs(pgxmock.AnyArg(), m.GroupID, m.UserID, m.Role, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}))
@@ -277,7 +270,7 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, userID))
 	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
-	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
+	for _, query := range []string{"SELECT 1 FROM chores .* FOR KEY SHARE", "WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
 		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	}
 	// Their claims on items and the dinners they were to cook are let go.

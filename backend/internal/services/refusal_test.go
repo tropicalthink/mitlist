@@ -39,8 +39,9 @@ func TestALookUpThatFailedIsNoRefusal(t *testing.T) {
 			meals, recipes, lists, groups := new(mocks.MockMealPlanRepo), new(mocks.MockRecipeRepo), new(mocks.MockListRepo), new(mocks.MockGroupRepo)
 			groups.On("GetMembership", mock.Anything, home, user).Return(&models.GroupMembership{Role: "member"}, nil)
 			meals.On("ListMealPlansByGroup", mock.Anything, home, mock.Anything, mock.Anything).Return([]models.MealPlan{{ID: uuid.New(), GroupID: home, Kind: models.MealKindRecipe, RecipeID: &recipe}}, nil)
-			recipes.On("GetRecipeByID", mock.Anything, recipe).Return(&models.Recipe{ID: recipe, UserID: user}, nil)
-			recipes.On("ListIngredientsByRecipeIDs", mock.Anything, mock.Anything).Return(map[uuid.UUID][]models.RecipeIngredient{recipe: {{Name: "Milk"}}}, nil)
+			recipes.On("GetReadableRecipesOfMeals", mock.Anything, user, home, mock.Anything, mock.Anything).Return(map[uuid.UUID]*models.Recipe{recipe: {ID: recipe, UserID: user}}, nil)
+			lists.On("ListItemsByList", mock.Anything, list, mock.Anything, mock.Anything).Return(nil, nil)
+			recipes.On("ListIngredientsOfMeals", mock.Anything, home, mock.Anything, mock.Anything).Return(map[uuid.UUID][]models.RecipeIngredient{recipe: {{Name: "Milk"}}}, nil)
 			lists.On("GetListByID", mock.Anything, list).Return(nil, err)
 			_, _, got := NewMealPlanService(meals, groups, recipes, lists).GenerateShoppingList(ctx, &models.User{ID: user}, home, today, today.AddDate(0, 0, 1), &list)
 			return got

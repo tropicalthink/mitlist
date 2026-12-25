@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -61,7 +62,6 @@ func newSeniorityWorld(t *testing.T) seniorityWorld {
 	w.money, _ = newFinanceRouter(t)
 	w.chores, _ = newChoreRouter(t)
 	sections := services.NewSectionService(repositories.NewSectionRepository(testDB), newTestGroupRepo(), sse.New())
-	sections.SetChangeRecorder(newTestGroupRepo())
 	w.sections = chi.NewRouter()
 	w.sections.Use(testAuthMiddleware)
 	w.sections.Route("/api/v1", NewSectionHandler(sections).RegisterRoutes)
@@ -566,6 +566,32 @@ func TestRemoval_UndoRestoresTheMoveInDay(t *testing.T) {
 
 // Someone who left of their own accord comes back with an invite, not Undo;
 // and only who removed them, or someone who moved in before them, undoes it.
+func TestRemoval_TheRotationsFollow(t *testing.T) {
+	w := newSeniorityWorld(t)
+	turns := choreTurnsWorld{alice: w.alice, bob: w.bob, carol: w.carol, group: w.group, tok: w.aliceTok}
+	everyone := turns.createChore(t, map[string]any{"name": "Bins", "frequency": "daily", "assignment_type": "round-robin"})
+	two := turns.createChore(t, map[string]any{"name": "Floors", "frequency": "daily", "assignment_type": "round-robin",
+		"assignment_config": []any{w.alice.ID, w.bob.ID}})
+	takeTurns := func(chore models.Chore) (ids []uuid.UUID) {
+		require.NoError(t, testDB.QueryRow(context.Background(),
+			`SELECT member_order FROM chore_rotation_states WHERE chore_id = $1`, chore.ID).Scan(&ids))
+		return ids
+	}
+	all := takeTurns(everyone)
+	require.Contains(t, all, w.carol.ID)
+
+	require.Equal(t, http.StatusNoContent, w.remove(t, w.aliceTok, w.carol).code)
+	assert.ElementsMatch(t, slices.DeleteFunc(slices.Clone(all), func(id uuid.UUID) bool { return id == w.carol.ID }), takeTurns(everyone))
+	assert.ElementsMatch(t, []uuid.UUID{w.alice.ID, w.bob.ID}, takeTurns(two))
+
+	require.Equal(t, http.StatusNoContent, w.restore(t, w.aliceTok, w.carol).code)
+	assert.ElementsMatch(t, all, takeTurns(everyone))
+	assert.ElementsMatch(t, []uuid.UUID{w.alice.ID, w.bob.ID}, takeTurns(two), "a chore of two stays theirs")
+
+	require.Equal(t, http.StatusNoContent, w.remove(t, w.aliceTok, w.bob).code)
+	assert.Equal(t, []uuid.UUID{w.alice.ID}, takeTurns(two))
+}
+
 func TestRemoval_UndoIsForRemovalsOnly(t *testing.T) {
 	w := newSeniorityWorld(t)
 	require.Equal(t, 204, w.call(t, w.groups, http.MethodDelete, w.member(w.carol.ID.String()), nil, w.carolTok).code)

@@ -7,13 +7,18 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // UserRepo is the interface for user repository operations.
 type UserRepo interface {
+	// UpdateProfile saves how a person is shown and what they chose.
+	UpdateProfile(ctx context.Context, user *models.User, with ProfileEdit) error
+	CreateGuest(ctx context.Context, user *models.User, timeZone string, session ...trip.Statement) error
 	Create(ctx context.Context, user *models.User) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
 	GetByAccessToken(ctx context.Context, id uuid.UUID, jti string, issuedAt time.Time) (*models.User, bool, error)
+	ProvesAccess(id uuid.UUID, jti string, issuedAt time.Time) trip.Statement
 	GetByEmail(ctx context.Context, email string) (*models.User, error)
 	GetByOAuth(ctx context.Context, provider, providerUserID string) (*models.User, error)
 	Update(ctx context.Context, user *models.User) error
@@ -43,7 +48,8 @@ type AuthRepo interface {
 	PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error)
 	ConsumeEmailVerification(ctx context.Context, tokenHash string, claimID uuid.UUID) (uuid.UUID, error)
 	ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)
-	ClearLoginAttempts(ctx context.Context, identifier string) error
+	ReserveLoginAttempts(ctx context.Context, limits ...LoginLimit) (bool, error)
+	ClearLoginAttempts(ctx context.Context, identifiers ...string) error
 	CreatePushSubscription(ctx context.Context, sub *models.PushSubscription) error
 	ListPushSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.PushSubscription, error)
 	ListPushSubscriptionsByUserIDs(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID][]models.PushSubscription, error)
@@ -89,8 +95,6 @@ type BillingRepo interface {
 
 // GroupRepo is the interface for group repository operations.
 type GroupRepo interface {
-	WithTx(ctx context.Context, fn func(txRepo GroupRepo) error) error
-	LockGroup(ctx context.Context, groupID uuid.UUID) error
 	CreateGroup(ctx context.Context, group *models.Group) error
 	GetGroupByID(ctx context.Context, id uuid.UUID) (*models.Group, error)
 	GetGroupByIDForUser(ctx context.Context, id, userID uuid.UUID) (*models.Group, error)
@@ -104,39 +108,36 @@ type GroupRepo interface {
 	// HasMoneyRecords reports whether a household has recorded any expense,
 	// settlement or recurring expense, all of which count in its currency.
 	HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error)
-	DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error)
+	// DeleteGroup deletes a household whose last member is lastMember, and
+	// answers its files; ErrOthersLiveHere while anyone else lives there.
+	DeleteGroup(ctx context.Context, id, lastMember uuid.UUID) ([]string, error)
 	CreateMembership(ctx context.Context, m *models.GroupMembership) error
 	GetMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.GroupMembership, error)
 	UpdateMembership(ctx context.Context, m *models.GroupMembership) error
-	// EndMembership retires a membership, keeping the row for history.
-	EndMembership(ctx context.Context, id uuid.UUID) error
-	// SetMemberStay sets (or, nil, clears) a temporary member's last day.
-	SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error
+	// ChangeMember decides about someone's place in a household, held while
+	// it does, and saves it with everything that goes with it.
+	ChangeMember(ctx context.Context, q MemberQuestion, decide func(HouseholdNow) (MemberChange, error)) (passed []uuid.UUID, err error)
+	// Join lets someone into the household an invite code opens.
+	Join(ctx context.Context, code string, userID uuid.UUID, may func(InvitedInto) error) (*Joined, error)
+	// ViewInvite is what an invite code opens, as its preview shows it.
+	ViewInvite(ctx context.Context, code string, reader *uuid.UUID) (*InviteView, error)
 	// ListMemberStanding is the active members in move-in order (D-82).
 	ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error)
 	// GetPastMembership is a former member's ended membership; pgx.ErrNoRows
 	// for someone who never lived there or still does.
 	GetPastMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.PastMembership, error)
-	// RemoveMembership ends a membership, keeping who removed the person.
-	RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error
-	// RestoreMembership undoes a removal, keeping the move-in day.
-	RestoreMembership(ctx context.Context, id, userID uuid.UUID) error
-	// AskMovedOut sets a last day as a "Moved out" someone else asked.
-	AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error
-	// EndMovedOutAsk takes a "Moved out" back; contested starts the quiet.
-	EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error
 	// RecordHouseholdChange keeps a change to the household for the feed.
 	RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error
+	// CreateHousehold saves a new group with its first member, both or neither.
+	CreateHousehold(ctx context.Context, group *models.Group, first *models.GroupMembership) error
+	// SaveGroup is UpdateGroup with what goes with it, all or nothing.
+	SaveGroup(ctx context.Context, group *models.Group, with GroupEdit) error
 	// ListFormerHouseholds is where a person used to live and has money.
 	ListFormerHouseholds(ctx context.Context, userID uuid.UUID) ([]models.FormerHousehold, error)
 	// ListMoneyPeople names who a person has money with in a household.
 	ListMoneyPeople(ctx context.Context, groupID, userID uuid.UUID) ([]models.MoneyPerson, error)
 	CreateInvite(ctx context.Context, invite *models.GroupInvite) error
-	// ExpireInvites ends every invite code of a household that still works.
-	ExpireInvites(ctx context.Context, groupID uuid.UUID) error
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
-	// NewestOpenListID is the household's newest unarchived list; nil if none.
-	NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error)
 	ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error)
 	ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error)
 	// ListMemberEmailsByGroup returns, by user, the address and app language
@@ -168,18 +169,21 @@ type ListRepo interface {
 	SetListArchived(ctx context.Context, id, actorID uuid.UUID, archived bool) error
 	CreateItem(ctx context.Context, item *models.ListItem) error
 	CreateItems(ctx context.Context, items []models.ListItem) error
+	// CreateListWithItems saves a new list and what is on it, all or nothing.
+	CreateListWithItems(ctx context.Context, list *models.List, items []models.ListItem) error
 	BulkMarkItemsChecked(ctx context.Context, userID uuid.UUID, itemIDs []uuid.UUID) ([]CheckedItemRef, error)
 	GetItemByID(ctx context.Context, id uuid.UUID) (*models.ListItem, error)
 	GetItemEvenDeleted(ctx context.Context, id uuid.UUID) (*models.ListItem, error)
 	GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error)
 	ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
 	ListItemsByListIDs(ctx context.Context, listIDs []uuid.UUID) (map[uuid.UUID][]models.ListItem, error)
-	OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
+	OpenItemsOfNewestLists(ctx context.Context, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	UpdateItemFields(ctx context.Context, before, after *models.ListItem) error
+	ChangeItemsAhead(ctx context.Context, by uuid.UUID, changes []*ItemChange, first ...trip.Statement) (map[uuid.UUID]models.List, error)
 	AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error)
-	AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error)
-	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error)
+	AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, words GroceryWords, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error)
+	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64, may func(*models.List) error) (*models.ListItem, bool, error)
 	HardDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error)
@@ -205,6 +209,9 @@ type MealPlanRepoIface interface {
 	ListMealPlansByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.MealPlan, error)
 	UpdateMealPlan(ctx context.Context, mp *models.MealPlan) error
 	DeleteMealPlan(ctx context.Context, id uuid.UUID) error
+	CreateMealPlanAhead(ctx context.Context, by uuid.UUID, mp *models.MealPlan) error
+	UpdateMealPlanAhead(ctx context.Context, by, id uuid.UUID, patch models.MealPlanPatch) (*models.MealPlan, error)
+	DeleteMealPlanAhead(ctx context.Context, by, id uuid.UUID) (*models.MealPlan, error)
 }
 
 // TemplateRepo is the interface for template repository operations.
@@ -224,32 +231,33 @@ type ChoreRepo interface {
 	ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, string, error)
 	GetChoreStats(ctx context.Context, choreID uuid.UUID) (*models.ChoreStats, error)
 	GetChoreLoadByGroup(ctx context.Context, groupID uuid.UUID, since time.Time) ([]models.ChoreLoadEntry, error)
-	OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error)
-	RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error)
+	RotationOf(ctx context.Context, groupID uuid.UUID) (*choreschedule.Household, error)
+	RotationOfChore(ctx context.Context, choreID uuid.UUID) (*choreschedule.Household, error)
 	ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error)
 	ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error)
+	WhereaboutsOfChore(ctx context.Context, choreID uuid.UUID, from time.Time) (zone string, absences map[uuid.UUID][]choreschedule.DateRange, err error)
 	ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error)
-	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error
-	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error
-	ListPendingTurnsOf(ctx context.Context, groupID, userID uuid.UUID) ([]models.ChoreAssignment, error)
-	PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error)
+	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, days choreschedule.DateRange, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error)
+	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error
 	UpdateChore(ctx context.Context, chore *models.Chore) error
 	DeleteChore(ctx context.Context, id uuid.UUID) error
-	CreateRotationState(ctx context.Context, state *models.ChoreRotationState) error
+	SaveNewChore(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, first *models.ChoreAssignment) error
 	GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error)
 	GetRotationStatesByChoreIDs(ctx context.Context, choreIDs []uuid.UUID) ([]models.ChoreRotationState, error)
-	UpdateRotationState(ctx context.Context, state *models.ChoreRotationState) error
 	BulkUpdateRotationStates(ctx context.Context, states []models.ChoreRotationState) error
-	CreateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error
+	GiveTurn(ctx context.Context, state *models.ChoreRotationState, turn *models.ChoreAssignment) error
+	RecordExecution(ctx context.Context, turn *models.ChoreAssignment, completion *models.ChoreCompletion) error
 	ListAssignments(ctx context.Context, choreID uuid.UUID, limit, offset int) ([]models.ChoreAssignment, error)
-	UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error
-	CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment) (bool, error)
+	UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment, change *models.ChoreTurnChange) error
+	UndoTurn(ctx context.Context, finished, successor *models.ChoreAssignment, state *models.ChoreRotationState) error
+	CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment, change *models.ChoreTurnChange) (bool, error)
 	DeleteAssignment(ctx context.Context, id uuid.UUID) error
-	CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error
 	GetPendingAssignmentByChore(ctx context.Context, choreID uuid.UUID) (*models.ChoreAssignment, error)
 	ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error)
 	CreateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
 	GetSubtaskByID(ctx context.Context, id uuid.UUID) (*models.ChoreSubtask, error)
+	GetChoreOfSubtask(ctx context.Context, subtaskID uuid.UUID) (*models.Chore, error)
+	ReorderSubtasks(ctx context.Context, choreID uuid.UUID, ids []uuid.UUID) error
 	ListSubtasksByChore(ctx context.Context, choreID uuid.UUID) ([]models.ChoreSubtask, error)
 	UpdateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
 	DeleteSubtask(ctx context.Context, id uuid.UUID) error
@@ -259,6 +267,7 @@ type ChoreRepo interface {
 type FinanceRepoIface interface {
 	CreateExpense(ctx context.Context, e *models.Expense) error
 	GetExpenseByID(ctx context.Context, id uuid.UUID) (*models.Expense, error)
+	ExpenseHousehold(ctx context.Context, expenseID uuid.UUID) (*models.Group, []models.GroupMembership, error)
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	// ListExpensesInvolving is ListExpensesByGroup kept to what userID paid
 	// or shares (a former member's own money, D-82).
@@ -279,6 +288,7 @@ type FinanceRepoIface interface {
 	DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error
 	CreateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error
 	GetRecurringExpenseByID(ctx context.Context, id uuid.UUID) (*models.RecurringExpense, error)
+	RecurringExpenseHousehold(ctx context.Context, id uuid.UUID) (*models.Group, []models.GroupMembership, error)
 	ListRecurringExpenses(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.RecurringExpense, error)
 	ListRecurringExpensesByDateRange(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.RecurringExpense, error)
 	ListExpensesByDateRange(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.Expense, error)
@@ -287,6 +297,8 @@ type FinanceRepoIface interface {
 	GetSplitByID(ctx context.Context, id uuid.UUID) (*models.Split, error)
 	GetSettlementByID(ctx context.Context, id uuid.UUID) (*models.Settlement, error)
 	CreateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error
+	CreateExpenseAhead(ctx context.Context, by uuid.UUID, e *models.Expense, splits []models.Split) error
+	DeleteExpenseAhead(ctx context.Context, by, id uuid.UUID) (groupID uuid.UUID, freed []uuid.UUID, err error)
 	UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error
 	GetGroupBalanceAggregates(ctx context.Context, groupID uuid.UUID) ([]models.BalanceAggregate, error)
 }
@@ -297,10 +309,10 @@ type RecipeRepoIface interface {
 	CreateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error
 	GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.Recipe, error)
 	GetRecipesByIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
-	GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
+	GetReadableRecipesOfMeals(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error)
 	ListRecipes(ctx context.Context, userID uuid.UUID, filter RecipeFilter) ([]models.Recipe, error)
 	ListDistinctTags(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, limit int) ([]models.RecipeTagCount, error)
-	GetRecipeByShareToken(ctx context.Context, token string) (*models.Recipe, error)
+	GetSharedRecipe(ctx context.Context, token string) (*models.Recipe, []models.RecipeIngredient, []models.RecipeStep, error)
 	SetShareToken(ctx context.Context, recipeID uuid.UUID, token *string) error
 	ListRecipesByCollection(ctx context.Context, collectionID uuid.UUID, limit, offset int) ([]models.Recipe, error)
 	UpdateRecipe(ctx context.Context, rec *models.Recipe) error
@@ -309,6 +321,7 @@ type RecipeRepoIface interface {
 	CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error
 	ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error)
 	ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs []uuid.UUID) (map[uuid.UUID][]models.RecipeIngredient, error)
+	ListIngredientsOfMeals(ctx context.Context, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID][]models.RecipeIngredient, error)
 	UpdateIngredient(ctx context.Context, ing *models.RecipeIngredient) error
 	DeleteIngredient(ctx context.Context, id uuid.UUID) error
 	CreateStep(ctx context.Context, step *models.RecipeStep) error
@@ -344,7 +357,7 @@ type NotificationRepo interface {
 	GetPreferencesByUser(ctx context.Context, userID uuid.UUID) ([]models.NotificationPreference, error)
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
-	QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName, itemName string) error
+	QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName string, itemNames []string) error
 	FlushListNotificationBatches(ctx context.Context, actorID, listID uuid.UUID) error
 	QueueActivityNotification(ctx context.Context, batch models.ActivityNotificationBatch) error
 	FlushActivityNotificationBatches(ctx context.Context, actorID, groupID uuid.UUID, nType string) error
@@ -355,7 +368,6 @@ type NotificationRepo interface {
 // ActivityRepo is the interface for activity repository operations.
 type ActivityRepo interface {
 	ListActivity(ctx context.Context, groupID uuid.UUID, q models.ActivityQuery) ([]models.ActivityEvent, error)
-	RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error
 	CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error)
 }
 
@@ -367,6 +379,10 @@ type PinwallRepo interface {
 	DeletePost(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	UpdatePostPosition(ctx context.Context, id uuid.UUID, x, y float64) error
 	UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string, reminder *models.PinwallReminderEdit) error
+	CreatePostAhead(ctx context.Context, p *models.PinwallPost) error
+	UpdatePostAhead(ctx context.Context, by, groupID, id uuid.UUID, edit models.PinwallPostEdit) (*models.PinwallPost, error)
+	UpdatePostPositionAhead(ctx context.Context, by, groupID, id uuid.UUID, x, y float64) (*models.PinwallPost, error)
+	DeletePostAhead(ctx context.Context, by, groupID, id uuid.UUID) error
 }
 
 // CalendarPinwallRepo lists pinwall reminders for calendar aggregation.
@@ -390,17 +406,17 @@ type ExternalCalendarRepo interface {
 	ListConnections(ctx context.Context, userID uuid.UUID) ([]models.CalendarConnection, error)
 	CreateICSConnection(ctx context.Context, c *models.CalendarConnection, cal *models.ExternalCalendar, events []models.ExternalEvent) error
 	CreateDeviceConnection(ctx context.Context, c *models.CalendarConnection) error
-	UpdateConnectionName(ctx context.Context, id, userID uuid.UUID, name string) (bool, error)
-	DeleteConnection(ctx context.Context, id, userID uuid.UUID) (bool, error)
+	RenameConnection(ctx context.Context, id, userID uuid.UUID, name string) (*models.CalendarConnection, error)
+	DeleteConnection(ctx context.Context, id, userID uuid.UUID) ([]uuid.UUID, error)
 	GetCalendar(ctx context.Context, id, userID uuid.UUID) (*models.ExternalCalendar, error)
 	ListCalendarIDs(ctx context.Context, connID uuid.UUID) ([]uuid.UUID, error)
 	ListShareGroupsForConnection(ctx context.Context, connID uuid.UUID) ([]uuid.UUID, error)
 	ListShareGroupsForCalendar(ctx context.Context, calendarID uuid.UUID) ([]uuid.UUID, error)
-	ReplaceShares(ctx context.Context, calendarID uuid.UUID, shares []models.CalendarShare) error
-	SetOverride(ctx context.Context, userID, calendarID uuid.UUID, externalUID string, visibility *string) error
+	ReplaceShares(ctx context.Context, calendarID, userID uuid.UUID, shares []models.CalendarShare) (*models.ExternalCalendar, error)
+	SetOverride(ctx context.Context, userID, calendarID uuid.UUID, externalUID string, visibility *string) ([]uuid.UUID, error)
 	ListOverrides(ctx context.Context, userID uuid.UUID) ([]models.EventOverride, error)
 	ReplaceCalendarEvents(ctx context.Context, connID, calendarID uuid.UUID, events []models.ExternalEvent, hash *string) error
-	DeviceSync(ctx context.Context, connID, userID uuid.UUID, calendars []models.ExternalCalendar, events []DeviceSyncEvent, hash string, syncedAt time.Time) error
+	DeviceSync(ctx context.Context, connID, userID uuid.UUID, calendars []models.ExternalCalendar, events []DeviceSyncEvent, hash string, syncedAt time.Time) (*models.CalendarConnection, []uuid.UUID, error)
 	RecordSyncResult(ctx context.Context, id uuid.UUID, rec ICSSyncRecord) error
 	ClaimAttempt(ctx context.Context, id uuid.UUID, now time.Time, minGap time.Duration) (bool, error)
 	ListDueICSConnections(ctx context.Context, now time.Time, limit int) ([]models.CalendarConnection, error)
@@ -416,7 +432,6 @@ type AttachmentRepo interface {
 	Reserve(ctx context.Context, a *models.Attachment, limitBytes int64) error
 	GetStorageUsage(ctx context.Context, groupID uuid.UUID) (*models.AttachmentStorageUsage, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Attachment, error)
-	UpdateObjectKey(ctx context.Context, id uuid.UUID, objectKey string) error
 	UpdateContentType(ctx context.Context, id uuid.UUID, contentType string) error
 	FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error
 	MarkFailed(ctx context.Context, id uuid.UUID) error

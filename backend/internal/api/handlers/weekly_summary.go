@@ -34,7 +34,7 @@ func (h *WeeklySummaryHandler) RegisterRoutes(r chi.Router) {
 // offset that is wrong for the days before a daylight-saving change; it is
 // ignored.)
 func (h *WeeklySummaryHandler) GetWeeklySummary(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

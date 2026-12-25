@@ -67,6 +67,20 @@ func TestGroup_PreviewInvitePublic(t *testing.T) {
 		assert.NotContains(t, raw, leak)
 	}
 
+	// Only someone who still lives there is named as who invited.
+	for _, gone := range []string{
+		`UPDATE group_memberships SET left_at = now() WHERE user_id = $1`,
+		`UPDATE users SET is_active = false WHERE id = $1`,
+	} {
+		_, err := testDB.Exec(context.Background(), `WITH back AS (UPDATE group_memberships SET left_at = NULL WHERE user_id = $1) UPDATE users SET is_active = true WHERE id = $1`, owner.ID)
+		require.NoError(t, err)
+		_, err = testDB.Exec(context.Background(), gone, owner.ID)
+		require.NoError(t, err)
+		rec = execRequest(t, public, "GET", "/api/v1/invites/"+invite.Code+"/preview", nil, "")
+		requireStatus(t, rec, http.StatusOK)
+		assert.NotContains(t, rec.Body.String(), "inviter_name", gone)
+	}
+
 	// Unknown and malformed codes look the same.
 	rec = execRequest(t, public, "GET", "/api/v1/invites/NOSUCHCODE/preview", nil, "")
 	requireStatus(t, rec, http.StatusNotFound)

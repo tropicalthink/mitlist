@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 var (
@@ -19,10 +19,10 @@ var (
 )
 
 type AttachmentRepository struct {
-	db *pgxpool.Pool
+	db DBTX
 }
 
-func NewAttachmentRepository(db *pgxpool.Pool) *AttachmentRepository {
+func NewAttachmentRepository(db DBTX) *AttachmentRepository {
 	return &AttachmentRepository{db: db}
 }
 
@@ -46,41 +46,26 @@ func (r *AttachmentRepository) GetStorageUsage(ctx context.Context, groupID uuid
 // pending attachment. This prevents concurrent upload intents from exceeding
 // the household limit.
 func (r *AttachmentRepository) Reserve(ctx context.Context, a *models.Attachment, limitBytes int64) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin attachment reservation: %w", err)
+	if a.ID == uuid.Nil {
+		a.ID = uuid.New()
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
 	// $3 is cast explicitly: compared bare against the literal 0, Postgres
 	// infers the parameter as int4, and any limit above ~2.1 GB then fails to
 	// encode — so every upload intent 500s on a household quota of 3 GB or more.
-	const reserve = `
+	err := trip.Save(ctx, r.db, trip.Some(ErrStorageQuotaExceeded, `
 		UPDATE groups
 		SET storage_reserved_bytes = storage_reserved_bytes + $1
 		WHERE id = $2
-		  AND ($3::bigint <= 0 OR storage_used_bytes + storage_reserved_bytes + $1 <= $3::bigint)
-	`
-	ct, err := tx.Exec(ctx, reserve, a.ByteSize, a.GroupID, limitBytes)
-	if err != nil {
-		return fmt.Errorf("reserve group storage: %w", err)
-	}
-	if ct.RowsAffected() == 0 {
-		return ErrStorageQuotaExceeded
-	}
-
-	const insert = `
+		  AND ($3::bigint <= 0 OR storage_used_bytes + storage_reserved_bytes + $1 <= $3::bigint)`,
+		a.ByteSize, a.GroupID, limitBytes), trip.Statement{SQL: `
 		INSERT INTO attachments
-			(group_id, user_id, purpose, object_key, content_type, byte_size, status, reservation_expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		RETURNING id, created_at
-	`
-	if err := tx.QueryRow(ctx, insert, a.GroupID, a.UserID, a.Purpose, a.ObjectKey, a.ContentType,
-		a.ByteSize, a.Status, a.ReservationExpiresAt).Scan(&a.ID, &a.CreatedAt); err != nil {
-		return fmt.Errorf("create reserved attachment: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit attachment reservation: %w", err)
+			(id, group_id, user_id, purpose, object_key, content_type, byte_size, status, reservation_expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		RETURNING created_at`,
+		Args: []any{a.ID, a.GroupID, a.UserID, a.Purpose, a.ObjectKey, a.ContentType, a.ByteSize, a.Status, a.ReservationExpiresAt},
+		Scan: func(row pgx.Row) error { return row.Scan(&a.CreatedAt) }})
+	if err != nil {
+		return fmt.Errorf("reserve attachment: %w", err)
 	}
 	return nil
 }
@@ -146,18 +131,6 @@ func (r *AttachmentRepository) UpdateContentType(ctx context.Context, id uuid.UU
 	ct, err := r.db.Exec(ctx, q, contentType, id)
 	if err != nil {
 		return fmt.Errorf("update attachment content_type: %w", err)
-	}
-	if ct.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
-}
-
-func (r *AttachmentRepository) UpdateObjectKey(ctx context.Context, id uuid.UUID, objectKey string) error {
-	const q = `UPDATE attachments SET object_key = $1 WHERE id = $2`
-	ct, err := r.db.Exec(ctx, q, objectKey, id)
-	if err != nil {
-		return fmt.Errorf("update attachment object_key: %w", err)
 	}
 	if ct.RowsAffected() == 0 {
 		return pgx.ErrNoRows
@@ -320,16 +293,21 @@ func unlinkedAttachments(ctx context.Context, q DBTX, ids []uuid.UUID) ([]uuid.U
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := q.Query(ctx, `
-		SELECT a.id FROM unnest($1::uuid[]) AS a(id)
-		WHERE NOT EXISTS (SELECT 1 FROM expense_attachments x WHERE x.attachment_id = a.id)
-		  AND NOT EXISTS (SELECT 1 FROM list_item_attachments x WHERE x.attachment_id = a.id)
-		  AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments x WHERE x.attachment_id = a.id)
-	`, ids)
+	rows, err := q.Query(ctx, unlinkedAmong("$1::uuid[]"), ids)
 	if err != nil {
 		return nil, fmt.Errorf("find unlinked attachments: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
+// unlinkedAmong reads which attachments of ids, an SQL expression, nothing
+// shows.
+func unlinkedAmong(ids string) string {
+	return `
+		SELECT a.id FROM unnest(` + ids + `) AS a(id)
+		WHERE NOT EXISTS (SELECT 1 FROM expense_attachments x WHERE x.attachment_id = a.id)
+		  AND NOT EXISTS (SELECT 1 FROM list_item_attachments x WHERE x.attachment_id = a.id)
+		  AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments x WHERE x.attachment_id = a.id)`
 }
 
 // RetireUnattached marks a finished upload nothing shows as failed, so its

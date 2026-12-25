@@ -37,8 +37,11 @@ type User struct {
 	// session, recorded at most hourly. It drives the re-engagement check-in
 	// email and is never exposed in the user JSON.
 	LastActiveAt *time.Time `json:"-"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	// Households are the ones the user lives in, as read with their session
+	// (UserRepository.GetByAccessToken); nil when they were not read.
+	Households []uuid.UUID `json:"-"`
+	CreatedAt  time.Time   `json:"created_at"`
+	UpdatedAt  time.Time   `json:"updated_at"`
 }
 
 // MarshalJSON adds has_password: an account a Google or Apple sign-in made

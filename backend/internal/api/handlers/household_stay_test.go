@@ -22,9 +22,7 @@ import (
 
 func newStayRouter(t *testing.T) chi.Router {
 	t.Helper()
-	groupRepo := newTestGroupRepo()
-	svc := services.NewGroupService(groupRepo, newTestUserRepo())
-	svc.SetMemberOrderSyncer(services.NewChoreService(newTestChoreRepo(), groupRepo, newTestListRepo()))
+	svc := services.NewGroupService(newTestGroupRepo(), newTestUserRepo())
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
 	r.Route("/api/v1", NewGroupHandler(svc).RegisterRoutes)

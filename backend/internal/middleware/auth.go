@@ -11,9 +11,11 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -175,28 +177,21 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 				return
 			}
 
-			user, err := userSvc.GetMeForAccessToken(r.Context(), userID, claims.ID, issuedAt)
-			if err != nil {
-				if errors.Is(err, services.ErrAccessRevoked) {
-					api.WriteError(w, fmt.Errorf("session revoked: %w", api.ErrUnauthorized))
+			asked := askSession(r.Context(), userID, func(ctx context.Context) (*models.User, error) {
+				return userSvc.GetMeForAccessToken(ctx, userID, claims.ID, issuedAt)
+			})
+			asked.proof = func() []trip.Statement {
+				return []trip.Statement{userSvc.ProvesAccess(userID, claims.ID, issuedAt)}
+			}
+			ahead := trip.Travels(r.Context()) && (readsAhead(r) || claimsKey(r) || asksItself(r))
+			if !ahead {
+				if err := asked.stands(r.Context()); err != nil {
+					refuseSession(w, err)
 					return
 				}
-				var refused *api.ValidationError
-				if errors.As(err, &refused) {
-					// Preserve the original message (e.g., "account is not
-					// active") while still returning an unauthorized code.
-					api.WriteError(w, fmt.Errorf("%s: %w", err.Error(), api.ErrUnauthorized))
-					return
-				}
-				// The session store could not answer (a database error or
-				// timeout): the server failed, the session did not. A 401
-				// would send the app to sign the person out.
-				api.WriteError(w, fmt.Errorf("check session: %w", err))
-				return
 			}
 
 			ctx := WithUserID(r.Context(), claims.Subject)
-			ctx = api.WithUser(ctx, user)
 
 			// Attribute Sentry events (panics, captured errors) for this request
 			// to the authenticated user. This middleware runs inside sentryhttp,
@@ -208,9 +203,32 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 			// thus the Sentry bridge — can attribute issues to the user.
 			ctx = logger.ToContext(ctx, logger.FromContext(ctx).WithField("user_id", claims.Subject))
 
-			next.ServeHTTP(w, r.WithContext(ctx))
+			if ahead {
+				serveAhead(next, w, r.WithContext(ctx), asked, refuseSession)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(api.WithUser(ctx, asked.user)))
 		})
 	}
+}
+
+// refuseSession answers a request whose session does not stand.
+func refuseSession(w http.ResponseWriter, err error) {
+	if errors.Is(err, services.ErrAccessRevoked) {
+		api.WriteError(w, fmt.Errorf("session revoked: %w", api.ErrUnauthorized))
+		return
+	}
+	var refused *api.ValidationError
+	if errors.As(err, &refused) {
+		// Preserve the original message (e.g., "account is not
+		// active") while still returning an unauthorized code.
+		api.WriteError(w, fmt.Errorf("%s: %w", err.Error(), api.ErrUnauthorized))
+		return
+	}
+	// The session store could not answer (a database error or
+	// timeout): the server failed, the session did not. A 401
+	// would send the app to sign the person out.
+	api.WriteError(w, fmt.Errorf("check session: %w", err))
 }
 
 func hasCredentialScope(identity *services.CredentialIdentity, domain, required string) bool {

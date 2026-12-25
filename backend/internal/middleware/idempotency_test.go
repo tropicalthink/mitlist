@@ -16,41 +16,55 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/replay"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 type memoryIdempotencyDB struct {
 	mu      sync.Mutex
 	records map[string]idempotencyRecord
 	execs   int
+	// losesClaims: the next claim is saved, its answer lost on the way.
+	losesClaims bool
 }
 
 func (d *memoryIdempotencyDB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.execs++
-	key := args[0].(uuid.UUID).String() + ":" + args[1].(string)
-	switch {
-	case strings.Contains(sql, "SET state = 'completed'"):
+	if strings.Contains(sql, "SET state = 'completed'") {
 		// A real pool refuses work on a cancelled context; mirror that so a
 		// test can prove the finalisation survives a client disconnect.
 		if err := ctx.Err(); err != nil {
 			return pgconn.CommandTag{}, err
 		}
-		record := d.records[key]
-		record.state = "completed"
-		record.status = args[2].(int)
-		record.contentType = args[3].(string)
-		record.body = append([]byte(nil), args[4].([]byte)...)
-		d.records[key] = record
+		for i, userID := range args[0].([]uuid.UUID) {
+			key := userID.String() + ":" + args[1].([]string)[i]
+			record := d.records[key]
+			record.state = "completed"
+			record.status = int(args[2].([]int32)[i])
+			record.contentType = args[3].([]string)[i]
+			record.body = append([]byte(nil), args[4].([][]byte)[i]...)
+			d.records[key] = record
+		}
 		return pgconn.NewCommandTag("UPDATE 1"), nil
+	}
+	key := args[0].(uuid.UUID).String() + ":" + args[1].(string)
+	switch {
 	case strings.Contains(sql, "SET created_at = 'epoch'"):
 		record := d.records[key]
+		if record.state != "processing" || record.contentType != args[2].(string) {
+			return pgconn.NewCommandTag("UPDATE 0"), nil
+		}
 		record.state = "released"
 		d.records[key] = record
 		return pgconn.NewCommandTag("UPDATE 1"), nil
 	default:
 		return pgconn.CommandTag{}, errors.New("unexpected query")
 	}
+}
+
+func (d *memoryIdempotencyDB) WriteRowOr(ctx context.Context, _, sql string, args ...any) pgx.Row {
+	return d.QueryRow(ctx, sql, args...)
 }
 
 func (d *memoryIdempotencyDB) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
@@ -63,7 +77,11 @@ func (d *memoryIdempotencyDB) QueryRow(_ context.Context, sql string, args ...an
 		if ok && record.state != "released" {
 			return claimRow{err: pgx.ErrNoRows}
 		}
-		d.records[key] = idempotencyRecord{requestHash: args[2].(string), state: "processing"}
+		d.records[key] = idempotencyRecord{requestHash: args[2].(string), state: "processing", contentType: args[4].(string)}
+		if d.losesClaims {
+			d.losesClaims = false
+			return claimRow{err: errors.New("conn closed")}
+		}
 		return claimRow{again: ok}
 	}
 	return idempotencyRow{record: record, ok: ok}
@@ -95,6 +113,7 @@ func (r idempotencyRow) Scan(dest ...any) error {
 	*(dest[2].(*int)) = r.record.status
 	*(dest[3].(*string)) = r.record.contentType
 	*(dest[4].(*[]byte)) = append([]byte(nil), r.record.body...)
+	*(dest[5].(*bool)) = r.record.state == "released"
 	return nil
 }
 
@@ -175,6 +194,7 @@ func TestIdempotency_ClaimsAndFinalisesInTwoWrites(t *testing.T) {
 	handler.ServeHTTP(response, req)
 
 	require.Equal(t, http.StatusOK, response.Code)
+	require.True(t, safego.Wait(context.Background()))
 	assert.Equal(t, 2, db.execs)
 }
 
@@ -194,7 +214,7 @@ func TestIdempotency_ATryThatFailedIsRepeatedWithTheSameIDs(t *testing.T) {
 	var ids []uuid.UUID
 	var agains []bool
 	handler := Idempotency(db)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, again := replay.ID(r.Context(), "expense")
+		id, again := replay.ID(r.Context(), "expense"), replay.Again(r.Context())
 		ids, agains = append(ids, id), append(agains, again)
 		switch len(ids) {
 		case 1:
@@ -217,6 +237,36 @@ func TestIdempotency_ATryThatFailedIsRepeatedWithTheSameIDs(t *testing.T) {
 	other := sendWithKey(handler, userID, "another key")
 	require.Equal(t, http.StatusCreated, other.Code)
 	assert.NotEqual(t, ids[0], ids[3])
+}
+
+// The connection broke between the claim being saved and its answer: the
+// request fails, and the key is free for the next try at once instead of
+// waiting until the claim goes stale.
+func TestIdempotency_AClaimWhoseAnswerWasLostIsGivenBack(t *testing.T) {
+	db := &memoryIdempotencyDB{records: make(map[string]idempotencyRecord), losesClaims: true}
+	made := 0
+	handler := Idempotency(db)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		made++
+		w.WriteHeader(http.StatusCreated)
+	}))
+	userID := uuid.NewString()
+	assert.GreaterOrEqual(t, sendWithKey(handler, userID, "k").Code, 500)
+	assert.Equal(t, http.StatusCreated, sendWithKey(handler, userID, "k").Code)
+	assert.Equal(t, 1, made)
+}
+
+// A request that is late to give its key back leaves alone the claim another
+// try has made since.
+func TestIdempotency_OnlyItsOwnClaimIsGivenBack(t *testing.T) {
+	db := &memoryIdempotencyDB{records: make(map[string]idempotencyRecord)}
+	userID := uuid.New()
+	claimed, _, err := claimIdempotency(context.Background(), db, userID, "k", "hash", "mine")
+	require.NoError(t, err)
+	require.True(t, claimed)
+	releaseIdempotency(context.Background(), db, userID, "k", "another's")
+	assert.Equal(t, "processing", db.records[userID.String()+":k"].state)
+	releaseIdempotency(context.Background(), db, userID, "k", "mine")
+	assert.Equal(t, "released", db.records[userID.String()+":k"].state)
 }
 
 // "Try again" sends the same key, so a refusal is not the answer forever.

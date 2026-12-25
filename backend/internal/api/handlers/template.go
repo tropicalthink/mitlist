@@ -53,7 +53,7 @@ func defaultAssignmentType(v string) string {
 
 // CreateChoreTemplate POST /api/v1/chore-templates
 func (h *TemplateHandler) CreateChoreTemplate(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -99,7 +99,7 @@ func (h *TemplateHandler) CreateChoreTemplate(w http.ResponseWriter, r *http.Req
 
 // ListChoreTemplates GET /api/v1/chore-templates
 func (h *TemplateHandler) ListChoreTemplates(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -123,7 +123,7 @@ func (h *TemplateHandler) ListChoreTemplates(w http.ResponseWriter, r *http.Requ
 
 // GetChoreTemplate GET /api/v1/chore-templates/{id}
 func (h *TemplateHandler) GetChoreTemplate(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -145,7 +145,7 @@ func (h *TemplateHandler) GetChoreTemplate(w http.ResponseWriter, r *http.Reques
 
 // UpdateChoreTemplate PATCH /api/v1/chore-templates/{id}
 func (h *TemplateHandler) UpdateChoreTemplate(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -181,7 +181,7 @@ func (h *TemplateHandler) UpdateChoreTemplate(w http.ResponseWriter, r *http.Req
 
 // DeleteChoreTemplate DELETE /api/v1/chore-templates/{id}
 func (h *TemplateHandler) DeleteChoreTemplate(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

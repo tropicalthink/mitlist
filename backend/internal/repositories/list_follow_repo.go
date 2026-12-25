@@ -36,44 +36,42 @@ type ListFollow struct {
 // of the household of (or that does not exist).
 var ErrListNotVisible = errors.New("list not visible")
 
-// RecordOpened notes that userID opened listID; a no-op error-free when they
-// cannot see it.
-func (r *ListFollowRepository) RecordOpened(ctx context.Context, listID, userID uuid.UUID) error {
-	tag, err := r.db.Exec(ctx, `
-		INSERT INTO list_notification_follows (list_id, user_id, opened_at)
-		SELECT l.id, $2, NOW()
-		FROM lists l
-		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL
-		WHERE l.id = $1
-		ON CONFLICT (list_id, user_id) DO UPDATE SET opened_at = EXCLUDED.opened_at
-	`, listID, userID)
-	if err != nil {
-		return fmt.Errorf("record list opened: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrListNotVisible
-	}
-	return nil
+// RecordOpened notes that userID opened listID, and answers their setting for
+// it.
+func (r *ListFollowRepository) RecordOpened(ctx context.Context, listID, userID uuid.UUID) (ListFollow, error) {
+	return r.set(ctx, "opened_at", "NOW()", listID, userID)
 }
 
-// Get reads userID's setting for listID.
-func (r *ListFollowRepository) Get(ctx context.Context, listID, userID uuid.UUID) (ListFollow, error) {
+// SetNotify records userID's own choice for listID, and answers their setting.
+func (r *ListFollowRepository) SetNotify(ctx context.Context, listID, userID uuid.UUID, notify bool) (ListFollow, error) {
+	return r.set(ctx, "notify", "$3", listID, userID, notify)
+}
+
+// set sets one column of userID's row for listID where they live with it, and
+// reads what the row then says.
+func (r *ListFollowRepository) set(ctx context.Context, column, value string, args ...any) (ListFollow, error) {
 	var f ListFollow
 	var notify *bool
 	var opened bool
 	err := r.db.QueryRow(ctx, `
-		SELECT f.notify, f.opened_at IS NOT NULL,
-			(SELECT COUNT(*) FROM group_memberships m WHERE m.group_id = l.group_id AND m.left_at IS NULL)
-		FROM lists l
-		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL
-		LEFT JOIN list_notification_follows f ON f.list_id = l.id AND f.user_id = $2
-		WHERE l.id = $1
-	`, listID, userID).Scan(&notify, &opened, &f.Members)
+		WITH visible AS (
+			SELECT l.id, l.group_id FROM lists l
+			JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL
+			WHERE l.id = $1
+		), saved AS (
+			INSERT INTO list_notification_follows (list_id, user_id, `+column+`)
+			SELECT id, $2, `+value+` FROM visible
+			ON CONFLICT (list_id, user_id) DO UPDATE SET `+column+` = EXCLUDED.`+column+`
+			RETURNING notify, opened_at IS NOT NULL AS opened
+		)
+		SELECT saved.notify, saved.opened,
+			(SELECT COUNT(*) FROM group_memberships m WHERE m.group_id = visible.group_id AND m.left_at IS NULL)
+		FROM saved, visible`, args...).Scan(&notify, &opened, &f.Members)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, ErrListNotVisible
 	}
 	if err != nil {
-		return f, fmt.Errorf("get list follow: %w", err)
+		return f, fmt.Errorf("set list follow: %w", err)
 	}
 	f.Chosen = notify != nil
 	f.Notify = opened
@@ -81,23 +79,4 @@ func (r *ListFollowRepository) Get(ctx context.Context, listID, userID uuid.UUID
 		f.Notify = *notify
 	}
 	return f, nil
-}
-
-// SetNotify records userID's own choice for listID.
-func (r *ListFollowRepository) SetNotify(ctx context.Context, listID, userID uuid.UUID, notify bool) error {
-	tag, err := r.db.Exec(ctx, `
-		INSERT INTO list_notification_follows (list_id, user_id, notify)
-		SELECT l.id, $2, $3
-		FROM lists l
-		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL
-		WHERE l.id = $1
-		ON CONFLICT (list_id, user_id) DO UPDATE SET notify = EXCLUDED.notify
-	`, listID, userID, notify)
-	if err != nil {
-		return fmt.Errorf("set list notify: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrListNotVisible
-	}
-	return nil
 }

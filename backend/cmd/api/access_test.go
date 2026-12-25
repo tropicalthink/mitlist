@@ -27,9 +27,9 @@ import (
 // one that answers someone else than before, fails until its line is read and
 // taken with UPDATE_ACCESS=1.
 
-// said names what of the household an answer carries, by words the seed gave
+// tellTale names what of the household an answer carries, by words the seed gave
 // to nothing else.
-var said = []struct{ kind, word string }{
+var tellTale = []struct{ kind, word string }{
 	{"household", "home sweet home"}, {"names", "AlphaSecretOwner"}, {"names", "AlphaSecretMember"},
 	{"list", "AlphaSecret list"}, {"lines", "AlphaSecret oat milk"}, {"lines", "AlphaSecret eggs"}, {"lines", "AlphaSecret leek"}, {"lines", "AlphaSecret bread"},
 	{"chore", "AlphaSecret bins"}, {"chore", "AlphaSecret rinse"}, {"chore", "AlphaSecret weekly reset"},
@@ -48,7 +48,7 @@ var ownAccount = regexp.MustCompile(`/auth/(logout|logout-all|change-password|to
 // the leavers left, "ids" names something there without its words.
 func (h *household) kindsIn(path string, body []byte) string {
 	kinds := map[string]bool{}
-	for _, s := range said {
+	for _, s := range tellTale {
 		if bytes.Contains(body, []byte(s.word)) {
 			kinds[s.kind] = true
 		}

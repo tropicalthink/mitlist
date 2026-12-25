@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync"
 	"testing"
 	"time"
 
@@ -54,9 +55,14 @@ func (f *widgetListsFake) ListListsWithoutPreviews(_ context.Context, _ *models.
 	return lists, nil
 }
 
-func (f *widgetListsFake) OpenItemsOfLists(_ context.Context, _ *models.User, _ uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
-	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
-	for _, id := range listIDs {
+func (f *widgetListsFake) OpenItemsOfNewestLists(ctx context.Context, user *models.User, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	lists, err := f.ListListsWithoutPreviews(ctx, user, groupID, newest, 0)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]models.OpenListItems, len(lists))
+	for _, list := range lists {
+		id := list.ID
 		var open models.OpenListItems
 		for i, item := range f.items[id] {
 			if i >= window || item.Checked {
@@ -259,6 +265,7 @@ func TestWidgetDeviceIDValidation(t *testing.T) {
 
 type widgetMealsFake struct {
 	plans []models.MealPlan
+	mu    sync.Mutex // households are read at the same time
 	from  time.Time
 }
 
@@ -266,7 +273,9 @@ func (f *widgetMealsFake) ListMealPlans(_ context.Context, _ *models.User, group
 	if !from.Equal(to) {
 		return nil, fmt.Errorf("want a single day, got %s..%s", from, to)
 	}
+	f.mu.Lock()
 	f.from = from
+	f.mu.Unlock()
 	var out []models.MealPlan
 	for _, p := range f.plans {
 		if p.GroupID == groupID {
@@ -278,20 +287,19 @@ func (f *widgetMealsFake) ListMealPlans(_ context.Context, _ *models.User, group
 
 type widgetRecipesFake map[uuid.UUID]*models.Recipe
 
-func (f widgetRecipesFake) GetReadableRecipesByIDs(_ context.Context, ids []uuid.UUID, _, _ uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
-	out := map[uuid.UUID]*models.Recipe{}
-	for _, id := range ids {
-		if r, ok := f[id]; ok {
-			out[id] = r
-		}
-	}
-	return out, nil
+func (f widgetRecipesFake) GetReadableRecipesOfMeals(context.Context, uuid.UUID, uuid.UUID, time.Time, time.Time) (map[uuid.UUID]*models.Recipe, error) {
+	return f, nil
 }
 
-type widgetFinanceFake map[uuid.UUID]*models.FinanceSummary
+// widgetFinanceFake is what each member is owed (or owes) per household.
+type widgetFinanceFake map[uuid.UUID]map[uuid.UUID]int64
 
-func (f widgetFinanceFake) GetFinanceSummaryWithRoster(_ context.Context, _ uuid.UUID, groupID uuid.UUID, _ []models.GroupMemberProfile) (*models.FinanceSummary, error) {
-	return f[groupID], nil
+func (f widgetFinanceFake) BalancesOf(_ context.Context, _ uuid.UUID, groupID uuid.UUID) ([]models.BalanceAggregate, error) {
+	var out []models.BalanceAggregate
+	for userID, total := range f[groupID] {
+		out = append(out, models.BalanceAggregate{UserID: userID, ExpensePaid: total})
+	}
+	return out, nil
 }
 
 func TestWidgetSnapshotHouseholdToday(t *testing.T) {
@@ -313,13 +321,7 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 		&widgetChoresFake{},
 	).WithHouseholdToday(meals,
 		widgetRecipesFake{dinner: {Title: "Lasagne"}, lunch: {Title: "Soup"}},
-		widgetFinanceFake{home.ID: {
-			Balances: []models.BalanceEntry{{UserID: me.ID, Total: -1700}, {UserID: sam, Total: 1200}, {UserID: alex, Total: 500}},
-			Reimbursements: []models.ReimbursementSuggestion{
-				{FromUserID: me.ID, ToUserID: alex, ToDisplayName: "stale", Amount: 500},
-				{FromUserID: me.ID, ToUserID: sam, ToDisplayName: "stale", Amount: 1200},
-			},
-		}},
+		widgetFinanceFake{home.ID: {me.ID: -1700, sam: 1200, alex: 500}},
 	)
 	svc.now = func() time.Time { return time.Date(2026, 10, 2, 21, 30, 0, 0, time.FixedZone("CEST", 2*3600)) }
 

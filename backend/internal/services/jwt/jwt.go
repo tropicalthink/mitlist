@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 const (
@@ -86,26 +87,33 @@ type RefreshSessionStore interface {
 	Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error)
 	RevokeUser(ctx context.Context, userID uuid.UUID) error
 	RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error
+	// End is Revoke and RevokeAccess together; an empty jti names nothing.
+	End(ctx context.Context, refreshJTI, accessJTI string, accessExpiresAt time.Time) error
 	IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error)
 }
 
-type postgresSessionStore struct{ db *pgxpool.Pool }
+type postgresSessionStore struct{ db *trip.DB }
 
 func (s *postgresSessionStore) Store(ctx context.Context, session RefreshSession) (time.Time, error) {
-	roles, err := json.Marshal(session.Roles)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("marshal refresh session roles: %w", err)
-	}
 	var recordedAt time.Time
-	err = s.db.QueryRow(ctx, `
-		INSERT INTO auth_sessions (jti, family_id, user_id, roles, expires_at)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING clock_timestamp()
-	`, session.JTI, session.FamilyID, session.UserID, roles, session.ExpiresAt).Scan(&recordedAt)
+	store, err := s.storing(session, &recordedAt)
+	if err == nil {
+		err = store.Run(ctx, s.db)
+	}
 	if err != nil {
 		return time.Time{}, fmt.Errorf("store refresh session: %w", err)
 	}
 	return recordedAt, nil
+}
+
+func (s *postgresSessionStore) storing(session RefreshSession, recordedAt *time.Time) (trip.Statement, error) {
+	roles, err := json.Marshal(session.Roles)
+	return trip.Statement{SQL: `
+		INSERT INTO auth_sessions (jti, family_id, user_id, roles, expires_at)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING clock_timestamp()`,
+		Args: []any{session.JTI, session.FamilyID, session.UserID, roles, session.ExpiresAt},
+		Scan: func(row pgx.Row) error { return row.Scan(recordedAt) }}, err
 }
 
 func (s *postgresSessionStore) IsActive(ctx context.Context, jti string) (bool, error) {
@@ -124,14 +132,63 @@ func (s *postgresSessionStore) IsActive(ctx context.Context, jti string) (bool, 
 }
 
 func (s *postgresSessionStore) Revoke(ctx context.Context, jti string) error {
-	_, err := s.db.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1`, jti)
-	if err != nil {
+	if err := revoking(jti).Run(ctx, s.db); err != nil {
 		return fmt.Errorf("revoke refresh session: %w", err)
 	}
 	return nil
 }
 
-func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error) {
+func revoking(jti string) trip.Statement {
+	return trip.Statement{SQL: `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1 AND revoked_at IS NULL`, Args: []any{jti}}
+}
+
+func revokingAccess(jti string, expiresAt time.Time) trip.Statement {
+	return trip.Statement{SQL: `
+		INSERT INTO auth_access_revocations (jti, expires_at) VALUES ($1,$2)
+		ON CONFLICT (jti) DO UPDATE SET expires_at = GREATEST(auth_access_revocations.expires_at, EXCLUDED.expires_at)`,
+		Args: []any{jti, expiresAt}}
+}
+
+func (s *postgresSessionStore) End(ctx context.Context, refreshJTI, accessJTI string, accessExpiresAt time.Time) error {
+	var end []trip.Statement
+	if refreshJTI != "" {
+		end = append(end, revoking(refreshJTI))
+	}
+	if accessJTI != "" {
+		end = append(end, revokingAccess(accessJTI, accessExpiresAt))
+	}
+	return trip.Save(ctx, s.db, end...)
+}
+
+// errNotFresh sends a rotation the careful way.
+var errNotFresh = errors.New("the refresh session was used before")
+
+// Rotate consumes a session nobody has used in one round trip. Any other is
+// looked at with its row locked (rotateUsed).
+func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (recordedAt time.Time, err error) {
+	roles, err := json.Marshal(replacement.Roles)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("marshal replacement roles: %w", err)
+	}
+	err = trip.Save(ctx, s.db,
+		trip.Some(errNotFresh, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2
+			WHERE jti = $1 AND user_id = $3 AND revoked_at IS NULL AND expires_at > NOW()`, oldJTI, replacement.JTI, replacement.UserID),
+		trip.Statement{SQL: `
+			INSERT INTO auth_sessions (jti, family_id, user_id, roles, expires_at)
+			SELECT $2, family_id, user_id, $3, $4 FROM auth_sessions WHERE jti = $1
+			RETURNING clock_timestamp()`,
+			Args: []any{oldJTI, replacement.JTI, roles, replacement.ExpiresAt},
+			Scan: func(row pgx.Row) error { return row.Scan(&recordedAt) }})
+	if errors.Is(err, errNotFresh) {
+		return s.rotateUsed(ctx, oldJTI, replacement)
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("rotate refresh session: %w", err)
+	}
+	return recordedAt, nil
+}
+
+func (s *postgresSessionStore) rotateUsed(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("begin refresh rotation: %w", err)
@@ -176,7 +233,7 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	// gets a sibling: the server keeps no token strings to hand the successor
 	// out again, and a sibling leaves each racer holding a token of its own.
 	if active || late {
-		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2 WHERE jti = $1`, oldJTI, replacement.JTI); err != nil {
+		if err = trip.Later(ctx, tx, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2 WHERE jti = $1`, oldJTI, replacement.JTI); err != nil {
 			return time.Time{}, fmt.Errorf("consume refresh session: %w", err)
 		}
 	}
@@ -247,11 +304,7 @@ func (s *postgresSessionStore) RevokeUser(ctx context.Context, userID uuid.UUID)
 }
 
 func (s *postgresSessionStore) RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error {
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO auth_access_revocations (jti, expires_at) VALUES ($1,$2)
-		ON CONFLICT (jti) DO UPDATE SET expires_at = GREATEST(auth_access_revocations.expires_at, EXCLUDED.expires_at)
-	`, jti, expiresAt)
-	return err
+	return revokingAccess(jti, expiresAt).Run(ctx, s.db)
 }
 
 func (s *postgresSessionStore) IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error) {
@@ -278,7 +331,7 @@ type Service struct {
 func New(cfg *config.Config, db *pgxpool.Pool) *Service {
 	var store RefreshSessionStore
 	if db != nil {
-		store = &postgresSessionStore{db: db}
+		store = &postgresSessionStore{db: trip.New(db)}
 	}
 	return NewWithStore(cfg, store)
 }
@@ -298,13 +351,41 @@ func (s *Service) GenerateTokenPair(userID string, roles []string) (access, refr
 	if err != nil {
 		return "", "", err
 	}
-	accessClaims := s.newClaims(userID, roles, TokenTypeAccess, now, now.Add(s.accessTokenLifetime()))
-	accessClaims.IssuedAtMicros = recordedAt.UnixMicro()
-	access, err = s.sign(accessClaims)
-	if err != nil {
+	if access, err = s.accessToken(userID, roles, now, recordedAt); err != nil {
 		return "", "", err
 	}
 	return access, refresh, nil
+}
+
+func (s *Service) accessToken(userID string, roles []string, now, recordedAt time.Time) (string, error) {
+	claims := s.newClaims(userID, roles, TokenTypeAccess, now, now.Add(s.accessTokenLifetime()))
+	claims.IssuedAtMicros = recordedAt.UnixMicro()
+	return s.sign(claims)
+}
+
+// OpenSession is GenerateTokenPair for a session that is saved with other
+// things, by opening; tokens answers once it is.
+func (s *Service) OpenSession(userID string, roles []string) (opening trip.Statement, tokens func() (access, refresh string, err error), err error) {
+	store, ok := s.sessions.(*postgresSessionStore)
+	if !ok {
+		return opening, nil, errors.New("refresh session store is not a database")
+	}
+	now := time.Now().UTC()
+	refreshClaims := s.newClaims(userID, roles, TokenTypeRefresh, now, now.Add(refreshLifetime(roles)))
+	refresh, err := s.sign(refreshClaims)
+	if err != nil {
+		return opening, nil, err
+	}
+	session, err := newSession(refreshClaims)
+	if err != nil {
+		return opening, nil, err
+	}
+	var recordedAt time.Time
+	opening, err = store.storing(session, &recordedAt)
+	return opening, func() (string, string, error) {
+		access, err := s.accessToken(userID, roles, now, recordedAt)
+		return access, refresh, err
+	}, err
 }
 
 // RotateRefreshToken atomically consumes a refresh session and creates its
@@ -339,10 +420,7 @@ func (s *Service) RotateRefreshToken(token string) (access, refresh string, err 
 	if err != nil {
 		return "", "", err
 	}
-	accessClaims := s.newClaims(claims.Subject, claims.Roles, TokenTypeAccess, now, now.Add(s.accessTokenLifetime()))
-	accessClaims.IssuedAtMicros = recordedAt.UnixMicro()
-	access, err = s.sign(accessClaims)
-	if err != nil {
+	if access, err = s.accessToken(claims.Subject, claims.Roles, now, recordedAt); err != nil {
 		return "", "", err
 	}
 	return access, refresh, nil
@@ -425,17 +503,40 @@ func (s *Service) RevokeRefreshToken(jti string) error {
 }
 
 func (s *Service) RevokeAccessToken(jti string) error {
+	until := time.Now().Add(s.accessTokenLifetime())
 	s.revokedMu.Lock()
-	defer s.revokedMu.Unlock()
-	s.revokedAccess[jti] = time.Now().Add(s.accessTokenLifetime())
+	s.revokedAccess[jti] = until
+	s.revokedMu.Unlock() // every request asks for it: not held while the database is asked
 	if s.sessions != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 		defer cancel()
-		if err := s.sessions.RevokeAccess(ctx, jti, s.revokedAccess[jti]); err != nil {
+		if err := s.sessions.RevokeAccess(ctx, jti, until); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// EndSession is what signing out does: neither the refresh token nor the access
+// token counts from here on, whichever of them is given and ours.
+func (s *Service) EndSession(refreshToken, accessToken string) error {
+	var refreshJTI, accessJTI string
+	if claims, err := s.parse(refreshToken, TokenTypeRefresh); err == nil {
+		refreshJTI = claims.ID
+	}
+	until := time.Now().Add(s.accessTokenLifetime())
+	if claims, err := s.parse(accessToken, TokenTypeAccess); err == nil {
+		accessJTI = claims.ID
+		s.revokedMu.Lock()
+		s.revokedAccess[accessJTI] = until
+		s.revokedMu.Unlock()
+	}
+	if s.sessions == nil || refreshJTI == "" && accessJTI == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
+	defer cancel()
+	return s.sessions.End(ctx, refreshJTI, accessJTI, until)
 }
 
 func (s *Service) RevokeUserSessions(userID uuid.UUID) error {
@@ -555,17 +656,24 @@ func (s *Service) storeRefreshSession(claims *Claims) (time.Time, error) {
 	if s.sessions == nil {
 		return time.Time{}, errors.New("refresh session store is not configured")
 	}
-	userID, err := uuid.Parse(claims.Subject)
+	session, err := newSession(claims)
 	if err != nil {
-		return time.Time{}, ErrInvalidToken
-	}
-	expiresAt, err := claims.GetExpirationTime()
-	if err != nil || expiresAt == nil {
-		return time.Time{}, ErrInvalidToken
+		return time.Time{}, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 	defer cancel()
-	return s.sessions.Store(ctx, RefreshSession{
-		JTI: claims.ID, FamilyID: uuid.New(), UserID: userID, Roles: claims.Roles, ExpiresAt: expiresAt.Time,
-	})
+	return s.sessions.Store(ctx, session)
+}
+
+// newSession is the session a sign-in's refresh token names.
+func newSession(claims *Claims) (RefreshSession, error) {
+	userID, err := uuid.Parse(claims.Subject)
+	if err != nil {
+		return RefreshSession{}, ErrInvalidToken
+	}
+	expiresAt, err := claims.GetExpirationTime()
+	if err != nil || expiresAt == nil {
+		return RefreshSession{}, ErrInvalidToken
+	}
+	return RefreshSession{JTI: claims.ID, FamilyID: uuid.New(), UserID: userID, Roles: claims.Roles, ExpiresAt: expiresAt.Time}, nil
 }

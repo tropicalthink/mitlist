@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/safego"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
@@ -295,7 +296,7 @@ func (s *UserService) VerifyEmail(ctx context.Context, token, claim string) (*mo
 		return nil, refusal(err, invalid)
 	}
 	// A guest who saves their account goes by the name they gave with it.
-	s.publishMemberUpdated(ctx, userID)
+	publishMemberUpdated(ctx, s.hub, s.userRepo, userID, nil)
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -406,21 +407,26 @@ const (
 func (s *UserService) Login(ctx context.Context, email, password, clientIP string) (*models.User, string, string, error) {
 	email = validation.NormalizeEmail(email)
 	clientKey, addressKey := "login:"+email+"|"+clientIP, "login:"+email
-	if s.authRepo != nil {
-		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, clientKey, loginAttemptsPerClient, loginClientWindow)
-		if err == nil && allowed {
-			allowed, err = s.authRepo.ReserveLoginAttempt(ctx, addressKey, loginAttemptsPerAddress, loginAddressWindow)
+	var user *models.User
+	var err error // of reading the user, who may not be there
+	if refused := trip.Together(ctx, func(ctx context.Context) error {
+		if s.authRepo == nil {
+			return nil
 		}
-		if err != nil {
-			return nil, "", "", err
+		allowed, err := s.authRepo.ReserveLoginAttempts(ctx,
+			repositories.LoginLimit{Identifier: clientKey, Limit: loginAttemptsPerClient, Window: loginClientWindow},
+			repositories.LoginLimit{Identifier: addressKey, Limit: loginAttemptsPerAddress, Window: loginAddressWindow})
+		if err == nil && !allowed {
+			return &api.ValidationError{Message: "too many attempts, please wait and try again"}
 		}
-		if !allowed {
-			return nil, "", "", &api.ValidationError{Message: "too many attempts, please wait and try again"}
+		return err
+	}, func(ctx context.Context) error {
+		if user, err = s.userRepo.GetByEmail(ctx, email); err != nil && !isNotFound(err) {
+			return err
 		}
-	}
-	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil && !isNotFound(err) {
-		return nil, "", "", err
+		return nil
+	}); refused != nil {
+		return nil, "", "", refused
 	}
 	if err != nil || !user.IsVerified {
 		// No account owns the address yet. The password may be the one chosen
@@ -444,15 +450,16 @@ func (s *UserService) Login(ctx context.Context, email, password, clientIP strin
 		return nil, "", "", &api.ValidationError{Message: "account is inactive"}
 	}
 
-	if s.authRepo != nil {
-		for _, key := range []string{clientKey, addressKey} {
-			if err := s.authRepo.ClearLoginAttempts(ctx, key); err != nil {
-				return nil, "", "", err
-			}
+	var access, refresh string
+	if err := trip.Together(ctx, func(ctx context.Context) error {
+		if s.authRepo == nil {
+			return nil
 		}
-	}
-	access, refresh, err := s.jwt.GenerateTokenPair(user.ID.String(), []string{})
-	if err != nil {
+		return s.authRepo.ClearLoginAttempts(trip.Unhurried(ctx), clientKey, addressKey)
+	}, func(ctx context.Context) (err error) {
+		trip.Pause(ctx, func() { access, refresh, err = s.jwt.GenerateTokenPair(user.ID.String(), []string{}) })
+		return err
+	}); err != nil {
 		return nil, "", "", err
 	}
 
@@ -522,22 +529,26 @@ func (s *UserService) GetMeForAccessToken(
 	// keep a lapsed account looking active forever. The row already says when
 	// the last touch was, so most requests skip the write. A failed touch is
 	// bookkeeping for the re-engagement email and never fails the request.
-	if !user.IsGuest && (user.LastActiveAt == nil || time.Since(*user.LastActiveAt) > time.Hour) {
-		_ = s.userRepo.TouchActivity(ctx, user.ID)
+	if !user.IsGuest && seenLongAgo(user.LastActiveAt) {
+		s.touch(ctx, user.ID, s.userRepo.TouchActivity)
 	}
 	return user, nil
+}
+
+// ProvesAccess stands in for GetMeForAccessToken in the transaction of a
+// change that is sent before that has answered (trip.DB.Ahead).
+func (s *UserService) ProvesAccess(userID uuid.UUID, jti string, issuedAt time.Time) trip.Statement {
+	return s.userRepo.ProvesAccess(userID, jti, issuedAt)
 }
 
 func (s *UserService) validateCurrentUser(ctx context.Context, user *models.User) (*models.User, error) {
 	if !user.IsActive {
 		return nil, &api.ValidationError{Message: "account is inactive"}
 	}
-	if user.IsGuest {
+	if user.IsGuest && seenLongAgo(user.GuestLastSeenAt) {
 		// Activity is deliberately refreshed only after the account has passed
 		// the active checks above. A stale token cannot revive a locked guest.
-		if err := s.userRepo.TouchGuestActivity(ctx, user.ID); err != nil {
-			return nil, err
-		}
+		s.touch(ctx, user.ID, s.userRepo.TouchGuestActivity)
 	}
 	// A guest that has supplied an email but has not completed verification may
 	// continue the guest session long enough to enter the emailed code. It does
@@ -549,13 +560,37 @@ func (s *UserService) validateCurrentUser(ctx context.Context, user *models.User
 	return user, nil
 }
 
-// ReactivateGuestForRefresh unlocks an inactive guest after the JWT layer has
-// confirmed possession of a live, unrevoked refresh session. The refresh
-// endpoint calls this before rotating that session, so a locked guest can
-// return without an email-based account-recovery flow while an expired guest
-// remains permanently unavailable after cleanup.
-func (s *UserService) ReactivateGuestForRefresh(ctx context.Context, userID uuid.UUID) error {
-	user, err := s.userRepo.GetByID(ctx, userID)
+// seenLongAgo reports whether a note of when someone last used the app is due
+// again; the note itself is written at most hourly.
+func seenLongAgo(at *time.Time) bool { return at == nil || time.Since(*at) > time.Hour }
+
+// touch notes that someone used the app, beside the request: nobody waits
+// for it, and one that fails is due again with the next request.
+func (s *UserService) touch(ctx context.Context, id uuid.UUID, note func(context.Context, uuid.UUID) error) {
+	ctx = trip.Alone(ctx)
+	safego.Go("note activity", func() {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		_ = note(trip.Unhurried(ctx), id)
+	})
+}
+
+// RefreshFor rotates userID's refresh session with rotate, which proves they
+// hold a live one, and unlocks an inactive guest: a locked guest can return
+// without an email-based account-recovery flow, while an expired guest remains
+// permanently unavailable after cleanup. Who they are is read meanwhile.
+func (s *UserService) RefreshFor(ctx context.Context, userID uuid.UUID, rotate func() error) error {
+	var user *models.User
+	var err error
+	if refused := trip.Together(ctx, func(ctx context.Context) (err error) {
+		trip.Pause(ctx, func() { err = rotate() })
+		return err
+	}, func(ctx context.Context) error {
+		user, err = s.userRepo.GetByID(ctx, userID)
+		return nil
+	}); refused != nil {
+		return refused
+	}
 	if err != nil {
 		if isNotFound(err) {
 			return api.ErrUnauthorized
@@ -588,12 +623,18 @@ type UpdateMeInput struct {
 
 // UpdateMe updates the authenticated user's profile fields.
 func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input UpdateMeInput) (*models.User, error) {
-	user, err := s.userRepo.GetByID(ctx, userID)
-	if err != nil {
-		if isNotFound(err) {
-			return nil, &api.NotFoundError{Resource: "user"}
+	var user *models.User
+	if caller, ok := api.UserFromContext(ctx); ok && caller.ID == userID {
+		read := *caller // with the session, just now
+		user = &read
+	} else {
+		var err error
+		if user, err = s.userRepo.GetByID(ctx, userID); err != nil {
+			if isNotFound(err) {
+				return nil, &api.NotFoundError{Resource: "user"}
+			}
+			return nil, err
 		}
-		return nil, err
 	}
 	if !user.IsActive {
 		return nil, &api.ValidationError{Message: "account is inactive"}
@@ -638,40 +679,31 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 		language = input.Language
 	}
 
-	if err := s.userRepo.Update(ctx, user); err != nil {
+	if input.Language != nil {
+		user.Language = language
+	}
+	if err := s.userRepo.UpdateProfile(ctx, user, repositories.ProfileEdit{Language: input.Language != nil, TimeZone: input.TimeZone}); err != nil {
 		return nil, err
 	}
 	if before.FirstName != user.FirstName || before.LastName != user.LastName ||
 		input.AvatarURL != nil {
-		s.publishMemberUpdated(ctx, user.ID)
-	}
-	if input.Language != nil {
-		if err := s.userRepo.SetLanguage(ctx, user.ID, language); err != nil {
-			return nil, err
-		}
-		user.Language = language
-	}
-	if input.TimeZone != nil {
-		if err := s.userRepo.SetTimeZone(ctx, user.ID, *input.TimeZone); err != nil {
-			return nil, err
-		}
+		publishMemberUpdated(ctx, s.hub, s.userRepo, user.ID, user.Households)
 	}
 	return user, nil
 }
 
 // publishMemberUpdated tells the person's households that how they are shown
 // changed, so open apps stop saying the old name. It never fails the change.
-func (s *UserService) publishMemberUpdated(ctx context.Context, userID uuid.UUID) {
-	publishMemberUpdated(ctx, s.hub, s.userRepo, userID)
-}
-
-func publishMemberUpdated(ctx context.Context, hub *sse.Hub, users repositories.UserRepo, userID uuid.UUID) {
+// households are the person's when they were read with the session, else nil.
+func publishMemberUpdated(ctx context.Context, hub *sse.Hub, users repositories.UserRepo, userID uuid.UUID, households []uuid.UUID) {
 	if hub == nil {
 		return
 	}
-	households, err := users.HouseholdIDs(ctx, userID)
-	if err != nil {
-		return
+	if households == nil {
+		var err error
+		if households, err = users.HouseholdIDs(ctx, userID); err != nil {
+			return
+		}
 	}
 	for _, id := range households {
 		publishDomainEvent(hub, "member:updated", id, map[string]string{"user_id": userID.String()})

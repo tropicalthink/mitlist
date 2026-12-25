@@ -162,9 +162,9 @@ GET /api/v1/lists/{id}/item-photos | 200 (unasked 403) -> lists:read | 200 (unas
 POST /api/v1/lists/{id}/items/add | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/lists/{id}/items/clear | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/lists/{id}/items/remove | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
-POST /api/v1/lists/{id}/items/{item_id}/claim | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+POST /api/v1/lists/{id}/items/{item_id}/claim | let through -> lists:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/lists/{id}/items/{item_id}/restore | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
-POST /api/v1/lists/{id}/items/{item_id}/unclaim | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+POST /api/v1/lists/{id}/items/{item_id}/unclaim | let through -> lists:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/lists/{id}/items/{item_id} | let through -> lists:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 PATCH /api/v1/lists/{id}/items/{item_id} | 401 -> deleted signed-out | let through -> lists:write widget | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/lists/{id}/items | 200 later,lines,recipe (unasked 403) -> lists:read | 200 later,lines,recipe -> member guest | 401 -> deleted signed-out | 403 -> others
@@ -195,7 +195,7 @@ GET /api/v1/notifications/unread-count | 401 -> deleted signed-out | 200 -> memb
 PATCH /api/v1/notifications/{id}/read | let through -> notifications:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/notifications/{id} | let through -> notifications:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/notifications/{id} | 401 -> deleted signed-out | 404 -> member guest former removed merged guest-elsewhere stranger notifications:read | 403 -> others
-GET /api/v1/notifications | 200 household -> member notifications:read | 401 -> deleted signed-out | 200 -> guest former removed merged guest-elsewhere stranger | 403 -> others
+GET /api/v1/notifications | 200 household -> notifications:read | 200 household,names -> member | 401 -> deleted signed-out | 200 -> guest former removed merged guest-elsewhere stranger | 403 -> others
 GET /api/v1/oauth/apple/callback | 400 -> others
 POST /api/v1/oauth/apple/callback | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
 GET /api/v1/oauth/apple | 400 -> others

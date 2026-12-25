@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/mock"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // MockPinwallRepo is a mock implementation of repositories.PinwallRepo.
@@ -49,4 +50,22 @@ func (m *MockPinwallRepo) UpdatePostPosition(ctx context.Context, id uuid.UUID, 
 func (m *MockPinwallRepo) UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string, reminder *models.PinwallReminderEdit) error {
 	args := m.Called(ctx, id, content, color, size, reminder)
 	return args.Error(0)
+}
+
+// The mock has no database to send anything ahead to.
+
+func (m *MockPinwallRepo) CreatePostAhead(context.Context, *models.PinwallPost) error {
+	return trip.ErrWaits
+}
+
+func (m *MockPinwallRepo) UpdatePostAhead(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, models.PinwallPostEdit) (*models.PinwallPost, error) {
+	return nil, trip.ErrWaits
+}
+
+func (m *MockPinwallRepo) UpdatePostPositionAhead(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, float64, float64) (*models.PinwallPost, error) {
+	return nil, trip.ErrWaits
+}
+
+func (m *MockPinwallRepo) DeletePostAhead(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
+	return trip.ErrWaits
 }

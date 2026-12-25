@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // GroceryRepository provides data access for the grocery graph tables.
@@ -24,35 +25,45 @@ func NewGroceryRepository(pool DBTX) *GroceryRepository {
 	return &GroceryRepository{pool: pool}
 }
 
-// WithTx runs fn with a repository bound to a single transaction.
-func (r *GroceryRepository) WithTx(ctx context.Context, fn func(txRepo *GroceryRepository) error) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-	if err := fn(&GroceryRepository{pool: tx}); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
 // ---------------------------------------------------------------------------
 // Version tracking
 // ---------------------------------------------------------------------------
 
-// NextVersion increments and returns the per-household monotonic version counter.
-func (r *GroceryRepository) NextVersion(ctx context.Context, groupID uuid.UUID) (int64, error) {
-	query := `
+// GroceryEdit is a change to a household's graph, saved as its next version,
+// all or nothing.
+type GroceryEdit struct {
+	repo    *GroceryRepository
+	groupID uuid.UUID
+	changes []trip.Statement
+}
+
+// Edit starts a change to groupID's graph.
+func (r *GroceryRepository) Edit(groupID uuid.UUID) *GroceryEdit {
+	return &GroceryEdit{repo: r, groupID: groupID}
+}
+
+// add adds a statement; the household is its $1.
+func (e *GroceryEdit) add(sql string, args ...any) {
+	e.changes = append(e.changes, trip.Statement{SQL: sql, Args: append([]any{e.groupID}, args...)})
+}
+
+// thisVersion is the version an edit's rows are saved as, in its statements.
+// Taking it holds the household's row to the commit, so versions are committed
+// in their order.
+const thisVersion = `(SELECT current_version FROM grocery_versions WHERE group_id = $1)`
+
+// Save makes the change and answers its version.
+func (e *GroceryEdit) Save(ctx context.Context) (version int64, err error) {
+	next := trip.Statement{SQL: `
 		INSERT INTO grocery_versions (group_id, current_version)
 		VALUES ($1, 1)
 		ON CONFLICT (group_id) DO UPDATE
 			SET current_version = grocery_versions.current_version + 1,
 			    updated_at = now()
-		RETURNING current_version`
-	var v int64
-	err := r.pool.QueryRow(ctx, query, groupID).Scan(&v)
-	return v, err
+		RETURNING current_version`,
+		Args: []any{e.groupID},
+		Scan: func(row pgx.Row) error { return row.Scan(&version) }}
+	return version, trip.Save(ctx, e.repo.pool, append([]trip.Statement{next}, e.changes...)...)
 }
 
 // CurrentVersion returns the current version for a group (0 if none yet).
@@ -73,7 +84,8 @@ func (r *GroceryRepository) CurrentVersion(ctx context.Context, groupID uuid.UUI
 // Delta fetch — returns all rows with version > sinceVersion
 // ---------------------------------------------------------------------------
 
-// GetDelta returns the graph delta for a household since a client cursor.
+// GetDelta returns the graph delta for a household since a client cursor. Its
+// MaxVersion is the next cursor.
 func (r *GroceryRepository) GetDelta(ctx context.Context, groupID uuid.UUID, sinceVersion int64) (*models.GroceryGraphDelta, error) {
 	delta := &models.GroceryGraphDelta{}
 	// Each table is capped independently, so the next cursor must not pass the
@@ -81,41 +93,28 @@ func (r *GroceryRepository) GetDelta(ctx context.Context, groupID uuid.UUID, sin
 	// page whose last version continues past the cap only vouches for the
 	// versions below it. Rows above the cursor are held back from every table
 	// so a page never repeats or skips a row.
-	var blockMax, overflow int64
-	var blockTruncated bool
-	var cursor int64 = -1
-	noteVersion := func(version int64) {
-		if version > blockMax {
-			blockMax = version
+	var pages [6]deltaPage
+	page := func(n int, sql string, read func(row pgx.CollectableRow) (int64, error)) func(context.Context) error {
+		return func(ctx context.Context) error {
+			rows, err := r.pool.Query(ctx, sql, groupID, sinceVersion, deltaPageLimit+1)
+			if err != nil {
+				return err
+			}
+			return pages[n].read(rows, read)
 		}
 	}
-	noteOverflow := func(version int64) {
-		overflow = version
-		blockTruncated = true
-	}
-	markTruncated := func() {
-		defer func() { blockMax, overflow, blockTruncated = 0, 0, false }()
-		if !blockTruncated {
-			return
-		}
-		delta.HasMore = true
-		safe := blockMax
-		if overflow == blockMax && blockMax-1 > sinceVersion {
-			safe = blockMax - 1
-		}
-		// If one version fills the whole page, advancing past it is the only
-		// way to make progress; the rest of that version is lost.
-		if cursor < 0 || safe < cursor {
-			cursor = safe
-		}
-	}
-
-	// Canonical items (include global seed rows for all households). Each
-	// half is read in version order from its own index (the household's
-	// (group_id, version), the globals' partial index): one OR over both made
-	// the planner scan the whole table on every page.
-	{
-		q := `
+	err := trip.Together(ctx,
+		// First: what is saved while the pages are read is newer than this
+		// cursor, and comes with the next one.
+		func(ctx context.Context) (err error) {
+			delta.MaxVersion, err = r.CurrentVersion(trip.First(ctx), groupID)
+			return err
+		},
+		// Canonical items (include global seed rows for all households). Each
+		// half is read in version order from its own index (the household's
+		// (group_id, version), the globals' partial index): one OR over both made
+		// the planner scan the whole table on every page.
+		page(0, `
 			SELECT id, group_id, name_de, name_en, category, default_unit,
 			       product_id, is_global, version, created_at, updated_at, deleted_at
 			FROM (
@@ -134,218 +133,100 @@ func (r *GroceryRepository) GetDelta(ctx context.Context, groupID uuid.UUID, sin
 				LIMIT $3)
 			) page
 			ORDER BY version
-			LIMIT $3`
-		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		count := 0
-		for rows.Next() {
+			LIMIT $3`, func(row pgx.CollectableRow) (int64, error) {
 			var it models.CanonicalItem
-			if err := rows.Scan(&it.ID, &it.GroupID, &it.NameDe, &it.NameEn,
+			err := row.Scan(&it.ID, &it.GroupID, &it.NameDe, &it.NameEn,
 				&it.Category, &it.DefaultUnit, &it.ProductID, &it.IsGlobal,
-				&it.Version, &it.CreatedAt, &it.UpdatedAt, &it.DeletedAt); err != nil {
-				return nil, err
-			}
-			count++
-			if count > deltaPageLimit {
-				noteOverflow(it.Version)
-				break
-			}
-			noteVersion(it.Version)
+				&it.Version, &it.CreatedAt, &it.UpdatedAt, &it.DeletedAt)
 			delta.CanonicalItems = append(delta.CanonicalItems, it)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		markTruncated()
-	}
-
-	// Item aliases.
-	{
-		q := `
+			return it.Version, err
+		}),
+		page(1, `
 			SELECT id, group_id, canonical_item_id, alias_text, lang, source, weight,
 			       version, created_at, updated_at, deleted_at
 			FROM item_aliases
 			WHERE (group_id = $1 OR group_id = '00000000-0000-0000-0000-000000000000') AND version > $2
 			ORDER BY version
-			LIMIT $3`
-		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		count := 0
-		for rows.Next() {
+			LIMIT $3`, func(row pgx.CollectableRow) (int64, error) {
 			var a models.ItemAlias
-			if err := rows.Scan(&a.ID, &a.GroupID, &a.CanonicalItemID, &a.AliasText,
+			err := row.Scan(&a.ID, &a.GroupID, &a.CanonicalItemID, &a.AliasText,
 				&a.Lang, &a.Source, &a.Weight, &a.Version,
-				&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt); err != nil {
-				return nil, err
-			}
-			count++
-			if count > deltaPageLimit {
-				noteOverflow(a.Version)
-				break
-			}
-			noteVersion(a.Version)
+				&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt)
 			delta.ItemAliases = append(delta.ItemAliases, a)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		markTruncated()
-	}
-
-	// Corrections.
-	{
-		q := `
+			return a.Version, err
+		}),
+		page(2, `
 			SELECT id, group_id, user_id, scope, kind, raw_text,
 			       resolved_canonical_item_id, corrected_value, source,
 			       version, created_at, applied_at
 			FROM corrections
 			WHERE group_id = $1 AND version > $2
 			ORDER BY version
-			LIMIT $3`
-		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		count := 0
-		for rows.Next() {
+			LIMIT $3`, func(row pgx.CollectableRow) (int64, error) {
 			var c models.Correction
 			var correctedValueBytes []byte
-			if err := rows.Scan(&c.ID, &c.GroupID, &c.UserID, &c.Scope, &c.Kind,
+			err := row.Scan(&c.ID, &c.GroupID, &c.UserID, &c.Scope, &c.Kind,
 				&c.RawText, &c.ResolvedCanonicalItemID, &correctedValueBytes,
-				&c.Source, &c.Version, &c.CreatedAt, &c.AppliedAt); err != nil {
-				return nil, err
-			}
+				&c.Source, &c.Version, &c.CreatedAt, &c.AppliedAt)
 			if correctedValueBytes != nil {
 				c.CorrectedValue = json.RawMessage(correctedValueBytes)
 			}
-			count++
-			if count > deltaPageLimit {
-				noteOverflow(c.Version)
-				break
-			}
-			noteVersion(c.Version)
 			delta.Corrections = append(delta.Corrections, c)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		markTruncated()
-	}
-
-	// Store aisles.
-	{
-		q := `
+			return c.Version, err
+		}),
+		page(3, `
 			SELECT id, group_id, store_id, store_key, canonical_item_id, aisle, sort_order,
 			       confidence, version, created_at, updated_at, deleted_at
 			FROM store_aisles
 			WHERE group_id = $1 AND version > $2
 			ORDER BY version
-			LIMIT $3`
-		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		count := 0
-		for rows.Next() {
+			LIMIT $3`, func(row pgx.CollectableRow) (int64, error) {
 			var a models.StoreAisle
-			if err := rows.Scan(&a.ID, &a.GroupID, &a.StoreID, &a.StoreKey, &a.CanonicalItemID,
+			err := row.Scan(&a.ID, &a.GroupID, &a.StoreID, &a.StoreKey, &a.CanonicalItemID,
 				&a.Aisle, &a.SortOrder, &a.Confidence, &a.Version,
-				&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt); err != nil {
-				return nil, err
-			}
-			count++
-			if count > deltaPageLimit {
-				noteOverflow(a.Version)
-				break
-			}
-			noteVersion(a.Version)
+				&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt)
 			delta.StoreAisles = append(delta.StoreAisles, a)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		markTruncated()
-	}
-
-	// Purchase history.
-	{
-		q := `
+			return a.Version, err
+		}),
+		page(4, `
 			SELECT id, group_id, canonical_item_id, list_item_id, quantity, unit,
 			       version, purchased_at
 			FROM purchase_history
 			WHERE group_id = $1 AND version > $2
 			ORDER BY version
-			LIMIT $3`
-		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		count := 0
-		for rows.Next() {
+			LIMIT $3`, func(row pgx.CollectableRow) (int64, error) {
 			var p models.PurchaseHistory
-			if err := rows.Scan(&p.ID, &p.GroupID, &p.CanonicalItemID, &p.ListItemID,
-				&p.Quantity, &p.Unit, &p.Version, &p.PurchasedAt); err != nil {
-				return nil, err
-			}
-			count++
-			if count > deltaPageLimit {
-				noteOverflow(p.Version)
-				break
-			}
-			noteVersion(p.Version)
+			err := row.Scan(&p.ID, &p.GroupID, &p.CanonicalItemID, &p.ListItemID,
+				&p.Quantity, &p.Unit, &p.Version, &p.PurchasedAt)
 			delta.PurchaseHistory = append(delta.PurchaseHistory, p)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		markTruncated()
-	}
-
-	// Item co-occurrence.
-	{
-		q := `
+			return p.Version, err
+		}),
+		page(5, `
 			SELECT group_id, item_a_id, item_b_id, count, last_seen_at, version
 			FROM item_cooccurrence
 			WHERE group_id = $1 AND version > $2
 			ORDER BY version
-			LIMIT $3`
-		rows, err := r.pool.Query(ctx, q, groupID, sinceVersion, deltaPageLimit+1)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		count := 0
-		for rows.Next() {
+			LIMIT $3`, func(row pgx.CollectableRow) (int64, error) {
 			var co models.ItemCooccurrence
-			if err := rows.Scan(&co.GroupID, &co.ItemAID, &co.ItemBID,
-				&co.Count, &co.LastSeenAt, &co.Version); err != nil {
-				return nil, err
-			}
-			count++
-			if count > deltaPageLimit {
-				noteOverflow(co.Version)
-				break
-			}
-			noteVersion(co.Version)
+			err := row.Scan(&co.GroupID, &co.ItemAID, &co.ItemBID,
+				&co.Count, &co.LastSeenAt, &co.Version)
 			delta.ItemCooccurrence = append(delta.ItemCooccurrence, co)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-		markTruncated()
+			return co.Version, err
+		}))
+	if err != nil {
+		return nil, err
 	}
-
+	for _, p := range pages {
+		if !p.truncated {
+			continue
+		}
+		if safe := p.vouchesFor(sinceVersion); !delta.HasMore || safe < delta.MaxVersion {
+			delta.MaxVersion = safe
+		}
+		delta.HasMore = true
+	}
 	if delta.HasMore {
-		delta.MaxVersion = cursor
+		cursor := delta.MaxVersion
 		delta.CanonicalItems = keepUpTo(delta.CanonicalItems, cursor, func(v models.CanonicalItem) int64 { return v.Version })
 		delta.ItemAliases = keepUpTo(delta.ItemAliases, cursor, func(v models.ItemAlias) int64 { return v.Version })
 		delta.Corrections = keepUpTo(delta.Corrections, cursor, func(v models.Correction) int64 { return v.Version })
@@ -354,6 +235,40 @@ func (r *GroceryRepository) GetDelta(ctx context.Context, groupID uuid.UUID, sin
 		delta.ItemCooccurrence = keepUpTo(delta.ItemCooccurrence, cursor, func(v models.ItemCooccurrence) int64 { return v.Version })
 	}
 	return delta, nil
+}
+
+// deltaPage is how far one table's page got: its last row's version, and the
+// first one's that did not fit.
+type deltaPage struct {
+	last, overflow int64
+	truncated      bool
+}
+
+func (p *deltaPage) read(rows pgx.Rows, read func(row pgx.CollectableRow) (version int64, err error)) error {
+	defer rows.Close()
+	for n := 0; rows.Next(); n++ {
+		version, err := read(rows)
+		if err != nil {
+			return err
+		}
+		if n == deltaPageLimit {
+			p.overflow, p.truncated = version, true
+			break
+		}
+		p.last = version
+	}
+	rows.Close()
+	return rows.Err()
+}
+
+// vouchesFor is the version up to which a truncated page has every row. If one
+// version fills the whole page, advancing past it is the only way to make
+// progress; the rest of that version is lost.
+func (p deltaPage) vouchesFor(sinceVersion int64) int64 {
+	if p.overflow == p.last && p.last-1 > sinceVersion {
+		return p.last - 1
+	}
+	return p.last
 }
 
 // keepUpTo drops rows above the page cursor; the next page sends them.
@@ -371,39 +286,7 @@ func keepUpTo[T any](rows []T, cursor int64, version func(T) int64) []T {
 // Corrections — append-only write + alias materialisation
 // ---------------------------------------------------------------------------
 
-// UpsertCanonicalItem gives the household its own row for a canonical id. Catalog
-// ids are the same in every household, so the row is keyed by household and id.
-// A row created bare by aisle feedback takes the names the first stub brings.
-func (r *GroceryRepository) UpsertCanonicalItem(
-	ctx context.Context,
-	id uuid.UUID,
-	groupID uuid.UUID,
-	nameDe string,
-	nameEn string,
-	category string,
-	defaultUnit string,
-	version int64,
-) error {
-	now := time.Now().UTC()
-	query := `
-		INSERT INTO canonical_items
-			(id, group_id, name_de, name_en, category, default_unit, is_global, version, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, false, $7, $8, $8)
-		ON CONFLICT (group_id, id) DO UPDATE
-			SET name_de      = EXCLUDED.name_de,
-			    name_en      = EXCLUDED.name_en,
-			    category     = EXCLUDED.category,
-			    default_unit = EXCLUDED.default_unit,
-			    version      = EXCLUDED.version,
-			    updated_at   = EXCLUDED.updated_at
-			WHERE canonical_items.name_de = '' AND canonical_items.name_en = ''
-			  AND (EXCLUDED.name_de <> '' OR EXCLUDED.name_en <> '')`
-	_, err := r.pool.Exec(ctx, query, id, groupID, nameDe, nameEn, category, defaultUnit, version, now)
-	return err
-}
-
-// CanonicalItemRow is one canonical item a write names, for
-// UpsertCanonicalItems.
+// CanonicalItemRow is one canonical item a write names.
 type CanonicalItemRow struct {
 	ID          uuid.UUID
 	NameDe      string
@@ -412,11 +295,13 @@ type CanonicalItemRow struct {
 	DefaultUnit string
 }
 
-// UpsertCanonicalItems is UpsertCanonicalItem for many items in one
-// statement. Each id must appear once.
-func (r *GroceryRepository) UpsertCanonicalItems(ctx context.Context, groupID uuid.UUID, items []CanonicalItemRow, version int64) error {
+// UpsertCanonicalItems gives the household its own rows for canonical ids.
+// Catalog ids are the same in every household, so a row is keyed by household
+// and id. A row created bare by aisle feedback takes the names the first stub
+// brings. Each id must appear once.
+func (e *GroceryEdit) UpsertCanonicalItems(items ...CanonicalItemRow) {
 	if len(items) == 0 {
-		return nil
+		return
 	}
 	ids := make([]uuid.UUID, len(items))
 	de := make([]string, len(items))
@@ -426,10 +311,10 @@ func (r *GroceryRepository) UpsertCanonicalItems(ctx context.Context, groupID uu
 	for i, item := range items {
 		ids[i], de[i], en[i], category[i], unit[i] = item.ID, item.NameDe, item.NameEn, item.Category, item.DefaultUnit
 	}
-	_, err := r.pool.Exec(ctx, `
+	e.add(`
 		INSERT INTO canonical_items
 			(id, group_id, name_de, name_en, category, default_unit, is_global, version, created_at, updated_at)
-		SELECT u.id, $1, u.name_de, u.name_en, u.category, u.default_unit, false, $7, $8, $8
+		SELECT u.id, $1, u.name_de, u.name_en, u.category, u.default_unit, false, `+thisVersion+`, $7, $7
 		FROM unnest($2::uuid[], $3::text[], $4::text[], $5::text[], $6::text[])
 			AS u(id, name_de, name_en, category, default_unit)
 		ON CONFLICT (group_id, id) DO UPDATE
@@ -441,11 +326,10 @@ func (r *GroceryRepository) UpsertCanonicalItems(ctx context.Context, groupID uu
 			    updated_at   = EXCLUDED.updated_at
 			WHERE canonical_items.name_de = '' AND canonical_items.name_en = ''
 			  AND (EXCLUDED.name_de <> '' OR EXCLUDED.name_en <> '')`,
-		groupID, ids, de, en, category, unit, version, time.Now().UTC())
-	return err
+		ids, de, en, category, unit, time.Now().UTC())
 }
 
-// PurchaseRow is one purchase event for InsertPurchases.
+// PurchaseRow is one purchase event for AddPurchases.
 type PurchaseRow struct {
 	ID              uuid.UUID
 	CanonicalItemID uuid.UUID
@@ -454,13 +338,16 @@ type PurchaseRow struct {
 	PurchasedAt     time.Time
 }
 
-// InsertPurchases appends purchase events in one statement and returns the
-// ids it inserted: an id already recorded (a replay) is left out.
-func (r *GroceryRepository) InsertPurchases(ctx context.Context, groupID uuid.UUID, purchases []PurchaseRow, version int64) (map[uuid.UUID]struct{}, error) {
-	inserted := make(map[uuid.UUID]struct{}, len(purchases))
-	if len(purchases) == 0 {
-		return inserted, nil
-	}
+// BoughtTogether is a pair of items, a before b by their text form, that a
+// purchase names.
+type BoughtTogether struct {
+	Purchase uuid.UUID
+	A, B     uuid.UUID
+}
+
+// AddPurchases appends purchase events, and counts the pairs of those that
+// were not recorded before (a replay is).
+func (e *GroceryEdit) AddPurchases(purchases []PurchaseRow, pairs []BoughtTogether) {
 	now := time.Now().UTC()
 	ids := make([]uuid.UUID, len(purchases))
 	items := make([]uuid.UUID, len(purchases))
@@ -473,86 +360,62 @@ func (r *GroceryRepository) InsertPurchases(ctx context.Context, groupID uuid.UU
 			at[i] = now
 		}
 	}
-	rows, err := r.pool.Query(ctx, `
+	e.add(`
 		INSERT INTO purchase_history
 			(id, group_id, canonical_item_id, quantity, unit, version, purchased_at)
-		SELECT u.id, $1, u.item, u.quantity, u.unit, $7, u.at
+		SELECT u.id, $1, u.item, u.quantity, u.unit, `+thisVersion+`, u.at
 		FROM unnest($2::uuid[], $3::uuid[], $4::float8[], $5::text[], $6::timestamptz[])
 			AS u(id, item, quantity, unit, at)
-		ON CONFLICT (id) DO NOTHING
-		RETURNING id`,
-		groupID, ids, items, quantities, units, at, version)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		inserted[id] = struct{}{}
-	}
-	return inserted, rows.Err()
-}
-
-// CooccurrencePair is two items bought together, a before b by their text
-// form, and how many purchases named them together.
-type CooccurrencePair struct {
-	A, B  uuid.UUID
-	Count int
-}
-
-// IncrementCooccurrences adds each pair's count in one statement. Each pair
-// must appear once.
-func (r *GroceryRepository) IncrementCooccurrences(ctx context.Context, groupID uuid.UUID, pairs []CooccurrencePair, version int64) error {
+		ON CONFLICT (id) DO NOTHING`,
+		ids, items, quantities, units, at)
 	if len(pairs) == 0 {
-		return nil
+		return
 	}
+	of := make([]uuid.UUID, len(pairs))
 	a := make([]uuid.UUID, len(pairs))
 	b := make([]uuid.UUID, len(pairs))
-	n := make([]int32, len(pairs))
 	for i, p := range pairs {
-		a[i], b[i], n[i] = p.A, p.B, int32(p.Count)
+		of[i], a[i], b[i] = p.Purchase, p.A, p.B
 	}
-	_, err := r.pool.Exec(ctx, `
+	// The purchases of this version are the ones just recorded.
+	e.add(`
 		INSERT INTO item_cooccurrence
 			(group_id, item_a_id, item_b_id, count, last_seen_at, version)
-		SELECT $1, u.a, u.b, u.n, now(), $5
-		FROM unnest($2::uuid[], $3::uuid[], $4::int4[]) AS u(a, b, n)
+		SELECT $1, u.a, u.b, count(*), now(), `+thisVersion+`
+		FROM unnest($2::uuid[], $3::uuid[], $4::uuid[]) AS u(purchase, a, b)
+		JOIN purchase_history p ON p.id = u.purchase AND p.group_id = $1 AND p.version = `+thisVersion+`
+		GROUP BY u.a, u.b
 		ON CONFLICT (group_id, item_a_id, item_b_id) DO UPDATE
 		SET count = item_cooccurrence.count + EXCLUDED.count,
 		    last_seen_at = now(), version = EXCLUDED.version`,
-		groupID, a, b, n, version)
-	return err
+		of, a, b)
 }
 
-// InsertCorrection appends a correction event and bumps the household version.
-// It also upserts the corresponding item_aliases row so the correction takes
-// effect immediately on the next alias lookup.
-func (r *GroceryRepository) InsertCorrection(ctx context.Context, c *models.Correction, version int64) error {
+// UnlessCorrected ends the edit with known when the household has recorded the
+// correction id.
+func (e *GroceryEdit) UnlessCorrected(id uuid.UUID, known error) {
+	e.changes = append(e.changes, trip.Check(known,
+		`NOT EXISTS (SELECT 1 FROM corrections WHERE group_id = $1 AND id = $2)`, e.groupID, id))
+}
+
+// AddCorrection appends a correction event.
+func (e *GroceryEdit) AddCorrection(c *models.Correction) error {
 	if c.ID == uuid.Nil {
 		c.ID = uuid.New()
 	}
 	c.CreatedAt = time.Now().UTC()
-	c.Version = version
 	c.Source = correctionSourceForDB(c.Source)
-
-	correctedValueBytes, err := json.Marshal(c.CorrectedValue)
+	value, err := json.Marshal(c.CorrectedValue)
 	if err != nil {
-		correctedValueBytes = []byte("null")
+		return err
 	}
-
-	query := `
+	e.add(`
 		INSERT INTO corrections
 			(id, group_id, user_id, scope, kind, raw_text,
 			 resolved_canonical_item_id, corrected_value, source, version, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
-	_, err = r.pool.Exec(ctx, query,
-		c.ID, c.GroupID, c.UserID, c.Scope, c.Kind, c.RawText,
-		c.ResolvedCanonicalItemID, correctedValueBytes, c.Source, c.Version, c.CreatedAt,
-	)
-	return err
+		VALUES ($2, $1, $3, $4, $5, $6, $7, $8, $9, `+thisVersion+`, $10)`,
+		c.ID, c.UserID, c.Scope, c.Kind, c.RawText, c.ResolvedCanonicalItemID, value, c.Source, c.CreatedAt)
+	return nil
 }
 
 const correctionColumns = `id, group_id, user_id, scope, kind, raw_text,
@@ -571,73 +434,88 @@ func scanCorrection(row pgx.Row) (*models.Correction, error) {
 	return &c, nil
 }
 
-// GetCorrection reads one of the household's corrections, nil when it has no
-// such one.
-func (r *GroceryRepository) GetCorrection(ctx context.Context, groupID, id uuid.UUID) (*models.Correction, error) {
-	return scanCorrection(r.pool.QueryRow(ctx,
-		`SELECT `+correctionColumns+` FROM corrections WHERE group_id = $1 AND id = $2`, groupID, id))
-}
-
-// NewestWordCorrection is what the household last said about word and has not
-// taken back, nil when nothing.
-func (r *GroceryRepository) NewestWordCorrection(ctx context.Context, groupID uuid.UUID, word string) (*models.Correction, error) {
-	return scanCorrection(r.pool.QueryRow(ctx, `
-		SELECT `+correctionColumns+`
+// newestWordCorrection reads what the household $1 last said about word, an SQL
+// expression, and has not taken back; except leaves one correction out.
+func newestWordCorrection(word, except string) string {
+	return `
+		SELECT ` + correctionColumns + `
 		FROM corrections
 		WHERE group_id = $1
 		  AND kind IN ('alias', 'reject')
-		  AND regexp_replace(lower(btrim(raw_text)), '\s+', ' ', 'g') = $2
+		  AND regexp_replace(lower(btrim(raw_text)), '\s+', ' ', 'g') = ` + word + `
+		  AND id <> ` + except + `
 		  AND NOT coalesce(corrected_value @> '{"withdrawn": true}', false)
 		ORDER BY version DESC, created_at DESC
-		LIMIT 1`, groupID, word))
+		LIMIT 1`
+}
+
+// GetCorrection reads one of the household's corrections, nil when it has no
+// such one, and what the household last said about the same word besides it and
+// has not taken back, nil when nothing.
+func (r *GroceryRepository) GetCorrection(ctx context.Context, groupID, id uuid.UUID) (c, standing *models.Correction, err error) {
+	err = trip.Together(ctx, func(ctx context.Context) (err error) {
+		c, err = scanCorrection(r.pool.QueryRow(ctx,
+			`SELECT `+correctionColumns+` FROM corrections WHERE group_id = $1 AND id = $2`, groupID, id))
+		return err
+	}, func(ctx context.Context) (err error) {
+		standing, err = scanCorrection(r.pool.QueryRow(ctx, newestWordCorrection(`(
+			SELECT regexp_replace(lower(btrim(raw_text)), '\s+', ' ', 'g') FROM corrections WHERE group_id = $1 AND id = $2)`, "$2"),
+			groupID, id))
+		return err
+	})
+	return c, standing, err
+}
+
+// WhileCorrected ends the edit with moved unless GetCorrection would still read
+// c and standing as they are.
+func (e *GroceryEdit) WhileCorrected(c, standing *models.Correction, moved error) {
+	var stands *uuid.UUID
+	if standing != nil {
+		stands = &standing.ID
+	}
+	e.changes = append(e.changes, trip.Check(moved, `
+		EXISTS (SELECT 1 FROM corrections WHERE group_id = $1 AND id = $2 AND version = $3)
+		AND (SELECT id FROM (`+newestWordCorrection(`regexp_replace(lower(btrim($4::text)), '\s+', ' ', 'g')`, "$2")+`) newest)
+			IS NOT DISTINCT FROM $5::uuid`, e.groupID, c.ID, c.Version, c.RawText, stands))
 }
 
 // SetCorrectionValue rewrites what a correction keeps, as a new version so
 // every device reads it again.
-func (r *GroceryRepository) SetCorrectionValue(ctx context.Context, groupID, id uuid.UUID, value []byte, version int64) error {
-	_, err := r.pool.Exec(ctx,
-		`UPDATE corrections SET corrected_value = $3, version = $4 WHERE group_id = $1 AND id = $2`,
-		groupID, id, value, version)
-	return err
+func (e *GroceryEdit) SetCorrectionValue(id uuid.UUID, value []byte) {
+	e.add(`UPDATE corrections SET corrected_value = $3, version = `+thisVersion+` WHERE group_id = $1 AND id = $2`, id, value)
 }
 
 // RetireAlias ends the household's alias for word; with item, only when it
 // names that.
-func (r *GroceryRepository) RetireAlias(ctx context.Context, groupID uuid.UUID, word string, item *uuid.UUID, version int64) error {
-	_, err := r.pool.Exec(ctx, `
-		UPDATE item_aliases SET deleted_at = now(), updated_at = now(), version = $4
+func (e *GroceryEdit) RetireAlias(word string, item *uuid.UUID) {
+	e.add(`
+		UPDATE item_aliases SET deleted_at = now(), updated_at = now(), version = `+thisVersion+`
 		WHERE group_id = $1 AND alias_text = $2 AND deleted_at IS NULL
-		  AND ($3::uuid IS NULL OR canonical_item_id = $3)`,
-		groupID, word, item, version)
-	return err
+		  AND ($3::uuid IS NULL OR canonical_item_id = $3)`, word, item)
 }
 
 // RelinkListItems makes the household's shopping lines that say word mean
 // to; with from, only those that meant that. updated_at stays: nothing a
 // person wrote changed, and an edit on its way must not meet a conflict.
-func (r *GroceryRepository) RelinkListItems(ctx context.Context, groupID uuid.UUID, word string, from, to *uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `
+func (e *GroceryEdit) RelinkListItems(word string, from, to *uuid.UUID) {
+	e.add(`
 		UPDATE list_items li SET canonical_item_id = $4
 		FROM lists l
 		WHERE l.id = li.list_id AND l.group_id = $1 AND l.type = 'shopping'
 		  AND regexp_replace(lower(btrim(li.name)), '\s+', ' ', 'g') = $2
 		  AND ($3::uuid IS NULL OR li.canonical_item_id = $3)
-		  AND li.canonical_item_id IS DISTINCT FROM $4`,
-		groupID, word, from, to)
-	return err
+		  AND li.canonical_item_id IS DISTINCT FROM $4`, word, from, to)
 }
 
 // RelinkPurchases makes the household's purchases ids ones of item, as a new
 // version so every device reads them again.
-func (r *GroceryRepository) RelinkPurchases(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID, item *uuid.UUID, version int64) error {
+func (e *GroceryEdit) RelinkPurchases(ids []uuid.UUID, item *uuid.UUID) {
 	if len(ids) == 0 {
-		return nil
+		return
 	}
-	_, err := r.pool.Exec(ctx, `
-		UPDATE purchase_history SET canonical_item_id = $3, version = $4
-		WHERE group_id = $1 AND id = ANY($2)`,
-		groupID, ids, item, version)
-	return err
+	e.add(`
+		UPDATE purchase_history SET canonical_item_id = $3, version = `+thisVersion+`
+		WHERE group_id = $1 AND id = ANY($2)`, ids, item)
 }
 
 func correctionSourceForDB(source string) string {
@@ -660,10 +538,10 @@ type AisleFeedbackItem struct {
 	SortOrder int     `json:"sort_order"`
 }
 
-// UpsertAislesBatch persists a batch of aisle feedback rows from the client.
-func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.UUID, items []AisleFeedbackItem, version int64) error {
+// UpsertAisles saves aisle feedback from the client.
+func (e *GroceryEdit) UpsertAisles(items []AisleFeedbackItem) {
 	if len(items) == 0 {
-		return nil
+		return
 	}
 	items = lastPerStoreItem(items)
 	now := time.Now().UTC()
@@ -685,25 +563,22 @@ func (r *GroceryRepository) UpsertAislesBatch(ctx context.Context, groupID uuid.
 	}
 	// Feedback carries only the canonical id; the household still needs its own
 	// row for it, which a later correction or purchase names.
-	if _, err := r.pool.Exec(ctx, `
+	e.add(`
 		INSERT INTO canonical_items (id, group_id, version, created_at, updated_at)
-		SELECT DISTINCT id, $1::uuid, $2::bigint, $3::timestamptz, $3::timestamptz FROM unnest($4::uuid[]) AS t(id)
-		ON CONFLICT (group_id, id) DO NOTHING`, groupID, version, now, canonicalIDs); err != nil {
-		return err
-	}
-	_, err := r.pool.Exec(ctx, `
+		SELECT DISTINCT id, $1::uuid, `+thisVersion+`, $2::timestamptz, $2::timestamptz FROM unnest($3::uuid[]) AS t(id)
+		ON CONFLICT (group_id, id) DO NOTHING`, now, canonicalIDs)
+	e.add(`
 		INSERT INTO store_aisles
 			(id, group_id, store_id, store_key, canonical_item_id, aisle, sort_order, confidence, version, created_at, updated_at)
-		SELECT id, $1, store_id, store_key, canonical_item_id, aisle, sort_order, 1.0, $2, $3, $3
-		FROM unnest($4::uuid[], $5::uuid[], $6::text[], $7::uuid[], $8::text[], $9::int[]) AS t(id, store_id, store_key, canonical_item_id, aisle, sort_order)
+		SELECT id, $1, store_id, store_key, canonical_item_id, aisle, sort_order, 1.0, `+thisVersion+`, $2, $2
+		FROM unnest($3::uuid[], $4::uuid[], $5::text[], $6::uuid[], $7::text[], $8::int[]) AS t(id, store_id, store_key, canonical_item_id, aisle, sort_order)
 		ON CONFLICT (group_id, (COALESCE(store_id::text, store_key, '')), canonical_item_id) DO UPDATE
 			SET aisle      = EXCLUDED.aisle,
 			    sort_order = EXCLUDED.sort_order,
 			    confidence = 1.0,
 			    version    = EXCLUDED.version,
-			    updated_at = EXCLUDED.updated_at
-	`, groupID, version, now, ids, storeIDs, storeKeys, canonicalIDs, aisles, sortOrders)
-	return err
+			    updated_at = EXCLUDED.updated_at`,
+		now, ids, storeIDs, storeKeys, canonicalIDs, aisles, sortOrders)
 }
 
 // lastPerStoreItem keeps one entry per store and item, the last one given: a
@@ -766,15 +641,14 @@ func (r *GroceryRepository) ResolveAlias(ctx context.Context, groupID uuid.UUID,
 }
 
 // UpsertAlias writes or increments an item_aliases row for a confirmed alias correction.
-func (r *GroceryRepository) UpsertAlias(ctx context.Context, groupID, canonicalItemID uuid.UUID, aliasText, lang, source string, version int64) error {
+func (e *GroceryEdit) UpsertAlias(canonicalItemID uuid.UUID, aliasText, lang, source string) {
 	if aliasText == "" {
-		return nil
+		return
 	}
-	now := time.Now().UTC()
-	query := `
+	e.add(`
 		INSERT INTO item_aliases
 			(id, group_id, canonical_item_id, alias_text, lang, source, weight, version, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $8)
+		VALUES ($2, $1, $3, $4, $5, $6, 1, `+thisVersion+`, $7, $7)
 		ON CONFLICT (group_id, alias_text) DO UPDATE
 			SET canonical_item_id = EXCLUDED.canonical_item_id,
 			    lang      = EXCLUDED.lang,
@@ -782,9 +656,6 @@ func (r *GroceryRepository) UpsertAlias(ctx context.Context, groupID, canonicalI
 			    weight    = item_aliases.weight + 1,
 			    version   = EXCLUDED.version,
 			    updated_at = EXCLUDED.updated_at,
-			    deleted_at = NULL`
-	_, err := r.pool.Exec(ctx, query,
-		uuid.New(), groupID, canonicalItemID, aliasText, lang, source, version, now,
-	)
-	return err
+			    deleted_at = NULL`,
+		uuid.New(), canonicalItemID, aliasText, lang, source, time.Now().UTC())
 }

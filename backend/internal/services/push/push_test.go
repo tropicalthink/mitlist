@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -71,7 +72,10 @@ func (r *stubAuthRepo) ConsumeEmailVerification(_ context.Context, _ string, _ u
 func (r *stubAuthRepo) ReserveLoginAttempt(_ context.Context, _ string, _ int, _ time.Duration) (bool, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) ClearLoginAttempts(_ context.Context, _ string) error {
+func (r *stubAuthRepo) ReserveLoginAttempts(context.Context, ...repositories.LoginLimit) (bool, error) {
+	return true, nil
+}
+func (r *stubAuthRepo) ClearLoginAttempts(context.Context, ...string) error {
 	panic("not impl")
 }
 func (r *stubAuthRepo) CreatePushSubscription(_ context.Context, _ *models.PushSubscription) error {

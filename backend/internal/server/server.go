@@ -51,7 +51,7 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 
 	// Custom middleware stack
 	r.Use(middleware.Recovery)
-	r.Use(middleware.MetricsMiddleware(cnt.DB()))
+	r.Use(middleware.MetricsMiddleware(cnt.Pool()))
 	r.Use(middleware.SecurityHeaders)
 	r.Use(middleware.RejectNULQuery)
 	r.Use(middleware.CorsMiddleware(cfg.FrontendURL, cfg.Environment))

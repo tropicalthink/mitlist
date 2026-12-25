@@ -6,18 +6,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 // WeeklySummaryRepository aggregates household activity into weekly counts.
 type WeeklySummaryRepository struct {
-	pool *pgxpool.Pool
+	pool DBTX
 }
 
 // NewWeeklySummaryRepository creates a new WeeklySummaryRepository.
-func NewWeeklySummaryRepository(pool *pgxpool.Pool) *WeeklySummaryRepository {
+func NewWeeklySummaryRepository(pool DBTX) *WeeklySummaryRepository {
 	return &WeeklySummaryRepository{pool: pool}
 }
 

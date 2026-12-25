@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -19,7 +20,7 @@ func NewAttachmentHandler(service *services.AttachmentService) *AttachmentHandle
 }
 
 func (h *AttachmentHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/attachments/upload-intent", h.CreateUploadIntent)
+	r.Post("/attachments/upload-intent", middleware.Hasty(h.CreateUploadIntent))
 	r.Get("/attachments/storage-usage", h.GetStorageUsage)
 	r.Post("/attachments/{id}/finalize", h.Finalize)
 	r.Get("/attachments/{id}/url", h.GetURL)
@@ -27,7 +28,7 @@ func (h *AttachmentHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *AttachmentHandler) GetStorageUsage(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -47,7 +48,7 @@ func (h *AttachmentHandler) GetStorageUsage(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *AttachmentHandler) CreateUploadIntent(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -68,7 +69,7 @@ func (h *AttachmentHandler) CreateUploadIntent(w http.ResponseWriter, r *http.Re
 }
 
 func (h *AttachmentHandler) Finalize(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -97,7 +98,7 @@ func (h *AttachmentHandler) Finalize(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AttachmentHandler) GetURL(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -129,7 +130,7 @@ func (h *AttachmentHandler) GetURL(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AttachmentHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 func normalizeJSONText(s string, fallback string) string {
@@ -204,11 +205,10 @@ func insertRecipe(ctx context.Context, db DBTX, rec *models.Recipe) error {
 	imageOptions := mustJSONArrayText(rec.ImageOptions)
 	tags := mustJSONArrayText(rec.Tags)
 
-	_, err := db.Exec(ctx, `
+	return later(ctx, db, `
 		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at, total_time)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22, $23)
 	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt, rec.TotalTime)
-	return err
 }
 
 // GetRecipesByIDs returns recipes keyed by ID (id, title, servings only).
@@ -237,43 +237,48 @@ func (r *RecipeRepo) GetRecipesByIDs(ctx context.Context, ids []uuid.UUID) (map[
 	return out, rows.Err()
 }
 
-// GetReadableRecipesByIDs returns full recipes that userID may read as their
-// owner, through the already-authorized household, or through an explicit
-// share. Callers must prove membership in groupID before invoking this query.
-func (r *RecipeRepo) GetReadableRecipesByIDs(ctx context.Context, ids []uuid.UUID, userID, groupID uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
-	out := make(map[uuid.UUID]*models.Recipe)
-	if len(ids) == 0 {
-		return out, nil
-	}
-	rows, err := r.pool.Query(ctx, `
-		SELECT `+recipeColumns("r")+`
-		FROM recipes r
-		WHERE r.id = ANY($1)
-		  AND (
-			r.user_id = $2
-			OR `+recipeSharedWithGroup("r", "$3")+`
+// readableRecipe limits recipes r to those userID may read as their owner,
+// through the already-authorized household, or through an explicit share.
+func readableRecipe(userParam, groupParam string) string {
+	return `(
+			r.user_id = ` + userParam + `
+			OR ` + recipeSharedWithGroup("r", groupParam) + `
 			OR EXISTS (
 				SELECT 1 FROM recipe_shares rs
-				WHERE rs.recipe_id = r.id AND rs.shared_with_user_id = $2
+				WHERE rs.recipe_id = r.id AND rs.shared_with_user_id = ` + userParam + `
 			)
+		  )`
+}
+
+// GetReadableRecipesOfMeals returns the recipes of the household's meals from
+// one day through another, those userID may read, so they can be asked for
+// together with the meals. Callers must prove membership in groupID.
+func (r *RecipeRepo) GetReadableRecipesOfMeals(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error) {
+	return r.recipesByID(ctx, `
+		SELECT `+recipeColumns("r")+`
+		FROM recipes r
+		WHERE r.id IN (
+			SELECT recipe_id FROM meal_plans WHERE group_id = $2 AND date >= $3 AND date <= $4
 		  )
-	`, ids, userID, groupID)
+		  AND `+readableRecipe("$1", "$2")+`
+	`, userID, groupID, from, to)
+}
+
+func (r *RecipeRepo) recipesByID(ctx context.Context, query string, args ...any) (map[uuid.UUID]*models.Recipe, error) {
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("get readable recipes by ids: %w", err)
+		return nil, fmt.Errorf("get readable recipes: %w", err)
 	}
 	defer rows.Close()
+	out := make(map[uuid.UUID]*models.Recipe)
 	for rows.Next() {
 		rec, scanErr := scanRecipe(rows)
 		if scanErr != nil {
 			return nil, fmt.Errorf("scan readable recipe: %w", scanErr)
 		}
-		recCopy := rec
-		out[rec.ID] = &recCopy
+		out[rec.ID] = &rec
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return out, rows.Err()
 }
 
 // GetRecipeByID retrieves a recipe by its ID. It applies no access control —
@@ -295,23 +300,32 @@ func (r *RecipeRepo) GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.R
 	return &rec, nil
 }
 
-// GetRecipeByShareToken resolves a share link. The token is the credential, so
-// this deliberately applies no ownership check — the caller is anonymous.
-func (r *RecipeRepo) GetRecipeByShareToken(ctx context.Context, token string) (*models.Recipe, error) {
-	row := r.pool.QueryRow(ctx, `
-		SELECT `+recipeColumns("")+`
-		FROM recipes
-		WHERE share_token = $1
-	`, token)
-
-	rec, err := scanRecipe(row)
-	if err != nil {
+// GetSharedRecipe resolves a share link to the recipe with what is in it. The
+// token is the credential, so nothing else is asked.
+func (r *RecipeRepo) GetSharedRecipe(ctx context.Context, token string) (rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep, err error) {
+	const shared = `(SELECT id FROM recipes WHERE share_token = $1)`
+	err = atOnce(ctx, r.pool, func(ctx context.Context) error {
+		found, err := scanRecipe(r.pool.QueryRow(ctx, `
+			SELECT `+recipeColumns("")+`
+			FROM recipes
+			WHERE share_token = $1
+		`, token))
 		if err == pgx.ErrNoRows {
-			return nil, notFound("recipe")
+			return notFound("recipe")
 		}
-		return nil, err
+		rec = &found
+		return err
+	}, func(ctx context.Context) (err error) {
+		ingredients, err = r.ingredientsOf(ctx, shared, token)
+		return err
+	}, func(ctx context.Context) (err error) {
+		steps, err = r.stepsOf(ctx, shared, token)
+		return err
+	})
+	if err != nil {
+		return nil, nil, nil, err
 	}
-	return &rec, nil
+	return rec, ingredients, steps, nil
 }
 
 // SetShareToken issues or revokes (token == nil) a recipe's share link.
@@ -488,7 +502,7 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 		return err
 	}
 	if ingredients != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, rec.ID); err != nil {
+		if err := trip.Later(ctx, tx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, rec.ID); err != nil {
 			return err
 		}
 		for i := range *ingredients {
@@ -500,7 +514,7 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 		}
 	}
 	if steps != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, rec.ID); err != nil {
+		if err := trip.Later(ctx, tx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, rec.ID); err != nil {
 			return err
 		}
 		for i := range *steps {
@@ -518,57 +532,35 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 // meals planned with it, and returns those meals (id, household and kind only),
 // so the households that planned them hear that they are gone. A leftovers
 // night among them stays, without the recipe it reused.
-func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx)
-
-	_, err = tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
-	if err != nil {
-		return nil, err
-	}
-
-	_, err = tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// A leftovers night outlives the recipe it reused: it lets go of the
-	// recipe before the meals planned with it are deleted below.
-	var plans []models.MealPlan
-	for _, touch := range []string{
-		`UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers' RETURNING id, group_id, kind`,
+func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) (plans []models.MealPlan, err error) {
+	of := []any{id}
+	var kept []models.MealPlan
+	err = trip.Save(ctx, r.pool,
+		trip.Statement{SQL: `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, Args: of},
+		trip.Statement{SQL: `DELETE FROM recipe_steps WHERE recipe_id = $1`, Args: of},
+		// A leftovers night outlives the recipe it reused: it lets go of the
+		// recipe before the meals planned with it are deleted below.
+		trip.Statement{SQL: `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers' RETURNING id, group_id, kind`, Args: of,
+			Rows: func(rows pgx.Rows) (err error) {
+				kept, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
+					return p, row.Scan(&p.ID, &p.GroupID, &p.Kind)
+				})
+				return err
+			}},
 		// The recipe's delete would cascade to the other meals too; deleting
 		// them here says which they were.
-		`DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id, kind`,
-	} {
-		rows, err := tx.Query(ctx, touch, id)
-		if err != nil {
-			return nil, err
-		}
-		touched, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
-			return p, row.Scan(&p.ID, &p.GroupID, &p.Kind)
-		})
-		if err != nil {
-			return nil, err
-		}
-		plans = append(plans, touched...)
-	}
-
-	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)
+		trip.Statement{SQL: `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id, kind`, Args: of,
+			Rows: func(rows pgx.Rows) (err error) {
+				plans, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
+					return p, row.Scan(&p.ID, &p.GroupID, &p.Kind)
+				})
+				return err
+			}},
+		trip.Some(notFound("recipe"), `DELETE FROM recipes WHERE id = $1`, id))
 	if err != nil {
 		return nil, err
 	}
-	if cmd.RowsAffected() == 0 {
-		return nil, notFound("recipe")
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
-	}
-	return plans, nil
+	return append(kept, plans...), nil
 }
 
 // ------------------------------------------------------------------
@@ -581,21 +573,24 @@ func (r *RecipeRepo) CreateIngredient(ctx context.Context, ing *models.RecipeIng
 		ing.ID = uuid.New()
 	}
 
-	_, err := r.pool.Exec(ctx, `
+	return later(ctx, r.pool, `
 		INSERT INTO recipe_ingredients (id, recipe_id, name, quantity, unit, raw_text, position, note, section)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`, ing.ID, ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.Note, ing.Section)
-	return err
 }
 
 // ListIngredients returns all ingredients for a recipe ordered by position.
 func (r *RecipeRepo) ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error) {
+	return r.ingredientsOf(ctx, "$1", recipeID)
+}
+
+func (r *RecipeRepo) ingredientsOf(ctx context.Context, recipe string, arg any) ([]models.RecipeIngredient, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
-		WHERE recipe_id = $1
+		WHERE recipe_id = `+recipe+`
 		ORDER BY position ASC, id ASC
-	`, recipeID)
+	`, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -606,16 +601,29 @@ func (r *RecipeRepo) ListIngredients(ctx context.Context, recipeID uuid.UUID) ([
 
 // ListIngredientsByRecipeIDs returns ingredients grouped by recipe_id.
 func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs []uuid.UUID) (map[uuid.UUID][]models.RecipeIngredient, error) {
-	out := make(map[uuid.UUID][]models.RecipeIngredient)
 	if len(recipeIDs) == 0 {
-		return out, nil
+		return map[uuid.UUID][]models.RecipeIngredient{}, nil
 	}
+	return r.ingredientsByRecipe(ctx, "$1::uuid[]", recipeIDs)
+}
+
+// ListIngredientsOfMeals returns the ingredients of what the household's meals
+// of some days cook, by recipe. It says nothing about who may read them
+// (GetReadableRecipesOfMeals does).
+func (r *RecipeRepo) ListIngredientsOfMeals(ctx context.Context, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID][]models.RecipeIngredient, error) {
+	return r.ingredientsByRecipe(ctx, "ARRAY(SELECT recipe_id FROM meal_plans WHERE group_id = $1 AND date >= $2 AND date <= $3)", groupID, from, to)
+}
+
+// ingredientsByRecipe reads the ingredients of the recipes that recipes, an
+// SQL array over args, names.
+func (r *RecipeRepo) ingredientsByRecipe(ctx context.Context, recipes string, args ...any) (map[uuid.UUID][]models.RecipeIngredient, error) {
+	out := make(map[uuid.UUID][]models.RecipeIngredient)
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
-		WHERE recipe_id = ANY($1)
+		WHERE recipe_id = ANY(`+recipes+`)
 		ORDER BY recipe_id ASC, position ASC, id ASC
-	`, recipeIDs)
+	`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list ingredients by recipe ids: %w", err)
 	}
@@ -668,21 +676,24 @@ func (r *RecipeRepo) CreateStep(ctx context.Context, step *models.RecipeStep) er
 		step.ID = uuid.New()
 	}
 
-	_, err := r.pool.Exec(ctx, `
+	return later(ctx, r.pool, `
 		INSERT INTO recipe_steps (id, recipe_id, name, description, position)
 		VALUES ($1, $2, $3, $4, $5)
 	`, step.ID, step.RecipeID, step.Name, step.Description, step.Position)
-	return err
 }
 
 // ListSteps returns all steps for a recipe ordered by position.
 func (r *RecipeRepo) ListSteps(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeStep, error) {
+	return r.stepsOf(ctx, "$1", recipeID)
+}
+
+func (r *RecipeRepo) stepsOf(ctx context.Context, recipe string, arg any) ([]models.RecipeStep, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, recipe_id, name, description, position
 		FROM recipe_steps
-		WHERE recipe_id = $1
+		WHERE recipe_id = `+recipe+`
 		ORDER BY position ASC, id ASC
-	`, recipeID)
+	`, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -827,26 +838,9 @@ func (r *RecipeRepo) UpdateCollection(ctx context.Context, c *models.Collection)
 
 // DeleteCollection removes a collection and its recipe associations by ID.
 func (r *RecipeRepo) DeleteCollection(ctx context.Context, id uuid.UUID) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	_, err = tx.Exec(ctx, `DELETE FROM collection_recipes WHERE collection_id = $1`, id)
-	if err != nil {
-		return err
-	}
-
-	cmd, err := tx.Exec(ctx, `DELETE FROM collections WHERE id = $1`, id)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return notFound("collection")
-	}
-
-	return tx.Commit(ctx)
+	return trip.Save(ctx, r.pool,
+		trip.Statement{SQL: `DELETE FROM collection_recipes WHERE collection_id = $1`, Args: []any{id}},
+		trip.Some(notFound("collection"), `DELETE FROM collections WHERE id = $1`, id))
 }
 
 // CreateRecipeShare inserts a new recipe share.

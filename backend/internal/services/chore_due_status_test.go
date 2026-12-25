@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -55,8 +56,8 @@ func TestListCurrentChores_DayOnlyTurnIsDueTodayAllDay(t *testing.T) {
 	choreRepo := new(mocks.MockChoreRepo)
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewChoreService(choreRepo, groupRepo, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	choreRepo.On("ListCurrentChoresByGroup", ctx, groupID, 50, 0).Return([]models.CurrentChore{
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	choreRepo.On("ListCurrentChoresByGroup", mock.Anything, groupID, 50, 0).Return([]models.CurrentChore{
 		turn("Water plants", true, todayMidnight),
 		turn("Bins", true, yesterdayMidnight),
 		turn("Feed the cat", false, minuteAgo),

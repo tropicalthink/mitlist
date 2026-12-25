@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
+	"slices"
 )
 
 // MemberClaimRepository stores "That was me" claims (plans/071, D-83) and
@@ -23,27 +25,6 @@ type MemberClaimRepository struct {
 // transaction.
 func NewMemberClaimRepository(db DBTX) *MemberClaimRepository {
 	return &MemberClaimRepository{db: db}
-}
-
-// WithTx runs fn with a transaction-scoped repository and commits when fn
-// returns nil.
-func (r *MemberClaimRepository) WithTx(ctx context.Context, fn func(tx *MemberClaimRepository) error) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-	if err := fn(NewMemberClaimRepository(tx)); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// LockGroup holds the household's row, as GroupRepository.LockGroup does, so
-// membership changes and claims on it happen one at a time.
-func (r *MemberClaimRepository) LockGroup(ctx context.Context, groupID uuid.UUID) error {
-	var id uuid.UUID
-	return r.db.QueryRow(ctx, `SELECT id FROM groups WHERE id = $1 FOR UPDATE`, groupID).Scan(&id)
 }
 
 // ListMemberStanding reads the household's active members in move-in order
@@ -81,51 +62,159 @@ func (r *MemberClaimRepository) ListOpenClaims(ctx context.Context, groupID uuid
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.MemberClaim, error) { return scanMemberClaim(row) })
 }
 
-// LastRefusedAt is when a claim on guestID in groupID was last refused, nil
-// when none was.
-func (r *MemberClaimRepository) LastRefusedAt(ctx context.Context, groupID, guestID uuid.UUID) (*time.Time, error) {
-	var at *time.Time
-	err := r.db.QueryRow(ctx, `
-		SELECT max(ended_at) FROM member_claims
-		WHERE group_id = $1 AND guest_id = $2 AND outcome = 'refused'`, groupID, guestID).Scan(&at)
-	return at, err
+// LastRefusals is when a claim on each guest of groupID was last refused.
+func (r *MemberClaimRepository) LastRefusals(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]time.Time, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT guest_id, max(ended_at) FROM member_claims
+		WHERE group_id = $1 AND outcome = 'refused' AND ended_at IS NOT NULL
+		GROUP BY guest_id`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("last refusals: %w", err)
+	}
+	refused := map[uuid.UUID]time.Time{}
+	var guest uuid.UUID
+	var at time.Time
+	_, err = pgx.ForEachRow(rows, []any{&guest, &at}, func() error {
+		refused[guest] = at
+		return nil
+	})
+	return refused, err
 }
 
-// CreateClaim opens a claim.
-func (r *MemberClaimRepository) CreateClaim(ctx context.Context, groupID, guestID, claimerID uuid.UUID) (models.MemberClaim, error) {
-	return scanMemberClaim(r.db.QueryRow(ctx, `
-		WITH claimed AS (
+// ClaimNow is a household and the open claim on one of its guests while the
+// household is held against every other change of who lives in it.
+type ClaimNow struct {
+	Members []models.MemberStanding
+	// Open is the open claim on the guest, if any.
+	Open *models.MemberClaim
+	// RefusedAt is when one was last refused, the zero time when none was.
+	RefusedAt time.Time
+	// GuestSeenAt is when the guest last used the app (else when the account
+	// was made); nil for an account that is not a guest.
+	GuestSeenAt *time.Time
+}
+
+// ClaimChange is what happens to a claim. The zero value changes nothing.
+type ClaimChange struct {
+	// ClaimedBy opens one.
+	ClaimedBy *uuid.UUID
+	// Outcome ends the open one (models.ClaimMerged and so on), said by
+	// EndedBy; models.ClaimMerged also makes the guest's part of the
+	// household the claimer's (merging).
+	Outcome string
+	EndedBy *uuid.UUID
+	// News is the household's feed line about it.
+	News *models.HouseholdChange
+	// Along is saved with it: the live event that ends the guest's streams.
+	Along []trip.Statement
+}
+
+// ChangeClaim decides about a claim on guestID and saves it, with everything
+// that goes with it or not at all. decide is asked while the household is
+// held; its refusal is ChangeClaim's error. It returns the claim it opened.
+//
+// It takes two round trips: what decide has to know, then the changes with
+// their commit.
+func (r *MemberClaimRepository) ChangeClaim(ctx context.Context, groupID, guestID uuid.UUID, decide func(ClaimNow) (ClaimChange, error)) (opened models.MemberClaim, err error) {
+	var now ClaimNow
+	var splits []repeatingSplit
+	var rotations []heldRotation
+	tx, err := hold(ctx, r.db, []trip.Statement{holdingHousehold(groupID)}, func(tx pgx.Tx) []func(context.Context) error {
+		repo := NewMemberClaimRepository(tx)
+		return []func(context.Context) error{
+			func(ctx context.Context) (err error) {
+				now.Members, err = repo.ListMemberStanding(ctx, groupID)
+				return err
+			},
+			func(ctx context.Context) error {
+				open, err := repo.OpenClaim(ctx, groupID, guestID)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return nil
+				}
+				now.Open = &open
+				return err
+			},
+			func(ctx context.Context) error {
+				refused, err := repo.LastRefusals(ctx, groupID)
+				now.RefusedAt = refused[guestID]
+				return err
+			},
+			func(ctx context.Context) error {
+				err := tx.QueryRow(ctx, `
+					SELECT CASE WHEN is_guest THEN COALESCE(guest_last_seen_at, created_at) END
+					FROM users WHERE id = $1`, guestID).Scan(&now.GuestSeenAt)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return nil
+				}
+				return err
+			},
+			// What a merge reads before it writes.
+			func(ctx context.Context) (err error) {
+				splits, err = splitsNaming(ctx, tx, groupID, guestID)
+				return err
+			},
+			func(ctx context.Context) (err error) {
+				rotations, err = holdRotations(ctx, tx, "$1", groupID)
+				return err
+			},
+		}
+	})
+	if err != nil {
+		return opened, fmt.Errorf("change claim: %w", err)
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+	change, err := decide(now)
+	if err != nil {
+		return opened, err
+	}
+
+	var writes []trip.Statement
+	if by := change.ClaimedBy; by != nil {
+		writes = append(writes, trip.Statement{SQL: `
 			INSERT INTO member_claims (group_id, guest_id, claimer_id)
 			VALUES ($1, $2, $3)
-			RETURNING *
-		), told AS (
-			-- Tells them even if this server dies before it does.
-			INSERT INTO letters (id, kind, group_id, user_id, subject_id, due_at, useful_until)
-			SELECT gen_random_uuid(), 'claim_told', group_id, guest_id, claimer_id, now() + interval '1 minute', now() + interval '13 days' FROM claimed
-		)
-		SELECT `+memberClaimColumns+` FROM claimed`, groupID, guestID, claimerID))
-}
-
-// EndClaim closes an open claim with its outcome. It reports whether the
-// claim was still open.
-func (r *MemberClaimRepository) EndClaim(ctx context.Context, id uuid.UUID, outcome string, endedBy *uuid.UUID) (bool, error) {
-	tag, err := r.db.Exec(ctx, `
-		UPDATE member_claims SET ended_at = now(), outcome = $2, ended_by = $3
-		WHERE id = $1 AND ended_at IS NULL`, id, outcome, endedBy)
-	if err != nil {
-		return false, err
+			RETURNING ` + memberClaimColumns, Args: []any{groupID, guestID, *by},
+			Scan: func(row pgx.Row) (err error) {
+				opened, err = scanMemberClaim(row)
+				return err
+			}}, noticeLetter(LetterClaimTold, groupID, guestID, *by, "13 days"))
 	}
-	return tag.RowsAffected() == 1, nil
+	if change.Outcome == models.ClaimMerged {
+		merge, err := merging(groupID, guestID, now.Open.ClaimerID, splits)
+		if err != nil {
+			return opened, err
+		}
+		writes = append(merge, followingMerge(rotations, now.Members, guestID, now.Open.ClaimerID)...)
+	}
+	if change.Outcome != "" {
+		writes = append(writes, trip.Statement{SQL: `
+			UPDATE member_claims SET ended_at = now(), outcome = $2, ended_by = $3
+			WHERE id = $1 AND ended_at IS NULL`, Args: []any{now.Open.ID, change.Outcome, change.EndedBy}})
+	}
+	if change.News != nil {
+		writes = append(writes, householdChanged(*change.News))
+	}
+	if err := trip.Finish(ctx, tx, append(writes, change.Along...)...); err != nil {
+		return opened, fmt.Errorf("change claim: %w", err)
+	}
+	return opened, nil
 }
 
-// GuestLastSeenAt is when a guest last used the app (users.guest_last_seen_at,
-// else when the account was made); nil for an account that is not a guest.
-func (r *MemberClaimRepository) GuestLastSeenAt(ctx context.Context, userID uuid.UUID) (*time.Time, error) {
-	var at *time.Time
-	err := r.db.QueryRow(ctx, `
-		SELECT CASE WHEN is_guest THEN COALESCE(guest_last_seen_at, created_at) END
-		FROM users WHERE id = $1`, userID).Scan(&at)
-	return at, err
+// followingMerge brings the household's rotations in line with a merge, whose
+// chores limited to the guest are the claimer's now.
+func followingMerge(rotations []heldRotation, before []models.MemberStanding, guestID, claimerID uuid.UUID) []trip.Statement {
+	var members []uuid.UUID
+	for _, m := range before {
+		if m.UserID != guestID {
+			members = append(members, m.UserID)
+		}
+	}
+	for i := range rotations {
+		if j := slices.Index(rotations[i].allowed, guestID); j >= 0 {
+			rotations[i].allowed[j] = claimerID
+		}
+	}
+	return following(rotations, members)
 }
 
 // ClaimsToSettle returns the open claims the job looks at now: those older
@@ -165,26 +254,33 @@ func (r *MemberClaimRepository) ClaimPreview(ctx context.Context, groupID, guest
 	return p, err
 }
 
-// MergeMember makes guestID's part of groupID claimerID's (plans/071, D-83):
+// merging makes guestID's part of groupID claimerID's (plans/071, D-83):
 // every row of that household naming the guest names the claimer instead;
 // where both are in one expense their shares add up; payments between the two
 // are dropped; the claimer keeps the earlier of the two move-in dates; and the
 // guest's membership ends as merged. Rows of other households, and the
-// guest's own account, are left alone. Run it in a transaction holding the
-// household (LockGroup).
+// guest's own account, are left alone. The transaction holds the household.
 //
 // Every other member's balance is unchanged, and the claimer's becomes the
 // sum of the two: a payment between them cancels out of that sum.
-func (r *MemberClaimRepository) MergeMember(ctx context.Context, groupID, guestID, claimerID uuid.UUID) error {
+func merging(groupID, guestID, claimerID uuid.UUID, splits []repeatingSplit) ([]trip.Statement, error) {
 	if guestID == claimerID {
-		return errors.New("merge a member into themselves")
+		return nil, errors.New("merge a member into themselves")
 	}
+	writes := make([]trip.Statement, 0, len(mergeSteps)+len(splits))
 	for _, step := range mergeSteps {
-		if _, err := r.db.Exec(ctx, step.sql, groupID, guestID, claimerID); err != nil {
-			return fmt.Errorf("merge %s: %w", step.name, err)
-		}
+		writes = append(writes, trip.Statement{SQL: "-- " + step.name + step.sql, Args: []any{groupID, guestID, claimerID}})
 	}
-	return r.mergeRecurringSplits(ctx, groupID, guestID, claimerID)
+	for _, rule := range splits {
+		raw, err := json.Marshal(MergeSplitInputs(rule.inputs, guestID, claimerID))
+		if err != nil {
+			return nil, err
+		}
+		writes = append(writes, trip.Statement{
+			SQL: `UPDATE recurring_expenses SET split_inputs = $2 WHERE id = $1`, Args: []any{rule.id, raw},
+		})
+	}
+	return writes, nil
 }
 
 // mergeSteps run in order with $1 the household, $2 the guest, $3 the
@@ -349,49 +445,33 @@ var mergeSteps = []struct{ name, sql string }{
 		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`},
 }
 
-// mergeRecurringSplits moves the guest's place in each repeating expense's
-// chosen split (split_inputs) to the claimer.
-func (r *MemberClaimRepository) mergeRecurringSplits(ctx context.Context, groupID, guestID, claimerID uuid.UUID) error {
-	rows, err := r.db.Query(ctx, `
+// repeatingSplit is a repeating expense's chosen split (split_inputs).
+type repeatingSplit struct {
+	id     uuid.UUID
+	inputs []models.RecurringSplitInput
+}
+
+// splitsNaming takes the chosen splits of groupID's repeating expenses that
+// name userID.
+func splitsNaming(ctx context.Context, tx pgx.Tx, groupID, userID uuid.UUID) ([]repeatingSplit, error) {
+	rows, err := tx.Query(ctx, `
 		SELECT id, split_inputs FROM recurring_expenses
-		WHERE group_id = $1 AND split_inputs @> jsonb_build_array(jsonb_build_object('user_id', $2::text))`,
-		groupID, guestID)
+		WHERE group_id = $1 AND split_inputs @> jsonb_build_array(jsonb_build_object('user_id', $2::text))
+		ORDER BY id
+		FOR UPDATE`, groupID, userID)
 	if err != nil {
-		return fmt.Errorf("merge repeating splits: %w", err)
+		return nil, fmt.Errorf("repeating splits: %w", err)
 	}
-	type rule struct {
-		id     uuid.UUID
-		inputs []models.RecurringSplitInput
-	}
-	var rules []rule
-	for rows.Next() {
-		var id uuid.UUID
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (s repeatingSplit, err error) {
 		var raw []byte
-		if err := rows.Scan(&id, &raw); err != nil {
-			rows.Close()
-			return err
+		if err := row.Scan(&s.id, &raw); err != nil {
+			return s, err
 		}
-		var inputs []models.RecurringSplitInput
-		if err := json.Unmarshal(raw, &inputs); err != nil {
-			rows.Close()
-			return fmt.Errorf("repeating expense %s split: %w", id, err)
+		if err := json.Unmarshal(raw, &s.inputs); err != nil {
+			return s, fmt.Errorf("repeating expense %s split: %w", s.id, err)
 		}
-		rules = append(rules, rule{id, inputs})
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	for _, ru := range rules {
-		raw, err := json.Marshal(MergeSplitInputs(ru.inputs, guestID, claimerID))
-		if err != nil {
-			return err
-		}
-		if _, err := r.db.Exec(ctx, `UPDATE recurring_expenses SET split_inputs = $2 WHERE id = $1`, ru.id, raw); err != nil {
-			return fmt.Errorf("merge repeating split %s: %w", ru.id, err)
-		}
-	}
-	return nil
+		return s, nil
+	})
 }
 
 // MergeSplitInputs gives guestID's place in a chosen split to claimerID: the
@@ -434,33 +514,21 @@ func MergeSplitInputs(inputs []models.RecurringSplitInput, guestID, claimerID uu
 // guest who has none), and the household's name.
 func (r *MemberClaimRepository) ShownNames(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]string, string, error) {
 	names := map[uuid.UUID]string{}
-	rows, err := r.db.Query(ctx, `SELECT id, COALESCE(NULLIF(TRIM(first_name), ''), '') FROM users WHERE id = ANY($1)`, ids)
-	if err != nil {
-		return nil, "", err
-	}
-	for rows.Next() {
+	var group string
+	err := atOnce(ctx, r.db, func(ctx context.Context) error {
+		rows, err := r.db.Query(ctx, `SELECT id, btrim(first_name) FROM users WHERE id = ANY($1)`, ids)
+		if err != nil {
+			return err
+		}
 		var id uuid.UUID
 		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			rows.Close()
-			return nil, "", err
-		}
-		names[id] = name
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, "", err
-	}
-	var group string
-	err = r.db.QueryRow(ctx, `SELECT COALESCE(NULLIF(TRIM(name), ''), '') FROM groups WHERE id = $1`, groupID).Scan(&group)
+		_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+			names[id] = name
+			return nil
+		})
+		return err
+	}, func(ctx context.Context) error {
+		return r.db.QueryRow(ctx, `SELECT btrim(name) FROM groups WHERE id = $1`, groupID).Scan(&group)
+	})
 	return names, group, err
-}
-
-// InsertHouseholdChange records a feed line (household_changes).
-func (r *MemberClaimRepository) InsertHouseholdChange(ctx context.Context, c models.HouseholdChange) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO household_changes (group_id, kind, actor_id, target_user_id, title, detail, due_on)
-		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7)`,
-		c.GroupID, c.Kind, c.ActorID, c.TargetUserID, c.Title, c.Detail, c.DueOn)
-	return err
 }

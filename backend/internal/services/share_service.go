@@ -130,27 +130,17 @@ func (s *ShareService) CreateListFromShare(ctx context.Context, userID uuid.UUID
 		Name:    truncateRunes(parsed.Title, validation.MaxListNameLength),
 		Type:    "shopping",
 	}
-	if err := s.listRepo.CreateList(ctx, list); err != nil {
+	items := make([]models.ListItem, len(parsed.Lines))
+	for i, line := range parsed.Lines {
+		items[i] = models.ListItem{Name: line, Quantity: 1, Position: i, AddedBy: &userID}
+	}
+	if err := s.listRepo.CreateListWithItems(ctx, list, items); err != nil {
 		return nil, nil, fmt.Errorf("create list: %w", err)
 	}
 	publishDomainEvent(s.hub, "list:created", groupID, map[string]string{"list_id": list.ID.String()})
-
-	var items []models.ListItem
-	for i, line := range parsed.Lines {
-		item := &models.ListItem{
-			ListID:   list.ID,
-			Name:     line,
-			Quantity: 1,
-			Position: i,
-			AddedBy:  &userID,
-		}
-		if err := s.listRepo.CreateItem(ctx, item); err != nil {
-			return nil, nil, fmt.Errorf("create list item: %w", err)
-		}
+	for _, item := range items {
 		publishListItemEvent(s.hub, "list:item_created", groupID, list.ID, item.ID)
-		items = append(items, *item)
 	}
-
 	return list, items, nil
 }
 

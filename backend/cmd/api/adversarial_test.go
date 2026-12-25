@@ -37,7 +37,7 @@ import (
 // look like afterwards, what a response reveals, and whether the server fails.
 
 type apiServer struct {
-	t       *testing.T
+	t       testing.TB
 	handler http.Handler
 	router  chi.Router
 	cnt     *container.Container
@@ -89,8 +89,14 @@ func newAPIServerWith(t *testing.T, change func(*config.Config)) *apiServer {
 		}
 		t.Skipf("test database unavailable: %v", err)
 	}
+	require.NoError(t, db.RunMigrations(cfg, logger.New("test", logger.WithLevel("error"))))
+	return serveAPI(t, cfg, pool)
+}
+
+// serveAPI is the API as main builds it, on pool.
+func serveAPI(t testing.TB, cfg *config.Config, pool *pgxpool.Pool) *apiServer {
+	t.Helper()
 	log := logger.New("test", logger.WithLevel("error"))
-	require.NoError(t, db.RunMigrations(cfg, log))
 	cnt := container.New(cfg, pool, log)
 	runner := jobs.NewRunnerWithDispatcher(pool, cnt.NotificationService(), log)
 	srv := server.New(cfg, cnt, runner)
@@ -950,6 +956,10 @@ func TestConnectionWithoutMoneySeesNone(t *testing.T) {
 		return routes, leaks
 	}
 
+	// The person's own app first: nothing it was answered may be kept and
+	// handed to their connection.
+	_, own := read(a.ownerTok)
+	require.Contains(t, own, "/api/v1/calendar")
 	routes, leaks := read(connect())
 	require.Empty(t, leaks, "money sent to a connection without the finance right")
 	for _, mixed := range []string{"/api/v1/calendar", "/api/v1/activity", "/api/v1/notifications", "/api/v1/groups/{id}/home", "/api/v1/groups/{id}/weekly-summary"} {
