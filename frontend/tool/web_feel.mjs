@@ -456,7 +456,7 @@ async function fill(p) {
   await many(40, (i) => p.api('POST', '/recipes', { group_id: group.id, visibility: 'household', title: 'Recipe ' + i, servings: 2 + (i % 4), ingredients: [{ raw_text: '200 g ' + foods[i % foods.length] }], steps: [{ description: 'Cook it.' }] }));
   await many(30, (i) => p.api('POST', '/pinwall/posts', { group_id: group.id, content: 'Note ' + i + ': the bins go out on Thursday.' }));
   // Until the server would take a few hundred requests from here again.
-  await sleep(45000);
+  await sleep(60000);
   return { list: list.name, failed: fill.failed ?? 0, why: fill.why };
 }
 
