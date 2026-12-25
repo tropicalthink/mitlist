@@ -73,3 +73,5 @@ cd landing && node scripts/brand-icons.mjs && cd ../frontend && dart run flutter
 ```
 
 The last line renders every icon of the site, the app and the stores (see the note in `frontend/pubspec.yaml` about two files the generator rewrites). `export/` holds what other places ask for: an account picture and Home Assistant's brand files.
+
+Before the one-ink squirrel goes to a printer, a stamp maker or an engraver, print a proof: `cd landing && node scripts/print-proof.mjs` writes `brand/export/print-proof.html`, the marks at their real sizes. The one-ink files use an SVG mask; a tool that wants plain outlines (a plotter, an engraver) needs them flattened first, which nothing here does yet.
