@@ -6,7 +6,7 @@
 import LegalPage from "../components/LegalPage.astro";
 import { legal } from "../data/legal";
 const { operator } = legal;
-const lastUpdated = "10 December 2026";
+const lastUpdated = "25 December 2026";
 ---
 
 <LegalPage language="en" path="/privacy/" alternates={[{"language":"en","path":"/privacy/"},{"language":"de","path":"/datenschutz/"}]} title="Privacy" metaTitle="Privacy policy" description="What data mitlist handles, where it goes, how long it stays, and what you can do about it — for the website, the apps, and the official hosted service.">
@@ -30,7 +30,7 @@ const lastUpdated = "10 December 2026";
   <h2>3. Our principles</h2>
   <ul>
     <li>No ads, and no selling of data.</li>
-    <li>The apps and the web app contain no third-party analytics or advertising trackers and build no usage profiles. Usage statistics sent to our own server are off unless you turn them on (section 11).</li>
+    <li>The apps and the web app contain no third-party analytics or advertising trackers and build no usage profiles. Usage statistics sent to our own server are off unless you turn them on (section 11). What we ourselves can see about an account is in section 10.</li>
     <li>Your household data is hosted on infrastructure we operate in Germany and the Netherlands.</li>
     <li>You can export your data and delete your account from inside the app at any time.</li>
     <li>We only process what is needed to run the service, bill Premium, and keep the service secure.</li>
@@ -75,6 +75,8 @@ const lastUpdated = "10 December 2026";
   <p><strong>Cloudflare.</strong> The web app and the API are reached through Cloudflare, which forwards requests to our server, blocks attacks, and processes IP addresses and connection data to do so. Legal basis: Art. 6(1)(f) GDPR.</p>
   <p><strong>Turnstile.</strong> Creating a guest account in the browser or joining the testing list runs an invisible Cloudflare Turnstile check so that automated sign-ups do not overwhelm the service. Cloudflare receives the technical browser signals it needs; we receive only the pass or fail. The token is checked once and never stored with your signup or against your account. Cloudflare's <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Turnstile Privacy Addendum</a> applies. Legal basis: Art. 6(1)(f) GDPR.</p>
   <p><strong>App Check.</strong> The iOS and Android apps prove to our server that they are genuine installations using Firebase App Check (Google Ireland Ltd.), which verifies device attestations from Apple or Google. Household data is not involved. Legal basis: Art. 6(1)(f) GDPR.</p>
+  <p><strong>What we can see about an account.</strong> To help people, stop abuse, and notice when something is broken, the few people in our team who need it can look up an account in our own internal tool. They see the email address, how you sign in and whether the address is confirmed, when the account was made and last used, language, time zone, the kind of device, how many people live in your households, how many things you have added (items, chores, expenses, and so on), how much storage they take, whether you pay, and whether notifications reach a device. The tool does not show what you wrote: no names of lists, items, or households, no notes, recipes, photos, or amounts of money.</p>
+  <p>From these facts our server makes a guess, for example "real", "trying it out", or "likely spam". A person can correct it and add a note. The guess alone never blocks, limits, or deletes anybody. A person in our team can send you the sign-up code again, sign you out, switch an account off or on, or delete it, if you ask or in a case of abuse. Our server records who looked or did something, when, and why. When and why, and any note, are part of your data export. The tool asks our server at that moment and does not store what it shows. It keeps numbers per day that name nobody, and which account number was opened, by whom. Legal basis: Art. 6(1)(f) GDPR (help, abuse prevention, and a working service). You can object (section 17).</p>
   <p><strong>Server logs.</strong> Our servers log errors and security-relevant events such as failed sign-ins, with IP address and time. Addresses that repeatedly misbehave are blocked temporarily. Logs are kept for no longer than 30 days unless they are needed to investigate an incident. Legal basis: Art. 6(1)(f) GDPR.</p>
 
   <h2>11. Crash reports and usage statistics</h2>
@@ -94,7 +96,7 @@ const lastUpdated = "10 December 2026";
       </thead>
       <tbody>
         <tr><td>Infrastructure providers (Eygelshoven and Nuremberg)</td><td>Run the web app, API, and our PostgreSQL database</td><td>Netherlands and Germany (EU)</td></tr>
-        <tr><td>Cloudflare, Inc.</td><td>Website, network and protection, Turnstile, R2 object storage, feedback tracker (Workers, D1)</td><td>USA; EU standard contractual clauses, certified under the EU-US Data Privacy Framework</td></tr>
+        <tr><td>Cloudflare, Inc.</td><td>Website, network and protection, Turnstile, R2 object storage, feedback tracker and our internal tool (Workers, D1)</td><td>USA; EU standard contractual clauses, certified under the EU-US Data Privacy Framework</td></tr>
         <tr><td>Google Ireland Ltd. (Firebase)</td><td>Push notifications, App Check, Sign in with Google</td><td>Ireland; transfers to Google LLC (USA) under the EU-US Data Privacy Framework and standard contractual clauses</td></tr>
         <tr><td>Apple Distribution International Ltd.</td><td>Sign in with Apple, push on iOS, in-app purchase</td><td>Ireland; transfers to Apple Inc. (USA) under the EU-US Data Privacy Framework</td></tr>
         <tr><td>Amazon Web Services EMEA SARL</td><td>Transactional email (Amazon SES)</td><td>EU (Frankfurt); Luxembourg contracting entity</td></tr>
@@ -116,9 +118,10 @@ const lastUpdated = "10 December 2026";
     <li><strong>Usage statistics</strong> are deleted 13 months after they were sent, or earlier with your account. To have the ones already sent deleted sooner, write to us (section 17).</li>
     <li><strong>Sign-in sessions</strong> are deleted within 90 days of sign-out or expiry.</li>
     <li><strong>Notifications</strong> in the app's inbox are deleted 12 months after you read them; unread ones stay.</li>
+    <li><strong>The record of who in our team looked at an account</strong> (section 10) is deleted from our server after 12 months. A note about you is deleted with your account.</li>
     <li><strong>Backups.</strong> We are introducing a rolling maximum retention of 30 days during public beta. Deleted data may remain in an encrypted recovery copy until it expires; restoration procedures reapply recorded deletions before service is reopened.</li>
   </ul>
-  <p><strong>Export.</strong> You can export your expenses as CSV or JSON from the app at any time. We provide other data on request in a common format (Art. 20 GDPR).</p>
+  <p><strong>Export.</strong> You can export your account, everything tied to it, and your households' content as one JSON file from the app at any time (You → Your data), and your expenses also as CSV (Art. 20 GDPR).</p>
 
   <h2>15. Self-hosted instances</h2>
   <p>Whoever runs mitlist on their own server is responsible for the processing there. The mitlist project receives no household data, no usage data, and no crash reports from such instances; optional crash reports go only to the endpoint the operator configures. Which services an instance uses is the operator's decision, and the documentation in the source code describes every option.</p>
