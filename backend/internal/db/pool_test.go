@@ -63,6 +63,31 @@ func TestIdleConnections_AreCheckedWithoutARoundTrip(t *testing.T) {
 	require.NotEqual(t, first, pid())
 }
 
+// The same question asked again is not planned again. This one Postgres would:
+// for few rows it finds a plan of its own each time a little cheaper.
+func TestAStatementIsPlannedOnce(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	cfg, err := pgxpool.ParseConfig(url)
+	require.NoError(t, err)
+	applyDefaults(cfg)
+	cfg.MaxConns, cfg.MinConns, cfg.MinIdleConns = 1, 0, 0
+	ctx := context.Background()
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	require.NoError(t, err)
+	defer pool.Close()
+	const question = "SELECT n FROM generate_series(1, 10) n ORDER BY n LIMIT $1"
+	for range 20 {
+		var n int
+		require.NoError(t, pool.QueryRow(ctx, question, 1).Scan(&n))
+	}
+	var kept, anew int
+	require.NoError(t, pool.QueryRow(ctx, "SELECT generic_plans, custom_plans FROM pg_prepared_statements WHERE statement = $1", question).Scan(&kept, &anew))
+	require.Equal(t, []int{20, 0}, []int{kept, anew}, "plans kept, plans made anew")
+}
+
 // The first connections are made in the background; none may come out closed.
 func TestConnectWithRetry_FirstConnectionsWork(t *testing.T) {
 	url := os.Getenv("TEST_DATABASE_URL")
