@@ -663,6 +663,7 @@ class ListRepository {
         : await ResponseCacheInterceptor.liveOnly(
             () => _remote.listItems(listId, limit: limit, offset: offset));
     _noteInkMakers(remote);
+    await _askReceiptInk();
     await _reconcileListItems(listId, remote,
         since: since, asked: asked, whole: offset == 0);
     if (offset == 0 && _db.isCurrent(since)) _itemsFetched.add(listId);
@@ -760,6 +761,7 @@ class ListRepository {
     ]);
     final list = results[0] as ItemList;
     final items = results[1] as List<ListItem>;
+    await _askReceiptInk();
     await _db.transaction(() async {
       if (!_db.isCurrent(since) || (_listsLanded[list.groupId] ?? 0) > asked) {
         return;
@@ -898,8 +900,6 @@ class ListRepository {
     required int asked,
     bool whole = true,
   }) async {
-    // Outside the transaction: it may ask the server what it keeps.
-    await _askReceiptInk();
     await _db.transaction(() async {
       if (!_db.isCurrent(since)) return;
       final pending = await _pendingListWrites(listId, since);
@@ -924,6 +924,8 @@ class ListRepository {
     });
   }
 
+  /// Asks the server whether it keeps receipts, before a read of a list is
+  /// written: never inside a transaction, as it may be a request.
   Future<void> _askReceiptInk() async {
     final ask = receiptInkLookup;
     if (_receiptInk || ask == null) return;
@@ -2357,6 +2359,7 @@ class ListRepository {
     }
     final rawLists = result['lists'];
     if (rawLists is! List) return;
+    await _askReceiptInk();
     for (final raw in rawLists.whereType<Map>()) {
       final listId = raw['list_id'];
       final rawItems = raw['items'];
