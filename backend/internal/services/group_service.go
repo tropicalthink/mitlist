@@ -793,7 +793,7 @@ func (s *GroupService) SetMemberStay(ctx context.Context, userID, groupID, targe
 			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("passing on turns after a stay failed")
 		}
 	}
-	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": targetUserID.String()})
+	publishStay(s.hub, groupID, targetUserID)
 	if day == nil {
 		return nil, nil
 	}
@@ -1038,7 +1038,7 @@ func (s *GroupService) AnswerMovedOut(ctx context.Context, userID, groupID, targ
 // publishStayChanged tells the household's apps a member's last day changed:
 // member:stay_changed (D-62) and group:updated, which every app reloads on.
 func (s *GroupService) publishStayChanged(groupID, userID uuid.UUID) {
-	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
+	publishStay(s.hub, groupID, userID)
 	publishDomainEvent(s.hub, "group:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 

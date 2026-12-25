@@ -830,6 +830,6 @@ func TestChoreService_TimeAwayIsAnnounced(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, svc.ClearAway(ctx, user, groupID))
 	got := events()
-	require.Equal(t, []string{"member:stay_changed", "member:stay_changed"}, eventTypes(got))
+	require.Equal(t, []string{"member:stay_changed", "chore:updated", "member:stay_changed", "chore:updated"}, eventTypes(got))
 	assert.Equal(t, user.ID.String(), got[0].Payload["user_id"])
 }

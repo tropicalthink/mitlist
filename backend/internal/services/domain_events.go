@@ -70,6 +70,13 @@ func publishMemberGone(hub *sse.Hub, eventType string, groupID uuid.UUID, payloa
 	publishDomainEvent(hub, "meal_plan:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 
+// publishStay tells a household that a member's last day or time away changed.
+// Whose turn comes next depends on it, so chores are read again too.
+func publishStay(hub *sse.Hub, groupID, userID uuid.UUID) {
+	publishDomainEvent(hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
+	publishDomainEvent(hub, "chore:updated", groupID, map[string]string{"group_id": groupID.String()})
+}
+
 type writerKey struct{}
 
 // WithWriter marks ctx as a write the app install clientID (its

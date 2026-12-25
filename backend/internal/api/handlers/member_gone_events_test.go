@@ -48,6 +48,12 @@ func TestMemberGone_TellsTheScreensTheirThingsWereOn(t *testing.T) {
 	users := services.NewUserService(newTestUserRepo(), nil, nil, nil, nil)
 	users.SetHub(hub)
 
+	// A last day already changes who is next.
+	day := time.Now().UTC().AddDate(0, 0, 9).Format(time.DateOnly)
+	_, err := groups.SetMemberStay(ctx, w.alice.ID, w.group.ID, w.carol.ID, &day)
+	require.NoError(t, err)
+	assert.Subset(t, heard(), []string{"member:stay_changed", "chore:updated"})
+
 	require.NoError(t, groups.RemoveMember(ctx, w.alice.ID, w.group.ID, w.carol.ID))
 	assert.Subset(t, heard(), []string{"member:removed", "calendar:external_changed", "chore:updated", "meal_plan:updated"})
 	require.NoError(t, users.DeleteMe(ctx, w.bob.ID))

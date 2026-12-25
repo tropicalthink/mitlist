@@ -1400,7 +1400,7 @@ func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID
 // publishStay tells open apps that a member's time away changed, with the
 // event for a last day (D-62): apps already read members and news again on it.
 func (s *ChoreService) publishStay(groupID, userID uuid.UUID) {
-	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
+	publishStay(s.hub, groupID, userID)
 }
 
 // PassOnTurnsAfterStay gives a temporary member's open turns due after
