@@ -15,10 +15,11 @@ export interface HomeCopy {
   /** Titles of the working parts under it (their own words are in live.ts). */
   scenes: Record<"receipt" | "bins" | "week", string>;
   trustTitle: string;
-  trust: Record<"scan" | "offline" | "source" | "ads", { title: string; body?: string; link?: string }>;
+  /** Each a title, one sentence and, where there is more to read, a link. */
+  trust: Record<"scan" | "offline" | "source" | "ads", { title: string; body: string; link?: string }>;
   /** HouseholdPrice.astro; {n} is how many live there, {amount} each one's share. */
   price: Record<
-    | "title" | "body" | "free" | "premium" | "onePerson" | "people" | "one" | "two" | "all" | "each"
+    | "title" | "body" | "free" | "premium" | "onePerson" | "people" | "more" | "one" | "two" | "all" | "each"
     | "monthly" | "yearly" | "pace" | "month" | "year" | "note" | "monthlyAmount" | "yearlyAmount",
     string
   >;
@@ -45,6 +46,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     trust: {
       scan: {
         title: "Scanning stays on your device",
+        body: "Your phone or browser reads lists, receipts and recipes itself.",
         link: "What happens to your data"
       },
       offline: {
@@ -53,10 +55,12 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
       source: {
         title: "Open source",
+        body: "The app and its server, under the AGPL.",
         link: "View the source"
       },
       ads: {
-        title: "No ads. No data sale.",
+        title: "No ads, no data sale",
+        body: "Households of five or more pay a subscription instead.",
         link: "How hosting is paid for"
       }
     },
@@ -67,6 +71,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       premium: "Premium",
       onePerson: "1 person",
       people: "{n} people",
+      more: "more",
       one: "just for you",
       two: "for both of you",
       all: "for all {n} of you",
@@ -101,6 +106,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     trust: {
       scan: {
         title: "Scans bleiben auf deinem Gerät",
+        body: "Dein Handy oder Browser liest Listen, Belege und Rezepte selbst.",
         link: "Was mit deinen Daten passiert"
       },
       offline: {
@@ -109,10 +115,12 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
       source: {
         title: "Open Source",
+        body: "Die App und ihr Server, unter der AGPL.",
         link: "Quellcode ansehen"
       },
       ads: {
-        title: "Keine Werbung. Kein Datenverkauf.",
+        title: "Keine Werbung, kein Datenverkauf",
+        body: "Stattdessen zahlen Haushalte ab fünf Personen ein Abo.",
         link: "Wie das Hosting bezahlt wird"
       }
     },
@@ -123,6 +131,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       premium: "Premium",
       onePerson: "1 Person",
       people: "{n} Personen",
+      more: "weitere",
       one: "nur für dich",
       two: "für euch beide",
       all: "für euch {n} zusammen",
@@ -157,6 +166,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     trust: {
       scan: {
         title: "Los escaneos se quedan en tu dispositivo",
+        body: "Tu móvil o tu navegador lee listas, tiques y recetas por sí mismo.",
         link: "Qué pasa con tus datos"
       },
       offline: {
@@ -165,10 +175,12 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
       source: {
         title: "Código abierto",
+        body: "La app y su servidor, bajo la AGPL.",
         link: "Ver el código"
       },
       ads: {
         title: "Sin anuncios ni venta de datos",
+        body: "En su lugar, los hogares de cinco o más pagan una suscripción.",
         link: "Cómo se paga el alojamiento"
       }
     },
@@ -179,6 +191,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       premium: "Premium",
       onePerson: "1 persona",
       people: "{n} personas",
+      more: "más",
       one: "solo para ti",
       two: "para los dos",
       all: "para los {n}",
@@ -213,6 +226,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     trust: {
       scan: {
         title: "Les scans restent sur ton appareil",
+        body: "Ton téléphone ou ton navigateur lit lui-même listes, tickets et recettes.",
         link: "Ce que deviennent tes données"
       },
       offline: {
@@ -221,10 +235,12 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
       source: {
         title: "Open source",
+        body: "L’app et son serveur, sous licence AGPL.",
         link: "Voir le code"
       },
       ads: {
         title: "Sans publicité ni vente de données",
+        body: "À la place, les foyers de cinq personnes ou plus paient un abonnement.",
         link: "Comment l’hébergement est financé"
       }
     },
@@ -235,6 +251,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       premium: "Premium",
       onePerson: "1 personne",
       people: "{n} personnes",
+      more: "de plus",
       one: "rien que pour toi",
       two: "pour vous deux",
       all: "pour vous {n}",
@@ -269,6 +286,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     trust: {
       scan: {
         title: "Scans blijven op je apparaat",
+        body: "Je telefoon of browser leest lijsten, bonnen en recepten zelf.",
         link: "Wat er met je gegevens gebeurt"
       },
       offline: {
@@ -277,10 +295,12 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       },
       source: {
         title: "Open source",
+        body: "De app en de server, onder de AGPL.",
         link: "Bekijk de broncode"
       },
       ads: {
         title: "Geen advertenties of gegevensverkoop",
+        body: "In plaats daarvan betalen huishoudens vanaf vijf personen een abonnement.",
         link: "Hoe de hosting betaald wordt"
       }
     },
@@ -291,6 +311,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       premium: "Premium",
       onePerson: "1 persoon",
       people: "{n} personen",
+      more: "meer",
       one: "alleen voor jou",
       two: "voor jullie tweeën",
       all: "voor {n} personen samen",
