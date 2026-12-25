@@ -124,6 +124,7 @@ class SseService {
   final TokenRefreshCoordinator _refreshCoordinator;
   final bool Function() _isKnownOffline;
   final Random _random;
+  final SseConnection Function(Duration connectTimeout) _open;
   final StreamController<SseEvent> _controller =
       StreamController<SseEvent>.broadcast();
 
@@ -179,19 +180,25 @@ class SseService {
   final Map<String, DateTime> _lastEventAtByKey = {};
 
   /// [isKnownOffline] is the connectivity verdict; while it holds, the
-  /// service makes no attempts until [wake] or [reconnect].
+  /// service makes no attempts until [wake] or [reconnect]. [open] makes the
+  /// connection of one attempt: the platform's own unless a test brings its
+  /// network.
   SseService([
     TokenStore? tokenStore,
     TokenRefreshCoordinator? refreshCoordinator,
     bool Function()? isKnownOffline,
     Random? random,
+    SseConnection Function(Duration connectTimeout)? open,
   ])  : _tokenStore = tokenStore ?? SecureTokenStore.shared,
+        _open = open ?? _platformConnection,
         _refreshCoordinator =
             refreshCoordinator ?? TokenRefreshCoordinator.shared,
         _isKnownOffline = isKnownOffline ?? _never,
         _random = random ?? Random();
 
   static bool _never() => false;
+  static SseConnection _platformConnection(Duration connectTimeout) =>
+      SseConnection(connectTimeout: connectTimeout);
 
   Stream<SseEvent> get events => _controller.stream;
 
@@ -337,7 +344,7 @@ class SseService {
       '&presence=delta',
     );
     final cursor = _cursors[groupId];
-    final client = SseConnection(connectTimeout: _connectTimeout);
+    final client = _open(_connectTimeout);
     _connection = client;
     var frames = 0;
     var answered = false;

@@ -7,6 +7,7 @@ import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
 import 'outbox_request.dart';
 import 'response_cache_interceptor.dart';
+import '../utils/app_memory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -18,7 +19,8 @@ const String listSyncClientHeader = 'X-Mitlist-Client-Id';
 /// carry it back as `client_id`, so the app skips them instead of refetching
 /// what it already shows. New on every run: it only has to tell this run's
 /// echoes apart, and it identifies nothing beyond them.
-final String listSyncClientId = const Uuid().v4();
+String get listSyncClientId =>
+    AppMemory.of(#listSyncClientId, () => const Uuid().v4());
 
 /// One list of [ListService.syncLists].
 typedef SyncedList = ({ItemList list, List<ListItem>? items, bool later});

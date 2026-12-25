@@ -6,6 +6,7 @@ import '../repositories/recipe_repository.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../utils/active_group_context.dart';
 import '../utils/household_cooks.dart';
+import '../utils/live_events.dart';
 
 final recipeServiceProviderAsync = FutureProvider<RecipeService>((ref) async {
   return await RecipeService.create(ref);
@@ -40,7 +41,7 @@ final householdCooksProvider = FutureProvider.autoDispose
   // A housemate cooked something, or took it back.
   final live = ref.watch(sseServiceProvider).events.listen((event) {
     if (event.groupId != groupId) return;
-    if (event.type == 'recipe:cooked' || event.isResync) ref.invalidateSelf();
+    if (event.changesCooks) ref.invalidateSelf();
   });
   ref.onDispose(live.cancel);
   final repo = await ref.watch(recipeRepositoryProvider.future);

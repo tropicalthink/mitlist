@@ -1,0 +1,113 @@
+// The app in a storm: several phones, each the app's own repositories,
+// outbox, API client, providers and database (no screen), live made-up days
+// against the real server while the network fails, the app is killed and
+// housemates change the same things. Then everything goes quiet and what
+// must be true is checked (life.dart, "laws").
+//
+// Needs Go, and a Postgres whose user may create databases:
+//
+//   APP_STORM=1 TEST_DATABASE_URL=postgres://... \
+//     flutter test --no-pub test/storm/app_storm_test.dart
+//
+// More lives: APP_STORM_SEEDS=1-200 (or 7,12), APP_STORM_MIX=bad,
+// APP_STORM_ROUNDS=8. A failure prints its seed and mix, and the line that
+// lives it again alone. APP_STORM_WORLD names the file of a server kept
+// standing between runs (backend/internal/storm, TestServe).
+@Timeout(Duration(hours: 12))
+library;
+
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
+import 'package:mitlist/config/api_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'life.dart';
+import 'world.dart';
+
+final _env = Platform.environment;
+
+List<int> _seeds() {
+  final asked = _env['APP_STORM_SEEDS'];
+  if (asked == null || asked.isEmpty) return const [1, 2];
+  return [
+    for (final part in asked.split(','))
+      if (part.contains('-'))
+        for (var s = int.parse(part.split('-')[0]);
+            s <= int.parse(part.split('-')[1]);
+            s++)
+          s
+      else
+        int.parse(part)
+  ];
+}
+
+void main() {
+  final on = _env['APP_STORM'] == '1' || _env['APP_STORM_WORLD'] != null;
+  final mixes = [
+    for (final mix in Mix.values)
+      if ((_env['APP_STORM_MIX'] ?? mix.name).split(',').contains(mix.name))
+        mix
+  ];
+  final rounds = int.parse(_env['APP_STORM_ROUNDS'] ?? '3');
+  late World world;
+
+  setUpAll(() async {
+    if (!on) return;
+    // The real network, not the test binding's.
+    HttpOverrides.global = null;
+    Logger.level = Level.off;
+    // Every run of an app opens the phone's one database anew.
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    SharedPreferences.setMockInitialValues({});
+    world = await World.open();
+    // Whatever goes past a phone's own wire still ends at this world.
+    ApiConfig.setRuntimeBaseUrl(world.nodes.first);
+  });
+  tearDownAll(() async {
+    if (on) await world.close();
+  });
+
+  for (final mix in mixes) {
+    test('a household in a storm: ${mix.name}', () async {
+      final seeds = _seeds();
+      final failed = <int>[];
+      final watch = Stopwatch()..start();
+      for (final seed in seeds) {
+        final life = Life(world, seed, mix, rounds: rounds);
+        final lived = Stopwatch()..start();
+        await life.live();
+        if (_env['APP_STORM_STORY'] == 'all') {
+          // ignore: avoid_print
+          print(life.story.join('\n'));
+        }
+        if (life.faults.isEmpty) {
+          // ignore: avoid_print
+          print('${mix.name} $seed: fine, ${life.things.length} things, '
+              '${lived.elapsedMilliseconds} ms');
+          continue;
+        }
+        failed.add(seed);
+        final from = _env['APP_STORM_STORY'] == 'all'
+            ? 0
+            : (life.story.length - 120).clamp(0, life.story.length);
+        // ignore: avoid_print
+        print('\n==== ${mix.name}, seed $seed ====\n'
+            '${life.story.skip(from).join('\n')}\n'
+            '---- what is wrong ----\n${life.faults.join('\n')}\n'
+            'live it again: APP_STORM=1 APP_STORM_MIX=${mix.name} '
+            'APP_STORM_SEEDS=$seed APP_STORM_ROUNDS=$rounds flutter test '
+            '--no-pub test/storm/app_storm_test.dart\n');
+        if (failed.length >= int.parse(_env['APP_STORM_STOP_AFTER'] ?? '3')) {
+          break;
+        }
+      }
+      // ignore: avoid_print
+      print('${mix.name}: ${seeds.length} lives asked, ${failed.length} '
+          'failed $failed, ${watch.elapsed.inSeconds} s');
+      expect(failed, isEmpty, reason: 'seeds that failed in ${mix.name}');
+    }, skip: on ? false : 'set APP_STORM=1 (needs Go and TEST_DATABASE_URL)');
+  }
+}

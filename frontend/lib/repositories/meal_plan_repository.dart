@@ -18,6 +18,7 @@ import '../services/learning_service.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
+import '../utils/app_memory.dart';
 import '../utils/grocery_merge.dart';
 import '../utils/list_item_edit.dart' show formatItemAmount;
 import '../utils/recipe_ingredient_sections.dart' show displayIngredientName;
@@ -220,9 +221,10 @@ class MealPlanRepository {
   /// Local id → server id for meals whose create synced this session. The
   /// planner keeps showing a meal under its local id until it reloads; an
   /// edit or removal made in between must name the server id, which the
-  /// outbox rewrite can no longer supply once the create op is gone. Static
-  /// because the repository is rebuilt with its provider.
-  static final Map<String, String> _syncedIds = {};
+  /// outbox rewrite can no longer supply once the create op is gone. The
+  /// app's, not this repository's, which is rebuilt with its provider.
+  static Map<String, String> get _syncedIds =>
+      AppMemory.of(#syncedMealPlanIds, () => <String, String>{});
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
 
@@ -236,8 +238,9 @@ class MealPlanRepository {
   /// Fires after a meal is planned, changed or removed on this device, so
   /// long-lived summaries (Home's Tonight) read again. Static because the
   /// repository is rebuilt with its provider.
-  static final StreamController<void> _localChanges =
-      StreamController<void>.broadcast(sync: true);
+  static StreamController<void> get _localChanges => AppMemory.of(
+      #mealPlanLocalChanges,
+      () => StreamController<void>.broadcast(sync: true));
   static Stream<void> get localChanges => _localChanges.stream;
 
   MealPlanRepository({

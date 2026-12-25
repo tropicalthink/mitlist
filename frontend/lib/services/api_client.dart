@@ -345,7 +345,16 @@ Dio resolveDio([Ref? ref]) {
 }
 
 /// Creates a configured Dio instance for API requests.
-Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
+///
+/// A test that runs several apps in one process gives each its own
+/// [refresher], and puts a network of its own under everything with [wire],
+/// which gets the platform's connections and answers what carries requests.
+Dio createApiClient([
+  Ref? ref,
+  TokenStore? tokenStore,
+  TokenRefreshCoordinator? refresher,
+  HttpClientAdapter Function(HttpClientAdapter platform)? wire,
+]) {
   final store = tokenStore ?? SecureTokenStore.shared;
   final dio = Dio(
     BaseOptions(
@@ -362,6 +371,7 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   );
 
   configureDioForPlatform(dio);
+  if (wire != null) dio.httpClientAdapter = wire(dio.httpClientAdapter);
   if (ref != null) {
     dio
       ..httpClientAdapter = GatheredReads(
@@ -399,7 +409,7 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
           ref.read(connectivityServiceProvider).isKnownOffline,
     ));
   }
-  dio.interceptors.add(TokenRefreshInterceptor(dio, ref, store));
+  dio.interceptors.add(TokenRefreshInterceptor(dio, ref, store, refresher));
   dio.interceptors.add(AuthInterceptor(store));
   // The language picked under You once the app has loaded it, else the
   // device's. Never starts the setting itself: a client used without the

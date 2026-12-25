@@ -21,6 +21,7 @@ import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
@@ -91,9 +92,7 @@ class _RecurringExpensesScreenState
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
       if (event.groupId != groupId) return;
-      if (event.type.startsWith('recurring_expense:') || event.isResync) {
-        _live.schedule(groupId);
-      }
+      if (event.changesRepeating) _live.schedule(groupId);
     });
   }
 

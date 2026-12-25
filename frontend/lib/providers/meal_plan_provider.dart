@@ -9,6 +9,7 @@ import '../repositories/meal_plan_repository.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../utils/calendar_days.dart';
+import '../utils/live_events.dart';
 import 'list_provider.dart'
     show appDatabaseProvider, sseServiceProvider, syncSchedulerProvider;
 import 'oauth_provider.dart' show serverProvidersAnswerProvider;
@@ -95,7 +96,7 @@ void _readAgainOnChange<T>(
   Timer? burst;
   final live = ref.read(sseServiceProvider).events.listen((event) {
     if (event.groupId != groupId) return;
-    if (!event.type.startsWith('meal_plan:') && !event.isResync) return;
+    if (!event.changesMeals) return;
     burst?.cancel();
     burst = Timer(_liveBurst, () {
       readLive().then((value) {

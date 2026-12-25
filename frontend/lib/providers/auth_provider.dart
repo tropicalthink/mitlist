@@ -17,25 +17,29 @@ final authServiceProvider = Provider<AuthService>((ref) {
 });
 
 final authServiceProviderAsync = FutureProvider<AuthService>((ref) async {
-  final db = ref.read(appDatabaseProvider);
   return await AuthService.createWithWipe(
-      ref: ref,
-      // A session that ends with writes still queued keeps the database for
-      // the same account to send them after signing back in (the account
-      // screen also blocks logout until they sync); another account's
-      // sign-in wipes it whole first.
-      wipeLocalData: ({required bool keepQueuedWrites}) async {
-        // Widgets on this device must not keep showing the household once
-        // signed out. Their queue goes too: the app imports it on every
-        // resume, so anything left is from a session that is over.
-        await ref.read(widgetBridgeProvider).clearAll();
-        // The UI language is queued per account; the next sign-in reports
-        // it again.
-        await AccountRepository.discardQueued(db);
-        if (keepQueuedWrites && await db.outboxCount() != 0) return;
-        await db.clearAllUserData();
-      });
+      ref: ref, wipeLocalData: localDataWipe(ref));
 });
+
+/// What a session's end, or another account's sign-in, does to the data on
+/// this device. A session that ends with writes still queued keeps the
+/// database for the same account to send them after signing back in (the
+/// account screen also blocks logout until they sync); another account's
+/// sign-in wipes it whole first.
+LocalDataWipe localDataWipe(Ref ref) {
+  final db = ref.read(appDatabaseProvider);
+  return ({required bool keepQueuedWrites}) async {
+    // Widgets on this device must not keep showing the household once
+    // signed out. Their queue goes too: the app imports it on every
+    // resume, so anything left is from a session that is over.
+    await ref.read(widgetBridgeProvider).clearAll();
+    // The UI language is queued per account; the next sign-in reports
+    // it again.
+    await AccountRepository.discardQueued(db);
+    if (keepQueuedWrites && await db.outboxCount() != 0) return;
+    await db.clearAllUserData();
+  };
+}
 
 /// Provider for authentication state.
 final authStateProvider = StateProvider<bool>((ref) {
