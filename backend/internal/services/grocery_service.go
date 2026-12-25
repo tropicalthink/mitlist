@@ -449,7 +449,7 @@ func (s *GroceryService) UpdateAisles(ctx context.Context, userID, groupID uuid.
 // when this returns nil.
 func (s *GroceryService) ResolveIngredientName(ctx context.Context, groupID uuid.UUID, name string) (*uuid.UUID, error) {
 	// Normalise: lowercase, trim, collapse internal whitespace.
-	normalised := strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(name))), " ")
+	normalised := groceryWord(name)
 	if normalised == "" {
 		return nil, nil
 	}

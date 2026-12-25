@@ -126,7 +126,7 @@ func (m *MockListRepo) AddAmountByName(ctx context.Context, add *models.ListItem
 }
 
 // AddAmounts runs check on each add (as a line made from it) before answering.
-func (m *MockListRepo) AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, check func(*models.ListItem) error) ([]repositories.AddedAmount, bool, error) {
+func (m *MockListRepo) AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, _ repositories.GroceryWords, check func(*models.ListItem) error) ([]repositories.AddedAmount, bool, error) {
 	args := m.Called(ctx, listID, adds)
 	for i := range adds {
 		if err := check(&adds[i]); err != nil {

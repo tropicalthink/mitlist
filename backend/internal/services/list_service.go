@@ -42,16 +42,18 @@ type ListService struct {
 	expenses expenseCreator
 }
 
-// expenseCreator records an expense split equally between the given members.
+// expenseCreator makes the expense of a list (FinanceService).
 type expenseCreator interface {
-	CreateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitUserIDs []uuid.UUID) error
+	EqualExpense(payer uuid.UUID, amount int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error)
+	ExpenseCreated(ctx context.Context, userID uuid.UUID, expense *models.Expense)
 	GetExpense(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, error)
 }
 
 // generatedExpenseGuard charges each priced list item in one expense
 // (repositories.ListRepository.GenerateExpenseOnce).
 type generatedExpenseGuard interface {
-	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func(totalCents int64) (uuid.UUID, error)) (uuid.UUID, bool, error)
+	GenerateExpenseOnce(ctx context.Context, listID, groupID uuid.UUID,
+		expenseOf func(totalCents int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error)) (uuid.UUID, bool, error)
 }
 
 // SetExpenses injects the finance service that records a list's expense.
@@ -750,7 +752,14 @@ type ListItemAmountInput struct {
 	CanonicalItemID *uuid.UUID
 }
 
-// AddItemsBatch adds or merges multiple items into a list, all of them or none.
+// groceryWord is a name as the household's grocery words are written.
+func groceryWord(name string) string {
+	return strings.Join(strings.Fields(strings.ToLower(name)), " ")
+}
+
+// AddItemsBatch adds or merges multiple items into a list, all of them or
+// none. One without a grocery link is linked by its name when the household
+// knows it.
 func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, listID uuid.UUID, inputs []ListItemAmountInput) ([]models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
@@ -759,7 +768,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 		return nil, nil
 	}
 
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
@@ -771,6 +780,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 	}
 
 	adds := make([]models.ListItem, 0, len(inputs))
+	words := repositories.GroceryWords{GroupID: list.GroupID}
 	for _, input := range inputs {
 		name := strings.TrimSpace(input.Name)
 		if name == "" {
@@ -788,11 +798,12 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			AddedBy:         &user.ID,
 			Position:        -1, // append at the end (repo resolves to max+1)
 		})
+		words.Words = append(words.Words, groceryWord(name))
 	}
 	// All of them or none, and once for the request: sent again because its
 	// answer was lost, it is answered with the lines its amounts went onto.
 	batch := replay.ID(ctx, "list item batch")
-	added, again, err := s.listRepo.AddAmounts(ctx, batch, user.ID, listID, adds, checkItemNumbers)
+	added, again, err := s.listRepo.AddAmounts(ctx, batch, user.ID, listID, adds, words, checkItemNumbers)
 	if err != nil {
 		var invalid *api.ValidationError
 		if errors.As(err, &invalid) {
@@ -1087,73 +1098,31 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return nil, false, err
 	}
-	if s.expenses == nil {
+	guard, ok := s.listRepo.(generatedExpenseGuard)
+	if s.expenses == nil || !ok {
 		return nil, false, fmt.Errorf("generate expense: no finance service")
 	}
-
-	record := func(totalCents int64) (*models.Expense, error) {
+	id, created, err := guard.GenerateExpenseOnce(ctx, listID, list.GroupID, func(totalCents int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error) {
 		if totalCents == 0 {
-			return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
+			return nil, nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
 		}
-		var group *models.Group
-		var memberships []models.GroupMembership
-		err := trip.Together(ctx, func(ctx context.Context) (err error) {
-			if group, err = s.groupRepo.GetGroupByID(ctx, list.GroupID); err != nil {
-				return fmt.Errorf("failed to get household: %w", err)
-			}
-			return nil
-		}, func(ctx context.Context) (err error) {
-			if memberships, err = s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID); err != nil {
-				return fmt.Errorf("failed to get members: %w", err)
-			}
-			return nil
-		})
+		e, splits, err := s.expenses.EqualExpense(user.ID, totalCents, group, members)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		splitUserIDs := make([]uuid.UUID, 0, len(memberships))
-		for _, m := range memberships {
-			splitUserIDs = append(splitUserIDs, m.UserID)
-		}
-		e := &models.Expense{
-			GroupID:     list.GroupID,
-			PayerID:     user.ID,
-			Amount:      totalCents,
-			Currency:    group.Currency,
-			Description: description,
-			Category:    "groceries",
-			Date:        time.Now().UTC(),
-		}
+		e.Category = "groceries"
+		e.Description = description
 		if e.Description == "" {
 			e.Description = "Shopping: " + list.Name
 		}
-		if err := s.expenses.CreateExpense(ctx, user.ID, e, splitUserIDs); err != nil {
-			return nil, err
-		}
-		return e, nil
-	}
-
-	guard, ok := s.listRepo.(generatedExpenseGuard)
-	if !ok {
-		totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
-		if err != nil {
-			return nil, false, fmt.Errorf("failed to get cost summary: %w", err)
-		}
-		expense, err := record(int64(totalCents))
-		return expense, err == nil, err
-	}
-	id, created, err := guard.GenerateExpenseOnce(ctx, listID, func(totalCents int64) (uuid.UUID, error) {
-		e, err := record(totalCents)
-		if err != nil {
-			return uuid.Nil, err
-		}
 		expense = e
-		return e.ID, nil
+		return e, splits, nil
 	})
 	if err != nil {
 		return nil, false, err
 	}
 	if created {
+		s.expenses.ExpenseCreated(ctx, user.ID, expense)
 		publishListItemsCharged(ctx, s.hub, list.GroupID, listID)
 		return expense, true, nil
 	}

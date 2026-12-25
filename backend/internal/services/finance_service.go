@@ -236,10 +236,6 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 	if splits, err = s.splitsOfMembers(ctx, expense.GroupID, expense.PayerID, splits, members); err != nil {
 		return err
 	}
-	splitUsers := make([]uuid.UUID, len(splits))
-	for i, split := range splits {
-		splitUsers[i] = split.UserID
-	}
 	if done, err := createOnce(ctx, "expense", &expense.ID, func(id uuid.UUID) error {
 		made, err := s.financeRepo.GetExpenseByID(ctx, id)
 		if err != nil {
@@ -265,11 +261,50 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 		return moneyWriteError(err)
 	}
 	expense.Splits = splits
-	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
-	if s.dispatcher != nil && expense.ID != uuid.Nil {
-		s.tellOfExpense(ctx, *expense, userID, splitUsers)
-	}
+	s.ExpenseCreated(ctx, userID, expense)
 	return nil
+}
+
+// EqualExpense is an expense of amount in group's currency, paid by payer, one
+// of members, and split equally between them all. It is made, not saved: who
+// saves it calls ExpenseCreated then.
+func (s *FinanceService) EqualExpense(payer uuid.UUID, amount int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error) {
+	if err := checkAmount(amount); err != nil {
+		return nil, nil, err
+	}
+	inputs := make([]ExpenseSplitInput, len(members))
+	for i, m := range members {
+		inputs[i] = ExpenseSplitInput{UserID: m.UserID}
+	}
+	splits, err := buildSplits(amount, payer, "equal", inputs)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &models.Expense{
+		GroupID:      group.ID,
+		PayerID:      payer,
+		Amount:       amount,
+		Currency:     group.Currency,
+		BaseAmount:   amount,
+		BaseCurrency: group.Currency,
+		FxRate:       1,
+		Date:         time.Now().UTC(),
+		Splits:       splits,
+	}, splits, nil
+}
+
+// ExpenseCreated tells the household's open apps, and the people in expense,
+// that userID has added it. It is saved, with its splits.
+func (s *FinanceService) ExpenseCreated(ctx context.Context, userID uuid.UUID, expense *models.Expense) {
+	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
+	if s.dispatcher == nil || expense.ID == uuid.Nil {
+		return
+	}
+	splitUsers := make([]uuid.UUID, len(expense.Splits))
+	for i, split := range expense.Splits {
+		splitUsers[i] = split.UserID
+	}
+	s.tellOfExpense(ctx, *expense, userID, splitUsers)
 }
 
 // tellOfExpense tells the people in a new expense about it.

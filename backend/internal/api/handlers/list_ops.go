@@ -126,8 +126,9 @@ func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
 	oneByOne := 0 // so many of the next ones do not go together
 	for ops := req.Ops; len(ops) > 0; {
 		if oneByOne == 0 {
-			oneByOne = independentOps(ops)
-			if together, ok := h.runAsOne(ctx, ops[:oneByOne]); ok {
+			var follows []int
+			oneByOne, follows = itemOps(ops)
+			if together, ok := h.runAsOne(ctx, ops[:oneByOne], follows); ok {
 				results, ops, oneByOne = append(results, together...), ops[oneByOne:], 0
 				continue
 			}
@@ -150,24 +151,27 @@ func (r listOpResult) toRetry() bool {
 // oneItemOp is the path of an op on one item: a new one, or one that is there.
 var oneItemOp = regexp.MustCompile(`^/lists/[0-9a-fA-F-]{36}/items(?:/([0-9a-fA-F-]{36}))?$`)
 
-// independentOps counts the ops ops starts with that need nothing of each
-// other: items added, and changes and deletions of one item each, no item
-// twice. It is 1 at least, whatever the first op is.
-func independentOps(ops []listOp) int {
-	seen := map[string]bool{}
+// itemOps counts the ops ops starts with that can be saved together: items
+// added, and changes and deletions of one item each. Such an op needs nothing
+// of the others but of the one before it on the same item: follows says which
+// that is, or -1. n is 1 at least, whatever the first op is.
+func itemOps(ops []listOp) (n int, follows []int) {
+	last := map[string]int{}
 	for i, op := range ops {
 		path := oneItemOp.FindStringSubmatch(op.Path)
 		if path == nil || (op.Method == http.MethodPost) != (path[1] == "") {
-			return max(i, 1)
+			return max(i, 1), follows
 		}
+		before := -1
 		if item := strings.ToLower(path[1]); item != "" {
-			if seen[item] {
-				return i
+			if earlier, ok := last[item]; ok {
+				before = earlier
 			}
-			seen[item] = true
+			last[item] = i
 		}
+		follows = append(follows, before)
 	}
-	return len(ops)
+	return len(ops), follows
 }
 
 // errOpsBroke is what the ops of a batch are told when it broke off; nobody
@@ -176,12 +180,11 @@ var errOpsBroke = fmt.Errorf("the batch runs op by op: %w", api.ErrPermissionDen
 
 var errOpToRetry = errors.New("an op of the batch is to be retried")
 
-// runAsOne runs ops, which need nothing of each other, at the same time and
-// saves them and their idempotency records in one transaction, so a visit's
+// runAsOne runs ops (see itemOps) at the same time and saves them and their idempotency records in one transaction, so a visit's
 // hundred changes wait for a few round trips and one commit. ok is false when
 // anything at all went wrong: then nothing was saved and nobody told, and
 // they are to be run one by one, each answered on its own.
-func (h *ListOpsHandler) runAsOne(ctx context.Context, ops []listOp) (results []listOpResult, ok bool) {
+func (h *ListOpsHandler) runAsOne(ctx context.Context, ops []listOp, follows []int) (results []listOpResult, ok bool) {
 	if h.db == nil || len(ops) < 2 {
 		return nil, false
 	}
@@ -216,7 +219,7 @@ func (h *ListOpsHandler) runAsOne(ctx context.Context, ops []listOp) (results []
 			tries.Answered(op.IdempotencyKey, results[i].Status, results[i].contentType, results[i].raw)
 		}
 		return tries.Records()
-	}, runs...)
+	}, follows, runs...)
 	if err != nil {
 		return nil, false
 	}

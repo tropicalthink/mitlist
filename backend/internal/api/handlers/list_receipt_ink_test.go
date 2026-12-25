@@ -202,28 +202,42 @@ func TestTripExpense_ChargesTheLinesWhenThePhoneHangsUp(t *testing.T) {
 	require.Equal(t, &expense.ID, charged)
 }
 
-// "Generate expense" records the expense, then marks what it charged. A phone
-// that hangs up in between must not leave the lines free: its next try would
-// charge them a second time.
+// "Generate expense" saves the expense with the marks on what it charged: a
+// phone that hangs up in between leaves neither, and its next try charges the
+// lines once.
 func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
 	w := newReceiptWorld(t)
 	price := 250
-	w.addItem(t, "Milk", &price)
+	milk := w.addItem(t, "Milk", &price)
+	finance := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
 	gone, hangUp := context.WithCancel(context.Background())
 	defer hangUp()
-	var made []uuid.UUID
-	create := func(int64) (uuid.UUID, error) {
-		made = append(made, w.createExpense(t, w.group.ID, nil))
-		hangUp()
-		return made[len(made)-1], nil
+	generate := func(ctx context.Context, meanwhile func()) (uuid.UUID, bool, error) {
+		return newTestListRepo().GenerateExpenseOnce(ctx, w.listID, w.group.ID,
+			func(total int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error) {
+				meanwhile()
+				return finance.EqualExpense(w.user.ID, total, group, members)
+			})
 	}
-	_, _, _ = newTestListRepo().GenerateExpenseOnce(gone, w.listID, create)
+	expenses := func() (n int) {
+		require.NoError(t, testDB.QueryRow(context.Background(), `SELECT count(*) FROM expenses WHERE group_id = $1 AND amount = 250`, w.group.ID).Scan(&n))
+		return n
+	}
+	_, _, err := generate(gone, hangUp)
+	require.Error(t, err)
+	require.Zero(t, expenses())
 
-	id, created, err := newTestListRepo().GenerateExpenseOnce(context.Background(), w.listID, create)
+	id, created, err := generate(context.Background(), func() {})
 	require.NoError(t, err)
-	require.Len(t, made, 1, "the second try charged the same lines again")
+	require.True(t, created)
+	again, created, err := generate(context.Background(), func() { t.Error("nothing is left to charge") })
+	require.NoError(t, err)
 	require.False(t, created)
-	require.Equal(t, made[0], id)
+	require.Equal(t, id, again)
+	require.Equal(t, 1, expenses())
+	var charged *uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT generated_expense_id FROM list_items WHERE id = $1`, milk).Scan(&charged))
+	require.Equal(t, &id, charged)
 }
 
 // The list cards' preview reads its open items (it scans the item columns,

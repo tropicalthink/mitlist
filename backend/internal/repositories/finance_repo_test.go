@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,10 +19,10 @@ import (
 // expectHousehold is the household held while money is written, nobody in it
 // a merged guest.
 func expectHousehold(mock pgxmock.PgxPoolIface) {
-	mock.ExpectQuery("SELECT currency FROM groups WHERE id = .* FOR SHARE").WithArgs(pgxmock.AnyArg()).
-		WillReturnRows(pgxmock.NewRows([]string{"currency"}).AddRow("USD"))
-	mock.ExpectQuery("merged_into IS NOT NULL").WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(false))
+	mock.ExpectQuery("FROM groups WHERE id = .* FOR SHARE").WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows([]string{"held"}).AddRow(1))
+	mock.ExpectExec("merged_into IS NOT NULL").WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 }
 
 func TestFinanceRepo_CreateExpense(t *testing.T) {
@@ -139,9 +141,9 @@ func TestFinanceRepo_UpdateExpense_NotFound(t *testing.T) {
 	expectHousehold(mock)
 	mock.ExpectExec("UPDATE expenses SET").
 		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id, time.Time{}).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-	mock.ExpectQuery("SELECT EXISTS").WithArgs(id).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(false))
+		WillReturnError(&pgconn.PgError{Code: pgerrcode.DivisionByZero}) // no such row
 	mock.ExpectRollback()
+	mock.ExpectQuery("SELECT EXISTS").WithArgs(id).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(false))
 
 	e := &models.Expense{ID: id, PayerID: fixedUUID(), Amount: 2000, BaseAmount: 2000, FxRate: 1, Description: "Lunch", Category: "food", Currency: "USD", Date: fixedTime()}
 	err := repo.UpdateExpense(context.Background(), e, nil)

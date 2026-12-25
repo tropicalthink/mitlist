@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,35 +44,26 @@ var ErrExpenseChanged = errors.New("expense changed since it was read")
 // member, so nobody could ever settle it.
 var ErrMemberMerged = errors.New("this guest is another member now")
 
-// holdHousehold keeps groupID's row, shared, until tx ends and answers its
-// currency. A merge and a currency change take the row for themselves first,
-// so what is written here lands wholly before or after them; after a merge,
-// money on the guest it ended is refused with ErrMemberMerged.
-func holdHousehold(ctx context.Context, tx pgx.Tx, groupID uuid.UUID, people ...uuid.UUID) (currency string, err error) {
-	b := &pgx.Batch{}
-	b.Queue(`SELECT currency FROM groups WHERE id = $1 FOR SHARE`, groupID)
-	// Its own statement: one that waited for the row still sees the
-	// memberships as they were before the wait.
-	b.Queue(`
-		SELECT EXISTS (SELECT 1 FROM group_memberships
-			WHERE group_id = $1 AND user_id = ANY($2) AND left_at IS NOT NULL AND merged_into IS NOT NULL)
-	`, groupID, people)
-	results := trip.Ask(ctx, tx, b)
-	defer results.Close()
-	if err := results.QueryRow().Scan(&currency); err != nil {
-		return "", err
+// holdHousehold keeps groupID's row, shared, until its transaction ends. A
+// merge and a currency change take the row for themselves first, so what is
+// written after it lands wholly before or after them: after a merge, money on
+// the guest it ended is refused with ErrMemberMerged, and after a currency
+// change, money counted in currency (when not empty) with
+// ErrHouseholdCurrencyChanged.
+func holdHousehold(groupID uuid.UUID, currency string, people ...uuid.UUID) []trip.Statement {
+	var held int
+	return []trip.Statement{
+		{
+			SQL:  `SELECT 1 / (CASE WHEN $2 = '' OR currency = $2 THEN 1 ELSE 0 END) FROM groups WHERE id = $1 FOR SHARE`,
+			Args: []any{groupID, currency},
+			Else: ErrHouseholdCurrencyChanged,
+			Scan: func(row pgx.Row) error { return row.Scan(&held) },
+		},
+		// Its own statement: one that waited for the row still sees the
+		// memberships as they were before the wait.
+		trip.Check(ErrMemberMerged, `NOT EXISTS (SELECT 1 FROM group_memberships
+			WHERE group_id = $1 AND user_id = ANY($2) AND left_at IS NOT NULL AND merged_into IS NOT NULL)`, groupID, people),
 	}
-	var merged bool
-	if err := results.QueryRow().Scan(&merged); err != nil {
-		return "", err
-	}
-	if err := results.Close(); err != nil {
-		return "", err
-	}
-	if merged {
-		return "", ErrMemberMerged
-	}
-	return currency, nil
 }
 
 // expensePeople are the people e's money is on.
@@ -264,40 +256,18 @@ func (r *FinanceRepo) ListExpensesByDateRange(ctx context.Context, groupID uuid.
 func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
 	read := e.UpdatedAt
 	e.UpdatedAt = time.Now().UTC()
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	if _, err := holdHousehold(ctx, tx, e.GroupID, e.PayerID); err != nil {
-		return err
-	}
-	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
-		return err
-	}
-	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return r.saveEdit(ctx, e, slices.Concat(
+		holdHousehold(e.GroupID, "", e.PayerID), updateExpenseRow(e, read), insertExpenseEdit(edit, e.UpdatedAt)))
 }
 
-// updateExpenseRow writes e over the version read: e.UpdatedAt as it was
-// read, before the edit. ErrExpenseChanged when someone else wrote it since.
-func updateExpenseRow(ctx context.Context, tx pgx.Tx, e *models.Expense, read time.Time) error {
-	cmd, err := tx.Exec(ctx, `
-		UPDATE expenses
-		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
-		WHERE id = $11 AND updated_at = $12
-	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID, read)
-	if err != nil {
+// saveEdit runs the statements of an edit of e, all or none.
+func (r *FinanceRepo) saveEdit(ctx context.Context, e *models.Expense, edit []trip.Statement) error {
+	err := trip.Save(ctx, r.pool, edit...)
+	if !errors.Is(err, ErrExpenseChanged) {
 		return err
 	}
-	if cmd.RowsAffected() == 1 {
-		return nil
-	}
 	var exists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM expenses WHERE id = $1)`, e.ID).Scan(&exists); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM expenses WHERE id = $1)`, e.ID).Scan(&exists); err != nil {
 		return err
 	}
 	if exists {
@@ -306,7 +276,17 @@ func updateExpenseRow(ctx context.Context, tx pgx.Tx, e *models.Expense, read ti
 	return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 }
 
-func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit, at time.Time) error {
+// updateExpenseRow writes e over the version read: e.UpdatedAt as it was
+// read, before the edit. ErrExpenseChanged when someone else wrote it since.
+func updateExpenseRow(e *models.Expense, read time.Time) []trip.Statement {
+	return []trip.Statement{trip.Some(ErrExpenseChanged, `
+		UPDATE expenses
+		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
+		WHERE id = $11 AND updated_at = $12
+	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID, read)}
+}
+
+func insertExpenseEdit(edit *models.ExpenseEdit, at time.Time) []trip.Statement {
 	if edit == nil {
 		return nil
 	}
@@ -314,12 +294,12 @@ func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit,
 	if currencyBefore == "" {
 		currencyBefore = edit.Currency
 	}
-	return trip.Later(ctx, tx, `
+	return []trip.Statement{{SQL: `
 		INSERT INTO expense_edits (expense_id, group_id, edited_by, edited_at, changed,
 			amount_before, amount_after, currency_before, currency_after)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-	`, edit.ExpenseID, edit.GroupID, edit.EditedBy, at, edit.Changed,
-		edit.AmountBefore, edit.AmountAfter, currencyBefore, edit.Currency)
+	`, Args: []any{edit.ExpenseID, edit.GroupID, edit.EditedBy, at, edit.Changed,
+		edit.AmountBefore, edit.AmountAfter, currencyBefore, edit.Currency}}}
 }
 
 // UpdateExpenseWithSplits updates an expense and replaces all of its splits
@@ -329,22 +309,6 @@ func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit,
 func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
 	read := e.UpdatedAt
 	e.UpdatedAt = time.Now().UTC()
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	if _, err := holdHousehold(ctx, tx, e.GroupID, expensePeople(e, splits)...); err != nil {
-		return err
-	}
-	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
-		return err
-	}
-
-	if err = trip.Later(ctx, tx, `DELETE FROM splits WHERE expense_id = $1`, e.ID); err != nil {
-		return err
-	}
 	for i := range splits {
 		s := &splits[i]
 		if s.ID == uuid.Nil {
@@ -355,13 +319,12 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 			s.CreatedAt = e.UpdatedAt
 		}
 	}
-	if err := insertSplitsLater(ctx, tx, splits); err != nil {
-		return err
-	}
-	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return r.saveEdit(ctx, e, slices.Concat(
+		holdHousehold(e.GroupID, "", expensePeople(e, splits)...),
+		updateExpenseRow(e, read),
+		[]trip.Statement{{SQL: `DELETE FROM splits WHERE expense_id = $1`, Args: []any{e.ID}}},
+		insertingSplits(splits),
+		insertExpenseEdit(edit, e.UpdatedAt)))
 }
 
 // DeleteExpense removes an expense and its dependent splits, keeping what it
@@ -447,11 +410,11 @@ func InsertSplits(ctx context.Context, db DBTX, splits []models.Split) error {
 }
 
 // insertSplitsLater is InsertSplits, told of a failure by the commit.
-func insertSplitsLater(ctx context.Context, tx pgx.Tx, splits []models.Split) error {
+func insertingSplits(splits []models.Split) []trip.Statement {
 	if len(splits) == 0 {
 		return nil
 	}
-	return trip.Later(ctx, tx, insertSplits, splitColumns(splits)...)
+	return []trip.Statement{{SQL: insertSplits, Args: splitColumns(splits)}}
 }
 
 const insertSplits = `
@@ -550,35 +513,16 @@ func (r *FinanceRepo) CreateSettlement(ctx context.Context, s *models.Settlement
 	}
 	s.CreatedAt = time.Now().UTC()
 
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	if _, err := holdHousehold(ctx, tx, s.GroupID, s.FromUserID, s.ToUserID); err != nil {
-		return err
-	}
-	// Lock existing settlements in this group to prevent race conditions.
-	err = trip.Later(ctx, tx, `
-		SELECT id FROM settlements WHERE group_id = $1 FOR UPDATE
-	`, s.GroupID)
-	if err != nil {
-		return err
-	}
-
 	if s.Status == "" {
 		s.Status = models.SettlementStatusPending
 	}
-	err = trip.Later(ctx, tx, `
-		INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at, responded_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-	`, s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt, s.RespondedAt)
-	if err != nil {
-		return err
-	}
-
-	return tx.Commit(ctx)
+	return trip.Save(ctx, r.pool, append(holdHousehold(s.GroupID, "", s.FromUserID, s.ToUserID),
+		// Lock existing settlements in this group to prevent race conditions.
+		trip.Statement{SQL: `SELECT id FROM settlements WHERE group_id = $1 FOR UPDATE`, Args: []any{s.GroupID}},
+		trip.Statement{SQL: `
+			INSERT INTO settlements (id, group_id, from_user_id, to_user_id, amount, status, created_by, created_at, responded_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		`, Args: []any{s.ID, s.GroupID, s.FromUserID, s.ToUserID, s.Amount, s.Status, s.CreatedBy, s.CreatedAt, s.RespondedAt}})...)
 }
 
 // ListSettlementsByGroup returns paginated settlements for a group.
@@ -701,22 +645,12 @@ func (r *FinanceRepo) CreateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if _, err := holdHousehold(ctx, tx, re.GroupID, recurringPeople(re)...); err != nil {
-		return err
-	}
-	if err := tx.QueryRow(ctx, `
+	return trip.Save(ctx, r.pool, append(holdHousehold(re.GroupID, "", recurringPeople(re)...), trip.Statement{SQL: `
 		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, anchor_day, split_everyone)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, ` + splitsEveryoneLivingSQL("$2", "$12", "$13") + `)
 		RETURNING split_everyone
-	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON, re.AnchorDay).Scan(&re.SplitEveryone); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	`, Args: []any{re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON, re.AnchorDay},
+		Scan: func(row pgx.Row) error { return row.Scan(&re.SplitEveryone) }})...)
 }
 
 // recurringPeople are the people a repeating expense puts money on.
@@ -860,7 +794,7 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx)
-	if _, err := holdHousehold(ctx, tx, re.GroupID, recurringPeople(re)...); err != nil {
+	if err := trip.Owe(ctx, tx, holdHousehold(re.GroupID, "", recurringPeople(re)...)...); err != nil {
 		return err
 	}
 
@@ -901,21 +835,20 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 	// A rule that split between everyone stays so while it is still an
 	// equal split between the same people: an older app sends back the
 	// people it was saved with, who may not include a newcomer.
-	if err := tx.QueryRow(ctx, `
+	err = trip.Finish(ctx, tx, trip.Statement{SQL: `
 		UPDATE recurring_expenses
 		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
 		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb,
-		    split_everyone = `+splitsEveryoneLivingSQL("recurring_expenses.group_id", "$10", "$11")+`
+		    split_everyone = ` + splitsEveryoneLivingSQL("recurring_expenses.group_id", "$10", "$11") + `
 		      OR (split_everyone AND $10 IN ('equal', 'evenly')
 		          AND (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements(recurring_expenses.split_inputs) x)
 		            = (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements($11::jsonb) x))
 		WHERE id = $12
 		RETURNING split_everyone
-	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID).Scan(&re.SplitEveryone); err != nil {
+	`, Args: []any{re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID},
+		Scan: func(row pgx.Row) error { return row.Scan(&re.SplitEveryone) }})
+	if err != nil {
 		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit tx: %w", err)
 	}
 	re.NextDue = nextDue
 	return nil
@@ -1051,40 +984,21 @@ func (r *FinanceRepo) GetSettlementByID(ctx context.Context, id uuid.UUID) (*mod
 
 // CreateExpenseWithSplits inserts an expense and its splits atomically.
 func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error {
+	insert := insertingExpense(e, splits)
+	if e.BaseCurrency != "" {
+		insert = append(holdHousehold(e.GroupID, e.BaseCurrency, expensePeople(e, splits)...), insert...)
+	}
+	return trip.Save(ctx, r.pool, insert...)
+}
+
+// insertingExpense is e and its splits as new ones.
+func insertingExpense(e *models.Expense, splits []models.Split) []trip.Statement {
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()
 	}
 	now := time.Now().UTC()
 	e.CreatedAt = now
 	e.UpdatedAt = now
-
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	if e.BaseCurrency != "" {
-		// A currency change locks the household row before it checks for
-		// money; holding it shared here makes that check see this expense,
-		// or this one see the new currency.
-		current, err := holdHousehold(ctx, tx, e.GroupID, expensePeople(e, splits)...)
-		if err != nil {
-			return err
-		}
-		if current != e.BaseCurrency {
-			return ErrHouseholdCurrencyChanged
-		}
-	}
-
-	err = trip.Later(ctx, tx, `
-		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-	`, e.ID, e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.CreatedAt, e.UpdatedAt, e.CreatedBy)
-	if err != nil {
-		return err
-	}
-
 	for i := range splits {
 		s := &splits[i]
 		if s.ID == uuid.Nil {
@@ -1093,9 +1007,9 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		s.ExpenseID = e.ID
 		s.CreatedAt = now
 	}
-	if err := insertSplitsLater(ctx, tx, splits); err != nil {
-		return err
-	}
-
-	return tx.Commit(ctx)
+	return append([]trip.Statement{{SQL: `
+		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+	`, Args: []any{e.ID, e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.CreatedAt, e.UpdatedAt, e.CreatedBy}}},
+		insertingSplits(splits)...)
 }

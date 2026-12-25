@@ -431,7 +431,6 @@ func newChoreRouter(t *testing.T) (chi.Router, *ChoreHandler) {
 	groupRepo := newTestGroupRepo()
 	listRepo := newTestListRepo()
 	svc := services.NewChoreService(choreRepo, groupRepo, listRepo)
-	svc.SetTurnLog(newTestActivityRepo())
 	h := NewChoreHandler(svc)
 
 	r := chi.NewRouter()
@@ -457,7 +456,6 @@ func newRecipeRouterWithGrocery(t *testing.T) (chi.Router, *RecipeHandler) {
 	svc := services.NewRecipeService(recipeRepo, newTestGroupRepo(), newTestUserRepo())
 	listSvc := services.NewListService(newTestListRepo(), newTestGroupRepo())
 	h := NewRecipeHandler(svc, services.NewRecipeScrapingService(), listSvc)
-	h.SetGroceryService(newTestGroceryService())
 
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
