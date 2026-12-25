@@ -46,6 +46,19 @@ func (e *EmailUnavailableError) Error() string {
 
 func (e *EmailUnavailableError) Unwrap() error { return ErrEmailUnavailable }
 
+// EmailDownError refuses an action that only works by sending an email while
+// none can be sent: the provider refuses or does not answer. It is the same
+// for every address and says nothing about one. 503 with the code clients
+// already know (email_unavailable) and the reason "right_now", which tells
+// it from a server that has no email at all.
+type EmailDownError struct{}
+
+func (*EmailDownError) Error() string {
+	return "we can't send email right now; try again later or use another way to sign in"
+}
+
+func (*EmailDownError) Unwrap() error { return ErrEmailUnavailable }
+
 // EmailUnverifiedError is the one refusal a client should act on rather than
 // display: the credentials were right, the address just has not been proven
 // yet. Clients open the verification step instead of showing an error.
@@ -255,6 +268,10 @@ func HTTPStatusForError(err error) int {
 	if errors.As(err, &pd) || errors.Is(err, ErrPermissionDenied) {
 		return http.StatusForbidden
 	}
+	var emailDown *EmailDownError
+	if errors.As(err, &emailDown) {
+		return http.StatusServiceUnavailable
+	}
 	if errors.Is(err, ErrEmailUnverified) || errors.Is(err, ErrEmailUnavailable) {
 		return http.StatusForbidden
 	}
@@ -330,10 +347,16 @@ func WriteError(w http.ResponseWriter, err error) {
 	// Internal errors are otherwise swallowed here (message replaced with a
 	// generic string, never logged), so report them to Sentry/GlitchTip. This
 	// is the single funnel for the ~600 handler error-response call sites.
-	if status >= http.StatusInternalServerError && err != nil {
+	// Mail being down is reported once, by the watch, not once per person.
+	var emailDown *EmailDownError
+	mailDown := errors.As(err, &emailDown)
+	if status >= http.StatusInternalServerError && err != nil && !mailDown {
 		captureServerError(w, err)
 	}
 	resp := ErrorResponse{Error: CodeForError(err)}
+	if mailDown {
+		resp.Reason = "right_now"
+	}
 	var unverified *EmailUnverifiedError
 	if errors.As(err, &unverified) {
 		resp.Claim = unverified.Claim
@@ -353,7 +376,7 @@ func WriteError(w http.ResponseWriter, err error) {
 	} else if err != nil {
 		if status == http.StatusInternalServerError {
 			resp.Message = "internal server error"
-		} else if status == http.StatusServiceUnavailable {
+		} else if status == http.StatusServiceUnavailable && !mailDown {
 			resp.Message = "the server is busy; try again in a moment"
 		} else {
 			resp.Message = err.Error()
@@ -415,7 +438,8 @@ func captureServerError(w http.ResponseWriter, err error) {
 	// it has no client configured in tests, in CI, or on a dev machine — so
 	// without this the cause of every 5xx is discarded and the only evidence
 	// left is a bare "internal server error" body.
-	log.Error().Err(err).Msg("internal server error")
+	// The hub reports it below, with the request's own scope.
+	log.Error().Err(err).Bool("_sentry_skip", true).Msg("internal server error")
 	if Unavailable(err) && !outageReports.due(time.Now()) {
 		return
 	}

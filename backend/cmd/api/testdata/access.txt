@@ -123,7 +123,7 @@ POST /api/v1/groups/{groupID}/grocery/corrections | let through -> groups:write 
 GET /api/v1/groups/{groupID}/grocery/graph | 401 -> deleted signed-out | 200 -> member guest groups:read | 403 -> others
 POST /api/v1/groups/{groupID}/grocery/purchases | let through -> groups:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/groups/{id}/claims | 401 -> deleted signed-out | 200 -> member guest groups:read | 403 -> others
-GET /api/v1/groups/{id}/home | 401 -> deleted signed-out | 200 household,later,list,names,note (unasked 400) -> member guest groups:read | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
+GET /api/v1/groups/{id}/home | 401 -> deleted signed-out | 200 household,later,list,names,note,recipe (unasked 400) -> member guest groups:read | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/groups/{id}/members/{user_id}/claim/confirm | let through -> groups:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/groups/{id}/members/{user_id}/claim | let through -> groups:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/groups/{id}/members/{user_id}/claim | 200 -> guest | 200 ids -> member groups:read | 401 -> deleted signed-out | 403 -> others
@@ -264,6 +264,7 @@ GET /healthz | 200 -> others
 GET /internal/debug/config | about the caller's own account, or for the server's owner -> others
 GET /internal/debug/routes | about the caller's own account, or for the server's owner -> others
 GET /internal/health | 200 -> others
+GET /internal/outages | 401 -> others
 GET /join/{code} | 302 -> others
 GET /metrics | 401 -> others
 GET /r/{token} | 302 -> others

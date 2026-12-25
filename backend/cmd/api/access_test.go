@@ -194,7 +194,13 @@ func (s *apiServer) peek(path, token string) reply {
 
 func TestWhoSeesWhat(t *testing.T) {
 	s := newAPIServer(t)
+	// What other tests left behind would be compared row by row, too.
+	_, err := s.pool.Exec(context.Background(), "TRUNCATE users, groups CASCADE")
+	require.NoError(t, err)
 	a := s.seed(t, "AlphaSecret")
+	// Dinner is tonight, whatever the hour the test runs at.
+	_, err = s.pool.Exec(context.Background(), "UPDATE meal_plans SET date = (now() AT TIME ZONE 'Europe/Amsterdam')::date WHERE id = $1", a.ids["meal_plan"])
+	require.NoError(t, err)
 	reading, leavers := s.people(t, a)
 	readers := append(slices.Clone(reading), leavers...)
 	writers := slices.Clone(leavers)

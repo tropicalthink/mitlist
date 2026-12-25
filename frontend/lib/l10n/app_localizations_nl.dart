@@ -4215,6 +4215,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'Als dat e-mailadres bestaat, is er een herstelcode verstuurd.';
 
   @override
+  String get authEmailDown =>
+      'We kunnen nu geen e-mail versturen. Probeer het later opnieuw.';
+
+  @override
+  String get authEmailDownOthers =>
+      'We kunnen nu geen e-mail versturen. Kies een van de andere manieren of probeer het later opnieuw.';
+
+  @override
+  String get authEmailDelayed =>
+      'Er gaat nu geen e-mail de deur uit. Je code komt zodra dat weer lukt.';
+
+  @override
   String get authLoginResetUnavailable =>
       'Deze server kan geen e-mail versturen, dus je wachtwoord kan hier niet worden hersteld. Vraag de beheerder om hulp.';
 
@@ -10242,6 +10254,111 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get serverNeedsHttps => 'Uit tot er HTTPS is.';
+
+  @override
+  String serverMailDown(String when, String why) {
+    return 'Sinds $when is er geen e-mail verstuurd. $why';
+  }
+
+  @override
+  String serverPushDown(String when, String why) {
+    return 'Sinds $when gaan er geen meldingen uit. $why';
+  }
+
+  @override
+  String serverStorageDown(String when, String why) {
+    return 'Sinds $when worden foto\'s niet bewaard. $why';
+  }
+
+  @override
+  String get serverCheckSignin => 'Google en Apple';
+
+  @override
+  String serverSigninDown(String provider, String when, String why) {
+    return 'Sinds $when kan niemand inloggen met $provider. $why';
+  }
+
+  @override
+  String get serverCheckPeople => 'Binnenkomen';
+
+  @override
+  String serverPeopleGuests(String when) {
+    return 'Sinds $when komt bijna niemand als gast binnen. Probeer het op een telefoon.';
+  }
+
+  @override
+  String serverPeopleSignin(String when) {
+    return 'Sinds $when lukt inloggen bijna niemand. Probeer het zelf.';
+  }
+
+  @override
+  String serverPeopleCodes(String when) {
+    return 'Sinds $when komt bijna niemand verder met een code per e-mail. Kijk of e-mail aankomt, ook in de spam.';
+  }
+
+  @override
+  String serverPeoplePhotos(String when) {
+    return 'Sinds $when komt bijna geen foto aan. Probeer er een toe te voegen.';
+  }
+
+  @override
+  String serverPeoplePushes(String when) {
+    return 'Sinds $when bereikt bijna geen melding een telefoon. Draai ./mitlist doctor op de server.';
+  }
+
+  @override
+  String get serverCheckJobs => 'Wat hij zelf doet';
+
+  @override
+  String serverJobFailing(String job, String when) {
+    return '$job werkt niet sinds $when. In het log van de server staat waarom.';
+  }
+
+  @override
+  String get serverCheckHelpers => 'Andere diensten';
+
+  @override
+  String serverHelperGuestCheck(String when, String why) {
+    return 'Nieuwe gasten kunnen sinds $when niet worden gecontroleerd, dus er komt niemand binnen. $why';
+  }
+
+  @override
+  String serverHelperRecipes(String when, String why) {
+    return 'Sommige receptlinks zijn sinds $when niet te lezen. $why';
+  }
+
+  @override
+  String serverHelperRates(String when, String why) {
+    return 'Sinds $when geen wisselkoersen. $why';
+  }
+
+  @override
+  String serverHelperReports(String when, String why) {
+    return 'Foutrapporten komen sinds $when niet aan. $why';
+  }
+
+  @override
+  String serverHelperWidgets(String when, String why) {
+    return 'iPhone-widgets worden sinds $when niet ververst. $why';
+  }
+
+  @override
+  String get serverWhyKey =>
+      'De sleutel of het wachtwoord wordt niet geaccepteerd: zet een nieuwe in .env.';
+
+  @override
+  String get serverWhyAccount =>
+      'Het account daar is gepauzeerd of mag dit niet: kijk het na.';
+
+  @override
+  String get serverWhyLimit => 'De limiet is op, of de schijf is vol.';
+
+  @override
+  String get serverWhySilent =>
+      'Hij antwoordt niet. Je hoeft niets te doen, tenzij het zo blijft.';
+
+  @override
+  String get serverWhyDoctor => 'Draai ./mitlist doctor op de server.';
 
   @override
   String get serverCheckSignup => 'Nieuwe accounts';

@@ -31,22 +31,18 @@ Widget _list({int count = 12, bool reduceMotion = false}) => MaterialApp(
     );
 
 void main() {
-  testWidgets('every row of a first screen starts arriving within 300 ms',
+  testWidgets('every row can be read from its first frame, and settles soon',
       (tester) async {
     await tester.pumpWidget(_list());
-    await tester.pump(const Duration(milliseconds: 300));
-    for (var i = 0; i < 12; i++) {
-      expect(_opacity(tester, find.text('Row $i')), greaterThan(0),
-          reason: 'Row $i is still blank at 300 ms');
-    }
-  });
-
-  testWidgets('the whole first screen is shown within 600 ms', (tester) async {
-    await tester.pumpWidget(_list());
-    await tester.pump(const Duration(milliseconds: 600));
     for (var i = 0; i < 12; i++) {
       expect(_opacity(tester, find.text('Row $i')), 1.0, reason: 'Row $i');
     }
+    final early = tester.getTopLeft(find.text('Row 7')).dy;
+    await tester.pump(const Duration(milliseconds: 300));
+    final late = tester.getTopLeft(find.text('Row 7')).dy;
+    expect(late, lessThan(early));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Row 7')).dy, late);
   });
 
   testWidgets('rows brought back by scrolling up appear at once',

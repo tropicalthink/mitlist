@@ -94,7 +94,10 @@ func (j *GuestCleanup) retire(ctx context.Context, limit int) (int, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id FROM users
 		WHERE is_guest AND NOT is_active AND deleted_at IS NULL
-		  AND guest_locked_at <= NOW() - INTERVAL '180 days'
+		  -- One switched off by hand (internal/people) has no lock date; they go
+		  -- when they would have gone anyway.
+		  AND (guest_locked_at <= NOW() - INTERVAL '180 days'
+		    OR (guest_locked_at IS NULL AND COALESCE(guest_last_seen_at, created_at) < NOW() - INTERVAL '210 days'))
 		ORDER BY guest_locked_at LIMIT $1
 		FOR UPDATE
 	`, limit)

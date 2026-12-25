@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
@@ -25,10 +26,13 @@ func TestGuest_SavingTheAccountTellsHousematesTheNewName(t *testing.T) {
 		}
 	})
 	mail := &captureMailService{}
-	guests := services.NewGuestServiceWithAuth(newTestUserRepo(), testJWT, newTestPasswordService(), newTestAuthRepo(), mail)
+	guests := services.NewGuestServiceWithAuth(newTestUserRepo(), testJWT, newTestPasswordService(), newTestAuthRepo())
 	guests.SetHub(hub)
-	users := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), mail)
+	letters := services.NewLetters(repositories.NewLetterRepository(testDB), newTestUserRepo(), mail, "test secret", "")
+	guests.SetLetters(letters)
+	users := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	users.SetHub(hub)
+	users.SetLetters(letters)
 	ctx := context.Background()
 
 	// Without an email provider the account is saved at once.
@@ -42,6 +46,7 @@ func TestGuest_SavingTheAccountTellsHousematesTheNewName(t *testing.T) {
 	made, err := guests.ConvertGuest(ctx, w.bob.ID, "alex-name@example.com", "correct-Horse-7", "Alex", "", "en")
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, told.Load(), "nothing is saved yet")
+	letters.Deliver(ctx)
 	_, err = users.VerifyEmail(ctx, mail.verificationCodeFor(t, "alex-name@example.com"), made.Claim.String())
 	require.NoError(t, err)
 	assert.EqualValues(t, 2, told.Load())

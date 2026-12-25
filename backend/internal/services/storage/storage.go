@@ -38,6 +38,8 @@ type backend interface {
 type Service struct {
 	b     backend
 	local *LocalStore
+	// unusable: a directory is set and cannot be written to.
+	unusable bool
 }
 
 // New creates a storage service using the provided application config.
@@ -50,7 +52,7 @@ func New(cfg *config.Config) *Service {
 		if err != nil {
 			log.Error().Err(err).Str("path", cfg.StorageLocalPath).
 				Msg("STORAGE_LOCAL_PATH is not usable; storage service will fail on upload")
-			return &Service{}
+			return &Service{unusable: true}
 		}
 		if cfg.PublicAPIURL == "" {
 			log.Error().Str("path", cfg.StorageLocalPath).
@@ -77,7 +79,7 @@ func (s *Service) Upload(key string, data []byte, contentType string) error {
 	if s.b == nil {
 		return fmt.Errorf("storage not configured")
 	}
-	return s.b.Upload(key, data, contentType)
+	return s.noted(s.b.Upload(key, data, contentType))
 }
 
 // Download fetches the object at the given key into memory. Callers own
@@ -86,7 +88,8 @@ func (s *Service) Download(ctx context.Context, key string) ([]byte, error) {
 	if s.b == nil {
 		return nil, fmt.Errorf("storage not configured")
 	}
-	return s.b.Download(ctx, key)
+	data, err := s.b.Download(ctx, key)
+	return data, s.noted(err)
 }
 
 // GetUploadURL returns a presigned PUT URL for the given key, or "" when
@@ -104,7 +107,8 @@ func (s *Service) HeadObjectSize(ctx context.Context, key string) (int64, error)
 	if s.b == nil {
 		return 0, fmt.Errorf("storage not configured")
 	}
-	return s.b.HeadObjectSize(ctx, key)
+	size, err := s.b.HeadObjectSize(ctx, key)
+	return size, s.noted(err)
 }
 
 // GetURL returns a short-lived presigned download URL for the given key, or
@@ -121,5 +125,5 @@ func (s *Service) Delete(key string) error {
 	if s.b == nil {
 		return fmt.Errorf("storage not configured")
 	}
-	return s.b.Delete(key)
+	return s.noted(s.b.Delete(key))
 }

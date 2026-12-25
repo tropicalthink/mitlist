@@ -32,7 +32,7 @@ func TestALookUpThatFailedIsNoRefusal(t *testing.T) {
 		"an emailed code": func(err error) error {
 			auth := new(mocks.MockAuthRepo)
 			auth.On("ConsumeEmailVerification", ctx, resetTokenHash("code"), uuid.Nil).Return(uuid.Nil, err)
-			_, got := NewUserService(nil, auth, nil, nil, nil).VerifyEmail(ctx, "code", "")
+			_, got := NewUserService(nil, auth, nil, nil).VerifyEmail(ctx, "code", "")
 			return got
 		},
 		"the list dinners go on": func(err error) error {

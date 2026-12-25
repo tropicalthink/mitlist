@@ -84,22 +84,21 @@ func TestGuestService_ConvertGuest(t *testing.T) {
 		authRepo := new(mocks.MockAuthRepo)
 		jwtSvc := new(mocks.MockJWTService)
 		passSvc := new(mocks.MockPasswordService)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewGuestServiceWithAuth(userRepo, jwtSvc, passSvc, authRepo, mailSvc)
+		svc := NewGuestServiceWithAuth(userRepo, jwtSvc, passSvc, authRepo)
+		letters := &fakeLetters{}
+		svc.SetLetters(letters)
 
 		userRepo.On("GetByID", ctx, guestID).Return(&models.User{ID: guestID, IsGuest: true, IsActive: true}, nil)
 		userRepo.On("GetByEmail", ctx, "new@example.com").Return(nil, fmt.Errorf("user not found"))
 		passSvc.On("Hash", "Password123!").Return("hash", nil)
-		authRepo.On("CreateEmailClaim", ctx, mock.MatchedBy(func(c *models.EmailClaim) bool {
-			return c.Email == "new@example.com" && c.PasswordHash == "hash" && c.GuestID != nil && *c.GuestID == guestID
-		}), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
-		mailSvc.On("SendHTML", "new@example.com", "Verify your mitlist account", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 		jwtSvc.On("GenerateTokenPair", guestID.String(), mock.Anything).Return("access", "refresh", nil)
 
 		conv, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "Password123!", "Test", "User", "")
 		require.NoError(t, err)
 		user, access := conv.User, conv.AccessToken
 		assert.NotEqual(t, uuid.Nil, conv.Claim, "the conversion names its claim")
+		require.Len(t, letters.claims, 1)
+		assert.Equal(t, models.EmailClaim{ID: conv.Claim, GuestID: &guestID, Email: "new@example.com", PasswordHash: "hash", FirstName: "Test", LastName: "User"}, letters.claims[0])
 		assert.True(t, user.IsGuest, "the guest stays a guest until the code is proven")
 		assert.NotEqual(t, "new@example.com", user.Email)
 		assert.Equal(t, "access", access)
@@ -123,7 +122,7 @@ func TestGuestService_CreateGuestForIdentity_UsesDurableQuota(t *testing.T) {
 	ctx := context.Background()
 	userRepo := new(mocks.MockUserRepo)
 	authRepo := new(mocks.MockAuthRepo)
-	svc := NewGuestServiceWithAuth(userRepo, nil, nil, authRepo, nil)
+	svc := NewGuestServiceWithAuth(userRepo, nil, nil, authRepo)
 
 	authRepo.On("ReserveLoginAttempt", ctx, guestQuotaKey("install", "device-1"), 3, 30*24*time.Hour).
 		Return(false, nil)

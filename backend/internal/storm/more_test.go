@@ -82,8 +82,7 @@ var _ = register("board", 4, "a photo", func(h *home, r *rand.Rand) {
 			return
 		}
 	}
-	h.do(r, p, "POST", on, m{"group_id": h.id, "attachment_id": pic.id}, either)
-	if h.l.loose {
+	if put := h.do(r, p, "POST", on, m{"group_id": h.id, "attachment_id": pic.id}, either); h.l.loose || put.status == 0 {
 		return
 	}
 	if a := h.l.get(p.node, p, on+"?group_id="+h.id, nil); !a.ok() || !strings.Contains(string(a.body), pic.id) {

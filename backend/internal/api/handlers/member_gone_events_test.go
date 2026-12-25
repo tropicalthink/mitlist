@@ -45,7 +45,7 @@ func TestMemberGone_TellsTheScreensTheirThingsWereOn(t *testing.T) {
 	heard := told(hub)
 	groups := services.NewGroupService(newTestGroupRepo(), newTestUserRepo())
 	groups.SetHub(hub)
-	users := services.NewUserService(newTestUserRepo(), nil, nil, nil, nil)
+	users := services.NewUserService(newTestUserRepo(), nil, nil, nil)
 	users.SetHub(hub)
 
 	// A last day already changes who is next.

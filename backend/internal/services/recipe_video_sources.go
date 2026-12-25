@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mitlist-app/mitlist/internal/security"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // ------------------------------------------------------------------
@@ -271,11 +272,42 @@ type youtubeVideos struct {
 	} `json:"items"`
 }
 
+// Watch has the two helpers of recipe imports looked at now and then, where
+// they are set up: the YouTube key is asked for one video's id (one of its
+// 10,000 units a day), FlareSolverr whether it is there.
+func (s *RecipeScrapingService) Watch() {
+	if key := strings.TrimSpace(os.Getenv("YOUTUBE_API_KEY")); key != "" {
+		watch.Here().InUse(watch.YouTube, 6*time.Hour, func(ctx context.Context) error {
+			q := url.Values{"part": {"id"}, "id": {"jNQXAC9IVRw"}, "key": {key}}
+			return fetchPublicJSON(ctx, "https://www.googleapis.com/youtube/v3/videos?"+q.Encode(), &struct{}{})
+		})
+	}
+	if s.flareSolverURL != "" {
+		watch.Here().InUse(watch.FlareSolverr, 30*time.Minute, func(ctx context.Context) error {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.flareSolverURL, nil)
+			if err != nil {
+				return err
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				return err
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				return watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("flaresolverr http %d", resp.StatusCode))
+			}
+			return nil
+		})
+	}
+}
+
 func (v *videoReader) readYouTubeAPI(ctx context.Context, link string) (videoPost, error) {
 	id := strings.TrimPrefix(link, "https://www.youtube.com/watch?v=")
 	q := url.Values{"part": {"snippet"}, "id": {id}, "key": {v.youtubeKey}}
 	var ans youtubeVideos
-	if err := v.getJSON(ctx, "https://www.googleapis.com/youtube/v3/videos?"+q.Encode(), &ans); err != nil {
+	err := v.getJSON(ctx, "https://www.googleapis.com/youtube/v3/videos?"+q.Encode(), &ans)
+	watch.Note(watch.YouTube, err)
+	if err != nil {
 		return videoPost{}, err
 	}
 	if len(ans.Items) == 0 {
@@ -433,11 +465,11 @@ func fetchPublicJSON(ctx context.Context, endpoint string, out any) error {
 	host := validated.URL.Hostname()
 	resp, err := doOnce(ctx, validated, "application/json")
 	if err != nil {
-		return fmt.Errorf("%s did not answer", host)
+		return watch.As(watch.Unreachable, fmt.Errorf("%s did not answer", host))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s answered %d", host, resp.StatusCode)
+		return watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("%s answered %d", host, resp.StatusCode))
 	}
 	body, err := readUpTo(resp.Body, 1<<20)
 	if err != nil {

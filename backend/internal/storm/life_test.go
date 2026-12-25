@@ -390,6 +390,12 @@ func (l *life) oneStep(r *rand.Rand) {
 		if at -= o.weight; at < 0 {
 			l.did = o.area
 			l.say("* %s", o.name)
+			defer func() {
+				// In a crowd the last one may leave halfway through.
+				if what := recover(); what != nil && len(h.members) > 0 {
+					panic(what)
+				}
+			}()
 			o.run(h, r)
 			return
 		}

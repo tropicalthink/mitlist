@@ -120,7 +120,7 @@ class _Repo implements ListRepository {
       );
 
   @override
-  Future<void> refreshListDetail(String listId) async {}
+  Future<ItemList?> refreshListDetail(String listId) async => null;
 
   /// A reminder set here and not sent yet.
   @override
@@ -2581,7 +2581,10 @@ class _SlowRefreshRepo extends _Repo {
   final Future<void> refreshed;
 
   @override
-  Future<void> refreshListDetail(String listId) => refreshed;
+  Future<ItemList?> refreshListDetail(String listId) async {
+    await refreshed;
+    return null;
+  }
 }
 
 /// A device that has never had the list.

@@ -95,11 +95,40 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
   );
 });
 
+/// Whether the server cannot send email at the moment (its provider refuses
+/// or does not answer), for any address: sign-up, a forgotten password and
+/// the email upgrade have to wait, so their screens say so and offer what
+/// works. An older server never says it. A screen that depends on it calls
+/// [EmailDown.askAgain] as it opens, since the first answer may be old.
+final emailDownProvider = NotifierProvider<EmailDown, bool>(EmailDown.new);
+
+class EmailDown extends Notifier<bool> {
+  @override
+  bool build() =>
+      ref.watch(serverProvidersAnswerProvider).valueOrNull?['email_down'] ==
+      true;
+
+  /// Asks the server anew. Without an answer, what was known stays.
+  Future<void> askAgain() async {
+    try {
+      final response = await ref.read(dioProvider).get('/oauth/providers');
+      final data = response.data;
+      if (data is Map) state = data['email_down'] == true;
+    } catch (_) {}
+  }
+
+  /// The server just refused to send an email (`email_unavailable`).
+  void refused() => state = true;
+}
+
 /// Whether the server offers any way to save a guest's account. Without one
 /// nothing asks a guest to. Assumed until it answers.
 final canSaveAccountProvider = Provider<bool>((ref) {
   final offered = ref.watch(oauthProvidersProvider).valueOrNull;
-  return offered == null || offered.google || offered.apple || offered.password;
+  return offered == null ||
+      offered.google ||
+      offered.apple ||
+      (offered.password && !ref.watch(emailDownProvider));
 });
 
 /// What this server can do beyond sign-in. [email]: it can send email (an

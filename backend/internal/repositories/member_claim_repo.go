@@ -94,9 +94,16 @@ func (r *MemberClaimRepository) LastRefusedAt(ctx context.Context, groupID, gues
 // CreateClaim opens a claim.
 func (r *MemberClaimRepository) CreateClaim(ctx context.Context, groupID, guestID, claimerID uuid.UUID) (models.MemberClaim, error) {
 	return scanMemberClaim(r.db.QueryRow(ctx, `
-		INSERT INTO member_claims (group_id, guest_id, claimer_id)
-		VALUES ($1, $2, $3)
-		RETURNING `+memberClaimColumns, groupID, guestID, claimerID))
+		WITH claimed AS (
+			INSERT INTO member_claims (group_id, guest_id, claimer_id)
+			VALUES ($1, $2, $3)
+			RETURNING *
+		), told AS (
+			-- Tells them even if this server dies before it does.
+			INSERT INTO letters (id, kind, group_id, user_id, subject_id, due_at, useful_until)
+			SELECT gen_random_uuid(), 'claim_told', group_id, guest_id, claimer_id, now() + interval '1 minute', now() + interval '13 days' FROM claimed
+		)
+		SELECT `+memberClaimColumns+` FROM claimed`, groupID, guestID, claimerID))
 }
 
 // EndClaim closes an open claim with its outcome. It reports whether the
