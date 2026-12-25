@@ -93,6 +93,8 @@ void main() {
         _expectAtLeast(4.5, cs.onError, cs.error, 'onError');
         _expectAtLeast(4.5, cs.onPrimaryContainer, cs.primaryContainer,
             'onPrimaryContainer');
+        // The tab you are on, in 11 px.
+        _expectAtLeast(7, cs.onPrimaryFixed, cs.primaryFixed, 'onPrimaryFixed');
         _expectAtLeast(4.5, cs.onTertiaryContainer, cs.tertiaryContainer,
             'onTertiaryContainer');
         _expectAtLeast(

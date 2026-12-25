@@ -35,6 +35,10 @@ class MitlistTheme {
       onPrimary: _labelOn(primary),
       primaryContainer: p.s100,
       onPrimaryContainer: p.s950,
+      // The accent, pale, the same by day and by night: where you are in the
+      // bottom bar.
+      primaryFixed: p.s200,
+      onPrimaryFixed: MitlistColors.neutral950,
       secondary: MitlistColors.neutral700,
       onSecondary: MitlistColors.textOnPrimary,
       secondaryContainer: MitlistColors.surfaceSecondary,
@@ -107,6 +111,8 @@ class MitlistTheme {
       onPrimary: _labelOn(p.s400),
       primaryContainer: p.s900,
       onPrimaryContainer: p.s100,
+      primaryFixed: p.s200,
+      onPrimaryFixed: MitlistColors.neutral950,
       secondary: MitlistColors.neutral300,
       onSecondary: MitlistColors.neutral950,
       secondaryContainer: MitlistColors.neutral800,

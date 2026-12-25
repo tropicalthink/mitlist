@@ -47,7 +47,7 @@ Widget _harness({
   );
 }
 
-/// The slab is the only [DecoratedBox] filled with the accent.
+/// The slab is the only [DecoratedBox] filled with the pale accent.
 Rect _slabRect(WidgetTester tester) {
   final finder = find.byWidgetPredicate((w) {
     if (w is! DecoratedBox) return false;
@@ -56,8 +56,7 @@ Rect _slabRect(WidgetTester tester) {
     // freshly pumped MaterialApp animates between two equal-looking themes,
     // so mid-animation the colour is a lerped copy rather than the constant.
     final argb = d is BoxDecoration ? d.color?.toARGB32() : null;
-    return argb == MitlistColors.primary500.toARGB32() ||
-        argb == MitlistColors.primary400.toARGB32();
+    return argb == MitlistColors.primary200.toARGB32();
   });
   expect(finder, findsOneWidget);
   return tester.getRect(finder);
