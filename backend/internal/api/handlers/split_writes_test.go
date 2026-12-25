@@ -72,3 +72,34 @@ func TestAShareAndItsExpenseChangedAtOnce_StillAddUp(t *testing.T) {
 	assert.ElementsMatch(t, []uuid.UUID{w.alice.ID, w.carol.ID}, who)
 	addUp()
 }
+
+// Someone takes a share while another corrects who paid: the payer of now owes
+// nothing for their own share, and nobody else is let off theirs.
+func TestAShareAndWhoPaidChangedAtOnce_SettlesThePayersOwn(t *testing.T) {
+	w := newSeniorityWorld(t)
+	ctx := context.Background()
+	repo := repositories.NewFinanceRepo(testDB)
+	money := services.NewFinanceService(repo, newTestGroupRepo())
+	expense := &models.Expense{GroupID: w.group.ID, PayerID: w.alice.ID, Amount: 300, Description: "Bread", Category: "groceries", Currency: "EUR"}
+	require.NoError(t, money.CreateExpenseWithSplitMode(ctx, w.alice.ID, expense, "equal",
+		[]services.ExpenseSplitInput{{UserID: w.alice.ID}, {UserID: w.bob.ID}}))
+	splits, err := repo.ListSplitsByExpense(ctx, expense.ID)
+	require.NoError(t, err)
+	e, err := repo.GetExpenseByID(ctx, expense.ID)
+	require.NoError(t, err)
+	e.PayerID = w.carol.ID
+	require.NoError(t, money.UpdateExpenseWithSplitMode(ctx, w.alice.ID, e, "", nil))
+
+	// Carol takes Bob's share, read while Alice had paid.
+	for _, s := range splits {
+		if s.UserID == w.bob.ID {
+			s.UserID, s.IsSettled = w.carol.ID, false
+			require.NoError(t, repo.UpdateSplit(ctx, &s))
+		}
+	}
+	splits, err = repo.ListSplitsByExpense(ctx, expense.ID)
+	require.NoError(t, err)
+	for _, s := range splits {
+		assert.Equal(t, s.UserID == w.carol.ID, s.IsSettled)
+	}
+}

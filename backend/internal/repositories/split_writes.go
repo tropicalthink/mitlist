@@ -35,6 +35,13 @@ func (r *FinanceRepo) changeShares(ctx context.Context, expenseID uuid.UUID, cha
 	if err := change(tx); err != nil {
 		return err
 	}
+	// Whose share is settled follows who paid, as of now: someone may have
+	// named another payer since the expense was read.
+	if _, err := tx.Exec(ctx, `
+		UPDATE splits s SET is_settled = (s.user_id = e.payer_id) FROM expenses e
+		WHERE e.id = $1 AND s.expense_id = e.id AND s.is_settled <> (s.user_id = e.payer_id)`, expenseID); err != nil {
+		return err
+	}
 	var whole, merged bool
 	if err := tx.QueryRow(ctx, `
 		SELECT COALESCE(sum(s.amount), 0) = $2 AND count(*) = count(DISTINCT s.user_id),
