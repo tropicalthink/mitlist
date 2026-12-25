@@ -4,6 +4,7 @@ import Layout from "../layouts/Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import { languageNames, localizedPath, supportedLanguages } from "../data/site";
+import { paper } from "../data/squirrel";
 
 const home = {
   en: "Go to the home page",
@@ -13,9 +14,14 @@ const home = {
   nl: "Naar de startpagina",
 };
 ---
-<Layout title="Page not found — mitlist" description="This page does not exist. The mitlist home page is in five languages." noindex>
+<Layout title="Page not found — mitlist" description="This page does not exist. The mitlist home page is in five languages." noindex trick>
   <SiteHeader />
   <main id="main-content" tabindex="-1" class="wrap missing">
+    {/* The trick: the acorn is behind its back, and the paw it holds out is empty. It says nothing, so screen readers pass it. */}
+    <div class="missing__squirrel" aria-hidden="true">
+      <svg width="0" height="0"><defs set:html={paper.filters} /></svg>
+      <svg viewBox={paper.box} set:html={paper.trick} />
+    </div>
     <h1 class="h1">This page isn’t here.</h1>
     <p class="lead">The link may be old, or the address mistyped. Pick your language to start again:</p>
     <ul>
@@ -28,7 +34,15 @@ const home = {
 </Layout>
 
 <style>
-  .missing { display: grid; gap: 1.25rem; justify-items: start; min-height: 60vh; padding-block: clamp(3rem, 8vw, 6rem); }
+  .missing { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: clamp(1.5rem, 5vw, 4rem); row-gap: 1.25rem; justify-items: start; min-height: 60vh; padding-block: clamp(3rem, 8vw, 6rem); }
+  .missing > :not(.missing__squirrel) { grid-column: 1; }
   .missing ul { display: grid; gap: .25rem; padding: 0; list-style: none; }
   .missing li { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+  .missing__squirrel { grid-column: 2; grid-row: 1 / span 3; align-self: start; position: relative; width: clamp(15rem, 26vw, 21rem); aspect-ratio: 1; }
+  .missing__squirrel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .missing__squirrel svg[width="0"] { width: 0; height: 0; }
+  @media (max-width: 760px) {
+    .missing { grid-template-columns: minmax(0, 1fr); }
+    .missing__squirrel { grid-column: 1; grid-row: auto; width: 11rem; margin: -1rem 0 -.5rem -.75rem; }
+  }
 </style>

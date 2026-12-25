@@ -8,7 +8,7 @@
         "standalone",
         "browser"
     ],
-    "background_color": "#F97316",
+    "background_color": "#FFFCF7",
     "theme_color": "#F97316",
     "description": "Shared household coordination for lists, money, chores, and recipes.",
     "orientation": "any",

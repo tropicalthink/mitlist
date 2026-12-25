@@ -1,6 +1,7 @@
 ---
 import { env } from "cloudflare:workers";
 import { loginHref } from "../lib/http";
+import { lockup } from "../lib/lockup";
 
 export type Tab = "feedback" | "roadmap" | "updates";
 
@@ -23,16 +24,7 @@ const tabs: Array<{ id: Tab; label: string; href: string }> = [
 <header class="nav">
   <div class="wrap nav__inner">
     <a class="brand" href="https://mitlist.me" aria-label="mitlist home">
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"
-          ><path d="M4 7.5l3 3 6-6.5"></path><path d="M4 14.5l3 3 6-6.5"></path><line
-            x1="15"
-            y1="6"
-            x2="21"
-            y2="6"></line><line x1="15" y1="16" x2="21" y2="16"></line></svg
-        >
-      </span>
-      mitlist
+      <svg class="brand__lockup" viewBox={lockup.box} aria-hidden="true" set:html={lockup.art} />
     </a>
     <a class="brand__site" href="/">feedback</a>
 
@@ -104,23 +96,52 @@ const tabs: Array<{ id: Tab; label: string; href: string }> = [
     text-decoration: none;
     color: var(--ink);
   }
-  .brand__mark {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    background: var(--orange);
-    border: var(--border);
-    box-shadow: var(--shadow-sm);
+  /* The squirrel with the drawn name (brand/mark/lockup.svg), in the page's ink. */
+  .brand__lockup {
+    display: block;
+    height: 36px;
+    width: auto;
+    aspect-ratio: 902 / 256;
   }
-  .brand__mark svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  /* The small squirrel holds both poses: while the logo is pointed at or has the keyboard, the acorn goes behind its back
+     and a paw is held out empty. Nothing happens for someone who asked for less motion. */
+  .brand__lockup :global(.sq-gone) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .brand__lockup :global(.sq-nut) {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .brand__lockup :global(:is(.sq-nut, .sq-paws, .sq-gone)) {
+      transition:
+        opacity 0.12s ease-out,
+        transform 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    .brand:focus-visible .brand__lockup :global(.sq-nut) {
+      opacity: 0;
+      transform: translate(-70px, -30px) scale(0.8);
+    }
+    .brand:focus-visible .brand__lockup :global(.sq-paws) {
+      opacity: 0;
+    }
+    .brand:focus-visible .brand__lockup :global(.sq-gone) {
+      opacity: 1;
+      transition-delay: 0.06s;
+    }
+    @media (hover: hover) {
+      .brand:hover .brand__lockup :global(.sq-nut) {
+        opacity: 0;
+        transform: translate(-70px, -30px) scale(0.8);
+      }
+      .brand:hover .brand__lockup :global(.sq-paws) {
+        opacity: 0;
+      }
+      .brand:hover .brand__lockup :global(.sq-gone) {
+        opacity: 1;
+        transition-delay: 0.06s;
+      }
+    }
   }
   .brand__site {
     font-weight: 600;

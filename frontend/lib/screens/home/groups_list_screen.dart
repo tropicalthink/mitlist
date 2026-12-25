@@ -19,6 +19,8 @@ import '../../l10n/app_localizations.dart';
 import '../../sheets/create_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../theme/theme.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class GroupsListScreen extends ConsumerStatefulWidget {
   const GroupsListScreen({super.key});
@@ -158,8 +160,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
         l10n.myHouseholdsTitle,
         showStandardActions: false,
       ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      body: AppRefresh(
         onRefresh: _handleRefresh,
         child: _buildBody(),
       ),
@@ -292,7 +293,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: CircularProgressIndicator(),
+              child: AppSpinner.page(),
             ),
           );
         }

@@ -40,6 +40,7 @@ import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/utils/keeps_typing.dart';
 import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
+import 'package:mitlist/widgets/brand/brand_spinner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../perf/perf_probe.dart';
@@ -516,7 +517,7 @@ void main() {
     for (var i = 0; i < 40; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(BrandSpinner), findsNothing);
     }
     await phone.settleUntil(tester, find.byType(ListDetailScreen));
     expect(find.byType(ColdStartScreen), findsNothing);
@@ -664,7 +665,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('cold-start-back')),
-            matching: find.byType(CircularProgressIndicator)),
+            matching: find.byType(BrandSpinner)),
         findsOneWidget);
     expect(find.byType(ColdStartScreen), findsOneWidget);
 
@@ -738,7 +739,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('cold-start-back')));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(BrandSpinner), findsNothing);
     phone.auth.guestMade.complete();
     await phone.settleUntil(tester, find.byType(ListDetailScreen));
     expect(find.byType(ListDetailScreen), findsOneWidget);

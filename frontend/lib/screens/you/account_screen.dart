@@ -56,6 +56,7 @@ import '../../utils/password_policy.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import 'account_leaving.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/app_refresh.dart';
 
 /// You (/you): the person, their household, how the app behaves for them,
 /// their account, and a way to log out. One screen for a typical person:
@@ -1035,8 +1036,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 onPressed: () => context.go('/home'),
               ),
       ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      body: AppRefresh(
         onRefresh: _loadData,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

@@ -5,6 +5,7 @@ import VoteButton from "../../components/VoteButton.astro";
 import { BoardError, getPost, isPostId, type BoardPostDetail } from "../../lib/board";
 import { KIND, STATUS, countLabel, excerpt, isoDate, longDate, relativeTime } from "../../lib/format";
 import { friendlyError, loginHref } from "../../lib/http";
+import { squirrel } from "../../lib/lockup";
 
 const id = Astro.params.id;
 if (!isPostId(id)) return Astro.redirect("/", 302);
@@ -53,7 +54,14 @@ const here = Astro.url.pathname;
       {post && <a href={`/?kind=${post.kind}`}>{KIND[post.kind].plural}</a>}
     </p>
 
-    {posted && <p class="notice notice--ok" role="status">Your post is on the board. Your own upvote is already counted.</p>}
+    {
+      posted && (
+        <p class="notice notice--ok posted" role="status">
+          <svg class="posted__squirrel" viewBox={squirrel.box} aria-hidden="true" set:html={squirrel.small} />
+          Your post is on the board. Your own upvote is already counted.
+        </p>
+      )
+    }
     {flashMessage && <p class="notice notice--error" role="alert">{flashMessage}</p>}
 
     {
@@ -193,6 +201,17 @@ const here = Astro.url.pathname;
 </Layout>
 
 <style>
+  /* The squirrel has it: the small one, acorn in its paws, beside the words. */
+  .posted {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .posted__squirrel {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
   .post {
     max-width: 48rem;
     padding-top: 1.5rem;

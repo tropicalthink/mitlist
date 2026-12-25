@@ -8,6 +8,7 @@ import '../../theme/theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/chip.dart';
+import '../../widgets/spinner.dart';
 
 /// Pieces shared by the board list and the request detail screen.
 
@@ -206,8 +207,8 @@ class FeatureBoardVoteButton extends StatelessWidget {
                 SizedBox(
                   width: MitlistSpacing.space4,
                   height: MitlistSpacing.space4,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
+                  child: AppSpinner(
+                    size: AppSpinnerSize.sm,
                     color: foreground,
                   ),
                 )

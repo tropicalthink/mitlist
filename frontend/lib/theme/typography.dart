@@ -177,13 +177,4 @@ class MitlistTypography {
         letterSpacing: 0,
         color: color ?? MitlistColors.textPrimary,
       );
-
-  // Logo uses Space Grotesk, the brand display face.
-  static TextStyle logo({Color? color}) => _style(
-        groteskFamily,
-        size: 48,
-        weight: FontWeight.w700,
-        height: 1.0,
-        color: color ?? MitlistColors.textPrimary,
-      );
 }

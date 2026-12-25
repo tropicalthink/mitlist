@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/brand/brand_spinner.dart';
 
 Widget _host(Widget child) => MaterialApp(
       theme: MitlistTheme.light,
@@ -24,7 +25,7 @@ void main() {
 
       final idle = await size(loading: false);
       expect(await size(loading: true), idle);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(BrandSpinner), findsOneWidget);
     }
   });
 

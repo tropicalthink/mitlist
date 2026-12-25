@@ -11,6 +11,7 @@ import '../models/list_models.dart';
 import '../repositories/outbox_error_classifier.dart';
 import '../services/restock_model.dart' show Bought;
 import '../services/scan/resolution/string_sim.dart' show normaliseText;
+import '../utils/saved_answers.dart';
 import 'grocery_reference.dart';
 import 'web/web_database_stub.dart'
     if (dart.library.js_interop) 'web/web_database.dart';
@@ -2504,6 +2505,7 @@ FROM recipes_table;
     required String bodyJson,
     String? etag,
   }) async {
+    SavedAnswers.noteSaved();
     await into(responseCaches).insert(
       ResponseCachesCompanion(
         cacheKey: Value(cacheKey),

@@ -73,7 +73,9 @@ const breadcrumbs = {
   .info-grid :global(.info-card p + p),
   .info-grid :global(.info-card p + ul),
   .info-grid :global(.info-card ul + p) { margin-top: 1rem; }
-  .info-grid :global(.info-card ul) { margin: 0; padding-left: 1.2rem; }
+  /* A list's bullet is the acorn (public/acorn.svg, from the drawing). */
+  .info-grid :global(.info-card ul) { margin: 0; padding-left: 1.2rem; list-style-image: url("/acorn.svg"); }
+  .info-grid :global(.info-card li) { padding-left: .15rem; }
   .info-grid :global(.info-card li + li) { margin-top: 0.7rem; }
   .info-grid :global(.info-actions) { margin-top: 1.5rem; }
   @media (max-width: 720px) {

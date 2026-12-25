@@ -4,13 +4,13 @@
 title: "mitlist — Household Hub"
 
 # Subtitle (max 30 chars)
-subtitle: "Lists, chores, money & meals"
+subtitle: "The trick to living together."
 
 # Keywords (max 100 chars, comma separated)
 keywords: "household,flatmate,roommate,chores,expense,shopping,grocery,meal plan,recipe,budget,split,share,family,organizer"
 
 # Promotional text (max 170 chars)
-promotional_text: "The shared household, all in one place. Free, open source, no accounts required. Self-host or use our cloud."
+promotional_text: "The trick to living together. Free, open source, no accounts required. Self-host or use our cloud."
 
 # Primary category
 primary_category: "Lifestyle"

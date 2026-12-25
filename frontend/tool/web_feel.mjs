@@ -1,0 +1,554 @@
+// What the web app feels like in a browser: the first visit, the second, each
+// tab's first open with a household that has some weight, the long list, and
+// what the tab holds after a while of use.
+//
+//   node tool/web_feel.mjs --base http://127.0.0.1:8141 [--slow 1] [--cpu 4] \
+//     [--minutes 10] [--json out.json] [--shots dir] [--line 1] [--trace 1]
+//
+// --base serves a finished build and /api on one origin (tool/serve_web_build.mjs
+// with a server whose settings let guests start). It makes a guest household
+// and fills it through the API, so never point it at production; it refuses
+// mitlist.me. --slow 1 is a slow 4G line (150 ms, 1.6 Mbit down), --cpu 4 a
+// processor four times slower, --minutes how long to keep using the app before
+// the memory is read (0: not at all), --line 1 prints what each visit had on
+// the line until it was usable.
+//
+// "wait" is what the person waits after the tap until the step is on the
+// screen, "stall" the longest gap between two frames meanwhile, "long" the
+// main thread's tasks over 50 ms (how many, their sum). Headless software
+// drawing: compare builds, not phones. Needs node 22+ and chromium
+// (CHROMIUM=path to override).
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const args = {};
+for (let i = 2; i < process.argv.length; i += 2) {
+  args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+}
+const base = (args.base ?? 'http://127.0.0.1:8141').replace(/\/$/, '');
+if (/(^|\.)mitlist\.me$/.test(new URL(base).hostname)) {
+  console.error('Not against production: this makes a guest and a household.');
+  process.exit(2);
+}
+// A server of this machine's own, with a certificate it signed itself.
+const ownHttps = /^https:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(base);
+if (ownHttps) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+const width = Number(args.width ?? 390);
+const height = Number(args.height ?? 844);
+const cpu = Number(args.cpu ?? 1);
+const minutes = Number(args.minutes ?? 0);
+const shots = args.shots;
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Runs in every page before anything else.
+const probe = () => {
+  // Flutter then lists what is on screen; nothing else says what a canvas shows.
+  try { sessionStorage.setItem('mitlist_screen_reader', '1'); } catch {}
+  window.__gap = 0;
+  let last = performance.now();
+  const frame = (t) => { window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  window.__long = [];
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) window.__long.push([Math.round(e.startTime), Math.round(e.duration)]);
+    }).observe({ type: 'longtask', buffered: true });
+  } catch {}
+  // What each long frame was made of: the scripts it ran, and how long each
+  // took to compile before it ran.
+  window.__frames = [];
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) {
+        window.__frames.push([Math.round(e.startTime), Math.round(e.duration), (e.scripts ?? []).map((s) =>
+          [s.invokerType, String(s.invoker ?? '').split('/').pop().slice(0, 40), s.sourceFunctionName, Math.round(s.duration),
+            Math.round(s.executionStart - s.startTime), Math.round(s.forcedStyleAndLayoutDuration)].join(' ')).join(' | ')]);
+      }
+    }).observe({ type: 'long-animation-frame', buffered: true });
+  } catch {}
+  window.addEventListener('flutter-first-frame', () => { window.__firstFrame = performance.now(); });
+  const all = (root, out = []) => {
+    for (const e of root.querySelectorAll('*')) {
+      out.push(e);
+      if (e.shadowRoot) all(e.shadowRoot, out);
+    }
+    return out;
+  };
+  window.__find = () => {
+    const o = [];
+    for (const e of all(document)) {
+      const tag = e.tagName.toLowerCase();
+      const field = tag === 'input' || tag === 'textarea';
+      const role = field ? 'field' : tag === 'button' ? 'button' : e.getAttribute('role') ?? 'text';
+      const text = (e.getAttribute('aria-label') || (tag === 'button' ? e.textContent :
+        [...e.childNodes].filter((n) => n.nodeType === 3 || n.tagName === 'SPAN').map((n) => n.textContent).join('')) || '').trim();
+      const app = tag.startsWith('flt-semantics') || (/^h[1-6]$/.test(tag) && e.closest('flt-semantics'));
+      if (!field && !(text && app)) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      o.push({ kind: role, text, x: r.x + r.width / 2, y: r.y + r.height / 2, area: r.width * r.height });
+    }
+    return o;
+  };
+};
+
+let send, stop, chromePid;
+const pages = new Map();
+
+async function startChromium() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'web-feel-'));
+  const chrome = spawn(process.env.CHROMIUM ?? 'chromium', ['--headless=new', '--no-first-run',
+    '--disable-extensions', '--disable-background-networking', '--disable-component-update',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+    '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    ...(ownHttps ? ['--ignore-certificate-errors'] : []),
+    '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
+  { stdio: ['ignore', 'ignore', 'pipe'] });
+  chromePid = chrome.pid;
+  const ws = new WebSocket(await new Promise((resolve, reject) => {
+    let said = '';
+    chrome.stderr.on('data', (d) => {
+      said += d;
+      const at = said.match(/DevTools listening on (ws:\S+)/);
+      if (at) resolve(at[1]);
+    });
+    chrome.once('exit', () => reject(new Error('chromium did not start\n' + said)));
+  }));
+  await new Promise((r) => (ws.onopen = r));
+  let ids = 0;
+  const waiting = new Map();
+  send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++ids;
+    waiting.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, method, params, sessionId }));
+  });
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) {
+      const w = waiting.get(m.id);
+      waiting.delete(m.id);
+      if (m.error) w?.reject(new Error(m.error.message));
+      else w?.resolve(m.result);
+      return;
+    }
+    if (m.method === 'Tracing.dataCollected') return void trace.events.push(...m.params.value);
+    if (m.method === 'Tracing.tracingComplete') return void trace.done?.();
+    pages.get(m.sessionId)?.said(m);
+  };
+  stop = async () => {
+    send('Browser.close').catch(() => {});
+    await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(5000)]);
+    chrome.kill('SIGKILL');
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+}
+
+/// --trace 1: what the page's main thread did during the first visit, every
+/// piece of work over 40 ms with the script or function it was in.
+const trace = {
+  events: [],
+  done: null,
+  async start() {
+    await send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'v8', 'blink.user_timing', 'disabled-by-default-v8.compile'] } });
+  },
+  async end() {
+    const over = new Promise((r) => (this.done = r));
+    await send('Tracing.end');
+    await over;
+    const main = this.events.find((e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain' &&
+      this.events.some((x) => x.pid === e.pid && x.name === 'navigationStart' && /127\.0\.0\.1|localhost/.test(x.args?.data?.documentLoaderURL ?? '')));
+    const start = this.events.filter((e) => e.name === 'navigationStart' && e.pid === main?.pid).at(-1)?.ts;
+    if (!main || !start) return console.log('    trace: no main thread found');
+    const work = this.events
+      .filter((e) => e.ph === 'X' && e.pid === main.pid && e.tid === main.tid && e.dur >= 40000 && e.ts >= start)
+      .sort((a, b) => a.ts - b.ts);
+    console.log('    the main thread, work over 40 ms (start, ms, what):');
+    for (const e of work) {
+      const d = e.args?.data ?? e.args?.beginData ?? {};
+      const about = [d.url, d.fileName, d.functionName, d.type, d.scriptName].filter(Boolean).map((s) => String(s).replace(base, '').slice(0, 70)).join(' ');
+      console.log('    ' + String(Math.round((e.ts - start) / 1000)).padStart(6) + ' ' + String(Math.round(e.dur / 1000)).padStart(5) + '  ' + e.name + ' ' + about);
+    }
+    this.events = [];
+  },
+};
+
+class Page {
+  async start() {
+    const { browserContextId } = await send('Target.createBrowserContext');
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    this.s = sessionId;
+    this.bytes = 0;
+    this.requests = 0;
+    this.asked = new Map();
+    this.line = new Map();
+    this.token = null;
+    this.problems = [];
+    pages.set(sessionId, this);
+    await this.do('Page.enable');
+    await this.do('Runtime.enable');
+    await this.do('Network.enable');
+    await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+    await this.do('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await this.do('Emulation.setLocaleOverride', { locale: 'en-US' });
+    await this.do('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: 'en-US' });
+    await this.do('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe + ')()' });
+    await this.throttle(true);
+    return this;
+  }
+
+  /// The slow line and processor asked for; off while the script itself
+  /// fills the household.
+  async throttle(on) {
+    await this.do('Emulation.setCPUThrottlingRate', { rate: on ? cpu : 1 });
+    await this.do('Network.emulateNetworkConditions', on && args.slow
+      ? { offline: false, latency: 150, downloadThroughput: 200e3, uploadThroughput: 94e3 }
+      : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  }
+
+  do(method, params) { return send(method, params, this.s); }
+
+  said(m) {
+    const p = m.params;
+    if (m.method === 'Network.requestWillBeSent') {
+      this.requests++;
+      this.asked.set(p.requestId, p.request.method + ' ' + p.request.url.replace(base, ''));
+      this.t0 ??= p.timestamp;
+      this.line.set(p.requestId, { what: this.asked.get(p.requestId), from: Math.round((p.timestamp - this.t0) * 1000) });
+      const auth = p.request.headers.Authorization ?? p.request.headers.authorization;
+      if (auth?.startsWith('Bearer ')) this.token = auth.slice(7);
+    }
+    if (m.method === 'Network.loadingFinished') {
+      this.bytes += p.encodedDataLength;
+      const l = this.line.get(p.requestId);
+      if (l) Object.assign(l, { to: Math.round((p.timestamp - this.t0) * 1000), kb: Math.round(p.encodedDataLength / 102.4) / 10 });
+    }
+    if (m.method === 'Network.responseReceived' && p.response.status >= 400 &&
+        !/\/auth\/token\/refresh$/.test(this.asked.get(p.requestId) ?? '')) {
+      this.problems.push(this.asked.get(p.requestId) + ' answered ' + p.response.status);
+    }
+    if (m.method === 'Runtime.exceptionThrown') {
+      this.problems.push((p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
+    }
+  }
+
+  async js(expression) {
+    return (await this.do('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }).catch(() => ({}))).result?.value;
+  }
+
+  /// What matches [text] on the screen, a control before plain words.
+  async see(text, { kind, ms = 60000, every = 50 } = {}) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const hits = ((await this.js('window.__find?.()')) ?? []).filter((e) =>
+        (text instanceof RegExp ? text.test(e.text) : e.text === text) && (!kind || e.kind === kind));
+      const hit = hits.find((e) => e.kind !== 'text') ?? hits.sort((a, b) => a.area - b.area)[0];
+      if (hit) return hit;
+      if (Date.now() > end) {
+        const there = ((await this.js('window.__find?.()')) ?? []).map((e) => '  [' + e.kind + '] ' + e.text.replace(/\n/g, ' / '));
+        throw new Error('does not see ' + text + '. On the screen:\n' + there.slice(0, 60).join('\n'));
+      }
+      await sleep(every);
+    }
+  }
+
+  async tap(text, o) {
+    let e = await this.see(text, o);
+    for (let i = 0; i < 20; i++) {
+      await sleep(80);
+      const again = await this.see(text, o);
+      const still = Math.abs(again.x - e.x) + Math.abs(again.y - e.y) < 1;
+      e = again;
+      if (still) break;
+    }
+    await this.touch(e.x, e.y);
+    this.since = Date.now();
+    return e;
+  }
+
+  async touch(x, y) {
+    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
+  async swipe(dy) {
+    const x = width / 2;
+    let y = height * 0.6;
+    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 0; i < 8; i++) {
+      y += dy / 8;
+      await this.do('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await sleep(12);
+    }
+    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    this.since = Date.now();
+  }
+
+  async type(text, { enter } = {}) {
+    await sleep(700);
+    for (const c of text) {
+      await this.do('Input.insertText', { text: c });
+      await sleep(45);
+    }
+    if (enter) {
+      await sleep(80);
+      for (const type of ['keyDown', 'keyUp']) {
+        await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
+      }
+    }
+    this.since = Date.now();
+  }
+
+  async shot(name) {
+    if (!shots) return;
+    const { data } = await this.do('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(data, 'base64'));
+  }
+
+  /// The server, as this page's person.
+  async api(method, route, body) {
+    const r = await fetch(base + '/api/v1' + route, {
+      method,
+      headers: { Authorization: 'Bearer ' + this.token, 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await r.text();
+    if (!r.ok) throw new Error(method + ' ' + route + ' answered ' + r.status + ' ' + text.slice(0, 200));
+    return text ? JSON.parse(text) : null;
+  }
+}
+
+const steps = [];
+const page = { p: null };
+
+/// One step: [body] acts and returns once what should follow is on the
+/// screen; the wait is counted from its last tap or key.
+async function step(what, body) {
+  const p = page.p;
+  await p.js('window.__gap = 0; window.__longAt = window.__long.length');
+  p.since = Date.now();
+  try {
+    await body();
+  } catch (e) {
+    await p.shot('failed-' + String(steps.length + 1).padStart(2, '0'));
+    throw e;
+  }
+  const wait = Date.now() - p.since;
+  await sleep(700);
+  const seen = (await p.js('({ gap: window.__gap, long: window.__long.slice(window.__longAt ?? 0) })')) ?? { gap: 0, long: [] };
+  const long = seen.long.map((l) => l[1]);
+  const row = { step: what, wait, stall: Math.round(seen.gap), longTasks: long.length, longMs: long.reduce((a, b) => a + b, 0), longest: Math.max(0, ...long) };
+  steps.push(row);
+  console.log(String(steps.length).padStart(2), what.padEnd(44), String(wait).padStart(6) + ' ms wait',
+    String(row.stall).padStart(6) + ' ms stall', String(row.longTasks).padStart(3) + ' long', String(row.longMs).padStart(6) + ' ms');
+  await p.shot(String(steps.length).padStart(2, '0'));
+  return row;
+}
+
+/// A visit from the address bar: how long until [usable] is on the screen,
+/// and what came over the line by then.
+async function visit(what, url, usable) {
+  const p = page.p;
+  p.bytes = 0;
+  p.requests = 0;
+  p.t0 = undefined;
+  p.line = new Map();
+  await p.do('Page.navigate', { url });
+  await sleep(50);
+  await usable();
+  const at = await p.js('({ now: performance.now(), firstFrame: window.__firstFrame, paint: performance.getEntriesByType("paint").map((e) => [e.name, e.startTime]), long: window.__long, frames: window.__frames })');
+  const usableBytes = p.bytes;
+  const usableRequests = p.requests;
+  // What was on the line until then: from when to when (ms after the first
+  // request), how much.
+  const line = [...p.line.values()].map((l) => [l.from, l.to ?? null, l.kb ?? null, l.what]);
+  // What it goes on to fetch once the first screen is idle.
+  await sleep(args.slow ? 25000 : 8000);
+  const long = ((await p.js('window.__long')) ?? []).map((l) => l[1]);
+  const fcp = at.paint.find((e) => e[0] === 'first-contentful-paint')?.[1];
+  const row = {
+    visit: what,
+    paintMs: Math.round(fcp ?? 0),
+    firstFrameMs: Math.round(at.firstFrame ?? 0),
+    usableMs: Math.round(at.now),
+    kbUntilUsable: Math.round(usableBytes / 1024),
+    requestsUntilUsable: usableRequests,
+    kbAfterIdle: Math.round(p.bytes / 1024),
+    requestsAfterIdle: p.requests,
+    longTasksUntilUsable: at.long.length,
+    longMsUntilUsable: at.long.reduce((a, l) => a + l[1], 0),
+    longestMs: Math.max(0, ...long),
+    longMsAfterIdle: long.reduce((a, b) => a + b, 0),
+    longTasks: at.long,
+    longFrames: at.frames,
+    line,
+  };
+  console.log(what + ': paint ' + row.paintMs + ' ms, first frame ' + row.firstFrameMs + ' ms, usable ' + row.usableMs +
+    ' ms; ' + row.kbUntilUsable + ' KB in ' + row.requestsUntilUsable + ' requests until then (' + row.kbAfterIdle + ' KB in ' +
+    row.requestsAfterIdle + ' once idle); main thread: ' + row.longTasksUntilUsable + ' tasks over 50 ms, ' +
+    row.longMsUntilUsable + ' ms, the longest ' + row.longestMs + ' ms');
+  // The line until then: the API's questions and every file over 20 KB.
+  if (args.line) {
+    for (const [from, to, kb, asked] of line) {
+      if (asked.includes('/api/') || kb > 20) console.log('    ' + String(from).padStart(6) + ' to ' + String(to ?? '?').padStart(6) + ' ms ' + String(kb ?? '?').padStart(7) + ' KB  ' + asked.slice(0, 90));
+    }
+    console.log('    long tasks (start, ms): ' + at.long.map((l) => l.join('+')).join(' '));
+    console.log('    long frames (start, ms: each script as kind, from, function, ms, of which compiling, of which layout):');
+    for (const [start, ms, scripts] of at.frames ?? []) console.log('    ' + String(start).padStart(6) + ' ' + String(ms).padStart(5) + ': ' + scripts);
+  }
+  await p.shot('visit-' + what.replace(/\W+/g, '-'));
+  return row;
+}
+
+/// The tab's memory: the JavaScript heap after a collection, and what the
+/// browser's processes hold altogether.
+async function memory() {
+  const p = page.p;
+  await p.do('HeapProfiler.collectGarbage').catch(() => {});
+  await sleep(500);
+  const heap = (await p.do('Runtime.getHeapUsage')).usedSize ?? 0;
+  // Every process of this browser (it runs this one tab).
+  let rss = 0;
+  const children = (pid) => {
+    let kids = [];
+    try { kids = fs.readFileSync('/proc/' + pid + '/task/' + pid + '/children', 'utf8').trim().split(/\s+/).filter(Boolean); } catch {}
+    return [pid, ...kids.flatMap(children)];
+  };
+  for (const pid of children(chromePid)) {
+    try { rss += Number(fs.readFileSync('/proc/' + pid + '/status', 'utf8').match(/VmRSS:\s+(\d+)/)?.[1] ?? 0); } catch {}
+  }
+  return { heapMb: Math.round(heap / 1e5) / 10, browserRssMb: Math.round(rss / 1024) };
+}
+
+/// A household with some weight, written through the API as the page's guest.
+async function fill(p) {
+  const groups = await p.api('GET', '/groups');
+  const group = (groups.groups ?? groups)[0];
+  const me = (await p.api('GET', '/auth/me'));
+  const user = me.user ?? me;
+  const lists = await p.api('GET', '/lists?group_id=' + group.id);
+  const list = (lists.lists ?? lists)[0];
+  const many = async (n, each, at = 8) => {
+    for (let i = 0; i < n; i += at) {
+      await Promise.all(Array.from({ length: Math.min(at, n - i) }, async (_, k) => {
+        // The server takes 600 requests a minute from one address.
+        for (let tries = 0; ; tries++) {
+          try { return await each(i + k); } catch (e) {
+            if (tries < 30 && / 429 /.test(String(e.message))) { await sleep(2000); continue; }
+            fill.failed = (fill.failed ?? 0) + 1; fill.why = String(e.message); return;
+          }
+        }
+      }));
+    }
+  };
+  const foods = ['Milk', 'Bread', 'Eggs', 'Butter', 'Cheese', 'Apples', 'Rice', 'Pasta', 'Coffee', 'Onions', 'Yoghurt', 'Carrots'];
+  await many(300, (i) => p.api('POST', '/lists/' + list.id + '/items', { name: i % 4 === 3 ? 'Errand ' + i : foods[i % foods.length] + ' ' + i, quantity: 1 + (i % 3) }));
+  await many(300, (i) => p.api('POST', '/expenses', {
+    group_id: group.id, payer_id: user.id, amount: 500 + i * 37, base_amount: 500 + i * 37, fx_rate: 1,
+    description: 'Expense ' + i, category: ['groceries', 'dining', 'utilities', 'household'][i % 4], currency: group.currency ?? 'EUR',
+    date: new Date(Date.now() - i * 43200e3).toISOString(), split_mode: 'equal', split_user_ids: [user.id],
+  }));
+  await many(24, (i) => p.api('POST', '/chores', { group_id: group.id, name: 'Chore ' + i, rotation_type: 'round_robin', frequency: 'weekly', period_interval: 1, assignment_type: 'everyone' }));
+  await many(40, (i) => p.api('POST', '/recipes', { group_id: group.id, visibility: 'household', title: 'Recipe ' + i, servings: 2 + (i % 4), ingredients: [{ raw_text: '200 g ' + foods[i % foods.length] }], steps: [{ description: 'Cook it.' }] }));
+  await many(30, (i) => p.api('POST', '/pinwall/posts', { group_id: group.id, content: 'Note ' + i + ': the bins go out on Thursday.' }));
+  // Until the server would take a few hundred requests from here again.
+  await sleep(60000);
+  return { list: list.name, failed: fill.failed ?? 0, why: fill.why };
+}
+
+await startChromium();
+const out = { base, slow: !!args.slow, cpu, visits: [], steps, memory: [] };
+let failed = null;
+try {
+  const p = page.p = await new Page().start();
+  if (args.trace) await trace.start();
+  out.visits.push(await visit('first visit', base + '/', () => p.see('What do you need?', { kind: 'field' })));
+  if (args.trace) await trace.end();
+  if (args.only === 'first') throw new Error('only the first visit was asked for');
+  await step('adds three things', async () => {
+    await p.tap('What do you need?', { kind: 'field' });
+    for (const line of ['Milk', 'Bread', 'Tomatoes']) await p.type(line, { enter: true });
+    await p.see(/^Tomatoes/, { kind: 'button' });
+  });
+  await step('the list takes over', async () => {
+    await p.touch(width / 2, height - 60);
+    await p.see('Share this list', { kind: 'button' });
+  });
+  const listPath = await p.js('location.pathname');
+  for (let i = 0; !p.token && i < 100; i++) await sleep(100);
+
+  await p.throttle(false);
+  const filled = await fill(p);
+  out.filled = filled;
+  console.log('filled: 300 lines, 300 expenses, 24 chores, 40 recipes, 30 notes' + (filled.failed ? ' (' + filled.failed + ' refused: ' + filled.why + ')' : ''));
+  await p.throttle(true);
+
+  out.visits.push(await visit('second visit', base + '/', () => p.see(/^Lists/, { kind: 'button' })));
+  out.memory.push({ after: 'the second visit', ...(await memory()) });
+
+  const tabs = [['Money', /^Expense \d/], ['Chores', /^Chore \d/], ['Kitchen', /^Recipe \d/], ['Home', /Pinwall|Needs you/], ['Lists', new RegExp('^' + filled.list)]];
+  for (const again of [false, true]) {
+    for (const [tab, shows] of tabs) {
+      await step('tab ' + tab + (again ? ', again' : ', first open'), async () => {
+        await p.tap(new RegExp('^' + tab), { kind: 'button' });
+        await p.see(shows);
+      });
+    }
+  }
+  await step('opens the 300-line list', async () => {
+    await p.tap(new RegExp('^' + filled.list));
+    await p.see(/^(Add item|What do you need\?)/, { kind: 'field' });
+  });
+  for (let i = 0; i < 4; i++) {
+    await step('flings the list ' + (i + 1), async () => { await p.swipe(-height * 0.45); await sleep(900); });
+  }
+  await step('adds a thing to the long list', async () => {
+    await p.tap(/^(Add item|What do you need\?)/, { kind: 'field' });
+    await p.type('Oat milk', { enter: true });
+    await p.see(/^Oat milk/, { kind: 'button' });
+  });
+  await step('back to Lists', async () => {
+    await p.js('history.back()');
+    p.since = Date.now();
+    await p.see(/^Lists/, { kind: 'button' });
+  });
+
+  if (minutes > 0) {
+    out.memory.push({ after: 'every tab opened', ...(await memory()) });
+    const until = Date.now() + minutes * 60e3;
+    let rounds = 0;
+    while (Date.now() < until) {
+      for (const [tab, shows] of tabs) {
+        await p.tap(new RegExp('^' + tab), { kind: 'button' });
+        await p.see(shows);
+        await p.swipe(-height * 0.4);
+        await sleep(600);
+        await p.swipe(height * 0.4);
+        await sleep(600);
+      }
+      await p.tap(new RegExp('^' + filled.list));
+      await p.see(/^(Add item|What do you need\?)/, { kind: 'field' });
+      await p.tap(/^(Add item|What do you need\?)/, { kind: 'field' });
+      await p.type('Round ' + ++rounds, { enter: true });
+      await sleep(800);
+      await p.tap('Back', { kind: 'button' });
+      await p.see(/^Lists/, { kind: 'button' });
+      await sleep(700);
+    }
+    out.memory.push({ after: minutes + ' minutes of use (' + rounds + ' rounds)', ...(await memory()) });
+  }
+  for (const m of out.memory) console.log('memory after ' + m.after + ': heap ' + m.heapMb + ' MB, browser ' + m.browserRssMb + ' MB');
+  out.problems = p.problems;
+  if (p.problems.length) console.log('problems:\n  ' + [...new Set(p.problems)].slice(0, 12).join('\n  '));
+} catch (e) {
+  failed = e;
+  console.error(String(e.message ?? e));
+} finally {
+  if (args.json) fs.writeFileSync(args.json, JSON.stringify(out, null, 1));
+  await stop();
+}
+process.exit(failed ? 1 : 0);

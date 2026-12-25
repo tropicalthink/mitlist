@@ -1,7 +1,8 @@
 // Turns `flutter build web` output into what the web image serves:
 //
 //   flutter build web --release --pwa-strategy none --no-web-resources-cdn …
-//   dart run tool/finish_web_build.dart [--api-base=https://api…] build/web
+//   dart run tool/finish_web_build.dart [--api-base=https://api…]
+//       [--web-app=https://app…] build/web
 //
 // * Files that change with the app get the hash of their content in their
 //   address: js/ (the app and its parts), a/<hash>/ (assets), ck/<hash>/
@@ -25,17 +26,21 @@ import 'dart:io';
 import 'package:crypto/crypto.dart' show sha256;
 
 void main(List<String> args) {
-  final options = args.where((a) => a.startsWith('--api-base=')).toList();
+  String option(String name) => args
+      .where((a) => a.startsWith('--$name='))
+      .map((a) => a.substring(name.length + 3))
+      .fold('', (_, value) => value);
   final paths = args.where((a) => !a.startsWith('--')).toList();
   if (paths.length != 1) {
-    stderr.writeln('Usage: finish_web_build.dart [--api-base=URL] <build/web>');
+    stderr.writeln('Usage: finish_web_build.dart [--api-base=URL] '
+        '[--web-app=URL] <build/web>');
     exitCode = 64;
     return;
   }
   finishWebBuild(
     Directory(paths.single),
-    apiBase:
-        options.isEmpty ? '' : options.last.substring('--api-base='.length),
+    apiBase: option('api-base'),
+    webApp: option('web-app'),
   );
 }
 
@@ -62,7 +67,7 @@ void moveFolder(Directory from, String to) {
   from.deleteSync(recursive: true);
 }
 
-void finishWebBuild(Directory web, {String apiBase = ''}) {
+void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   final root = web.path;
   File at(String path) => File('$root/$path');
 
@@ -172,6 +177,18 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     '<meta name="mitlist-api" content="${_attribute(apiBase)}">\n'
         '  <meta name="mitlist-build" content="">',
   );
+  // A chat shows the picture of a pasted link only from its whole address,
+  // which a build knows only when it is told where it will be served.
+  final home = webApp.replaceFirst(RegExp(r'/+$'), '');
+  if (home.isNotEmpty) {
+    html = _replaceOnce(
+      html,
+      '<meta property="og:image" content="/icons/link-card.png">',
+      '<meta property="og:url" content="${_attribute('$home/')}">\n'
+          '  <meta property="og:image" '
+          'content="${_attribute('$home/icons/link-card.png')}">',
+    );
+  }
   html = _replaceOnce(
     html,
     '<link rel="manifest"',
@@ -238,7 +255,9 @@ List<List<Object>> _filesToSave(Directory web) {
       'scan_worker.dart.js',
       'manifest.json',
       'favicon.png',
+      'favicon-32.png',
       'icons/Icon-192.png',
+      'icons/badge-96.png',
     ])
       File('${web.path}/$name'),
   ].whereType<File>();

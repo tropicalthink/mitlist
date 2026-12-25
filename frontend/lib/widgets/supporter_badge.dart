@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/theme.dart';
-import 'app_icon.dart';
+import 'brand/brand_mark.dart';
 
-/// The small heart shown next to a supporter's name.
+/// The small acorn shown next to a supporter's name: what they gave the
+/// squirrel.
 ///
 /// This is the social half of the supporter pack: a theme is private, but the
-/// badge is what a housemate notices. Rendered in the accent colour so it
+/// badge is what a housemate notices. Drawn in the accent colour so it
 /// picks up whatever the viewer has chosen.
 class SupporterBadge extends StatelessWidget {
   const SupporterBadge({super.key, this.size = 14});
@@ -22,10 +23,9 @@ class SupporterBadge extends StatelessWidget {
       excludeFromSemantics: true,
       child: Semantics(
         label: label,
-        child: AppIcon(
-          name: 'heartSolid',
+        child: BrandAcorn(
           size: size,
-          color: MitlistTones.of(context).primaryText,
+          ink: MitlistTones.of(context).primaryText,
         ),
       ),
     );

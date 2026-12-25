@@ -1,0 +1,27 @@
+---
+// The squirrel with the drawn name (brand/mark/lockup.svg), in the page's text colour: ink on paper, paper on ink.
+// Its height is --lockup on any parent; under 40 px it is the small squirrel, with the bigger acorn and a face of dots.
+import { lockup } from "../data/squirrel";
+interface Props { full?: boolean; }
+const { full = false } = Astro.props;
+---
+<svg class="lockup" viewBox={lockup.box} aria-hidden="true" set:html={full ? lockup.full : lockup.small} />
+
+<style>
+  .lockup { display: block; height: var(--lockup, 36px); width: auto; aspect-ratio: 902 / 256; flex: none; max-width: none; }
+  /* The small squirrel holds both poses. As the logo of a link it plays the trick while the link is pointed at or has the
+     keyboard: the acorn goes behind its back and a paw is held out empty. Nothing happens for someone who asked for less motion. */
+  .lockup :global(.sq-gone) { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .lockup :global(.sq-nut) { transform-box: fill-box; transform-origin: center; }
+    .lockup :global(:is(.sq-nut, .sq-paws, .sq-gone)) { transition: opacity .12s ease-out, transform .2s cubic-bezier(.3, .7, .2, 1); }
+    :global(a:focus-visible) > .lockup :global(.sq-nut) { opacity: 0; transform: translate(-70px, -30px) scale(.8); }
+    :global(a:focus-visible) > .lockup :global(.sq-paws) { opacity: 0; }
+    :global(a:focus-visible) > .lockup :global(.sq-gone) { opacity: 1; transition-delay: .06s; }
+    @media (hover: hover) {
+      :global(a:hover) > .lockup :global(.sq-nut) { opacity: 0; transform: translate(-70px, -30px) scale(.8); }
+      :global(a:hover) > .lockup :global(.sq-paws) { opacity: 0; }
+      :global(a:hover) > .lockup :global(.sq-gone) { opacity: 1; transition-delay: .06s; }
+    }
+  }
+</style>

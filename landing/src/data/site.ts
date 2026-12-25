@@ -39,6 +39,15 @@ export const site = {
   },
 } as const;
 
+/** The line under the name (brand/README.md, D-118). German, Spanish, French and Dutch are drafts until the owner says yes. */
+export const line: Record<SiteLanguage, string> = {
+  en: "The trick to living together.",
+  de: "List zum Mitleben.",
+  es: "Lista para convivir.",
+  fr: "Vivre ensemble, avec astuce.",
+  nl: "De lijst met een list.",
+};
+
 /** Privacy policy and terms exist in English and German (binding); other languages link the English text. */
 export const privacyPath = (language: SiteLanguage) => (language === "de" ? "/datenschutz/" : "/privacy/");
 export const termsPath = (language: SiteLanguage) => (language === "de" ? "/agb/" : "/terms/");
