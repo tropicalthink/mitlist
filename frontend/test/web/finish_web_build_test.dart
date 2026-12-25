@@ -37,7 +37,9 @@ void main() {
       'offline_worker_off.js',
       'manifest.json',
       'favicon.png',
+      'favicon-32.png',
       'icons/Icon-192.png',
+      'icons/badge-96.png',
     ]) {
       File('${web.path}/$name').createSync(recursive: true);
       File('web/$name').copySync('${web.path}/$name');
@@ -159,8 +161,13 @@ void main() {
     expect(files.keys, contains(matches(r'^/js/sqlite3\..*\.wasm$')));
     expect(
         files,
-        allOf(contains('/drift_worker.dart.js'), contains('/manifest.json'),
-            contains('/favicon.png'), contains('/icons/Icon-192.png')));
+        allOf(
+            contains('/drift_worker.dart.js'),
+            contains('/manifest.json'),
+            contains('/favicon.png'),
+            contains('/favicon-32.png'),
+            contains('/icons/Icon-192.png'),
+            contains('/icons/badge-96.png')));
     expect(files.keys.where((f) => f.contains('NOTICES')), isEmpty);
     // Of the scanner only its worker: that keeps its models and its runtime
     // itself, once someone has scanned.

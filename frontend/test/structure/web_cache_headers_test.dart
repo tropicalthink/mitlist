@@ -36,6 +36,9 @@ void main() {
       '/service_worker.js',
       '/manifest.json',
       '/icons/Icon-192.png',
+      '/icons/badge-96.png',
+      '/favicon.png',
+      '/favicon-32.png',
     ]) {
       expect(kept.hasMatch('200$path'), isFalse, reason: path);
     }

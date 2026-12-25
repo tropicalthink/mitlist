@@ -55,6 +55,25 @@ void main() {
     expect(looks, hasLength(3), reason: 'light, dark and tinted');
   });
 
+  test('a push and the cook timer show the squirrel in the status bar', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    for (final (name, resource) in [
+      ('default_notification_icon', '@drawable/ic_stat_mitlist'),
+      ('default_notification_color', '@color/notification_accent'),
+    ]) {
+      expect(
+          manifest,
+          matches(RegExp('com\\.google\\.firebase\\.messaging\\.$name"'
+              '\\s+android:resource="$resource"')));
+    }
+    expect(
+        File('android/app/src/main/res/values/colors.xml').readAsStringSync(),
+        contains('<color name="notification_accent">#F97316</color>'));
+    expect(File('lib/services/cook_timer_alarms.dart').readAsStringSync(),
+        contains("AndroidInitializationSettings('ic_stat_mitlist')"));
+  });
+
   test('Android has the themed icon and a status-bar icon', () {
     final adaptive =
         File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')
