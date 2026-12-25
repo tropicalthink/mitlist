@@ -359,6 +359,24 @@ func (h *Hub) Head(ctx context.Context) (string, error) {
 	return reader.Head(ctx)
 }
 
+// RecentReader is implemented by stores that can say what a household's log
+// holds of the last moments.
+type RecentReader interface {
+	// ListRecent returns the newest events of a group, oldest first: those
+	// stored within the last `within` and not before notBefore, limit at most.
+	ListRecent(ctx context.Context, groupID string, within time.Duration, notBefore time.Time, limit int) ([]Event, error)
+}
+
+// Recent returns what a group's log holds of the last moments, nothing
+// without a store that can say.
+func (h *Hub) Recent(ctx context.Context, groupID string, within time.Duration, notBefore time.Time, limit int) ([]Event, error) {
+	reader, ok := h.store.(RecentReader)
+	if !ok || within <= 0 {
+		return nil, nil
+	}
+	return reader.ListRecent(ctx, groupID, within, notBefore, limit)
+}
+
 // Replay returns events after cursor for a group. A nil store simply reports
 // no replay, preserving the behavior of lightweight/test deployments.
 func (h *Hub) Replay(ctx context.Context, groupID, afterID string, limit int) ([]Event, error) {

@@ -49,6 +49,19 @@ func (m *memoryEventLog) ListAfter(_ context.Context, groupID, afterID string, l
 	return out, nil
 }
 
+func (m *memoryEventLog) ListRecent(_ context.Context, groupID string, within time.Duration, notBefore time.Time, limit int) ([]sse.Event, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	since := time.Now().Add(-within)
+	var out []sse.Event
+	for _, e := range m.events {
+		if e.GroupID == groupID && e.Time.After(since) && !e.Time.Before(notBefore) && len(out) < limit {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
 func (m *memoryEventLog) Head(context.Context) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -130,6 +143,40 @@ func TestEventStream_HeadIDThenReplayFromIt(t *testing.T) {
 	require.Contains(t, nextFrame(t, body), "id: 2\ndata: ")
 	require.Contains(t, nextFrame(t, body), "id: 4\ndata: ")
 	require.NotEqual(t, "id: 4", nextFrame(t, body), "no head frame after a replay that reached it")
+}
+
+// An app that opens reads the household's things and opens its stream at the
+// same moment, on different connections. What a housemate did between one of
+// those reads and the stream joining would reach it by neither, so a stream
+// without a cursor starts with the household's last moments: not with older
+// news, another household's, or what happened before the person moved in.
+func TestEventStream_OpensWithWhatTheHouseholdJustDid(t *testing.T) {
+	clearTables(t)
+	srv, hub := newReplayServer(t, 0)
+	admin := createTestUser(t, "stream-opening@example.com", "Password123!")
+	group := newStreamHousehold(t, admin)
+	token := generateTestToken(admin.ID)
+	now := time.Now()
+
+	hub.Publish(group.ID.String(), sse.Event{Type: "expense:deleted", Time: now.Add(-time.Hour), Payload: []byte(`{"id":"long-ago"}`)})
+	hub.Publish(uuid.New().String(), sse.Event{Type: "expense:deleted", Time: now, Payload: []byte(`{"id":"next-door"}`)})
+	hub.Publish(group.ID.String(), sse.Event{Type: "expense:deleted", Time: now, Payload: []byte(`{"id":"just-now"}`)})
+
+	code, body := openFrames(t, srv, group.ID, token, "")
+	require.Equal(t, http.StatusOK, code)
+	require.Equal(t, ": ping", nextFrame(t, body))
+	first := nextFrame(t, body)
+	require.Contains(t, first, "id: 3\n", "the stream starts with what the household did a moment ago")
+	require.Contains(t, first, "just-now")
+
+	// From before they moved in: never, however recent.
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE group_memberships SET joined_at = NOW() + INTERVAL '1 minute' WHERE group_id = $1 AND user_id = $2`, group.ID, admin.ID)
+	require.NoError(t, err)
+	code, body = openFrames(t, srv, group.ID, token, "")
+	require.Equal(t, http.StatusOK, code)
+	require.Equal(t, ": ping", nextFrame(t, body))
+	require.Equal(t, "id: 3", nextFrame(t, body), "only where the log stands")
 }
 
 // A gap longer than one replay is not sent in part: the client is told to

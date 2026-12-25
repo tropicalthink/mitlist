@@ -38,6 +38,9 @@ type SSEHandler struct {
 	// replayLimit is the most events a reconnect is replayed; a client that
 	// missed more is told to start over (409 cursor_expired).
 	replayLimit int
+	// openingReplay is how far back a stream that starts without a cursor is
+	// told what the household did (see Events).
+	openingReplay time.Duration
 }
 
 // NewSSEHandler creates a new SSEHandler.
@@ -55,6 +58,7 @@ func NewSSEHandler(hub *sse.Hub, jwtService *jwtservice.Service, userSvc *userse
 		keepAlive:         25 * time.Second,
 		accessCheck:       5 * time.Minute,
 		replayLimit:       1000,
+		openingReplay:     15 * time.Second,
 	}
 }
 
@@ -161,6 +165,19 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// over instead, as from an expired cursor.
 	if replayErr == nil && replaysBefore(replay, membership.JoinedAt) {
 		replayErr = sse.ErrCursorExpired
+	}
+	// A stream without a cursor is an app that has just opened. It read the
+	// household's things a moment ago, on other connections, and nothing says
+	// whether each of those reads came before this stream joined or after:
+	// what a housemate did in between would be in neither, and the app would
+	// show the older state until something else changed. So the stream starts
+	// with what the household did in the last moments (since they moved in,
+	// if that was later). An app hears again what its reads already hold, and
+	// takes it as it takes any replay.
+	if lastEventID == "" && replayErr == nil {
+		if recent, err := h.hub.Recent(r.Context(), groupID, h.openingReplay, membership.JoinedAt, openingReplayMost); err == nil {
+			replay = recent
+		}
 	}
 	if replayErr != nil {
 		h.hub.Leave(groupID, stream)
@@ -421,6 +438,10 @@ func eventScopeDomain(eventType string) string {
 		return ""
 	}
 }
+
+// openingReplayMost is how many of a household's newest events a stream
+// without a cursor may start with.
+const openingReplayMost = 500
 
 // replaysBefore reports whether replay holds an event from before joined.
 func replaysBefore(replay []sse.Event, joined time.Time) bool {
