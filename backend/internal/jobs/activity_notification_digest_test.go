@@ -21,12 +21,34 @@ type fakeActivityDigestRepo struct {
 	deferred map[uuid.UUID]time.Time
 	// settlements are the payments that exist, by id.
 	settlements map[uuid.UUID]models.SettlementStatus
-	// goneExpenses are the expenses deleted since they were announced.
-	goneExpenses map[uuid.UUID]bool
+	// expenses and dinners are what still stands, by id.
+	expenses map[uuid.UUID]digestExpense
+	dinners  map[uuid.UUID]digestDinner
+	// gone are the people who no longer live there.
+	gone map[uuid.UUID]bool
 }
 
-func (r *fakeActivityDigestRepo) ExpenseExists(_ context.Context, id uuid.UUID) (bool, error) {
-	return !r.goneExpenses[id], nil
+func (r *fakeActivityDigestRepo) LivesThere(_ context.Context, _, id uuid.UUID) (bool, error) {
+	return !r.gone[id], nil
+}
+
+func (r *fakeActivityDigestRepo) Expenses(_ context.Context, ids []uuid.UUID) (out []digestExpense, _ error) {
+	for _, id := range ids {
+		if e, ok := r.expenses[id]; ok {
+			e.ID = id
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+func (r *fakeActivityDigestRepo) Dinners(_ context.Context, _ uuid.UUID, ids []uuid.UUID) (out []digestDinner, _ error) {
+	for _, id := range ids {
+		if d, ok := r.dinners[id]; ok {
+			out = append(out, d)
+		}
+	}
+	return out, nil
 }
 
 func (r *fakeActivityDigestRepo) SettlementStatus(_ context.Context, id uuid.UUID) (models.SettlementStatus, bool, error) {
@@ -134,14 +156,20 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		assert.Equal(t, "Flatmates", dispatcher.payload.Copy.Params["group_name"])
 	})
 
-	t.Run("summarizes a run of expenses", func(t *testing.T) {
-		expenseID := uuid.New()
-		payload, err := json.Marshal(models.NotificationPayload{
-			Screen: models.ScreenExpenseDetail, EntityType: models.EntityTypeExpense,
-			ID: expenseID.String(), ActorName: "Mina", EntityName: "Pizza",
+	t.Run("summarizes a run of expenses with each reader's share", func(t *testing.T) {
+		groceries, petrol, expenseID, reader := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		payload, err := json.Marshal(map[string]any{
+			"screen": models.ScreenExpenseDetail, "entity_type": models.EntityTypeExpense,
+			"id": expenseID, "ids": []uuid.UUID{groceries, petrol, expenseID}, "actor_name": "Mina", "entity_name": "Pizza",
 		})
 		require.NoError(t, err)
-		repo := &fakeActivityDigestRepo{batches: []activityNotificationBatch{{
+		expense := func(name string, amount int64, payer uuid.UUID) digestExpense {
+			return digestExpense{Name: name, Amount: amount, Currency: "EUR", Payer: payer, PaidBy: "Mina",
+				Shares: map[uuid.UUID]int64{actorID: amount / 2, reader: amount / 2}}
+		}
+		repo := &fakeActivityDigestRepo{expenses: map[uuid.UUID]digestExpense{
+			groceries: expense("Groceries", 4000, actorID), petrol: expense("Petrol", 6000, reader), expenseID: expense("Pizza", 2400, actorID),
+		}, batches: []activityNotificationBatch{{
 			ID: uuid.New(), GroupID: groupID, ActorID: actorID, Type: models.NotificationTypeExpenseCreated,
 			ActorName: "Mina", LastItemName: "Pizza", ItemNames: []string{"Groceries", "Petrol", "Pizza"}, ItemCount: 3,
 			Title: "Expense added", Body: "Mina added Pizza in Flatmates.",
@@ -161,6 +189,8 @@ func TestActivityNotificationDigest_Run(t *testing.T) {
 		assert.Equal(t, models.NotificationTemplateExpensesCreatedDigest, dispatcher.payload.Copy.Template)
 		assert.Equal(t, "3", dispatcher.payload.Copy.Params["expense_count"])
 		assert.Equal(t, "Groceries, Petrol, Pizza", dispatcher.payload.Copy.Params["expense_names"])
+		assert.Equal(t, "3200", dispatcher.payload.Each[reader]["share_minor"], "what they paid themselves is no share")
+		assert.Equal(t, "EUR", dispatcher.payload.Each[reader]["currency"])
 	})
 
 	t.Run("keeps a claimed batch when dispatch fails", func(t *testing.T) {
@@ -195,8 +225,8 @@ func TestActivityNotificationDigest_DeletedExpenseIsNotAnnounced(t *testing.T) {
 		}
 	}
 	repo := &fakeActivityDigestRepo{
-		batches:      []activityNotificationBatch{batch(gone), batch(kept)},
-		goneExpenses: map[uuid.UUID]bool{gone: true},
+		batches:  []activityNotificationBatch{batch(gone), batch(kept)},
+		expenses: map[uuid.UUID]digestExpense{kept: {Name: "Pizza", Amount: 2400, Currency: "EUR"}},
 	}
 	dispatcher := &capturedImmediateDispatch{}
 	job := &ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
@@ -223,4 +253,68 @@ func TestActivityNotificationDigest_WaitsOutTheNight(t *testing.T) {
 
 	assert.Empty(t, dispatcher.nType)
 	assert.True(t, repo.deferred[batchID].Equal(time.Date(2027, time.March, 3, 7, 0, 0, 0, ny)))
+}
+
+// One expense says who paid how much and what it means to the reader: their
+// share, or what they get back.
+func TestActivityNotificationDigest_AnExpenseSaysYourShare(t *testing.T) {
+	expenseID, payer, reader, apart := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	payload, err := json.Marshal(models.NotificationPayload{
+		Screen: models.ScreenExpenseDetail, EntityType: models.EntityTypeExpense, ID: expenseID.String(),
+	})
+	require.NoError(t, err)
+	repo := &fakeActivityDigestRepo{
+		expenses: map[uuid.UUID]digestExpense{expenseID: {Name: "Pizza", Amount: 2400, Currency: "EUR", Payer: payer, PaidBy: "Jonas",
+			Shares: map[uuid.UUID]int64{payer: 800, reader: 1600}}},
+		batches: []activityNotificationBatch{{
+			ID: uuid.New(), GroupID: uuid.New(), ActorID: payer, Type: models.NotificationTypeExpenseCreated,
+			ActorName: "Jonas", ItemCount: 1, Payload: payload, GroupName: "Flat", UpdatedAt: time.Now(), TimeZone: "UTC",
+		}},
+	}
+	dispatcher := &capturedImmediateDispatch{}
+	(&ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}).RunAt(middayUTC)
+
+	assert.Equal(t, map[string]string{"amount_minor": "2400", "currency": "EUR", "payer_name": "Jonas", "share_minor": "1600"}, dispatcher.payload.Each[reader])
+	assert.Equal(t, map[string]string{"amount_minor": "2400", "currency": "EUR", "owed_minor": "1600"}, dispatcher.payload.Each[payer])
+	assert.Empty(t, dispatcher.payload.Each[apart])
+}
+
+// A burst of planning says which dinner is on which day, as the plan stands
+// when the news goes out, and a day further off than a week has no weekday.
+func TestActivityNotificationDigest_DinnersSayTheirDay(t *testing.T) {
+	moved, far, gone := uuid.New(), uuid.New(), uuid.New()
+	payload, err := json.Marshal(map[string]any{
+		"screen": models.ScreenMealPlan, "id": gone, "ids": []uuid.UUID{moved, far, gone, moved},
+		"copy": models.NewNotificationCopy(models.NotificationTemplateMealPlanChanged, map[string]string{"actor_name": "Mina", "group_name": "Flat"}),
+	})
+	require.NoError(t, err)
+	day := time.Date(middayUTC.Year(), middayUTC.Month(), middayUTC.Day(), 0, 0, 0, 0, time.UTC)
+	repo := &fakeActivityDigestRepo{
+		dinners: map[uuid.UUID]digestDinner{moved: {Name: "Tacos", Date: day.AddDate(0, 0, 2)}, far: {Name: "Curry", Date: day.AddDate(0, 0, 9)}},
+		batches: []activityNotificationBatch{{
+			ID: uuid.New(), GroupID: uuid.New(), ActorID: uuid.New(), Type: models.NotificationTypeMealPlanChanged,
+			ActorName: "Mina", ItemCount: 4, Payload: payload, GroupName: "Flat", UpdatedAt: time.Now(), TimeZone: "UTC",
+		}},
+	}
+	dispatcher := &capturedImmediateDispatch{}
+	(&ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}).RunAt(middayUTC)
+
+	assert.JSONEq(t, `[{"name":"Tacos","date":"`+day.AddDate(0, 0, 2).Format(time.DateOnly)+`"},{"name":"Curry"}]`, dispatcher.payload.Copy.Params["meals"])
+}
+
+// Someone who joined in the night and left again by the morning is no news.
+func TestActivityNotificationDigest_WhoLeftAgainIsNotAnnounced(t *testing.T) {
+	stays, left := uuid.New(), uuid.New()
+	batch := func(who uuid.UUID) activityNotificationBatch {
+		payload, err := json.Marshal(models.NotificationPayload{Screen: models.ScreenHouseholdHub, EntityType: models.EntityTypeMember, ID: who.String()})
+		require.NoError(t, err)
+		return activityNotificationBatch{ID: uuid.New(), GroupID: uuid.New(), ActorID: who, Type: models.NotificationTypeMemberJoined,
+			ActorName: "Jonas", ItemCount: 1, Payload: payload, GroupName: "Flat", UpdatedAt: time.Now(), TimeZone: "UTC"}
+	}
+	repo := &fakeActivityDigestRepo{gone: map[uuid.UUID]bool{left: true}, batches: []activityNotificationBatch{batch(left), batch(stays)}}
+	dispatcher := &capturedImmediateDispatch{}
+	(&ActivityNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}).RunAt(middayUTC)
+
+	assert.Equal(t, 1, dispatcher.calls)
+	assert.Equal(t, stays.String(), dispatcher.payload.ID)
 }

@@ -70,6 +70,7 @@ type recurringExpenseRepo interface {
 type householdMember struct {
 	UserID   uuid.UUID
 	JoinedAt time.Time
+	Name     string
 }
 
 type groupActivity struct {

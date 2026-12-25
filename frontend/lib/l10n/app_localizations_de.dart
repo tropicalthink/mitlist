@@ -5225,11 +5225,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notificationChoreDueTodayTitle => 'Aufgabe heute fällig';
+  String get notificationChoreDueTodayTitle => 'Deine Aufgabe heute';
 
   @override
   String notificationChoreDueTodayBody(String choreName) {
-    return '$choreName ist heute fällig';
+    return '$choreName';
   }
 
   @override
@@ -5246,21 +5246,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
-    return '$actorName hat $itemName zu $listName in $groupName hinzugefügt.';
-  }
-
-  @override
   String notificationListUpdatedManyBody(
       String actorName, num count, String listName, String groupName) {
     return '$actorName hat $count Einträge zu $listName in $groupName hinzugefügt.';
-  }
-
-  @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
-    return '$actorName hat $count Einträge zu $listName in $groupName hinzugefügt: $itemNames';
   }
 
   @override
@@ -5282,19 +5270,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notificationSettlementRequestTitle => 'Ausgleich bestätigen';
-
-  @override
-  String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat in $groupName eine Zahlung über $amount an dich eingetragen. Bestätige, um die Salden zu aktualisieren.';
-  }
-
-  @override
-  String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat in $groupName eine Zahlung über $amount von dir eingetragen. Bestätige, um die Salden zu aktualisieren.';
-  }
+  String get notificationSettlementRequestTitle =>
+      'Eine Zahlung zum Bestätigen';
 
   @override
   String notificationSettlementMemberLeftBody(
@@ -5303,21 +5280,22 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notificationSettlementConfirmedTitle => 'Ausgleich bestätigt';
-
-  @override
-  String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat deinen Ausgleich über $amount in $groupName bestätigt.';
+  String notificationSettlementConfirmedTitle(String actorName, String amount) {
+    return '$actorName hat $amount bestätigt';
   }
 
   @override
-  String get notificationSettlementDeclinedTitle => 'Ausgleich abgelehnt';
+  String get notificationSettlementConfirmedBody =>
+      'Die Zahlung zählt jetzt und eure Salden stimmen.';
 
   @override
-  String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat deinen Ausgleich über $amount in $groupName abgelehnt.';
+  String notificationSettlementDeclinedTitle(String actorName, String amount) {
+    return '$actorName hat $amount nicht bestätigt';
+  }
+
+  @override
+  String notificationSettlementDeclinedBody(String actorName) {
+    return 'Die Zahlung zählt nicht, dein Saldo ist wie vorher. Frag $actorName oder trag sie neu ein.';
   }
 
   @override
@@ -5350,10 +5328,96 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
-    return '$actorName hat $count Ausgaben in $groupName hinzugefügt: $expenseNames';
+  String notificationListAddedTitle(String actorName, String listName) {
+    return '$actorName hat $listName ergänzt';
   }
+
+  @override
+  String notificationListAddedSeveralTitle(
+      String actorName, int others, String listName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others weitere',
+      one: 'eine weitere Person',
+    );
+    return '$actorName und $_temp0 haben $listName ergänzt';
+  }
+
+  @override
+  String notificationExpenseNewTitle(String actorName, String expenseName) {
+    return '$actorName hat $expenseName eingetragen';
+  }
+
+  @override
+  String notificationExpensePaidTitle(
+      String payerName, String amount, String expenseName) {
+    return '$payerName hat $amount für $expenseName bezahlt';
+  }
+
+  @override
+  String notificationExpenseShareBody(String share) {
+    return 'Dein Anteil: $share.';
+  }
+
+  @override
+  String notificationExpenseYouPaidBody(String amount, String owed) {
+    return 'Du hast $amount bezahlt und bekommst $owed zurück.';
+  }
+
+  @override
+  String notificationExpensesNewTitle(String actorName, int count) {
+    return '$actorName hat $count Ausgaben eingetragen';
+  }
+
+  @override
+  String notificationExpensesShareBody(String share, String expenseNames) {
+    return 'Dein Anteil ist $share: $expenseNames';
+  }
+
+  @override
+  String notificationBillTitle(String expenseName) {
+    return '$expenseName ist heute fällig';
+  }
+
+  @override
+  String notificationBillShareBody(
+      String payerName, String amount, String share) {
+    return '$payerName zahlt $amount. Dein Anteil von $share ist schon im Saldo.';
+  }
+
+  @override
+  String notificationBillYouPayBody(String amount, String owed) {
+    return 'Du zahlst $amount. Die $owed der anderen sind schon im Saldo.';
+  }
+
+  @override
+  String notificationSettlementPaidYouTitle(String actorName, String amount) {
+    return 'Hat $actorName dir $amount gezahlt?';
+  }
+
+  @override
+  String notificationSettlementYouPaidTitle(String actorName, String amount) {
+    return 'Hast du $actorName $amount gezahlt?';
+  }
+
+  @override
+  String get notificationSettlementAskBody =>
+      'Bestätige es, dann stimmen eure Salden.';
+
+  @override
+  String notificationMealsTitle(String actorName) {
+    return '$actorName hat den Essensplan geändert';
+  }
+
+  @override
+  String notificationMemberJoinedTitle(String actorName, String groupName) {
+    return '$actorName ist jetzt in $groupName';
+  }
+
+  @override
+  String get notificationMemberJoinedBody =>
+      'Ihr seht ab jetzt, was jeder von euch einträgt.';
 
   @override
   String get notificationWeeklyDigestTitle => 'Wochenübersicht';
@@ -8777,18 +8841,6 @@ class AppLocalizationsDe extends AppLocalizations {
       one: 'eine weitere Person',
     );
     return '$actorName und $_temp0 haben $count Einträge zu $listName in $groupName hinzugefügt.';
-  }
-
-  @override
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames) {
-    String _temp0 = intl.Intl.pluralLogic(
-      others,
-      locale: localeName,
-      other: '$others weitere',
-      one: 'eine weitere Person',
-    );
-    return '$actorName und $_temp0 haben $count Einträge zu $listName in $groupName hinzugefügt: $itemNames';
   }
 
   @override

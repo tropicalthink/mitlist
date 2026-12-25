@@ -260,7 +260,7 @@ func TestPush_AlertShowsOnlyThePlaceholder(t *testing.T) {
 		"token":"device-a",
 		"notification":{"title":"","body":"Neues in deinem Haushalt"},
 		"data":{"type":"relay","c":"c2VhbGVk"},
-		"android":{"collapse_key":"0123abcd"},
+		"android":{"collapse_key":"0123abcd","notification":{"tag":"0123abcd"}},
 		"apns":{"headers":{"apns-collapse-id":"0123abcd"},"payload":{"aps":{"mutable-content":1}}}
 	}}`, string(encoded))
 }

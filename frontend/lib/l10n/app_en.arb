@@ -6565,21 +6565,23 @@
   "notificationsOpenHousehold": "Open household",
   "notificationChoreDueSoonTitle": "Chore due soon",
   "notificationChoreDueSoonBody": "{choreName} is due soon",
-  "notificationChoreDueTodayTitle": "Chore due today",
-  "notificationChoreDueTodayBody": "{choreName} is due today",
+  "notificationChoreDueTodayTitle": "Your chore today",
+  "notificationChoreDueTodayBody": "{choreName}",
+  "@notificationChoreDueTodayBody": {
+    "description": "The chore that is the reader's today, under \"Your chore today\"",
+    "placeholders": {
+      "choreName": {"type": "String"}
+    }
+  },
   "notificationChoreOverdueTitle": "Chore overdue",
   "notificationChoreOverdueBody": "{choreName} is overdue",
   "notificationListUpdatedTitle": "{listName} updated",
-  "notificationListUpdatedOneBody": "{actorName} added {itemName} to {listName} in {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} added {count} items to {listName} in {groupName}.",
-  "notificationListUpdatedManyNamesBody": "{actorName} added {count} items to {listName} in {groupName}: {itemNames}",
   "notificationExpenseCreatedTitle": "Expense added",
   "notificationExpenseCreatedBody": "{actorName} added {expenseName} in {groupName}.",
   "notificationRecurringExpenseTitle": "Repeating expense added",
   "notificationRecurringExpenseBody": "{expenseName} was added.",
-  "notificationSettlementRequestTitle": "Settlement to confirm",
-  "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
-  "notificationSettlementYouPaidBody": "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
+  "notificationSettlementRequestTitle": "A payment to confirm",
   "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.",
   "@notificationSettlementMemberLeftBody": {
     "description": "Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place",
@@ -6590,17 +6592,167 @@
       "groupName": {"type": "String"}
     }
   },
-  "notificationSettlementConfirmedTitle": "Settlement confirmed",
-  "notificationSettlementConfirmedBody": "{actorName} confirmed your settlement of {amount} in {groupName}.",
-  "notificationSettlementDeclinedTitle": "Settlement declined",
-  "notificationSettlementDeclinedBody": "{actorName} declined your settlement of {amount} in {groupName}.",
+  "notificationSettlementConfirmedTitle": "{actorName} confirmed {amount}",
+  "@notificationSettlementConfirmedTitle": {
+    "description": "Title: a housemate confirmed a payment the reader recorded",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementConfirmedBody": "The payment counts now and your balances are up to date.",
+  "@notificationSettlementConfirmedBody": {
+    "description": "Under a confirmed payment between two housemates"
+  },
+  "notificationSettlementDeclinedTitle": "{actorName} did not confirm {amount}",
+  "@notificationSettlementDeclinedTitle": {
+    "description": "Title: a housemate says a payment the reader recorded was not made",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementDeclinedBody": "The payment does not count, so your balance is as it was. Ask {actorName}, or record it again.",
+  "@notificationSettlementDeclinedBody": {
+    "description": "Under a payment a housemate did not confirm: what it means and what to do",
+    "placeholders": {
+      "actorName": {"type": "String"}
+    }
+  },
   "notificationMealPlanTitle": "Meal plan updated",
   "notificationMealPlanBody": "{actorName} updated the meal plan in {groupName}.",
   "notificationMealPlanDigestBody": "{actorName} made {count} changes to the meal plan in {groupName}.",
   "notificationMealPlanDigestNamesBody": "{actorName} made {count} changes to the meal plan in {groupName}: {itemNames}",
   "notificationExpensesDigestTitle": "Expenses added",
   "notificationExpensesDigestBody": "{actorName} added {count} expenses in {groupName}.",
-  "notificationExpensesDigestNamesBody": "{actorName} added {count} expenses in {groupName}: {expenseNames}",
+  "notificationListAddedTitle": "{actorName} added to {listName}",
+  "@notificationListAddedTitle": {
+    "description": "Title of the notification that a housemate added things to a shared list; the body is the things themselves",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "listName": {"type": "String"}
+    }
+  },
+  "notificationListAddedSeveralTitle": "{actorName} and {others, plural, =1{1 other} other{{others} others}} added to {listName}",
+  "@notificationListAddedSeveralTitle": {
+    "description": "Title of the notification that several housemates added things to a shared list; the body is the things themselves",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "others": {"type": "int"},
+      "listName": {"type": "String"}
+    }
+  },
+  "notificationExpenseNewTitle": "{actorName} added {expenseName}",
+  "@notificationExpenseNewTitle": {
+    "description": "Title of the notification that a housemate added an expense",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "expenseName": {"type": "String"}
+    }
+  },
+  "notificationExpensePaidTitle": "{payerName} paid {amount} for {expenseName}",
+  "@notificationExpensePaidTitle": {
+    "description": "Title of a notification about an expense someone paid that the reader shares",
+    "placeholders": {
+      "payerName": {"type": "String"},
+      "amount": {"type": "String"},
+      "expenseName": {"type": "String"}
+    }
+  },
+  "notificationExpenseShareBody": "Your share is {share}.",
+  "@notificationExpenseShareBody": {
+    "description": "What an expense someone else paid means to the reader",
+    "placeholders": {
+      "share": {"type": "String"}
+    }
+  },
+  "notificationExpenseYouPaidBody": "You paid {amount} and are owed {owed}.",
+  "@notificationExpenseYouPaidBody": {
+    "description": "A housemate added an expense the reader paid: how much, and what the others owe the reader of it",
+    "placeholders": {
+      "amount": {"type": "String"},
+      "owed": {"type": "String"}
+    }
+  },
+  "notificationExpensesNewTitle": "{actorName} added {count} expenses",
+  "@notificationExpensesNewTitle": {
+    "description": "Title of the notification that a housemate added several expenses at once (two or more)",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "notificationExpensesShareBody": "Your share is {share}: {expenseNames}",
+  "@notificationExpensesShareBody": {
+    "description": "What the reader owes of several new expenses together, and their names",
+    "placeholders": {
+      "share": {"type": "String"},
+      "expenseNames": {"type": "String"}
+    }
+  },
+  "notificationBillTitle": "{expenseName} is due today",
+  "@notificationBillTitle": {
+    "description": "Title of the notification on the day a repeating bill is due and was added to the expenses",
+    "placeholders": {
+      "expenseName": {"type": "String"}
+    }
+  },
+  "notificationBillShareBody": "{payerName} pays {amount}. Your share of {share} is in the balance.",
+  "@notificationBillShareBody": {
+    "description": "A repeating bill a housemate pays: how much, and the reader's share, which is already counted in the balance",
+    "placeholders": {
+      "payerName": {"type": "String"},
+      "amount": {"type": "String"},
+      "share": {"type": "String"}
+    }
+  },
+  "notificationBillYouPayBody": "You pay {amount}. The {owed} from the others is in the balance.",
+  "@notificationBillYouPayBody": {
+    "description": "A repeating bill the reader pays: how much, and what the others owe of it, which is already counted in the balance",
+    "placeholders": {
+      "amount": {"type": "String"},
+      "owed": {"type": "String"}
+    }
+  },
+  "notificationSettlementPaidYouTitle": "Did {actorName} pay you {amount}?",
+  "@notificationSettlementPaidYouTitle": {
+    "description": "Title: a housemate says they paid the reader back; the reader confirms or declines",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementYouPaidTitle": "Did you pay {actorName} {amount}?",
+  "@notificationSettlementYouPaidTitle": {
+    "description": "Title: a housemate says the reader paid them back; the reader confirms or declines",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementAskBody": "Confirm it and your balances are up to date.",
+  "@notificationSettlementAskBody": {
+    "description": "Under the question whether a payment between two housemates was made"
+  },
+  "notificationMealsTitle": "{actorName} changed the meal plan",
+  "@notificationMealsTitle": {
+    "description": "Title of the notification that a housemate changed what is planned for dinner; the body is the dinners",
+    "placeholders": {
+      "actorName": {"type": "String"}
+    }
+  },
+  "notificationMemberJoinedTitle": "{actorName} joined {groupName}",
+  "@notificationMemberJoinedTitle": {
+    "description": "Title of the notification that someone joined the reader's household",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "groupName": {"type": "String"}
+    }
+  },
+  "notificationMemberJoinedBody": "You see what each of you adds from now on.",
+  "@notificationMemberJoinedBody": {
+    "description": "Under the news that someone joined the household"
+  },
   "notificationWeeklyDigestTitle": "Weekly summary",
   "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had {count} activity this week} other{Your household had {count} activities this week}}",
   "notificationWeeklyDigestGroupBody": "{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}",
@@ -6657,13 +6809,6 @@
       }
     }
   },
-  "@notificationChoreDueTodayBody": {
-    "placeholders": {
-      "choreName": {
-        "type": "String"
-      }
-    }
-  },
   "@notificationChoreOverdueBody": {
     "placeholders": {
       "choreName": {
@@ -6674,22 +6819,6 @@
   "@notificationListUpdatedTitle": {
     "placeholders": {
       "listName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationListUpdatedOneBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "itemName": {
-        "type": "String"
-      },
-      "listName": {
-        "type": "String"
-      },
-      "groupName": {
         "type": "String"
       }
     }
@@ -6710,25 +6839,6 @@
       }
     }
   },
-  "@notificationListUpdatedManyNamesBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "count": {
-        "type": "num"
-      },
-      "listName": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      },
-      "itemNames": {
-        "type": "String"
-      }
-    }
-  },
   "@notificationExpenseCreatedBody": {
     "placeholders": {
       "actorName": {
@@ -6745,58 +6855,6 @@
   "@notificationRecurringExpenseBody": {
     "placeholders": {
       "expenseName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementPaidYouBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementYouPaidBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementConfirmedBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementDeclinedBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
         "type": "String"
       }
     }
@@ -6854,22 +6912,6 @@
         "type": "num"
       },
       "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationExpensesDigestNamesBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "count": {
-        "type": "num"
-      },
-      "groupName": {
-        "type": "String"
-      },
-      "expenseNames": {
         "type": "String"
       }
     }
@@ -10775,30 +10817,6 @@
         "type": "String"
       },
       "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "notificationListUpdatedSeveralNamesBody": "{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}",
-  "@notificationListUpdatedSeveralNamesBody": {
-    "description": "As notificationListUpdatedSeveralBody, with the first item names",
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "others": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      },
-      "listName": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      },
-      "itemNames": {
         "type": "String"
       }
     }

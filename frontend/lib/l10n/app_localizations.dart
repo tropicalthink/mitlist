@@ -8502,13 +8502,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationChoreDueTodayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chore due today'**
+  /// **'Your chore today'**
   String get notificationChoreDueTodayTitle;
 
-  /// No description provided for @notificationChoreDueTodayBody.
+  /// The chore that is the reader's today, under "Your chore today"
   ///
   /// In en, this message translates to:
-  /// **'{choreName} is due today'**
+  /// **'{choreName}'**
   String notificationChoreDueTodayBody(String choreName);
 
   /// No description provided for @notificationChoreOverdueTitle.
@@ -8529,26 +8529,12 @@ abstract class AppLocalizations {
   /// **'{listName} updated'**
   String notificationListUpdatedTitle(String listName);
 
-  /// No description provided for @notificationListUpdatedOneBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} added {itemName} to {listName} in {groupName}.'**
-  String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName);
-
   /// No description provided for @notificationListUpdatedManyBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedManyBody(
       String actorName, num count, String listName, String groupName);
-
-  /// No description provided for @notificationListUpdatedManyNamesBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames);
 
   /// No description provided for @notificationExpenseCreatedTitle.
   ///
@@ -8578,22 +8564,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettlementRequestTitle.
   ///
   /// In en, this message translates to:
-  /// **'Settlement to confirm'**
+  /// **'A payment to confirm'**
   String get notificationSettlementRequestTitle;
-
-  /// No description provided for @notificationSettlementPaidYouBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.'**
-  String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName);
-
-  /// No description provided for @notificationSettlementYouPaidBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
-  String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName);
 
   /// Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place
   ///
@@ -8602,31 +8574,29 @@ abstract class AppLocalizations {
   String notificationSettlementMemberLeftBody(
       String actorName, String otherName, String amount, String groupName);
 
-  /// No description provided for @notificationSettlementConfirmedTitle.
+  /// Title: a housemate confirmed a payment the reader recorded
   ///
   /// In en, this message translates to:
-  /// **'Settlement confirmed'**
-  String get notificationSettlementConfirmedTitle;
+  /// **'{actorName} confirmed {amount}'**
+  String notificationSettlementConfirmedTitle(String actorName, String amount);
 
-  /// No description provided for @notificationSettlementConfirmedBody.
+  /// Under a confirmed payment between two housemates
   ///
   /// In en, this message translates to:
-  /// **'{actorName} confirmed your settlement of {amount} in {groupName}.'**
-  String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName);
+  /// **'The payment counts now and your balances are up to date.'**
+  String get notificationSettlementConfirmedBody;
 
-  /// No description provided for @notificationSettlementDeclinedTitle.
+  /// Title: a housemate says a payment the reader recorded was not made
   ///
   /// In en, this message translates to:
-  /// **'Settlement declined'**
-  String get notificationSettlementDeclinedTitle;
+  /// **'{actorName} did not confirm {amount}'**
+  String notificationSettlementDeclinedTitle(String actorName, String amount);
 
-  /// No description provided for @notificationSettlementDeclinedBody.
+  /// Under a payment a housemate did not confirm: what it means and what to do
   ///
   /// In en, this message translates to:
-  /// **'{actorName} declined your settlement of {amount} in {groupName}.'**
-  String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName);
+  /// **'The payment does not count, so your balance is as it was. Ask {actorName}, or record it again.'**
+  String notificationSettlementDeclinedBody(String actorName);
 
   /// No description provided for @notificationMealPlanTitle.
   ///
@@ -8667,12 +8637,110 @@ abstract class AppLocalizations {
   String notificationExpensesDigestBody(
       String actorName, num count, String groupName);
 
-  /// No description provided for @notificationExpensesDigestNamesBody.
+  /// Title of the notification that a housemate added things to a shared list; the body is the things themselves
   ///
   /// In en, this message translates to:
-  /// **'{actorName} added {count} expenses in {groupName}: {expenseNames}'**
-  String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames);
+  /// **'{actorName} added to {listName}'**
+  String notificationListAddedTitle(String actorName, String listName);
+
+  /// Title of the notification that several housemates added things to a shared list; the body is the things themselves
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added to {listName}'**
+  String notificationListAddedSeveralTitle(
+      String actorName, int others, String listName);
+
+  /// Title of the notification that a housemate added an expense
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} added {expenseName}'**
+  String notificationExpenseNewTitle(String actorName, String expenseName);
+
+  /// Title of a notification about an expense someone paid that the reader shares
+  ///
+  /// In en, this message translates to:
+  /// **'{payerName} paid {amount} for {expenseName}'**
+  String notificationExpensePaidTitle(
+      String payerName, String amount, String expenseName);
+
+  /// What an expense someone else paid means to the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Your share is {share}.'**
+  String notificationExpenseShareBody(String share);
+
+  /// A housemate added an expense the reader paid: how much, and what the others owe the reader of it
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {amount} and are owed {owed}.'**
+  String notificationExpenseYouPaidBody(String amount, String owed);
+
+  /// Title of the notification that a housemate added several expenses at once (two or more)
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} added {count} expenses'**
+  String notificationExpensesNewTitle(String actorName, int count);
+
+  /// What the reader owes of several new expenses together, and their names
+  ///
+  /// In en, this message translates to:
+  /// **'Your share is {share}: {expenseNames}'**
+  String notificationExpensesShareBody(String share, String expenseNames);
+
+  /// Title of the notification on the day a repeating bill is due and was added to the expenses
+  ///
+  /// In en, this message translates to:
+  /// **'{expenseName} is due today'**
+  String notificationBillTitle(String expenseName);
+
+  /// A repeating bill a housemate pays: how much, and the reader's share, which is already counted in the balance
+  ///
+  /// In en, this message translates to:
+  /// **'{payerName} pays {amount}. Your share of {share} is in the balance.'**
+  String notificationBillShareBody(
+      String payerName, String amount, String share);
+
+  /// A repeating bill the reader pays: how much, and what the others owe of it, which is already counted in the balance
+  ///
+  /// In en, this message translates to:
+  /// **'You pay {amount}. The {owed} from the others is in the balance.'**
+  String notificationBillYouPayBody(String amount, String owed);
+
+  /// Title: a housemate says they paid the reader back; the reader confirms or declines
+  ///
+  /// In en, this message translates to:
+  /// **'Did {actorName} pay you {amount}?'**
+  String notificationSettlementPaidYouTitle(String actorName, String amount);
+
+  /// Title: a housemate says the reader paid them back; the reader confirms or declines
+  ///
+  /// In en, this message translates to:
+  /// **'Did you pay {actorName} {amount}?'**
+  String notificationSettlementYouPaidTitle(String actorName, String amount);
+
+  /// Under the question whether a payment between two housemates was made
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it and your balances are up to date.'**
+  String get notificationSettlementAskBody;
+
+  /// Title of the notification that a housemate changed what is planned for dinner; the body is the dinners
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} changed the meal plan'**
+  String notificationMealsTitle(String actorName);
+
+  /// Title of the notification that someone joined the reader's household
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} joined {groupName}'**
+  String notificationMemberJoinedTitle(String actorName, String groupName);
+
+  /// Under the news that someone joined the household
+  ///
+  /// In en, this message translates to:
+  /// **'You see what each of you adds from now on.'**
+  String get notificationMemberJoinedBody;
 
   /// No description provided for @notificationWeeklyDigestTitle.
   ///
@@ -13732,13 +13800,6 @@ abstract class AppLocalizations {
   /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedSeveralBody(String actorName, int others,
       int count, String listName, String groupName);
-
-  /// As notificationListUpdatedSeveralBody, with the first item names
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames);
 
   /// Title of the Monday push and email, naming the household (plans/067)
   ///

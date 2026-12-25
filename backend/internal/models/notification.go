@@ -44,6 +44,8 @@ const (
 	// NotificationTypeMemberClaimYou tells a guest someone says their
 	// account was theirs; opening the app keeps it (D-83).
 	NotificationTypeMemberClaimYou = "member_claim_you"
+	// NotificationTypeMemberJoined tells a household that someone joined it.
+	NotificationTypeMemberJoined = "member_joined"
 )
 
 // IsMoneyNotification reports whether a notification of this type is about

@@ -134,8 +134,16 @@ func (q *bigHouseQueue) DeferListNotificationBatch(_ context.Context, id uuid.UU
 	return nil
 }
 
-func (q *bigHouseQueue) ListFollowers(_ context.Context, list uuid.UUID) ([]uuid.UUID, error) {
+func (q *bigHouseQueue) ListFollowers(_ context.Context, list uuid.UUID, _ time.Time) ([]uuid.UUID, error) {
 	return q.house.followers[list], nil
+}
+
+func (q *bigHouseQueue) HeardToday(context.Context, uuid.UUID, uuid.UUID, time.Time) ([]uuid.UUID, error) {
+	return nil, nil
+}
+
+func (q *bigHouseQueue) OpenedSince(context.Context, uuid.UUID, time.Time) ([]uuid.UUID, error) {
+	return nil, nil
 }
 
 func (q *bigHouseQueue) MarkListDigestSent(_ context.Context, list uuid.UUID, at time.Time) error {

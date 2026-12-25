@@ -99,8 +99,22 @@ type FCMNotification struct {
 }
 
 type FCMAndroidConfig struct {
-	CollapseKey string `json:"collapse_key,omitempty"`
-	Priority    string `json:"priority,omitempty"`
+	CollapseKey  string                  `json:"collapse_key,omitempty"`
+	Priority     string                  `json:"priority,omitempty"`
+	Notification *FCMAndroidNotification `json:"notification,omitempty"`
+}
+
+// FCMAndroidNotification is how Android shows a notification.
+type FCMAndroidNotification struct {
+	// Tag makes a newer notification take the place of an older one with the
+	// same tag that nobody has opened, as apns-collapse-id does on an iPhone.
+	// The collapse key only merges what has not reached the phone yet.
+	Tag string `json:"tag,omitempty"`
+}
+
+// AndroidAlert is the Android side of a notification about collapseKey.
+func AndroidAlert(collapseKey string) *FCMAndroidConfig {
+	return &FCMAndroidConfig{CollapseKey: collapseKey, Notification: &FCMAndroidNotification{Tag: collapseKey}}
 }
 
 type FCMAPNSConfig struct {
@@ -181,7 +195,7 @@ func notificationMessage(device models.DeviceToken, rawPayload string) FCMMessag
 		}
 	}
 	if collapseKey := notificationCollapseKey(msg.Message.Data); collapseKey != "" {
-		msg.Message.Android = &FCMAndroidConfig{CollapseKey: collapseKey}
+		msg.Message.Android = AndroidAlert(collapseKey)
 		msg.Message.APNS = &FCMAPNSConfig{Headers: map[string]string{
 			"apns-collapse-id": collapseKey,
 		}}
