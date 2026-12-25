@@ -221,13 +221,13 @@ func TestRecipeRepo_DeleteRecipe(t *testing.T) {
 	mock.ExpectExec("DELETE FROM recipe_steps WHERE recipe_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
-	mock.ExpectExec("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers'").
+	planID, reused, groupID := uuid.New(), uuid.New(), uuid.New()
+	mock.ExpectQuery("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers' RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-	planID, groupID := uuid.New(), uuid.New()
-	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id").
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}).AddRow(reused, groupID, models.MealKindLeftovers))
+	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id"}).AddRow(planID, groupID))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}).AddRow(planID, groupID, models.MealKindRecipe))
 	mock.ExpectExec("DELETE FROM recipes WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
@@ -235,9 +235,10 @@ func TestRecipeRepo_DeleteRecipe(t *testing.T) {
 
 	plans, err := repo.DeleteRecipe(context.Background(), id)
 	require.NoError(t, err)
-	require.Len(t, plans, 1)
-	assert.Equal(t, planID, plans[0].ID)
-	assert.Equal(t, groupID, plans[0].GroupID)
+	assert.Equal(t, []models.MealPlan{
+		{ID: reused, GroupID: groupID, Kind: models.MealKindLeftovers},
+		{ID: planID, GroupID: groupID, Kind: models.MealKindRecipe},
+	}, plans)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -253,12 +254,12 @@ func TestRecipeRepo_DeleteRecipe_NotFound(t *testing.T) {
 	mock.ExpectExec("DELETE FROM recipe_steps WHERE recipe_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
-	mock.ExpectExec("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers'").
+	mock.ExpectQuery("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers' RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id").
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}))
+	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id"}))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}))
 	mock.ExpectExec("DELETE FROM recipes WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))

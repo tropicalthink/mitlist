@@ -515,8 +515,9 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 }
 
 // DeleteRecipe removes a recipe with its ingredients, its steps and the
-// meals planned with it, and returns those meals (id and household only), so
-// the households that planned them hear that they are gone.
+// meals planned with it, and returns those meals (id, household and kind only),
+// so the households that planned them hear that they are gone. A leftovers
+// night among them stays, without the recipe it reused.
 func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -536,29 +537,24 @@ func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.M
 
 	// A leftovers night outlives the recipe it reused: it lets go of the
 	// recipe before the meals planned with it are deleted below.
-	_, err = tx.Exec(ctx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// The recipe's delete would cascade to the other meals too; deleting
-	// them here says which they were.
-	rows, err := tx.Query(ctx, `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, id)
-	if err != nil {
-		return nil, err
-	}
 	var plans []models.MealPlan
-	for rows.Next() {
-		var p models.MealPlan
-		if err := rows.Scan(&p.ID, &p.GroupID); err != nil {
-			rows.Close()
+	for _, touch := range []string{
+		`UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers' RETURNING id, group_id, kind`,
+		// The recipe's delete would cascade to the other meals too; deleting
+		// them here says which they were.
+		`DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id, kind`,
+	} {
+		rows, err := tx.Query(ctx, touch, id)
+		if err != nil {
 			return nil, err
 		}
-		plans = append(plans, p)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
+		touched, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
+			return p, row.Scan(&p.ID, &p.GroupID, &p.Kind)
+		})
+		if err != nil {
+			return nil, err
+		}
+		plans = append(plans, touched...)
 	}
 
 	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)

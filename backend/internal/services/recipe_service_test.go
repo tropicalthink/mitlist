@@ -46,7 +46,7 @@ func TestRecipeService_DeleteRecipeTellsHouseholdsTheirMealsAreGone(t *testing.T
 	ctx := context.Background()
 	owner, recipeID := uuid.New(), uuid.New()
 	home, other := uuid.New(), uuid.New()
-	dinner, lunch := uuid.New(), uuid.New()
+	dinner, lunch, leftovers := uuid.New(), uuid.New(), uuid.New()
 	svc, recipeRepo, _, _ := newRecipeSvc()
 	hub, events := recordEvents(t)
 	svc.SetHub(hub)
@@ -54,6 +54,7 @@ func TestRecipeService_DeleteRecipeTellsHouseholdsTheirMealsAreGone(t *testing.T
 	recipeRepo.On("DeleteRecipe", ctx, recipeID).Return([]models.MealPlan{
 		{ID: dinner, GroupID: home},
 		{ID: lunch, GroupID: other},
+		{ID: leftovers, GroupID: home, Kind: models.MealKindLeftovers},
 	}, nil)
 
 	require.NoError(t, svc.DeleteRecipe(ctx, owner, recipeID))
@@ -61,6 +62,8 @@ func TestRecipeService_DeleteRecipeTellsHouseholdsTheirMealsAreGone(t *testing.T
 	require.Equal(t, []recordedEvent{
 		{Type: "meal_plan:deleted", GroupID: home.String(), Payload: map[string]string{"meal_plan_id": dinner.String()}},
 		{Type: "meal_plan:deleted", GroupID: other.String(), Payload: map[string]string{"meal_plan_id": lunch.String()}},
+		// This night stays, but no longer says what it is the leftovers of.
+		{Type: "meal_plan:updated", GroupID: home.String(), Payload: map[string]string{"meal_plan_id": leftovers.String()}},
 	}, events())
 }
 

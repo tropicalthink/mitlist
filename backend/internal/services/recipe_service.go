@@ -447,9 +447,14 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 	if err != nil {
 		return err
 	}
-	// Its planned meals went with it; housemates' apps and widgets drop them.
+	// Its planned meals went with it, and a leftovers night no longer names
+	// it; housemates' apps and widgets follow.
 	for _, p := range plans {
-		publishDomainEvent(s.hub, "meal_plan:deleted", p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
+		event := "meal_plan:deleted"
+		if p.Kind == models.MealKindLeftovers {
+			event = "meal_plan:updated"
+		}
+		publishDomainEvent(s.hub, event, p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
 	}
 	s.publishRecipe("recipe:deleted", existing)
 	return nil
