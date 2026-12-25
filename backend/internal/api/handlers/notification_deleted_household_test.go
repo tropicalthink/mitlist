@@ -40,7 +40,7 @@ func TestNotification_InboxDropsADeletedHousehold(t *testing.T) {
 	// with no household, still named in their data.
 	add("orphan", uuid.Nil, uuid.NewString(), now.Add(-time.Minute))
 
-	_, err := newTestGroupRepo().DeleteGroup(ctx, gone.ID)
+	_, err := newTestGroupRepo().DeleteGroup(ctx, gone.ID, user.ID)
 	require.NoError(t, err)
 
 	var left int

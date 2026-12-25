@@ -11,6 +11,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ChoreRepository handles chore persistence.
@@ -23,22 +24,26 @@ func NewChoreRepository(pool DBTX) *ChoreRepository {
 	return &ChoreRepository{pool: pool}
 }
 
-// InTx runs fn with a repository whose writes are saved together or not at
-// all.
-func (r *ChoreRepository) InTx(ctx context.Context, fn func(ChoreRepo) error) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-	if err := fn(NewChoreRepository(tx)); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
 // CreateChore inserts a new chore.
 func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) error {
+	return insertingChore(chore).Run(ctx, r.pool)
+}
+
+// SaveNewChore inserts a chore with its rotation and, unless nil, its first
+// turn, all or none: a chore saved without its rotation could never be ticked
+// off.
+func (r *ChoreRepository) SaveNewChore(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, first *models.ChoreAssignment) error {
+	insert := insertingChore(chore)
+	state.ChoreID = chore.ID
+	statements := []trip.Statement{insert, insertingRotation(state)}
+	if first == nil {
+		return trip.Save(ctx, r.pool, statements...)
+	}
+	first.ChoreID = chore.ID
+	return r.saveTurns(ctx, chore.ID, &first.UserID, append(statements, insertingTurn(first))...)
+}
+
+func insertingChore(chore *models.Chore) trip.Statement {
 	if chore.ID == uuid.Nil {
 		chore.ID = uuid.New()
 	}
@@ -59,31 +64,46 @@ func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) 
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NOW(), NOW())
 		RETURNING created_at, updated_at
 	`
-	return r.pool.QueryRow(ctx, query,
-		chore.ID, chore.GroupID, chore.Name, chore.Description,
-		chore.RotationType, chore.Frequency, chore.PeriodInterval, periodConfig,
-		chore.StartDate, chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
-		assignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort,
-	).Scan(&chore.CreatedAt, &chore.UpdatedAt)
+	return trip.Statement{
+		SQL: query,
+		Args: []any{
+			chore.ID, chore.GroupID, chore.Name, chore.Description,
+			chore.RotationType, chore.Frequency, chore.PeriodInterval, periodConfig,
+			chore.StartDate, chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
+			assignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort,
+		},
+		Scan: func(row pgx.Row) error { return row.Scan(&chore.CreatedAt, &chore.UpdatedAt) },
+	}
 }
 
-// GetChoreByID retrieves a chore by ID.
-func (r *ChoreRepository) GetChoreByID(ctx context.Context, id uuid.UUID) (*models.Chore, error) {
-	query := `
-		SELECT id, group_id, name, description, rotation_type, frequency,
-			period_interval, period_config, start_date, track_date_only, rollover,
-			assignment_type, assignment_config, is_active, supplies, category, effort, created_at, updated_at
-		FROM chores
-		WHERE id = $1
-	`
-	var c models.Chore
-	err := r.pool.QueryRow(ctx, query, id).Scan(
+// choreColumns are a chore's (c), in choreFields' order.
+const choreColumns = `c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
+	c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
+	c.assignment_type, c.assignment_config, c.is_active, c.supplies, c.category, c.effort, c.created_at, c.updated_at`
+
+func choreFields(c *models.Chore) []any {
+	return []any{
 		&c.ID, &c.GroupID, &c.Name, &c.Description,
 		&c.RotationType, &c.Frequency, &c.PeriodInterval, &c.PeriodConfig,
 		&c.StartDate, &c.TrackDateOnly, &c.Rollover, &c.AssignmentType,
 		&c.AssignmentConfig, &c.IsActive, &c.Supplies, &c.Category, &c.Effort,
 		&c.CreatedAt, &c.UpdatedAt,
-	)
+	}
+}
+
+// GetChoreByID retrieves a chore by ID.
+func (r *ChoreRepository) GetChoreByID(ctx context.Context, id uuid.UUID) (*models.Chore, error) {
+	return r.choreOf(ctx, "$1", id)
+}
+
+// GetChoreOfSubtask is GetChoreByID for a reader that knows only the subtask.
+func (r *ChoreRepository) GetChoreOfSubtask(ctx context.Context, subtaskID uuid.UUID) (*models.Chore, error) {
+	return r.choreOf(ctx, "(SELECT chore_id FROM chore_subtasks WHERE id = $1)", subtaskID)
+}
+
+func (r *ChoreRepository) choreOf(ctx context.Context, chore string, id uuid.UUID) (*models.Chore, error) {
+	var c models.Chore
+	err := r.pool.QueryRow(ctx, `SELECT `+choreColumns+` FROM chores c WHERE c.id = `+chore, id).Scan(choreFields(&c)...)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("chore not found: %w", err)
@@ -96,12 +116,10 @@ func (r *ChoreRepository) GetChoreByID(ctx context.Context, id uuid.UUID) (*mode
 // ListChoresByGroup retrieves chores for a group with pagination.
 func (r *ChoreRepository) ListChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Chore, error) {
 	query := `
-		SELECT id, group_id, name, description, rotation_type, frequency,
-			period_interval, period_config, start_date, track_date_only, rollover,
-			assignment_type, assignment_config, is_active, supplies, category, effort, created_at, updated_at
-		FROM chores
-		WHERE group_id = $1
-		ORDER BY created_at DESC, id DESC
+		SELECT ` + choreColumns + `
+		FROM chores c
+		WHERE c.group_id = $1
+		ORDER BY c.created_at DESC, c.id DESC
 		LIMIT $2 OFFSET $3
 	`
 	limit = clampLimit(limit)
@@ -114,13 +132,7 @@ func (r *ChoreRepository) ListChoresByGroup(ctx context.Context, groupID uuid.UU
 	var chores []models.Chore
 	for rows.Next() {
 		var c models.Chore
-		if err := rows.Scan(
-			&c.ID, &c.GroupID, &c.Name, &c.Description,
-			&c.RotationType, &c.Frequency, &c.PeriodInterval, &c.PeriodConfig,
-			&c.StartDate, &c.TrackDateOnly, &c.Rollover, &c.AssignmentType,
-			&c.AssignmentConfig, &c.IsActive, &c.Supplies, &c.Category, &c.Effort,
-			&c.CreatedAt, &c.UpdatedAt,
-		); err != nil {
+		if err := rows.Scan(choreFields(&c)...); err != nil {
 			return nil, fmt.Errorf("failed to scan chore: %w", err)
 		}
 		chores = append(chores, c)
@@ -221,37 +233,6 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 	return current, zone, nil
 }
 
-// OpenTurnPointsByMember adds up the effort of the open turns each member
-// holds across a group's active chores.
-func (r *ChoreRepository) OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT ca.user_id, SUM(COALESCE(c.effort, $2))::INTEGER
-		FROM chore_assignments ca
-		INNER JOIN chores c ON c.id = ca.chore_id
-		WHERE c.group_id = $1 AND c.is_active AND ca.status = 'pending'
-		GROUP BY ca.user_id
-	`, groupID, choreschedule.DefaultEffort)
-	if err != nil {
-		return nil, fmt.Errorf("failed to count open turn points: %w", err)
-	}
-	defer rows.Close()
-	points := map[uuid.UUID]int{}
-	for rows.Next() {
-		var id uuid.UUID
-		var n int
-		if err := rows.Scan(&id, &n); err != nil {
-			return nil, fmt.Errorf("failed to scan open turn points: %w", err)
-		}
-		points[id] = n
-	}
-	return points, rows.Err()
-}
-
-// RotationContext reads what a fair pick needs: see LoadRotationContext.
-func (r *ChoreRepository) RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
-	return LoadRotationContext(ctx, r.pool, groupID, today)
-}
-
 // ListMemberAway returns the household's holidays that end on or after
 // [from], for its current members, soonest first.
 func (r *ChoreRepository) ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error) {
@@ -283,17 +264,40 @@ func (r *ChoreRepository) ListMemberAway(ctx context.Context, groupID uuid.UUID,
 // away, and for a temporary member every day after their last one. Empty when
 // everyone is there.
 func (r *ChoreRepository) ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
+	return r.absences(ctx, "$1", groupID, from)
+}
+
+// WhereaboutsOfChore answers the time zone of the chore's household and its
+// ListAbsences, for a reader that does not know the household yet; nothing
+// when there is no such chore.
+func (r *ChoreRepository) WhereaboutsOfChore(ctx context.Context, choreID uuid.UUID, from time.Time) (zone string, absences map[uuid.UUID][]choreschedule.DateRange, err error) {
+	const its = "(SELECT group_id FROM chores WHERE id = $1)"
+	err = atOnce(ctx, r.pool, func(ctx context.Context) error {
+		if err := r.pool.QueryRow(ctx, "SELECT household_time_zone("+its+")", choreID).Scan(&zone); err != nil {
+			return fmt.Errorf("household time zone: %w", err)
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		absences, err = r.absences(ctx, its, choreID, from)
+		return err
+	})
+	return zone, absences, err
+}
+
+// absences is ListAbsences of the household that group, an SQL expression
+// over id ($1), names.
+func (r *ChoreRepository) absences(ctx context.Context, group string, id uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT ma.user_id, ma.starts_on, ma.ends_on
 		FROM member_away ma
 		INNER JOIN group_memberships gm
 			ON gm.group_id = ma.group_id AND gm.user_id = ma.user_id AND gm.left_at IS NULL
-		WHERE ma.group_id = $1 AND ma.ends_on >= $2::date
+		WHERE ma.group_id = `+group+` AND ma.ends_on >= $2::date
 		UNION ALL
 		SELECT user_id, leaves_on + 1, (leaves_on + INTERVAL '100 years')::date
 		FROM group_memberships
-		WHERE group_id = $1 AND left_at IS NULL AND leaves_on IS NOT NULL
-	`, groupID, from.Format(time.DateOnly))
+		WHERE group_id = `+group+` AND left_at IS NULL AND leaves_on IS NOT NULL
+	`, id, from.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list absences: %w", err)
 	}
@@ -346,116 +350,144 @@ func (r *ChoreRepository) ListEndedAwayOf(ctx context.Context, groupID, userID u
 	return away, rows.Err()
 }
 
-// SetMemberAway records that a member is away from [start] to [end],
-// replacing any holiday of theirs that had not ended by [start] (one that
-// began earlier is cut short the day before, so past days stay counted).
-func (r *ChoreRepository) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin member away: %w", err)
-	}
-	defer tx.Rollback(ctx)
+// SetMemberAway records that a member is away on [days], replacing any holiday
+// of theirs that had not ended by then (one that began earlier is cut short
+// the day before, so past days stay counted), with [news] of it for the
+// household's feed, and gives their open turns to whom pick says, all or none.
+// Each turn records that it came from them (models.HandedAway). It returns the
+// chores whose turn was passed on.
+func (r *ChoreRepository) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, days choreschedule.DateRange, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error) {
 	// The household first, as leaving takes it, so the two never wait for
 	// each other; then the person, so two taps make one holiday.
-	for _, lock := range []string{
-		`SELECT 1 FROM groups WHERE id = $1 AND $2::uuid IS NOT NULL FOR KEY SHARE`,
-		`SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`,
-	} {
-		if _, err := tx.Exec(ctx, lock, groupID, userID); err != nil {
-			return fmt.Errorf("lock member away: %w", err)
-		}
+	locks := []trip.Statement{
+		{SQL: `SELECT 1 FROM groups WHERE id = $1 FOR NO KEY UPDATE`, Args: []any{groupID}},
+		{SQL: `SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`, Args: []any{groupID, userID}},
 	}
-	if err := endAwayBefore(ctx, tx, groupID, userID, start); err != nil {
-		return err
+	var turns turnsOf
+	tx, err := hold(ctx, r.pool, locks, func(tx pgx.Tx) []func(context.Context) error {
+		return turns.reads(tx, groupID, userID)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("set member away: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+
+	turns.household.AwayOn(userID, days)
+	passed, give, err := turns.pass(groupID, userID, models.HandedAway, pick)
+	if err != nil {
+		return nil, err
+	}
+	start := days.Start.Format(time.DateOnly)
+	writes := append(endAwayBefore(groupID, userID, "$3::date", start), trip.Statement{SQL: `
 		INSERT INTO member_away (group_id, user_id, starts_on, ends_on)
 		VALUES ($1, $2, $3::date, $4::date)
-	`, groupID, userID, start.Format(time.DateOnly), end.Format(time.DateOnly)); err != nil {
-		return fmt.Errorf("insert member away: %w", err)
-	}
-	return tx.Commit(ctx)
+	`, Args: []any{groupID, userID, start, days.End.Format(time.DateOnly)}}, householdChanged(news))
+	return passed, trip.Finish(ctx, tx, append(writes, give...)...)
 }
 
-// ClearMemberAway ends a member's holiday as of [today]: they are home from
-// today on, and the days already away stay counted.
-func (r *ChoreRepository) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error {
-	return endAwayBefore(ctx, r.pool, groupID, userID, today)
+// ClearMemberAway ends a member's holiday as of the household's today: they
+// are home from today on, and the days already away stay counted.
+func (r *ChoreRepository) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error {
+	return trip.Save(ctx, r.pool, endAwayBefore(groupID, userID, "(now() AT TIME ZONE household_time_zone($1))::date")...)
 }
 
-func endAwayBefore(ctx context.Context, db DBTX, groupID, userID uuid.UUID, day time.Time) error {
-	d := day.Format(time.DateOnly)
-	if _, err := db.Exec(ctx, `
-		DELETE FROM member_away
-		WHERE group_id = $1 AND user_id = $2 AND starts_on >= $3::date
-	`, groupID, userID, d); err != nil {
-		return fmt.Errorf("delete member away: %w", err)
+// endAwayBefore ends someone's time away before day, an SQL expression that
+// may use args from $3 on.
+func endAwayBefore(groupID, userID uuid.UUID, day string, args ...any) []trip.Statement {
+	args = append([]any{groupID, userID}, args...)
+	return []trip.Statement{
+		{SQL: `
+			DELETE FROM member_away
+			WHERE group_id = $1 AND user_id = $2 AND starts_on >= ` + day, Args: args},
+		{SQL: `
+			UPDATE member_away SET ends_on = ` + day + ` - 1
+			WHERE group_id = $1 AND user_id = $2 AND ends_on >= ` + day + ` AND starts_on < ` + day, Args: args},
 	}
-	if _, err := db.Exec(ctx, `
-		UPDATE member_away SET ends_on = $3::date - 1
-		WHERE group_id = $1 AND user_id = $2 AND ends_on >= $3::date AND starts_on < $3::date
-	`, groupID, userID, d); err != nil {
-		return fmt.Errorf("end member away: %w", err)
-	}
-	return nil
 }
 
-// ListPendingTurnsOf returns a member's open turns in a group's active
-// chores.
-func (r *ChoreRepository) ListPendingTurnsOf(ctx context.Context, groupID, userID uuid.UUID) ([]models.ChoreAssignment, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT ca.id, ca.chore_id, ca.user_id, ca.status, ca.due_date, ca.assigned_at
+// HeldTurn is an open turn of an active chore, with the chore and its
+// rotation.
+type HeldTurn struct {
+	Turn     models.ChoreAssignment
+	Chore    models.Chore
+	Rotation models.ChoreRotationState
+}
+
+// PassedTurn is a turn to give to To; Next is then the rotation's index.
+type PassedTurn struct {
+	Turn, Chore, To uuid.UUID
+	Next            int
+}
+
+// PickTurns says which of someone's open turns go to whom in their household,
+// or refuses.
+type PickTurns func(held []HeldTurn, household *choreschedule.Household) ([]PassedTurn, error)
+
+// turnsOf is what someone's open turns are passed on from.
+type turnsOf struct {
+	held      []HeldTurn
+	household *choreschedule.Household
+}
+
+func (t *turnsOf) reads(tx pgx.Tx, groupID, userID uuid.UUID) []func(context.Context) error {
+	return []func(context.Context) error{
+		func(ctx context.Context) (err error) {
+			t.held, err = heldTurns(ctx, tx, groupID, userID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			t.household, err = readRotation(ctx, tx, "$1", groupID)
+			return err
+		},
+	}
+}
+
+// pass gives the turns to whom pick says and moves the chores' rotations on,
+// recording on each that it came from userID and why (models.HandedAway,
+// models.HandedLeaving). It answers the chores and what to write.
+func (t *turnsOf) pass(groupID, userID uuid.UUID, reason string, pick PickTurns) (chores []uuid.UUID, give []trip.Statement, err error) {
+	passed, err := pick(t.held, t.household)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, p := range passed {
+		chores = append(chores, p.Chore)
+		give = append(give, trip.Statement{SQL: `
+			UPDATE chore_assignments SET user_id = $2, reminder_sent_at = NULL, handed_from = $3, handed_reason = $4
+			WHERE id = $1
+		`, Args: []any{p.Turn, p.To, userID, reason}}, trip.Statement{SQL: `
+			UPDATE chore_rotation_states SET current_index = $1 WHERE chore_id = $2
+		`, Args: []any{p.Next, p.Chore}})
+		if _, here := t.household.Members[p.To]; !here {
+			// A rotation still naming someone who has moved out.
+			give = append(give, passingOnFormerMembersTurns(groupID)...)
+		}
+	}
+	return chores, give, nil
+}
+
+// heldTurns takes userID's open turns in the household's active chores.
+func heldTurns(ctx context.Context, tx pgx.Tx, groupID, userID uuid.UUID) ([]HeldTurn, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT ca.id, ca.chore_id, ca.user_id, ca.status, ca.due_date, ca.assigned_at,
+			s.id, s.chore_id, s.member_order, s.current_index, `+choreColumns+`
 		FROM chore_assignments ca
 		INNER JOIN chores c ON c.id = ca.chore_id
+		INNER JOIN chore_rotation_states s ON s.chore_id = c.id
 		WHERE c.group_id = $1 AND c.is_active AND ca.user_id = $2 AND ca.status = 'pending'
+		ORDER BY ca.due_date, ca.id
+		FOR KEY SHARE OF c FOR UPDATE OF ca
 	`, groupID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list pending turns: %w", err)
 	}
-	defer rows.Close()
-	var turns []models.ChoreAssignment
-	for rows.Next() {
-		var a models.ChoreAssignment
-		if err := rows.Scan(&a.ID, &a.ChoreID, &a.UserID, &a.Status, &a.DueDate, &a.AssignedAt); err != nil {
-			return nil, fmt.Errorf("failed to scan pending turn: %w", err)
-		}
-		turns = append(turns, a)
-	}
-	return turns, rows.Err()
-}
-
-// PassTurn gives a still-open turn of [from] to [to] and moves the chore's
-// rotation on, in one transaction, recording on the turn that it came from
-// [from] and why ([reason]: models.HandedAway, models.HandedLeaving). False
-// when the turn was no longer [from]'s to give.
-func (r *ChoreRepository) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return false, fmt.Errorf("begin pass turn: %w", err)
-	}
-	defer tx.Rollback(ctx)
-	groupID, err := LockTurnsOf(ctx, tx, state.ChoreID)
-	if err != nil {
-		return false, err
-	}
-	tag, err := tx.Exec(ctx, `
-		UPDATE chore_assignments SET user_id = $3, reminder_sent_at = NULL,
-			handed_from = $2, handed_reason = $4
-		WHERE id = $1 AND user_id = $2 AND status = 'pending'
-	`, assignmentID, from, to, reason)
-	if err != nil {
-		return false, fmt.Errorf("pass turn: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return false, nil
-	}
-	if _, err := tx.Exec(ctx, `UPDATE chore_rotation_states SET current_index = $1 WHERE chore_id = $2`, state.CurrentIndex, state.ChoreID); err != nil {
-		return false, fmt.Errorf("move rotation on: %w", err)
-	}
-	if err := PassOnNewTurn(ctx, tx, groupID, to); err != nil {
-		return false, err
-	}
-	return true, tx.Commit(ctx)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (h HeldTurn, err error) {
+		err = row.Scan(append([]any{
+			&h.Turn.ID, &h.Turn.ChoreID, &h.Turn.UserID, &h.Turn.Status, &h.Turn.DueDate, &h.Turn.AssignedAt,
+			&h.Rotation.ID, &h.Rotation.ChoreID, &h.Rotation.MemberOrder, &h.Rotation.CurrentIndex,
+		}, choreFields(&h.Chore)...)...)
+		return h, err
+	})
 }
 
 // GetChoreLoadByGroup returns the number of chore completions per member for a
@@ -618,16 +650,18 @@ func (r *ChoreRepository) DeleteChore(ctx context.Context, id uuid.UUID) error {
 
 // CreateRotationState inserts a new rotation state for a chore.
 func (r *ChoreRepository) CreateRotationState(ctx context.Context, state *models.ChoreRotationState) error {
-	state.ID = uuid.New()
-	query := `
-		INSERT INTO chore_rotation_states (id, chore_id, member_order, current_index)
-		VALUES ($1, $2, $3, $4)
-	`
-	_, err := r.pool.Exec(ctx, query, state.ID, state.ChoreID, state.MemberOrder, state.CurrentIndex)
-	if err != nil {
+	if err := insertingRotation(state).Run(ctx, r.pool); err != nil {
 		return fmt.Errorf("failed to create rotation state: %w", err)
 	}
 	return nil
+}
+
+func insertingRotation(state *models.ChoreRotationState) trip.Statement {
+	state.ID = uuid.New()
+	return trip.Statement{SQL: `
+		INSERT INTO chore_rotation_states (id, chore_id, member_order, current_index)
+		VALUES ($1, $2, $3, $4)
+	`, Args: []any{state.ID, state.ChoreID, state.MemberOrder, state.CurrentIndex}}
 }
 
 // GetRotationState retrieves the rotation state for a chore.
@@ -677,21 +711,30 @@ func (r *ChoreRepository) GetRotationStatesByChoreIDs(ctx context.Context, chore
 	return states, nil
 }
 
-// UpdateRotationState updates a rotation state.
-func (r *ChoreRepository) UpdateRotationState(ctx context.Context, state *models.ChoreRotationState) error {
-	query := `
+// GetRotationStatesByGroup retrieves the rotation states of a household's
+// chores.
+func (r *ChoreRepository) GetRotationStatesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.ChoreRotationState, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT s.id, s.chore_id, s.member_order, s.current_index
+		FROM chore_rotation_states s
+		JOIN chores c ON c.id = s.chore_id
+		WHERE c.group_id = $1
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get rotation states: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (s models.ChoreRotationState, err error) {
+		err = row.Scan(&s.ID, &s.ChoreID, &s.MemberOrder, &s.CurrentIndex)
+		return s, err
+	})
+}
+
+func movingRotation(state *models.ChoreRotationState) trip.Statement {
+	return trip.Some(notFound("rotation state"), `
 		UPDATE chore_rotation_states
 		SET member_order = $1, current_index = $2
 		WHERE id = $3
-	`
-	tag, err := r.pool.Exec(ctx, query, state.MemberOrder, state.CurrentIndex, state.ID)
-	if err != nil {
-		return fmt.Errorf("failed to update rotation state: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return notFound("rotation state")
-	}
-	return nil
+	`, state.MemberOrder, state.CurrentIndex, state.ID)
 }
 
 // BulkUpdateRotationStates updates member_order and current_index for multiple
@@ -736,46 +779,69 @@ func (r *ChoreRepository) BulkUpdateRotationStates(ctx context.Context, states [
 
 // CreateAssignment inserts a new chore assignment.
 func (r *ChoreRepository) CreateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
-	assignment.ID = uuid.New()
-	query := `
-		INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`
-	return r.givingTurn(ctx, assignment, func(tx DBTX) error {
-		if _, err := tx.Exec(ctx, query,
-			assignment.ID, assignment.ChoreID, assignment.UserID,
-			assignment.Status, assignment.DueDate, assignment.AssignedAt,
-			assignment.CompletedAt, assignment.SkipReason,
-		); err != nil {
-			return fmt.Errorf("failed to create assignment: %w", err)
-		}
-		return nil
-	})
+	insert := insertingTurn(assignment)
+	if assignment.Status != "pending" {
+		return insert.Run(ctx, r.pool)
+	}
+	return r.saveTurns(ctx, assignment.ChoreID, &assignment.UserID, insert)
 }
 
-// givingTurn runs write, which leaves turn with its UserID, and then passes a
-// turn still to do on when that person does not live there: they left while
-// it was being worked out, or an undo put back a turn they once did.
-func (r *ChoreRepository) givingTurn(ctx context.Context, turn *models.ChoreAssignment, write func(DBTX) error) error {
-	if turn.Status != "pending" {
-		return write(r.pool)
+// GiveTurn inserts a chore's next turn and moves its rotation to state.
+func (r *ChoreRepository) GiveTurn(ctx context.Context, state *models.ChoreRotationState, turn *models.ChoreAssignment) error {
+	return r.saveTurns(ctx, turn.ChoreID, &turn.UserID, movingRotation(state), insertingTurn(turn))
+}
+
+// RecordExecution inserts a finished turn of a chore that is nobody's, with
+// who did it when it was done.
+func (r *ChoreRepository) RecordExecution(ctx context.Context, turn *models.ChoreAssignment, completion *models.ChoreCompletion) error {
+	save := []trip.Statement{insertingTurn(turn)}
+	if completion != nil {
+		completion.AssignmentID = turn.ID
+		save = append(save, insertingCompletion(completion))
+	}
+	return trip.Save(ctx, r.pool, save...)
+}
+
+func insertingTurn(a *models.ChoreAssignment) trip.Statement {
+	a.ID = uuid.New()
+	return trip.Statement{SQL: `
+		INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, Args: []any{a.ID, a.ChoreID, a.UserID, a.Status, a.DueDate, a.AssignedAt, a.CompletedAt, a.SkipReason}}
+}
+
+// errMovedOut: the person a turn is left with does not live there.
+var errMovedOut = errors.New("the turn's holder has moved out")
+
+// saveTurns makes changes to the turns of choreID, all or none, with the
+// household's turns locked against anyone else's. holder, unless nil, is whom
+// they leave a turn still to do with; when that person does not live there
+// (they left while it was being worked out, or an undo put back a turn they
+// once did) it is passed on, as nobody would ever do it.
+func (r *ChoreRepository) saveTurns(ctx context.Context, choreID uuid.UUID, holder *uuid.UUID, changes ...trip.Statement) error {
+	changes = append([]trip.Statement{{SQL: lockTurnsOf, Args: []any{choreID}}}, changes...)
+	if holder == nil {
+		return trip.Save(ctx, r.pool, changes...)
+	}
+	err := trip.Save(ctx, r.pool, append(changes, trip.Check(errMovedOut, `EXISTS (
+		SELECT 1 FROM group_memberships gm JOIN chores c ON c.group_id = gm.group_id
+		WHERE c.id = $1 AND gm.user_id = $2 AND gm.left_at IS NULL)`, choreID, *holder))...)
+	if !errors.Is(err, errMovedOut) {
+		return err
 	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin give turn: %w", err)
 	}
 	defer tx.Rollback(ctx)
-	groupID, err := LockTurnsOf(ctx, tx, turn.ChoreID)
-	if err != nil {
+	if err := trip.Owe(ctx, tx, changes...); err != nil {
 		return err
 	}
-	if err := write(tx); err != nil {
-		return err
+	var groupID uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT group_id FROM chores WHERE id = $1`, choreID).Scan(&groupID); err != nil {
+		return fmt.Errorf("household of chore: %w", err)
 	}
-	if err := PassOnNewTurn(ctx, tx, groupID, turn.UserID); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return trip.Finish(ctx, tx, passingOnFormerMembersTurns(groupID)...)
 }
 
 // ListAssignments retrieves assignments for a chore with pagination.
@@ -820,8 +886,18 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 // counting in the chore's history, the household's load and the feed. A turn
 // given a new holder or due date is a turn to remind again; one put back by
 // an undo was reminded already.
-func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
-	query := `
+//
+// change, unless nil, tells the household's feed about it.
+func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment, change *models.ChoreTurnChange) error {
+	save := append([]trip.Statement{updatingTurn(assignment)}, turnChanged(change)...)
+	if assignment.Status != "pending" {
+		return trip.Save(ctx, r.pool, save...)
+	}
+	return r.saveTurns(ctx, assignment.ChoreID, &assignment.UserID, save...)
+}
+
+func updatingTurn(a *models.ChoreAssignment) trip.Statement {
+	return trip.Statement{SQL: `
 		WITH updated AS (
 			UPDATE chore_assignments
 			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5,
@@ -838,23 +914,39 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 			USING updated u
 			WHERE cc.assignment_id = u.id AND u.status <> 'completed'
 		)
-		SELECT COUNT(*) FROM updated
-	`
-	return r.givingTurn(ctx, assignment, func(tx DBTX) error {
-		var updated int
-		err := tx.QueryRow(ctx, query,
-			assignment.UserID, assignment.Status, assignment.DueDate,
-			assignment.CompletedAt, assignment.SkipReason, assignment.ID,
-		).Scan(&updated)
-		if err != nil {
-			return fmt.Errorf("failed to update assignment: %w", err)
-		}
-		if updated == 0 {
-			return notFound("assignment")
-		}
-		return nil
-	})
+		SELECT 1 / COUNT(*) FROM updated
+	`, Args: []any{a.UserID, a.Status, a.DueDate, a.CompletedAt, a.SkipReason, a.ID}, Else: notFound("assignment")}
 }
+
+func turnChanged(c *models.ChoreTurnChange) []trip.Statement {
+	if c == nil {
+		return nil
+	}
+	return []trip.Statement{{SQL: `
+		INSERT INTO chore_turn_changes (group_id, chore_id, kind, changed_by, assignee_before, assignee_after, due_after)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		Args: []any{c.GroupID, c.ChoreID, c.Kind, c.ChangedBy, c.AssigneeBefore, c.AssigneeAfter, c.DueAfter}}}
+}
+
+// ErrTurnMovedOn: a turn is no longer the open one it was read as.
+var ErrTurnMovedOn = errors.New("the turn has moved on")
+
+// UndoTurn makes a finished turn its holder's to do again (see
+// UpdateAssignment). successor, unless nil, is the open turn finishing it
+// started, which goes, and the rotation moves back to state. ErrTurnMovedOn
+// when the successor is no longer open.
+func (r *ChoreRepository) UndoTurn(ctx context.Context, finished, successor *models.ChoreAssignment, state *models.ChoreRotationState) error {
+	var undo []trip.Statement
+	if successor != nil {
+		undo = append(undo, trip.Some(ErrTurnMovedOn,
+			`DELETE FROM chore_assignments WHERE id = $1 AND status = 'pending'`, successor.ID), movingRotation(state))
+	}
+	return r.saveTurns(ctx, finished.ChoreID, &finished.UserID, append(undo, updatingTurn(finished))...)
+}
+
+const lockTurnsOf = `
+	SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
+	WHERE c.id = $1 FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`
 
 // LockTurnsOf holds a chore against its deletion, and its household against
 // someone leaving it, until the transaction ends, and returns the household.
@@ -863,9 +955,7 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 // leaving does.
 func LockTurnsOf(ctx context.Context, tx DBTX, choreID uuid.UUID) (uuid.UUID, error) {
 	var groupID uuid.UUID
-	err := tx.QueryRow(ctx, `
-		SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
-		WHERE c.id = $1 FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`, choreID).Scan(&groupID)
+	err := tx.QueryRow(ctx, lockTurnsOf, choreID).Scan(&groupID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("lock household of chore: %w", err)
 	}
@@ -892,7 +982,8 @@ func PassOnNewTurn(ctx context.Context, tx DBTX, groupID, userID uuid.UUID) erro
 // (c) advances rotation (update state + create next assignment) if both
 // `nextState` and `nextAssignment` are non-nil. Returns processed=false (no
 // error) when the CAS matched no pending row (already processed / concurrent
-// completion), leaving the DB untouched.
+// completion), leaving the DB untouched. change, unless nil, tells the
+// household's feed about it.
 func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 	ctx context.Context,
 	assignmentID uuid.UUID,
@@ -902,74 +993,27 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 	completion *models.ChoreCompletion,
 	nextState *models.ChoreRotationState,
 	nextAssignment *models.ChoreAssignment,
+	change *models.ChoreTurnChange,
 ) (processed bool, err error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return false, fmt.Errorf("failed to begin transaction: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	var groupID uuid.UUID
-	if nextState != nil && nextAssignment != nil {
-		if groupID, err = LockTurnsOf(ctx, tx, nextAssignment.ChoreID); err != nil {
-			return false, err
-		}
-	}
-
-	tag, err := tx.Exec(ctx, `
+	finish := []trip.Statement{trip.Some(ErrTurnMovedOn, `
 		UPDATE chore_assignments
 		SET status = $1, completed_at = $2, skip_reason = $3
 		WHERE id = $4 AND status = 'pending'
-	`, status, completedAt, skipReason, assignmentID)
-	if err != nil {
-		return false, fmt.Errorf("failed to complete assignment: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return false, nil // already processed; rollback is a no-op
-	}
-
+	`, status, completedAt, skipReason, assignmentID)}
 	if completion != nil {
-		if completion.ID == uuid.Nil {
-			completion.ID = uuid.New()
-		}
-		if _, err = tx.Exec(ctx, insertChoreCompletion, completion.ID, completion.AssignmentID, completion.CompletedBy,
-			completion.CompletedAt, completion.Notes); err != nil {
-			return false, fmt.Errorf("failed to record completion: %w", err)
-		}
+		finish = append(finish, insertingCompletion(completion))
 	}
-
+	finish = append(finish, turnChanged(change)...)
 	if nextState != nil && nextAssignment != nil {
-		ut, err := tx.Exec(ctx, `
-			UPDATE chore_rotation_states
-			SET member_order = $1, current_index = $2
-			WHERE id = $3
-		`, nextState.MemberOrder, nextState.CurrentIndex, nextState.ID)
-		if err != nil {
-			return false, fmt.Errorf("failed to update rotation state: %w", err)
-		}
-		if ut.RowsAffected() == 0 {
-			return false, notFound("rotation state")
-		}
-		if nextAssignment.ID == uuid.Nil {
-			nextAssignment.ID = uuid.New()
-		}
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		`, nextAssignment.ID, nextAssignment.ChoreID, nextAssignment.UserID,
-			nextAssignment.Status, nextAssignment.DueDate, nextAssignment.AssignedAt,
-			nextAssignment.CompletedAt, nextAssignment.SkipReason); err != nil {
-			return false, fmt.Errorf("failed to create assignment: %w", err)
-		}
-		if err = PassOnNewTurn(ctx, tx, groupID, nextAssignment.UserID); err != nil {
-			return false, err
-		}
+		err = r.saveTurns(ctx, nextAssignment.ChoreID, &nextAssignment.UserID,
+			append(finish, movingRotation(nextState), insertingTurn(nextAssignment))...)
+	} else {
+		err = trip.Save(ctx, r.pool, finish...)
 	}
-
-	if err = tx.Commit(ctx); err != nil {
-		return false, fmt.Errorf("failed to commit chore completion: %w", err)
+	if errors.Is(err, ErrTurnMovedOn) {
+		return false, nil
 	}
-	return true, nil
+	return err == nil, err
 }
 
 // DeleteAssignment deletes an assignment by ID.
@@ -995,20 +1039,11 @@ const insertChoreCompletion = `
 	WHERE a.id = $2
 `
 
-// CreateCompletion inserts a new chore completion record.
-func (r *ChoreRepository) CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error {
-	completion.ID = uuid.New()
-	tag, err := r.pool.Exec(ctx, insertChoreCompletion,
-		completion.ID, completion.AssignmentID, completion.CompletedBy,
-		completion.CompletedAt, completion.Notes,
-	)
-	if err != nil {
-		return fmt.Errorf("failed to create completion: %w", err)
+func insertingCompletion(c *models.ChoreCompletion) trip.Statement {
+	if c.ID == uuid.Nil {
+		c.ID = uuid.New()
 	}
-	if tag.RowsAffected() == 0 {
-		return notFound("assignment")
-	}
-	return nil
+	return trip.Statement{SQL: insertChoreCompletion, Args: []any{c.ID, c.AssignmentID, c.CompletedBy, c.CompletedAt, c.Notes}}
 }
 
 // GetPendingAssignmentByChore retrieves the most recent pending assignment for a chore.
@@ -1159,6 +1194,20 @@ func (r *ChoreRepository) UpdateSubtask(ctx context.Context, subtask *models.Cho
 			return fmt.Errorf("subtask not found: %w", err)
 		}
 		return fmt.Errorf("failed to update subtask: %w", err)
+	}
+	return nil
+}
+
+// ReorderSubtasks puts the chore's subtasks in the order of ids, all or none;
+// ids are its own.
+func (r *ChoreRepository) ReorderSubtasks(ctx context.Context, choreID uuid.UUID, ids []uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE chore_subtasks cs SET position = o.nth - 1, updated_at = NOW()
+		FROM unnest($2::uuid[]) WITH ORDINALITY AS o(id, nth)
+		WHERE cs.id = o.id AND cs.chore_id = $1
+	`, choreID, ids)
+	if err != nil {
+		return fmt.Errorf("failed to reorder subtasks: %w", err)
 	}
 	return nil
 }

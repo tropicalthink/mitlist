@@ -17,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
@@ -134,20 +135,16 @@ func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID
 		return nil, "", "", err
 	}
 	if s.authRepo != nil {
-		type budget struct {
-			key    string
-			limit  int
-			window time.Duration
-		}
+		type budget = repositories.LoginLimit
 		var budgets []budget
 		// Held per install: the address's own budgets can be looser.
 		perInstall := false
 		if installID != "" {
-			budgets = append(budgets, budget{guestQuotaKey("install", installID), 3, 30 * 24 * time.Hour})
+			budgets = append(budgets, budget{Identifier: guestQuotaKey("install", installID), Limit: 3, Window: 30 * 24 * time.Hour})
 			perInstall = true
 		}
 		if device := deviceQuotaIdentity(rawInstallID); device != "" && s.limits.PerDeviceDay > 0 {
-			budgets = append(budgets, budget{guestQuotaKey("device", device), s.limits.PerDeviceDay, 24 * time.Hour})
+			budgets = append(budgets, budget{Identifier: guestQuotaKey("device", device), Limit: s.limits.PerDeviceDay, Window: 24 * time.Hour})
 			perInstall = true
 		}
 		// One count per address whatever the request carries, checked against
@@ -158,17 +155,15 @@ func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID
 			ipHour, ipDay = s.limits.PerIPHourWithInstall, guestIPDayLimitWithInstall
 		}
 		if ipHour > 0 {
-			budgets = append(budgets, budget{guestQuotaKey("ip-hour", ip), ipHour, time.Hour})
+			budgets = append(budgets, budget{Identifier: guestQuotaKey("ip-hour", ip), Limit: ipHour, Window: time.Hour})
 		}
-		budgets = append(budgets, budget{guestQuotaKey("ip", ip), ipDay, 24 * time.Hour})
-		for _, b := range budgets {
-			allowed, err := s.authRepo.ReserveLoginAttempt(ctx, b.key, b.limit, b.window)
-			if err != nil {
-				return nil, "", "", err
-			}
-			if !allowed {
-				return nil, "", "", ErrGuestCreationLimit
-			}
+		budgets = append(budgets, budget{Identifier: guestQuotaKey("ip", ip), Limit: ipDay, Window: 24 * time.Hour})
+		allowed, err := s.authRepo.ReserveLoginAttempts(ctx, budgets...)
+		if err != nil {
+			return nil, "", "", err
+		}
+		if !allowed {
+			return nil, "", "", ErrGuestCreationLimit
 		}
 	}
 	return s.createGuest(ctx, profile)
@@ -220,25 +215,26 @@ func (s *GuestService) createGuest(ctx context.Context, profile GuestProfile) (*
 		IsVerified: true,
 		IsGuest:    true,
 	}
-	if err := s.userRepo.Create(ctx, user); err != nil {
-		return nil, "", "", fmt.Errorf("create guest: %w", err)
-	}
 	// The language decides the words of the guest's notifications, and the
 	// zone the days of a household made without one (CreateGroup).
 	if profile.Language != "" {
-		language := profile.Language
-		if err := s.userRepo.SetLanguage(ctx, user.ID, &language); err != nil {
-			return nil, "", "", fmt.Errorf("set guest language: %w", err)
-		}
-		user.Language = &language
+		user.Language = &profile.Language
 	}
-	if profile.TimeZone != "" {
-		if err := s.userRepo.SetTimeZone(ctx, user.ID, profile.TimeZone); err != nil {
-			return nil, "", "", fmt.Errorf("set guest time zone: %w", err)
-		}
+	tokens := func() (string, string, error) {
+		return s.jwtService.GenerateTokenPair(user.ID.String(), []string{"guest"})
 	}
-
-	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), []string{"guest"})
+	var session []trip.Statement
+	if jwtService, ok := s.jwtService.(sessionOpener); ok {
+		opening, opened, err := jwtService.OpenSession(user.ID.String(), []string{"guest"})
+		if err != nil {
+			return nil, "", "", fmt.Errorf("generate tokens: %w", err)
+		}
+		session, tokens = []trip.Statement{opening}, opened
+	}
+	if err := s.userRepo.CreateGuest(ctx, user, profile.TimeZone, session...); err != nil {
+		return nil, "", "", fmt.Errorf("create guest: %w", err)
+	}
+	access, refresh, err := tokens()
 	if err != nil {
 		return nil, "", "", fmt.Errorf("generate tokens: %w", err)
 	}

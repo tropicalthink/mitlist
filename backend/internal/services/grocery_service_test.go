@@ -107,12 +107,12 @@ func TestGroceryService_RecordCorrectionUsesTransaction(t *testing.T) {
 		WithArgs(groupID).
 		WillReturnRows(pgxmock.NewRows([]string{"current_version"}).AddRow(int64(4)))
 	pool.ExpectExec("INSERT INTO canonical_items").
-		WithArgs(canonicalID, groupID, "Milch", "milk", "dairy", "l", int64(4), pgxmock.AnyArg()).
+		WithArgs(groupID, []uuid.UUID{canonicalID}, []string{"Milch"}, []string{"milk"}, []string{"dairy"}, []string{"l"}, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	pool.ExpectExec("INSERT INTO corrections").
 		WithArgs(
-			pgxmock.AnyArg(),
 			groupID,
+			pgxmock.AnyArg(),
 			&userID,
 			"household",
 			"alias",
@@ -120,12 +120,11 @@ func TestGroceryService_RecordCorrectionUsesTransaction(t *testing.T) {
 			&canonicalID,
 			pgxmock.AnyArg(),
 			"manual_review",
-			int64(4),
 			pgxmock.AnyArg(),
 		).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	pool.ExpectExec("INSERT INTO item_aliases").
-		WithArgs(pgxmock.AnyArg(), groupID, canonicalID, "melk", "de", "correction", int64(4), pgxmock.AnyArg()).
+		WithArgs(groupID, pgxmock.AnyArg(), canonicalID, "melk", "de", "correction", pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	pool.ExpectCommit()
 
@@ -171,12 +170,11 @@ func TestGroceryService_UpdateAislesUsesTransaction(t *testing.T) {
 		WithArgs(groupID).
 		WillReturnRows(pgxmock.NewRows([]string{"current_version"}).AddRow(int64(7)))
 	pool.ExpectExec("INSERT INTO canonical_items").
-		WithArgs(groupID, int64(7), pgxmock.AnyArg(), []uuid.UUID{canonicalID}).
+		WithArgs(groupID, pgxmock.AnyArg(), []uuid.UUID{canonicalID}).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	pool.ExpectExec("INSERT INTO store_aisles").
 		WithArgs(
 			groupID,
-			int64(7),
 			pgxmock.AnyArg(),
 			pgxmock.AnyArg(),
 			[]*uuid.UUID{nil},

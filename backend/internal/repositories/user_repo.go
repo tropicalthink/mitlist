@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // UserRepository provides data access for users.
@@ -32,45 +33,36 @@ func (r *UserRepository) HasActiveAccount(ctx context.Context) (bool, error) {
 
 // Create inserts a new user and populates generated fields.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
+	return insertingUser(user).Run(ctx, r.db)
+}
+
+// CreateGuest creates a guest with their language and time zone ("" for
+// unknown), and opens their session, all or nothing.
+func (r *UserRepository) CreateGuest(ctx context.Context, user *models.User, timeZone string, session ...trip.Statement) error {
+	return trip.Save(ctx, r.db, append([]trip.Statement{insertingUser(user), {
+		SQL:  `UPDATE users SET language = $2, time_zone = NULLIF($3, '') WHERE id = $1`,
+		Args: []any{user.ID, user.Language, timeZone},
+	}}, session...)...)
+}
+
+func insertingUser(user *models.User) trip.Statement {
 	if user.ID == uuid.Nil {
 		user.ID = uuid.New()
 	}
 	now := time.Now().UTC()
 	user.CreatedAt = now
 	user.UpdatedAt = now
-
-	query := `
+	return trip.Statement{SQL: `
 		INSERT INTO users (id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
-	`
-	return r.db.QueryRow(ctx, query,
-		user.ID,
-		user.Email,
-		user.PasswordHash,
-		user.FirstName,
-		user.LastName,
-		user.AvatarURL,
-		user.IsActive,
-		user.IsVerified,
-		user.IsGuest,
-		user.TipsEmailsEnabled,
-		user.CreatedAt,
-		user.UpdatedAt,
-	).Scan(
-		&user.ID,
-		&user.Email,
-		&user.PasswordHash,
-		&user.FirstName,
-		&user.LastName,
-		&user.AvatarURL,
-		&user.IsActive,
-		&user.IsVerified,
-		&user.IsGuest,
-		&user.TipsEmailsEnabled,
-		&user.CreatedAt,
-		&user.UpdatedAt,
-	)
+	`,
+		Args: []any{user.ID, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.AvatarURL, user.IsActive,
+			user.IsVerified, user.IsGuest, user.TipsEmailsEnabled, user.CreatedAt, user.UpdatedAt},
+		Scan: func(row pgx.Row) error {
+			return row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName, &user.AvatarURL, &user.IsActive,
+				&user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt)
+		}}
 }
 
 // GetByID retrieves a user by ID, excluding soft-deleted records.
@@ -105,6 +97,22 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Use
 	return &user, nil
 }
 
+// accessStands is whether the access token $2, issued at $3, of a users row
+// still counts.
+const accessStands = `deleted_at IS NULL
+			AND is_active
+			AND auth_valid_after <= $3
+			AND NOT EXISTS (
+				SELECT 1 FROM auth_access_revocations r
+				WHERE r.jti = $2 AND r.expires_at > NOW()
+			)`
+
+// ProvesAccess is a statement that refuses unless GetByAccessToken would let
+// the user in, to change things too (services: active and verified).
+func (r *UserRepository) ProvesAccess(id uuid.UUID, jti string, issuedAt time.Time) trip.Statement {
+	return trip.Check(trip.ErrWaits, `EXISTS (SELECT 1 FROM users WHERE id = $1 AND is_verified AND `+accessStands+`)`, id, jti, issuedAt)
+}
+
 // GetByAccessToken loads a user and atomically evaluates the persistent access
 // token predicates that would otherwise require a separate database round trip.
 func (r *UserRepository) GetByAccessToken(
@@ -117,13 +125,12 @@ func (r *UserRepository) GetByAccessToken(
 		SELECT id, email, password_hash, first_name, last_name, avatar_url,
 			is_active, is_verified, is_guest, tips_emails_enabled, language, created_at, updated_at,
 			last_active_at,
-			deleted_at IS NULL
-			AND is_active
-			AND auth_valid_after <= $3
-			AND NOT EXISTS (
-				SELECT 1 FROM auth_access_revocations r
-				WHERE r.jti = $2 AND r.expires_at > NOW()
-			) AS access_active
+			` + accessStands + ` AS access_active,
+			ARRAY(
+				SELECT gm.group_id FROM group_memberships gm
+				WHERE gm.user_id = users.id AND ` + livesThere + `
+			) AS households,
+			guest_last_seen_at
 		FROM users
 		WHERE id = $1
 	`
@@ -145,6 +152,8 @@ func (r *UserRepository) GetByAccessToken(
 		&user.UpdatedAt,
 		&user.LastActiveAt,
 		&accessActive,
+		&user.Households,
+		&user.GuestLastSeenAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -412,6 +421,27 @@ func (r *UserRepository) HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid
 }
 
 // SetTimeZone stores the IANA zone the user's device reported.
+// ProfileEdit is what goes with an edit of a person's profile.
+type ProfileEdit struct {
+	// Language says that user.Language is a new one, nil included.
+	Language bool
+	// TimeZone is their device's, nil when it was not said.
+	TimeZone *string
+}
+
+// UpdateProfile saves how a person is shown and what they chose, all or
+// nothing, and nothing else of them.
+func (r *UserRepository) UpdateProfile(ctx context.Context, user *models.User, with ProfileEdit) error {
+	user.UpdatedAt = time.Now().UTC()
+	return trip.Some(notFound("user"), `
+		UPDATE users
+		SET first_name = $2, last_name = $3, avatar_url = $4, tips_emails_enabled = $5, updated_at = $6,
+		    language = CASE WHEN $7 THEN $8 ELSE language END, time_zone = COALESCE($9, time_zone)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		user.ID, user.FirstName, user.LastName, user.AvatarURL, user.TipsEmailsEnabled, user.UpdatedAt,
+		with.Language, user.Language, with.TimeZone).Run(ctx, r.db)
+}
+
 func (r *UserRepository) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
 	_, err := r.db.Exec(ctx, `UPDATE users SET time_zone = $2 WHERE id = $1 AND deleted_at IS NULL`, id, zone)
 	return err

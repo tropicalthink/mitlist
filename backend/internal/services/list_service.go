@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -41,16 +42,17 @@ type ListService struct {
 	expenses expenseCreator
 }
 
-// expenseCreator records an expense split equally between the given members.
+// expenseCreator makes the expense of a list (FinanceService).
 type expenseCreator interface {
-	CreateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitUserIDs []uuid.UUID) error
+	EqualExpense(payer uuid.UUID, amount int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error)
+	ExpenseCreated(ctx context.Context, userID uuid.UUID, expense *models.Expense)
 	GetExpense(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, error)
 }
 
 // generatedExpenseGuard charges each priced list item in one expense
 // (repositories.ListRepository.GenerateExpenseOnce).
 type generatedExpenseGuard interface {
-	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func(totalCents int64) (uuid.UUID, error)) (uuid.UUID, bool, error)
+	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, decide func(repositories.ListCharge) (*models.Expense, []models.Split, error)) error
 }
 
 // SetExpenses injects the finance service that records a list's expense.
@@ -80,8 +82,11 @@ func (s *ListService) SetAttachments(a attachmentDeleter) { s.attachments = a }
 // broadcastListPush persists in-app feed rows and sends push to all group members
 // except the actor. Uses the dispatcher when available (persist+push); falls back
 // to push-only when only pushSvc is set.
-func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, actorID uuid.UUID, actorName, itemName, title, body string) {
+func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, actorID uuid.UUID, actorName string, itemNames []string) {
+	title := list.Name + " updated"
+	saying := func(itemName string) string { return actorName + " added " + itemName + " to " + list.Name }
 	if s.dispatcher != nil {
+		itemName := itemNames[len(itemNames)-1]
 		notifPayload := models.NotificationPayload{
 			Screen:     models.ScreenListDetail,
 			EntityType: models.EntityTypeList,
@@ -90,28 +95,31 @@ func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, 
 			ActorName:  actorName,
 			EntityName: list.Name,
 			ItemName:   itemName,
+			ItemNames:  itemNames,
 		}
-		_ = s.dispatcher.DispatchToGroup(ctx, list.GroupID, actorID, models.NotificationTypeListItemAdded, title, body, notifPayload)
+		_ = s.dispatcher.DispatchToGroup(ctx, list.GroupID, actorID, models.NotificationTypeListItemAdded, title, saying(itemName), notifPayload)
 		return
 	}
 	if s.pushSvc == nil {
 		return
 	}
-	payload := listPushPayload{
-		Title: title,
-		Body:  body,
-		Data: models.NotificationPayload{
-			Screen:     models.ScreenListDetail,
-			EntityType: models.EntityTypeList,
-			ID:         list.ID.String(),
-			GroupID:    list.GroupID.String(),
-			ActorName:  actorName,
-			EntityName: list.Name,
-			ItemName:   itemName,
-		},
+	for _, itemName := range itemNames {
+		payload := listPushPayload{
+			Title: title,
+			Body:  saying(itemName),
+			Data: models.NotificationPayload{
+				Screen:     models.ScreenListDetail,
+				EntityType: models.EntityTypeList,
+				ID:         list.ID.String(),
+				GroupID:    list.GroupID.String(),
+				ActorName:  actorName,
+				EntityName: list.Name,
+				ItemName:   itemName,
+			},
+		}
+		data, _ := json.Marshal(payload)
+		_ = s.pushSvc.BroadcastToGroupExcluding(list.GroupID, actorID, string(data))
 	}
-	data, _ := json.Marshal(payload)
-	_ = s.pushSvc.BroadcastToGroupExcluding(list.GroupID, actorID, string(data))
 }
 
 // queueListItemNotification enqueues an item-added digest entry for the add
@@ -119,11 +127,21 @@ func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, 
 // end-of-session summary counts every item the person added. Digest-only by
 // design: the legacy push-only fallback would send one raw push per item,
 // which is exactly the spam the digest exists to prevent.
-func (s *ListService) queueListItemNotification(ctx context.Context, list *models.List, actorID uuid.UUID, actorName, itemName string) {
+func (s *ListService) queueListItemNotification(ctx context.Context, list *models.List, user *models.User, itemName string) {
 	if s.dispatcher == nil {
 		return
 	}
-	s.broadcastListPush(ctx, list, actorID, actorName, itemName, list.Name+" updated", actorName+" added "+itemName+" to "+list.Name)
+	s.tellOfItem(ctx, list, user, itemName)
+}
+
+// tellOfItem tells the household that user added an item.
+func (s *ListService) tellOfItem(ctx context.Context, list *models.List, user *models.User, itemName string) {
+	if s.dispatcher == nil && s.pushSvc == nil {
+		return
+	}
+	tellOfName(ctx, user.ID, list.ID, itemName, func(ctx context.Context, names []string) {
+		s.broadcastListPush(ctx, list, user.ID, displayName(theirs(ctx, user)), names)
+	})
 }
 
 // publishItem emits an SSE event for a list item mutation made in ctx.
@@ -220,7 +238,7 @@ func (s *ListService) GetList(ctx context.Context, user *models.User, listID uui
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
@@ -235,19 +253,40 @@ func (s *ListService) GetList(ctx context.Context, user *models.User, listID uui
 
 const listHubPreviewLines = 4
 
+// cardsPager reads the cards of a page of lists without being told which
+// lists are on it, so both are asked together.
+type cardsPager interface {
+	ListCardsOfPage(ctx context.Context, groupID uuid.UUID, limit, offset, perList int) (map[uuid.UUID]models.ListCard, error)
+}
+
 // ListLists returns all lists for a group the user belongs to, each with
 // the first lines of its items and how many it has.
 func (s *ListService) ListLists(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error) {
-	lists, err := s.ListListsWithoutPreviews(ctx, user, groupID, limit, offset)
+	var lists []models.List
+	var cards map[uuid.UUID]models.ListCard
+	pages, together := s.listRepo.(cardsPager)
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			lists, err = s.ListListsWithoutPreviews(ctx, user, groupID, limit, offset)
+			return err
+		},
+		func(ctx context.Context) error {
+			if together {
+				cards, _ = pages.ListCardsOfPage(ctx, groupID, limit, offset, listHubPreviewLines)
+			}
+			return nil
+		})
 	if err != nil || len(lists) == 0 {
 		return lists, err
 	}
-	ids := make([]uuid.UUID, len(lists))
-	for i := range lists {
-		ids[i] = lists[i].ID
+	if !together {
+		ids := make([]uuid.UUID, len(lists))
+		for i := range lists {
+			ids[i] = lists[i].ID
+		}
+		cards, _ = s.listRepo.ListCardsByListIDs(ctx, ids, listHubPreviewLines)
 	}
-	cards, err := s.listRepo.ListCardsByListIDs(ctx, ids, listHubPreviewLines)
-	if err != nil {
+	if cards == nil {
 		return lists, nil
 	}
 	for i := range lists {
@@ -374,6 +413,26 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
+	if item.Quantity <= 0 {
+		item.Quantity = 1
+	}
+	// Append at the end of the list (the repo resolves the sentinel to max+1).
+	item.Position = -1
+	wrong := checkItem(item)
+	if item.ID == uuid.Nil {
+		add := *item
+		add.ID = replay.Next(ctx, "list item")
+		change := &repositories.ItemChange{ListID: item.ListID, New: &add}
+		list, err := s.changeItemAhead(ctx, user, change, wrong)
+		if err == nil {
+			*item = change.Item
+			s.publishItem(ctx, "list:item_created", list.GroupID, item)
+			s.tellOfItem(ctx, list, user, item.Name)
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return err
+		}
+	}
 	list, err := s.listByID(ctx, item.ListID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -384,24 +443,8 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return err
 	}
-	if err := validation.RequiredString(item.Name, "name"); err != nil {
-		return &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
-		return &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if item.Note != "" {
-		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
-			return &api.ValidationError{Field: "note", Message: err.Error()}
-		}
-	}
-	if item.Quantity <= 0 {
-		item.Quantity = 1
-	}
-	// Append at the end of the list (the repo resolves the sentinel to max+1).
-	item.Position = -1
-	if err := checkItemNumbers(item); err != nil {
-		return err
+	if wrong != nil {
+		return wrong
 	}
 	if done, err := createOnce(ctx, "list item", &item.ID, func(id uuid.UUID) error {
 		// A housemate may have deleted it since: it stays deleted.
@@ -418,8 +461,7 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 		return err
 	}
 	s.publishItem(ctx, "list:item_created", list.GroupID, item)
-	actorName := displayName(user)
-	s.broadcastListPush(ctx, list, user.ID, actorName, item.Name, list.Name+" updated", actorName+" added "+item.Name+" to "+list.Name)
+	s.tellOfItem(ctx, list, user, item.Name)
 	return nil
 }
 
@@ -445,80 +487,103 @@ func (s *ListService) GetItem(ctx context.Context, user *models.User, itemID uui
 	return item, nil
 }
 
-// UpdateItem updates an existing list item.
-// PatchItem applies patch to item itemID as it is now and saves the result:
-// the item is read once for the whole edit. An error from patch is returned
-// as it is, and nothing is saved.
-func (s *ListService) PatchItem(ctx context.Context, user *models.User, itemID uuid.UUID, patch func(item *models.ListItem) error) (*models.ListItem, error) {
+// PatchItem applies patch to item itemID as it is now and saves the result.
+// When the item has changed since the edit was begun it is answered as
+// conflict, and nothing is saved.
+func (s *ListService) PatchItem(ctx context.Context, user *models.User, listID, itemID uuid.UUID, patch *models.ItemPatch) (saved, conflict *models.ListItem, err error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	item, err := s.listRepo.GetItemByID(ctx, itemID)
+	// What the patch sets is checked by itself, with a line that is fine
+	// where it says nothing.
+	alone := models.ListItem{Name: "-", Quantity: 1}
+	patch.Apply(&alone)
+	change := &repositories.ItemChange{ListID: listID, ItemID: itemID, Patch: patch}
+	list, err := s.changeItemAhead(ctx, user, change, checkItem(&alone))
+	if err == nil {
+		s.publishItem(ctx, "list:item_updated", list.GroupID, &change.Item)
+		return &change.Item, nil, nil
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return nil, nil, err
+	}
+
+	item, list, err := s.itemToChange(ctx, user, listID, itemID)
 	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, &api.NotFoundError{Resource: "list item", ID: itemID.String()}
-		}
-		return nil, fmt.Errorf("failed to get item: %w", err)
+		return nil, nil, err
 	}
-	list, err := s.listByID(ctx, item.ListID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get list: %w", err)
+	if patch.Outdated(item) {
+		return nil, item, nil
 	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return nil, err
-	}
-	listID := item.ListID
 	before := *item
-	if err := patch(item); err != nil {
-		return nil, err
-	}
-	// An item stays on its list.
-	item.ID, item.ListID = itemID, listID
-	if err := validation.RequiredString(item.Name, "name"); err != nil {
-		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
-		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if item.Note != "" {
-		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
-			return nil, &api.ValidationError{Field: "note", Message: err.Error()}
-		}
-	}
-	if item.Quantity <= 0 {
-		return nil, &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
-	}
-	if err := checkItemNumbers(item); err != nil {
-		return nil, err
+	patch.Apply(item)
+	if err := checkItem(item); err != nil {
+		return nil, nil, err
 	}
 	// A tick in this edit is this person's (the household feed says who).
 	item.CheckedBy = &user.ID
 	// Only what the edit changed is written: a housemate's tick or note saved
 	// since the item was read stays.
 	if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
-	return item, nil
+	return item, nil, nil
+}
+
+// itemToChange reads an item and the list it is on, which user must live
+// with. listID is the list the request names, read at the same time; an item
+// that has another keeps its own.
+func (s *ListService) itemToChange(ctx context.Context, user *models.User, listID, itemID uuid.UUID) (*models.ListItem, *models.List, error) {
+	var item *models.ListItem
+	var list *models.List
+	var listErr error
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			item, err = s.listRepo.GetItemByID(ctx, itemID)
+			if err == pgx.ErrNoRows {
+				return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
+			}
+			if err != nil {
+				return fmt.Errorf("failed to get item: %w", err)
+			}
+			return nil
+		},
+		func(ctx context.Context) error {
+			list, listErr = s.listByID(ctx, listID)
+			return nil
+		})
+	if err != nil {
+		return nil, nil, err
+	}
+	if item.ListID != listID {
+		list, listErr = s.listByID(ctx, item.ListID)
+	}
+	if listErr != nil {
+		return nil, nil, fmt.Errorf("failed to get list: %w", listErr)
+	}
+	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
+		return nil, nil, err
+	}
+	return item, list, nil
 }
 
 // DeleteItem soft-deletes a list item.
-func (s *ListService) DeleteItem(ctx context.Context, user *models.User, itemID uuid.UUID) error {
+func (s *ListService) DeleteItem(ctx context.Context, user *models.User, listID, itemID uuid.UUID) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	item, err := s.listRepo.GetItemByID(ctx, itemID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
-		}
-		return fmt.Errorf("failed to get item: %w", err)
+	change := &repositories.ItemChange{ListID: listID, ItemID: itemID, Delete: true}
+	list, err := s.changeItemAhead(ctx, user, change, nil)
+	if err == nil {
+		s.publishItem(ctx, "list:item_deleted", list.GroupID, &change.Item)
 	}
-	list, err := s.listByID(ctx, item.ListID)
-	if err != nil {
-		return fmt.Errorf("failed to get list: %w", err)
+	if !errors.Is(err, trip.ErrWaits) {
+		return err
 	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
+
+	item, list, err := s.itemToChange(ctx, user, listID, itemID)
+	if err != nil {
 		return err
 	}
 	if err := s.listRepo.SoftDeleteItem(ctx, itemID); err != nil {
@@ -565,31 +630,34 @@ func (s *ListService) ListItems(ctx context.Context, user *models.User, listID u
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	var items []models.ListItem
+	err := trip.Together(ctx,
+		func(ctx context.Context) error {
+			_, err := s.GetList(ctx, user, listID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			items, err = s.listRepo.ListItemsByList(ctx, listID, limit, offset)
+			return err
+		})
 	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return nil, fmt.Errorf("failed to get list: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return nil, err
 	}
-	return s.listRepo.ListItemsByList(ctx, listID, limit, offset)
+	return items, nil
 }
 
-// OpenItemsOfLists returns the first show open items of each of the
-// household's lists in listIDs and how many open items are among its first
-// window items, keyed by list id, checking membership once. A list id that is
-// not the household's gets nothing.
-func (s *ListService) OpenItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+// OpenItemsOfNewestLists returns the first show open items of each of the
+// household's newest lists, those ListListsWithoutPreviews answers with, and
+// how many open items are among its first window items, keyed by list id,
+// checking membership once.
+func (s *ListService) OpenItemsOfNewestLists(ctx context.Context, user *models.User, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
-	return s.listRepo.OpenItemsOfGroupLists(ctx, groupID, listIDs, window, show)
+	return s.listRepo.OpenItemsOfNewestLists(ctx, groupID, newest, window, show)
 }
 
 // ClearItems removes all active items, or only checked items, from a list.
@@ -632,6 +700,31 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	if amount <= 0 {
 		return nil, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 	}
+	add := &models.ListItem{
+		ListID:          listID,
+		Name:            name,
+		Quantity:        amount,
+		Unit:            unit,
+		Note:            note,
+		CanonicalItemID: canonicalItemID,
+		ForMealPlanID:   links.ForMealPlanID,
+		ForChoreID:      links.ForChoreID,
+		AddedBy:         &user.ID,
+		Position:        -1, // append at the end (repo resolves to max+1)
+	}
+	if id := replay.Next(ctx, "list item"); id != uuid.Nil {
+		topUp := *add
+		topUp.ID = id
+		change := &repositories.ItemChange{ListID: listID, TopUp: &topUp, Max: maxItemQuantity}
+		list, err := s.changeItemAhead(ctx, user, change, checkItemNumbers(&topUp))
+		if err == nil {
+			s.tellAmountAdded(ctx, list, user, &change.Item, change.Made)
+			return &change.Item, nil
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return nil, err
+		}
+	}
 	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -647,11 +740,8 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	// a line without one takes this one), else a new line is made. Adds and
 	// removals of one name wait for each other, so each one counts and two
 	// never make two lines.
-	var (
-		newID uuid.UUID
-		made  *models.ListItem
-	)
-	if done, err := createOnce(ctx, "list item", &newID, func(id uuid.UUID) (err error) {
+	var made *models.ListItem
+	if done, err := createOnce(ctx, "list item", &add.ID, func(id uuid.UUID) (err error) {
 		made, err = s.listRepo.GetItemEvenDeleted(ctx, id)
 		if err == nil {
 			s.publishItem(ctx, "list:item_created", list.GroupID, made)
@@ -660,19 +750,7 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	}); done || err != nil {
 		return made, err
 	}
-	item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
-		ID:              newID,
-		ListID:          listID,
-		Name:            name,
-		Quantity:        amount,
-		Unit:            unit,
-		Note:            note,
-		CanonicalItemID: canonicalItemID,
-		ForMealPlanID:   links.ForMealPlanID,
-		ForChoreID:      links.ForChoreID,
-		AddedBy:         &user.ID,
-		Position:        -1, // append at the end (repo resolves to max+1)
-	}, checkItemNumbers)
+	item, created, err := s.listRepo.AddAmountByName(ctx, add, checkItemNumbers)
 	if err != nil {
 		var invalid *api.ValidationError
 		if errors.As(err, &invalid) {
@@ -680,13 +758,17 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		}
 		return nil, fmt.Errorf("failed to add item: %w", err)
 	}
+	s.tellAmountAdded(ctx, list, user, item, created)
+	return item, nil
+}
+
+func (s *ListService) tellAmountAdded(ctx context.Context, list *models.List, user *models.User, item *models.ListItem, made bool) {
 	event := "list:item_updated"
-	if created {
+	if made {
 		event = "list:item_created"
 	}
 	s.publishItem(ctx, event, list.GroupID, item)
-	s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
-	return item, nil
+	s.queueListItemNotification(ctx, list, user, item.Name)
 }
 
 // ListItemAmountInput is a single item to add or merge in AddItemsBatch.
@@ -698,7 +780,14 @@ type ListItemAmountInput struct {
 	CanonicalItemID *uuid.UUID
 }
 
-// AddItemsBatch adds or merges multiple items into a list, all of them or none.
+// groceryWord is a name as the household's grocery words are written.
+func groceryWord(name string) string {
+	return strings.Join(strings.Fields(strings.ToLower(name)), " ")
+}
+
+// AddItemsBatch adds or merges multiple items into a list, all of them or
+// none. One without a grocery link is linked by its name when the household
+// knows it.
 func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, listID uuid.UUID, inputs []ListItemAmountInput) ([]models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
@@ -707,7 +796,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 		return nil, nil
 	}
 
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
@@ -719,6 +808,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 	}
 
 	adds := make([]models.ListItem, 0, len(inputs))
+	words := repositories.GroceryWords{GroupID: list.GroupID}
 	for _, input := range inputs {
 		name := strings.TrimSpace(input.Name)
 		if name == "" {
@@ -736,11 +826,12 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			AddedBy:         &user.ID,
 			Position:        -1, // append at the end (repo resolves to max+1)
 		})
+		words.Words = append(words.Words, groceryWord(name))
 	}
 	// All of them or none, and once for the request: sent again because its
 	// answer was lost, it is answered with the lines its amounts went onto.
-	batch, _ := replay.ID(ctx, "list item batch")
-	added, again, err := s.listRepo.AddAmounts(ctx, batch, user.ID, listID, adds, checkItemNumbers)
+	batch := replay.ID(ctx, "list item batch")
+	added, again, err := s.listRepo.AddAmounts(ctx, batch, user.ID, listID, adds, words, checkItemNumbers)
 	if err != nil {
 		var invalid *api.ValidationError
 		if errors.As(err, &invalid) {
@@ -757,7 +848,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 		}
 		s.publishItem(ctx, event, list.GroupID, item)
 		if !again {
-			s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
+			s.queueListItemNotification(ctx, list, user, item.Name)
 		}
 		result = append(result, *item)
 	}
@@ -777,23 +868,22 @@ func (s *ListService) RemoveItemAmount(ctx context.Context, user *models.User, l
 	if amount <= 0 {
 		return nil, false, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return nil, false, fmt.Errorf("failed to get list: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return nil, false, err
-	}
-
 	// Taken off in place, waiting for other adds and removals of the name.
-	item, removed, err := s.listRepo.RemoveAmountByName(ctx, listID, name, unit, amount)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, false, nil
-		}
+	var list *models.List
+	var refused error
+	item, removed, err := s.listRepo.RemoveAmountByName(ctx, listID, name, unit, amount, func(l *models.List) error {
+		list = l
+		refused = s.requireMembership(ctx, user.ID, l.GroupID)
+		return refused
+	})
+	switch {
+	case refused != nil:
+		return nil, false, refused
+	case errors.Is(err, pgx.ErrNoRows) && list == nil:
+		return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, false, nil
+	case err != nil:
 		return nil, false, fmt.Errorf("failed to remove item: %w", err)
 	}
 	if removed {
@@ -809,23 +899,30 @@ func (s *ListService) ReorderItems(ctx context.Context, user *models.User, listI
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	list, err := s.listByID(ctx, listID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return fmt.Errorf("failed to get list: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
+	var list *models.List
+	var items []models.ListItem
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			if list, err = s.listByID(ctx, listID); err != nil {
+				if err == pgx.ErrNoRows {
+					return &api.NotFoundError{Resource: "list", ID: listID.String()}
+				}
+				return fmt.Errorf("failed to get list: %w", err)
+			}
+			return s.requireMembership(ctx, user.ID, list.GroupID)
+		},
+		// Verify all items belong to the list. Use a high limit to cover all items.
+		func(ctx context.Context) (err error) {
+			if len(itemIDs) == 0 {
+				return nil
+			}
+			if items, err = s.listRepo.ListItemsByList(ctx, listID, 10000, 0); err != nil {
+				return fmt.Errorf("failed to list items: %w", err)
+			}
+			return nil
+		})
+	if err != nil || len(itemIDs) == 0 {
 		return err
-	}
-	if len(itemIDs) == 0 {
-		return nil
-	}
-	// Verify all items belong to the list. Use a high limit to cover all items.
-	items, err := s.listRepo.ListItemsByList(ctx, listID, 10000, 0)
-	if err != nil {
-		return fmt.Errorf("failed to list items: %w", err)
 	}
 	itemSet := make(map[uuid.UUID]struct{}, len(items))
 	for _, it := range items {
@@ -856,6 +953,24 @@ const maxItemQuantity = 999_999_999
 // quantity over NUMERIC(12,3), a price or position outside INTEGER, or a
 // negative price. Every item write goes through it, so an amount added to an
 // existing line is checked as the sum it makes.
+func checkItem(item *models.ListItem) error {
+	if err := validation.RequiredString(item.Name, "name"); err != nil {
+		return &api.ValidationError{Field: "name", Message: err.Error()}
+	}
+	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
+		return &api.ValidationError{Field: "name", Message: err.Error()}
+	}
+	if item.Note != "" {
+		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
+			return &api.ValidationError{Field: "note", Message: err.Error()}
+		}
+	}
+	if item.Quantity <= 0 {
+		return &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
+	}
+	return checkItemNumbers(item)
+}
+
 func checkItemNumbers(item *models.ListItem) error {
 	if item.Quantity > maxItemQuantity {
 		return &api.ValidationError{Field: "quantity", Message: "quantity is too large"}
@@ -973,15 +1088,23 @@ func (s *ListService) GetCostSummary(ctx context.Context, user *models.User, lis
 		return nil, err
 	}
 
-	totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
+	var totalCents int
+	var memberships []models.GroupMembership // for the equal share
+	err = trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			if totalCents, _, _, err = s.listRepo.CostSummary(ctx, listID); err != nil {
+				return fmt.Errorf("failed to get cost summary: %w", err)
+			}
+			return nil
+		},
+		func(ctx context.Context) (err error) {
+			if memberships, err = s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID); err != nil {
+				return fmt.Errorf("failed to get members: %w", err)
+			}
+			return nil
+		})
 	if err != nil {
-		return nil, fmt.Errorf("failed to get cost summary: %w", err)
-	}
-
-	// Get group members for equal share calculation
-	memberships, err := s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get members: %w", err)
+		return nil, err
 	}
 
 	memberCount := len(memberships)
@@ -1010,79 +1133,46 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, false, err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return nil, false, fmt.Errorf("failed to get list: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return nil, false, err
-	}
-	if s.expenses == nil {
+	guard, ok := s.listRepo.(generatedExpenseGuard)
+	if s.expenses == nil || !ok {
 		return nil, false, fmt.Errorf("generate expense: no finance service")
 	}
-
-	record := func(totalCents int64) (*models.Expense, error) {
-		if totalCents == 0 {
-			return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
+	var charge repositories.ListCharge
+	err = guard.GenerateExpenseOnce(ctx, listID, func(now repositories.ListCharge) (*models.Expense, []models.Split, error) {
+		charge = now
+		if err := s.requireMembership(ctx, user.ID, now.List.GroupID); err != nil {
+			return nil, nil, err
 		}
-		group, err := s.groupRepo.GetGroupByID(ctx, list.GroupID)
+		if now.TotalCents == 0 {
+			if now.Last != nil {
+				return nil, nil, nil
+			}
+			return nil, nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
+		}
+		e, splits, err := s.expenses.EqualExpense(user.ID, now.TotalCents, now.Group, now.Members)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get household: %w", err)
+			return nil, nil, err
 		}
-		memberships, err := s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get members: %w", err)
-		}
-		splitUserIDs := make([]uuid.UUID, 0, len(memberships))
-		for _, m := range memberships {
-			splitUserIDs = append(splitUserIDs, m.UserID)
-		}
-		e := &models.Expense{
-			GroupID:     list.GroupID,
-			PayerID:     user.ID,
-			Amount:      totalCents,
-			Currency:    group.Currency,
-			Description: description,
-			Category:    "groceries",
-			Date:        time.Now().UTC(),
-		}
+		e.Category = "groceries"
+		e.Description = description
 		if e.Description == "" {
-			e.Description = "Shopping: " + list.Name
-		}
-		if err := s.expenses.CreateExpense(ctx, user.ID, e, splitUserIDs); err != nil {
-			return nil, err
-		}
-		return e, nil
-	}
-
-	guard, ok := s.listRepo.(generatedExpenseGuard)
-	if !ok {
-		totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
-		if err != nil {
-			return nil, false, fmt.Errorf("failed to get cost summary: %w", err)
-		}
-		expense, err := record(int64(totalCents))
-		return expense, err == nil, err
-	}
-	id, created, err := guard.GenerateExpenseOnce(ctx, listID, func(totalCents int64) (uuid.UUID, error) {
-		e, err := record(totalCents)
-		if err != nil {
-			return uuid.Nil, err
+			e.Description = "Shopping: " + now.List.Name
 		}
 		expense = e
-		return e.ID, nil
+		return e, splits, nil
 	})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
+		}
 		return nil, false, err
 	}
-	if created {
-		publishListItemsCharged(ctx, s.hub, list.GroupID, listID)
+	if expense != nil {
+		s.expenses.ExpenseCreated(ctx, user.ID, expense)
+		publishListItemsCharged(ctx, s.hub, charge.List.GroupID, listID)
 		return expense, true, nil
 	}
-	expense, err = s.expenses.GetExpense(ctx, user.ID, id)
+	expense, err = s.expenses.GetExpense(ctx, user.ID, *charge.Last)
 	if err != nil {
 		return nil, false, err
 	}
@@ -1105,30 +1195,37 @@ func (s *ListService) GetShoppingTrip(ctx context.Context, user *models.User, li
 		return nil, nil
 	}
 
-	lists, err := s.listRepo.GetListsByIDs(ctx, listIDs)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get lists: %w", err)
-	}
-	listByID := make(map[uuid.UUID]models.List, len(lists))
-	groupIDs := make(map[uuid.UUID]struct{})
-	for _, list := range lists {
-		listByID[list.ID] = list
-		groupIDs[list.GroupID] = struct{}{}
-	}
-	for _, listID := range listIDs {
-		if _, ok := listByID[listID]; !ok {
-			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
+	listByID := make(map[uuid.UUID]models.List, len(listIDs))
+	var itemsByList map[uuid.UUID][]models.ListItem
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		lists, err := s.listRepo.GetListsByIDs(ctx, listIDs)
+		if err != nil {
+			return fmt.Errorf("failed to get lists: %w", err)
 		}
-	}
-	for groupID := range groupIDs {
-		if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
-			return nil, err
+		groupIDs := make(map[uuid.UUID]struct{})
+		for _, list := range lists {
+			listByID[list.ID] = list
+			groupIDs[list.GroupID] = struct{}{}
 		}
-	}
-
-	itemsByList, err := s.listRepo.ListItemsByListIDs(ctx, listIDs)
+		for _, listID := range listIDs {
+			if _, ok := listByID[listID]; !ok {
+				return &api.NotFoundError{Resource: "list", ID: listID.String()}
+			}
+		}
+		for groupID := range groupIDs {
+			if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+				return err
+			}
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		if itemsByList, err = s.listRepo.ListItemsByListIDs(ctx, listIDs); err != nil {
+			return fmt.Errorf("failed to list items: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to list items: %w", err)
+		return nil, err
 	}
 
 	result := make([]ShoppingTripList, 0, len(listIDs))
@@ -1177,14 +1274,10 @@ func (s *ListService) SetListArchived(ctx context.Context, user *models.User, li
 }
 
 func (s *ListService) ClaimItem(ctx context.Context, user *models.User, listID, itemID uuid.UUID) error {
-	list, err := s.GetList(ctx, user, listID)
-	if err != nil {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	item, err := s.listRepo.GetItemByID(ctx, itemID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
-	}
+	item, list, err := s.itemToChange(ctx, user, listID, itemID)
 	if err != nil {
 		return err
 	}
@@ -1203,14 +1296,10 @@ func (s *ListService) ClaimItem(ctx context.Context, user *models.User, listID, 
 }
 
 func (s *ListService) UnclaimItem(ctx context.Context, user *models.User, listID, itemID uuid.UUID) error {
-	list, err := s.GetList(ctx, user, listID)
-	if err != nil {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	item, err := s.listRepo.GetItemByID(ctx, itemID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return &api.NotFoundError{Resource: "list item", ID: itemID.String()}
-	}
+	item, list, err := s.itemToChange(ctx, user, listID, itemID)
 	if err != nil {
 		return err
 	}

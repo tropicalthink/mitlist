@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 type recipeToListWorld struct {
@@ -37,7 +38,7 @@ func newRecipeToListWorld(t *testing.T) recipeToListWorld {
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(middleware.Idempotency(testDB))
+		r.Use(middleware.Idempotency(trip.New(testDB)))
 		h.RegisterRoutes(r)
 	})
 	w.router = r

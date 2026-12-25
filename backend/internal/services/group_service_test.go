@@ -15,6 +15,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
@@ -145,8 +146,7 @@ func TestGroupService_DeleteGroup(t *testing.T) {
 		svc := NewGroupService(groupRepo, nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{GroupID: groupID, UserID: userID}}, nil)
-		groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
+		groupRepo.On("DeleteGroup", ctx, groupID, userID).Return(nil, nil)
 
 		err := svc.DeleteGroup(ctx, userID, groupID)
 		require.NoError(t, err)
@@ -157,18 +157,15 @@ func TestGroupService_DeleteGroup(t *testing.T) {
 // event says so (the widget refresh needs it).
 func TestGroupService_DeleteGroupNamesItsMembers(t *testing.T) {
 	ctx := context.Background()
-	admin, sam := uuid.New(), uuid.New()
+	admin := uuid.New()
 	groupID := uuid.New()
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewGroupService(groupRepo, nil)
 	hub, events := recordEvents(t)
 	svc.SetHub(hub)
 	groupRepo.On("GetMembership", ctx, groupID, admin).Return(&models.GroupMembership{Role: "admin"}, nil)
-	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
-		{GroupID: groupID, UserID: admin}, {GroupID: groupID, UserID: sam},
-	}, nil).Once()
-	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{GroupID: groupID, UserID: admin}}, nil)
-	groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
+	groupRepo.On("DeleteGroup", ctx, groupID, admin).Return(nil, repositories.ErrOthersLiveHere).Once()
+	groupRepo.On("DeleteGroup", ctx, groupID, admin).Return(nil, nil)
 
 	// While Sam lives there it is Sam's too (D-82).
 	var denied *api.PermissionDeniedError
@@ -270,69 +267,47 @@ type stubMemberGate struct{ err error }
 
 func (g stubMemberGate) EnsureCanAddMember(context.Context, uuid.UUID) error { return g.err }
 
+func (g stubMemberGate) EnsureRoom(context.Context, uuid.UUID, int) error { return g.err }
+
 func TestGroupService_PreviewInvite(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()
 	groupID := uuid.New()
-	group := &models.Group{ID: groupID, Name: "Casa Verde"}
+	preview := func(view *repositories.InviteView, readErr error) (*models.InvitePreview, error) {
+		groupRepo := new(mocks.MockGroupRepo)
+		groupRepo.On("ViewInvite", mock.Anything, "CODE123", &userID).Return(view, readErr)
+		return NewGroupService(groupRepo, nil).PreviewInvite(ctx, userID, "  code123 ")
+	}
+	view := func(expires time.Duration) *repositories.InviteView {
+		return &repositories.InviteView{GroupName: "Casa Verde", Members: 2,
+			Invite: models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(expires)}}
+	}
 
 	t.Run("valid invite resolves to the household", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(group, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
-			{UserID: uuid.New()}, {UserID: uuid.New()},
-		}, nil)
-
-		p, err := svc.PreviewInvite(ctx, userID, "  code123 ")
+		p, err := preview(view(time.Hour), nil)
 		require.NoError(t, err)
 		assert.Equal(t, "Casa Verde", p.GroupName)
 		assert.Equal(t, groupID, p.GroupID)
 		assert.Equal(t, 2, p.MemberCount)
 		assert.Equal(t, models.InviteStatusValid, p.Status)
-		// Looking never joins.
-		groupRepo.AssertNotCalled(t, "CreateMembership", mock.Anything, mock.Anything)
 	})
 
 	t.Run("expired invite still resolves with an expired status", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(-time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(group, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{}, nil)
-
-		p, err := svc.PreviewInvite(ctx, userID, "CODE123")
+		p, err := preview(view(-time.Hour), nil)
 		require.NoError(t, err)
 		assert.Equal(t, models.InviteStatusExpired, p.Status)
 	})
 
 	t.Run("existing member is told so", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(group, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID}}, nil)
-
-		p, err := svc.PreviewInvite(ctx, userID, "CODE123")
+		v := view(time.Hour)
+		v.LivesThere = true
+		p, err := preview(v, nil)
 		require.NoError(t, err)
 		assert.Equal(t, models.InviteStatusAlreadyMember, p.Status)
-		assert.Equal(t, 1, p.MemberCount)
 	})
 
 	t.Run("unknown code is not found", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("GetInviteByCode", ctx, "NOPE").Return(nil, pgx.ErrNoRows)
-
-		_, err := svc.PreviewInvite(ctx, userID, "nope")
+		_, err := preview(nil, pgx.ErrNoRows)
 		var nf *api.NotFoundError
 		require.ErrorAs(t, err, &nf)
 	})
@@ -340,38 +315,21 @@ func TestGroupService_PreviewInvite(t *testing.T) {
 
 func TestGroupService_PreviewInvitePublic(t *testing.T) {
 	ctx := context.Background()
-	groupID := uuid.New()
-	inviterID := uuid.New()
-	group := &models.Group{ID: groupID, Name: "Flat 3B"}
-	live := time.Now().UTC().Add(time.Hour)
-
-	setup := func(invite *models.GroupInvite, members []models.GroupMembership) (*GroupService, *mocks.MockGroupRepo, *mocks.MockUserRepo) {
+	groupID, inviterID := uuid.New(), uuid.New()
+	sam := "Sam"
+	preview := func(inviter *string, expires time.Duration) (*models.PublicInvitePreview, error) {
 		groupRepo := new(mocks.MockGroupRepo)
-		userRepo := new(mocks.MockUserRepo)
-		groupRepo.On("GetInviteByCode", ctx, invite.Code).Return(invite, nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(group, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return(members, nil)
-		return NewGroupService(groupRepo, userRepo), groupRepo, userRepo
-	}
-	invite := func(expires time.Time, inviter *uuid.UUID) *models.GroupInvite {
-		return &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "SUNNY-TACO", ExpiresAt: expires, CreatedBy: inviter}
+		groupRepo.On("ViewInvite", mock.Anything, "SUNNY-TACO", (*uuid.UUID)(nil)).Return(&repositories.InviteView{
+			GroupName: "Flat 3B", Members: 3, Inviter: inviter,
+			Invite: models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "SUNNY-TACO", CreatedBy: &inviterID, ExpiresAt: time.Now().UTC().Add(expires)},
+		}, nil)
+		return NewGroupService(groupRepo, nil).PreviewInvitePublic(ctx, "  sunny-taco ")
 	}
 
 	t.Run("names the household and the inviter's first name", func(t *testing.T) {
-		svc, _, userRepo := setup(invite(live, &inviterID), []models.GroupMembership{
-			{UserID: inviterID}, {UserID: uuid.New()}, {UserID: uuid.New()},
-		})
-		userRepo.On("GetByID", ctx, inviterID).Return(&models.User{
-			ID: inviterID, FirstName: " Sam ", LastName: "Okafor", Email: "sam@example.com", IsActive: true,
-		}, nil)
-
-		p, err := svc.PreviewInvitePublic(ctx, "  sunny-taco ")
+		p, err := preview(&sam, time.Hour)
 		require.NoError(t, err)
-		assert.Equal(t, "Flat 3B", p.HouseholdName)
-		require.NotNil(t, p.InviterName)
-		assert.Equal(t, "Sam", *p.InviterName)
-		assert.Equal(t, 3, p.MemberCount)
-		assert.Equal(t, models.InviteStatusValid, p.Status)
+		assert.Equal(t, models.PublicInvitePreview{HouseholdName: "Flat 3B", InviterName: &sam, MemberCount: 3, Status: models.InviteStatusValid}, *p)
 
 		// What goes over the wire: no ids, no emails, no last name, no code.
 		raw, err := json.Marshal(p)
@@ -379,57 +337,23 @@ func TestGroupService_PreviewInvitePublic(t *testing.T) {
 		var fields map[string]any
 		require.NoError(t, json.Unmarshal(raw, &fields))
 		assert.ElementsMatch(t, []string{"household_name", "inviter_name", "member_count", "status"}, jsonKeys(fields))
-		for _, leak := range []string{groupID.String(), inviterID.String(), "sam@example.com", "Okafor", "SUNNY-TACO"} {
+		for _, leak := range []string{groupID.String(), inviterID.String(), "SUNNY-TACO"} {
 			assert.NotContains(t, string(raw), leak)
 		}
 	})
 
-	t.Run("an inviter who left is not named", func(t *testing.T) {
-		svc, _, userRepo := setup(invite(live, &inviterID), []models.GroupMembership{{UserID: uuid.New()}})
-
-		p, err := svc.PreviewInvitePublic(ctx, "SUNNY-TACO")
+	t.Run("an expired code still resolves, as expired and without a name nobody has", func(t *testing.T) {
+		p, err := preview(nil, -time.Hour)
 		require.NoError(t, err)
-		assert.Nil(t, p.InviterName)
-		userRepo.AssertNotCalled(t, "GetByID", mock.Anything, mock.Anything)
-
+		assert.Equal(t, models.InviteStatusExpired, p.Status)
 		raw, _ := json.Marshal(p)
 		assert.NotContains(t, string(raw), "inviter_name")
 	})
 
-	t.Run("a deactivated inviter is not named", func(t *testing.T) {
-		svc, _, userRepo := setup(invite(live, &inviterID), []models.GroupMembership{{UserID: inviterID}})
-		userRepo.On("GetByID", ctx, inviterID).Return(&models.User{ID: inviterID, FirstName: "Sam", IsActive: false}, nil)
-
-		p, err := svc.PreviewInvitePublic(ctx, "SUNNY-TACO")
-		require.NoError(t, err)
-		assert.Nil(t, p.InviterName)
-	})
-
-	t.Run("a code minted before inviters were recorded has no name", func(t *testing.T) {
-		svc, _, userRepo := setup(invite(live, nil), []models.GroupMembership{{UserID: inviterID}})
-
-		p, err := svc.PreviewInvitePublic(ctx, "SUNNY-TACO")
-		require.NoError(t, err)
-		assert.Nil(t, p.InviterName)
-		assert.Equal(t, "Flat 3B", p.HouseholdName)
-		userRepo.AssertNotCalled(t, "GetByID", mock.Anything, mock.Anything)
-	})
-
-	t.Run("an expired code still resolves, as expired", func(t *testing.T) {
-		svc, _, userRepo := setup(invite(time.Now().UTC().Add(-time.Hour), &inviterID), []models.GroupMembership{{UserID: inviterID}})
-		userRepo.On("GetByID", ctx, inviterID).Return(&models.User{ID: inviterID, FirstName: "Sam", IsActive: true}, nil)
-
-		p, err := svc.PreviewInvitePublic(ctx, "SUNNY-TACO")
-		require.NoError(t, err)
-		assert.Equal(t, models.InviteStatusExpired, p.Status)
-	})
-
 	t.Run("an unknown code is not found", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("GetInviteByCode", ctx, "NOPE").Return(nil, pgx.ErrNoRows)
-
-		_, err := svc.PreviewInvitePublic(ctx, "nope")
+		groupRepo.On("ViewInvite", mock.Anything, "NOPE", (*uuid.UUID)(nil)).Return(nil, pgx.ErrNoRows)
+		_, err := NewGroupService(groupRepo, nil).PreviewInvitePublic(ctx, "nope")
 		var nf *api.NotFoundError
 		require.ErrorAs(t, err, &nf)
 	})
@@ -445,334 +369,119 @@ func jsonKeys(m map[string]any) []string {
 
 func TestGroupService_JoinGroup(t *testing.T) {
 	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
+	userID, groupID := uuid.New(), uuid.New()
+	join := func(into repositories.InvitedInto, gate memberGate) (*repositories.Joined, error) {
 		groupRepo := new(mocks.MockGroupRepo)
+		groupRepo.On("Join", mock.Anything, "CODE123", userID).Return(into, &repositories.Joined{Group: &models.Group{ID: groupID}}, nil)
 		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
+		if gate != nil {
+			svc.SetMemberGate(gate)
+		}
+		return svc.JoinGroup(ctx, userID, "  code123  ")
+	}
+	invited := func(expires time.Duration, members ...uuid.UUID) (into repositories.InvitedInto) {
+		into.Invite = models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(expires)}
+		for _, id := range members {
+			into.Members = append(into.Members, models.MemberStanding{UserID: id})
+		}
+		return into
+	}
 
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
-
-		g, err := svc.JoinGroup(ctx, userID, "CODE123")
+	t.Run("a lowercase, padded code works", func(t *testing.T) {
+		joined, err := join(invited(time.Hour, uuid.New()), nil)
 		require.NoError(t, err)
-		assert.Equal(t, groupID, g.ID)
-	})
-
-	t.Run("one code admits several people until it expires", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "SHARED", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "SHARED").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, mock.Anything).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
-
-		first := uuid.New()
-		second := uuid.New()
-		_, err := svc.JoinGroup(ctx, first, "SHARED")
-		require.NoError(t, err)
-		_, err = svc.JoinGroup(ctx, second, "SHARED")
-		require.NoError(t, err)
-
-		groupRepo.AssertNumberOfCalls(t, "CreateMembership", 2)
-	})
-
-	t.Run("normalizes lowercase and padded code", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
-
-		g, err := svc.JoinGroup(ctx, userID, "  code123  ")
-		require.NoError(t, err)
-		assert.Equal(t, groupID, g.ID)
+		assert.Equal(t, groupID, joined.Group.ID)
 	})
 
 	t.Run("invite expired", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-
-		invite := &models.GroupInvite{GroupID: groupID, Code: "EXPIRED", ExpiresAt: time.Now().UTC().Add(-time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "EXPIRED").Return(invite, nil)
-
-		_, err := svc.JoinGroup(ctx, userID, "EXPIRED")
-		require.Error(t, err)
+		_, err := join(invited(-time.Hour, uuid.New()), nil)
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
 
 	t.Run("already a member", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{}, nil)
-
-		_, err := svc.JoinGroup(ctx, userID, "CODE")
-		require.Error(t, err)
+		_, err := join(invited(time.Hour, uuid.New(), userID), nil)
 		assert.IsType(t, &api.ConflictError{}, err)
 	})
 
-}
-
-func TestGroupService_LeaveGroup(t *testing.T) {
-	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID}, {UserID: uuid.New()}}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
-
-		err := svc.LeaveGroup(ctx, userID, groupID)
-		require.NoError(t, err)
+	t.Run("a full household", func(t *testing.T) {
+		full := &api.PaymentRequiredError{Message: "full"}
+		_, err := join(invited(time.Hour, uuid.New()), stubMemberGate{err: full})
+		assert.Equal(t, full, err)
 	})
 
-	t.Run("the only member cannot leave", func(t *testing.T) {
+	t.Run("a code that opens nothing", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "admin"}, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "admin"}}, nil)
-
-		err := svc.LeaveGroup(ctx, userID, groupID)
-		require.Error(t, err)
+		groupRepo.On("Join", mock.Anything, "NOPE", userID).Return(nil, nil, pgx.ErrNoRows)
+		_, err := NewGroupService(groupRepo, nil).JoinGroup(ctx, userID, "nope")
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
 }
 
+// livesHere is who lives in a household, in move-in order.
+func livesHere(ids ...uuid.UUID) (now repositories.HouseholdNow) {
+	now.Zone = "UTC"
+	for i, id := range ids {
+		now.Members = append(now.Members, models.MemberStanding{UserID: id, MovedInAt: time.Now().Add(time.Duration(i-len(ids)) * 24 * time.Hour)})
+	}
+	return now
+}
+
+func household(now repositories.HouseholdNow) (*GroupService, *mocks.MockGroupRepo) {
+	groupRepo := new(mocks.MockGroupRepo)
+	groupRepo.On("ChangeMember", mock.Anything, mock.Anything).Return(now, nil)
+	return NewGroupService(groupRepo, nil), groupRepo
+}
+
+func TestGroupService_LeaveGroup(t *testing.T) {
+	ctx := context.Background()
+	userID, other, groupID := uuid.New(), uuid.New(), uuid.New()
+
+	svc, repo := household(livesHere(userID, other))
+	require.NoError(t, svc.LeaveGroup(ctx, userID, groupID))
+	assert.Equal(t, []repositories.MemberChange{{Leaves: true}}, repo.Changes)
+
+	svc, repo = household(livesHere(userID))
+	assert.IsType(t, &api.ValidationError{}, svc.LeaveGroup(ctx, userID, groupID), "the only member cannot leave")
+	assert.Empty(t, repo.Changes)
+
+	svc, repo = household(livesHere(other))
+	assert.IsType(t, &api.NotFoundError{}, svc.LeaveGroup(ctx, userID, groupID))
+	assert.Empty(t, repo.Changes)
+}
+
 func TestGroupService_RemoveMember(t *testing.T) {
 	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-	targetID := uuid.New()
-	now := time.Now()
-	// standing lists who lives there; first moved in first.
-	standing := func(first, second uuid.UUID) []models.MemberStanding {
-		return []models.MemberStanding{
-			{UserID: first, MovedInAt: now.Add(-48 * time.Hour)},
-			{UserID: second, MovedInAt: now.Add(-24 * time.Hour)},
-		}
-	}
-	household := func(t *testing.T, members []models.MemberStanding) *mocks.MockGroupRepo {
-		groupRepo := new(mocks.MockGroupRepo)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), UserID: targetID, Role: "member"}, nil)
-		groupRepo.On("ListMemberStanding", ctx, groupID).Return(members, nil)
-		return groupRepo
-	}
+	userID, targetID, groupID := uuid.New(), uuid.New(), uuid.New()
 
-	t.Run("someone who moved in after you", func(t *testing.T) {
-		groupRepo := household(t, standing(userID, targetID))
-		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), userID).Return(nil)
-		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
-
-		require.NoError(t, NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID))
-		groupRepo.AssertCalled(t, "RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), userID)
+	t.Run("someone who moved in after you, with a feed line", func(t *testing.T) {
+		svc, repo := household(livesHere(userID, targetID))
+		require.NoError(t, svc.RemoveMember(ctx, userID, groupID, targetID))
+		assert.Equal(t, []repositories.MemberChange{{Leaves: true, RemovedBy: &userID, News: &models.HouseholdChange{
+			GroupID: groupID, Kind: models.HouseholdChangeMemberRemoved, ActorID: userID, TargetUserID: &targetID,
+		}}}, repo.Changes)
 	})
 
 	t.Run("not someone who moved in before you", func(t *testing.T) {
-		groupRepo := household(t, standing(targetID, userID))
-
-		err := NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID)
+		svc, repo := household(livesHere(targetID, userID))
 		var denied *api.PermissionDeniedError
-		require.ErrorAs(t, err, &denied)
+		require.ErrorAs(t, svc.RemoveMember(ctx, userID, groupID, targetID), &denied)
 		assert.Equal(t, ReasonMovedInBeforeYou, denied.Reason)
-		groupRepo.AssertNotCalled(t, "RemoveMembership", mock.Anything, mock.Anything, mock.Anything)
+		assert.Empty(t, repo.Changes)
 	})
 
 	t.Run("a guest nobody has seen for a week, whoever moved in first", func(t *testing.T) {
-		seen := now.Add(-8 * 24 * time.Hour)
-		members := standing(targetID, userID)
-		members[0].IsGuest, members[0].LastSeenAt = true, &seen
-		groupRepo := household(t, members)
-		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), userID).Return(nil)
-		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
-
-		require.NoError(t, NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID))
+		now := livesHere(targetID, userID)
+		seen := time.Now().Add(-8 * 24 * time.Hour)
+		now.Members[0].IsGuest, now.Members[0].LastSeenAt = true, &seen
+		svc, repo := household(now)
+		require.NoError(t, svc.RemoveMember(ctx, userID, groupID, targetID))
+		assert.Len(t, repo.Changes, 1)
 	})
 
 	t.Run("non-member is denied", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
-
-		err := NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID)
-		assert.IsType(t, &api.PermissionDeniedError{}, err)
-		groupRepo.AssertNotCalled(t, "RemoveMembership", mock.Anything, mock.Anything, mock.Anything)
-	})
-}
-
-// stubMemberOrderSyncer records rotation rebuild requests and fails with err.
-type stubMemberOrderSyncer struct {
-	groupIDs []uuid.UUID
-	err      error
-}
-
-func (s *stubMemberOrderSyncer) SyncMemberOrderForGroup(_ context.Context, groupID uuid.UUID) error {
-	s.groupIDs = append(s.groupIDs, groupID)
-	return s.err
-}
-
-// attachChoreRotation gives svc a real ChoreService over one chore whose
-// rotation starts as order. members is the household after the change, and
-// the rebuild must write want. Contexts are matched loosely because the
-// rebuild runs on a context detached from the request.
-func attachChoreRotation(svc *GroupService, groupRepo *mocks.MockGroupRepo, groupID uuid.UUID, order, members, want []uuid.UUID) *mocks.MockChoreRepo {
-	choreRepo := new(mocks.MockChoreRepo)
-	svc.SetMemberOrderSyncer(NewChoreService(choreRepo, groupRepo, nil))
-
-	memberships := make([]models.GroupMembership, 0, len(members))
-	for _, id := range members {
-		memberships = append(memberships, models.GroupMembership{GroupID: groupID, UserID: id})
-	}
-	choreID := uuid.New()
-	groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return(memberships, nil)
-	choreRepo.On("ListChoresByGroup", mock.Anything, groupID, rebuildChorePageSize, 0).Return([]models.Chore{{ID: choreID, GroupID: groupID}}, nil)
-	choreRepo.On("GetRotationStatesByChoreIDs", mock.Anything, []uuid.UUID{choreID}).Return([]models.ChoreRotationState{
-		{ID: uuid.New(), ChoreID: choreID, MemberOrder: order},
-	}, nil)
-	choreRepo.On("BulkUpdateRotationStates", mock.Anything, mock.MatchedBy(func(states []models.ChoreRotationState) bool {
-		return len(states) == 1 && states[0].ChoreID == choreID && assert.ObjectsAreEqual(want, states[0].MemberOrder)
-	})).Return(nil)
-	return choreRepo
-}
-
-// A chore created before someone joined must still rotate to them, and stop
-// rotating to someone who left (plans/048 stage 1).
-func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
-	ctx := context.Background()
-	groupID := uuid.New()
-	founder := uuid.New()
-	flatmate := uuid.New()
-
-	t.Run("join adds the new member to an existing chore", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
-			[]uuid.UUID{founder}, []uuid.UUID{founder, flatmate}, []uuid.UUID{founder, flatmate})
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
-
-		_, err := svc.JoinGroup(ctx, flatmate, "CODE123")
-		require.NoError(t, err)
-		choreRepo.AssertExpectations(t)
-	})
-
-	t.Run("leaving takes the member out of the rotation", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		// Who lives there as they leave; the rebuild after reads who is left.
-		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{
-			{GroupID: groupID, UserID: founder}, {GroupID: groupID, UserID: flatmate},
-		}, nil).Once()
-		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
-			[]uuid.UUID{founder, flatmate}, []uuid.UUID{founder}, []uuid.UUID{founder})
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
-
-		err := svc.LeaveGroup(ctx, flatmate, groupID)
-		require.NoError(t, err)
-		choreRepo.AssertExpectations(t)
-	})
-
-	t.Run("removal takes the member out of the rotation", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
-			[]uuid.UUID{founder, flatmate}, []uuid.UUID{founder}, []uuid.UUID{founder})
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, founder).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("ListMemberStanding", ctx, groupID).Return([]models.MemberStanding{
-			{UserID: founder, MovedInAt: time.Now().Add(-48 * time.Hour)},
-			{UserID: flatmate, MovedInAt: time.Now().Add(-24 * time.Hour)},
-		}, nil)
-		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), founder).Return(nil)
-		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
-
-		err := svc.RemoveMember(ctx, founder, groupID, flatmate)
-		require.NoError(t, err)
-		choreRepo.AssertExpectations(t)
-	})
-
-	t.Run("a failed rebuild does not fail the join", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-		syncer := &stubMemberOrderSyncer{err: assert.AnError}
-		svc.SetMemberOrderSyncer(syncer)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID}, nil)
-
-		g, err := svc.JoinGroup(ctx, flatmate, "CODE123")
-		require.NoError(t, err)
-		assert.Equal(t, groupID, g.ID)
-		assert.Equal(t, []uuid.UUID{groupID}, syncer.groupIDs)
-	})
-
-	t.Run("a failed join does not rebuild", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-		syncer := &stubMemberOrderSyncer{}
-		svc.SetMemberOrderSyncer(syncer)
-
-		invite := &models.GroupInvite{ID: uuid.New(), GroupID: groupID, Code: "CODE123", ExpiresAt: time.Now().UTC().Add(time.Hour)}
-		groupRepo.On("GetInviteByCode", ctx, "CODE123").Return(invite, nil)
-		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(&models.GroupMembership{}, nil)
-
-		_, err := svc.JoinGroup(ctx, flatmate, "CODE123")
-		require.Error(t, err)
-		assert.Empty(t, syncer.groupIDs)
+		svc, repo := household(livesHere(targetID))
+		assert.IsType(t, &api.PermissionDeniedError{}, svc.RemoveMember(ctx, userID, groupID, targetID))
+		assert.Empty(t, repo.Changes)
 	})
 }
 
@@ -873,42 +582,20 @@ func TestGroupService_EndingAMembershipRefreshesSharedCalendars(t *testing.T) {
 	}
 
 	t.Run("leave", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
+		svc, _ := household(livesHere(adminID, userID))
 		seen := capture(svc)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
-		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{{UserID: userID}, {UserID: adminID}}, nil).Maybe()
 		require.NoError(t, svc.LeaveGroup(ctx, userID, groupID))
 		calendarEvent(t, *seen, userID)
 	})
 	t.Run("removal", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
+		svc, _ := household(livesHere(adminID, userID))
 		seen := capture(svc)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("ListMemberStanding", ctx, groupID).Return([]models.MemberStanding{
-			{UserID: adminID, MovedInAt: time.Now().Add(-48 * time.Hour)},
-			{UserID: userID, MovedInAt: time.Now().Add(-24 * time.Hour)},
-		}, nil)
-		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), adminID).Return(nil)
-		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
-		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
 		require.NoError(t, svc.RemoveMember(ctx, adminID, groupID, userID))
 		calendarEvent(t, *seen, userID)
 	})
 	t.Run("a refused leave tells nobody", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
+		svc, _ := household(livesHere(adminID))
 		seen := capture(svc)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 		require.Error(t, svc.LeaveGroup(ctx, userID, groupID))
 		assert.Empty(t, *seen)
 	})

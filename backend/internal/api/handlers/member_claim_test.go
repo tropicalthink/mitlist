@@ -579,6 +579,7 @@ func TestThatWasMe_AsksTheHousematesAndTellsTheGuest(t *testing.T) {
 	w.svc.SetDispatcher(sent)
 	w.setGuest(t, w.alice, 3*time.Hour)
 	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	newsSaved(t)
 	assert.Equal(t, map[string][]uuid.UUID{
 		models.NotificationTemplateMemberClaimAsked: {w.bob.ID},
 		models.NotificationTemplateMemberClaimYou:   {w.alice.ID},

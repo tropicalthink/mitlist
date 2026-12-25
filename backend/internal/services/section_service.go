@@ -9,12 +9,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // SectionsChangedEvent tells a household's apps to read its sections again.
@@ -27,29 +27,13 @@ type SectionService struct {
 	repo   *repositories.SectionRepository
 	groups GroupMembershipChecker
 	hub    *sse.Hub
-	// changes keeps section edits for the feed; nil keeps none.
-	changes householdChangeRecorder
 }
 
-// householdChangeRecorder keeps a change to the household for the feed
-// (GroupRepository).
-type householdChangeRecorder interface {
-	RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error
-}
-
-// SetChangeRecorder lets section edits show in the household's feed.
-func (s *SectionService) SetChangeRecorder(r householdChangeRecorder) { s.changes = r }
-
-// edited keeps a section edit for the feed: what was done (detail: created,
-// renamed, deleted, members) to the section named title.
-func (s *SectionService) edited(ctx context.Context, groupID, userID uuid.UUID, title, detail string) {
-	if s.changes == nil {
-		return
-	}
-	if err := s.changes.RecordHouseholdChange(context.WithoutCancel(ctx), models.HouseholdChange{
+// edited is the feed's line about a section edit: what was done (detail:
+// created, renamed, deleted, members) to the section named title.
+func edited(groupID, userID uuid.UUID, title, detail string) *models.HouseholdChange {
+	return &models.HouseholdChange{
 		GroupID: groupID, Kind: models.HouseholdChangeSectionEdited, ActorID: userID, Title: title, Detail: detail,
-	}); err != nil {
-		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("section edit not kept for the feed")
 	}
 }
 
@@ -76,10 +60,9 @@ func (s *SectionService) Create(ctx context.Context, userID, groupID uuid.UUID, 
 		return nil, err
 	}
 	section := &models.Section{ID: uuid.New(), GroupID: groupID, Name: name, MemberIDs: []uuid.UUID{}, ListIDs: []uuid.UUID{}}
-	if err := sectionErr(s.repo.CreateSection(ctx, section)); err != nil {
+	if err := sectionErr(s.repo.CreateSection(ctx, section, edited(groupID, userID, section.Name, "created"))); err != nil {
 		return nil, err
 	}
-	s.edited(ctx, groupID, userID, section.Name, "created")
 	s.changed(groupID)
 	return section, nil
 }
@@ -97,11 +80,12 @@ func (s *SectionService) Rename(ctx context.Context, userID, groupID, sectionID 
 	if section.Name, err = sectionName(name); err != nil {
 		return nil, err
 	}
-	if err := sectionErr(s.repo.RenameSection(ctx, sectionID, section.Name)); err != nil {
-		return nil, err
-	}
+	var news *models.HouseholdChange
 	if section.Name != before {
-		s.edited(ctx, groupID, userID, section.Name, "renamed")
+		news = edited(groupID, userID, section.Name, "renamed")
+	}
+	if err := sectionErr(s.repo.RenameSection(ctx, sectionID, section.Name, news)); err != nil {
+		return nil, err
 	}
 	s.changed(groupID)
 	return section, nil
@@ -116,28 +100,29 @@ func (s *SectionService) Delete(ctx context.Context, userID, groupID, sectionID 
 	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
 		return err
 	}
-	if err := s.repo.DeleteSection(ctx, sectionID); err != nil {
+	if err := s.repo.DeleteSection(ctx, sectionID, edited(groupID, userID, section.Name, "deleted")); err != nil {
 		return err
 	}
-	s.edited(ctx, groupID, userID, section.Name, "deleted")
 	s.changed(groupID)
 	return nil
 }
 
 // SetMembers replaces who is in a section; each must live there.
 func (s *SectionService) SetMembers(ctx context.Context, userID, groupID, sectionID uuid.UUID, userIDs []uuid.UUID) error {
-	section, err := s.section(ctx, groupID, sectionID)
-	if err != nil {
-		return err
-	}
-	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
-		return err
-	}
 	if userIDs == nil {
 		userIDs = []uuid.UUID{}
 	}
-	active, err := s.repo.ActiveMembers(ctx, groupID, userIDs)
-	if err != nil {
+	var section *models.Section
+	var active map[uuid.UUID]struct{}
+	if err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		section, err = s.section(ctx, groupID, sectionID)
+		return err
+	}, func(ctx context.Context) error {
+		return requireGroupMember(ctx, s.groups, groupID, userID)
+	}, func(ctx context.Context) (err error) {
+		active, err = s.repo.ActiveMembers(ctx, groupID, userIDs)
+		return err
+	}); err != nil {
 		return err
 	}
 	for _, id := range userIDs {
@@ -145,10 +130,9 @@ func (s *SectionService) SetMembers(ctx context.Context, userID, groupID, sectio
 			return &api.ValidationError{Field: "user_ids", Message: "everyone in a section must live in the household"}
 		}
 	}
-	if err := s.repo.SetMembers(ctx, sectionID, userIDs); err != nil {
+	if err := s.repo.SetMembers(ctx, sectionID, userIDs, edited(groupID, userID, section.Name, "members")); err != nil {
 		return err
 	}
-	s.edited(ctx, groupID, userID, section.Name, "members")
 	s.changed(groupID)
 	return nil
 }
@@ -180,24 +164,30 @@ func (s *SectionService) Leave(ctx context.Context, userID, groupID, sectionID u
 // PlaceList puts a list in one of its household's sections, or the whole
 // household's for nil. Any member may, as anyone may rename a list.
 func (s *SectionService) PlaceList(ctx context.Context, userID, listID uuid.UUID, sectionID *uuid.UUID) error {
-	groupID, err := s.repo.ListGroup(ctx, listID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return &api.NotFoundError{Resource: "list"}
-	}
-	if err != nil {
-		return err
-	}
-	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
-		return err
-	}
-	if sectionID != nil {
-		section, err := s.repo.GetSection(ctx, *sectionID)
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && section.GroupID != groupID {
-			return &api.ValidationError{Field: "section_id", Message: "the section is not in this list's household"}
+	var groupID uuid.UUID
+	var section *models.Section // nil for one that is not there, too
+	if err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		groupID, err = s.repo.ListGroup(ctx, listID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &api.NotFoundError{Resource: "list"}
 		}
 		if err != nil {
 			return err
 		}
+		return requireGroupMember(ctx, s.groups, groupID, userID)
+	}, func(ctx context.Context) (err error) {
+		if sectionID == nil {
+			return nil
+		}
+		if section, err = s.repo.GetSection(ctx, *sectionID); errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	}); err != nil {
+		return err
+	}
+	if sectionID != nil && (section == nil || section.GroupID != groupID) {
+		return &api.ValidationError{Field: "section_id", Message: "the section is not in this list's household"}
 	}
 	if err := s.repo.SetListSection(ctx, listID, sectionID); err != nil {
 		return err

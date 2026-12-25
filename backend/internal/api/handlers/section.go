@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -23,13 +24,13 @@ func NewSectionHandler(service *services.SectionService) *SectionHandler {
 // RegisterRoutes registers the section routes.
 func (h *SectionHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/groups/{id}/sections", h.list)
-	r.Post("/groups/{id}/sections", h.create)
-	r.Patch("/groups/{id}/sections/{sid}", h.rename)
-	r.Delete("/groups/{id}/sections/{sid}", h.delete)
-	r.Put("/groups/{id}/sections/{sid}/members", h.setMembers)
-	r.Post("/groups/{id}/sections/{sid}/members/me", h.join)
-	r.Delete("/groups/{id}/sections/{sid}/members/me", h.leave)
-	r.Put("/lists/{id}/section", h.placeList)
+	r.Post("/groups/{id}/sections", middleware.Hasty(h.create))
+	r.Patch("/groups/{id}/sections/{sid}", middleware.Hasty(h.rename))
+	r.Delete("/groups/{id}/sections/{sid}", middleware.Hasty(h.delete))
+	r.Put("/groups/{id}/sections/{sid}/members", middleware.Hasty(h.setMembers))
+	r.Post("/groups/{id}/sections/{sid}/members/me", middleware.Hasty(h.join))
+	r.Delete("/groups/{id}/sections/{sid}/members/me", middleware.Hasty(h.leave))
+	r.Put("/lists/{id}/section", middleware.Hasty(h.placeList))
 }
 
 func (h *SectionHandler) ids(w http.ResponseWriter, r *http.Request, withSection bool) (user, group, section uuid.UUID, ok bool) {

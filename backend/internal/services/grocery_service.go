@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"errors"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -39,14 +40,6 @@ func (s *GroceryService) GetGraphDelta(ctx context.Context, userID, groupID uuid
 	delta, err := s.repo.GetDelta(ctx, groupID, sinceVersion)
 	if err != nil {
 		return nil, err
-	}
-
-	if !delta.HasMore {
-		maxVersion, err := s.repo.CurrentVersion(ctx, groupID)
-		if err != nil {
-			return nil, err
-		}
-		delta.MaxVersion = maxVersion
 	}
 
 	// Ensure nil slices are empty arrays in JSON output.
@@ -128,38 +121,31 @@ func (s *GroceryService) RecordPurchases(ctx context.Context, userID, groupID uu
 	if len(req.Events) == 0 {
 		return s.repo.CurrentVersion(ctx, groupID)
 	}
-	var version int64
-	err := s.repo.WithTx(ctx, func(txRepo *repositories.GroceryRepository) error {
-		var err error
-		version, err = txRepo.NextVersion(ctx, groupID)
-		if err != nil {
-			return err
+	purchases := make([]repositories.PurchaseRow, len(req.Events))
+	now := time.Now().UTC()
+	for i, event := range req.Events {
+		// A phone whose clock runs ahead has not bought in the future.
+		if event.PurchasedAt.After(now) {
+			event.PurchasedAt = now
 		}
-		// Four statements whatever the upload's size: the items it names, the
-		// purchases, then the pairs of the purchases not recorded before. A
-		// week offline is a few uploads of a trip's ticks, each naming the
-		// others (plans/064).
-		if err := txRepo.UpsertCanonicalItems(ctx, groupID, namedItems(req.Events), version); err != nil {
-			return err
+		purchases[i] = repositories.PurchaseRow{
+			ID: event.ID, CanonicalItemID: event.CanonicalItem.ID,
+			Quantity: event.Quantity, Unit: event.Unit, PurchasedAt: event.PurchasedAt,
 		}
-		purchases := make([]repositories.PurchaseRow, len(req.Events))
-		now := time.Now().UTC()
-		for i, event := range req.Events {
-			// A phone whose clock runs ahead has not bought in the future.
-			if event.PurchasedAt.After(now) {
-				event.PurchasedAt = now
-			}
-			purchases[i] = repositories.PurchaseRow{
-				ID: event.ID, CanonicalItemID: event.CanonicalItem.ID,
-				Quantity: event.Quantity, Unit: event.Unit, PurchasedAt: event.PurchasedAt,
-			}
-		}
-		inserted, err := txRepo.InsertPurchases(ctx, groupID, purchases, version)
-		if err != nil {
-			return err
-		}
-		return txRepo.IncrementCooccurrences(ctx, groupID, boughtTogether(req.Events, inserted), version)
-	})
+	}
+	// A few statements whatever the upload's size: the items it names, the
+	// purchases, then the pairs of the purchases not recorded before. A week
+	// offline is a few uploads of a trip's ticks, each naming the others
+	// (plans/064).
+	edit := s.repo.Edit(groupID)
+	edit.UpsertCanonicalItems(namedItems(req.Events)...)
+	edit.AddPurchases(purchases, boughtTogether(req.Events))
+	return s.save(ctx, groupID, edit)
+}
+
+// save makes the edit and tells the household's other devices.
+func (s *GroceryService) save(ctx context.Context, groupID uuid.UUID, edit *repositories.GroceryEdit) (int64, error) {
+	version, err := edit.Save(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -195,41 +181,30 @@ func namedItems(events []PurchaseEventRequest) []repositories.CanonicalItemRow {
 	return items
 }
 
-// boughtTogether counts the pairs the newly recorded purchases name: each
-// purchase pairs its item once with each other item among its peers.
-func boughtTogether(events []PurchaseEventRequest, inserted map[uuid.UUID]struct{}) []repositories.CooccurrencePair {
-	counts := map[[2]uuid.UUID]int{}
-	var order [][2]uuid.UUID
+// boughtTogether is the pairs the purchases name: each purchase pairs its item
+// once with each other item among its peers.
+func boughtTogether(events []PurchaseEventRequest) []repositories.BoughtTogether {
+	var pairs []repositories.BoughtTogether
+	read := map[uuid.UUID]bool{}
 	for _, event := range events {
-		if _, ok := inserted[event.ID]; !ok {
+		// The same id twice in one upload is recorded once.
+		if read[event.ID] {
 			continue
 		}
-		// The same id twice in one upload is recorded once.
-		delete(inserted, event.ID)
+		read[event.ID] = true
 		item := event.CanonicalItem.ID
-		seen := map[uuid.UUID]struct{}{}
+		seen := map[uuid.UUID]bool{uuid.Nil: true, item: true}
 		for _, peer := range event.Peers {
-			if peer.ID == uuid.Nil || peer.ID == item {
+			if seen[peer.ID] {
 				continue
 			}
-			if _, dup := seen[peer.ID]; dup {
-				continue
-			}
-			seen[peer.ID] = struct{}{}
+			seen[peer.ID] = true
 			a, b := item, peer.ID
 			if b.String() < a.String() {
 				a, b = b, a
 			}
-			key := [2]uuid.UUID{a, b}
-			if counts[key] == 0 {
-				order = append(order, key)
-			}
-			counts[key]++
+			pairs = append(pairs, repositories.BoughtTogether{Purchase: event.ID, A: a, B: b})
 		}
-	}
-	pairs := make([]repositories.CooccurrencePair, len(order))
-	for i, key := range order {
-		pairs[i] = repositories.CooccurrencePair{A: key[0], B: key[1], Count: counts[key]}
 	}
 	return pairs
 }
@@ -246,99 +221,67 @@ func (s *GroceryService) RecordCorrection(ctx context.Context, userID, groupID u
 	if req.CanonicalItem != nil {
 		item = &req.CanonicalItem.ID
 	}
-	var version int64
-	err := s.repo.WithTx(ctx, func(txRepo *repositories.GroceryRepository) error {
-		var err error
-		version, err = txRepo.NextVersion(ctx, groupID)
-		if err != nil {
-			return err
-		}
-		if req.ID != nil {
-			known, err := txRepo.GetCorrection(ctx, groupID, *req.ID)
-			if err != nil || known != nil {
-				return err
-			}
-		}
-
-		if req.CanonicalItem != nil {
-			if err := txRepo.UpsertCanonicalItem(
-				ctx,
-				req.CanonicalItem.ID,
-				groupID,
-				req.CanonicalItem.NameDe,
-				req.CanonicalItem.NameEn,
-				req.CanonicalItem.Category,
-				req.CanonicalItem.DefaultUnit,
-				version,
-			); err != nil {
-				return err
-			}
-		}
-
-		value, err := json.Marshal(correctionValue{
-			AliasText: word, From: req.From, Purchases: req.Purchases,
-		})
-		if err != nil {
-			return err
-		}
-		c := &models.Correction{
-			GroupID:                 groupID,
-			UserID:                  &userID,
-			Scope:                   req.Scope,
-			Kind:                    req.Kind,
-			RawText:                 req.RawText,
-			ResolvedCanonicalItemID: item,
-			CorrectedValue:          value,
-			Source:                  "client",
-		}
-		if req.ID != nil {
-			c.ID = *req.ID
-		}
-		if err := txRepo.InsertCorrection(ctx, c, version); err != nil {
-			return err
-		}
-
-		// Materialise: the alias row, and the lines and purchases of the word,
-		// say what it means now.
-		switch {
-		case req.Kind == "alias" && item != nil:
-			lang := req.Lang
-			if lang == "" {
-				lang = "de"
-			}
-			if err := txRepo.UpsertAlias(ctx, groupID, *item, word, lang, "correction", version); err != nil {
-				return err
-			}
-			if req.ID == nil {
-				return nil
-			}
-			if err := txRepo.RelinkListItems(ctx, groupID, word, nil, item); err != nil {
-				return err
-			}
-			return txRepo.RelinkPurchases(ctx, groupID, req.Purchases, item, version)
-		case req.Kind == "reject" && req.ID != nil:
-			if err := txRepo.RetireAlias(ctx, groupID, word, item, version); err != nil {
-				return err
-			}
-			if item == nil {
-				return nil
-			}
-			if err := txRepo.RelinkListItems(ctx, groupID, word, item, nil); err != nil {
-				return err
-			}
-			return txRepo.RelinkPurchases(ctx, groupID, req.Purchases, nil, version)
-		}
-		return nil
+	edit := s.repo.Edit(groupID)
+	if req.ID != nil {
+		edit.UnlessCorrected(*req.ID, errCorrectionKnown)
+	}
+	if req.CanonicalItem != nil {
+		edit.UpsertCanonicalItems(repositories.CanonicalItemRow(*req.CanonicalItem))
+	}
+	value, err := json.Marshal(correctionValue{
+		AliasText: word, From: req.From, Purchases: req.Purchases,
 	})
 	if err != nil {
 		return 0, err
 	}
+	c := &models.Correction{
+		GroupID:                 groupID,
+		UserID:                  &userID,
+		Scope:                   req.Scope,
+		Kind:                    req.Kind,
+		RawText:                 req.RawText,
+		ResolvedCanonicalItemID: item,
+		CorrectedValue:          value,
+		Source:                  "client",
+	}
+	if req.ID != nil {
+		c.ID = *req.ID
+	}
+	if err := edit.AddCorrection(c); err != nil {
+		return 0, err
+	}
 
-	// Notify other devices immediately.
-	s.publishGraphUpdated(groupID, version)
-
-	return version, nil
+	// Materialise: the alias row, and the lines and purchases of the word,
+	// say what it means now.
+	switch {
+	case req.Kind == "alias" && item != nil:
+		lang := req.Lang
+		if lang == "" {
+			lang = "de"
+		}
+		edit.UpsertAlias(*item, word, lang, "correction")
+		if req.ID != nil {
+			edit.RelinkListItems(word, nil, item)
+			edit.RelinkPurchases(req.Purchases, item)
+		}
+	case req.Kind == "reject" && req.ID != nil:
+		edit.RetireAlias(word, item)
+		if item != nil {
+			edit.RelinkListItems(word, item, nil)
+			edit.RelinkPurchases(req.Purchases, nil)
+		}
+	}
+	version, err := s.save(ctx, groupID, edit)
+	if errors.Is(err, errCorrectionKnown) {
+		return s.repo.CurrentVersion(ctx, groupID)
+	}
+	return version, err
 }
+
+var (
+	errCorrectionKnown = errors.New("the correction is recorded already")
+	errCorrectionMoved = errors.New("the word was corrected again meanwhile")
+)
 
 // correctionWord is a correction's text as aliases are kept and looked up.
 func correctionWord(raw string) string {
@@ -352,63 +295,64 @@ func (s *GroceryService) WithdrawCorrection(ctx context.Context, userID, groupID
 	if err := s.requireMembership(ctx, userID, groupID); err != nil {
 		return 0, err
 	}
-	var version int64
-	err := s.repo.WithTx(ctx, func(txRepo *repositories.GroceryRepository) error {
-		var err error
-		version, err = txRepo.NextVersion(ctx, groupID)
+	for {
+		c, standing, err := s.repo.GetCorrection(ctx, groupID, correctionID)
 		if err != nil {
-			return err
+			return 0, err
 		}
-		c, err := txRepo.GetCorrection(ctx, groupID, correctionID)
-		if err != nil || c == nil {
-			return err
-		}
-		var value correctionValue
-		if len(c.CorrectedValue) > 0 {
-			if err := json.Unmarshal(c.CorrectedValue, &value); err != nil {
-				return fmt.Errorf("correction %s: %w", c.ID, err)
-			}
-		}
-		if value.Withdrawn {
-			return nil
-		}
-		value.Withdrawn = true
-		marked, err := json.Marshal(value)
+		edit, err := s.withdrawing(groupID, c, standing)
 		if err != nil {
-			return err
+			return 0, err
 		}
-		if err := txRepo.SetCorrectionValue(ctx, groupID, c.ID, marked, version); err != nil {
-			return err
+		if edit == nil {
+			return s.repo.CurrentVersion(ctx, groupID)
 		}
-		if c.Kind != "alias" && c.Kind != "reject" {
-			return nil
+		version, err := s.save(ctx, groupID, edit)
+		if !errors.Is(err, errCorrectionMoved) {
+			return version, err
 		}
-		word := correctionWord(c.RawText)
-		standing, err := txRepo.NewestWordCorrection(ctx, groupID, word)
-		if err != nil {
-			return err
-		}
-		if standing != nil && standing.Kind == "alias" && standing.ResolvedCanonicalItemID != nil {
-			err = txRepo.UpsertAlias(ctx, groupID, *standing.ResolvedCanonicalItemID, word, "und", "correction", version)
-		} else if c.Kind == "alias" {
-			err = txRepo.RetireAlias(ctx, groupID, word, c.ResolvedCanonicalItemID, version)
-		}
-		if err != nil {
-			return err
-		}
-		if c.Kind == "reject" {
-			return txRepo.RelinkPurchases(ctx, groupID, value.Purchases, c.ResolvedCanonicalItemID, version)
-		}
-		if err := txRepo.RelinkListItems(ctx, groupID, word, c.ResolvedCanonicalItemID, value.From); err != nil {
-			return err
-		}
-		return txRepo.RelinkPurchases(ctx, groupID, value.Purchases, value.From, version)
-	})
-	if err != nil {
-		return 0, err
 	}
-	s.publishGraphUpdated(groupID, version)
-	return version, nil
+}
+
+// withdrawing is the edit that takes c back, with standing said about its word
+// besides it; nil when there is nothing to take back.
+func (s *GroceryService) withdrawing(groupID uuid.UUID, c, standing *models.Correction) (*repositories.GroceryEdit, error) {
+	if c == nil {
+		return nil, nil
+	}
+	var value correctionValue
+	if len(c.CorrectedValue) > 0 {
+		if err := json.Unmarshal(c.CorrectedValue, &value); err != nil {
+			return nil, fmt.Errorf("correction %s: %w", c.ID, err)
+		}
+	}
+	if value.Withdrawn {
+		return nil, nil
+	}
+	value.Withdrawn = true
+	marked, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+	edit := s.repo.Edit(groupID)
+	edit.WhileCorrected(c, standing, errCorrectionMoved)
+	edit.SetCorrectionValue(c.ID, marked)
+	if c.Kind != "alias" && c.Kind != "reject" {
+		return edit, nil
+	}
+	word := correctionWord(c.RawText)
+	if standing != nil && standing.Kind == "alias" && standing.ResolvedCanonicalItemID != nil {
+		edit.UpsertAlias(*standing.ResolvedCanonicalItemID, word, "und", "correction")
+	} else if c.Kind == "alias" {
+		edit.RetireAlias(word, c.ResolvedCanonicalItemID)
+	}
+	if c.Kind == "reject" {
+		edit.RelinkPurchases(value.Purchases, c.ResolvedCanonicalItemID)
+		return edit, nil
+	}
+	edit.RelinkListItems(word, c.ResolvedCanonicalItemID, value.From)
+	edit.RelinkPurchases(value.Purchases, value.From)
+	return edit, nil
 }
 
 // AisleFeedbackRequest is the body for the aisle feedback endpoint.
@@ -426,20 +370,9 @@ func (s *GroceryService) UpdateAisles(ctx context.Context, userID, groupID uuid.
 		cur, err := s.repo.CurrentVersion(ctx, groupID)
 		return cur, err
 	}
-	var version int64
-	err := s.repo.WithTx(ctx, func(txRepo *repositories.GroceryRepository) error {
-		var err error
-		version, err = txRepo.NextVersion(ctx, groupID)
-		if err != nil {
-			return err
-		}
-		return txRepo.UpsertAislesBatch(ctx, groupID, req.Aisles, version)
-	})
-	if err != nil {
-		return 0, err
-	}
-	s.publishGraphUpdated(groupID, version)
-	return version, nil
+	edit := s.repo.Edit(groupID)
+	edit.UpsertAisles(req.Aisles)
+	return s.save(ctx, groupID, edit)
 }
 
 // ResolveIngredientName performs an exact alias lookup for the given ingredient
@@ -449,7 +382,7 @@ func (s *GroceryService) UpdateAisles(ctx context.Context, userID, groupID uuid.
 // when this returns nil.
 func (s *GroceryService) ResolveIngredientName(ctx context.Context, groupID uuid.UUID, name string) (*uuid.UUID, error) {
 	// Normalise: lowercase, trim, collapse internal whitespace.
-	normalised := strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(name))), " ")
+	normalised := groceryWord(name)
 	if normalised == "" {
 		return nil, nil
 	}

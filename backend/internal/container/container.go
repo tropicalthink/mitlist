@@ -21,6 +21,7 @@ import (
 	pushservice "github.com/mitlist-app/mitlist/internal/services/push"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -28,7 +29,7 @@ import (
 // Container owns application infrastructure and lazily-created singletons.
 type Container struct {
 	cfg    *config.Config
-	db     *pgxpool.Pool
+	db     *trip.DB
 	logger *logger.Logger
 
 	lettersOnce lettersOnce
@@ -228,16 +229,25 @@ type Container struct {
 
 // New wires shared infrastructure into a dependency container.
 func New(cfg *config.Config, dbPool *pgxpool.Pool, log *logger.Logger) *Container {
-	return &Container{
-		cfg:    cfg,
-		db:     dbPool,
-		logger: log,
+	c := &Container{cfg: cfg, logger: log}
+	if dbPool != nil {
+		c.db = trip.New(dbPool)
 	}
+	return c
 }
 
-// DB returns the PostgreSQL connection pool.
-func (c *Container) DB() *pgxpool.Pool {
+// DB returns the database as repositories use it: the pool, with queries that
+// can travel together.
+func (c *Container) DB() *trip.DB {
 	return c.db
+}
+
+// Pool returns the PostgreSQL connection pool itself.
+func (c *Container) Pool() *pgxpool.Pool {
+	if c.db == nil {
+		return nil
+	}
+	return c.db.Pool()
 }
 
 // Logger returns the application logger.
@@ -256,7 +266,7 @@ func (c *Container) Password() *passwordservice.Service {
 // JWT returns the singleton JWT service.
 func (c *Container) JWT() *jwtservice.Service {
 	c.jwtOnce.Do(func() {
-		c.jwtService = jwtservice.New(c.cfg, c.db)
+		c.jwtService = jwtservice.New(c.cfg, c.Pool())
 	})
 	return c.jwtService
 }
@@ -497,7 +507,6 @@ func (c *Container) MemberClaimService() *services.MemberClaimService {
 	c.memberClaimOnce.Do(func() {
 		c.memberClaim = services.NewMemberClaimService(repositories.NewMemberClaimRepository(c.DB()), c.FinanceRepo(), c.GroupRepo())
 		c.memberClaim.SetHub(c.SSEHub())
-		c.memberClaim.SetMemberOrderSyncer(c.ChoreService())
 		c.memberClaim.SetDispatcher(c.NotificationService())
 	})
 	return c.memberClaim
@@ -510,9 +519,6 @@ func (c *Container) GroupService() *services.GroupService {
 		c.groupService.SetHub(c.SSEHub())
 		c.groupService.SetFiles(c.AttachmentService())
 		c.groupService.SetInviteGuessGuard(c.InviteGuessGuard())
-		// Chore rotations follow membership, so a chore created before
-		// someone joined still reaches them (plans/048 stage 1).
-		c.groupService.SetMemberOrderSyncer(c.ChoreService())
 		// "Moved out" tells the person asked about (D-82).
 		c.groupService.SetDispatcher(c.NotificationService())
 		// Only gate household growth when billing is actually configured; a
@@ -676,7 +682,6 @@ func (c *Container) ChoreService() *services.ChoreService {
 		c.choreService = services.NewChoreService(c.ChoreRepo(), c.GroupRepo(), c.ListRepo())
 		c.choreService.SetHub(c.SSEHub())
 		c.choreService.SetCanonicalNameResolver(c.GroceryService().ResolveIngredientName)
-		c.choreService.SetTurnLog(c.ActivityRepo())
 	})
 	return c.choreService
 }
@@ -923,7 +928,7 @@ func (c *Container) SSEHub() *sse.Hub {
 		// local-only, while production instances get durable replay and
 		// PostgreSQL LISTEN/NOTIFY fan-out automatically.
 		if c.db != nil {
-			c.sseHub.SetStore(sse.NewPostgresStore(c.db, ""))
+			c.sseHub.SetStore(sse.NewPostgresStore(c.Pool(), ""))
 		}
 	})
 	return c.sseHub

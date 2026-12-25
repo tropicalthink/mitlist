@@ -229,18 +229,17 @@ func TestMealPlanService_GenerateShoppingList_BatchesRecipeAndIngredientQueries(
 	})
 
 	plans := []models.MealPlan{{ID: uuid.New(), GroupID: groupID, RecipeID: &recipeID, Servings: 2, Date: from}}
-	groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-	mpRepo.On("ListMealPlansByGroup", ctx, groupID, from, to).Return(plans, nil)
-	recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
-	recipeRepo.On("GetRecipesByIDs", ctx, []uuid.UUID{recipeID}).Return(map[uuid.UUID]*models.Recipe{
+	groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return(plans, nil)
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, userID, groupID, from, to).Return(map[uuid.UUID]*models.Recipe{
 		recipeID: {ID: recipeID, Title: "Soup", Servings: 4},
 	}, nil)
-	recipeRepo.On("ListIngredientsByRecipeIDs", ctx, []uuid.UUID{recipeID}).Return(map[uuid.UUID][]models.RecipeIngredient{
+	recipeRepo.On("ListIngredientsOfMeals", mock.Anything, groupID, from, to).Return(map[uuid.UUID][]models.RecipeIngredient{
 		recipeID: {{RecipeID: recipeID, Name: "Carrots", Quantity: "2", Unit: "pcs"}},
 	}, nil)
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	listRepo.On("ListItemsByList", ctx, listID, 0, 0).Return(nil, nil)
-	listRepo.On("CreateItems", ctx, mock.MatchedBy(func(items []models.ListItem) bool {
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	listRepo.On("ListItemsByList", mock.Anything, listID, 0, 0).Return(nil, nil)
+	listRepo.On("CreateItems", mock.Anything, mock.MatchedBy(func(items []models.ListItem) bool {
 		return len(items) == 1 &&
 			items[0].Name == "Carrots" &&
 			items[0].CanonicalItemID != nil &&
@@ -253,7 +252,6 @@ func TestMealPlanService_GenerateShoppingList_BatchesRecipeAndIngredientQueries(
 	require.Len(t, created, 1)
 	require.NotNil(t, created[0].CanonicalItemID)
 	assert.Equal(t, canonicalID, *created[0].CanonicalItemID)
-	recipeRepo.AssertNumberOfCalls(t, "GetRecipeByID", 1)
 	recipeRepo.AssertNotCalled(t, "ListIngredients", ctx, recipeID)
 	listRepo.AssertNotCalled(t, "CreateItem", ctx, mock.Anything)
 }
@@ -284,28 +282,27 @@ func TestMealPlanService_GenerateShoppingList_MergesSpellingsAndRestoresChecked(
 		{ID: uuid.New(), GroupID: groupID, RecipeID: &soupID, Servings: 2, Date: from},
 		{ID: uuid.New(), GroupID: groupID, RecipeID: &stewID, Servings: 2, Date: from},
 	}
-	groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-	mpRepo.On("ListMealPlansByGroup", ctx, groupID, from, to).Return(plans, nil)
-	recipeRepo.On("GetRecipeByID", ctx, mock.Anything).Return(&models.Recipe{UserID: userID}, nil)
-	recipeRepo.On("GetRecipesByIDs", ctx, []uuid.UUID{soupID, stewID}).Return(map[uuid.UUID]*models.Recipe{
+	groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return(plans, nil)
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, userID, groupID, from, to).Return(map[uuid.UUID]*models.Recipe{
 		soupID: {ID: soupID, Servings: 2},
 		stewID: {ID: stewID, Servings: 2},
 	}, nil)
-	recipeRepo.On("ListIngredientsByRecipeIDs", ctx, []uuid.UUID{soupID, stewID}).Return(map[uuid.UUID][]models.RecipeIngredient{
+	recipeRepo.On("ListIngredientsOfMeals", mock.Anything, groupID, from, to).Return(map[uuid.UUID][]models.RecipeIngredient{
 		soupID: {
 			{RecipeID: soupID, Name: "Onions", Quantity: "2"},
 			{RecipeID: soupID, Name: "Carrots", Quantity: "3", Unit: "Pcs"},
 		},
 		stewID: {{RecipeID: stewID, Name: "onions ", Quantity: "1"}},
 	}, nil)
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	listRepo.On("ListItemsByList", ctx, listID, 0, 0).Return([]models.ListItem{
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	listRepo.On("ListItemsByList", mock.Anything, listID, 0, 0).Return([]models.ListItem{
 		{ID: onionRowID, ListID: listID, Name: "onions", Quantity: 5, Checked: true},
 	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+	listRepo.On("UpdateItem", mock.Anything, mock.MatchedBy(func(item *models.ListItem) bool {
 		return item.ID == onionRowID && !item.Checked && item.Quantity == 3
 	})).Return(nil)
-	listRepo.On("CreateItems", ctx, mock.MatchedBy(func(items []models.ListItem) bool {
+	listRepo.On("CreateItems", mock.Anything, mock.MatchedBy(func(items []models.ListItem) bool {
 		return len(items) == 1 && items[0].Name == "Carrots" && items[0].Unit == "Pcs"
 	})).Return(nil)
 

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // Kinds of letters.
@@ -85,6 +86,16 @@ func (r *LetterRepository) AddUpgrade(ctx context.Context, claim *models.EmailCl
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// noticeLetter tells userID what by did even if this server dies before it
+// does: whoever saves the change tells them at once, and this letter says it
+// again a minute later.
+func noticeLetter(kind string, groupID, userID, by uuid.UUID, useful string) trip.Statement {
+	return trip.Statement{SQL: `
+		INSERT INTO letters (id, kind, group_id, user_id, subject_id, due_at, useful_until)
+		VALUES (gen_random_uuid(), $1, $2, $3, $4, now() + interval '1 minute', now() + $5::interval)`,
+		Args: []any{kind, groupID, userID, by, useful}}
 }
 
 func storeClaim(ctx context.Context, tx pgx.Tx, claim *models.EmailClaim, tokenHash string) error {

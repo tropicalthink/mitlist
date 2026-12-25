@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
@@ -202,36 +203,60 @@ func TestTripExpense_ChargesTheLinesWhenThePhoneHangsUp(t *testing.T) {
 	require.Equal(t, &expense.ID, charged)
 }
 
-// "Generate expense" records the expense, then marks what it charged. A phone
-// that hangs up in between must not leave the lines free: its next try would
-// charge them a second time.
+// "Generate expense" saves the expense with the marks on what it charged: a
+// phone that hangs up in between leaves neither, and its next try charges the
+// lines once.
 func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
 	w := newReceiptWorld(t)
 	price := 250
-	w.addItem(t, "Milk", &price)
+	milk := w.addItem(t, "Milk", &price)
+	finance := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
 	gone, hangUp := context.WithCancel(context.Background())
 	defer hangUp()
-	var made []uuid.UUID
-	create := func(int64) (uuid.UUID, error) {
-		made = append(made, w.createExpense(t, w.group.ID, nil))
-		hangUp()
-		return made[len(made)-1], nil
+	generate := func(ctx context.Context, meanwhile func()) (id uuid.UUID, created bool, err error) {
+		var made *models.Expense
+		err = newTestListRepo().GenerateExpenseOnce(ctx, w.listID, func(now repositories.ListCharge) (*models.Expense, []models.Split, error) {
+			if now.TotalCents == 0 && now.Last != nil {
+				id = *now.Last
+				return nil, nil, nil
+			}
+			meanwhile()
+			var splits []models.Split
+			made, splits, err = finance.EqualExpense(w.user.ID, now.TotalCents, now.Group, now.Members)
+			return made, splits, err
+		})
+		if made != nil {
+			id, created = made.ID, true
+		}
+		return id, created, err
 	}
-	_, _, _ = newTestListRepo().GenerateExpenseOnce(gone, w.listID, create)
+	expenses := func() (n int) {
+		require.NoError(t, testDB.QueryRow(context.Background(), `SELECT count(*) FROM expenses WHERE group_id = $1 AND amount = 250`, w.group.ID).Scan(&n))
+		return n
+	}
+	_, _, err := generate(gone, hangUp)
+	require.Error(t, err)
+	require.Zero(t, expenses())
 
-	id, created, err := newTestListRepo().GenerateExpenseOnce(context.Background(), w.listID, create)
+	id, created, err := generate(context.Background(), func() {})
 	require.NoError(t, err)
-	require.Len(t, made, 1, "the second try charged the same lines again")
+	require.True(t, created)
+	again, created, err := generate(context.Background(), func() { t.Error("nothing is left to charge") })
+	require.NoError(t, err)
 	require.False(t, created)
-	require.Equal(t, made[0], id)
+	require.Equal(t, id, again)
+	require.Equal(t, 1, expenses())
+	var charged *uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT generated_expense_id FROM list_items WHERE id = $1`, milk).Scan(&charged))
+	require.Equal(t, &id, charged)
 }
 
 // The list cards' preview reads its open items (it scans the item columns,
 // which the receipt ink added to).
-func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
+func TestOpenItemsOfNewestLists_ReadsTheItemColumns(t *testing.T) {
 	w := newReceiptWorld(t)
 	w.addItem(t, "Milk", nil)
-	open, err := newTestListRepo().OpenItemsOfGroupLists(context.Background(), w.group.ID, []uuid.UUID{w.listID}, 50, 5)
+	open, err := newTestListRepo().OpenItemsOfNewestLists(context.Background(), w.group.ID, 10, 50, 5)
 	require.NoError(t, err)
 	require.Len(t, open[w.listID].Items, 1)
 }

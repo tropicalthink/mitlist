@@ -28,7 +28,7 @@ func (h *ListItemPhotoHandler) RegisterRoutes(r chi.Router) {
 // ListByList returns photos for every item in a list in one response, keyed
 // by list item id. Items without photos are absent from the map.
 func (h *ListItemPhotoHandler) ListByList(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -55,7 +55,7 @@ func (h *ListItemPhotoHandler) ListByList(w http.ResponseWriter, r *http.Request
 }
 
 func (h *ListItemPhotoHandler) Attach(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -84,7 +84,7 @@ func (h *ListItemPhotoHandler) Attach(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ListItemPhotoHandler) List(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -111,7 +111,7 @@ func (h *ListItemPhotoHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ListItemPhotoHandler) Detach(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

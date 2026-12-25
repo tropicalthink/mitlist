@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
@@ -26,34 +27,34 @@ func NewChoreHandler(service *services.ChoreService) *ChoreHandler {
 
 // RegisterRoutes mounts all chore routes.
 func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/chores", h.CreateChore)
+	r.Post("/chores", middleware.Hasty(h.CreateChore))
 	r.Get("/chores", h.ListChores)
 	r.Get("/chores/current", h.ListCurrentChores)
 	r.Get("/chores/load", h.GetChoreLoad)
 	r.Get("/chores/away", h.ListAway)
-	r.Put("/chores/away", h.SetAway)
-	r.Delete("/chores/away", h.ClearAway)
+	r.Put("/chores/away", middleware.Hasty(h.SetAway))
+	r.Delete("/chores/away", middleware.Hasty(h.ClearAway))
 	r.Get("/chores/{id}/details", h.GetChoreDetails)
 	r.Get("/chores/{id}", h.GetChore)
-	r.Patch("/chores/{id}", h.UpdateChore)
-	r.Delete("/chores/{id}", h.DeleteChore)
-	r.Post("/chores/{id}/rotate", h.RotateChore)
-	r.Post("/chores/{id}/complete", h.CompleteChore)
-	r.Post("/chores/{id}/skip", h.SkipChore)
-	r.Patch("/chores/{id}/pending", h.RescheduleChore)
-	r.Post("/chores/{id}/undo", h.UndoLastChoreExecution)
+	r.Patch("/chores/{id}", middleware.Hasty(h.UpdateChore))
+	r.Delete("/chores/{id}", middleware.Hasty(h.DeleteChore))
+	r.Post("/chores/{id}/rotate", middleware.Hasty(h.RotateChore))
+	r.Post("/chores/{id}/complete", middleware.Hasty(h.CompleteChore))
+	r.Post("/chores/{id}/skip", middleware.Hasty(h.SkipChore))
+	r.Patch("/chores/{id}/pending", middleware.Hasty(h.RescheduleChore))
+	r.Post("/chores/{id}/undo", middleware.Hasty(h.UndoLastChoreExecution))
 	r.Get("/chores/{id}/assignments", h.GetAssignments)
 	r.Get("/chores/{id}/subtasks", h.ListSubtasks)
-	r.Post("/chores/{id}/subtasks", h.CreateSubtask)
-	r.Put("/chores/{id}/subtasks/reorder", h.ReorderSubtasks)
-	r.Patch("/chores/subtasks/{subtask_id}", h.UpdateSubtask)
-	r.Delete("/chores/subtasks/{subtask_id}", h.DeleteSubtask)
-	r.Post("/chores/{id}/add-supplies-to-list", h.AddSuppliesToList)
+	r.Post("/chores/{id}/subtasks", middleware.Hasty(h.CreateSubtask))
+	r.Put("/chores/{id}/subtasks/reorder", middleware.Hasty(h.ReorderSubtasks))
+	r.Patch("/chores/subtasks/{subtask_id}", middleware.Hasty(h.UpdateSubtask))
+	r.Delete("/chores/subtasks/{subtask_id}", middleware.Hasty(h.DeleteSubtask))
+	r.Post("/chores/{id}/add-supplies-to-list", middleware.Hasty(h.AddSuppliesToList))
 }
 
 // CreateChore POST /api/v1/chores
 func (h *ChoreHandler) CreateChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -113,7 +114,7 @@ func (h *ChoreHandler) CreateChore(w http.ResponseWriter, r *http.Request) {
 
 // ListChores GET /api/v1/chores
 func (h *ChoreHandler) ListChores(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -137,7 +138,7 @@ func (h *ChoreHandler) ListChores(w http.ResponseWriter, r *http.Request) {
 
 // ListCurrentChores GET /api/v1/chores/current
 func (h *ChoreHandler) ListCurrentChores(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -174,7 +175,7 @@ func (h *ChoreHandler) ListCurrentChores(w http.ResponseWriter, r *http.Request)
 
 // GetChoreLoad GET /api/v1/chores/load
 func (h *ChoreHandler) GetChoreLoad(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -199,7 +200,7 @@ func (h *ChoreHandler) GetChoreLoad(w http.ResponseWriter, r *http.Request) {
 // ListAway GET /api/v1/chores/away?group_id= : the household's time away
 // that is not over yet.
 func (h *ChoreHandler) ListAway(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -222,7 +223,7 @@ func (h *ChoreHandler) ListAway(w http.ResponseWriter, r *http.Request) {
 // SetAway PUT /api/v1/chores/away {group_id, starts_on, ends_on}: the caller
 // is away those days (the household's dates, both included).
 func (h *ChoreHandler) SetAway(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -246,7 +247,7 @@ func (h *ChoreHandler) SetAway(w http.ResponseWriter, r *http.Request) {
 
 // ClearAway DELETE /api/v1/chores/away?group_id= : the caller is home again.
 func (h *ChoreHandler) ClearAway(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -265,7 +266,7 @@ func (h *ChoreHandler) ClearAway(w http.ResponseWriter, r *http.Request) {
 
 // GetChore GET /api/v1/chores/{id}
 func (h *ChoreHandler) GetChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -287,7 +288,7 @@ func (h *ChoreHandler) GetChore(w http.ResponseWriter, r *http.Request) {
 
 // GetChoreDetails GET /api/v1/chores/{id}/details
 func (h *ChoreHandler) GetChoreDetails(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -313,7 +314,7 @@ func (h *ChoreHandler) GetChoreDetails(w http.ResponseWriter, r *http.Request) {
 
 // UpdateChore PATCH /api/v1/chores/{id}
 func (h *ChoreHandler) UpdateChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -347,46 +348,42 @@ func (h *ChoreHandler) UpdateChore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := h.service.GetChore(r.Context(), user, id)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	trackDateOnly := existing.TrackDateOnly
-	if req.TrackDateOnly != nil {
-		trackDateOnly = *req.TrackDateOnly
-	}
-	rollover := existing.Rollover
-	if req.Rollover != nil {
-		rollover = *req.Rollover
-	}
-	isActive := existing.IsActive
-	if req.IsActive != nil {
-		isActive = *req.IsActive
-	}
-	supplies := existing.Supplies
-	if req.Supplies != nil {
-		supplies = req.Supplies
-	}
-	chore := &models.Chore{
-		ID:               id,
-		Name:             req.Name,
-		Description:      req.Description,
-		RotationType:     req.RotationType,
-		Frequency:        req.Frequency,
-		PeriodInterval:   req.PeriodInterval,
-		PeriodConfig:     req.PeriodConfig,
-		StartDate:        req.StartDate,
-		TrackDateOnly:    trackDateOnly,
-		Rollover:         rollover,
-		AssignmentType:   req.AssignmentType,
-		AssignmentConfig: req.AssignmentConfig,
-		IsActive:         isActive,
-		Supplies:         supplies,
-		Category:         req.Category,
-		Effort:           req.Effort,
-	}
-	chore, err = h.service.UpdateChore(r.Context(), user, chore)
+	chore, err := h.service.EditChore(r.Context(), user, id, func(existing *models.Chore) *models.Chore {
+		trackDateOnly := existing.TrackDateOnly
+		if req.TrackDateOnly != nil {
+			trackDateOnly = *req.TrackDateOnly
+		}
+		rollover := existing.Rollover
+		if req.Rollover != nil {
+			rollover = *req.Rollover
+		}
+		isActive := existing.IsActive
+		if req.IsActive != nil {
+			isActive = *req.IsActive
+		}
+		supplies := existing.Supplies
+		if req.Supplies != nil {
+			supplies = req.Supplies
+		}
+		return &models.Chore{
+			ID:               id,
+			Name:             req.Name,
+			Description:      req.Description,
+			RotationType:     req.RotationType,
+			Frequency:        req.Frequency,
+			PeriodInterval:   req.PeriodInterval,
+			PeriodConfig:     req.PeriodConfig,
+			StartDate:        req.StartDate,
+			TrackDateOnly:    trackDateOnly,
+			Rollover:         rollover,
+			AssignmentType:   req.AssignmentType,
+			AssignmentConfig: req.AssignmentConfig,
+			IsActive:         isActive,
+			Supplies:         supplies,
+			Category:         req.Category,
+			Effort:           req.Effort,
+		}
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -396,7 +393,7 @@ func (h *ChoreHandler) UpdateChore(w http.ResponseWriter, r *http.Request) {
 
 // DeleteChore DELETE /api/v1/chores/{id}
 func (h *ChoreHandler) DeleteChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -417,7 +414,7 @@ func (h *ChoreHandler) DeleteChore(w http.ResponseWriter, r *http.Request) {
 
 // RotateChore POST /api/v1/chores/{id}/rotate
 func (h *ChoreHandler) RotateChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -438,7 +435,7 @@ func (h *ChoreHandler) RotateChore(w http.ResponseWriter, r *http.Request) {
 
 // CompleteChore POST /api/v1/chores/{id}/complete
 func (h *ChoreHandler) CompleteChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -488,7 +485,7 @@ func (h *ChoreHandler) CompleteChore(w http.ResponseWriter, r *http.Request) {
 
 // SkipChore POST /api/v1/chores/{id}/skip
 func (h *ChoreHandler) SkipChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -535,7 +532,7 @@ func (h *ChoreHandler) SkipChore(w http.ResponseWriter, r *http.Request) {
 
 // RescheduleChore PATCH /api/v1/chores/{id}/pending
 func (h *ChoreHandler) RescheduleChore(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -565,7 +562,7 @@ func (h *ChoreHandler) RescheduleChore(w http.ResponseWriter, r *http.Request) {
 
 // UndoLastChoreExecution POST /api/v1/chores/{id}/undo
 func (h *ChoreHandler) UndoLastChoreExecution(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -598,7 +595,7 @@ func (h *ChoreHandler) UndoLastChoreExecution(w http.ResponseWriter, r *http.Req
 
 // GetAssignments GET /api/v1/chores/{id}/assignments
 func (h *ChoreHandler) GetAssignments(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -622,7 +619,7 @@ func (h *ChoreHandler) GetAssignments(w http.ResponseWriter, r *http.Request) {
 
 // ListSubtasks GET /api/v1/chores/{id}/subtasks
 func (h *ChoreHandler) ListSubtasks(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -644,7 +641,7 @@ func (h *ChoreHandler) ListSubtasks(w http.ResponseWriter, r *http.Request) {
 
 // CreateSubtask POST /api/v1/chores/{id}/subtasks
 func (h *ChoreHandler) CreateSubtask(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -678,7 +675,7 @@ func (h *ChoreHandler) CreateSubtask(w http.ResponseWriter, r *http.Request) {
 
 // UpdateSubtask PATCH /api/v1/chores/subtasks/{subtask_id}
 func (h *ChoreHandler) UpdateSubtask(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -712,7 +709,7 @@ func (h *ChoreHandler) UpdateSubtask(w http.ResponseWriter, r *http.Request) {
 
 // DeleteSubtask DELETE /api/v1/chores/subtasks/{subtask_id}
 func (h *ChoreHandler) DeleteSubtask(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -733,7 +730,7 @@ func (h *ChoreHandler) DeleteSubtask(w http.ResponseWriter, r *http.Request) {
 
 // ReorderSubtasks PUT /api/v1/chores/{id}/subtasks/reorder
 func (h *ChoreHandler) ReorderSubtasks(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -762,7 +759,7 @@ func (h *ChoreHandler) ReorderSubtasks(w http.ResponseWriter, r *http.Request) {
 
 // AddSuppliesToList POST /api/v1/chores/{id}/add-supplies-to-list
 func (h *ChoreHandler) AddSuppliesToList(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

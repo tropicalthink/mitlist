@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
@@ -23,12 +24,12 @@ func NewMealPlanHandler(service *services.MealPlanService) *MealPlanHandler {
 }
 
 func (h *MealPlanHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/meal-plans", h.CreateMealPlan)
+	r.Post("/meal-plans", middleware.Hasty(h.CreateMealPlan))
 	r.Get("/meal-plans", h.ListMealPlans)
 	r.Get("/meal-plans/{id}", h.GetMealPlan)
-	r.Patch("/meal-plans/{id}", h.UpdateMealPlan)
-	r.Delete("/meal-plans/{id}", h.DeleteMealPlan)
-	r.Post("/meal-plans/generate-shopping-list", h.GenerateShoppingList)
+	r.Patch("/meal-plans/{id}", middleware.Hasty(h.UpdateMealPlan))
+	r.Delete("/meal-plans/{id}", middleware.Hasty(h.DeleteMealPlan))
+	r.Post("/meal-plans/generate-shopping-list", middleware.Hasty(h.GenerateShoppingList))
 }
 
 // createMealPlanRequest: an app that predates kinds sends only recipe_id, a
@@ -46,7 +47,7 @@ type createMealPlanRequest struct {
 }
 
 func (h *MealPlanHandler) CreateMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -84,7 +85,7 @@ func (h *MealPlanHandler) CreateMealPlan(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *MealPlanHandler) ListMealPlans(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -127,7 +128,7 @@ func (h *MealPlanHandler) ListMealPlans(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *MealPlanHandler) GetMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -167,7 +168,7 @@ type updateMealPlanRequest struct {
 }
 
 func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -185,53 +186,27 @@ func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	existing, err := h.service.GetMealPlan(r.Context(), user, id)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
+	patch := models.MealPlanPatch{Slot: req.Slot, Kind: req.Kind, RecipeID: req.RecipeID, Note: req.Note, Servings: req.Servings, CookUserID: req.CookUserID}
 	if req.Date != nil {
 		date, err := time.Parse("2006-01-02", *req.Date)
 		if err != nil {
 			api.RespondError(w, &api.ValidationError{Field: "date", Message: "invalid date format"})
 			return
 		}
-		existing.Date = date
-	}
-	if req.Slot != nil {
-		existing.Slot = *req.Slot
-	}
-	switch {
-	case req.Kind != nil:
-		existing.Kind = *req.Kind
-		existing.RecipeID = req.RecipeID
-		existing.Note = req.Note
-	default:
-		if req.RecipeID != nil {
-			existing.RecipeID = req.RecipeID
-		}
-		if req.Note != nil {
-			existing.Note = req.Note
-		}
-	}
-	if req.Servings != nil {
-		existing.Servings = *req.Servings
-	}
-	if req.CookUserID != nil {
-		existing.CookUserID = req.CookUserID
+		patch.Date = &date
 	}
 
-	if err := h.service.UpdateMealPlan(r.Context(), user, existing); err != nil {
+	mp, err := h.service.PatchMealPlan(r.Context(), user, id, patch)
+	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
 
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, mp)
 }
 
 func (h *MealPlanHandler) DeleteMealPlan(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -253,7 +228,7 @@ func (h *MealPlanHandler) DeleteMealPlan(w http.ResponseWriter, r *http.Request)
 
 // GenerateShoppingList handles POST /api/v1/meal-plans/generate-shopping-list.
 func (h *MealPlanHandler) GenerateShoppingList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

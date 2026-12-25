@@ -131,7 +131,7 @@ func TestListRepository_ListCardsByListIDs(t *testing.T) {
 		AddRow(lid, "bread", 5)
 
 	mock.ExpectQuery("WITH ranked AS").
-		WithArgs(4, lid).
+		WithArgs(4, ids).
 		WillReturnRows(rows)
 
 	m, err := repo.ListCardsByListIDs(context.Background(), ids, 4)
@@ -189,16 +189,20 @@ func TestListRepository_HardDeleteList(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT DISTINCT lia.attachment_id").
+	mock.ExpectExec("DISTINCT lia.attachment_id").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectExec("DELETE FROM lists WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+	photo := uuid.New()
+	mock.ExpectQuery("FROM unnest").
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(photo))
 	mock.ExpectCommit()
 
-	_, err := repo.HardDeleteList(context.Background(), id)
+	orphans, err := repo.HardDeleteList(context.Background(), id)
 	require.NoError(t, err)
+	assert.Equal(t, []uuid.UUID{photo}, orphans)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

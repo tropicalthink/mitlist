@@ -173,6 +173,44 @@ type MealPlan struct {
 	UpdatedAt time.Time  `json:"updated_at"`
 }
 
+// MealPlanPatch is an edit of a planned meal: what is nil stays as it is. A
+// Kind replaces kind, recipe and note together.
+type MealPlanPatch struct {
+	Date       *time.Time
+	Slot       *string
+	Kind       *MealKind
+	RecipeID   *uuid.UUID
+	Note       *string
+	Servings   *int
+	CookUserID *uuid.UUID
+}
+
+// Apply makes the edit to mp.
+func (p MealPlanPatch) Apply(mp *MealPlan) {
+	if p.Date != nil {
+		mp.Date = *p.Date
+	}
+	if p.Slot != nil {
+		mp.Slot = *p.Slot
+	}
+	if p.Kind != nil {
+		mp.Kind, mp.RecipeID, mp.Note = *p.Kind, p.RecipeID, p.Note
+	} else {
+		if p.RecipeID != nil {
+			mp.RecipeID = p.RecipeID
+		}
+		if p.Note != nil {
+			mp.Note = p.Note
+		}
+	}
+	if p.Servings != nil {
+		mp.Servings = *p.Servings
+	}
+	if p.CookUserID != nil {
+		mp.CookUserID = p.CookUserID
+	}
+}
+
 // IsRecipeMeal reports whether the meal is a recipe to cook: the only kind
 // a client that predates kinds can read, and the only one whose ingredients
 // go on a list.

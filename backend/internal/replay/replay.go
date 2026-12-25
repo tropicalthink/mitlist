@@ -19,7 +19,7 @@ import (
 
 type request struct {
 	name  string
-	again bool
+	again func(context.Context) bool
 	mu    sync.Mutex
 	made  map[string]int
 }
@@ -30,23 +30,46 @@ type contextKey struct{}
 var namespace = uuid.MustParse("5f0c3f4e-1c56-4d0b-9f0e-6d2b7a1f8c11")
 
 // WithRequest names the request ctx belongs to: who sent it, its key and
-// what it asks. again says an earlier try may have run.
-func WithRequest(ctx context.Context, userID uuid.UUID, key, hash string, again bool) context.Context {
+// what it asks. again answers, once that is known, whether an earlier try may
+// have run.
+func WithRequest(ctx context.Context, userID uuid.UUID, key, hash string, again func(context.Context) bool) context.Context {
 	return context.WithValue(ctx, contextKey{}, &request{
 		name: userID.String() + "\n" + key + "\n" + hash, again: again, made: map[string]int{},
 	})
 }
 
-// ID is the id for the next thing of this kind the request makes, and
-// whether an earlier try of the request may have made it already. Without a
+// Again reports whether an earlier try of the request may have made what this
+// one is about to.
+func Again(ctx context.Context) bool {
+	r, ok := ctx.Value(contextKey{}).(*request)
+	return ok && r.again(ctx)
+}
+
+// ID is the id for the next thing of this kind the request makes. Without a
 // named request it is uuid.Nil: whoever saves it picks a random one.
-func ID(ctx context.Context, kind string) (id uuid.UUID, again bool) {
+func ID(ctx context.Context, kind string) uuid.UUID {
 	r, ok := ctx.Value(contextKey{}).(*request)
 	if !ok {
-		return uuid.Nil, false
+		return uuid.Nil
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.made[kind]++
-	return uuid.NewSHA1(namespace, []byte(r.name+"\n"+kind+"\n"+strconv.Itoa(r.made[kind]))), r.again
+	return r.id(kind, r.made[kind])
+}
+
+// Next is what ID will answer next, for something that may yet turn out not
+// to be made this way.
+func Next(ctx context.Context, kind string) uuid.UUID {
+	r, ok := ctx.Value(contextKey{}).(*request)
+	if !ok {
+		return uuid.Nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.id(kind, r.made[kind]+1)
+}
+
+func (r *request) id(kind string, n int) uuid.UUID {
+	return uuid.NewSHA1(namespace, []byte(r.name+"\n"+kind+"\n"+strconv.Itoa(n)))
 }

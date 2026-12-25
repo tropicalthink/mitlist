@@ -30,10 +30,9 @@ func TestCreateExpense_StatementsDoNotGrowWithItsPeople(t *testing.T) {
 		h.expense("ana", 120000, between...)
 		require.True(t, safego.Wait(context.Background()), "its news is saved after the answer")
 		n := 0
-		for _, st := range tr.take() {
-			// The live stream reads the event back in its own time, sometimes
-			// within this count and sometimes after it.
-			if !strings.Contains(st.SQL, "FROM sse_events") {
+		for _, stmt := range tr.take() {
+			// The live events' listener starts and reads on its own time.
+			if !strings.HasPrefix(stmt.SQL, "LISTEN") && !strings.Contains(stmt.SQL, "FROM sse_events") {
 				n++
 			}
 		}

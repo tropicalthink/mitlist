@@ -15,6 +15,8 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -149,10 +151,13 @@ func (s *IntegrationCredentialService) Authenticate(ctx context.Context, rawToke
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.TouchLastUsed(ctx, credential.ID, ip, userAgent); err != nil {
-		// Authentication remains available if telemetry storage is temporarily
-		// unavailable. The next request retries the update.
-	}
+	// When it was last used is written beside the request, which needs
+	// nothing of it; if that fails the next request does it.
+	touch, cancel := context.WithTimeout(trip.Unhurried(trip.Alone(ctx)), 5*time.Second)
+	safego.Go("note credential use", func() {
+		defer cancel()
+		_ = s.repo.TouchLastUsed(touch, credential.ID, ip, userAgent)
+	})
 	return &CredentialIdentity{CredentialID: credential.ID, UserID: credential.UserID, Kind: credential.Kind,
 		GroupIDs: append([]uuid.UUID(nil), credential.GroupIDs...), Scopes: append([]string(nil), credential.Scopes...)}, nil
 }

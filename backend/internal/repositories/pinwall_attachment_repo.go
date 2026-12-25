@@ -6,16 +6,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
 type PinwallAttachmentRepository struct {
-	db *pgxpool.Pool
+	db DBTX
 }
 
-func NewPinwallAttachmentRepository(db *pgxpool.Pool) *PinwallAttachmentRepository {
+func NewPinwallAttachmentRepository(db DBTX) *PinwallAttachmentRepository {
 	return &PinwallAttachmentRepository{db: db}
 }
 
@@ -46,15 +45,28 @@ func (r *PinwallAttachmentRepository) Remove(ctx context.Context, postID, attach
 // ListReadyAttachmentsByPosts is ListReadyAttachmentsByPost for many posts
 // in one query, keyed by post id. A post with no ready attachment is absent.
 func (r *PinwallAttachmentRepository) ListReadyAttachmentsByPosts(ctx context.Context, postIDs []uuid.UUID) (map[uuid.UUID][]models.Attachment, error) {
-	const q = `
+	return r.readyAttachments(ctx, "$1::uuid[]", postIDs)
+}
+
+// ListReadyAttachmentsOfPage is ListReadyAttachmentsByPosts for the notes
+// ListPostsByGroup answers for the same page.
+func (r *PinwallAttachmentRepository) ListReadyAttachmentsOfPage(ctx context.Context, groupID uuid.UUID, limit, offset int) (map[uuid.UUID][]models.Attachment, error) {
+	return r.readyAttachments(ctx, `ARRAY(SELECT id FROM pinwall_posts WHERE group_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3)`,
+		groupID, limit, offset)
+}
+
+// readyAttachments reads the photos of the notes that posts, an SQL array
+// over args, names.
+func (r *PinwallAttachmentRepository) readyAttachments(ctx context.Context, posts string, args ...any) (map[uuid.UUID][]models.Attachment, error) {
+	q := `
 		SELECT pa.pinwall_post_id, a.id, a.group_id, a.user_id, a.purpose, a.object_key, a.content_type,
 		       a.byte_size, a.status, a.created_at, a.reservation_expires_at
 		FROM pinwall_post_attachments pa
 		JOIN attachments a ON a.id = pa.attachment_id
-		WHERE pa.pinwall_post_id = ANY($1) AND a.status = 'ready'
+		WHERE pa.pinwall_post_id = ANY(` + posts + `) AND a.status = 'ready'
 		ORDER BY pa.pinwall_post_id, pa.created_at DESC
 	`
-	rows, err := r.db.Query(ctx, q, postIDs)
+	rows, err := r.db.Query(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list pinwall attachments for posts: %w", err)
 	}
