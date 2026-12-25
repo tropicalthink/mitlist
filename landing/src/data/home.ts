@@ -29,7 +29,7 @@ export interface HomeCopy {
 export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   en: {
     metaTitle: "Shared shopping list, chores and bills app | mitlist",
-    socialAlt: "mitlist: a shared shopping list on a phone",
+    socialAlt: "mitlist. The trick to living together. A red squirrel holds an acorn in both paws.",
     metaDescription: "One app for flatmates, couples and families: shared shopping lists, chore rotation, split bills, meal plans and a calendar. Free for up to four people.",
     beta: "Now in public beta",
     headline: "One shared place for the life you manage together.",
@@ -89,7 +89,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   },
   de: {
     metaTitle: "Gemeinsame Einkaufsliste, Putzplan & Kosten teilen | mitlist",
-    socialAlt: "mitlist: eine gemeinsame Einkaufsliste auf einem Handy",
+    socialAlt: "mitlist. Der Trick fürs Zusammenleben. Ein rotes Eichhörnchen hält eine Eichel in beiden Pfoten.",
     metaDescription: "Eine App für WG, Paare und Familien: gemeinsame Einkaufsliste, Putzplan, Kosten teilen, Essensplaner und Kalender. Kostenlos für bis zu vier Personen.",
     beta: "Jetzt in der öffentlichen Beta",
     headline: "Ein gemeinsamer Ort für alles, was du mit deinem Haushalt organisierst.",
@@ -149,7 +149,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   },
   es: {
     metaTitle: "Lista de la compra compartida, tareas y gastos | mitlist",
-    socialAlt: "mitlist: una lista de la compra compartida en un teléfono",
+    socialAlt: "mitlist. El truco para convivir. Una ardilla roja sostiene una bellota con las dos patas.",
     metaDescription: "Para pisos compartidos, parejas y familias: lista de la compra compartida, reparto de tareas, gastos compartidos y menú semanal. Gratis hasta cuatro personas.",
     beta: "Ya en beta pública",
     headline: "Un lugar compartido para todo lo que organizas con tu hogar.",
@@ -209,7 +209,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   },
   fr: {
     metaTitle: "Liste de courses partagée, tâches et dépenses | mitlist",
-    socialAlt: "mitlist : une liste de courses partagée sur un téléphone",
+    socialAlt: "mitlist. L’astuce pour vivre ensemble. Un écureuil roux tient un gland entre ses pattes.",
     metaDescription: "Colocation, couple ou famille : liste de courses partagée, tâches ménagères en rotation, dépenses partagées et planning repas. Gratuit jusqu’à quatre personnes.",
     beta: "Désormais en bêta publique",
     headline: "Un espace commun pour tout ce que tu organises avec ton foyer.",
@@ -269,7 +269,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
   },
   nl: {
     metaTitle: "Gedeelde boodschappenlijst, taken en kosten | mitlist",
-    socialAlt: "mitlist: een gedeelde boodschappenlijst op een telefoon",
+    socialAlt: "mitlist. De truc van samenwonen. Een rode eekhoorn houdt een eikel in beide pootjes.",
     metaDescription: "Voor studentenhuis, stel en gezin: gedeelde boodschappenlijst, schoonmaakrooster, kosten delen, weekmenu en agenda. Gratis voor huishoudens tot vier personen.",
     beta: "Nu in openbare bèta",
     headline: "Eén gedeelde plek voor alles wat je met je huishouden regelt.",

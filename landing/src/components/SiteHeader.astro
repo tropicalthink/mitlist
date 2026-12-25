@@ -1,5 +1,6 @@
 ---
 import LanguageSwitcher from "./LanguageSwitcher.astro";
+import Lockup from "./Lockup.astro";
 import { localizedPath, site, type SiteLanguage } from "../data/site";
 interface Props { home?: boolean; language?: SiteLanguage; languagePath?: string; }
 const { home = false, language = "en", languagePath = "" } = Astro.props;
@@ -17,8 +18,7 @@ const labels = {
 <header class="nav">
   <div class="wrap nav__inner">
     <a class="brand" href={homePath} aria-label={labels.home}>
-      <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5l3 3 6-6.5" /><path d="M4 14.5l3 3 6-6.5" /><line x1="15" y1="6" x2="21" y2="6" /><line x1="15" y1="16" x2="21" y2="16" /></svg></span>
-      mitlist
+      <Lockup />
     </a>
     <nav class="nav__links" aria-label={labels.primary}>
       <a href={`${section}#features`}>{labels.features}</a>
@@ -39,14 +39,12 @@ const labels = {
     @keyframes nav-line { from { border-bottom-color: transparent; } }
   }
   .nav__inner { display: flex; align-items: center; gap: .75rem; min-height: 68px; }
-  .brand { display: inline-flex; align-items: center; min-height: 44px; gap: .55rem; font: 700 1.2rem/1 var(--font-title); letter-spacing: -.02em; text-decoration: none; color: var(--text); }
-  .brand__mark { width: 32px; height: 32px; display: grid; place-items: center; background: var(--solid); }
-  .brand__mark svg { width: 18px; height: 18px; fill: none; stroke: var(--on-solid); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .brand { --lockup: 36px; display: inline-flex; align-items: center; min-height: 44px; color: var(--text); }
   .nav__links { display: flex; gap: 1.75rem; margin-left: auto; margin-right: .5rem; font-size: .9375rem; }
   .nav__links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--text-2); }
   .nav__links a:hover { color: var(--text); text-decoration: underline; }
   .nav__cta { min-height: 44px; padding: .5rem 1rem; font-size: .9375rem; white-space: nowrap; }
   @media (max-width: 940px) { .nav__links { display: none; } .nav :global(.language-picker) { margin-left: auto; } }
-  @media (max-width: 440px) { .nav__inner { gap: .4rem; } .nav__cta { padding-inline: .8rem; } }
+  @media (max-width: 440px) { .nav__inner { gap: .4rem; } .nav__cta { padding-inline: .8rem; } .brand { --lockup: 34px; } }
   @media (max-width: 359px) { .nav__cta { display: none; } }
 </style>

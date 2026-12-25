@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import GetList from "./GetList.astro";
+import HeroSquirrel from "./HeroSquirrel.astro";
 import LiveList from "./LiveList.astro";
 import Film from "./Film.astro";
 import SplitReceipt from "./SplitReceipt.astro";
@@ -15,7 +16,7 @@ import { hostingCopy } from "../data/hosting";
 import { liveCopy } from "../data/live";
 import { household } from "../data/household";
 import { spring } from "../data/pen";
-import { localizedAlternates, localizedPath, privacyPath, site, supportedLanguages, type SiteLanguage } from "../data/site";
+import { line, localizedAlternates, localizedPath, privacyPath, site, supportedLanguages, type SiteLanguage } from "../data/site";
 import { versioned } from "../data/versioned";
 
 interface Props { language: SiteLanguage; detectLanguage?: boolean; }
@@ -46,7 +47,7 @@ const jsonLd = {
       "@id": organization,
       name: "mitlist",
       url: `${site.origin}/`,
-      logo: `${site.origin}/apple-touch-icon.png`,
+      logo: `${site.origin}/logo.png`,
       email: site.contact.general,
       sameAs: [site.repositoryUrl],
     },
@@ -87,8 +88,14 @@ const jsonLd = {
   <main id="main-content" tabindex="-1">
     <section class="hero">
       <div class="wrap">
-        <p class="stamp">{copy.beta}</p>
-        <h1 class="display">{copy.headline}</h1>
+        <div class="hero__top">
+          <div class="hero__words">
+            <p class="stamp">{copy.beta}</p>
+            <h1 class="display">{line[language]}</h1>
+            <p class="hero__says">{copy.headline}</p>
+          </div>
+          <HeroSquirrel />
+        </div>
         <div class="hero__grid">
           <div class="hero__copy">
             <p class="lead">{copy.intro}</p>
@@ -176,8 +183,10 @@ const jsonLd = {
     import { startFilm } from "../scripts/film";
     import { startList } from "../scripts/list";
     import { startBins, startClosing, startReceipt, startWeek } from "../scripts/household";
+    import { startSquirrel } from "../scripts/squirrel";
     const start = (selector: string, run: (root: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(selector).forEach(run);
     start("[data-live-list]", startList);
+    start("[data-squirrel]", startSquirrel);
     start("[data-film]", startFilm);
     start("[data-receipt]", startReceipt);
     start("[data-bins]", startBins);
@@ -189,6 +198,10 @@ const jsonLd = {
 <style>
   .hero { padding-block: clamp(2.25rem, 1rem + 5vw, 5rem) clamp(2rem, 1rem + 4vw, 4rem); }
   .hero .display { margin-top: .9rem; }
+  /* The squirrel sits on the list: its feet are 9 % above the bottom of its square, so that much hangs over the list's edge. */
+  .hero__top { --squirrel: clamp(13rem, 21vw, 19rem); --below: clamp(2rem, 1rem + 3.5vw, 4rem); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 2rem; }
+  .hero__top :global(.squirrel) { position: relative; z-index: 1; margin-bottom: calc(-1 * var(--below) - .09 * var(--squirrel)); }
+  .hero__says { margin-top: clamp(1rem, .6rem + 1.2vw, 1.75rem); max-width: 26ch; font: 500 clamp(1.3rem, 1.1rem + .9vw, 1.75rem)/1.25 var(--font-title); letter-spacing: -.015em; text-wrap: balance; }
   .hero__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(2rem, 6vw, 5.5rem); align-items: start; margin-top: clamp(2rem, 1rem + 3.5vw, 4rem); }
   .hero__copy { display: grid; gap: 1.25rem; }
   .hero .lead { max-width: 30ch; }
@@ -251,5 +264,15 @@ const jsonLd = {
   .closing .btn:hover { background: #3a322b; }
   .closing .btn:focus-visible { outline-color: var(--on-solid); }
 
-  @media (max-width: 900px) { .hero__grid { grid-template-columns: minmax(0, 1fr); } .hero .lead { max-width: 44ch; } }
+  @media (max-width: 900px) {
+    .hero__grid { grid-template-columns: minmax(0, 1fr); } .hero .lead { max-width: 44ch; }
+    /* One column: the list is further down, so the squirrel sits on its own shadow beside the words. */
+    .hero__top :global(.squirrel) { margin-bottom: 0; }
+  }
+  /* A phone: it comes first, and the words follow under it. */
+  @media (max-width: 640px) {
+    .hero__top { --squirrel: 12.5rem; grid-template-columns: minmax(0, 1fr); }
+    .hero { padding-top: 1.25rem; }
+    .hero__top :global(.squirrel) { order: -1; margin: 0 0 .25rem -1rem; }
+  }
 </style>

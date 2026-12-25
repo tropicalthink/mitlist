@@ -29,4 +29,6 @@ CHROME=/usr/bin/chromium node scripts/social-cards.mjs  # public/social/
 scripts/build-fonts.sh                                  # public/fonts/
 ```
 
+The squirrel is drawn once, in `brand/tools/`. After a change there, `node scripts/brand-icons.mjs` renders the icons again and `node scripts/brand-site.mjs` writes what the pages draw themselves: the lockup and the still squirrel (`src/data/squirrel.ts`), the acting one (`src/scripts/squirrel-stage.js`), the tab's second icon and `public/logo.png`. `CHROME=/usr/bin/chromium node scripts/store-pictures.mjs` renders the stores' feature graphic and first screenshot into `store/`.
+
 The list finds things in `public/words.txt`, the 640 commonest of the app's names, made by `dart run tool/site_words.dart` in `frontend/`. `scripts/capture-screenshots.mjs` takes store screenshots from the live web app.
