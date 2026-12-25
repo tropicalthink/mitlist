@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
@@ -118,4 +119,23 @@ func TestTickingALine_WhileItIsDeleted(t *testing.T) {
 	require.NoError(t, other.Commit(ctx))
 	var gone *api.NotFoundError
 	require.ErrorAs(t, <-ticked, &gone)
+}
+
+// Two copies of a visit at the same moment, on two servers: the one that comes
+// second finds the line gone that the first one deleted. That is no refusal to
+// answer the phone with, the change is done.
+func TestARefusalForWhatTheOtherCopyDid_IsNotSaved(t *testing.T) {
+	w := newReceiptWorld(t)
+	ctx := middleware.WithUserID(context.Background(), w.user.ID.String())
+	copyOf := func(status int) []trip.Statement {
+		tries, err := middleware.NewFirstTries(ctx)
+		require.NoError(t, err)
+		_, ok := tries.Add(ctx, "deleteItem:1", "DELETE", "/api/v1/lists/x/items/y", nil)
+		require.True(t, ok)
+		tries.Answered("deleteItem:1", status, "", nil)
+		return tries.Records()
+	}
+	require.NoError(t, trip.Save(ctx, testDB, copyOf(404)...))
+	require.NoError(t, trip.Save(ctx, testDB, copyOf(204)...))
+	require.Error(t, trip.Save(ctx, testDB, copyOf(404)...))
 }
