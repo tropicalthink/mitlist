@@ -46,6 +46,8 @@ import (
 //	MITLIST_PEOPLE_API   an API binary to run instead of this checkout's
 //	MITLIST_PEOPLE_FOR   how long each step is measured (default 60s)
 //	MITLIST_PEOPLE_ENV   settings for the API, "GOGC=200 LOG_LEVEL=WARN"
+//	MITLIST_PEOPLE_APP   "old": people with the app from before /reads and
+//	                     events that say what changed
 //
 // A person's day, the model's assumptions in one place. They come from what
 // the app does (which requests an open sends is read from its code), not from
@@ -140,6 +142,7 @@ type resident struct {
 	access, renews string
 	busy           atomic.Bool
 	items          []string // on lists[0], from the last answer
+	app            phone
 }
 
 func newTown(t *testing.T) *town {
@@ -230,6 +233,7 @@ func (w *town) settle(households int) {
 			p := &resident{
 				id: scaledata.ID(1, 1000000+2*n+k), group: scaledata.ID(2, 10000+n).String(), client: uuid.NewString(),
 				addr: fmt.Sprintf("10.%d.%d.%d", n>>8, n&255, 1+k),
+				app:  phone{marks: map[string]string{}, lines: map[string]map[string]int64{}},
 			}
 			for l := range 3 {
 				p.lists = append(p.lists, scaledata.ID(3, 10000000+3*n+l).String())
@@ -390,6 +394,10 @@ func (w *town) open(p *resident) {
 			p.access, p.renews = pair.Access, pair.Refresh
 		}
 	}
+	if !oldApp {
+		w.openGathered(p)
+		return
+	}
 	w.send(p, first[1])
 	w.together(p, then)
 }
@@ -422,6 +430,9 @@ func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}) {
 	lines := bufio.NewReaderSize(res.Body, 512)
 	g := "?group_id=" + p.group
 	var again sync.Map // what waits to be read again, a second after the news
+	// What is read again together, in the new app.
+	var mu sync.Mutex
+	var soon []peopleRequest
 	for {
 		line, err := lines.ReadString('\n')
 		if err != nil {
@@ -441,6 +452,7 @@ func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}) {
 				ListID   string `json:"list_id"`
 				ClientID string `json:"client_id"`
 			} `json:"payload"`
+			Contents json.RawMessage `json:"contents"`
 		}
 		if json.Unmarshal([]byte(data), &event) != nil || event.Payload.ClientID == p.client {
 			continue
@@ -449,6 +461,9 @@ func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}) {
 		switch kind, _, _ := strings.Cut(event.Type, ":"); kind {
 		case "list":
 			w.note("a housemate's change arrives", time.Since(event.Time), "")
+			if p.told(event.Payload.ListID, event.Contents) {
+				continue
+			}
 			reads = []peopleRequest{{"GET /lists/{id}/items", "/lists/" + event.Payload.ListID + "/items?limit=500&offset=0", nil}, {"GET /lists", "/lists" + g + page, nil}}
 		case "expense", "settlement":
 			reads = []peopleRequest{{"GET /expenses", "/expenses" + g + page, nil}, {"GET /finance/summary", "/finance/summary" + g, nil}}
@@ -456,6 +471,27 @@ func (w *town) live(ctx context.Context, p *resident, open chan<- struct{}) {
 			reads = []peopleRequest{{"GET /chores/current", "/chores/current" + g + "&limit=100&offset=0&due_soon_days=7&include=handoffs", nil}}
 		case "notification":
 			reads = []peopleRequest{{"GET /notifications/unread-count", "/notifications/unread-count", nil}}
+		}
+		if !oldApp {
+			mu.Lock()
+			if len(soon) == 0 && len(reads) > 0 {
+				time.AfterFunc(time.Second, func() {
+					mu.Lock()
+					all := soon
+					soon = nil
+					mu.Unlock()
+					if ctx.Err() == nil {
+						w.read(p, all...)
+					}
+				})
+			}
+			for _, r := range reads {
+				if !slices.ContainsFunc(soon, func(s peopleRequest) bool { return s.path == r.path }) {
+					soon = append(soon, r)
+				}
+			}
+			mu.Unlock()
+			continue
 		}
 		for _, r := range reads {
 			if _, waits := again.LoadOrStore(r.path, true); !waits {
@@ -476,7 +512,10 @@ func (w *town) change(p *resident) {
 	items := "/lists/" + l + "/items"
 	switch x := rand.Float64(); {
 	case x < 0.62: // the list: what a visit to it gathered, in one request
-		if len(p.items) == 0 || rand.Float64() < 0.3 {
+		if look := len(p.items) == 0 || rand.Float64() < 0.3; look && !oldApp {
+			w.read(p, peopleRequest{"GET /lists/{id}/items", items + "?limit=500&offset=0", nil})
+			p.items = p.app.on(l)
+		} else if look {
 			var rows []struct {
 				ID string `json:"id"`
 			}
@@ -498,7 +537,16 @@ func (w *town) change(p *resident) {
 			}
 			ops = append(ops, op)
 		}
-		w.ask(p, "POST /lists/ops", "/lists/ops", map[string]any{"ops": ops})
+		var done struct {
+			Results []struct {
+				Body lineNow `json:"body"`
+			} `json:"results"`
+		}
+		if json.Unmarshal(w.ask(p, "POST /lists/ops", "/lists/ops", map[string]any{"ops": ops}), &done) == nil && !oldApp {
+			for _, r := range done.Results {
+				p.app.keep(r.Body)
+			}
+		}
 	case x < 0.68:
 		w.ask(p, "POST /expenses", "/expenses", map[string]any{
 			"group_id": p.group, "payer_id": p.id.String(), "amount": 1000 + rand.Intn(4000), "description": "groceries", "currency": "EUR",
@@ -516,7 +564,12 @@ func (w *town) change(p *resident) {
 		}
 	default:
 		tabs := p.tabs()
-		w.send(p, tabs[rand.Intn(len(tabs))])
+		tab := tabs[rand.Intn(len(tabs))]
+		if oldApp {
+			w.send(p, tab)
+		} else {
+			w.read(p, tab)
+		}
 	}
 }
 
