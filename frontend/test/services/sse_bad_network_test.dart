@@ -209,6 +209,53 @@ void main() {
     });
   });
 
+  testWidgets(
+      'a stream that ended in the outage is replayed, and the screens read '
+      'again all the same', (tester) async {
+    final server = FakeSseServer();
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      // The network goes; the last event it brought could not be read on.
+      server.link = SseLink.down;
+      server.endOpenStreams();
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(types, isNot(contains(SseEvent.resyncType)));
+
+      server.link = SseLink.up;
+      sse.backOnline();
+      await _elapse(tester, const Duration(seconds: 2));
+      expect(server.liveStreams, 1);
+      expect(server.requests.last.lastEventId, isNotNull);
+      expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
+      return sse;
+    });
+  });
+
+  testWidgets(
+      'a first stream that could not open: when it does, the screens that '
+      'read in vain meanwhile read again', (tester) async {
+    final server = FakeSseServer()..link = SseLink.down;
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(server.liveStreams, 0);
+
+      server.link = SseLink.up;
+      sse.wake();
+      await _elapse(tester, const Duration(seconds: 2));
+      expect(server.liveStreams, 1);
+      expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
+      return sse;
+    });
+  });
+
   testWidgets('a dead network the app has not noticed keeps the old pace',
       (tester) async {
     final server = FakeSseServer()..link = SseLink.down;

@@ -159,6 +159,11 @@ class SseService {
   /// again without a cursor means a gap nothing can replay.
   final Set<String> _streamedGroups = {};
 
+  /// Households whose screens read while the server could not be reached
+  /// (the network was known gone, or the first stream did not open): the
+  /// next stream that opens tells them to read again, replayed or not.
+  final Set<String> _readAgainOwed = {};
+
   /// Bounds the TCP connect on a dead uplink. Without it a captive or
   /// silently dropped network held each attempt for the OS default (over a
   /// minute) before the backoff even started.
@@ -271,6 +276,10 @@ class SseService {
             delay = Duration.zero;
           case _Failed(:final retryAfter):
             failures++;
+            // What the screens read at the same time failed as this did.
+            if (!_streamedGroups.contains(groupId)) {
+              _readAgainOwed.add(groupId);
+            }
             delay = retryAfter != null
                 ? retryAfter * (1 + 0.2 * _random.nextDouble())
                 : _backoff(failures);
@@ -393,7 +402,8 @@ class SseService {
 
       _log.i('SSE connected for group $groupId');
       _streaming = true;
-      if (cursor == null && !_streamedGroups.add(groupId)) {
+      final streamedBefore = !_streamedGroups.add(groupId);
+      if (_readAgainOwed.remove(groupId) || cursor == null && streamedBefore) {
         _emit(SseEvent(
             type: SseEvent.resyncType, groupId: groupId, payload: const {}));
       }
@@ -503,12 +513,18 @@ class SseService {
   /// The network is back after being known gone. A stream that outlived the
   /// outage brought events whose reads failed, and nothing sends those again:
   /// start over from now, so every live screen reads once. A stream that
-  /// ended is replayed from its cursor.
+  /// ended is replayed from its cursor, and the screens read again as well:
+  /// it had brought events before it ended, and their reads failed, too.
   void backOnline() {
     final groupId = _currentGroupId;
-    if (groupId != null && _streaming) {
-      _cursors.remove(groupId);
-      _connection?.close();
+    if (groupId != null) {
+      // Whether or not a stream is open: one that ended had brought events
+      // before, and the reads a screen made on its own were lost as well.
+      _readAgainOwed.add(groupId);
+      if (_streaming) {
+        _cursors.remove(groupId);
+        _connection?.close();
+      }
     }
     wake();
   }
