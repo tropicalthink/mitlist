@@ -109,6 +109,7 @@ void main() {
   // in it without leaving the calendar.
   for (final (type, event) in [
     ('meal_plan', 'meal_plan:created'),
+    ('meal_plan', 'recipe:updated'),
     ('chore', 'chore:completed'),
     ('expense', 'expense:created'),
     ('recurring_expense', 'recurring_expense:updated'),

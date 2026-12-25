@@ -89,6 +89,8 @@ bool _changesCalendar(SseEvent event) {
   final type = event.type;
   return event.isResync ||
       type.startsWith('meal_plan:') ||
+      // A planned recipe's name is on its day.
+      type == 'recipe:updated' ||
       (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
       type.startsWith('expense:') ||
       type.startsWith('recurring_expense:') ||
