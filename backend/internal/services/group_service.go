@@ -172,11 +172,11 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 		if err := repo.CreateGroup(ctx, group); err != nil {
 			return err
 		}
-		return repo.CreateMembership(ctx, &models.GroupMembership{
+		return accountGone(repo.CreateMembership(ctx, &models.GroupMembership{
 			GroupID: group.ID,
 			UserID:  userID,
 			Role:    "member",
-		})
+		}))
 	}); err != nil {
 		return nil, err
 	}
@@ -928,8 +928,11 @@ func (s *GroupService) RestoreMember(ctx context.Context, userID, groupID, targe
 		if err := s.ensureCanAddMember(ctx, groupID); err != nil {
 			return err
 		}
-		return repo.RestoreMembership(ctx, past.ID)
+		return repo.RestoreMembership(ctx, past.ID, targetUserID)
 	})
+	if errors.Is(err, repositories.ErrAccountDeleted) {
+		return &api.ConflictError{Reason: ReasonNotRemoved, Message: "they deleted their account"}
+	}
 	if err != nil {
 		return err
 	}
@@ -1112,8 +1115,17 @@ func (s *GroupService) addMember(ctx context.Context, groupID, userID uuid.UUID)
 		if err := s.ensureCanAddMember(ctx, groupID); err != nil {
 			return err
 		}
-		return repo.CreateMembership(ctx, &models.GroupMembership{GroupID: groupID, UserID: userID, Role: "member"})
+		return accountGone(repo.CreateMembership(ctx, &models.GroupMembership{GroupID: groupID, UserID: userID, Role: "member"}))
 	})
+}
+
+// accountGone answers someone who deleted their account while this was on its
+// way as any other request of theirs is answered from then on.
+func accountGone(err error) error {
+	if errors.Is(err, repositories.ErrAccountDeleted) {
+		return api.ErrUnauthorized
+	}
+	return err
 }
 
 // requireMembership returns the membership or permission denied.

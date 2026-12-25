@@ -15,6 +15,10 @@ import (
 // ErrMembershipExists is returned when an active member is added again.
 var ErrMembershipExists = errors.New("membership already exists")
 
+// ErrAccountDeleted is returned when someone would live in a household again
+// whose account is gone.
+var ErrAccountDeleted = errors.New("the account was deleted")
+
 // GroupRepository provides data access for groups and related entities.
 type GroupRepository struct {
 	pool DBTX
@@ -332,6 +336,9 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 		m.JoinedAt = time.Now().UTC()
 	}
 
+	if err := holdAccount(ctx, r.pool, m.UserID); err != nil {
+		return err
+	}
 	// A former member rejoining reactivates their old row (so history stays
 	// attached to one membership) and keeps the day they first joined in
 	// first_joined_at; joined_at is the current stay. An active member cannot
@@ -353,6 +360,18 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 		return ErrMembershipExists
 	}
 	m.LeftAt = nil
+	return err
+}
+
+// holdAccount keeps an account from being deleted until the transaction ends,
+// or says that it was. Deleting ends the memberships there are: one made just
+// after would stay for good, a housemate without a name nobody can reach.
+func holdAccount(ctx context.Context, db DBTX, userID uuid.UUID) error {
+	var there bool
+	err := db.QueryRow(ctx, "SELECT true FROM users WHERE id = $1 AND deleted_at IS NULL FOR KEY SHARE", userID).Scan(&there)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrAccountDeleted
+	}
 	return err
 }
 
@@ -907,7 +926,11 @@ func (r *GroupRepository) RemoveMembership(ctx context.Context, id, removedBy uu
 
 // RestoreMembership undoes a removal: the membership is active again with
 // the move-in day and stay it had. pgx.ErrNoRows when it is not ended.
-func (r *GroupRepository) RestoreMembership(ctx context.Context, id uuid.UUID) error {
+// ErrAccountDeleted when nobody can come back.
+func (r *GroupRepository) RestoreMembership(ctx context.Context, id, userID uuid.UUID) error {
+	if err := holdAccount(ctx, r.pool, userID); err != nil {
+		return err
+	}
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE group_memberships
 		SET left_at = NULL, removed_by = NULL, leaves_on = NULL, leave_reminded_on = NULL,

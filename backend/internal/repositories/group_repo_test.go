@@ -150,6 +150,8 @@ func TestGroupRepository_CreateMembership(t *testing.T) {
 		Role:    "admin",
 	}
 
+	mock.ExpectQuery("SELECT true FROM users WHERE id = .* AND deleted_at IS NULL FOR KEY SHARE").
+		WithArgs(m.UserID).WillReturnRows(pgxmock.NewRows([]string{"there"}).AddRow(true))
 	mock.ExpectQuery("INSERT INTO group_memberships").
 		WithArgs(pgxmock.AnyArg(), m.GroupID, m.UserID, m.Role, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(fixedUUID()))
@@ -174,6 +176,8 @@ func TestGroupRepository_CreateMembership_RejoinKeepsOldRow(t *testing.T) {
 
 	// A former member rejoining hits ON CONFLICT ... DO UPDATE and the query
 	// returns the id of the retired row, which the caller must carry on using.
+	mock.ExpectQuery("SELECT true FROM users WHERE id = .* AND deleted_at IS NULL FOR KEY SHARE").
+		WithArgs(m.UserID).WillReturnRows(pgxmock.NewRows([]string{"there"}).AddRow(true))
 	mock.ExpectQuery("INSERT INTO group_memberships .* ON CONFLICT").
 		WithArgs(m.ID, m.GroupID, m.UserID, m.Role, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(oldID))
@@ -197,6 +201,8 @@ func TestGroupRepository_CreateMembership_ActiveMemberIsRejected(t *testing.T) {
 
 	// The conflict update is guarded by left_at IS NOT NULL, so an active
 	// member produces no row at all.
+	mock.ExpectQuery("SELECT true FROM users WHERE id = .* AND deleted_at IS NULL FOR KEY SHARE").
+		WithArgs(m.UserID).WillReturnRows(pgxmock.NewRows([]string{"there"}).AddRow(true))
 	mock.ExpectQuery("INSERT INTO group_memberships").
 		WithArgs(pgxmock.AnyArg(), m.GroupID, m.UserID, m.Role, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}))

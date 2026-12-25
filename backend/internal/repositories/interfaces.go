@@ -120,7 +120,7 @@ type GroupRepo interface {
 	// RemoveMembership ends a membership, keeping who removed the person.
 	RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error
 	// RestoreMembership undoes a removal, keeping the move-in day.
-	RestoreMembership(ctx context.Context, id uuid.UUID) error
+	RestoreMembership(ctx context.Context, id, userID uuid.UUID) error
 	// AskMovedOut sets a last day as a "Moved out" someone else asked.
 	AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error
 	// EndMovedOutAsk takes a "Moved out" back; contested starts the quiet.

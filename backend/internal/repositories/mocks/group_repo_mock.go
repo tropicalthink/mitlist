@@ -195,8 +195,8 @@ func (m *MockGroupRepo) RemoveMembership(ctx context.Context, id, removedBy uuid
 	return args.Error(0)
 }
 
-func (m *MockGroupRepo) RestoreMembership(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
+func (m *MockGroupRepo) RestoreMembership(ctx context.Context, id, userID uuid.UUID) error {
+	args := m.Called(ctx, id, userID)
 	return args.Error(0)
 }
 
