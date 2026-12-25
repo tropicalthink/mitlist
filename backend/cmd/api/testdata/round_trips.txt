@@ -30,26 +30,26 @@
  3 PATCH /chore-templates/{id}
  1 GET /chores
  2 POST /chores
- 3 DELETE /chores/away
- 2 GET /chores/away
+ 2 DELETE /chores/away
+ 1 GET /chores/away
  2 PUT /chores/away
  1 GET /chores/current
  1 GET /chores/load
- 3 DELETE /chores/subtasks/{subtask_id}
- 3 PATCH /chores/subtasks/{subtask_id}
- 3 DELETE /chores/{id}
+ 2 DELETE /chores/subtasks/{subtask_id}
+ 2 PATCH /chores/subtasks/{subtask_id}
+ 2 DELETE /chores/{id}
  1 GET /chores/{id}
- 3 PATCH /chores/{id}
+ 2 PATCH /chores/{id}
  3 POST /chores/{id}/add-supplies-to-list
- 2 GET /chores/{id}/assignments
+ 1 GET /chores/{id}/assignments
  2 POST /chores/{id}/complete
- 2 GET /chores/{id}/details
+ 1 GET /chores/{id}/details
  2 PATCH /chores/{id}/pending
  2 POST /chores/{id}/rotate
  2 POST /chores/{id}/skip
  1 GET /chores/{id}/subtasks
- 3 POST /chores/{id}/subtasks
- 3 PUT /chores/{id}/subtasks/reorder
+ 2 POST /chores/{id}/subtasks
+ 2 PUT /chores/{id}/subtasks/reorder
  2 POST /chores/{id}/undo
  1 GET /collections
  2 POST /collections
@@ -65,7 +65,7 @@
  1 DELETE /expenses/{id}
  1 GET /expenses/{id}
  2 PATCH /expenses/{id}
- 2 GET /expenses/{id}/receipts
+ 1 GET /expenses/{id}/receipts
  1 GET /expenses/{id}/splits
  2 POST /expenses/{id}/splits
  2 DELETE /expenses/{id}/splits/{split_id}
@@ -74,8 +74,8 @@
  1 GET /finance/export/json
  1 GET /finance/former-households
  1 GET /finance/settlements
- 3 POST /finance/settlements
- 3 DELETE /finance/settlements/{id}
+ 2 POST /finance/settlements
+ 2 DELETE /finance/settlements/{id}
  2 POST /finance/settlements/{id}/confirm
  2 POST /finance/settlements/{id}/decline
  1 GET /finance/summary
@@ -85,7 +85,7 @@
  2 POST /groups/join
  2 PATCH /groups/{groupID}/grocery/aisles
  2 POST /groups/{groupID}/grocery/corrections
- 4 DELETE /groups/{groupID}/grocery/corrections/{correctionID}
+ 2 DELETE /groups/{groupID}/grocery/corrections/{correctionID}
  1 GET /groups/{groupID}/grocery/graph
  2 POST /groups/{groupID}/grocery/purchases
  2 DELETE /groups/{id}
@@ -95,15 +95,15 @@
  1 GET /groups/{id}/home
  1 GET /groups/{id}/members
  3 POST /groups/{id}/members
- 3 DELETE /groups/{id}/members/{user_id}
+ 2 DELETE /groups/{id}/members/{user_id}
  1 PATCH /groups/{id}/members/{user_id}
  2 DELETE /groups/{id}/members/{user_id}/claim
  1 GET /groups/{id}/members/{user_id}/claim
- 4 POST /groups/{id}/members/{user_id}/claim
- 3 POST /groups/{id}/members/{user_id}/claim/confirm
+ 2 POST /groups/{id}/members/{user_id}/claim
+ 2 POST /groups/{id}/members/{user_id}/claim/confirm
  2 DELETE /groups/{id}/members/{user_id}/moved-out
  2 POST /groups/{id}/members/{user_id}/moved-out
- 3 POST /groups/{id}/members/{user_id}/restore
+ 2 POST /groups/{id}/members/{user_id}/restore
  2 DELETE /groups/{id}/members/{user_id}/stay
  2 PUT /groups/{id}/members/{user_id}/stay
  1 GET /groups/{id}/sections
@@ -118,7 +118,7 @@
  1 GET /lists
  2 POST /lists
  1 POST /lists/ops (1)
- 2 POST /lists/ops (10)
+ 1 POST /lists/ops (10)
  1 POST /lists/ops (100 creates)
  1 POST /lists/ops (100 ticks)
  2 DELETE /lists/{id}
@@ -129,7 +129,7 @@
  2 POST /lists/{id}/generate-expense
  1 GET /lists/{id}/item-photos
  1 GET /lists/{id}/items
- 2 POST /lists/{id}/items
+ 1 POST /lists/{id}/items
  1 POST /lists/{id}/items/add
  1 POST /lists/{id}/items/add (again)
  2 POST /lists/{id}/items/clear
@@ -139,7 +139,7 @@
  1 PATCH /lists/{id}/items/{item_id} (tick)
  2 POST /lists/{id}/items/{item_id}/claim
  2 POST /lists/{id}/items/{item_id}/restore
- 3 POST /lists/{id}/items/{item_id}/unclaim
+ 2 POST /lists/{id}/items/{item_id}/unclaim
  2 POST /lists/{id}/notifications/flush
  2 PUT /lists/{id}/notifications/follow
  2 POST /lists/{id}/notifications/opened
@@ -150,9 +150,9 @@
  1 GET /meal-plans
  1 POST /meal-plans
  2 POST /meal-plans/generate-shopping-list
- 2 DELETE /meal-plans/{id}
+ 1 DELETE /meal-plans/{id}
  1 GET /meal-plans/{id}
- 2 PATCH /meal-plans/{id}
+ 1 PATCH /meal-plans/{id}
  1 GET /notifications
  2 POST /notifications/flush
  1 GET /notifications/preferences
@@ -166,16 +166,16 @@
  1 POST /pinwall/posts
  1 DELETE /pinwall/posts/{id}
  1 PUT /pinwall/posts/{id}
- 2 GET /pinwall/posts/{id}/attachments
+ 1 GET /pinwall/posts/{id}/attachments
  1 PUT /pinwall/posts/{id}/position
  1 GET /products
  2 POST /products
- 2 GET /recipes
+ 1 GET /recipes
  2 POST /recipes
  1 GET /recipes/cooks
  1 GET /recipes/tags
- 3 DELETE /recipes/{id}
- 2 GET /recipes/{id}
+ 2 DELETE /recipes/{id}
+ 1 GET /recipes/{id}
  3 PATCH /recipes/{id}
  1 POST /recipes/{id}/add-missing-to-list
  3 POST /recipes/{id}/add-to-list

@@ -58,7 +58,7 @@ func TestRoundTripsPerRoute(t *testing.T) {
 				break
 			}
 			tries = append(tries, n.Deep)
-			if !update && n.Deep <= ceiling || update && len(tries) == 3 {
+			if !update && n.Deep <= ceiling || update && len(tries) == 4 {
 				break
 			}
 		}
@@ -66,7 +66,7 @@ func TestRoundTripsPerRoute(t *testing.T) {
 			continue
 		}
 		slices.Sort(tries)
-		got[c.name] = tries[len(tries)/2]
+		got[c.name] = tries[0]
 		if !update && tries[0] > ceiling {
 			t.Errorf("%s takes %d round trips to the database, its ceiling is %d", c.name, tries[0], ceiling)
 		}
