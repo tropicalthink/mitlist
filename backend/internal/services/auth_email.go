@@ -6,6 +6,8 @@ import (
 	"html/template"
 	"net/url"
 	"strings"
+
+	"github.com/mitlist-app/mitlist/internal/onboarding"
 )
 
 // The two account emails a person actually reads: the sign-up verification and
@@ -43,6 +45,9 @@ type authEmailData struct {
 	Expiry      string
 	Unrequested string
 	Tagline     string
+	// MarkURL is the squirrel in the server's own web app; empty on a server
+	// without one, and the name then stands alone.
+	MarkURL string
 }
 
 // codeExpiryMinutes is how long an emailed code works after it is sent.
@@ -76,13 +81,13 @@ var authEmailTemplate = template.Must(template.New("auth-email").Parse(`<!DOCTYP
     <td align="center" class="wrap" style="padding:36px 16px 44px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 
-        <!-- Wordmark -->
+        <!-- The squirrel, from the server's own web app, and the name (see onboarding.MarkURL). -->
         <tr>
           <td style="padding:0 0 18px 2px;font-family:'Space Grotesk',Helvetica,Arial,sans-serif;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td style="width:14px;height:14px;background:#f97316;border:2px solid #1a1714;font-size:0;line-height:0;">&nbsp;</td>
-                <td style="padding-left:10px;font-family:'Space Grotesk',Helvetica,Arial,sans-serif;font-size:24px;line-height:24px;font-weight:700;letter-spacing:-0.03em;color:#1a1714;">mitlist</td>
+                {{if .MarkURL}}<td width="40" style="width:40px;padding-right:10px;font-size:0;line-height:0;"><img src="{{.MarkURL}}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:9px;"></td>{{end}}
+                <td style="font-family:'Space Grotesk',Helvetica,Arial,sans-serif;font-size:24px;line-height:24px;font-weight:700;letter-spacing:-0.03em;color:#1a1714;">mitlist</td>
               </tr>
             </table>
           </td>
@@ -186,7 +191,7 @@ func authLink(frontendURL, path, code string) string {
 // app on phones; the code alone still works in the sign-up screen.
 func verificationEmail(code, frontendURL, language string, late bool) authEmail {
 	words := authEmailWordsFor(language)
-	return codeEmail(words, words.Verify, code, authLink(frontendURL, "/verify", code), late)
+	return codeEmail(words, words.Verify, code, authLink(frontendURL, "/verify", code), onboarding.MarkURL(frontendURL), late)
 }
 
 // passwordResetEmail carries a recovery code. Opening the link lands on the
@@ -194,10 +199,10 @@ func verificationEmail(code, frontendURL, language string, late bool) authEmail 
 // signs the person straight in.
 func passwordResetEmail(code, frontendURL, language string, late bool) authEmail {
 	words := authEmailWordsFor(language)
-	return codeEmail(words, words.Reset, code, authLink(frontendURL, "/reset-password", code), late)
+	return codeEmail(words, words.Reset, code, authLink(frontendURL, "/reset-password", code), onboarding.MarkURL(frontendURL), late)
 }
 
-func codeEmail(words authEmailWords, msg codeEmailWords, code, link string, late bool) authEmail {
+func codeEmail(words authEmailWords, msg codeEmailWords, code, link, mark string, late bool) authEmail {
 	expiry := fmt.Sprintf(words.Expiry, codeExpiryMinutes)
 	text, intro := msg.TextCode+code+"\n", msg.Intro
 	if late {
@@ -221,5 +226,6 @@ func codeEmail(words authEmailWords, msg codeEmailWords, code, link string, late
 		Expiry:      expiry,
 		Unrequested: msg.Unrequested,
 		Tagline:     words.Tagline,
+		MarkURL:     mark,
 	}, text)
 }

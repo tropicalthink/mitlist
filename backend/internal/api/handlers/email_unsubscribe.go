@@ -98,6 +98,8 @@ type unsubscribePage struct {
 	Body    string
 	OpenApp string
 	App     string
+	// Mark is the squirrel in the server's own web app, as in the emails.
+	Mark string
 }
 
 // pageLanguage is the email's language when the link names one, else the
@@ -114,7 +116,7 @@ func pageLanguage(link string, stored *string, r *http.Request) string {
 }
 
 func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, text onboarding.UnsubscribePage, title, body string) {
-	page := unsubscribePage{Lang: text.Lang, Title: title, Body: body, OpenApp: text.OpenApp, App: h.cfg.FrontendURL}
+	page := unsubscribePage{Lang: text.Lang, Title: title, Body: body, OpenApp: text.OpenApp, App: h.cfg.FrontendURL, Mark: onboarding.MarkURL(h.cfg.FrontendURL)}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = unsubscribeTemplate.Execute(w, page)
@@ -133,7 +135,7 @@ var unsubscribeTemplate = template.Must(template.New("unsubscribe").Parse(`<!DOC
   body { margin:0; background:#f7f4ec; font-family:'Space Grotesk',Helvetica,Arial,sans-serif; color:#1a1714; }
   .wrap { max-width:560px; margin:0 auto; padding:48px 16px; }
   .mark { display:flex; align-items:center; gap:10px; font-weight:700; font-size:24px; letter-spacing:-0.03em; margin-bottom:18px; }
-  .mark i { width:14px; height:14px; background:#f97316; border:2px solid #1a1714; display:inline-block; }
+  .mark img { width:40px; height:40px; border-radius:9px; display:block; }
   .card { background:#fffcf7; border:2px solid #1a1714; box-shadow:7px 7px 0 #1a1714; padding:34px 36px 30px; }
   h1 { margin:0 0 12px; font-size:32px; line-height:36px; letter-spacing:-0.03em; }
   p { margin:0; font-size:16px; line-height:24px; color:#453d36; }
@@ -142,7 +144,7 @@ var unsubscribeTemplate = template.Must(template.New("unsubscribe").Parse(`<!DOC
 </head>
 <body>
 <div class="wrap">
-  <div class="mark"><i></i>mitlist</div>
+  <div class="mark">{{if .Mark}}<img src="{{.Mark}}" width="40" height="40" alt="">{{end}}mitlist</div>
   <div class="card">
     <h1>{{.Title}}</h1>
     <p>{{.Body}}</p>

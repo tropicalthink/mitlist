@@ -25,6 +25,10 @@ func TestVerificationEmail(t *testing.T) {
 	assert.NotContains(t, msg.HTML, "me//verify")
 	assert.Contains(t, msg.HTML, "Verify in mitlist")
 	assert.Contains(t, msg.HTML, "30 minutes")
+
+	// The squirrel comes from this server's own web app, beside the name.
+	assert.Contains(t, msg.HTML, `<img src="https://app.mitlist.me/icons/Icon-192.png" width="40" height="40" alt=""`)
+	assert.Contains(t, msg.HTML, "mitlist &middot; The trick to living together.")
 }
 
 func TestPasswordResetEmail(t *testing.T) {
@@ -44,6 +48,8 @@ func TestAuthEmail_NoFrontendURLMeansNoLink(t *testing.T) {
 	msg := verificationEmail("ABCD1234", "", "", false)
 	assert.NotContains(t, msg.HTML, "href=\"\"")
 	assert.NotContains(t, msg.HTML, "Verify in mitlist")
+	// Nor a picture that has nowhere to come from: the name stands alone.
+	assert.NotContains(t, msg.HTML, "<img")
 	assert.NotContains(t, msg.Text, "http")
 	assert.Contains(t, msg.Text, "code is: ABCD1234")
 }
