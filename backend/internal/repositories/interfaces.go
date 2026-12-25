@@ -33,7 +33,6 @@ type UserRepo interface {
 type AuthRepo interface {
 	CreateOAuthAccount(ctx context.Context, account *models.OAuthAccount) error
 	GetOAuthByProviderID(ctx context.Context, provider, providerUserID string) (*models.OAuthAccount, error)
-	CreatePasswordResetToken(ctx context.Context, token *models.PasswordResetToken) error
 	GetPasswordResetToken(ctx context.Context, token string) (*models.PasswordResetToken, error)
 	ConsumeToken(ctx context.Context, id uuid.UUID) error
 	ConsumePasswordReset(ctx context.Context, tokenHash, passwordHash string) (uuid.UUID, error)
@@ -41,8 +40,6 @@ type AuthRepo interface {
 	CreateUnprovenUser(ctx context.Context, user *models.User) error
 	UpgradeGuestUnproven(ctx context.Context, guestID uuid.UUID, email, passwordHash, firstName, lastName string) (*models.User, error)
 	IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error)
-	CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error
-	RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error)
 	PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error)
 	ConsumeEmailVerification(ctx context.Context, tokenHash string, claimID uuid.UUID) (uuid.UUID, error)
 	ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)

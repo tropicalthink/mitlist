@@ -1,7 +1,6 @@
 package oauth
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 	"golang.org/x/oauth2/google"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // GoogleUser represents the userinfo response from Google.
@@ -82,6 +82,12 @@ func (c *GoogleClient) Configured() bool {
 
 // ExchangeCode exchanges an authorization code for an OAuth2 token.
 func (c *GoogleClient) ExchangeCode(code string, verifier ...string) (*oauth2.Token, error) {
+	token, err := c.exchange(code, verifier...)
+	watch.Note(watch.SignInGoogle, err)
+	return token, err
+}
+
+func (c *GoogleClient) exchange(code string, verifier ...string) (*oauth2.Token, error) {
 	if c.config.ClientID == "" || c.config.ClientSecret == "" {
 		return nil, fmt.Errorf("google oauth not fully configured")
 	}
@@ -89,12 +95,13 @@ func (c *GoogleClient) ExchangeCode(code string, verifier ...string) (*oauth2.To
 	if len(verifier) > 0 && verifier[0] != "" {
 		options = append(options, oauth2.VerifierOption(verifier[0]))
 	}
-	return c.config.Exchange(context.Background(), code, options...)
+	token, err := c.config.Exchange(bounded(), code, options...)
+	return token, exchanged(err)
 }
 
 // GetUserInfo fetches the user's profile from Google using the provided token.
 func (c *GoogleClient) GetUserInfo(token *oauth2.Token) (*GoogleUser, error) {
-	client := c.config.Client(context.Background(), token)
+	client := c.config.Client(bounded(), token)
 	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
 	if err != nil {
 		return nil, fmt.Errorf("fetch google userinfo: %w", err)

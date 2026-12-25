@@ -77,7 +77,7 @@ func (r *PinwallReminder) Run() {
 		if !ok {
 			members, err := r.repo.ListGroupMembers(ctx, p.GroupID)
 			if err != nil {
-				r.log.Warn().Err(err).Str("group_id", p.GroupID.String()).Msg("failed to list group members")
+				r.log.Error().Err(err).Str("group_id", p.GroupID.String()).Msg("failed to list group members")
 				continue
 			}
 			prefs, err := r.repo.GetPreferencesByGroup(ctx, p.GroupID)
@@ -90,11 +90,14 @@ func (r *PinwallReminder) Run() {
 		}
 		// A slow batch can outlast its lease and another server claim the
 		// rest: send only what is still this run's.
-		if mine, err := r.repo.RenewClaim(ctx, p.ID, now, time.Now().UTC().Truncate(time.Microsecond)); err != nil || !mine {
+		if mine, err := r.repo.RenewClaim(ctx, p.ID, now, time.Now().UTC().Truncate(time.Microsecond)); err != nil {
+			r.log.Error().Err(err).Msg("a reminder's claim could not be renewed; it goes out on a later run")
+			continue
+		} else if !mine {
 			continue
 		}
 		if err := r.sendForPost(ctx, p, cache); err != nil {
-			r.log.Warn().Err(err).Str("post_id", p.ID.String()).Msg("failed to process pinwall reminder")
+			r.log.Error().Err(err).Str("post_id", p.ID.String()).Msg("failed to process pinwall reminder")
 		}
 	}
 }

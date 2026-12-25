@@ -27,6 +27,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services/push"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 const (
@@ -151,6 +152,35 @@ func placeholderLanguage(lang string) string {
 // id: the relay may have delivered it and only the answer was lost, and it
 // refuses the same id twice instead of delivering again.
 func (c *Client) send(ctx context.Context, req PushRequest) error {
+	err := c.deliver(ctx, req)
+	news := err
+	if errors.Is(err, push.ErrDeviceUnregistered) {
+		news = nil
+	}
+	watch.Note(watch.PushRelay, news)
+	return err
+}
+
+// Watch asks the relay whether it is there, now and then. Nothing is pushed.
+func (c *Client) Watch() {
+	watch.Here().InUse(watch.PushRelay, 30*time.Minute, func(ctx context.Context) error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/healthz", nil)
+		if err != nil {
+			return err
+		}
+		resp, err := c.http.Do(req)
+		if err != nil {
+			return err
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return watch.As(watch.Unreachable, fmt.Errorf("push relay: HTTP %d", resp.StatusCode))
+		}
+		return nil
+	})
+}
+
+func (c *Client) deliver(ctx context.Context, req PushRequest) error {
 	if err := c.ensureRegistered(ctx); err != nil {
 		return err
 	}
@@ -183,9 +213,11 @@ func (c *Client) send(ctx context.Context, req PushRequest) error {
 			req.ID = randomID()
 			continue
 		case status == http.StatusServiceUnavailable, status == http.StatusTooManyRequests:
-			return fmt.Errorf("push relay: HTTP %d %s: %w", status, code, push.ErrProviderUnavailable)
+			return watch.As(watch.HTTPKind(status), fmt.Errorf("push relay: HTTP %d %s: %w", status, code, push.ErrProviderUnavailable))
+		case status == http.StatusBadRequest, status == http.StatusRequestEntityTooLarge:
+			return watch.As(watch.Recipient, fmt.Errorf("push relay: HTTP %d %s", status, code))
 		default:
-			return fmt.Errorf("push relay: HTTP %d %s", status, code)
+			return watch.As(watch.HTTPKind(status), fmt.Errorf("push relay: HTTP %d %s", status, code))
 		}
 	}
 }
@@ -212,7 +244,7 @@ func (c *Client) ensureRegistered(ctx context.Context) error {
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("push relay: register: HTTP %d %s", resp.StatusCode, errorCodeOf(raw))
+		return watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("push relay: register: HTTP %d %s", resp.StatusCode, errorCodeOf(raw)))
 	}
 	var out RegisterResponse
 	if err := json.Unmarshal(raw, &out); err != nil || out.InstanceID != c.instance {

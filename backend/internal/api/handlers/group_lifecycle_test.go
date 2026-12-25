@@ -163,7 +163,7 @@ func TestGroupLifecycle_DeletionAndRetirementPublishMemberLeft(t *testing.T) {
 		mu.Unlock()
 	})
 
-	users := services.NewUserService(newTestUserRepo(), nil, nil, nil, nil)
+	users := services.NewUserService(newTestUserRepo(), nil, nil, nil)
 	users.SetHub(hub)
 	require.NoError(t, users.DeleteMe(context.Background(), gone.ID))
 

@@ -454,3 +454,29 @@ func TestMisnamedSettings(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// A feature someone began to set up and that stays off says so where it is
+// reported, not only written down.
+func TestHalfSetSettingsAreReported(t *testing.T) {
+	for _, tc := range []struct {
+		cfg  Config
+		want []halfSetting
+	}{
+		{Config{}, nil},
+		{Config{SESRegion: "eu-central-1", SMTPHost: "mail.example.org", PushRelayURL: "https://push.example.org"}, nil},
+		{Config{SESAccessKeyID: "id", SESSecretAccessKey: "s"}, []halfSetting{{"email through SES", []string{"AWS_SES_REGION"}}}},
+		{Config{SESRegion: "eu-central-1", SESAccessKeyID: "id", SESSecretAccessKey: " "}, []halfSetting{{"email through SES", []string{"AWS_SES_SECRET_ACCESS_KEY"}}}},
+		{Config{GoogleClientID: "id"}, []halfSetting{{"Google sign-in", []string{"GOOGLE_CLIENT_SECRET"}}}},
+		{Config{FirebaseProjectID: "p"}, []halfSetting{{"phone notifications", []string{"FIREBASE_SERVICE_ACCOUNT_JSON"}}}},
+		{Config{FirebaseProjectID: "p", PushRelayURL: "https://push.example.org"}, nil},
+		{Config{APNSKeyP8: "k", APNSKeyID: "id"}, []halfSetting{{"iPhone widget refreshes", []string{"APNS_TEAM_ID"}}}},
+	} {
+		if got := tc.cfg.halfSet(); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("got %v, want %v", got, tc.want)
+		}
+	}
+	out := captureLog((&Config{GoogleClientID: "id"}).LogIntegrationStatus)
+	if !strings.Contains(out, `"level":"error"`) || !strings.Contains(out, "GOOGLE_CLIENT_SECRET") {
+		t.Errorf("not reported: %s", out)
+	}
+}

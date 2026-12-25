@@ -74,28 +74,6 @@ func (r *AuthRepository) GetOAuthByProviderID(ctx context.Context, provider, pro
 	return &account, nil
 }
 
-// CreatePasswordResetToken inserts a new password reset token.
-func (r *AuthRepository) CreatePasswordResetToken(ctx context.Context, token *models.PasswordResetToken) error {
-	if token.ID == uuid.Nil {
-		token.ID = uuid.New()
-	}
-	query := `
-		INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, used_at)
-		VALUES ($1, $2, $3, $4, $5)
-	`
-	_, err := r.db.Exec(ctx, query,
-		token.ID,
-		token.UserID,
-		token.Token,
-		token.ExpiresAt,
-		token.UsedAt,
-	)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
 // GetPasswordResetToken retrieves a token by its raw token string.
 func (r *AuthRepository) GetPasswordResetToken(ctx context.Context, token string) (*models.PasswordResetToken, error) {
 	query := `
@@ -222,54 +200,6 @@ func (r *AuthRepository) IsEmailUnproven(ctx context.Context, userID uuid.UUID) 
 	var unproven bool
 	err := r.db.QueryRow(ctx, `SELECT email_unproven FROM users WHERE id = $1`, userID).Scan(&unproven)
 	return unproven, err
-}
-
-// CreateEmailClaim stores a claim on an address with its one-time code, under
-// claim.ID (a new one when unset). A guest claims one address at a time, so its earlier claims
-// give way to the new one; claims by different people on one address stay
-// apart.
-func (r *AuthRepository) CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if claim.ID == uuid.Nil {
-		claim.ID = uuid.New()
-	}
-	if claim.GuestID != nil {
-		if _, err = tx.Exec(ctx, `DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL`, *claim.GuestID); err != nil {
-			return err
-		}
-	}
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO email_verification_tokens (id, user_id, email, password_hash, first_name, last_name, token_hash, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, claim.ID, claim.GuestID, claim.Email, claim.PasswordHash, claim.FirstName, claim.LastName, tokenHash, expiresAt); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// RenewEmailClaim gives one pending claim on an address a new code and
-// reports whether there was one to renew. With a claim id it renews that claim
-// and no other. Without one (apps from before claim references) it renews the
-// address's claim only when it is the only one: with two, it cannot tell whose
-// verify screen asked. An address an account already owns has nothing pending.
-func (r *AuthRepository) RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error) {
-	cmd, err := r.db.Exec(ctx, `
-		UPDATE email_verification_tokens t SET token_hash = $3, expires_at = $4
-		WHERE t.email = $2 AND t.used_at IS NULL
-		AND CASE WHEN $1::uuid IS NULL
-			THEN (SELECT count(*) FROM email_verification_tokens p WHERE p.email = $2 AND p.used_at IS NULL) = 1
-			ELSE t.id = $1
-		END
-		AND NOT EXISTS (SELECT 1 FROM users WHERE email = $2 AND is_verified AND deleted_at IS NULL)
-	`, nilIfZero(claimID), email, tokenHash, expiresAt)
-	if err != nil {
-		return false, err
-	}
-	return cmd.RowsAffected() == 1, nil
 }
 
 func nilIfZero(id uuid.UUID) *uuid.UUID {

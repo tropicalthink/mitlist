@@ -17,6 +17,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -62,13 +63,22 @@ type GuestService struct {
 	jwtService      JWTService
 	passwordService PasswordService
 	authRepo        repositories.AuthRepo
-	mailService     MailService
-	frontendURL     string
 	limits          GuestLimits
+	// letters mails the code of a conversion.
+	letters guestLetters
 	// emailDisabled: the server has no email provider, so a conversion
 	// cannot mail a code (see SetEmailConfigured).
 	emailDisabled bool
 }
+
+// guestLetters mails the code of an upgrade: Letters, or a stand-in in tests.
+type guestLetters interface {
+	Ready() error
+	Upgrade(ctx context.Context, claim *models.EmailClaim, language string) error
+}
+
+// SetLetters connects what mails the code.
+func (s *GuestService) SetLetters(l guestLetters) { s.letters = l }
 
 // SetLimits sets the per-IP hourly and per-install daily creation budgets.
 func (s *GuestService) SetLimits(limits GuestLimits) { s.limits = limits }
@@ -77,12 +87,6 @@ func (s *GuestService) SetLimits(limits GuestLimits) { s.limits = limits }
 // (config.EmailConfigured). Unset, the service assumes it does.
 func (s *GuestService) SetEmailConfigured(configured bool) {
 	s.emailDisabled = !configured
-}
-
-// SetFrontendURL configures the web fallback link included in verification
-// emails. The code remains usable when the app link cannot be opened.
-func (s *GuestService) SetFrontendURL(frontendURL string) {
-	s.frontendURL = strings.TrimRight(frontendURL, "/")
 }
 
 // NewGuestService creates a new GuestService.
@@ -107,11 +111,9 @@ func NewGuestServiceWithAuth(
 	jwtService JWTService,
 	passwordService PasswordService,
 	authRepo repositories.AuthRepo,
-	mailService MailService,
 ) *GuestService {
 	svc := NewGuestService(userRepo, jwtService, passwordService)
 	svc.authRepo = authRepo
-	svc.mailService = mailService
 	return svc
 }
 
@@ -305,11 +307,14 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if !user.IsActive {
 		return nil, &api.ValidationError{Message: "guest account is locked; refresh the app session to reactivate it"}
 	}
-	if s.authRepo == nil || s.mailService == nil {
+	if s.authRepo == nil || s.letters == nil && !s.emailDisabled {
 		return nil, fmt.Errorf("guest conversion verification is not configured")
 	}
 	if s.emailDisabled {
 		return s.convertGuestWithoutEmail(ctx, user, email, password, firstName, lastName)
+	}
+	if err := s.letters.Ready(); err != nil {
+		return nil, err
 	}
 	if existing, lookupErr := s.userRepo.GetByEmail(ctx, email); lookupErr == nil && existing.ID != guestID && existing.IsVerified {
 		return nil, &api.ConflictError{Message: "email is not available"}
@@ -320,17 +325,11 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
 
-	rawToken, tokenHash, expiresAt, err := newEmailVerificationToken()
-	if err != nil {
-		return nil, err
-	}
 	claim := &models.EmailClaim{ID: uuid.New(), Email: email, PasswordHash: hash, FirstName: firstName, LastName: lastName, GuestID: &guestID}
-	if err := s.authRepo.CreateEmailClaim(ctx, claim, tokenHash, expiresAt); err != nil {
+	if err := s.letters.Upgrade(ctx, claim, emailLanguage(user.Language, requestLanguage)); err != nil {
 		return nil, fmt.Errorf("create guest verification: %w", err)
 	}
-	if err := sendVerificationEmail(s.mailService, email, rawToken, s.frontendURL, emailLanguage(user.Language, requestLanguage)); err != nil {
-		return nil, fmt.Errorf("send guest verification email: %w", err)
-	}
+	watch.Count("guest_upgrade", "begun")
 	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
 		return nil, fmt.Errorf("revoke guest sessions: %w", err)
 	}

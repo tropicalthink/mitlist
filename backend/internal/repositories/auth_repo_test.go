@@ -64,25 +64,6 @@ func TestAuthRepository_GetOAuthByProviderID_NotFound(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestAuthRepository_CreatePasswordResetToken(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewAuthRepository(mock)
-
-	token := &models.PasswordResetToken{
-		UserID:    fixedUUID(),
-		Token:     "abc123",
-		ExpiresAt: fixedTime(),
-	}
-
-	mock.ExpectExec("INSERT INTO password_reset_tokens").
-		WithArgs(pgxmock.AnyArg(), token.UserID, token.Token, token.ExpiresAt, pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-
-	err := repo.CreatePasswordResetToken(context.Background(), token)
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
 func TestAuthRepository_GetPasswordResetToken(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewAuthRepository(mock)
