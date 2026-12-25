@@ -134,12 +134,114 @@ Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
   create = now;
   if (!outboxOpMayHaveLanded(create)) {
     await db.deleteOutboxOp(create.id);
+    if (create.entityId case final id?) await forgetLinksTo(db, id);
     return true;
   }
   if (create.attemptCount >= kOutboxMaxAttempts) {
     await db.resetFailedOutboxOps(id: create.id);
   }
   return false;
+}
+
+/// Something made on this device ([id]: an expense, a dinner, a chore) was
+/// deleted before its create was sent. It will never be on the server, so
+/// nothing still queued may name it, and nothing kept here may point at it:
+/// a note about it goes out without its link, a list line for it or ticked
+/// by its receipt keeps its words and its tick, a cook of that dinner stays
+/// a cook. Sent as they were, these named it by an id only this device
+/// knew.
+Future<void> forgetLinksTo(AppDatabase db, String id) async {
+  Map<String, dynamic>? read(OutboxOp op) {
+    try {
+      final payload = jsonDecode(op.payloadJson);
+      return payload is Map ? payload.cast<String, dynamic>() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Takes [keys] out of [from] where they name it.
+  bool unlink(Map<dynamic, dynamic> from, List<String> keys) {
+    var changed = false;
+    for (final key in keys) {
+      if (from[key] == id) {
+        from.remove(key);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  for (final op in await db.getOutboxOpsByTypes(const [
+    'createPinwallPost',
+    'createItem',
+    'addItemAmount',
+    'updateItem',
+    'recordRecipeCook',
+  ])) {
+    // One that went out keeps the body its key was sent with.
+    if (op.sent) continue;
+    final payload = read(op);
+    if (payload == null) continue;
+    switch (op.type) {
+      case 'createPinwallPost':
+        if (!unlink(payload, const ['linkedEntityId'])) continue;
+        payload.remove('linkedEntityType');
+        final groupId = payload['groupId'], tempId = payload['tempId'];
+        if (groupId is String && tempId is String) {
+          await _unlinkKeptNote(db, groupId, tempId);
+        }
+      case 'updateItem':
+        final patch = payload['patch'];
+        if (patch is! Map ||
+            !unlink(patch, const [
+              'for_meal_plan_id',
+              'for_chore_id',
+              'ticked_by_expense_id',
+            ])) {
+          continue;
+        }
+        if (patch.isEmpty) {
+          await db.deleteOutboxOp(op.id);
+          continue;
+        }
+      case 'recordRecipeCook':
+        final cook = payload['cook'];
+        if (cook is! Map || !unlink(cook, const ['meal_plan_id'])) continue;
+      default:
+        if (!unlink(payload, const ['forMealPlanId', 'forChoreId'])) continue;
+    }
+    await db.setOutboxPayload(op.id, payload);
+  }
+  final lines = db.listItemsTable;
+  await (db.update(lines)..where((t) => t.forMealPlanId.equals(id)))
+      .write(const ListItemsTableCompanion(forMealPlanId: Value(null)));
+  await (db.update(lines)..where((t) => t.forChoreId.equals(id)))
+      .write(const ListItemsTableCompanion(forChoreId: Value(null)));
+  await (db.update(lines)..where((t) => t.tickedByExpenseId.equals(id)))
+      .write(const ListItemsTableCompanion(tickedByExpenseId: Value(null)));
+}
+
+/// The note [noteId], kept on the device until its create is sent, loses its
+/// link.
+Future<void> _unlinkKeptNote(
+    AppDatabase db, String groupId, String noteId) async {
+  final raw = (await db.getPinwallPostsOnce(groupId))?.postsJson;
+  if (raw == null || raw.isEmpty) return;
+  try {
+    final notes = jsonDecode(raw);
+    if (notes is! List) return;
+    for (final note in notes) {
+      if (note is Map && note['id'] == noteId) {
+        note
+          ..remove('linked_entity_type')
+          ..remove('linked_entity_id');
+      }
+    }
+    await db.upsertPinwallPosts(groupId: groupId, postsJson: jsonEncode(notes));
+  } catch (_) {
+    // A kept copy that no longer reads is replaced by the next read.
+  }
 }
 
 /// Whether [op] must wait for a queued [createType] op of [entityId]: true
