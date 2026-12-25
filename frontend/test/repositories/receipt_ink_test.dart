@@ -1,14 +1,20 @@
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/repositories/recipe_repository.dart';
+import 'package:mitlist/services/outbox_coordinator.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 
 import '../support/fakes.dart';
+import '../support/unanswered_server.dart';
 
 /// Plan 072's data threads on the device: which receipt ticked a line
 /// (thread 3), the lines a shopping trip's expense pays for, and the
@@ -221,6 +227,77 @@ void main() {
         _listId: [read]
       }, tickedByExpenseId: _expense);
       expect((await byId(now)).checked, isTrue);
+    });
+
+    // The server refused the expense for good (its payer has just moved
+    // out), and the person dropped it in the sync sheet.
+    Future<(FinanceRepository, OutboxCoordinator, Expense)>
+        refusedReceipt() async {
+      final options = RequestOptions(path: '/expenses');
+      final finance = FakeFinanceService()
+        ..throwOnCreate = DioException(
+            requestOptions: options,
+            type: DioExceptionType.badResponse,
+            response: Response<void>(requestOptions: options, statusCode: 400));
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      final connectivity = FakeConnectivityService(initiallyOnline: false);
+      addTearDown(connectivity.dispose);
+      final sync = OutboxCoordinator(
+        db: db,
+        connectivity: connectivity,
+        listRepo: repo,
+        financeRepo: money,
+        recipeRepo: RecipeRepository(db: db, remote: RecipeServer()),
+        choreRepo: ChoreRepository(db: db, remote: FakeChoreService()),
+        pinwallRepo: PinwallRepository(db: db, remote: PinwallServer()),
+      );
+      addTearDown(sync.dispose);
+      final local = await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'someone-who-left',
+        amount: 300,
+        baseAmount: 300,
+        description: 'Bakery',
+        date: DateTime.utc(2026, 12, 20),
+      ));
+      return (money, sync, local);
+    }
+
+    test(
+        'a receipt the server refused and the person dropped comes off the '
+        'line, which stays ticked', () async {
+      final id = await onServer('Rolls');
+      final (money, sync, local) = await refusedReceipt();
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: local.id);
+      await repo.drainOutboxOnce();
+      await money.drainOutboxOnce();
+
+      await sync.discardFailedOp((await db.getFailedOutboxOps()).single.id);
+
+      final line = await byId(id);
+      expect(line.checked, isTrue);
+      expect(line.tickedByExpenseId, isNull,
+          reason: 'it would open an expense that is nowhere');
+    });
+
+    test('and a tick still queued then goes out as a plain tick', () async {
+      final id = await onServer('Buns');
+      final (money, sync, local) = await refusedReceipt();
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: local.id);
+      await money.drainOutboxOnce();
+
+      await sync.discardFailedOp((await db.getFailedOutboxOps()).single.id);
+
+      expect((await byId(id)).checked, isTrue);
+      await repo.drainOutboxOnce();
+      final sent = remote.updateItemCalls.single.req.toJson();
+      expect(sent['checked'], isTrue, reason: 'the tick is the person\'s own');
+      expect(sent, isNot(contains('ticked_by_expense_id')));
+      expect(await db.outboxCount(), 0);
     });
 
     test(

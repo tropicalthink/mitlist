@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:logger/logger.dart';
 
 import '../repositories/account_repository.dart';
+import '../repositories/outbox_drainer.dart' show forgetLinksTo;
 import '../repositories/chore_repository.dart';
 import '../repositories/finance_repository.dart';
 import '../repositories/group_repository.dart';
@@ -414,6 +415,9 @@ class OutboxCoordinator {
     if (isCreate && entityId != null) {
       await _pinwallRepo.dropLinksTo(entityId);
       await _recipeRepo.dropMealLinksTo(entityId);
+      // A line for it, or ticked by its receipt, is the person's own line
+      // and tick: it stays, and no longer says what it was for.
+      await forgetLinksTo(_db, entityId);
     }
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);
