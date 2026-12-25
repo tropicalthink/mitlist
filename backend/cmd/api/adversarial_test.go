@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -43,6 +44,7 @@ type apiServer struct {
 	cnt     *container.Container
 	pool    *pgxpool.Pool
 	n       int
+	zone    string // where a seeded household lives; Europe/Amsterdam when empty
 }
 
 func newAPIServer(t *testing.T) *apiServer { return newAPIServerWith(t, nil) }
@@ -191,6 +193,7 @@ func idOf(t *testing.T, r reply, what string) string {
 func (s *apiServer) seed(t *testing.T, label string) *household {
 	t.Helper()
 	h := &household{label: label, ids: map[string]string{}}
+	zone := cmp.Or(s.zone, "Europe/Amsterdam")
 	h.owner, h.ownerTok = s.user(t, label+"Owner")
 	h.member, h.memTk = s.user(t, label+"Member")
 	h.ids["owner"], h.ids["member"] = h.owner.String(), h.member.String()
@@ -216,7 +219,7 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 		h.calls = append(h.calls, call{method, path, body, tok})
 	}
 	const v1 = "/api/v1"
-	g := idOf(t, must("group", "POST", v1+"/groups", map[string]any{"name": label + " home", "currency": "EUR", "time_zone": "Europe/Amsterdam"}, h.ownerTok), "group")
+	g := idOf(t, must("group", "POST", v1+"/groups", map[string]any{"name": label + " home", "currency": "EUR", "time_zone": zone}, h.ownerTok), "group")
 	h.ids["group"] = g
 	inv := must("invite", "POST", v1+"/groups/"+g+"/members", map[string]any{"role": "member"}, h.ownerTok).json()
 	code, _ := inv["code"].(string)
@@ -340,7 +343,7 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	// What came since (plans/064-067): sections, a temporary member, time
 	// away, list follows, a shopping trip, meals that are not recipes, a
 	// shared calendar.
-	home, err := time.LoadLocation("Europe/Amsterdam")
+	home, err := time.LoadLocation(zone)
 	require.NoError(t, err)
 	day := func(n int) string { return time.Now().In(home).AddDate(0, 0, n).Format("2006-01-02") }
 	h.ids["section"] = idOf(t, must("section", "POST", v1+"/groups/"+g+"/sections", map[string]any{"name": label + " top floor"}, h.ownerTok), "section")
