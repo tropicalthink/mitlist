@@ -129,7 +129,7 @@ func buildAPI() (string, error) {
 	if conns := os.Getenv("STORM_CONNS"); conns != "" {
 		// Few database connections: whoever holds one and needs a second stands out.
 		if err := patch(filepath.Join(src, "internal/db/db.go"),
-			"defaultMaxConns              int32 = 20", "defaultMaxConns              int32 = "+conns); err != nil {
+			"poolCfg.MaxConns = defaultMaxConns", "poolCfg.MaxConns = "+conns); err != nil {
 			return "", err
 		}
 	}
