@@ -569,6 +569,8 @@ class RecipeRepository {
 
   Future<void> deleteRecipeOfflineFirst(String requestedId) async {
     var unplanned = const <String>[];
+    // Households whose cooks of it, never sent, go with it.
+    final uncooked = <String>{};
     await _db.transaction(() async {
       final recipeId = resolveRecipeId(requestedId);
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
@@ -583,6 +585,13 @@ class RecipeRepository {
         // the failed create stays, brings the recipe back and would create
         // it on Retry all. A create that went out unanswered stays instead,
         // and the delete below follows it under the temp id.
+        for (final op in await _opsOfTypes(const ['recordRecipeCook'])) {
+          final payload = _decode(op.payloadJson);
+          if (payload?['recipeId'] != recipeId) continue;
+          if (payload?['cook'] case {'group_id': final String groupId}) {
+            uncooked.add(groupId);
+          }
+        }
         await _db.deleteOutboxOpsForEntity(recipeId);
         for (final op in await _opsOfTypes(const [
           'addRecipeToCollection',
@@ -608,6 +617,8 @@ class RecipeRepository {
       await dropMealLinksTo(mealId);
     }
     if (unplanned.isNotEmpty) MealPlanRepository.planChangedHere();
+    // No request and no live event will say so.
+    uncooked.forEach(_cooksDropped.add);
 
     _afterLocalWrite();
   }

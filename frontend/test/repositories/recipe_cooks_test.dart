@@ -220,6 +220,26 @@ void main() {
     expect((await later.loadCooks('g1')).cooks.single.id, kept.id);
   });
 
+  // Written, cooked and deleted before anything was sent: nothing goes to
+  // the server and no live event comes, so only this says the cook is gone.
+  test('a cook of a recipe deleted before either was sent says it is gone',
+      () async {
+    server.offline = true;
+    final recipe = await repo
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Soup'));
+    await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: recipe.id);
+    expect((await repo.loadCooks('g1')).cooks, hasLength(1));
+    final told = <String>[];
+    repo.cooksDropped.listen(told.add);
+
+    await repo.deleteRecipeOfflineFirst(recipe.id);
+    await Future<void>.delayed(Duration.zero);
+
+    expect((await repo.loadCooks('g1')).cooks, isEmpty);
+    expect(told, ['g1']);
+    expect(await db.outboxCount(), 0);
+  });
+
   test('a cook of a recipe deleted meanwhile is dropped, not retried',
       () async {
     final r = RecipeRepository(db: db, remote: _GoneRecipe(), autoSync: false);
