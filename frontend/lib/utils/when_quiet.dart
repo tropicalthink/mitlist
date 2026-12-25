@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 
-/// Does something once the app has had nothing to draw for a moment: work done
+/// Does something once the app is up and has had nothing to draw for a moment: work done
 /// ahead of being asked for, which must not take a frame from a launch, a
 /// scroll or an animation still going on.
 class WhenQuiet {
@@ -25,9 +25,12 @@ class WhenQuiet {
   void cancel() => _timer.cancel();
 
   void _tick(Timer timer) {
-    final scheduler = SchedulerBinding.instance;
-    final frame = scheduler.currentSystemFrameTimeStamp;
-    final still = !scheduler.hasScheduledFrame && frame == _frame;
+    final binding = WidgetsBinding.instance;
+    final frame = binding.currentSystemFrameTimeStamp;
+    // Zero until the first frame has come.
+    final still = frame > Duration.zero &&
+        !binding.hasScheduledFrame &&
+        frame == _frame;
     _frame = frame;
     _rested = still ? _rested + _look : Duration.zero;
     if (_rested < quiet && _look * timer.tick < _atMost) return;
