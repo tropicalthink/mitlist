@@ -17,15 +17,19 @@ import 'widgets/shell_branch_switcher.dart';
 import 'providers/household_live_provider.dart';
 import 'providers/nav_badge_provider.dart';
 import 'providers/app_areas_provider.dart';
+import 'providers/initial_sync_provider.dart';
 import 'providers/outbox_provider.dart' show outboxCoordinatorProvider;
 import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
 import 'services/error_reporter.dart';
+import 'services/read_tabs_ahead.dart' deferred as ahead;
+import 'services/tabs_ahead.dart' show AheadReader;
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
 import 'utils/server_link.dart';
 import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
+import 'utils/when_quiet.dart';
 
 import 'moments/moments_page.dart';
 import 'l10n/app_localizations.dart';
@@ -735,6 +739,44 @@ class BottomNavScaffold extends ConsumerStatefulWidget {
 class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
   bool _restored = false;
 
+  /// What the other tabs open with is read once this screen is done: after
+  /// the launch refresh, when nothing has been drawn for a moment.
+  WhenQuiet? _aheadSoon;
+  AheadReader? _aheadReader;
+
+  void _readAhead([Duration quiet = const Duration(milliseconds: 400)]) {
+    _aheadSoon?.cancel();
+    _aheadSoon = null;
+    final status = ref.read(initialSyncProvider);
+    if (status != InitialSyncStatus.done &&
+        status != InitialSyncStatus.failed) {
+      return;
+    }
+    _aheadSoon = WhenQuiet(quiet: quiet, () async {
+      try {
+        await ahead.loadLibrary();
+      } catch (_) {
+        return; // Its file did not arrive: every tab reads for itself.
+      }
+      if (!mounted) return;
+      final reader = _aheadReader ??= ahead.TabsAheadReader(
+        ProviderScope.containerOf(context, listen: false),
+        // Not in the middle of what is being done.
+        onStale: () => _readAhead(const Duration(seconds: 5)),
+      );
+      // MaterialLocalizations counts from Sunday, 0; the reader from Monday, 1.
+      final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+      await reader.read(firstWeekday: first == 0 ? DateTime.sunday : first);
+    });
+  }
+
+  @override
+  void dispose() {
+    _aheadSoon?.cancel();
+    _aheadReader?.close();
+    super.dispose();
+  }
+
   /// Nav motion stays off until the tab the user left on has been restored and
   /// painted. Otherwise every cold start opens on Home and then slides across
   /// to wherever they actually were, which is choreography nobody asked for.
@@ -761,6 +803,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
     if (_restores && saved > 0 && saved < 5) _restoring = saved;
     _markCurrentTabVisited();
     _restoreLastTab();
+    _readAhead();
   }
 
   @override
@@ -830,6 +873,9 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
       ref.watch(groceryGraphSyncProvider(groupId));
       ref.watch(householdLiveProvider(groupId));
     }
+    ref
+      ..listen(initialSyncProvider, (_, __) => _readAhead())
+      ..listen(currentGroupIdProvider, (_, __) => _readAhead());
     final badgeData = ref.watch(navBadgeCountsProvider);
     final visibleAreas = ref.watch(visibleAreasProvider);
     final current = _restoring ?? widget.navigationShell.currentIndex;

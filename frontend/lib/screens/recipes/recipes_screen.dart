@@ -14,6 +14,7 @@ import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
+import '../../services/tabs_ahead.dart';
 import '../../services/group_id_validator.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
@@ -100,15 +101,12 @@ class _Recipe {
 
 enum _ViewState { loading, error, empty, loaded }
 
-/// Pref (plus the household id): the kitchen was empty when last fetched.
-const _kitchenEmptyPrefPrefix = 'kitchen_empty.';
-
 enum _SortOption { newest, oldest, az, mostCooked }
 
 enum _FilterOption { all, household, private }
 
 class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
-  static const int _pageLimit = 50;
+  static const int _pageLimit = kitchenPage;
 
   bool _hasHousehold = true;
   _ViewState _viewState = _ViewState.loading;
@@ -161,6 +159,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    final ahead = ref
+        .read(tabsAheadProvider)
+        .takeKitchen(ref.read(currentGroupIdProvider));
+    if (ahead != null) {
+      _groupId = ahead.groupId;
+      _recipes.addAll(ahead.recipes.map(_fromApi));
+      _collections.addAll(ahead.collections);
+      _availableTags = ahead.tags;
+      _viewState = _recipes.isEmpty ? _ViewState.empty : _ViewState.loaded;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
     _liveSub = ref.read(sseServiceProvider).events.listen((event) {
       if (!_tabLoadStarted || event.groupId != _groupId) return;
@@ -423,7 +431,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
         tags: _selectedTags.toList(),
       );
       final prefs = await SharedPreferences.getInstance();
-      final emptyKey = '$_kitchenEmptyPrefPrefix${groupId ?? ''}';
+      final emptyKey = kitchenEmptyPref(groupId);
       if (!mounted) return;
       if (cached != null && cached.recipes.isNotEmpty) {
         setState(() {

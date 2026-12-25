@@ -18,6 +18,7 @@ import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../repositories/finance_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
+import '../../services/tabs_ahead.dart';
 import '../../services/group_id_validator.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
@@ -479,7 +480,8 @@ class ExpensesController extends ChangeNotifier {
   /// for a screen with nothing to show yet.
   Future<void> load(AppLocalizations l10n) async {
     _l10n = l10n;
-    _isLoading = _groupId == null || _timelineExpenses.isEmpty;
+    _isLoading =
+        _groupId == null || _timelineExpenses.isEmpty && !_balanceKnown;
     _isRefreshing = false;
     _errorMessage = null;
     _hasPageError = false;
@@ -547,19 +549,7 @@ class ExpensesController extends ChangeNotifier {
 
       _groupId = validGroupId;
       _currentUserId = me?.id;
-      _applyFinanceSummary(summary, me?.id, l10n);
-      _timelineExpenses
-        ..clear()
-        ..addAll(expenses.map(_mapExpense));
-      _rebuildTimelineGroups(l10n);
-
-      _hasHousehold = validGroupId != null;
-      _hasMore = expenses.length == pageLimit;
-      // Keep skeleton until remote refresh when cache is empty; cached rows
-      // render immediately when present.
-      _isLoading = validGroupId != null && expenses.isEmpty;
-      _isRefreshing = validGroupId != null;
-      _awaitingServer = validGroupId != null;
+      _showSaved(expenses, summary, l10n);
       _notify();
 
       // Background refresh; keep cached UI if this fails.
@@ -614,6 +604,36 @@ class ExpensesController extends ChangeNotifier {
       _isLoading = false;
       _notify();
     }
+  }
+
+  /// Shows Money as the device has it before the screen's first frame
+  /// ([TabsAhead]); [load] goes on from there.
+  void openWith(MoneyCopy copy, AppLocalizations l10n) {
+    _l10n = l10n;
+    _groupId = copy.groupId;
+    _currentUserId = copy.me;
+    _groupCurrency = copy.currency;
+    _setMembers(copy.members, copy.me, l10n);
+    _membersPending = copy.members.isEmpty;
+    _settlements = copy.settlements;
+    _showSaved(copy.expenses, copy.summary, l10n);
+  }
+
+  void _showSaved(
+      List<Expense> expenses, FinanceSummary? summary, AppLocalizations l10n) {
+    final here = _groupId != null;
+    _applyFinanceSummary(summary, _currentUserId, l10n);
+    _timelineExpenses
+      ..clear()
+      ..addAll(expenses.map(_mapExpense));
+    _rebuildTimelineGroups(l10n);
+    _hasHousehold = here;
+    _hasMore = expenses.length == pageLimit;
+    // The skeleton is for a household whose expenses were never read here:
+    // they are kept before its balance is, so with one there are none.
+    _isLoading = here && expenses.isEmpty && summary == null;
+    _isRefreshing = here;
+    _awaitingServer = here;
   }
 
   Future<List<GroupMemberProfile>> _savedMembers(String groupId) async {
@@ -885,8 +905,14 @@ class ExpensesController extends ChangeNotifier {
     final now = DateTime.now();
 
     final timelineMap = <String, List<ExpenseDisplay>>{};
+    // Once per day, not per expense: two years of them open with the tab.
+    final labels = <(int, int, int), String>{};
+    // The skeleton, not a pattern: German writes "8. Dezember".
+    final thisYear = DateFormat.MMMMd(), older = DateFormat.yMMMMd();
     for (final exp in _timelineExpenses) {
-      final label = _dateLabel(exp.date, now, l10n);
+      final date = exp.date;
+      final label = labels[(date.year, date.month, date.day)] ??=
+          _dateLabel(date, now, l10n, thisYear: thisYear, older: older);
       timelineMap.putIfAbsent(label, () => []);
       timelineMap[label]!.add(exp);
     }
@@ -909,17 +935,16 @@ class ExpensesController extends ChangeNotifier {
     });
   }
 
-  String _dateLabel(DateTime date, DateTime now, AppLocalizations l10n) {
+  /// [thisYear] and [older] write a day of this year and one before it.
+  static String _dateLabel(DateTime date, DateTime now, AppLocalizations l10n,
+      {required DateFormat thisYear, required DateFormat older}) {
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(date.year, date.month, date.day);
     if (d == today) return l10n.expenseToday;
     if (d == addDays(today, -1)) {
       return l10n.expenseYesterday;
     }
-    // The skeleton, not a pattern: German writes "8. Dezember".
-    return date.year == now.year
-        ? DateFormat.MMMMd().format(date)
-        : DateFormat.yMMMMd().format(date);
+    return (date.year == now.year ? thisYear : older).format(date);
   }
 
   // ---- Mutations (throw on failure) -----------------------------------------

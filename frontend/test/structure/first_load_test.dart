@@ -63,6 +63,7 @@ void main() {
     'lib/screens/pinwall/pinwall_board_screen.dart',
     'lib/screens/scanner/scan_review_view.dart',
     'lib/screens/scanner/smart_capture_flow.dart',
+    'lib/services/read_tabs_ahead.dart',
     'lib/services/scan/scan_engine.dart',
     'lib/services/scan/web/scan_worker.dart',
     'lib/utils/recipe_inference.dart',

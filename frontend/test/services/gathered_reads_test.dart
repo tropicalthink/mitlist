@@ -137,6 +137,47 @@ void main() {
     expect(server.asked.last, 'POST /reads', reason: 'its mark goes along');
   });
 
+  group('read ahead', () {
+    setUp(() {
+      GatheredReads.forgetAhead();
+      server.answer = (options, body) => options.path.endsWith('/reads')
+          ? _Server.reads(body, {'/home?group=1': home, '/chores': chores})
+          : _Server.json(chores);
+    });
+
+    test('answers the first who asks, then the server is asked again',
+        () async {
+      await GatheredReads.ahead(() => ask(['/home?group=1', '/chores']));
+      expect(server.asked, ['POST /reads']);
+
+      expect(await ask(['/home?group=1', '/chores']), [home, chores]);
+      expect(server.asked, ['POST /reads'], reason: 'read a moment ago');
+
+      expect(await ask(['/home?group=1', '/chores']), [home, chores]);
+      expect(server.asked, ['POST /reads', 'POST /reads']);
+    });
+
+    test('a change, ours or news of one, and it is asked', () async {
+      await GatheredReads.ahead(() => ask(['/home?group=1', '/chores']));
+      await dio.post<Object?>('/chores/1/complete');
+      expect(await ask(['/chores']), [chores]);
+      expect(server.asked,
+          ['POST /reads', 'POST /chores/1/complete', 'POST /reads']);
+
+      server.asked.clear();
+      await GatheredReads.ahead(() => ask(['/home?group=1', '/chores']));
+      GatheredReads.forgetAhead();
+      expect(await ask(['/chores']), [chores]);
+      expect(server.asked, ['POST /reads', 'POST /reads']);
+    });
+
+    test('what the server refused is asked again', () async {
+      await GatheredReads.ahead(() => ask(['/chores', '/gone']));
+      await ask(['/gone']);
+      expect(server.asked, hasLength(2));
+    });
+  });
+
   test('a read alone with nothing kept is a plain request', () async {
     expect(await ask(['/home']), [
       {'path': '/api/v1/home'}

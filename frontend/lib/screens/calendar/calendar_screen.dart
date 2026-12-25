@@ -58,9 +58,8 @@ import '../../widgets/money_text.dart';
 import '../../moments/pieces/ink_ring.dart';
 import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
+import '../../utils/calendar_window.dart';
 import '../../utils/ripples.dart';
-
-enum _CalendarView { week, month, agenda }
 
 /// Single source of truth for how each event type is drawn (icon + accent).
 /// Shared by the month dots, the agenda rows, and the week-view event rows so
@@ -171,7 +170,7 @@ class CalendarScreen extends ConsumerStatefulWidget {
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   bool _isSaving = false;
-  _CalendarView _viewMode = _CalendarView.week;
+  CalendarView _viewMode = CalendarView.week;
 
   // Navigation anchors. `_weekAnchor` is any day in the viewed week; the actual
   // week start is derived from the locale's first-day-of-week at build time so
@@ -297,14 +296,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _agendaAnchor = today;
     _selectedDay = today;
     withPrefs((prefs) {
-      final saved = prefs.getString('calendar_view_mode');
       if (!mounted) return;
       final dismissed = prefs.getBool(_shareHintPref) ?? false;
       if (dismissed != _shareHintDismissed) {
         setState(() => _shareHintDismissed = dismissed);
       }
-      if (saved == 'month') setState(() => _viewMode = _CalendarView.month);
-      if (saved == 'agenda') setState(() => _viewMode = _CalendarView.agenda);
+      final saved = calendarViewNamed(prefs.getString(calendarViewPref));
+      if (saved != _viewMode) setState(() => _viewMode = saved);
     });
   }
 
@@ -333,21 +331,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   // ── Range + fetch ─────────────────────────────────────────────────────────
 
   CalendarRange _rangeFor(String groupId) {
-    final DateTime from;
-    final DateTime to;
-    switch (_viewMode) {
-      case _CalendarView.month:
-        from = DateTime(_monthStart.year, _monthStart.month, 1);
-        to = DateTime(_monthStart.year, _monthStart.month + 1, 0);
-      case _CalendarView.agenda:
-        from = _agendaAnchor;
-        to = _plusDays(_agendaAnchor, 120);
-      case _CalendarView.week:
-        final ws = _weekStart;
-        from = ws;
-        to = _plusDays(ws, 6);
-    }
-    return (groupId: groupId, from: from, to: to);
+    final days = calendarWindow(
+        _viewMode,
+        switch (_viewMode) {
+          CalendarView.month => _monthStart,
+          CalendarView.agenda => _agendaAnchor,
+          CalendarView.week => _weekAnchor,
+        },
+        _firstDow);
+    return (groupId: groupId, from: days.from, to: days.to);
   }
 
   Future<void> _refresh(CalendarRange range) =>
@@ -359,13 +351,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// sides, once the visible one has data, so paging shows its events at
   /// once. The provider keeps each window for a few minutes.
   void _prefetchNeighbours(CalendarRange range) {
-    if (_viewMode == _CalendarView.agenda || _prefetchedAround == range) {
+    if (_viewMode == CalendarView.agenda || _prefetchedAround == range) {
       return;
     }
     _prefetchedAround = range;
     final from = range.from;
     final List<CalendarRange> around;
-    if (_viewMode == _CalendarView.week) {
+    if (_viewMode == CalendarView.week) {
       // Same arithmetic as [_rangeFor], so the keys match the swipe's.
       around = [
         for (final days in const [-7, 7])
@@ -509,18 +501,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   void _next() {
     MomentDirector.of(context).touch();
-    if (_viewMode == _CalendarView.week) {
+    if (_viewMode == CalendarView.week) {
       _nextWeek();
-    } else if (_viewMode == _CalendarView.month) {
+    } else if (_viewMode == CalendarView.month) {
       _nextMonth();
     }
   }
 
   void _prev() {
     MomentDirector.of(context).touch();
-    if (_viewMode == _CalendarView.week) {
+    if (_viewMode == CalendarView.week) {
       _prevWeek();
-    } else if (_viewMode == _CalendarView.month) {
+    } else if (_viewMode == CalendarView.month) {
       _prevMonth();
     }
   }
@@ -537,7 +529,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
   }
 
-  void _setViewMode(_CalendarView mode) {
+  void _setViewMode(CalendarView mode) {
     if (mode == _viewMode) return;
     MomentDirector.of(context).touch();
     setState(() {
@@ -547,7 +539,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _weekFollowsToday = true;
     });
     SharedPreferences.getInstance().then((prefs) {
-      prefs.setString('calendar_view_mode', mode.name);
+      prefs.setString(calendarViewPref, mode.name);
     });
   }
 
@@ -556,7 +548,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     setState(() {
       _weekAnchor = d;
       _selectedDay = d;
-      _viewMode = _CalendarView.week;
+      _viewMode = CalendarView.week;
       // The person picked this day: open on it, not on today.
       _weekFollowsToday = false;
     });
@@ -814,21 +806,21 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   Widget _buildActiveView(CalendarRange range) {
     switch (_viewMode) {
-      case _CalendarView.week:
+      case CalendarView.week:
         return _horizontalSwipe(
           RefreshIndicator(
             onRefresh: () => _refresh(range),
             child: _buildWeekView(),
           ),
         );
-      case _CalendarView.month:
+      case CalendarView.month:
         return _horizontalSwipe(
           RefreshIndicator(
             onRefresh: () => _refresh(range),
             child: _buildMonthView(),
           ),
         );
-      case _CalendarView.agenda:
+      case CalendarView.agenda:
         return RefreshIndicator(
           onRefresh: () => _refresh(range),
           child: _buildAgendaView(),
@@ -853,8 +845,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // ── Non-content states ─────────────────────────────────────────────────────
 
-  Widget _skeletonFor(_CalendarView view) {
-    if (view == _CalendarView.month) {
+  Widget _skeletonFor(CalendarView view) {
+    if (view == CalendarView.month) {
       return GridView.builder(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -909,10 +901,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   Widget _buildViewToggle() {
     final l10n = AppLocalizations.of(context)!;
-    final tabs = <(_CalendarView, String, String)>[
-      (_CalendarView.week, l10n.calendarViewWeek, l10n.calendarWeekView),
-      (_CalendarView.month, l10n.calendarViewMonth, l10n.calendarMonthView),
-      (_CalendarView.agenda, l10n.calendarViewAgenda, l10n.calendarAgendaView),
+    final tabs = <(CalendarView, String, String)>[
+      (CalendarView.week, l10n.calendarViewWeek, l10n.calendarWeekView),
+      (CalendarView.month, l10n.calendarViewMonth, l10n.calendarMonthView),
+      (CalendarView.agenda, l10n.calendarViewAgenda, l10n.calendarAgendaView),
     ];
 
     return Padding(
@@ -985,7 +977,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           _weekHeader(l10n),
           Expanded(
             child: _rangePending
-                ? _skeletonFor(_CalendarView.week)
+                ? _skeletonFor(CalendarView.week)
                 : ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [

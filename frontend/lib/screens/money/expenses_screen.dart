@@ -28,6 +28,7 @@ import '../../providers/finance_provider.dart'
     show financeRepositoryProvider, financeServiceProviderAsync;
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/outbox_provider.dart';
+import '../../services/tabs_ahead.dart';
 import '../../services/finance_service.dart';
 import '../../services/sse_service.dart' show SseEvent;
 import '../../utils/coalesced_refresh.dart';
@@ -162,10 +163,25 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         }
       });
     }
+    _ahead =
+        ref.read(tabsAheadProvider).takeMoney(ref.read(currentGroupIdProvider));
+    _recurringCount = _ahead?.recurring ?? 0;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _activateTabIfNeeded();
       _openLinkedDraft(ref.read(pendingExpenseDraftProvider));
     });
+  }
+
+  /// What the device had ready, shown in the first frame.
+  MoneyCopy? _ahead;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ahead case final copy?) {
+      _ahead = null;
+      _controller.openWith(copy, AppLocalizations.of(context)!);
+    }
   }
 
   @override
