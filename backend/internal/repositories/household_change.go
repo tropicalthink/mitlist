@@ -48,6 +48,8 @@ type MemberChange struct {
 	Stay *Stay
 	// News is the household's feed line about it.
 	News *models.HouseholdChange
+	// Along is saved with it: the live event that ends someone's streams.
+	Along []trip.Statement
 }
 
 // Stay is a member's last day in a household.
@@ -139,7 +141,7 @@ func (r *GroupRepository) ChangeMember(ctx context.Context, q MemberQuestion, de
 	if change.News != nil {
 		writes = append(writes, householdChanged(*change.News))
 	}
-	if err := trip.Finish(ctx, tx, writes...); err != nil {
+	if err := trip.Finish(ctx, tx, append(writes, change.Along...)...); err != nil {
 		return nil, fmt.Errorf("change member: %w", err)
 	}
 	return passed, nil

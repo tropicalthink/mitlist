@@ -105,6 +105,8 @@ type ClaimChange struct {
 	EndedBy *uuid.UUID
 	// News is the household's feed line about it.
 	News *models.HouseholdChange
+	// Along is saved with it: the live event that ends the guest's streams.
+	Along []trip.Statement
 }
 
 // ChangeClaim decides about a claim on guestID and saves it, with everything
@@ -192,7 +194,7 @@ func (r *MemberClaimRepository) ChangeClaim(ctx context.Context, groupID, guestI
 	if change.News != nil {
 		writes = append(writes, householdChanged(*change.News))
 	}
-	if err := trip.Finish(ctx, tx, writes...); err != nil {
+	if err := trip.Finish(ctx, tx, append(writes, change.Along...)...); err != nil {
 		return opened, fmt.Errorf("change claim: %w", err)
 	}
 	return opened, nil

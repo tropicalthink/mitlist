@@ -9,6 +9,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // publishDomainEvent is the common service-side event boundary. Domain events
@@ -36,6 +37,17 @@ func publishDomainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, paylo
 	if event, ok := domainEvent(hub, eventType, groupID, payload); ok {
 		hub.Publish(event.GroupID, event)
 	}
+}
+
+// accessEnds is the event that ends someone's streams and tells the
+// household: save goes with the change that ends their access, tell after it
+// (sse.Hub.Along).
+func accessEnds(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (save []trip.Statement, tell func()) {
+	event, ok := domainEvent(hub, eventType, groupID, payload)
+	if !ok {
+		return nil, func() {}
+	}
+	return hub.Along(event)
 }
 
 func domainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (sse.Event, bool) {

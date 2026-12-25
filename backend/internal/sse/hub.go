@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // Event is a message broadcast to SSE subscribers.
@@ -51,6 +52,13 @@ type Store interface {
 // existing embedders retain the original, local-only behavior.
 type Watcher interface {
 	Watch(ctx context.Context) (<-chan Event, error)
+}
+
+// Keeper is implemented by stores that can store an event within the
+// transaction of the change it tells of.
+type Keeper interface {
+	// Keep stores event and completes it with what the store gave it.
+	Keep(event *Event) trip.Statement
 }
 
 // PresenceSharer is implemented by stores that tell the other API nodes who
@@ -418,6 +426,17 @@ func (h *Hub) Publish(groupID string, event Event) {
 	h.PublishMany([]Event{event})
 }
 
+// Along is for news that takes someone's access away: save stores event with
+// the change it tells of, so that neither is ever there without the other,
+// and tell publishes it once that is saved.
+func (h *Hub) Along(event Event) (save []trip.Statement, tell func()) {
+	kept := &event
+	if store, ok := h.store.(Keeper); ok {
+		save = []trip.Statement{store.Keep(kept)}
+	}
+	return save, func() { h.Publish(kept.GroupID, *kept) }
+}
+
 // BatchAppender is implemented by stores that can persist several events in
 // one write (PostgresStore: one INSERT, so one commit).
 type BatchAppender interface {
@@ -556,9 +575,7 @@ func (h *Hub) forgetShoppingOfDeletedGroup(event Event) {
 	if event.Type != "group:deleted" {
 		return
 	}
-	for _, userID := range h.shopping.dropGroup(event.GroupID) {
-		h.shareShopping(event.GroupID, ShoppingTrip{UserID: userID})
-	}
+	h.shareShoppingEnds(event.GroupID, h.shopping.dropGroup(event.GroupID)...)
 }
 
 // endShoppingOfFormerMember ends the trip of someone whose membership the
@@ -571,7 +588,10 @@ func (h *Hub) endShoppingOfFormerMember(event Event) {
 		UserID string `json:"user_id"`
 	}
 	if json.Unmarshal(event.Payload, &left) == nil && left.UserID != "" {
-		h.EndShopping(event.GroupID, left.UserID)
+		if h.shopping.end(event.GroupID, left.UserID) {
+			h.publishShopping(event.GroupID)
+		}
+		h.shareShoppingEnds(event.GroupID, left.UserID)
 	}
 }
 
@@ -585,7 +605,9 @@ const persistTimeout = 5 * time.Second
 func (h *Hub) persist(events []Event) {
 	var durable []int
 	for i := range events {
-		if !events[i].Transient {
+		// A household that is gone keeps no events; one with an id is stored
+		// (Along).
+		if !events[i].Transient && events[i].ID == "" && events[i].Type != "group:deleted" {
 			durable = append(durable, i)
 		}
 	}

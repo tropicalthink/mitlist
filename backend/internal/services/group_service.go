@@ -533,6 +533,7 @@ func lookupInvite(ctx context.Context, invites interface {
 // LeaveGroup ends the user's membership. Anyone may leave at any time; the
 // only member cannot, and deletes the household instead.
 func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID) error {
+	ended, tell := accessEnds(s.hub, "member:left", groupID, map[string]string{"user_id": userID.String()})
 	_, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: userID},
 		func(now repositories.HouseholdNow) (repositories.MemberChange, error) {
 			if newStanding(now.Members, time.Now()).rank(userID) < 0 {
@@ -541,12 +542,12 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID
 			if len(now.Members) == 1 {
 				return repositories.MemberChange{}, &api.ValidationError{Message: "cannot leave a household you are the only member of; delete it instead"}
 			}
-			return repositories.MemberChange{Leaves: true}, nil
+			return repositories.MemberChange{Leaves: true, Along: ended}, nil
 		})
 	if err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "member:left", groupID, map[string]string{"user_id": userID.String()})
+	tell()
 	// Their calendar shares with the household ended with the membership.
 	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID.String()})
 	return nil
@@ -663,19 +664,20 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 	if targetUserID == userID {
 		return s.LeaveGroup(ctx, userID, groupID)
 	}
+	ended, tell := accessEnds(s.hub, "member:removed", groupID, map[string]string{"user_id": targetUserID.String(), "removed_by": userID.String()})
 	_, err := s.groupRepo.ChangeMember(ctx, repositories.MemberQuestion{GroupID: groupID, UserID: targetUserID},
 		func(now repositories.HouseholdNow) (repositories.MemberChange, error) {
 			if err := newStanding(now.Members, time.Now()).removeRefusal(userID, targetUserID); err != nil {
 				return repositories.MemberChange{}, err
 			}
-			return repositories.MemberChange{Leaves: true, RemovedBy: &userID, News: &models.HouseholdChange{
+			return repositories.MemberChange{Leaves: true, RemovedBy: &userID, Along: ended, News: &models.HouseholdChange{
 				GroupID: groupID, Kind: models.HouseholdChangeMemberRemoved, ActorID: userID, TargetUserID: &targetUserID,
 			}}, nil
 		})
 	if err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "member:removed", groupID, map[string]string{"user_id": targetUserID.String(), "removed_by": userID.String()})
+	tell()
 	// Their calendar shares with the household ended with the membership.
 	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": targetUserID.String()})
 	return nil

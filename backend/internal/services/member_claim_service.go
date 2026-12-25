@@ -313,7 +313,7 @@ func (s *MemberClaimService) tellClaim(ctx context.Context, groupID, claimerID, 
 
 // Confirm is a housemate saying yes: the guest becomes the claimer.
 func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guestID uuid.UUID) error {
-	var c models.MemberClaim
+	var tell func()
 	returned := false
 	_, err := s.repo.ChangeClaim(ctx, groupID, guestID, func(now repositories.ClaimNow) (none repositories.ClaimChange, err error) {
 		st := newStanding(now.Members, s.now())
@@ -323,7 +323,7 @@ func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guest
 		if now.Open == nil {
 			return none, errNotClaimed
 		}
-		c = *now.Open
+		c := *now.Open
 		if reader == c.ClaimerID || reader == c.GuestID {
 			return none, &api.PermissionDeniedError{Message: "a housemate confirms it, not the two of them"}
 		}
@@ -335,7 +335,8 @@ func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guest
 		if st.rank(c.ClaimerID) < 0 {
 			return none, &api.ConflictError{Reason: ReasonNotClaimed, Message: "who said it was them no longer lives here"}
 		}
-		return merged(c, &reader), nil
+		none, tell = s.merged(c, &reader)
+		return none, nil
 	})
 	if err != nil {
 		return err
@@ -344,7 +345,7 @@ func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guest
 		s.publishClaimChanged(groupID)
 		return &api.ConflictError{Reason: ReasonGuestReturned, Message: "this guest has used mitlist since; it was not them"}
 	}
-	s.publishMerged(c)
+	tell()
 	return nil
 }
 
@@ -380,21 +381,20 @@ func guestReturned(seen *time.Time, c models.MemberClaim) bool {
 	return seen == nil || seen.After(c.CreatedAt)
 }
 
-// merged is c completing: the guest becomes the claimer. confirmer said so,
-// nil for time alone.
-func merged(c models.MemberClaim, confirmer *uuid.UUID) repositories.ClaimChange {
-	return repositories.ClaimChange{Outcome: models.ClaimMerged, EndedBy: confirmer, News: &models.HouseholdChange{
-		GroupID: c.GroupID, Kind: models.HouseholdChangeMemberMerged, ActorID: c.ClaimerID, TargetUserID: &c.GuestID,
-	}}
-}
-
-// publishMerged tells the household's apps.
-func (s *MemberClaimService) publishMerged(c models.MemberClaim) {
-	publishDomainEvent(s.hub, "member:removed", c.GroupID, map[string]string{
+// merged is c completing: the guest becomes the claimer, and tell lets the
+// household's apps know. confirmer said so, nil for time alone.
+func (s *MemberClaimService) merged(c models.MemberClaim, confirmer *uuid.UUID) (_ repositories.ClaimChange, tell func()) {
+	ended, gone := accessEnds(s.hub, "member:removed", c.GroupID, map[string]string{
 		"user_id": c.GuestID.String(), "merged_into": c.ClaimerID.String(),
 	})
-	publishDomainEvent(s.hub, "expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
-	s.publishClaimChanged(c.GroupID)
+	change := repositories.ClaimChange{Outcome: models.ClaimMerged, EndedBy: confirmer, Along: ended, News: &models.HouseholdChange{
+		GroupID: c.GroupID, Kind: models.HouseholdChangeMemberMerged, ActorID: c.ClaimerID, TargetUserID: &c.GuestID,
+	}}
+	return change, func() {
+		gone()
+		publishDomainEvent(s.hub, "expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
+		s.publishClaimChanged(c.GroupID)
+	}
 }
 
 func (s *MemberClaimService) publishClaimChanged(groupID uuid.UUID) {
@@ -411,7 +411,8 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (completed int, err 
 		return 0, err
 	}
 	for _, d := range due {
-		var done bool
+		tell := func() { s.publishClaimChanged(d.GroupID) }
+		done := false
 		_, err := s.repo.ChangeClaim(ctx, d.GroupID, d.GuestID, func(now repositories.ClaimNow) (none repositories.ClaimChange, err error) {
 			c := now.Open
 			switch {
@@ -425,7 +426,8 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (completed int, err 
 				return none, nil
 			}
 			done = true
-			return merged(*c, nil), nil
+			none, tell = s.merged(*c, nil)
+			return none, nil
 		})
 		if err != nil {
 			log.Warn().Err(err).Str("group_id", d.GroupID.String()).Msg("settling a member claim failed")
@@ -433,10 +435,8 @@ func (s *MemberClaimService) SettleDue(ctx context.Context) (completed int, err 
 		}
 		if done {
 			completed++
-			s.publishMerged(d)
-		} else {
-			s.publishClaimChanged(d.GroupID)
 		}
+		tell()
 	}
 	return completed, nil
 }

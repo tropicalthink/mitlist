@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 // ShoppingStaleAfter is how long a housemate shows as shopping after the last
@@ -161,6 +163,19 @@ func (h *Hub) shareShopping(groupID string, trip ShoppingTrip) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = sharer.ShareShopping(ctx, groupID, trip)
+}
+
+// shareShoppingEnds tells the other nodes these people's trips are over;
+// whoever ended them need not wait for that.
+func (h *Hub) shareShoppingEnds(groupID string, userIDs ...string) {
+	if _, ok := h.store.(ShoppingSharer); !ok || len(userIDs) == 0 {
+		return
+	}
+	safego.Go("tell the other nodes a trip ended", func() {
+		for _, userID := range userIDs {
+			h.shareShopping(groupID, ShoppingTrip{UserID: userID})
+		}
+	})
 }
 
 // applyNodeShopping puts a trip another node was told on this node's board
