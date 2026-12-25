@@ -8,6 +8,7 @@ import '../utils/active_group_context.dart';
 import 'external_calendar_provider.dart' show currentUserIdProvider;
 import 'group_provider.dart';
 import 'list_provider.dart' show sseServiceProvider;
+import 'outbox_provider.dart' show outboxCoordinatorProvider;
 
 /// The household is no longer this person's: refresh the household list and
 /// move the app to another household, or to none. Leaving, deleting and
@@ -48,6 +49,32 @@ final switchToOwnHouseholdProvider =
 /// Households being left or deleted on this device right now: the settings
 /// sheet moves the app off them and says so itself.
 final householdsEndingHereProvider = Provider<Set<String>>((ref) => <String>{});
+
+/// Leaves [groupId] as [userId], the person on this device, and moves the
+/// app off it. Throws what the server said when they could not leave.
+final leaveHouseholdProvider =
+    Provider<Future<void> Function(String groupId, String userId)>((ref) {
+  return (groupId, userId) async {
+    final endingHere = ref.read(householdsEndingHereProvider)..add(groupId);
+    try {
+      // What they did here is the household's: once they have left, the
+      // server refuses whatever this device had not sent yet.
+      try {
+        await ref
+            .read(outboxCoordinatorProvider)
+            .valueOrNull
+            ?.sendEverythingQueued();
+      } catch (_) {
+        // Leaving does not wait on a change that cannot go.
+      }
+      final service = await ref.read(groupServiceProviderAsync.future);
+      await service.removeMember(groupId, userId);
+      await ref.read(moveOffHouseholdProvider)(forget: groupId);
+    } finally {
+      endingHere.remove(groupId);
+    }
+  };
+});
 
 /// Moves the app off its household when the live stream says it is no longer
 /// this person's: the household was deleted, this person was removed or left

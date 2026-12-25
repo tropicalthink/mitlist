@@ -253,6 +253,25 @@ class OutboxCoordinator {
     return _drainNow();
   }
 
+  /// Sends everything queued, and what a sent change queues behind it (a
+  /// line's link to a dinner follows the dinner, a receipt's tick its
+  /// expense), before a moment after which the server would refuse it all:
+  /// leaving a household. Ends once nothing waits, a pass sent nothing
+  /// (offline, or the server refuses), or after [limit].
+  Future<void> sendEverythingQueued(
+      {Duration limit = const Duration(seconds: 8)}) async {
+    final clock = Stopwatch()..start();
+    for (var pass = 0; pass < 4; pass++) {
+      final waiting = await _db.outboxPendingIds();
+      final left = limit - clock.elapsed;
+      if (waiting.isEmpty || left <= Duration.zero) return;
+      await flushSession(reason: 'everything, now')
+          .timeout(left, onTimeout: () {});
+      final still = await _db.outboxPendingIds();
+      if (still.containsAll(waiting)) return;
+    }
+  }
+
   /// Tells the coordinator the router moved to [location]. Leaving a screen
   /// ends its editing session, so a pending session is flushed; navigation
   /// on a quiet app (nothing queued) does nothing.

@@ -169,7 +169,98 @@ typedef _Spies = ({
 /// `outboxPendingCount`).
 const kOutboxMaxAttemptsForTest = 10;
 
+/// Sends every list change on a pass.
+class _SendingListRepository extends _SpyListRepository {
+  _SendingListRepository(this._db) : super(_db);
+  final AppDatabase _db;
+
+  @override
+  Future<void> drainOutboxOnce() async {
+    drainCalls++;
+    for (final op in await _db.getOutboxOpsByType('updateItem')) {
+      await _db.deleteOutboxOp(op.id);
+    }
+  }
+}
+
+/// Sends the expense, and only then can the line that names it say so: the
+/// link follows as a change of its own, after the lists had their turn.
+class _ExpenseThenLinkRepository extends _SpyFinanceRepository {
+  _ExpenseThenLinkRepository(this._db) : super(_db);
+  final AppDatabase _db;
+
+  @override
+  Future<void> drainOutboxOnce() async {
+    drainCalls++;
+    for (final op in await _db.getOutboxOpsByType('createExpense')) {
+      await _db.deleteOutboxOp(op.id);
+      await _db.enqueueOutbox(
+          id: 'link-of-${op.id}',
+          type: 'updateItem',
+          payload: {'listId': 'l1', 'itemId': 'i1'},
+          entityType: 'listItem',
+          entityId: 'i1');
+    }
+  }
+}
+
 void main() {
+  group('sendEverythingQueued —', () {
+    OutboxCoordinator build(AppDatabase db, FakeConnectivityService net,
+            {required ListRepository lists,
+            required FinanceRepository money}) =>
+        OutboxCoordinator(
+          db: db,
+          connectivity: net,
+          listRepo: lists,
+          financeRepo: money,
+          recipeRepo: _SpyRecipeRepository(db),
+          choreRepo: _SpyChoreRepository(db),
+          pinwallRepo: _SpyPinwallRepository(db),
+        );
+
+    Future<void> queueExpense(AppDatabase db) => db.enqueueOutbox(
+        id: 'expense',
+        type: 'createExpense',
+        payload: {'tempId': 'x1'},
+        entityType: 'expense',
+        entityId: 'x1');
+
+    test('what a sent change queues behind it goes too', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final net = FakeConnectivityService(initiallyOnline: true);
+      addTearDown(net.dispose);
+      final lists = _SendingListRepository(db);
+      final coordinator =
+          build(db, net, lists: lists, money: _ExpenseThenLinkRepository(db));
+      addTearDown(coordinator.dispose);
+      await queueExpense(db);
+
+      await coordinator.sendEverythingQueued();
+
+      expect(await db.outboxPendingIds(), isEmpty);
+      expect(lists.drainCalls, 2);
+    });
+
+    test('ends when a pass sends nothing', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final net = FakeConnectivityService(initiallyOnline: true);
+      addTearDown(net.dispose);
+      final lists = _SpyListRepository(db);
+      final coordinator =
+          build(db, net, lists: lists, money: _SpyFinanceRepository(db));
+      addTearDown(coordinator.dispose);
+      await queueExpense(db);
+
+      await coordinator.sendEverythingQueued();
+
+      expect(lists.drainCalls, 1);
+      expect(await db.outboxPendingIds(), {'expense'});
+    });
+  });
+
   group('OutboxCoordinator —', () {
     late FakeConnectivityService connectivity;
 
