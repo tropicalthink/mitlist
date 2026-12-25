@@ -181,6 +181,7 @@ func (w *world) phones(seed int64) *life {
 	}
 
 	phones := []*phone{anna, people[1], cleo, second}
+	screens := []*screen{l.open(people[1], 0, home, list), l.open(anna, 1, home, list), l.open(cleo, r.Intn(2), home, list)}
 	trouble := r.Intn(3)
 	var going sync.WaitGroup
 	for _, p := range phones {
@@ -224,6 +225,9 @@ func (w *world) phones(seed int64) *life {
 	}
 	before := w.still()
 	l.fits(home, list, all, lines, exact)
+	for _, s := range screens {
+		s.check()
+	}
 	l.sentOnceMore(all, before)
 	for n, node := range w.nodes {
 		for _, line := range strings.Split(node.log.take(), "\n") {
