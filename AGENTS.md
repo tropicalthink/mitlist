@@ -292,6 +292,12 @@ final database = AppDatabase(
 
 **Fault harness** (`backend/internal/faults`, skipped without `MITLIST_FAULTS=1`): real API processes, two on one database, with the database cut, frozen or restarted and nodes killed under load. Run it after touching the pool, idempotency, live events, startup migrations or shutdown: `MITLIST_FAULTS=1 TEST_DATABASE_URL=postgres://... go test ./internal/faults -v` (the user must be allowed to create databases). `MITLIST_API_BIN` runs another build for a before/after.
 
+**A household in a storm** (`backend/internal/storm`, skipped without `MITLIST_STORM=1`): made-up households live weeks in seconds against the whole API (two processes, one database, a clock that is moved, jobs run in between), in seven mixes: money, chores, a bad network, several at once, apps that follow only the live events. It holds what must be true: money adds up, nothing twice or lost, a change sends the event the screen that shows it listens to, no 500. The short run is in CI; the long one, and how to live one seed again, are in the package comment (`build_test.go`). A new route gets a step there, a new screen a view (`house_test.go`: which events its app side reads on), a new rule about rows a line in `laws` (`check_test.go`).
+
+**Who sees what** (`backend/cmd/api/access_test.go`, `testdata/access.txt`): what every registered route answers to every kind of caller (member, guest, someone who left, was removed or merged, a stranger, a widget, a connection with each scope, signed out). A new route fails the test until it has a line: `UPDATE_ACCESS=1 go test ./cmd/api -run TestWhoSeesWhat` writes it, then read the diff.
+
+**What these taught**: a request that changes something runs to its end although the phone hung up (`middleware.Deadline`); a look-up that failed is not a refusal (`refusal(err, answer)` in `services`: the outbox gives up on 4xx for good); a transaction that takes a household's row takes it before any person's or list's; whoever holds a database connection never waits for a second one without a limit (`joining` in `group_service.go`); a change that also changes chores, dinners or bills publishes their event too (`publishMemberGone`, `publishStay` in `domain_events.go`).
+
 **Mock method pattern** (when adding methods to backend interfaces):
 ```go
 func (m *MockListRepo) ClaimItem(ctx context.Context, itemID uuid.UUID, userID uuid.UUID) error {
