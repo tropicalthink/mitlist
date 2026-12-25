@@ -1287,6 +1287,15 @@ class RecipeRepository {
       await _db.deleteOutboxOp(op.id);
       return;
     }
+    // A recipe written on this device: the server knows it only once its
+    // create has landed, which puts its id in here. Sent before that (the
+    // create still waiting, or refused), the cook names an id only this
+    // device knows, the 404 reads as "the recipe was deleted", and the cook
+    // is dropped: gone for good when the recipe is sent again and taken.
+    if (await waitsForQueuedCreate(_db, op,
+        createType: 'createRecipe', entityId: recipeId)) {
+      return;
+    }
     var body = cook.cast<String, dynamic>();
     final mealPlanId = body['meal_plan_id'];
     if (mealPlanId is String) {

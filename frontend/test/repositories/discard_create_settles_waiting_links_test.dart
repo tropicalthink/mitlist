@@ -115,6 +115,30 @@ class _Cooks extends RecipeServer {
   }
 }
 
+/// Recipes and their cooks: a cook of a recipe it does not have is refused.
+class _Kitchen extends RecipeServer {
+  final cooks = <(String recipe, Object? cook)>[];
+
+  @override
+  Future<RecipeCook> recordCookRaw(String recipeId, Map<String, dynamic> cook,
+      {String? idempotencyKey}) async {
+    if (!recipes.containsKey(recipeId)) {
+      final path = '/recipes/$recipeId/cooks';
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        response: Response(
+          requestOptions: RequestOptions(path: path),
+          statusCode: 404,
+          data: const {'error': 'not_found'},
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
+    cooks.add((recipeId, cook['id']));
+    return RecipeCook.fromJson({...cook, 'recipe_id': recipeId});
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeConnectivityService connectivity;
@@ -183,6 +207,35 @@ void main() {
     await afterBackoff(meals.drainOutboxOnce);
     expect(mealServer.plans, isEmpty,
         reason: 'nothing goes out naming a recipe the server never had');
+  });
+
+  // The server has not taken the recipe (yet): a cook of it sent now would
+  // name an id only this device knows, be answered "not found" and be
+  // dropped as the cook of a deleted recipe.
+  test(
+      'a cook of a recipe the server would not take waits with it, and '
+      'follows it on Retry', () async {
+    final kitchen = _Kitchen()..refuseCreatesWith = 500;
+    final recipes = RecipeRepository(db: db, remote: kitchen, autoSync: false);
+    final sync = coordinator(recipes: recipes);
+    final recipe = await recipes
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Stew'));
+    await _failForGood(recipes.drainOutboxOnce);
+    final cook = await recipes.recordCookOfflineFirst(
+        groupId: _groupId, recipeId: recipe.id);
+    await afterBackoff(recipes.drainOutboxOnce);
+
+    expect(await db.getOutboxOpsByType('recordRecipeCook'), hasLength(1),
+        reason: 'the cook waits for its recipe');
+    expect(await db.outboxFailedCount(), 2, reason: 'and shows with it');
+
+    kitchen.refuseCreatesWith = null;
+    await sync.retryOp(await failedCreate('createRecipe'));
+    await afterBackoff(recipes.drainOutboxOnce);
+    await afterBackoff(recipes.drainOutboxOnce);
+
+    expect(kitchen.cooks, [('server-recipe-1', cook.id)]);
+    expect(await db.outboxCount(), 0);
   });
 
   // The person did cook the recipe: a meal that never reached the server
