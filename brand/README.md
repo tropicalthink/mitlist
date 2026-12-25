@@ -13,7 +13,8 @@ Everything in this folder is made from one drawing, `tools/drawing.mjs`. Change 
 | | File | Use it |
 |---|---|---|
 | <img src="mark/squirrel.svg" width="72" alt=""> | `mark/squirrel.svg` | from 40 px up |
-| <img src="mark/squirrel-small.svg" width="36" alt=""> | `mark/squirrel-small.svg` | under 40 px: a bigger acorn, a face of dots |
+| <img src="mark/squirrel-small.svg" width="36" alt=""> | `mark/squirrel-small.svg`, `squirrel-small-trick.svg` | under 40 px: a bigger acorn, a face of dots. The second hides the acorn: the site's logo does it when pointed at |
+| <img src="mark/acorn.svg" width="24" alt=""> | `mark/acorn.svg` | the acorn alone, as a small mark: a bullet, a supporter's badge |
 | <img src="mark/pixels-16.svg" width="32" alt=""> | `mark/pixels-16.svg`, `pixels-24.svg` | exactly 16 or 24 px on a screen with one pixel per point (a browser tab); placed by hand |
 | <img src="mark/squirrel-one-colour.svg" width="72" alt=""> | `mark/squirrel-one-colour.svg` | one ink: a stamp, an engraving, Android's themed icon. From 48 px up |
 | <img src="mark/squirrel-glyph.svg" width="36" alt=""> | `mark/squirrel-glyph.svg` | one ink at 24 px: a notification's status bar, a badge |
@@ -73,6 +74,7 @@ A wait is told in three steps: nothing for the first moment, then the spinner (`
 node brand/tools/build.mjs      # mark/ from the drawing
 node brand/tools/motion.mjs     # motion/
 node brand/tools/spinner.mjs    # the spinner's files
+node brand/tools/terminal.mjs   # the squirrel that opens selfhost/install.sh and the helper's help
 cd landing && node scripts/brand-icons.mjs && cd ../frontend && dart run flutter_launcher_icons
 cd landing && node scripts/brand-site.mjs       # what the site and the feedback site draw
 cd frontend && dart run tool/gen_brand_drawings.dart   # the app's copies of the drawings

@@ -16,6 +16,8 @@ save('squirrel-one-colour.svg', K.svg(K.BOX, K.oneColour()));
 save('squirrel-one-colour-on-ink.svg', K.svg(K.BOX, K.oneColour(C.paper)));
 save('squirrel-glyph.svg', K.svg(K.GLYPHBOX, K.glyph()));
 save('squirrel-trick.svg', K.svg(K.BOX, K.trick()));
+save('squirrel-small-trick.svg', K.svg(K.BOX, K.smallTrick()));
+save('acorn.svg', K.svg(K.ACORNBOX, K.acorn()));
 save('squirrel-paper.svg', K.svg(K.PAPERBOX, K.paper()));
 save('squirrel-paper-trick.svg', K.svg(K.PAPERBOX, K.paper(true)));
 save('pixels-16.svg', K.pixelFile(K.pixels16(), 16));
