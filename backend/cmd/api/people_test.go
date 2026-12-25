@@ -111,6 +111,7 @@ func dockerIP(t testing.TB, name string) string {
 
 // town is the API in its box, the database and the people.
 type town struct {
+	spins    []float64 // see slowness
 	t        testing.TB
 	base     string
 	api, pg  box
@@ -177,6 +178,9 @@ func newTown(t *testing.T) *town {
 		"ONBOARDING_EMAILS_ENABLED": "false", "REENGAGEMENT_EMAILS_ENABLED": "false",
 	} {
 		args = append(args, "-e", k+"="+v)
+	}
+	for _, setting := range strings.Fields(os.Getenv("MITLIST_PEOPLE_ENV")) {
+		args = append(args, "-e", setting)
 	}
 	out, err := exec.Command("docker", append(args, "alpine:3.24", "/mitlist-api")...).CombinedOutput()
 	require.NoError(t, err, "%s", out)
@@ -817,34 +821,53 @@ func TestPeopleCost(t *testing.T) {
 		}
 		wg.Wait()
 	}
-	fmt.Printf("%-36s %9s %9s %9s %9s %8s\n", "one request", "API ms", "PG ms", "WAL B", "bytes", "p50 ms")
 	only := os.Getenv("MITLIST_PEOPLE_ONLY")
-	for _, c := range cases {
-		if only != "" && !strings.Contains(c.name, only) {
-			continue
-		}
-		burst(c, n/6)
-		w.times, w.when, w.failed = map[string][]time.Duration{}, map[string][]time.Duration{}, map[string]int{}
-		w.bytes.Store(0)
-		time.Sleep(300 * time.Millisecond)
-		was, api, pg := w.counters(), w.api.cpu(), w.pg.cpu()
-		w.measured.Store(true)
-		if dir := os.Getenv("MITLIST_PEOPLE_PPROF"); dir != "" && only != "" {
-			go w.fetchProfile("profile?seconds=5", filepath.Join(dir, "cpu"))
-			time.Sleep(100 * time.Millisecond)
-		}
-		burst(c, n)
-		w.measured.Store(false)
-		// Housemates are told after the answer: that is part of the cost.
-		time.Sleep(300 * time.Millisecond)
-		now := w.counters()
-		var all []time.Duration
-		for _, x := range w.times {
-			all = append(all, x...)
-		}
-		each := func(v float64) float64 { return v / float64(n) }
-		fmt.Printf("%-36s %9.3f %9.3f %9.0f %9.0f %8.1f %v\n", c.name, each(w.api.cpu()-api)*1000, each(w.pg.cpu()-pg)*1000, each(now.wal-was.wal), each(float64(w.bytes.Load())), quantileMs(all, 0.5), w.failed)
+	if only != "" {
+		cases = slices.DeleteFunc(cases, func(c costCase) bool { return !strings.Contains(c.name, only) })
 	}
+	const rounds = 4
+	type cost struct{ api, pg, wal, bytes float64 }
+	costs := make([]cost, len(cases))
+	times := make([][]time.Duration, len(cases))
+	// The laptop does other work beside this, and a core that is shared with
+	// it takes longer over the same thing. So each case comes round four
+	// times, and is weighed against a fixed piece of work done around it.
+	for range rounds {
+		for i, c := range cases {
+			burst(c, n/20)
+			w.times, w.when, w.failed = map[string][]time.Duration{}, map[string][]time.Duration{}, map[string]int{}
+			w.bytes.Store(0)
+			slow := w.slowness()
+			time.Sleep(200 * time.Millisecond)
+			was, api, pg := w.counters(), w.api.cpu(), w.pg.cpu()
+			w.measured.Store(true)
+			if dir := os.Getenv("MITLIST_PEOPLE_PPROF"); dir != "" && only != "" {
+				go w.fetchProfile("profile?seconds=5", filepath.Join(dir, "cpu"))
+				time.Sleep(100 * time.Millisecond)
+			}
+			burst(c, n/rounds)
+			w.measured.Store(false)
+			// Housemates are told after the answer: that is part of the cost.
+			time.Sleep(200 * time.Millisecond)
+			now, apiNow, pgNow := w.counters(), w.api.cpu(), w.pg.cpu()
+			slow = (slow + w.slowness()) / 2
+			costs[i].api += (apiNow - api) * 1000 / slow
+			costs[i].pg += (pgNow - pg) * 1000 / slow
+			costs[i].wal += now.wal - was.wal
+			costs[i].bytes += float64(w.bytes.Load())
+			for _, x := range w.times {
+				times[i] = append(times[i], x...)
+			}
+			require.Empty(t, w.failed, c.name)
+		}
+	}
+	fmt.Printf("%-36s %9s %9s %9s %9s %8s\n", "one request", "API ms", "PG ms", "WAL B", "bytes", "p50 ms")
+	sent := float64(n / rounds * rounds)
+	for i, c := range cases {
+		fmt.Printf("%-36s %9.3f %9.3f %9.0f %9.0f %8.1f\n", c.name, costs[i].api/sent, costs[i].pg/sent, costs[i].wal/sent, costs[i].bytes/sent, quantileMs(times[i], 0.5))
+	}
+	sort.Float64s(w.spins)
+	fmt.Printf("the fixed piece of work took %.1f to %.1f ms\n", w.spins[0]*1000, w.spins[len(w.spins)-1]*1000)
 	w.profile("cost")
 }
 
@@ -896,4 +919,18 @@ func TestPeopleIdle(t *testing.T) {
 	fmt.Printf("%.1f kB each\n", (held-empty)*1024/float64(streams))
 	cancel()
 	wg.Wait()
+}
+
+// slowness is how much more of a core a fixed piece of work takes right now
+// than on this laptop when it does nothing else.
+func (w *town) slowness() float64 {
+	const quiet = 0.100
+	was := w.pg.cpu()
+	for range 2 {
+		var n int
+		require.NoError(w.t, w.pool.QueryRow(context.Background(), "SELECT count(md5(i::text)) FROM generate_series(1, 40000) i").Scan(&n))
+	}
+	took := w.pg.cpu() - was
+	w.spins = append(w.spins, took)
+	return took / quiet
 }
