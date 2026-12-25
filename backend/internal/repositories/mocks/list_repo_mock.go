@@ -263,7 +263,6 @@ func (m *MockListRepo) ChangeItemsAhead(context.Context, uuid.UUID, []*repositor
 	return nil, trip.ErrWaits
 }
 
-
 // CreateListWithItems is an expected CreateList and a CreateItem per item.
 func (m *MockListRepo) CreateListWithItems(ctx context.Context, list *models.List, items []models.ListItem) error {
 	if err := m.CreateList(ctx, list); err != nil {

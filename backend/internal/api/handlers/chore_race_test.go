@@ -88,13 +88,14 @@ func TestSetMemberAway_AllOrNothing(t *testing.T) {
 	today := time.Now().UTC()
 	news := models.HouseholdChange{GroupID: w.group.ID, Kind: models.HouseholdChangeMemberAway, ActorID: w.alice.ID}
 	var held []repositories.HeldTurn
-	_, err := newTestChoreRepo().SetMemberAway(ctx, w.group.ID, w.alice.ID, today, today.AddDate(0, 0, 3), news,
-		func(h []repositories.HeldTurn, _ *choreschedule.Household) []repositories.PassedTurn {
+	_, err := newTestChoreRepo().SetMemberAway(ctx, w.group.ID, w.alice.ID,
+		choreschedule.DateRange{Start: today, End: today.AddDate(0, 0, 3)}, news,
+		func(h []repositories.HeldTurn, _ *choreschedule.Household) ([]repositories.PassedTurn, error) {
 			held = h
 			return []repositories.PassedTurn{
 				{Turn: h[0].Turn.ID, Chore: h[0].Chore.ID, To: w.bob.ID},
 				{Turn: h[0].Turn.ID, Chore: h[0].Chore.ID, To: w.group.ID}, // nobody
-			}
+			}, nil
 		})
 	require.Error(t, err)
 	require.NotEmpty(t, held)

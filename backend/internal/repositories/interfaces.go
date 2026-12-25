@@ -98,8 +98,6 @@ type BillingRepo interface {
 
 // GroupRepo is the interface for group repository operations.
 type GroupRepo interface {
-	WithTx(ctx context.Context, fn func(txRepo GroupRepo) error) error
-	LockGroup(ctx context.Context, groupID uuid.UUID) error
 	CreateGroup(ctx context.Context, group *models.Group) error
 	GetGroupByID(ctx context.Context, id uuid.UUID) (*models.Group, error)
 	GetGroupByIDForUser(ctx context.Context, id, userID uuid.UUID) (*models.Group, error)
@@ -113,27 +111,24 @@ type GroupRepo interface {
 	// HasMoneyRecords reports whether a household has recorded any expense,
 	// settlement or recurring expense, all of which count in its currency.
 	HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error)
-	DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error)
+	// DeleteGroup deletes a household whose last member is lastMember, and
+	// answers its files; ErrOthersLiveHere while anyone else lives there.
+	DeleteGroup(ctx context.Context, id, lastMember uuid.UUID) ([]string, error)
 	CreateMembership(ctx context.Context, m *models.GroupMembership) error
 	GetMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.GroupMembership, error)
 	UpdateMembership(ctx context.Context, m *models.GroupMembership) error
-	// EndMembership retires a membership, keeping the row for history.
-	EndMembership(ctx context.Context, id uuid.UUID) error
-	// SetMemberStay sets (or, nil, clears) a temporary member's last day.
-	SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error
+	// ChangeMember decides about someone's place in a household, held while
+	// it does, and saves it with everything that goes with it.
+	ChangeMember(ctx context.Context, q MemberQuestion, decide func(HouseholdNow) (MemberChange, error)) (passed []uuid.UUID, err error)
+	// Join lets someone into the household an invite code opens.
+	Join(ctx context.Context, code string, userID uuid.UUID, may func(InvitedInto) error) (*Joined, error)
+	// ViewInvite is what an invite code opens, as its preview shows it.
+	ViewInvite(ctx context.Context, code string, reader *uuid.UUID) (*InviteView, error)
 	// ListMemberStanding is the active members in move-in order (D-82).
 	ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error)
 	// GetPastMembership is a former member's ended membership; pgx.ErrNoRows
 	// for someone who never lived there or still does.
 	GetPastMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.PastMembership, error)
-	// RemoveMembership ends a membership, keeping who removed the person.
-	RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error
-	// RestoreMembership undoes a removal, keeping the move-in day.
-	RestoreMembership(ctx context.Context, id uuid.UUID) error
-	// AskMovedOut sets a last day as a "Moved out" someone else asked.
-	AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error
-	// EndMovedOutAsk takes a "Moved out" back; contested starts the quiet.
-	EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error
 	// RecordHouseholdChange keeps a change to the household for the feed.
 	RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error
 	// CreateHousehold saves a new group with its first member, both or neither.
@@ -145,11 +140,7 @@ type GroupRepo interface {
 	// ListMoneyPeople names who a person has money with in a household.
 	ListMoneyPeople(ctx context.Context, groupID, userID uuid.UUID) ([]models.MoneyPerson, error)
 	CreateInvite(ctx context.Context, invite *models.GroupInvite) error
-	// ExpireInvites ends every invite code of a household that still works.
-	ExpireInvites(ctx context.Context, groupID uuid.UUID) error
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
-	// NewestOpenListID is the household's newest unarchived list; nil if none.
-	NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error)
 	ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error)
 	ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error)
 	// ListMemberEmailsByGroup returns, by user, the address and app language
@@ -248,9 +239,8 @@ type ChoreRepo interface {
 	ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error)
 	ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error)
 	ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error)
-	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error)
-	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error
-	PassTurnsOn(ctx context.Context, groupID, userID uuid.UUID, reason string, pick PickTurns) ([]uuid.UUID, error)
+	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, days choreschedule.DateRange, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error)
+	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error
 	UpdateChore(ctx context.Context, chore *models.Chore) error
 	DeleteChore(ctx context.Context, id uuid.UUID) error
 	SaveNewChore(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, first *models.ChoreAssignment) error

@@ -113,6 +113,12 @@ func (r DateRange) Contains(t time.Time) bool {
 	return !d.Before(Day(r.Start)) && !d.After(Day(r.End))
 }
 
+// AfterDay is every day after day: when someone whose last day it is is gone.
+func AfterDay(day time.Time) DateRange {
+	gone := day.AddDate(0, 0, 1)
+	return DateRange{Start: gone, End: gone.AddDate(100, 0, 0)}
+}
+
 // Presence is when a member could do chores: from the day they joined, less
 // their time away.
 type Presence struct {
@@ -150,6 +156,30 @@ type Household struct {
 type Holiday struct {
 	Of   uuid.UUID
 	Days DateRange
+}
+
+// AwayOn is the household once user is away on days, instead of any time away
+// of theirs that had not ended by then.
+func (h *Household) AwayOn(user uuid.UUID, days DateRange) {
+	kept := h.Away[:0:0]
+	for _, a := range h.Away {
+		if a.Of == user && !a.Days.End.Before(days.Start) {
+			if !a.Days.Start.Before(days.Start) {
+				continue
+			}
+			a.Days.End = days.Start.AddDate(0, 0, -1)
+		}
+		kept = append(kept, a)
+	}
+	h.Away = append(kept, Holiday{Of: user, Days: days})
+}
+
+// LeavingOn is the household once user's last day in it is day.
+func (h *Household) LeavingOn(user uuid.UUID, day time.Time) {
+	if p, here := h.Members[user]; here {
+		p.Away = []DateRange{AfterDay(day)}
+		h.Members[user] = p
+	}
 }
 
 // ReadBack is how far back a Household has to be read for the ledger of today

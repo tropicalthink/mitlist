@@ -64,8 +64,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 		_, err = pgx.ForEachRow(rows, []any{&userID, &joined, &leavesOn}, func() error {
 			p := choreschedule.Presence{Joined: joined}
 			if leavesOn != nil {
-				gone := leavesOn.AddDate(0, 0, 1)
-				p.Away = append(p.Away, choreschedule.DateRange{Start: gone, End: gone.AddDate(100, 0, 0)})
+				p.Away = append(p.Away, choreschedule.AfterDay(*leavesOn))
 			}
 			h.Members[userID] = p
 			return nil

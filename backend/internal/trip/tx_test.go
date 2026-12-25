@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -318,4 +319,64 @@ func TestReadsTravelTogetherWithinATransaction(t *testing.T) {
 	require.ErrorAs(t, err, &said)
 	require.NoError(t, tx.Rollback(ctx))
 	require.Equal(t, 2, count(t, db, table))
+}
+
+// What decides a change is read with the household held, in one trip; the
+// change waits for the permit, and refused, nothing is saved.
+func TestHoldReadsAtOnceAndWritesOnlyWhenAllowed(t *testing.T) {
+	db, wire := far(t)
+	ctx := context.Background()
+	table := notes(t, db)
+	_, err := db.Exec(ctx, "INSERT INTO "+table+" VALUES (1), (2)")
+	require.NoError(t, err)
+	change := func(ctx context.Context) (seen int, err error) {
+		var nested int
+		tx, err := db.Hold(ctx, []trip.Statement{{SQL: "SELECT 1 FROM " + table + " WHERE n = $1 FOR UPDATE", Args: []any{1}}},
+			func(tx pgx.Tx) []func(context.Context) error {
+				return []func(context.Context) error{
+					func(ctx context.Context) error {
+						return tx.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&seen)
+					},
+					func(ctx context.Context) error {
+						return trip.TogetherIn(ctx, tx,
+							func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 5").Scan(&nested) },
+							func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 6").Scan(new(int)) })
+					},
+				}
+			})
+		if err != nil {
+			return seen, err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		return seen, trip.Finish(ctx, tx, trip.Statement{SQL: "INSERT INTO " + table + " VALUES ($1)", Args: []any{seen + 1}})
+	}
+	_, err = change(ctx)
+	require.NoError(t, err)
+	wire.Reset()
+	seen, err := change(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 3, seen)
+	require.Equal(t, 2, wire.Count().Flights, "what decides, the change")
+
+	no := errors.New("no")
+	asked := make(chan struct{})
+	refused := trip.WritesAfter(ctx, func(context.Context) error { <-asked; return no }, nil)
+	done := make(chan error, 1)
+	go func() { _, err := change(refused); done <- err }()
+	select {
+	case err := <-done:
+		t.Fatalf("it did not wait for the permit: %v", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(asked)
+	require.ErrorIs(t, <-done, no)
+	require.Equal(t, 4, count(t, db, table))
+
+	// A read that fails ends it, and lets go of what it held.
+	_, err = db.Hold(ctx, []trip.Statement{{SQL: "SELECT 1 FROM " + table + " FOR UPDATE"}}, func(tx pgx.Tx) []func(context.Context) error {
+		return []func(context.Context) error{func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 1 / 0").Scan(new(int)) }}
+	})
+	require.Error(t, err)
+	_, err = db.Exec(ctx, "DELETE FROM "+table)
+	require.NoError(t, err)
 }

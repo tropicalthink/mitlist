@@ -504,7 +504,6 @@ func (c *Container) MemberClaimService() *services.MemberClaimService {
 	c.memberClaimOnce.Do(func() {
 		c.memberClaim = services.NewMemberClaimService(repositories.NewMemberClaimRepository(c.DB()), c.FinanceRepo(), c.GroupRepo())
 		c.memberClaim.SetHub(c.SSEHub())
-		c.memberClaim.SetMemberOrderSyncer(c.ChoreService())
 		c.memberClaim.SetDispatcher(c.NotificationService())
 	})
 	return c.memberClaim
@@ -517,9 +516,6 @@ func (c *Container) GroupService() *services.GroupService {
 		c.groupService.SetHub(c.SSEHub())
 		c.groupService.SetFiles(c.AttachmentService())
 		c.groupService.SetInviteGuessGuard(c.InviteGuessGuard())
-		// Chore rotations follow membership, so a chore created before
-		// someone joined still reaches them (plans/048 stage 1).
-		c.groupService.SetMemberOrderSyncer(c.ChoreService())
 		// "Moved out" tells the person asked about (D-82).
 		c.groupService.SetDispatcher(c.NotificationService())
 		// Only gate household growth when billing is actually configured; a

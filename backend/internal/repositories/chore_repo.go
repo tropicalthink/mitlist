@@ -318,37 +318,58 @@ func (r *ChoreRepository) ListEndedAwayOf(ctx context.Context, groupID, userID u
 	return away, rows.Err()
 }
 
-// SetMemberAway records that a member is away from [start] to [end],
-// replacing any holiday of theirs that had not ended by [start] (one that
-// began earlier is cut short the day before, so past days stay counted), with
-// [news] of it for the household's feed. Their open turns go as pick says (see
-// PassTurnsOn), in the same transaction.
-func (r *ChoreRepository) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error) {
-	return r.passTurns(ctx, groupID, userID, models.HandedAway, pick, append(endAwayBefore(groupID, userID, start),
-		trip.Statement{SQL: `
-			INSERT INTO member_away (group_id, user_id, starts_on, ends_on)
-			VALUES ($1, $2, $3::date, $4::date)
-		`, Args: []any{groupID, userID, start.Format(time.DateOnly), end.Format(time.DateOnly)}},
-		householdChanged(news))...)
+// SetMemberAway records that a member is away on [days], replacing any holiday
+// of theirs that had not ended by then (one that began earlier is cut short
+// the day before, so past days stay counted), with [news] of it for the
+// household's feed, and gives their open turns to whom pick says, all or none.
+// Each turn records that it came from them (models.HandedAway). It returns the
+// chores whose turn was passed on.
+func (r *ChoreRepository) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, days choreschedule.DateRange, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error) {
+	// The household first, as leaving takes it, so the two never wait for
+	// each other; then the person, so two taps make one holiday.
+	locks := []trip.Statement{
+		{SQL: `SELECT 1 FROM groups WHERE id = $1 FOR NO KEY UPDATE`, Args: []any{groupID}},
+		{SQL: `SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`, Args: []any{groupID, userID}},
+	}
+	var turns turnsOf
+	tx, err := hold(ctx, r.pool, locks, func(tx pgx.Tx) []func(context.Context) error {
+		return turns.reads(tx, groupID, userID)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("set member away: %w", err)
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+
+	turns.household.AwayOn(userID, days)
+	passed, give, err := turns.pass(groupID, userID, models.HandedAway, pick)
+	if err != nil {
+		return nil, err
+	}
+	start := days.Start.Format(time.DateOnly)
+	writes := append(endAwayBefore(groupID, userID, "$3::date", start), trip.Statement{SQL: `
+		INSERT INTO member_away (group_id, user_id, starts_on, ends_on)
+		VALUES ($1, $2, $3::date, $4::date)
+	`, Args: []any{groupID, userID, start, days.End.Format(time.DateOnly)}}, householdChanged(news))
+	return passed, trip.Finish(ctx, tx, append(writes, give...)...)
 }
 
-// ClearMemberAway ends a member's holiday as of [today]: they are home from
-// today on, and the days already away stay counted.
-func (r *ChoreRepository) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error {
-	return trip.Save(ctx, r.pool, endAwayBefore(groupID, userID, today)...)
+// ClearMemberAway ends a member's holiday as of the household's today: they
+// are home from today on, and the days already away stay counted.
+func (r *ChoreRepository) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error {
+	return trip.Save(ctx, r.pool, endAwayBefore(groupID, userID, "(now() AT TIME ZONE household_time_zone($1))::date")...)
 }
 
-func endAwayBefore(groupID, userID uuid.UUID, day time.Time) []trip.Statement {
-	args := []any{groupID, userID, day.Format(time.DateOnly)}
+// endAwayBefore ends someone's time away before day, an SQL expression that
+// may use args from $3 on.
+func endAwayBefore(groupID, userID uuid.UUID, day string, args ...any) []trip.Statement {
+	args = append([]any{groupID, userID}, args...)
 	return []trip.Statement{
 		{SQL: `
 			DELETE FROM member_away
-			WHERE group_id = $1 AND user_id = $2 AND starts_on >= $3::date
-		`, Args: args},
+			WHERE group_id = $1 AND user_id = $2 AND starts_on >= ` + day, Args: args},
 		{SQL: `
-			UPDATE member_away SET ends_on = $3::date - 1
-			WHERE group_id = $1 AND user_id = $2 AND ends_on >= $3::date AND starts_on < $3::date
-		`, Args: args},
+			UPDATE member_away SET ends_on = ` + day + ` - 1
+			WHERE group_id = $1 AND user_id = $2 AND ends_on >= ` + day + ` AND starts_on < ` + day, Args: args},
 	}
 }
 
@@ -366,48 +387,38 @@ type PassedTurn struct {
 	Next            int
 }
 
-// PickTurns says which of someone's open turns go to whom in their household.
-type PickTurns func(held []HeldTurn, household *choreschedule.Household) []PassedTurn
+// PickTurns says which of someone's open turns go to whom in their household,
+// or refuses.
+type PickTurns func(held []HeldTurn, household *choreschedule.Household) ([]PassedTurn, error)
 
-// PassTurnsOn gives userID's open turns in the household to whom pick says
-// and moves the chores' rotations on, all or none, recording on each turn
-// that it came from userID and why ([reason]: models.HandedAway,
-// models.HandedLeaving). It returns the chores whose turn was passed on.
-func (r *ChoreRepository) PassTurnsOn(ctx context.Context, groupID, userID uuid.UUID, reason string, pick PickTurns) ([]uuid.UUID, error) {
-	return r.passTurns(ctx, groupID, userID, reason, pick)
+// turnsOf is what someone's open turns are passed on from.
+type turnsOf struct {
+	held      []HeldTurn
+	household *choreschedule.Household
 }
 
-// passTurns is PassTurnsOn after first, in one transaction: pick reads what
-// first has written.
-func (r *ChoreRepository) passTurns(ctx context.Context, groupID, userID uuid.UUID, reason string, pick PickTurns, first ...trip.Statement) ([]uuid.UUID, error) {
-	tx, err := r.pool.Begin(ctx)
+func (t *turnsOf) reads(tx pgx.Tx, groupID, userID uuid.UUID) []func(context.Context) error {
+	return []func(context.Context) error{
+		func(ctx context.Context) (err error) {
+			t.held, err = heldTurns(ctx, tx, groupID, userID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			t.household, err = readRotation(ctx, tx, "$1", groupID)
+			return err
+		},
+	}
+}
+
+// pass gives the turns to whom pick says and moves the chores' rotations on,
+// recording on each that it came from userID and why (models.HandedAway,
+// models.HandedLeaving). It answers the chores and what to write.
+func (t *turnsOf) pass(groupID, userID uuid.UUID, reason string, pick PickTurns) (chores []uuid.UUID, give []trip.Statement, err error) {
+	passed, err := pick(t.held, t.household)
 	if err != nil {
-		return nil, fmt.Errorf("begin passing turns on: %w", err)
+		return nil, nil, err
 	}
-	defer tx.Rollback(ctx)
-	// The household first, as leaving takes it, so the two never wait for
-	// each other; then the person, so two taps make one holiday.
-	if err := trip.Owe(ctx, tx, append([]trip.Statement{
-		{SQL: `SELECT 1 FROM groups WHERE id = $1 FOR NO KEY UPDATE`, Args: []any{groupID}},
-		{SQL: `SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`, Args: []any{groupID, userID}},
-	}, first...)...); err != nil {
-		return nil, fmt.Errorf("lock turns: %w", err)
-	}
-	var held []HeldTurn
-	var household *choreschedule.Household
-	err = atOnce(ctx, tx, func(ctx context.Context) (err error) {
-		held, err = heldTurns(ctx, tx, groupID, userID)
-		return err
-	}, func(ctx context.Context) (err error) {
-		household, err = readRotation(ctx, tx, "$1", groupID)
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	var chores []uuid.UUID
-	var give []trip.Statement
-	for _, p := range pick(held, household) {
+	for _, p := range passed {
 		chores = append(chores, p.Chore)
 		give = append(give, trip.Statement{SQL: `
 			UPDATE chore_assignments SET user_id = $2, reminder_sent_at = NULL, handed_from = $3, handed_reason = $4
@@ -415,12 +426,12 @@ func (r *ChoreRepository) passTurns(ctx context.Context, groupID, userID uuid.UU
 		`, Args: []any{p.Turn, p.To, userID, reason}}, trip.Statement{SQL: `
 			UPDATE chore_rotation_states SET current_index = $1 WHERE chore_id = $2
 		`, Args: []any{p.Next, p.Chore}})
-		if _, here := household.Members[p.To]; !here {
+		if _, here := t.household.Members[p.To]; !here {
 			// A rotation still naming someone who has moved out.
 			give = append(give, passingOnFormerMembersTurns(groupID)...)
 		}
 	}
-	return chores, trip.Finish(ctx, tx, give...)
+	return chores, give, nil
 }
 
 // heldTurns takes userID's open turns in the household's active chores.

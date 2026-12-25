@@ -292,19 +292,14 @@ func (h *GroupHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
-	group, err := h.service.JoinGroup(ctx, user.ID, req.Code)
+	joined, err := h.service.JoinGroup(ctx, user.ID, req.Code)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-	// The household's newest open list, so the app opens the person
-	// straight into it (D-79: an invitee lands in the list that was
-	// shared). Best-effort: without it the app reads the lists.
-	answer := joinAnswer{Group: group}
-	if listID, err := h.service.NewestOpenListID(ctx, user.ID, group.ID); err == nil {
-		answer.OpenListID = listID
-	}
-	api.RespondJSON(w, http.StatusOK, answer)
+	// With the household's newest open list, so the app opens the person
+	// straight into it (D-79: an invitee lands in the list that was shared).
+	api.RespondJSON(w, http.StatusOK, joinAnswer{Group: joined.Group, OpenListID: joined.OpenListID})
 }
 
 // joinAnswer is POST /groups/join's answer: the household, and the id of

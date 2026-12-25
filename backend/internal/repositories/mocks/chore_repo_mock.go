@@ -103,26 +103,21 @@ func (m *MockChoreRepo) ListAbsences(ctx context.Context, groupID uuid.UUID, fro
 
 // SetMemberAway answers with the chores whose turn pick passes on, of the held
 // turns a test's expectation returns.
-func (m *MockChoreRepo) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time, news models.HouseholdChange, pick repositories.PickTurns) ([]uuid.UUID, error) {
-	args := m.Called(ctx, groupID, userID, start, end)
-	return passed(args, pick)
-}
-
-// PassTurnsOn is as SetMemberAway.
-func (m *MockChoreRepo) PassTurnsOn(ctx context.Context, groupID, userID uuid.UUID, reason string, pick repositories.PickTurns) ([]uuid.UUID, error) {
-	return passed(m.Called(ctx, groupID, userID, reason), pick)
-}
-
-func passed(args mock.Arguments, pick repositories.PickTurns) (chores []uuid.UUID, err error) {
+func (m *MockChoreRepo) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, days choreschedule.DateRange, news models.HouseholdChange, pick repositories.PickTurns) (chores []uuid.UUID, err error) {
+	args := m.Called(ctx, groupID, userID, days)
 	held, _ := args.Get(0).([]repositories.HeldTurn)
-	for _, p := range pick(held, &choreschedule.Household{Zone: "UTC"}) {
+	passed, err := pick(held, &choreschedule.Household{Zone: "UTC"})
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range passed {
 		chores = append(chores, p.Chore)
 	}
 	return chores, args.Error(1)
 }
 
-func (m *MockChoreRepo) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error {
-	return m.Called(ctx, groupID, userID, today).Error(0)
+func (m *MockChoreRepo) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error {
+	return m.Called(ctx, groupID, userID).Error(0)
 }
 
 func (m *MockChoreRepo) GetChoreLoadByGroup(ctx context.Context, groupID uuid.UUID, since time.Time) ([]models.ChoreLoadEntry, error) {

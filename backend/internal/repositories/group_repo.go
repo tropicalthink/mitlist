@@ -26,27 +26,6 @@ func NewGroupRepository(pool DBTX) *GroupRepository {
 	return &GroupRepository{pool: pool}
 }
 
-// WithTx runs fn with a transaction-scoped repository.
-func (r *GroupRepository) WithTx(ctx context.Context, fn func(txRepo GroupRepo) error) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-
-	if err := fn(NewGroupRepository(tx)); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// LockGroup serializes membership invariant checks for a group. It must be
-// called from a transaction-scoped repository.
-func (r *GroupRepository) LockGroup(ctx context.Context, groupID uuid.UUID) error {
-	var id uuid.UUID
-	return r.pool.QueryRow(ctx, `SELECT id FROM groups WHERE id = $1 FOR UPDATE`, groupID).Scan(&id)
-}
-
 // CreateGroup inserts a new group.
 func (r *GroupRepository) CreateGroup(ctx context.Context, group *models.Group) error {
 	return insertingGroup(group).Run(ctx, r.pool)
@@ -91,19 +70,20 @@ func orNone(zones []string) []string {
 
 // GetGroupByID retrieves a group by its ID.
 func (r *GroupRepository) GetGroupByID(ctx context.Context, id uuid.UUID) (*models.Group, error) {
-	query := `
-		SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, household_time_zone(id)
-		FROM groups
-		WHERE id = $1
-	`
-	row := r.pool.QueryRow(ctx, query, id)
-
 	var g models.Group
-	err := row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &g.TimeZone)
-	if err != nil {
+	if err := scanGroup(r.pool.QueryRow(ctx, groupByID, id), &g); err != nil {
 		return nil, err
 	}
 	return &g, nil
+}
+
+const groupByID = `
+	SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, household_time_zone(id)
+	FROM groups
+	WHERE id = $1`
+
+func scanGroup(row pgx.Row, g *models.Group) error {
+	return row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &g.TimeZone)
 }
 
 // GetGroupByIDForUser retrieves a group only when userID has an active
@@ -276,29 +256,19 @@ const moneyRecorded = `EXISTS (SELECT 1 FROM expenses WHERE group_id = $1)
 //
 // It refuses with ErrOthersLiveHere when more than one person lives there:
 // someone who joined since the caller looked must not find it gone.
-func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx)
-	// Held against joining, whose membership holds the household too; counted
-	// after, so whoever got in first is seen.
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, id); err != nil {
-		return nil, err
-	}
-	var living int
-	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM group_memberships WHERE group_id = $1 AND left_at IS NULL`, id).Scan(&living); err != nil {
-		return nil, err
-	}
-	if living > 1 {
-		return nil, ErrOthersLiveHere
-	}
-	keys, err := DeleteGroupWith(ctx, tx, id)
-	if err != nil {
-		return nil, err
-	}
-	return keys, tx.Commit(ctx)
+func (r *GroupRepository) DeleteGroup(ctx context.Context, id, lastMember uuid.UUID) (keys []string, err error) {
+	gone, args := deletingGroup(id)
+	err = trip.Save(ctx, r.pool,
+		// Held against joining, whose membership holds the household too;
+		// counted after, so whoever got in first is seen.
+		holdingHousehold(id),
+		trip.Check(ErrOthersLiveHere, `NOT EXISTS (
+			SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id <> $2 AND left_at IS NULL)`, id, lastMember),
+		trip.Statement{SQL: gone, Args: args, Rows: func(rows pgx.Rows) (err error) {
+			keys, err = deletedKeys(rows)
+			return err
+		}})
+	return keys, err
 }
 
 // ErrOthersLiveHere refuses to delete a household more than one person lives in.
@@ -311,7 +281,16 @@ func DeleteGroupWith(ctx context.Context, db DBTX, id uuid.UUID) ([]string, erro
 	// delete cascaded to them. An upload still in flight can land its file
 	// after the delete: its key is also queued for a second delete once its
 	// upload URL (5 minutes, 10 for a slow transfer) can no longer write.
-	rows, err := db.Query(ctx, `
+	gone, args := deletingGroup(id)
+	rows, err := db.Query(ctx, gone, args...)
+	if err != nil {
+		return nil, err
+	}
+	return deletedKeys(rows)
+}
+
+func deletingGroup(id uuid.UUID) (string, []any) {
+	return `
 		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id),
 		notes AS (DELETE FROM notifications WHERE group_id = $1),
 		late AS (
@@ -322,10 +301,10 @@ func DeleteGroupWith(ctx context.Context, db DBTX, id uuid.UUID) ([]string, erro
 			ON CONFLICT (object_key) DO NOTHING
 		)
 		SELECT gone.id, a.object_key
-		FROM gone LEFT JOIN attachments a ON a.group_id = gone.id`, id)
-	if err != nil {
-		return nil, err
-	}
+		FROM gone LEFT JOIN attachments a ON a.group_id = gone.id`, []any{id}
+}
+
+func deletedKeys(rows pgx.Rows) ([]string, error) {
 	defer rows.Close()
 	deleted := false
 	var keys []string
@@ -431,23 +410,6 @@ func (r *GroupRepository) EndMembership(ctx context.Context, id uuid.UUID) error
 	return err
 }
 
-// SetMemberStay sets the last day a temporary member stays in a household,
-// or clears it (nil) so they stay. A changed day is reminded again. A day
-// set this way replaces a "Moved out" asked about them (D-82).
-func (r *GroupRepository) SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error {
-	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships SET leaves_on = $3::date, leave_reminded_on = NULL,
-		       leave_requested_by = NULL, leave_requested_at = NULL
-		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
-}
-
 // EndFinishedStays ends, in the caller's transaction, the memberships of
 // temporary members whose last day is over in their household's time zone,
 // through the same path as leaving (endMemberships), and returns who left.
@@ -540,20 +502,7 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 		ORDER BY id FOR UPDATE`, arg); err != nil {
 		return nil, fmt.Errorf("lock households: %w", err)
 	}
-	rows, err := db.Query(ctx, `
-		WITH ended AS (
-			UPDATE group_memberships SET left_at = now() WHERE left_at IS NULL AND `+match+`
-			RETURNING group_id, user_id
-		), unshared AS (
-			DELETE FROM external_calendar_shares s
-			USING ended, external_calendars c
-			WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id
-		), home AS (
-			-- Time away was this stay's: someone who rejoins starts at home.
-			DELETE FROM member_away a
-			USING ended
-			WHERE a.group_id = ended.group_id AND a.user_id = ended.user_id
-		)
+	rows, err := db.Query(ctx, endingMemberships(match)+`
 		SELECT DISTINCT group_id, user_id FROM ended ORDER BY group_id, user_id`, arg)
 	if err != nil {
 		return nil, fmt.Errorf("end memberships: %w", err)
@@ -574,39 +523,55 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 	if err := passOnFormerMembersChoreTurns(ctx, db, groupIDs); err != nil {
 		return nil, err
 	}
-	if err := releaseFormerMembersHolds(ctx, db, ended); err != nil {
-		return nil, err
+	for _, release := range releasingHolds(ended) {
+		if err := release.Run(ctx, db); err != nil {
+			return nil, fmt.Errorf("release what former members held: %w", err)
+		}
 	}
 	return ended, nil
 }
 
-// releaseFormerMembersHolds lets go of what the people who just left were
+// endingMemberships ends the active memberships that match, and what was theirs
+// with that stay; "ended" is who left which household.
+func endingMemberships(match string) string {
+	return `
+		WITH ended AS (
+			UPDATE group_memberships SET left_at = now() WHERE left_at IS NULL AND ` + match + `
+			RETURNING group_id, user_id
+		), unshared AS (
+			DELETE FROM external_calendar_shares s
+			USING ended, external_calendars c
+			WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id
+		), home AS (
+			-- Time away was this stay's: someone who rejoins starts at home.
+			DELETE FROM member_away a
+			USING ended
+			WHERE a.group_id = ended.group_id AND a.user_id = ended.user_id
+		)`
+}
+
+// releasingHolds lets go of what the people who just left were
 // holding for the household: their claims on items (a ticked or
 // deleted one too: an untick or an undo brings it back), and the
 // dinners they were down to cook from the household's today on (a dinner
 // they already cooked keeps their name).
-func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMembership) error {
+func releasingHolds(ended []EndedMembership) []trip.Statement {
 	groupIDs := make([]uuid.UUID, len(ended))
 	userIDs := make([]uuid.UUID, len(ended))
 	for i, e := range ended {
 		groupIDs[i], userIDs[i] = e.GroupID, e.UserID
 	}
-	if _, err := db.Exec(ctx, `
+	return []trip.Statement{{SQL: `
 		UPDATE list_items li
 		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
 		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
-		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id`, groupIDs, userIDs); err != nil {
-		return fmt.Errorf("release former members' claims: %w", err)
-	}
-	if _, err := db.Exec(ctx, `
+		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id`, Args: []any{groupIDs, userIDs}},
+		{SQL: `
 		UPDATE meal_plans mp
 		SET cook_user_id = NULL, updated_at = now()
 		FROM unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
 		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id
-		  AND mp.date >= (now() AT TIME ZONE household_time_zone(mp.group_id))::date`, groupIDs, userIDs); err != nil {
-		return fmt.Errorf("release former members' dinners: %w", err)
-	}
-	return nil
+		  AND mp.date >= (now() AT TIME ZONE household_time_zone(mp.group_id))::date`, Args: []any{groupIDs, userIDs}}}
 }
 
 // passOnFormerMembersChoreTurns takes people who are no longer members out of
@@ -717,29 +682,21 @@ func (r *GroupRepository) CreateInvite(ctx context.Context, invite *models.Group
 	return err
 }
 
-// ExpireInvites ends every invite code of the household that still works.
-// The codes stay, so a preview of one still names the household and says it
-// has expired.
-func (r *GroupRepository) ExpireInvites(ctx context.Context, groupID uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `UPDATE group_invites SET expires_at = now() WHERE group_id = $1 AND expires_at > now()`, groupID)
-	return err
-}
+const inviteByCode = `
+		SELECT id, group_id, code,
+		       CASE WHEN code = $1 THEN expires_at
+		            ELSE LEAST(expires_at, spoken_expires_at) END AS expires_at,
+		       created_by, spoken_code, spoken_expires_at
+		FROM group_invites
+		WHERE code = $1 OR spoken_code = $1
+		LIMIT 1`
 
 // GetInviteByCode retrieves an invite by its code or its spoken code (the
 // caller normalizes case). Found by its spoken code, the invite's ExpiresAt
 // is when that code stops working: its 48 hours, or the invite's own end if
 // sooner.
 func (r *GroupRepository) GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error) {
-	query := `
-		SELECT id, group_id, code,
-		       CASE WHEN code = $1 THEN expires_at
-		            ELSE LEAST(expires_at, spoken_expires_at) END,
-		       created_by, spoken_code, spoken_expires_at
-		FROM group_invites
-		WHERE code = $1 OR spoken_code = $1
-		LIMIT 1
-	`
-	row := r.pool.QueryRow(ctx, query, code)
+	row := r.pool.QueryRow(ctx, inviteByCode, code)
 
 	var i models.GroupInvite
 	err := row.Scan(&i.ID, &i.GroupID, &i.Code, &i.ExpiresAt, &i.CreatedBy, &i.SpokenCode, &i.SpokenExpiresAt)
@@ -749,24 +706,50 @@ func (r *GroupRepository) GetInviteByCode(ctx context.Context, code string) (*mo
 	return &i, nil
 }
 
-// NewestOpenListID is the household's newest list that is not archived, the
-// one someone who just joined is shown first; nil when it has none.
-func (r *GroupRepository) NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error) {
-	var id uuid.UUID
+// InviteView is what an invite code opens, as its preview shows it.
+type InviteView struct {
+	Invite    models.GroupInvite
+	GroupName string
+	Members   int
+	// Inviter is the first name of who made it, nil unless they still live
+	// there: a former member's or a deleted account's name has no business on
+	// someone else's invitation.
+	Inviter *string
+	// LivesThere is whether the reader does.
+	LivesThere bool
+}
+
+// ViewInvite reads what code (long or spoken, in its written case) opens for
+// reader, who is nil when nobody is signed in; pgx.ErrNoRows for nothing.
+func (r *GroupRepository) ViewInvite(ctx context.Context, code string, reader *uuid.UUID) (*InviteView, error) {
+	var v InviteView
+	i := &v.Invite
 	err := r.pool.QueryRow(ctx, `
-		SELECT id FROM lists
-		WHERE group_id = $1 AND archived_at IS NULL
-		ORDER BY created_at DESC, id DESC
-		LIMIT 1
-	`, groupID).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+		SELECT i.id, i.group_id, i.code, i.expires_at, i.created_by, i.spoken_code, i.spoken_expires_at, g.name,
+		       (SELECT count(*) FROM group_memberships gm WHERE gm.group_id = i.group_id AND gm.left_at IS NULL),
+		       (SELECT NULLIF(btrim(u.first_name), '')
+		        FROM users u
+		        JOIN group_memberships gm ON gm.user_id = u.id AND gm.group_id = i.group_id AND gm.left_at IS NULL
+		        WHERE u.id = i.created_by AND u.is_active),
+		       EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = i.group_id AND gm.user_id = $2 AND gm.left_at IS NULL)
+		FROM (`+inviteByCode+`) i
+		JOIN groups g ON g.id = i.group_id`, code, reader).
+		Scan(&i.ID, &i.GroupID, &i.Code, &i.ExpiresAt, &i.CreatedBy, &i.SpokenCode, &i.SpokenExpiresAt,
+			&v.GroupName, &v.Members, &v.Inviter, &v.LivesThere)
 	if err != nil {
 		return nil, err
 	}
-	return &id, nil
+	return &v, nil
 }
+
+// newestOpenList is a household's newest list that is not archived; one row,
+// NULL when there is none.
+const newestOpenList = `
+	SELECT (
+		SELECT id FROM lists
+		WHERE group_id = $1 AND archived_at IS NULL
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1)`
 
 // ListMembershipsByGroup returns the active memberships for a group, ordered by user_id for determinism.
 func (r *GroupRepository) ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error) {
@@ -888,14 +871,20 @@ var (
 // whether they are a guest and when a guest was last seen, and any "Moved out"
 // asked about them.
 func (r *GroupRepository) ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error) {
-	rows, err := r.pool.Query(ctx, `
+	return memberStanding(ctx, r.pool, "$1", groupID)
+}
+
+// memberStanding is ListMemberStanding of the household that group, an SQL
+// expression over arg ($1), names.
+func memberStanding(ctx context.Context, db DBTX, group string, arg any) ([]models.MemberStanding, error) {
+	rows, err := db.Query(ctx, `
 		SELECT gm.user_id, COALESCE(gm.first_joined_at, gm.joined_at), u.is_guest,
 		       CASE WHEN u.is_guest THEN COALESCE(u.guest_last_seen_at, u.created_at) END,
 		       gm.leaves_on::timestamp, gm.leave_requested_by, gm.leave_requested_at, gm.leave_contested_at
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
-		WHERE gm.group_id = $1 AND gm.left_at IS NULL
-		ORDER BY 2, gm.user_id`, groupID)
+		WHERE gm.group_id = `+group+` AND gm.left_at IS NULL
+		ORDER BY 2, gm.user_id`, arg)
 	if err != nil {
 		return nil, fmt.Errorf("list member standing: %w", err)
 	}
@@ -923,70 +912,6 @@ func (r *GroupRepository) GetPastMembership(ctx context.Context, groupID, userID
 		return nil, err
 	}
 	return &m, nil
-}
-
-// RemoveMembership ends a membership the way leaving does and keeps who
-// removed the person, for the 24-hour Undo and the feed.
-func (r *GroupRepository) RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error {
-	if _, err := endMemberships(ctx, r.pool, "id = $1", id); err != nil {
-		return err
-	}
-	_, err := r.pool.Exec(ctx, `UPDATE group_memberships SET removed_by = $2 WHERE id = $1`, id, removedBy)
-	return err
-}
-
-// RestoreMembership undoes a removal: the membership is active again with
-// the move-in day and stay it had. pgx.ErrNoRows when it is not ended.
-func (r *GroupRepository) RestoreMembership(ctx context.Context, id uuid.UUID) error {
-	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships
-		SET left_at = NULL, removed_by = NULL, leaves_on = NULL, leave_reminded_on = NULL,
-		    leave_requested_by = NULL, leave_requested_at = NULL
-		WHERE id = $1 AND left_at IS NOT NULL`, id)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
-}
-
-// AskMovedOut sets userID's last day to leavesOn as a "Moved out" askedBy
-// asked (D-82). pgx.ErrNoRows when they do not live there.
-func (r *GroupRepository) AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error {
-	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships
-		SET leaves_on = $3::date, leave_reminded_on = NULL,
-		    leave_requested_by = $4, leave_requested_at = now()
-		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn, askedBy)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
-}
-
-// EndMovedOutAsk takes back a "Moved out" asked about userID: they stay. When
-// contested (they said "I still live here"), nobody may ask again for a while
-// (leave_contested_at).
-func (r *GroupRepository) EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error {
-	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships
-		SET leaves_on = NULL, leave_reminded_on = NULL,
-		    leave_requested_by = NULL, leave_requested_at = NULL,
-		    leave_contested_at = CASE WHEN $3 THEN now() ELSE leave_contested_at END
-		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL AND leave_requested_by IS NOT NULL`,
-		groupID, userID, contested)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return pgx.ErrNoRows
-	}
-	return nil
 }
 
 // RecordHouseholdChange keeps a change to the household for the feed.

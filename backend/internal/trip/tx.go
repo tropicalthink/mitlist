@@ -20,6 +20,7 @@ type tx struct {
 	owed   []Statement
 	saves  int
 	begun  bool // something was sent
+	asks   bool // its writes still wait for the permit (Hold)
 	writes bool // Later owes a write
 	closed bool
 }
@@ -36,13 +37,49 @@ func begin(ctx context.Context, pool *pgxpool.Pool) (pgx.Tx, error) {
 	return t, nil
 }
 
+// Hold begins a transaction that is decided by what it reads, with rows held
+// against others from the start: locks (SELECT … FOR UPDATE) go out in front
+// of what reads ask, all of it in one round trip. It does not wait for the
+// permit to write (WritesAfter); the transaction's first write does, or its
+// commit. Whoever holds must end it soon.
+func (d *DB) Hold(ctx context.Context, locks []Statement, reads func(open pgx.Tx) []func(context.Context) error) (pgx.Tx, error) {
+	if m := asOne(ctx); m != nil {
+		return nil, m.party.one.breakOff(errOwnTx)
+	}
+	open, err := begin(ctx, d.pool)
+	if err != nil {
+		return nil, err
+	}
+	t := open.(*tx)
+	t.asks = true
+	t.owed = append(t.owed, locks...)
+	Pause(ctx, func() { err = TogetherIn(ctx, t, reads(t)...) })
+	if err != nil {
+		_ = t.Rollback(context.WithoutCancel(ctx))
+		return nil, err
+	}
+	return t, nil
+}
+
+// may waits for the permit before the transaction's first write.
+func (t *tx) may(ctx context.Context) error {
+	if !t.asks {
+		return nil
+	}
+	if err := allowed(ctx); err != nil {
+		return err
+	}
+	t.asks = false
+	return nil
+}
+
 func (t *tx) Conn() *pgx.Conn { return t.conn.Conn() }
 
 func (t *tx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	if t.closed {
 		return pgconn.CommandTag{}, pgx.ErrTxClosed
 	}
-	if len(t.owed) == 0 && t.together(ctx) == nil {
+	if len(t.owed) == 0 && t.together(ctx) == nil && !t.asks {
 		return t.conn.Exec(ctx, sql, args...)
 	}
 	rows, err := t.Query(ctx, sql, args...)
@@ -56,6 +93,11 @@ func (t *tx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandT
 func (t *tx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
 	if t.closed {
 		return refused{err: pgx.ErrTxClosed}, pgx.ErrTxClosed
+	}
+	if t.writes || !readsOnly(sql) {
+		if err := t.may(ctx); err != nil {
+			return refused{err: err}, err
+		}
 	}
 	if m := t.together(ctx); m != nil {
 		return m.askInOne(ctx, sql, args)
@@ -127,6 +169,11 @@ func (t *tx) finish(ctx context.Context, last []Statement) error {
 	if !t.begun && !t.writes && len(last) == 0 {
 		t.close()
 		return nil
+	}
+	if t.writes || len(last) > 0 {
+		if err := t.may(ctx); err != nil {
+			return err
+		}
 	}
 	var tag pgconn.CommandTag
 	var err error
@@ -201,6 +248,9 @@ func (t *tx) Begin(ctx context.Context) (pgx.Tx, error) {
 func (t *tx) CopyFrom(ctx context.Context, table pgx.Identifier, columns []string, from pgx.CopyFromSource) (int64, error) {
 	if t.closed {
 		return 0, pgx.ErrTxClosed
+	}
+	if err := t.may(ctx); err != nil {
+		return 0, err
 	}
 	if err := t.pay(ctx); err != nil {
 		return 0, err
@@ -508,6 +558,9 @@ func TogetherIn(ctx context.Context, open pgx.Tx, fns ...func(context.Context) e
 	}
 	if t.closed {
 		return pgx.ErrTxClosed
+	}
+	if t.together(ctx) != nil {
+		return Together(ctx, fns...) // with the ones it was asked among
 	}
 	one := &oneTx{ctx: ctx, tx: t, broken: errBroke, settled: make([]bool, len(fns))}
 	p := &party{moving: len(fns), one: one}

@@ -95,3 +95,34 @@ func later(ctx context.Context, db DBTX, sql string, args ...any) error {
 	_, err := db.Exec(ctx, sql, args...)
 	return err
 }
+
+// hold begins a transaction with locks and what reads ask in its first round
+// trip (trip.DB.Hold).
+func hold(ctx context.Context, db DBTX, locks []trip.Statement, reads func(tx pgx.Tx) []func(context.Context) error) (pgx.Tx, error) {
+	if d, travels := db.(*trip.DB); travels {
+		return d.Hold(ctx, locks, reads)
+	}
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, lock := range locks {
+		if err = lock.Run(ctx, tx); err != nil {
+			break
+		}
+	}
+	if err == nil {
+		err = atOnce(ctx, tx, reads(tx)...)
+	}
+	if err != nil {
+		_ = tx.Rollback(context.WithoutCancel(ctx))
+		return nil, err
+	}
+	return tx, nil
+}
+
+// holdingHousehold is hold's lock on a household, against every other change
+// of who lives in it.
+func holdingHousehold(groupID uuid.UUID) trip.Statement {
+	return trip.Statement{SQL: `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, Args: []any{groupID}}
+}

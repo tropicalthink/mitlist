@@ -1166,7 +1166,7 @@ const rebuildChorePageSize = 500
 // or leaves, so a chore created before a member joined still reaches them.
 // Members who stay keep their place, newcomers join the end of the order, and
 // members who left drop out; the person due next stays due next (see
-// reconcileMemberOrder). A chore limited to named members only ever admits
+// choreschedule.Reconcile). A chore limited to named members only ever admits
 // those members, as at creation.
 func (s *ChoreService) RebuildMemberOrdersForGroup(ctx context.Context, groupID uuid.UUID) error {
 	members, err := s.groupRepo.ListMembershipsByGroup(ctx, groupID)
@@ -1209,7 +1209,7 @@ func (s *ChoreService) RebuildMemberOrdersForGroup(ctx context.Context, groupID 
 			continue
 		}
 
-		order, index := reconcileMemberOrder(state.MemberOrder, state.CurrentIndex, rotationMembers(members, chore.AssignmentConfig))
+		order, index := choreschedule.Reconcile(state.MemberOrder, state.CurrentIndex, rotationMembers(members, chore.AssignmentConfig))
 		if slices.Equal(order, state.MemberOrder) && index == state.CurrentIndex {
 			continue
 		}
@@ -1232,68 +1232,13 @@ func (s *ChoreService) SyncMemberOrderForGroup(ctx context.Context, groupID uuid
 	return s.RebuildMemberOrdersForGroup(ctx, groupID)
 }
 
-// rotationMembers lists the active members a chore rotates through: everyone,
-// or only the members named in its assignment config when it has one. Once
-// everyone it names has moved out it is the household's, as leaving makes it
-// (passOnFormerMembersChoreTurns), not a chore nobody can finish.
+// rotationMembers lists the active members a chore rotates through.
 func rotationMembers(members []models.GroupMembership, allowed []uuid.UUID) []uuid.UUID {
-	order := make([]uuid.UUID, 0, len(members))
-	for _, m := range members {
-		if len(allowed) == 0 || containsUUID(allowed, m.UserID) {
-			order = append(order, m.UserID)
-		}
+	ids := make([]uuid.UUID, len(members))
+	for i, m := range members {
+		ids[i] = m.UserID
 	}
-	if len(order) == 0 && len(allowed) > 0 {
-		return rotationMembers(members, nil)
-	}
-	return order
-}
-
-// reconcileMemberOrder updates a rotation for a new set of eligible members
-// without reshuffling it. Members who stay keep their relative order, eligible
-// members not yet in it are appended, and members no longer eligible are
-// dropped. currentIndex points at the person due next (one past the pending
-// assignee); the returned index points at the same person, or, if they left,
-// at the first remaining member after them. Pending assignments are never
-// touched, so whoever holds this turn keeps it.
-func reconcileMemberOrder(order []uuid.UUID, currentIndex int, eligible []uuid.UUID) ([]uuid.UUID, int) {
-	isEligible := make(map[uuid.UUID]bool, len(eligible))
-	for _, id := range eligible {
-		isEligible[id] = true
-	}
-	next := make([]uuid.UUID, 0, len(eligible))
-	placed := make(map[uuid.UUID]bool, len(eligible))
-	for _, id := range order {
-		if isEligible[id] && !placed[id] {
-			next = append(next, id)
-			placed[id] = true
-		}
-	}
-	for _, id := range eligible {
-		if !placed[id] {
-			next = append(next, id)
-			placed[id] = true
-		}
-	}
-
-	if len(next) == 0 || len(order) == 0 {
-		return next, 0
-	}
-	if currentIndex < 0 || currentIndex >= len(order) {
-		currentIndex = 0
-	}
-	// A rotation of one hands every turn to the same person, so the turn just
-	// given out was theirs and whoever joined goes next.
-	if len(order) == 1 && isEligible[order[0]] {
-		return next, (indexOfUUID(next, order[0]) + 1) % len(next)
-	}
-	for step := range order {
-		candidate := order[(currentIndex+step)%len(order)]
-		if isEligible[candidate] {
-			return next, indexOfUUID(next, candidate)
-		}
-	}
-	return next, 0
+	return choreschedule.Eligible(ids, allowed)
 }
 
 // householdNow is the current instant in the household's time zone, so due
@@ -1360,27 +1305,18 @@ func (s *ChoreService) SetAway(ctx context.Context, user *models.User, groupID u
 	if err != nil {
 		return nil, &api.ValidationError{Field: "ends_on", Message: "ends_on must be a date (YYYY-MM-DD)"}
 	}
-	now, err := s.householdNow(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	today := choreschedule.Day(now)
-	switch {
-	case end.Before(start):
-		return nil, &api.ValidationError{Field: "ends_on", Message: "ends_on must not be before starts_on"}
-	case end.Before(today):
-		return nil, &api.ValidationError{Field: "ends_on", Message: "that time away is already over"}
-	case start.Before(today.AddDate(0, 0, -choreschedule.FairnessWindowDays)):
-		return nil, &api.ValidationError{Field: "starts_on", Message: "starts_on is too far back"}
-	case end.Sub(start) > maxAwayDays*24*time.Hour:
-		return nil, &api.ValidationError{Field: "ends_on", Message: fmt.Sprintf("time away is at most %d days", maxAwayDays)}
-	}
+	days := choreschedule.DateRange{Start: start, End: end}
 	// Household news (plans/072 ripples): each housemate's app tells it once
 	// in the features it changes.
-	passed, err := s.choreRepo.SetMemberAway(ctx, groupID, user.ID, start, end, models.HouseholdChange{
+	passed, err := s.choreRepo.SetMemberAway(ctx, groupID, user.ID, days, models.HouseholdChange{
 		GroupID: groupID, Kind: models.HouseholdChangeMemberAway, ActorID: user.ID,
 		TargetUserID: &user.ID, Detail: start.Format(time.DateOnly), DueOn: &end,
-	}, turnsToPass(user.ID, choreschedule.DateRange{Start: start, End: end}, now))
+	}, func(held []repositories.HeldTurn, household *choreschedule.Household) ([]repositories.PassedTurn, error) {
+		if err := awayRefusal(days, choreschedule.Day(nowIn(household))); err != nil {
+			return nil, err
+		}
+		return turnsToPass(user.ID, days, held, household), nil
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -1391,6 +1327,21 @@ func (s *ChoreService) SetAway(ctx context.Context, user *models.User, groupID u
 	return &models.MemberAway{UserID: user.ID, StartsOn: startsOn, EndsOn: endsOn}, nil
 }
 
+// awayRefusal says why someone cannot be away on days, nil when they can.
+func awayRefusal(days choreschedule.DateRange, today time.Time) error {
+	switch {
+	case days.End.Before(days.Start):
+		return &api.ValidationError{Field: "ends_on", Message: "ends_on must not be before starts_on"}
+	case days.End.Before(today):
+		return &api.ValidationError{Field: "ends_on", Message: "that time away is already over"}
+	case days.Start.Before(today.AddDate(0, 0, -choreschedule.FairnessWindowDays)):
+		return &api.ValidationError{Field: "starts_on", Message: "starts_on is too far back"}
+	case days.End.Sub(days.Start) > maxAwayDays*24*time.Hour:
+		return &api.ValidationError{Field: "ends_on", Message: fmt.Sprintf("time away is at most %d days", maxAwayDays)}
+	}
+	return nil
+}
+
 // ClearAway ends the member's time away: they are home from today.
 func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID uuid.UUID) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
@@ -1399,11 +1350,7 @@ func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return err
 	}
-	now, err := s.householdNow(ctx, groupID)
-	if err != nil {
-		return err
-	}
-	if err := s.choreRepo.ClearMemberAway(ctx, groupID, user.ID, choreschedule.Day(now)); err != nil {
+	if err := s.choreRepo.ClearMemberAway(ctx, groupID, user.ID); err != nil {
 		return err
 	}
 	s.publishStay(groupID, user.ID)
@@ -1416,54 +1363,40 @@ func (s *ChoreService) publishStay(groupID, userID uuid.UUID) {
 	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
 }
 
-// PassOnTurnsAfterStay gives a temporary member's open turns due after
-// their last day to the housemates the chores would pick (GroupService
-// calls it once the day is saved, which the rotation reads as away from the
-// day after).
-func (s *ChoreService) PassOnTurnsAfterStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn time.Time) error {
-	now, err := s.householdNow(ctx, groupID)
-	if err != nil {
-		return err
+// turnsAfterStay is who takes a temporary member's open turns due after their
+// last day.
+func turnsAfterStay(userID uuid.UUID, leavesOn time.Time) repositories.PickTurns {
+	return func(held []repositories.HeldTurn, household *choreschedule.Household) ([]repositories.PassedTurn, error) {
+		return turnsToPass(userID, choreschedule.AfterDay(leavesOn), held, household), nil
 	}
-	gone := leavesOn.AddDate(0, 0, 1)
-	passed, err := s.choreRepo.PassTurnsOn(ctx, groupID, userID, models.HandedLeaving,
-		turnsToPass(userID, choreschedule.DateRange{Start: gone, End: gone.AddDate(100, 0, 0)}, now))
-	if err != nil {
-		return err
-	}
-	for _, choreID := range passed {
-		s.publishChore("chore:updated", groupID, choreID)
-	}
-	return nil
 }
 
-// turnsToPass gives each open turn of [userID] due while they are away to
-// the housemate the chore would pick for that day, keeping its due date, so
-// nothing waits for them and goes overdue.
-func turnsToPass(userID uuid.UUID, away choreschedule.DateRange, now time.Time) repositories.PickTurns {
-	return func(held []repositories.HeldTurn, household *choreschedule.Household) (pass []repositories.PassedTurn) {
-		for _, h := range held {
-			if h.Turn.DueDate == nil || len(h.Rotation.MemberOrder) == 0 {
-				continue
-			}
-			due := h.Turn.DueDate.In(now.Location())
-			if !away.Contains(due) {
-				continue
-			}
-			to, next, err := pickAssignee(&h.Chore, &h.Rotation, household, nil, now, due)
-			if err != nil || to == nil || *to == userID {
-				continue
-			}
-			pass = append(pass, repositories.PassedTurn{Turn: h.Turn.ID, Chore: h.Chore.ID, To: *to, Next: next})
-			// The next one is picked with this one theirs.
-			for i := range household.Open {
-				if household.Open[i].Chore == h.Chore.ID {
-					household.Open[i].By = *to
-				}
+// turnsToPass gives each of the open turns [userID] holds that is due while
+// they are away to the housemate the chore would pick for that day, keeping
+// its due date, so nothing waits for them and goes overdue.
+func turnsToPass(userID uuid.UUID, away choreschedule.DateRange, held []repositories.HeldTurn, household *choreschedule.Household) (pass []repositories.PassedTurn) {
+	now := nowIn(household)
+	for _, h := range held {
+		if h.Turn.DueDate == nil || len(h.Rotation.MemberOrder) == 0 {
+			continue
+		}
+		due := h.Turn.DueDate.In(now.Location())
+		if !away.Contains(due) {
+			continue
+		}
+		to, next, err := pickAssignee(&h.Chore, &h.Rotation, household, nil, now, due)
+		if err != nil || to == nil || *to == userID {
+			continue
+		}
+		pass = append(pass, repositories.PassedTurn{Turn: h.Turn.ID, Chore: h.Chore.ID, To: *to, Next: next})
+		// The next one is picked with this one theirs.
+		for i := range household.Open {
+			if household.Open[i].Chore == h.Chore.ID {
+				household.Open[i].By = *to
 			}
 		}
-		return pass
 	}
+	return pass
 }
 
 // nowIn is the current instant in the household's time zone.

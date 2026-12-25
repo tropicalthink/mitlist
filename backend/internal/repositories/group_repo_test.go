@@ -123,18 +123,17 @@ func TestGroupRepository_UpdateGroup(t *testing.T) {
 func TestGroupRepository_DeleteGroup(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroupRepository(mock)
-	id := fixedUUID()
+	id, last := fixedUUID(), uuid.New()
 
 	mock.ExpectBegin()
 	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
-	mock.ExpectQuery("SELECT COUNT.* FROM group_memberships").WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
+	mock.ExpectExec("NOT EXISTS .*FROM group_memberships").WithArgs(id, last).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("DELETE FROM groups WHERE id = .*").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "object_key"}).AddRow(id, strPtr("groups/a/photo.jpg")))
 	mock.ExpectCommit()
 
-	keys, err := repo.DeleteGroup(context.Background(), id)
+	keys, err := repo.DeleteGroup(context.Background(), id, last)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"groups/a/photo.jpg"}, keys)
 	assert.NoError(t, mock.ExpectationsWereMet())

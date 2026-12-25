@@ -680,82 +680,6 @@ func TestChoreService_RebuildMemberOrdersForGroup(t *testing.T) {
 	})
 }
 
-func TestReconcileMemberOrder(t *testing.T) {
-	a, b, c, d := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-
-	tests := []struct {
-		name         string
-		order        []uuid.UUID
-		currentIndex int
-		eligible     []uuid.UUID
-		wantOrder    []uuid.UUID
-		wantIndex    int
-	}{
-		{
-			name:  "newcomer joins the end and whoever was next stays next",
-			order: []uuid.UUID{a, b}, currentIndex: 0, eligible: []uuid.UUID{a, b, c},
-			wantOrder: []uuid.UUID{a, b, c}, wantIndex: 0,
-		},
-		{
-			name:  "newcomer slots in after the person due next",
-			order: []uuid.UUID{a, b}, currentIndex: 1, eligible: []uuid.UUID{c, b, a},
-			wantOrder: []uuid.UUID{a, b, c}, wantIndex: 1,
-		},
-		{
-			name:  "rotation of one hands the next turn to the newcomer",
-			order: []uuid.UUID{a}, currentIndex: 0, eligible: []uuid.UUID{a, b},
-			wantOrder: []uuid.UUID{a, b}, wantIndex: 1,
-		},
-		{
-			name:  "hand-ordered rotation keeps its order",
-			order: []uuid.UUID{c, a, b}, currentIndex: 2, eligible: []uuid.UUID{a, b, c, d},
-			wantOrder: []uuid.UUID{c, a, b, d}, wantIndex: 2,
-		},
-		{
-			name:  "member who left drops out and the next person keeps their turn",
-			order: []uuid.UUID{a, b, c}, currentIndex: 2, eligible: []uuid.UUID{b, c},
-			wantOrder: []uuid.UUID{b, c}, wantIndex: 1,
-		},
-		{
-			name:  "when the person due next left, the turn passes to whoever followed them",
-			order: []uuid.UUID{a, b, c}, currentIndex: 1, eligible: []uuid.UUID{a, c},
-			wantOrder: []uuid.UUID{a, c}, wantIndex: 1,
-		},
-		{
-			name:  "turn wraps to the start when the last member left",
-			order: []uuid.UUID{a, b, c}, currentIndex: 2, eligible: []uuid.UUID{a, b},
-			wantOrder: []uuid.UUID{a, b}, wantIndex: 0,
-		},
-		{
-			name:  "everyone left",
-			order: []uuid.UUID{a, b}, currentIndex: 1, eligible: nil,
-			wantOrder: []uuid.UUID{}, wantIndex: 0,
-		},
-		{
-			name:  "empty rotation fills from the eligible members",
-			order: []uuid.UUID{}, currentIndex: 0, eligible: []uuid.UUID{a, b},
-			wantOrder: []uuid.UUID{a, b}, wantIndex: 0,
-		},
-		{
-			name:  "out-of-range index is repaired",
-			order: []uuid.UUID{a, b}, currentIndex: 7, eligible: []uuid.UUID{a, b},
-			wantOrder: []uuid.UUID{a, b}, wantIndex: 0,
-		},
-		{
-			name:  "duplicate entries collapse",
-			order: []uuid.UUID{a, b, a}, currentIndex: 2, eligible: []uuid.UUID{a, b},
-			wantOrder: []uuid.UUID{a, b}, wantIndex: 0,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			order, index := reconcileMemberOrder(tt.order, tt.currentIndex, tt.eligible)
-			assert.Equal(t, tt.wantOrder, order)
-			assert.Equal(t, tt.wantIndex, index)
-		})
-	}
-}
-
 func ptrTime(t time.Time) *time.Time {
 	return &t
 }
@@ -824,8 +748,8 @@ func TestChoreService_TimeAwayIsAnnounced(t *testing.T) {
 	hub, events := recordEvents(t)
 	svc.SetHub(hub)
 	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	choreRepo.On("SetMemberAway", mock.Anything, groupID, user.ID, mock.Anything, mock.Anything).Return(nil, nil)
-	choreRepo.On("ClearMemberAway", mock.Anything, groupID, user.ID, mock.Anything).Return(nil)
+	choreRepo.On("SetMemberAway", mock.Anything, groupID, user.ID, mock.Anything).Return(nil, nil)
+	choreRepo.On("ClearMemberAway", mock.Anything, groupID, user.ID).Return(nil)
 
 	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
 	_, err := svc.SetAway(ctx, user, groupID, tomorrow, tomorrow)
