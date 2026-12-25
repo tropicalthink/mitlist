@@ -25,6 +25,7 @@ void main() {
       {String part = 'part one',
       String app = 'app',
       String worker = 'database',
+      String webApp = '',
       bool fresh = true}) {
     if (fresh && web.existsSync()) web.deleteSync(recursive: true);
     web.createSync();
@@ -76,11 +77,27 @@ void main() {
           },
         ]));
     put('fonts/InterVariable.ttf', 'the cut');
-    finishWebBuild(web, apiBase: 'https://api.example.org');
+    finishWebBuild(web, apiBase: 'https://api.example.org', webApp: webApp);
   }
 
   setUp(() => web = Directory.systemTemp.createTempSync('finish_web'));
   tearDown(() => web.deleteSync(recursive: true));
+
+  test('a pasted link shows its picture: by its whole address where known', () {
+    build();
+    expect(page(),
+        contains('<meta property="og:image" content="/icons/link-card.png">'));
+    expect(page(), isNot(contains('og:url')));
+    build(webApp: 'https://app.example.org/');
+    expect(
+        page(),
+        contains(
+            '<meta property="og:url" content="https://app.example.org/">'));
+    expect(
+        page(),
+        contains('<meta property="og:image" '
+            'content="https://app.example.org/icons/link-card.png">'));
+  });
 
   test('an open tab of a build before the hashes still gets its files', () {
     build();

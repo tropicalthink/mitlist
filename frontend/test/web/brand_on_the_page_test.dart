@@ -113,6 +113,21 @@ void main() {
             'height:${kInviteMarkHeight.round()}px;'));
   });
 
+  test('a link pasted in a chat shows the name, the line and the squirrel', () {
+    final picture = RegExp(r'<meta property="og:image" content="/([^"]+)">')
+        .firstMatch(index)![1]!;
+    final card = img.decodePng(File('web/$picture').readAsBytesSync())!;
+    expect((card.width, card.height), (1200, 630));
+    expect(index, contains('<meta property="og:image:width" content="1200">'));
+    expect(index, contains('<meta property="og:image:height" content="630">'));
+    // Chats drop a picture that is too heavy.
+    expect(File('web/$picture').lengthSync(), lessThan(300 * 1024));
+    expect(
+        index,
+        contains('<meta property="og:title" '
+            'content="mitlist: the trick to living together">'));
+  });
+
   test('the tab has the hand-placed 16 and the smooth 32', () {
     for (final (file, side) in [('favicon.png', 16), ('favicon-32.png', 32)]) {
       expect(

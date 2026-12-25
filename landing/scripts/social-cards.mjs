@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
 const url = (file) => pathToFileURL(path.join(pub, file)).href;
 const { C } = K;
 
-const card = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
+const card = (lang, address = "mitlist.me") => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
 @font-face { font-family: Grotesk; src: url("${url("fonts/grotesk.woff2")}"); font-weight: 500 700; }
 @font-face { font-family: Inter; src: url("${url("fonts/inter.woff2")}"); font-weight: 400 600; }
 * { box-sizing: border-box; margin: 0; }
@@ -33,7 +33,7 @@ p { margin-top: 30px; font-size: 26px; color: #5a5147; }
 <div class="copy">
   <svg class="name" viewBox="${K.WORDBOX}">${K.wordmark()}</svg>
   <h1>${line[lang]}</h1>
-  <p>mitlist.me</p>
+  ${address ? `<p>${address}</p>` : ""}
 </div>
 <div class="sheet"><svg viewBox="${K.PAPERBOX}">${K.paper()}</svg></div>
 </body></html>`;
@@ -48,5 +48,16 @@ for (const lang of Object.keys(line)) {
   await page.screenshot({ path: path.join(out, `${lang}.png`) });
   fs.rmSync(html);
   console.log(`social/${lang}.png`);
+}
+// The app's own card, for a link to it pasted in a chat (frontend/web/index.html).
+// It names no address: a self-hosted app shows it too.
+{
+  const html = path.join(out, ".app.html");
+  fs.writeFileSync(html, card("en", ""));
+  await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: path.join(here, "../../frontend/web/icons/link-card.png") });
+  fs.rmSync(html);
+  console.log("frontend/web/icons/link-card.png");
 }
 await browser.close();
