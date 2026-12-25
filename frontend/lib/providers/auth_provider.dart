@@ -8,6 +8,7 @@ import '../exceptions.dart';
 import 'list_provider.dart' show appDatabaseProvider;
 import '../services/widgets/widget_bridge.dart';
 import 'home_widgets_provider.dart' show widgetBridgeProvider;
+import 'oauth_provider.dart' show serverProvidersAnswerProvider;
 import '../utils/silent_failure.dart';
 
 /// Provider for the AuthService instance.
@@ -75,6 +76,12 @@ final isGuestProvider = StateProvider<bool>((ref) => false);
 /// Bootstraps auth state from persisted session data on app start.
 final authBootstrapProvider = FutureProvider<bool>((ref) async {
   final authService = await ref.read(authServiceProviderAsync.future);
+  // Nobody was signed in on this device: its first screen waits for what the
+  // server offers (`/oauth/providers`), so that is asked beside the session
+  // question, not after it.
+  if (authService.localDataOwner == null) {
+    unawaited(ref.read(serverProvidersAnswerProvider.future));
+  }
   return authService.bootstrapSession();
 });
 

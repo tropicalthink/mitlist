@@ -20,6 +20,7 @@ import 'services/server_language_sync.dart' show effectiveLanguageCode;
 import 'utils/app_update.dart';
 import 'utils/loaded_prefs.dart';
 import 'utils/other_tabs.dart';
+import 'utils/saved_answers.dart';
 import 'utils/url_strategy.dart';
 import 'widgets/item_icon.dart';
 
@@ -55,6 +56,7 @@ Future<void> main() async {
 
   // Apply a self-hoster's server choice before anything touches the network.
   final prefs = loadedPrefs = await SharedPreferences.getInstance();
+  SavedAnswers.startFrom(prefs);
   ApiConfig.setRuntimeBaseUrl(prefs.getString(ApiConfig.serverUrlKey));
   followSessionInOtherTabs();
 
