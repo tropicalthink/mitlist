@@ -21,16 +21,25 @@ Widget _harness({
   );
 }
 
-double? _dx(WidgetTester tester) {
-  final finder = find.byType(Transform);
-  if (finder.evaluate().isEmpty) return null;
-  return tester.widget<Transform>(finder.first).transform.getTranslation().x;
-}
+double _dx(WidgetTester tester) => tester
+    .widget<Transform>(find.byType(Transform).first)
+    .transform
+    .getTranslation()
+    .x;
 
-double? _opacity(WidgetTester tester) {
-  final finder = find.byType(Opacity);
-  if (finder.evaluate().isEmpty) return null;
-  return tester.widget<Opacity>(finder.first).opacity;
+/// Counts how often it is made: a branch that is lifted out and put back
+/// keeps its state, but is built again.
+class _Branch extends StatelessWidget {
+  const _Branch({required super.key, required this.onBuild});
+  final VoidCallback onBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    // As every screen does; what is moved is built again for this.
+    Directionality.of(context);
+    onBuild();
+    return const Text('all tabs');
+  }
 }
 
 void main() {
@@ -39,8 +48,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('branch 0'), findsOneWidget);
-    expect(_dx(tester), isNull);
-    expect(_opacity(tester), isNull);
+    expect(_dx(tester), 0);
   });
 
   testWidgets('slides a later branch in from the leading side', (tester) async {
@@ -50,10 +58,12 @@ void main() {
     await tester.pumpWidget(_harness(index: 2));
     await tester.pump(const Duration(milliseconds: 20));
 
-    final dx = _dx(tester)!;
+    final dx = _dx(tester);
     expect(dx, greaterThan(0));
     expect(dx, lessThanOrEqualTo(ShellBranchSwitcher.travel));
-    expect(_opacity(tester), lessThan(1));
+    // There to read from the first frame: it slides, it does not fade.
+    expect(find.byType(Opacity), findsNothing);
+    expect(find.byType(FadeTransition), findsNothing);
   });
 
   testWidgets('slides the other way when moving back', (tester) async {
@@ -76,16 +86,14 @@ void main() {
     expect(_dx(tester), lessThan(0));
   });
 
-  testWidgets('settles with no transform or opacity layer left behind',
-      (tester) async {
+  testWidgets('settles in place', (tester) async {
     await tester.pumpWidget(_harness(index: 0));
     await tester.pumpAndSettle();
     await tester.pumpWidget(_harness(index: 2));
     await tester.pumpAndSettle();
 
     expect(find.text('branch 2'), findsOneWidget);
-    expect(_dx(tester), isNull);
-    expect(_opacity(tester), isNull);
+    expect(_dx(tester), 0);
   });
 
   testWidgets('does not slide while the shell is restoring the last tab',
@@ -97,8 +105,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('branch 3'), findsOneWidget);
-    expect(_dx(tester), isNull);
-    expect(_opacity(tester), isNull);
+    expect(_dx(tester), 0);
   });
 
   testWidgets('with reduced motion the branch arrives instantly',
@@ -110,7 +117,25 @@ void main() {
     await tester.pump();
 
     expect(find.text('branch 4'), findsOneWidget);
-    expect(_dx(tester), isNull);
-    expect(_opacity(tester), isNull);
+    expect(_dx(tester), 0);
+  });
+
+  testWidgets('the tabs are not built again for the slide', (tester) async {
+    var builds = 0;
+    final tabs = _Branch(key: GlobalKey(), onBuild: () => builds++);
+    Widget shell(int index, {bool animate = true}) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(),
+            child: ShellBranchSwitcher(
+                index: index, animate: animate, child: tabs),
+          ),
+        );
+    await tester.pumpWidget(shell(0, animate: false));
+    // The launch is over and motion is on; a tap; the slide ends.
+    await tester.pumpWidget(shell(0));
+    await tester.pumpWidget(shell(2));
+    await tester.pumpAndSettle();
+    expect(builds, 1);
   });
 }
