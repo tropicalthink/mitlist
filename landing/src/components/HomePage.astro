@@ -90,9 +90,7 @@ const jsonLd = {
       <div class="wrap">
         <div class="hero__top">
           <div class="hero__words">
-            <p class="stamp">{copy.beta}</p>
             <h1 class="display">{line[language]}</h1>
-            <p class="hero__says">{copy.headline}</p>
           </div>
           <HeroSquirrel />
         </div>
@@ -201,7 +199,6 @@ const jsonLd = {
   /* The squirrel sits on the list: its feet are 9 % above the bottom of its square, so that much hangs over the list's edge. */
   .hero__top { --squirrel: clamp(13rem, 21vw, 19rem); --below: clamp(2rem, 1rem + 3.5vw, 4rem); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 2rem; }
   .hero__top :global(.squirrel) { position: relative; z-index: 1; margin-bottom: calc(-1 * var(--below) - .09 * var(--squirrel)); }
-  .hero__says { margin-top: clamp(1rem, .6rem + 1.2vw, 1.75rem); max-width: 26ch; font: 500 clamp(1.3rem, 1.1rem + .9vw, 1.75rem)/1.25 var(--font-title); letter-spacing: -.015em; text-wrap: balance; }
   .hero__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(2rem, 6vw, 5.5rem); align-items: start; margin-top: clamp(2rem, 1rem + 3.5vw, 4rem); }
   .hero__copy { display: grid; gap: 1.25rem; }
   .hero .lead { max-width: 30ch; }

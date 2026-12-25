@@ -6,8 +6,6 @@ export interface HomeCopy {
   /** Alt text of the social card (public/social/card-{language}.png). */
   socialAlt: string;
   metaDescription: string;
-  beta: string;
-  headline: string;
   intro: string;
   openApp: string;
   availability: string;
@@ -31,8 +29,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     metaTitle: "Shared shopping list, chores and bills app | mitlist",
     socialAlt: "mitlist. The trick to living together. A red squirrel holds an acorn in both paws.",
     metaDescription: "One app for flatmates, couples and families: shared shopping lists, chore rotation, split bills, meal plans and a calendar. Free for up to four people.",
-    beta: "Now in public beta",
-    headline: "One shared place for the life you manage together.",
     intro: "Shopping, chores, bills and meals, in one app for everyone at home.",
     openApp: "Open mitlist",
     availability: "Free for households of up to four.",
@@ -91,8 +87,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     metaTitle: "Gemeinsame Einkaufsliste, Putzplan & Kosten teilen | mitlist",
     socialAlt: "mitlist. List zum Mitleben. Ein rotes Eichhörnchen hält eine Eichel in beiden Pfoten.",
     metaDescription: "Eine App für WG, Paare und Familien: gemeinsame Einkaufsliste, Putzplan, Kosten teilen, Essensplaner und Kalender. Kostenlos für bis zu vier Personen.",
-    beta: "Jetzt in der öffentlichen Beta",
-    headline: "Ein gemeinsamer Ort für alles, was du mit deinem Haushalt organisierst.",
     intro: "Einkauf, Putzplan, Kosten und Essen in einer App für alle zu Hause.",
     openApp: "mitlist öffnen",
     availability: "Kostenlos für Haushalte mit bis zu vier Personen.",
@@ -151,8 +145,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     metaTitle: "Lista de la compra compartida, tareas y gastos | mitlist",
     socialAlt: "mitlist. Lista para convivir. Una ardilla roja sostiene una bellota con las dos patas.",
     metaDescription: "Para pisos compartidos, parejas y familias: lista de la compra compartida, reparto de tareas, gastos compartidos y menú semanal. Gratis hasta cuatro personas.",
-    beta: "Ya en beta pública",
-    headline: "Un lugar compartido para todo lo que organizas con tu hogar.",
     intro: "Compra, tareas, gastos y comidas en una sola app para toda la casa.",
     openApp: "Abrir mitlist",
     availability: "Gratis para hogares de hasta cuatro personas.",
@@ -211,8 +203,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     metaTitle: "Liste de courses partagée, tâches et dépenses | mitlist",
     socialAlt: "mitlist. Vivre ensemble, avec astuce. Un écureuil roux tient un gland entre ses pattes.",
     metaDescription: "Colocation, couple ou famille : liste de courses partagée, tâches ménagères en rotation, dépenses partagées et planning repas. Gratuit jusqu’à quatre personnes.",
-    beta: "Désormais en bêta publique",
-    headline: "Un espace commun pour tout ce que tu organises avec ton foyer.",
     intro: "Courses, ménage, dépenses et repas dans une seule app pour toute la maison.",
     openApp: "Ouvrir mitlist",
     availability: "Gratuit pour les foyers de quatre personnes maximum.",
@@ -271,8 +261,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
     metaTitle: "Gedeelde boodschappenlijst, taken en kosten | mitlist",
     socialAlt: "mitlist. De lijst met een list. Een rode eekhoorn houdt een eikel in beide pootjes.",
     metaDescription: "Voor studentenhuis, stel en gezin: gedeelde boodschappenlijst, schoonmaakrooster, kosten delen, weekmenu en agenda. Gratis voor huishoudens tot vier personen.",
-    beta: "Nu in openbare bèta",
-    headline: "Eén gedeelde plek voor alles wat je met je huishouden regelt.",
     intro: "Boodschappen, klusjes, kosten en eten in één app voor iedereen thuis.",
     openApp: "Open mitlist",
     availability: "Gratis voor huishoudens tot vier personen.",
