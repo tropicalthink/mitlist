@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/pashagolub/pgxmock/v4"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 	mailservice "github.com/mitlist-app/mitlist/internal/services/mail"
@@ -333,5 +335,46 @@ func TestOnboardingTips_UnsubscribeLinkNamesTheLanguage(t *testing.T) {
 	}
 	if !strings.Contains(link, "lang=de") {
 		t.Errorf("List-Unsubscribe = %q, want it to name lang=de", link)
+	}
+}
+
+// Mia had two flatmates in by the first evening, and the next day an email
+// told her that a household of one is just a to-do list.
+func TestOnboardingTips_SayNothingAHouseholdDoesAlready(t *testing.T) {
+	steps := func(c onboardingCandidate) (keys []string) {
+		for _, step := range onboarding.Steps {
+			if c.wants(step) {
+				keys = append(keys, step.Key)
+			}
+		}
+		return keys
+	}
+	assert.Equal(t, []string{"day1-household", "day3-lists", "day30-checkin"}, steps(onboardingCandidate{}))
+	assert.Equal(t, []string{"day3-lists", "day7-money", "day14-chores", "day30-checkin"}, steps(onboardingCandidate{LivesWithOthers: true}))
+	assert.Equal(t, []string{"day3-lists", "day30-checkin"}, steps(onboardingCandidate{LivesWithOthers: true, SharesMoney: true, HasChores: true}))
+}
+
+// An account made at ten in the evening had its first tip at six the next.
+func TestOnboardingTips_ComeByDay(t *testing.T) {
+	created := time.Date(2027, time.March, 1, 21, 0, 0, 0, time.UTC) // 22:00 in Berlin
+	berlin := onboardingCandidate{ID: uuid.New(), Email: "b@example.com", CreatedAt: created, TimeZone: "Europe/Berlin"}
+	auckland := onboardingCandidate{ID: uuid.New(), Email: "a@example.com", CreatedAt: created, TimeZone: "Pacific/Auckland"}
+	sent := map[string]time.Time{}
+	repo := &fakeOnboardingRepo{candidates: []onboardingCandidate{berlin, auckland}, ledger: map[uuid.UUID]map[string]onboardingLedgerEntry{}}
+	for at := created; at.Before(created.Add(48 * time.Hour)); at = at.Add(time.Hour) {
+		mail := &fakeMailer{}
+		job := newOnboardingTips(repo, mail, logger.New("test"))
+		job.now = func() time.Time { return at }
+		job.run(context.Background())
+		for _, m := range mail.sent {
+			sent[m.to] = at
+		}
+	}
+	for _, c := range []onboardingCandidate{berlin, auckland} {
+		zone, err := time.LoadLocation(c.TimeZone)
+		require.NoError(t, err)
+		require.Contains(t, sent, c.Email)
+		hour := sent[c.Email].In(zone).Hour()
+		assert.True(t, hour >= 9 && hour < 20, "%s got it at %d", c.Email, hour)
 	}
 }

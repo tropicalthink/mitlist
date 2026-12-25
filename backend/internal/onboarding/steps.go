@@ -128,11 +128,11 @@ var Steps = []Step{
 		Intro:   "You have had mitlist for a month. Three more things worth a look.",
 		Tips: []Tip{
 			{Title: "Recipes from anywhere", Body: "Paste a link to a recipe and mitlist imports it, ingredients and all. Plan it for a day and the ingredients are one tap from the shopping list.", Path: "/recipes"},
-			{Title: "A weekly summary, if you want one", Body: "Turn on the weekly digest under notifications and get one email a week with what happened in the household. Off by default.", Path: "/you/notification-preferences"},
+			{Title: "The week at a glance", Body: "Every Monday morning mitlist sums up the week before: what was bought, cooked, cleaned and paid. If that is not for you, switch the weekly summary off under notifications.", Path: "/you/notification-preferences"},
 			{Title: "Tell us what is missing", Body: "The feedback board is where features come from. If something is clumsy, say so; we read all of it.", Path: "/you/feature-board"},
 		},
 		HeroFilename: "day30-checkin.jpg",
-		HeroAlt:      "Discover recipes, weekly summaries, smart-home tools, and feedback",
+		HeroAlt:      "Discover recipes, weekly summaries, and feedback",
 		CTALabel:     "Open mitlist",
 		CTAPath:      "/home",
 	},
