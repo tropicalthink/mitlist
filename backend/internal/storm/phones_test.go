@@ -162,6 +162,13 @@ func (w *world) phones(seed int64) *life {
 					s.method, s.body = "DELETE", nil
 				case k < 91 && size == 1:
 					s.method, s.path, s.body = "POST", s.path+"/restore", nil
+				case k < 93:
+					s.method, s.path, s.line, s.body = "POST", base+"/clear", "", m{"only_checked": true}
+				case k < 96:
+					s.method, s.path, s.line = "POST", "/lists/"+list+"/reorder", ""
+					order := slices.Clone(lines)
+					r.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
+					s.body = m{"item_ids": order}
 				default:
 					s.method, s.path, s.line = "POST", base, ""
 					s.body = m{"name": l.name("lin"), "quantity": float64(1 + r.Intn(3))}
@@ -324,12 +331,12 @@ func (l *life) fits(home, list string, all []*said, first []string, exact bool) 
 		Price                *float64
 		Event                bool
 	}
-	rows := map[string]*row{}
+	rows, base := map[string]*row{}, "/lists/"+list+"/items"
 	var added float64
 	for _, raw := range l.w.strings(`
 		SELECT jsonb_build_object('ID', i.id, 'Name', i.name, 'Note', i.note, 'Unit', i.unit, 'Quantity', i.quantity,
 			'Checked', i.checked, 'Gone', i.deleted_at IS NOT NULL, 'Price', i.price_cents,
-			'Event', EXISTS (SELECT 1 FROM sse_events e WHERE e.group_id = $1 AND e.payload->>'item_id' = i.id::text AND e.created_at >= i.updated_at))::text
+			'Event', EXISTS (SELECT 1 FROM sse_events e WHERE e.group_id = $1 AND (e.payload->>'item_id' = i.id::text OR e.event_type IN ('list:items_cleared', 'list:items_reordered')) AND e.created_at >= i.updated_at))::text
 		FROM list_items i WHERE i.list_id = $2`, home, list) {
 		var got row
 		if err := json.Unmarshal([]byte(raw), &got); err != nil {
@@ -359,6 +366,27 @@ func (l *life) fits(home, list string, all []*said, first []string, exact bool) 
 		case s.status == 401 || s.status == 403 || s.status == 400 || s.status == 422:
 			if s.by.left.Load() == 0 {
 				l.wrong("%s: refused though nothing stands against it: %s", s, s.raw)
+			}
+			continue
+		}
+		if strings.HasSuffix(s.path, "/reorder") {
+			// Lines that are gone by now are no reason to refuse it.
+			if !s.ok() {
+				l.wrong("%s: refused for nothing: %s", s, s.raw)
+			}
+			continue
+		}
+		if strings.HasSuffix(s.path, "/clear") {
+			var got struct {
+				Cleared []string `json:"deleted_ids"`
+			}
+			if json.Unmarshal([]byte(s.raw), &got) != nil || !s.ok() {
+				l.wrong("%s: answers %s", s, s.raw)
+			}
+			for _, line := range got.Cleared {
+				one := *s
+				one.method, one.path, one.body, one.line = "DELETE", base+"/"+line+" (cleared)", nil, line
+				of[line] = append(of[line], &one)
 			}
 			continue
 		}
@@ -513,7 +541,12 @@ func (l *life) sentOnceMore(all []*said, before string) {
 		if s.key == "" || s.by.left.Load() != 0 || !s.ok() || strings.HasSuffix(s.path, "/restore") {
 			continue
 		}
+		told := l.w.count("SELECT count(*) FROM sse_events")
 		a := l.call(int(s.sent%2), &s.by.person, "POST", "/lists/ops", nil, m{"ops": []m{{"method": s.method, "path": s.path, "idempotency_key": s.key, "body": s.body}}}, 0)
+		if now := l.w.count("SELECT count(*) FROM sse_events"); now != told {
+			l.wrong("%s, sent again, is told to the household again: %v", s,
+				l.w.strings(fmt.Sprintf("SELECT id || ' ' || event_type || ' ' || payload::text || ' ' || created_at::text || ' now ' || clock_timestamp()::text FROM (SELECT * FROM sse_events ORDER BY id DESC LIMIT %d) e", now-told)))
+		}
 		var res struct {
 			Results []struct {
 				Status int             `json:"status"`
