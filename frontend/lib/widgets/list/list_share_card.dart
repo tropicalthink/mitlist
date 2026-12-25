@@ -9,7 +9,7 @@ import '../../l10n/app_language.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
+import '../brand/brand_mark.dart';
 import 'list_item_line.dart';
 
 /// How many lines the shared picture draws before "…and N more".
@@ -39,81 +39,87 @@ class ListShareCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final shown = items.take(kListShareCardLines).toList();
     final more = items.length - shown.length;
-    return Material(
-      color: scheme.surface,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: scheme.outlineVariant),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-              child: Text(
-                householdName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md,
-                MitlistSpacing.xs,
-                MitlistSpacing.md,
-                MitlistSpacing.sm,
-              ),
-              child: Text(
-                listName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(color: scheme.onSurface),
-              ),
-            ),
-            Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
-            for (final item in shown)
-              ListItemLine(
-                item: item,
-                showPicture: true,
-                currency: currency,
-                onToggle: (_) {},
-                onEdit: () {},
-              ),
-            if (more > 0)
+    // No tooltips in a picture: one in a line would ask for an overlay,
+    // which a tree drawn off screen does not have.
+    return TooltipVisibility(
+      visible: false,
+      child: Material(
+        color: scheme.surface,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                  MitlistSpacing.md,
-                  0,
-                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
                 child: Text(
-                  l10n.listShareMore(more),
-                  style: theme.textTheme.bodyMedium
+                  householdName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md,
-                MitlistSpacing.md,
-                MitlistSpacing.md,
-                0,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MitlistSpacing.md,
+                  MitlistSpacing.xs,
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                ),
+                child: Text(
+                  listName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(color: scheme.onSurface),
+                ),
               ),
-              child: Text(
-                'mitlist',
-                textAlign: TextAlign.end,
-                style: MitlistTypography.logo(color: scheme.onSurfaceVariant)
-                    .copyWith(fontSize: 16),
+              Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+              for (final item in shown)
+                ListItemLine(
+                  item: item,
+                  showPicture: true,
+                  currency: currency,
+                  onToggle: (_) {},
+                  onEdit: () {},
+                ),
+              if (more > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    MitlistSpacing.md,
+                    MitlistSpacing.sm,
+                    MitlistSpacing.md,
+                    0,
+                  ),
+                  child: Text(
+                    l10n.listShareMore(more),
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MitlistSpacing.md,
+                  MitlistSpacing.md,
+                  MitlistSpacing.md,
+                  0,
+                ),
+                // The name alone, small and in the quiet ink: this is the
+                // household's list, not an advertisement. Painted, not loaded,
+                // so it is on the one frame the picture is taken of.
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: BrandName(height: 13, ink: scheme.onSurfaceVariant),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
 import 'focus_ring.dart';
+import 'spinner.dart';
 
 enum AppButtonVariant { solid, outline, ghost, soft }
 
@@ -186,14 +187,9 @@ class _AppButtonState extends State<AppButton> {
   bool get _spinsOverLabel =>
       widget.isLoading && widget.icon == null && widget.text != null;
 
-  Widget _spinner(Color foreground) => SizedBox(
-        width: MitlistSpacing.space4,
-        height: MitlistSpacing.space4,
-        child: CircularProgressIndicator(
-          strokeWidth: MitlistSpacing.space1 / 2,
-          valueColor: AlwaysStoppedAnimation<Color>(foreground),
-        ),
-      );
+  /// In the label's colour: one ink on the button's ground.
+  Widget _spinner(Color foreground) =>
+      AppSpinner(size: AppSpinnerSize.sm, color: foreground);
 
   Widget _buildLeading(Color foreground, Duration duration) {
     Widget current;

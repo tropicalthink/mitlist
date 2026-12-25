@@ -27,6 +27,8 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class NotificationPreferencesScreen extends ConsumerStatefulWidget {
   const NotificationPreferencesScreen({super.key, this.browserCannot});
@@ -423,7 +425,7 @@ class _NotificationPreferencesScreenState
                         ),
                       )),
             )
-          : RefreshIndicator(
+          : AppRefresh(
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
@@ -606,11 +608,7 @@ class _ToggleRow extends StatelessWidget {
                   child: SizedBox(
                     width: MitlistSpacing.space4,
                     height: MitlistSpacing.space4,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor:
-                          AlwaysStoppedAnimation(theme.colorScheme.primary),
-                    ),
+                    child: AppSpinner(size: AppSpinnerSize.sm),
                   ),
                 )
               else

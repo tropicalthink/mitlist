@@ -1,0 +1,22 @@
+---
+// The paper squirrel (brand/mark/squirrel-paper.svg). It is a still drawing in the page, so it is there without
+// script and with reduced motion; once the page has time, src/scripts/squirrel.ts lays the acting sheets over
+// the same square: come from the right and the acorn is gone, come from the left and you catch it.
+// Its width is --squirrel on any parent. It says nothing, so screen readers pass it.
+import { paper } from "../data/squirrel";
+---
+<div class="squirrel" data-squirrel aria-hidden="true">
+  <svg class="squirrel__filters" width="0" height="0"><defs set:html={paper.filters} /></svg>
+  <svg class="squirrel__still" viewBox={paper.box} set:html={paper.still} />
+  <div class="squirrel__stage" id="stage"></div>
+</div>
+
+<style>
+  .squirrel { position: relative; width: var(--squirrel, 300px); aspect-ratio: 1; flex: none; -webkit-tap-highlight-color: transparent; }
+  .squirrel__filters { position: absolute; }
+  .squirrel__still, .squirrel__stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .squirrel__stage { touch-action: pan-y; }
+  .squirrel[data-acting] .squirrel__still { visibility: hidden; }
+  .squirrel[data-acting] .squirrel__stage { cursor: pointer; }
+  .squirrel :global(.ly) { position: absolute; max-width: none; overflow: visible; will-change: transform; pointer-events: none; }
+</style>

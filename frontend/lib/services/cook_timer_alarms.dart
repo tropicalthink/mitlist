@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../theme/colors.dart';
 import 'prompt_budget.dart';
 
 /// The alarm of one running cook-mode timer: a notification the phone shows
@@ -121,8 +122,9 @@ class LocalCookTimerAlarms implements CookTimerAlarms {
   Future<bool> _init() => _ready ??= _guard(() async {
         final ready = await _plugin.initialize(
           settings: const InitializationSettings(
-            // The widgets' fork and knife: a status bar icon is a silhouette.
-            android: AndroidInitializationSettings('ic_widget_meal'),
+            // The squirrel in one ink, as a push shows it: the status bar
+            // says which app, the words say it is a timer.
+            android: AndroidInitializationSettings('ic_stat_mitlist'),
             // Permission is asked when a timer starts, never on start-up.
             iOS: DarwinInitializationSettings(
               requestAlertPermission: false,
@@ -180,6 +182,7 @@ class LocalCookTimerAlarms implements CookTimerAlarms {
               importance: Importance.high,
               priority: Priority.high,
               category: AndroidNotificationCategory.reminder,
+              color: MitlistColors.primary500,
             ),
             iOS: const DarwinNotificationDetails(
               presentAlert: false,

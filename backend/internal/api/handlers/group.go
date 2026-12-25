@@ -61,7 +61,7 @@ const (
 // first name. A malformed code gets the same 404 as an unknown one.
 func (h *GroupHandler) PreviewInvitePublic(w http.ResponseWriter, r *http.Request) {
 	if !middleware.CheckLimit(
-		"ratelimit:invite-preview:ip:"+middleware.ExtractIP(r),
+		"ratelimit:invite-preview:ip:"+middleware.LimitAddress(r),
 		invitePreviewBurst, invitePreviewRefill,
 	) {
 		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
@@ -74,7 +74,7 @@ func (h *GroupHandler) PreviewInvitePublic(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	ctx := services.WithClientIP(r.Context(), middleware.LimitAddress(r))
 	preview, err := h.service.PreviewInvitePublic(ctx, code)
 	if err != nil {
 		api.RespondError(w, err)
@@ -263,7 +263,7 @@ func (h *GroupHandler) PreviewInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	ctx := services.WithClientIP(r.Context(), middleware.LimitAddress(r))
 	preview, err := h.service.PreviewInvite(ctx, user.ID, code)
 	if err != nil {
 		api.RespondError(w, err)
@@ -291,7 +291,7 @@ func (h *GroupHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	ctx := services.WithClientIP(r.Context(), middleware.LimitAddress(r))
 	joined, err := h.service.JoinGroup(ctx, user.ID, req.Code)
 	if err != nil {
 		api.RespondError(w, err)

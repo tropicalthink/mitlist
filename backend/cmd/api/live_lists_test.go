@@ -528,12 +528,23 @@ func TestLiveContract(t *testing.T) {
 	g := h.ids["group"]
 	hears := s.listen(t, web, g, h.memTk, "app-member", "")
 	var events []json.RawMessage
+	var list string
+	// Only news of the contract's own list: on a busy machine the last
+	// changes of the seed are still on their way to a stream opened after them.
 	do := func(method, path string, body any) reply {
 		r := s.doAs("app-owner", method, path, body, h.ownerTok)
-		events = append(events, json.RawMessage(hears.next().raw))
-		return r
+		if list == "" {
+			list = idOf(t, r, "list")
+		}
+		for {
+			ev := hears.next()
+			if ev.Payload["list_id"] == list {
+				events = append(events, oneOrder(t, []byte(ev.raw)))
+				return r
+			}
+		}
 	}
-	list := idOf(t, do("POST", "/lists", map[string]any{"group_id": g, "name": "Groceries", "type": "shopping"}), "list")
+	do("POST", "/lists", map[string]any{"group_id": g, "name": "Groceries", "type": "shopping"})
 	milk := idOf(t, do("POST", "/lists/"+list+"/items", map[string]any{"name": "Milk", "quantity": 1, "unit": "l", "note": ""}), "item")
 	bread := idOf(t, do("POST", "/lists/"+list+"/items", map[string]any{"name": "Bread", "quantity": 2, "unit": "", "note": "rye", "price_cents": 320}), "item")
 	do("PATCH", "/lists/"+list+"/items/"+milk, map[string]any{"checked": true})
@@ -573,6 +584,21 @@ func TestLiveContract(t *testing.T) {
 	want, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.Equal(t, string(want), string(got), "the app reads this: change both, then UPDATE_LIVE_CONTRACT=1")
+}
+
+// oneOrder writes a frame with its keys in one order. A frame sent live has
+// Go's order and one replayed from the stored event has jsonb's, and which of
+// the two a listener gets depends on how busy the machine is; to the app,
+// which reads by key, they are the same frame.
+func oneOrder(t *testing.T, frame []byte) json.RawMessage {
+	t.Helper()
+	d := json.NewDecoder(bytes.NewReader(frame))
+	d.UseNumber()
+	var v any
+	require.NoError(t, d.Decode(&v))
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	return b
 }
 
 var (

@@ -14,7 +14,7 @@
   // compares them.
   var WORDS = {
     en: {
-      tagline: "Your household, organized.",
+      tagline: "The trick to living together.",
       invited: "You're invited",
       from: "{name} invited you",
       toOne: "to {household} · {count} person",
@@ -34,7 +34,7 @@
       retry: "Retry",
     },
     de: {
-      tagline: "Dein Haushalt, gut sortiert.",
+      tagline: "List zum Mitleben.",
       invited: "Du bist eingeladen",
       from: "{name} hat dich eingeladen",
       toOne: "in {household} · {count} Person",
@@ -54,7 +54,7 @@
       retry: "Erneut versuchen",
     },
     fr: {
-      tagline: "Ton foyer, organisé.",
+      tagline: "Vivre ensemble, avec astuce.",
       invited: "On t’invite",
       from: "{name} t'invite",
       toOne: "à {household} · {count} personne",
@@ -74,7 +74,7 @@
       retry: "Réessayer",
     },
     es: {
-      tagline: "Tu hogar, organizado.",
+      tagline: "Lista para convivir.",
       invited: "Te han invitado",
       from: "{name} te ha invitado",
       toOne: "a {household} · {count} persona",
@@ -94,7 +94,7 @@
       retry: "Reintentar",
     },
     nl: {
-      tagline: "Jullie huishouden, overzichtelijk.",
+      tagline: "De lijst met een list.",
       invited: "Je bent uitgenodigd",
       from: "{name} heeft je uitgenodigd",
       toOne: "bij {household} · {count} persoon",
@@ -181,6 +181,9 @@
     var loading = document.getElementById('loading');
     if (!loading) return;
     loading.removeAttribute('aria-hidden');
+    // Nothing is loading any more.
+    var spin = loading.querySelector('.spin');
+    if (spin) spin.remove();
     var note = el('div');
     note.setAttribute('role', 'alert');
     var again = el('button', '', words.retry);
@@ -282,7 +285,13 @@
   function button(kind, text) {
     var b = el('button', 'b ' + kind);
     b.type = 'button';
-    b.appendChild(el('span', 'spin'));
+    // The app's spinner in the label's one ink; its shapes and keyframes
+    // are in index.html.
+    var spin = el('span', 'spin');
+    spin.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><g class="sq">' +
+      '<g class="sq-t"><use href="#mitlist-tail-ink"/></g>' +
+      '<g class="sq-a"><use href="#mitlist-acorn-ink"/></g></g></svg>';
+    b.appendChild(spin);
     b.appendChild(el('span', '', text));
     buttons.push(b);
     return b;
@@ -359,7 +368,11 @@
     door = el('div');
     door.id = 'invite';
     var page = el('main');
-    page.appendChild(el('p', 'logo', 'mitlist'));
+    // The squirrel with the name, drawn once in index.html.
+    var logo = el('p', 'logo');
+    logo.innerHTML = '<svg viewBox="0 0 902 256" role="img" aria-label="mitlist">' +
+      '<use href="#mitlist-mark"/></svg>';
+    page.appendChild(logo);
     page.appendChild(el('p', 'tagline', words.tagline));
 
     var card = el('section', 'card');
@@ -466,7 +479,8 @@
     'padding:calc(48px + env(safe-area-inset-top)) 16px',
     ' calc(16px + env(safe-area-inset-bottom));',
     'display:flex;flex-direction:column;align-items:stretch}',
-    '#invite .logo{font-weight:700;font-size:48px;line-height:48px;letter-spacing:-1px}',
+    // As the app's own welcome page shows them to someone invited: 64 high.
+    '#invite .logo svg{display:block;height:64px;width:225.5px}',
     '#invite .tagline{color:var(--muted);margin-top:8px}',
     '#invite .card{border:2px solid var(--ink);padding:24px;margin:32px 0 24px}',
     '#invite h1{font-weight:700;font-size:24px;line-height:32px;overflow-wrap:anywhere}',
@@ -496,13 +510,11 @@
     '#invite .outline{border-color:var(--control);margin-bottom:8px}',
     '#invite .mark,#invite .mark svg{display:block;width:20px;height:20px}',
     '#invite .busy .mark{display:none}',
-    '#invite .spin{display:none;width:16px;height:16px;border:2px solid currentColor;',
-    'border-right-color:transparent;border-radius:50%;animation:invite-turn 800ms linear infinite}',
-    '#invite .busy .spin{display:block}',
-    '@keyframes invite-turn{to{transform:rotate(1turn)}}',
+    '#invite .spin{display:none}#invite .spin,#invite .spin svg{width:16px;height:16px}',
+    '#invite .busy .spin,#invite .spin svg{display:block}',
     '#invite footer{margin-top:auto;padding-top:16px}',
     '@media (prefers-reduced-motion:reduce){#invite{animation:none}',
-    '#invite.gone{transition:none}#invite .spin{animation-duration:3s}}'
+    '#invite.gone{transition:none}}'
   ].join('');
 
   // What lib/services/invite_door_web.dart talks to.

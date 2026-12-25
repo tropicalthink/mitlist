@@ -274,6 +274,23 @@ void main() {
           (await repo.getExpensesByGroupOnce('group-1'))
               .singleWhere((e) => e.id == id);
 
+      test('a row\'s shares are decoded once, however often it is read',
+          () async {
+        await seedDinner();
+
+        final first = (await row('exp-owe')).splits!;
+        final again = (await row('exp-owe')).splits!;
+        expect(first.map((s) => s.userId), ['me', 'mate']);
+        // Money reads every expense several times as it opens.
+        expect(identical(first, again), isTrue);
+
+        // Other shares are other text, and read anew.
+        await repo.updateExpenseOfflineFirst(
+            'exp-owe', const UpdateExpenseRequest(amount: 9000));
+        expect(
+            (await row('exp-owe')).splits!.map((s) => s.amount), [4500, 4500]);
+      });
+
       test('an amount edit shows the new share before it is sent', () async {
         await seedDinner();
 

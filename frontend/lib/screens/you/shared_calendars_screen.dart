@@ -34,6 +34,7 @@ import '../../services/calendar_tour.dart'
 import '../../widgets/calendar_tour.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/app_refresh.dart';
 
 /// What the owner picks for a calendar in one household: the first choice
 /// offered is busy only; "not shared" is the default.
@@ -805,7 +806,7 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
     } else {
       final anyShared =
           connections.any((c) => c.calendars.any((cal) => cal.isShared));
-      body = RefreshIndicator(
+      body = AppRefresh(
         onRefresh: _load,
         // Every section is built (not lazily), so coach marks can find and
         // scroll to any of them.

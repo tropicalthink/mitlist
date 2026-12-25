@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import '../../widgets/scan_code.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart' show User;
@@ -20,7 +20,6 @@ import '../../utils/share_text.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import 'link_scan_screen.dart';
 import '../../theme/animations.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
 import '../../services/product_events.dart';
@@ -35,6 +34,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/spinner.dart';
 
 /// A signed-in person without a household.
 ///
@@ -882,7 +882,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                         padding: EdgeInsets.symmetric(
                           vertical: MitlistSpacing.xl,
                         ),
-                        child: CircularProgressIndicator(),
+                        child: AppSpinner.page(),
                       )
                     : Semantics(
                         label: l10n.inviteCodeLabel(code.trim()),
@@ -915,25 +915,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                   child: Semantics(
                     label: l10n.inviteQrSemantic,
                     child: Container(
-                      color: MitlistColors.neutral50,
+                      color: ScanCode.paper,
                       padding: const EdgeInsets.all(MitlistSpacing.sm),
-                      child: QrImageView(
+                      child: ScanCode(
                         data: buildWebInviteLink(
                           code,
                           base: ref.watch(inviteLinkBaseProvider).valueOrNull,
                         ),
-                        version: QrVersions.auto,
                         size: 132,
-                        backgroundColor: Colors.transparent,
-                        eyeStyle: const QrEyeStyle(
-                          color: MitlistColors.textPrimary,
-                        ),
-                        dataModuleStyle: const QrDataModuleStyle(
-                          color: MitlistColors.textPrimary,
-                        ),
-                        errorCorrectionLevel: QrErrorCorrectLevel.M,
-                        errorStateBuilder: (context, _) =>
-                            const SizedBox.shrink(),
                       ),
                     ),
                   ),

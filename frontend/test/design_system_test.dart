@@ -11,6 +11,7 @@ import 'package:mitlist/widgets/animated_strikethrough.dart';
 import 'package:mitlist/widgets/chip.dart';
 import 'package:mitlist/widgets/app_icon.dart';
 import 'package:mitlist/widgets/odometer.dart';
+import 'package:mitlist/widgets/brand/brand_spinner.dart';
 
 void main() {
   setUpAll(() {});
@@ -45,7 +46,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: AppButton(text: 'Loading', isLoading: true, onPressed: () {}),
       ));
-      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byType(BrandSpinner), findsWidgets);
     });
 
     testWidgets('renders with icon', (tester) async {

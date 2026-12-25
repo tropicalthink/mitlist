@@ -68,6 +68,8 @@ import '../../exceptions.dart';
 import '../../utils/connection_trouble.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -1460,7 +1462,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
               )
             else
               Expanded(
-                child: RefreshIndicator(
+                child: AppRefresh(
                   onRefresh: _load,
                   child: ListView.builder(
                     padding: const EdgeInsets.symmetric(
@@ -2304,7 +2306,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     if (_isLoading) {
       return withChoices(const SizedBox(
         height: 200,
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner.page()),
       ));
     }
     if (_error != null) {

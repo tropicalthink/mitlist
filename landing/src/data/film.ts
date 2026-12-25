@@ -5,8 +5,8 @@ import type { SiteLanguage } from "./site";
 
 /** A new cut gets a new number: browsers keep the files for a long time. */
 export const film = {
-  wide: { webp: "/film/film-1.webp", av1: "/film/film-1.av1.mp4", h264: "/film/film-1.mp4" },
-  tall: { webp: "/film/film-1-tall.webp", av1: "/film/film-1-tall.av1.mp4", h264: "/film/film-1-tall.mp4" },
+  wide: { webp: "/film/film-2.webp", av1: "/film/film-2.av1.mp4", h264: "/film/film-2.mp4" },
+  tall: { webp: "/film/film-2-tall.webp", av1: "/film/film-2-tall.av1.mp4", h264: "/film/film-2-tall.mp4" },
 };
 
 /** The videos are not in git (landing/film/README.md). Without them the page shows the picture alone. */

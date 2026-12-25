@@ -1,4 +1,4 @@
-The shared household, all in one place. Split expenses, rotate chores, manage shopping lists, and plan meals — free for households of up to four, with optional Premium for larger households. No ads.
+The trick to living together. Split expenses, rotate chores, manage shopping lists, and plan meals — free for households of up to four, with optional Premium for larger households. No ads.
 
 WHY MITLIST
 You're already paying rent. Why pay another subscription for apps that do less? mitlist is free and open source. Host it yourself in 5 minutes with Docker.

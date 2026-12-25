@@ -159,4 +159,102 @@ void main() {
     print(
         'PERF list-detail scans:\n${(await explainScans(db.executor, queries)).join('\n')}');
   });
+
+  // An add goes to the end of the list, and the list jumps there. It used to
+  // build every line on the way, a millisecond each: half a second for 500.
+  testWidgets('an add on a 500-line list builds the lines it lands among',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final db = AppDatabase(DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    await _seed(db, 500);
+    final remote = _Remote();
+    final repo = ListRepository(db: db, remote: remote, autoSync: false);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        grocerySeedProvider.overrideWith((ref) async {}),
+        listServiceProviderAsync.overrideWith((ref) async => remote),
+        listRepositoryProvider.overrideWith((ref) async => repo),
+        cachedGroupsProvider.overrideWith((ref) async => const []),
+        runningLowProvider
+            .overrideWith((ref, id) async => const <RestockSuggestion>[]),
+      ],
+      child: MaterialApp(
+        theme: MitlistTheme.light,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home:
+            const ListDetailScreen(listId: _lid, initialListName: 'Groceries'),
+      ),
+    ));
+    await _frames(tester, n: 120);
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .removeCurrentSnackBar(reason: SnackBarClosedReason.remove);
+    await _frames(tester);
+    expect(find.text('Item 0'), findsOneWidget);
+    expect(find.text('Item 499'), findsNothing);
+
+    final addLine = find.byKey(const ValueKey('list-add-line'));
+    await tester.tap(addLine);
+    await _frames(tester, n: 10);
+    final builds = BuildCounter()..start();
+    await tester.enterText(addLine, 'Eggs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _frames(tester, n: 90);
+    builds.stop();
+    // ignore: avoid_print
+    print('PERF list-detail add far: lines=${builds.of('ListItemLine')} '
+        'builds=${builds.total}\n  top: ${builds.top()}');
+
+    // The new line is on the screen, among its neighbours, and nothing
+    // stands in for a line any more.
+    expect(find.text('Eggs').hitTestable(), findsOneWidget);
+    expect(find.text('Item 499').hitTestable(), findsOneWidget);
+    expect(find.byKey(const ValueKey('passed-item-480')), findsNothing);
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('passed-')),
+        findsNothing);
+    expect(builds.of('ListItemLine'), lessThan(80),
+        reason: 'the lines on the way were built');
+
+    // The other way: adding what the first lines already hold jumps up to
+    // that line, past the 470 between.
+    builds.start();
+    await tester.enterText(addLine, 'Item 3');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _frames(tester, n: 90);
+    builds.stop();
+    // ignore: avoid_print
+    print('PERF list-detail jump up: lines=${builds.of('ListItemLine')} '
+        'builds=${builds.total}\n  top: ${builds.top()}');
+    expect(find.text('Item 3').hitTestable(), findsOneWidget);
+    expect(find.text('Item 499'), findsNothing);
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('passed-')),
+        findsNothing);
+    expect(builds.of('ListItemLine'), lessThan(80),
+        reason: 'the lines on the way were built');
+
+    // Scrolled on from there, every line is a real one, in its order.
+    await tester.drag(find.text('Item 3'), const Offset(0, 400));
+    await _frames(tester, n: 30);
+    expect(find.text('Item 0').hitTestable(), findsOneWidget);
+    await tester.fling(find.text('Item 3'), const Offset(0, -3000), 6000);
+    await _frames(tester, n: 200);
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('passed-')),
+        findsNothing);
+    expect(find.textContaining('Item ').hitTestable(), findsWidgets);
+  });
 }

@@ -18,6 +18,7 @@ import '../widgets/list/list_composer_bar.dart'
     show RuneLimitFormatter, kMaxListNameRunes;
 
 import '../widgets/app_toast.dart';
+import '../widgets/spinner.dart';
 
 enum _ListType { shopping, todo, custom }
 
@@ -273,7 +274,7 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
         if (_isLoadingGroups)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-            child: CircularProgressIndicator(),
+            child: AppSpinner.page(),
           )
         else if (_groups.isEmpty)
           Text(

@@ -476,10 +476,10 @@ abstract class AppLocalizations {
   /// **'Read and write'**
   String get homeAssistantReadWrite;
 
-  /// Subtitle under the app name on the welcome screen
+  /// The brand's line (D-118), under the name on the welcome screen and in About. Keep the full stop
   ///
   /// In en, this message translates to:
-  /// **'Your household, organized.'**
+  /// **'The trick to living together.'**
   String get welcomeTagline;
 
   /// Secondary sign-in button on the welcome screen

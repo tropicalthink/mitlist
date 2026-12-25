@@ -15,7 +15,6 @@ import '../../router_redirect.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/oauth_flow.dart';
 import '../../utils/open_in_app.dart';
@@ -26,6 +25,9 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/brand/brand_mark.dart';
+import '../../widgets/brand/squirrel_act.dart';
+import '../../widgets/brand/squirrel_motion.dart';
 import '../../widgets/google_logo.dart';
 import '../../widgets/guest_continue_button.dart';
 import 'cold_start_screen.dart';
@@ -242,7 +244,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _Masthead(l10n: l10n),
+                          _Masthead(l10n: l10n, beside: invited),
                           if (invited) ...[
                             const SizedBox(height: MitlistSpacing.xl),
                             _InviteCard(code: invite),
@@ -274,11 +276,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 }
 
-/// The wordmark and the one line under it.
+/// The squirrel, the name and the one line under it. The squirrel keeps
+/// whoever is here company (it breathes, blinks, looks at its acorn); with
+/// an invite it sits [beside] the name, as the page is the invitation's.
 class _Masthead extends StatelessWidget {
-  const _Masthead({required this.l10n});
+  const _Masthead({required this.l10n, required this.beside});
 
   final AppLocalizations l10n;
+  final bool beside;
 
   @override
   Widget build(BuildContext context) {
@@ -286,13 +291,18 @@ class _Masthead extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'mitlist',
-            style: MitlistTypography.logo(color: scheme.onSurface),
-          ),
-        ),
+        if (beside)
+          const BrandLockup(
+            height: kInviteMarkHeight,
+            header: true,
+            squirrel:
+                SquirrelMotion(act: SquirrelAct.idle, size: kInviteMarkHeight),
+          )
+        else ...[
+          const SquirrelMotion(act: SquirrelAct.idle, size: _aloneSize),
+          const SizedBox(height: MitlistSpacing.md),
+          const BrandName(height: 44, header: true),
+        ],
         const SizedBox(height: MitlistSpacing.sm),
         Text(
           l10n.welcomeTagline,
@@ -305,6 +315,12 @@ class _Masthead extends StatelessWidget {
     );
   }
 }
+
+const _aloneSize = 136.0;
+
+/// The squirrel's height beside the name on an invitation: the size
+/// web/invite_page.js draws them, which this page takes over from.
+const kInviteMarkHeight = 64.0;
 
 /// Google and Apple under the name field: one tap into the household with an
 /// account that is already saved. The invite rides along, so the callback

@@ -18,6 +18,7 @@ import '../widgets/chip.dart';
 import '../l10n/app_localizations.dart';
 
 import '../widgets/app_toast.dart';
+import '../widgets/spinner.dart';
 
 /// Editor for a household's chore zones (kitchen, bathroom, ...).
 ///
@@ -169,7 +170,7 @@ class _ChoreZonesSheetState extends ConsumerState<ChoreZonesSheet> {
     if (_isLoading) {
       return const Padding(
         padding: EdgeInsets.all(MitlistSpacing.xl),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner.page()),
       );
     }
 

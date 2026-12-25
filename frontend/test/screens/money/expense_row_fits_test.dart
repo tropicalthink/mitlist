@@ -185,4 +185,68 @@ void main() {
               'others under them');
     });
   }
+
+  // The timeline asks every expense whether its words fit beside its
+  // amounts. It measures a line once per shape, with zeros for the figures,
+  // which must be exactly as wide as the line itself.
+  for (final language in const ['en', 'de', 'fr', 'es', 'nl']) {
+    testWidgets('$language: a share line is as wide as its shape in zeros',
+        (tester) async {
+      await _pumpRows(tester, language);
+      final context = tester.element(find.byType(ExpenseTimelineBody));
+      for (final net in const [
+        -1,
+        7,
+        -19,
+        111,
+        -1820,
+        4747,
+        -98765,
+        123456,
+        -7111111,
+        99999999,
+      ]) {
+        for (final currency in const ['EUR', 'USD', 'CHF', 'JPY', 'SEK']) {
+          final widths = ExpenseTimelineBody.shareLineWidths(
+            context,
+            ExpenseDisplay(
+              id: 'e',
+              description: 'Wocheneinkauf',
+              amount: 54.6,
+              baseAmount: 54.6,
+              fxRate: 1,
+              baseCurrency: currency,
+              payer: 'Jonas',
+              currency: currency,
+              category: 'groceries',
+              date: DateTime(2026, 1, 2),
+              createdAt: DateTime(2026, 1, 2),
+              myNetMinor: net,
+            ),
+          )!;
+          expect(widths.asMeasured, widths.asWritten,
+              reason: '$net $currency in $language');
+        }
+      }
+    });
+  }
+
+  testWidgets('800 expenses are measured by shape, and once', (tester) async {
+    List<ExpenseDisplay> history() => [
+          for (var i = 0; i < 800; i++)
+            _expense('e$i', _categories[i % _categories.length],
+                myNet: (i.isEven ? -1 : 1) * (137 + i * 53)),
+        ];
+    final before = ExpenseTimelineBody.rowsMeasured;
+    await _pumpRows(tester, 'de', expenses: history());
+    final first = ExpenseTimelineBody.rowsMeasured - before;
+    // Four categories and a handful of amount lengths, each way. The limit
+    // only goes down.
+    expect(first, lessThanOrEqualTo(16),
+        reason: 'the timeline laid out $first lines to measure 800 rows');
+    // The same history read again (a refresh, a tab switch, a tick elsewhere).
+    await _pumpRows(tester, 'de', expenses: history());
+    expect(ExpenseTimelineBody.rowsMeasured - before, first,
+        reason: 'a rebuild measured the rows again');
+  });
 }

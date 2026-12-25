@@ -21,6 +21,7 @@ import '../widgets/app_input.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/spinner.dart';
 
 /// Files one recipe into a cookbook, from the recipe itself.
 ///
@@ -280,13 +281,10 @@ class _CookbookRow extends StatelessWidget {
             ),
           ),
           if (busy)
-            SizedBox(
+            const SizedBox(
               width: MitlistSpacing.space5,
               height: MitlistSpacing.space5,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: colorScheme.primary,
-              ),
+              child: AppSpinner(size: AppSpinnerSize.sm),
             )
           else
             AppIcon(name: 'plus', color: MitlistTones.of(context).primaryText),

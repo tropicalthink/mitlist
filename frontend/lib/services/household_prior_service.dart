@@ -156,17 +156,21 @@ class HouseholdPriorContext {
     required this.recentSince,
     required this.lifetimeCounts,
     required Map<String, _PriorItemStats> itemStats,
-    required Map<_ItemPair, int> pairCounts,
+    required Map<String, Map<String, int>> boughtWith,
     required this.totalPurchases,
     required this.vocabularySize,
   })  : _itemStats = itemStats,
-        _pairCounts = pairCounts;
+        _boughtWith = boughtWith;
 
   final DateTime builtAt;
   final DateTime recentSince;
   final Map<String, int> lifetimeCounts;
   final Map<String, _PriorItemStats> _itemStats;
-  final Map<_ItemPair, int> _pairCounts;
+
+  /// For each thing, the things it was bought together with and how often.
+  /// Asked per thing: a list of 500 lines used to be walked, pair by pair,
+  /// for every thing the household buys.
+  final Map<String, Map<String, int>> _boughtWith;
   final int totalPurchases;
   final int vocabularySize;
 
@@ -241,32 +245,47 @@ class HouseholdPriorService {
     }
   }
 
+  /// [listContextIds]: what is on the list. Whoever asks about many things
+  /// passes a [Set], which is then looked into and not walked.
   HouseholdPriorFeatures featuresFor(
     String canonicalItemId,
     HouseholdPriorContext context, {
-    List<String> listContextIds = const [],
+    Iterable<String> listContextIds = const [],
   }) {
     final stats = context._itemStats[canonicalItemId];
     if (stats == null) return const HouseholdPriorFeatures();
 
     var maxLift = 0.0;
     final candidateCount = context.lifetimeCounts[canonicalItemId] ?? 0;
-    if (candidateCount > 0 &&
+    final boughtWith = context._boughtWith[canonicalItemId];
+    if (boughtWith != null &&
+        candidateCount > 0 &&
         context.totalPurchases > 0 &&
         context.vocabularySize > 0) {
-      for (final otherId in listContextIds.toSet()) {
-        if (otherId == canonicalItemId) continue;
+      void weigh(String otherId, int pairCount) {
+        if (otherId == canonicalItemId || pairCount <= 0) return;
         final otherCount = context.lifetimeCounts[otherId] ?? 0;
-        if (otherCount <= 0) continue;
-        final pairCount =
-            context._pairCounts[_ItemPair.of(canonicalItemId, otherId)] ?? 0;
-        if (pairCount <= 0) continue;
+        if (otherCount <= 0) return;
         final conditional =
             (pairCount + 1) / (otherCount + context.vocabularySize);
         final marginal = (candidateCount + 1) /
             (context.totalPurchases + context.vocabularySize);
         final lift = math.log(conditional / marginal);
         if (lift > maxLift) maxLift = lift;
+      }
+
+      // The most any of them pulls, so the order they are asked in is free.
+      if (listContextIds is Set<String> &&
+          boughtWith.length < listContextIds.length) {
+        for (final MapEntry(key: otherId, value: pairCount)
+            in boughtWith.entries) {
+          if (listContextIds.contains(otherId)) weigh(otherId, pairCount);
+        }
+      } else {
+        for (final otherId in listContextIds) {
+          final pairCount = boughtWith[otherId];
+          if (pairCount != null) weigh(otherId, pairCount);
+        }
       }
     }
     final cooccurrence = maxLift.clamp(0.0, 3.0) / 3.0;
@@ -289,11 +308,12 @@ class HouseholdPriorService {
   }) {
     final threshold = floor ?? defaults.restockFloor;
     final scored = <ScoredPriorItem>[];
+    final onList = listContextIds.toSet();
     for (final entry in context._itemStats.entries) {
       final features = featuresFor(
         entry.key,
         context,
-        listContextIds: listContextIds,
+        listContextIds: onList,
       );
       final score = priorOnlyScore(features);
       if (score < threshold) continue;
@@ -408,16 +428,18 @@ class HouseholdPriorService {
       );
     }
 
-    final pairCounts = <_ItemPair, int>{};
+    // A pair stored both ways round is one pair: the later row says how often.
+    final boughtWith = <String, Map<String, int>>{};
     for (final row in cooccurrences) {
-      pairCounts[_ItemPair.of(row.itemAId, row.itemBId)] = row.count;
+      (boughtWith[row.itemAId] ??= {})[row.itemBId] = row.count;
+      (boughtWith[row.itemBId] ??= {})[row.itemAId] = row.count;
     }
     return HouseholdPriorContext._(
       builtAt: now,
       recentSince: recentSince,
       lifetimeCounts: Map.unmodifiable(lifetimeCounts),
       itemStats: Map.unmodifiable(itemStats),
-      pairCounts: Map.unmodifiable(pairCounts),
+      boughtWith: boughtWith,
       totalPurchases: lifetimeCounts.values.fold(0, (a, b) => a + b),
       vocabularySize: lifetimeCounts.length,
     );
@@ -446,23 +468,6 @@ class _PriorItemStats {
   final double dayOfWeek;
   final double estimatedIntervalDays;
   final int daysSince;
-}
-
-class _ItemPair {
-  const _ItemPair(this.a, this.b);
-
-  factory _ItemPair.of(String a, String b) =>
-      a.compareTo(b) <= 0 ? _ItemPair(a, b) : _ItemPair(b, a);
-
-  final String a;
-  final String b;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _ItemPair && other.a == a && other.b == b;
-
-  @override
-  int get hashCode => Object.hash(a, b);
 }
 
 class _PriorCacheEntry {

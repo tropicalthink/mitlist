@@ -236,6 +236,19 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode" />
+        <!-- What a push shows in the status bar: the squirrel in one ink
+             (res/drawable-*/ic_stat_mitlist.png, rendered by
+             landing/scripts/brand-icons.mjs), in the app's orange where
+             Android colours it. The cook timer's alarm shows the same
+             (lib/services/cook_timer_alarms.dart). Without these Firebase
+             falls back to the launcher icon, which a status bar draws as a
+             white square. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_mitlist" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent" />
         <!-- Rings a cook-mode timer's alarm (flutter_local_notifications). No
              boot receiver: a cook-mode timer does not outlive a restart. -->
         <receiver

@@ -121,6 +121,7 @@
  1 POST /lists/ops (10)
  1 POST /lists/ops (100 creates)
  1 POST /lists/ops (100 ticks)
+ 2 GET /lists/sync
  2 DELETE /lists/{id}
  1 GET /lists/{id}
  2 PATCH /lists/{id}
@@ -170,6 +171,7 @@
  1 PUT /pinwall/posts/{id}/position
  1 GET /products
  2 POST /products
+ 3 POST /reads
  1 GET /recipes
  2 POST /recipes
  1 GET /recipes/cooks

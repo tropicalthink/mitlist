@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import '../../widgets/scan_code.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/api_config.dart';
@@ -200,15 +200,12 @@ class PhoneAppScreen extends StatelessWidget {
             )
           else ...[
             Center(
-              // White whatever the theme: a camera reads dark on light.
-              child: ColoredBox(
-                color: Colors.white,
-                child: QrImageView(
-                  data: secure ? '$address/connect' : address,
-                  size: 220,
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  semanticsLabel: l10n.connectPhoneTitle,
-                ),
+              // Paper whatever the theme: a camera reads dark on light.
+              child: ScanCode(
+                data: secure ? '$address/connect' : address,
+                size: 220,
+                padding: MitlistSpacing.md,
+                semanticsLabel: l10n.connectPhoneTitle,
               ),
             ),
             const SizedBox(height: MitlistSpacing.sm),

@@ -1,6 +1,7 @@
 ---
 // What mitlist costs, asked the way it is priced: how many of you live together.
-// Eight seats, four of them free. Someone new is drawn in as the app draws them,
+// Eight seats, four of them free, and the last one stands for everyone after the
+// seventh: each press brings one more. Someone new is drawn in as the app draws them,
 // a badge ringed in their own ink, and from the fifth on the price is split
 // between everyone to the cent, as the app splits a bill. The note under it says
 // the same in one sentence; without script only that and the four seats show.
@@ -15,9 +16,9 @@ const free = site.price.freeMembers;
 const zero = copy.monthlyAmount.replace(/[\d.,]+/, "0");
 const say = (n: number) => (n === 1 ? copy.one : n === 2 ? copy.two : copy.all.replace("{n}", String(n)));
 // The household of this page, then four who might move in.
-const people = household(language, 8).map((person, i) => ({ ...person, n: i + 1 }));
+const people = household(language, 8).map((person, i) => ({ ...person, n: i + 1, more: i === 7 }));
 const groups = [{ id: "free", name: copy.free, people: people.slice(0, free) }, { id: "premium", name: copy.premium, people: people.slice(free) }];
-const words = { language, free, zero, one: copy.one, two: copy.two, all: copy.all, each: copy.each, month: copy.month, year: copy.year, monthly: copy.monthlyAmount, yearly: copy.yearlyAmount,
+const words = { language, free, zero, one: copy.one, two: copy.two, all: copy.all, each: copy.each, people: copy.people, month: copy.month, year: copy.year, monthly: copy.monthlyAmount, yearly: copy.yearlyAmount,
   cents: { month: Math.round(Number(site.price.monthlyEuro) * 100), year: Math.round(Number(site.price.yearlyEuro) * 100) } };
 const settle = spring();
 ---
@@ -28,18 +29,19 @@ const settle = spring();
       <div class="group" data-group={group.id}>
         <p class="group__name" aria-hidden="true">{group.name}</p>
         <div class="group__seats">
-          {group.people.map(({ name, initials, n, ink, ring }) => (
-            <label class:list={["seat", ink, { "is-home": n <= free, "is-next": n === free + 1 }]} style={`--pen: ${ring.easing}`}>
+          {group.people.map(({ name, initials, n, ink, ring, more }) => (
+            <label class:list={["seat", ink, { "seat--more": more, "is-home": n <= free, "is-next": n === free + 1 }]} style={`--pen: ${ring.easing}`}>
               <input class="visually-hidden" type="radio" name="people" value={n} checked={n === free} aria-label={n === 1 ? copy.onePerson : copy.people.replace("{n}", String(n))} />
               <svg class="badge" viewBox="0 0 72 72" aria-hidden="true">
                 <mask id={`ring-${n}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="84" height="84"><path class="badge__pen" d={ring.line} pathLength="1" /></mask>
                 <circle class="badge__empty" cx="36" cy="36" r="32" />
                 <path class="badge__plus" d="M36 28v16M28 36h16" />
+                {more && <g class="badge__dots"><circle cx="25" cy="36" r="2.4" /><circle cx="36" cy="36" r="2.4" /><circle cx="47" cy="36" r="2.4" /></g>}
                 <circle class="badge__disc" cx="36" cy="36" r="32" />
                 <path class="badge__ring" d={ring.ink} mask={`url(#ring-${n})`} />
-                <text class="badge__name" x="36" y="43" text-anchor="middle">{initials}</text>
+                <text class="badge__name" x="36" y="43" text-anchor="middle">{more ? "+1" : initials}</text>
               </svg>
-              <span class="seat__name" aria-hidden="true">{name}</span>
+              <span class="seat__name" aria-hidden="true">{more ? copy.more : name}</span>
               <span class="seat__share" aria-hidden="true" data-share></span>
             </label>
           ))}
@@ -66,6 +68,10 @@ const settle = spring();
   document.querySelectorAll<HTMLElement>("[data-home-price]").forEach((root) => {
     const words = JSON.parse(root.dataset.words!);
     const seats = [...root.querySelectorAll<HTMLElement>(".seat")];
+    // The last seat is everyone after the named ones.
+    const named = seats.length - 1;
+    const more = seats[named];
+    const most = 99;
     const amount = root.querySelector<HTMLElement>("[data-amount]")!;
     const forWhom = root.querySelector<HTMLElement>("[data-for]")!;
     const each = root.querySelector<HTMLElement>("[data-each]")!;
@@ -91,6 +97,13 @@ const settle = spring();
       seats.forEach((element, i) => {
         element.querySelector("[data-share]")!.textContent = paid && i < count ? euro.format((share + (i < cents - share * count ? 1 : 0)) / 100) : "";
       });
+      const after = `+${Math.max(1, count - named)}`;
+      const sign = more.querySelector(".badge__name")!;
+      if (sign.textContent !== after) {
+        sign.textContent = after;
+        if (!still.matches && count > named) sign.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 200, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
+      }
+      more.querySelector("input")!.setAttribute("aria-label", words.people.replace("{n}", String(Math.max(count, seats.length))));
       forWhom.textContent = paid ? `${words[pace]} ${whom}` : whom;
       each.textContent = paid ? words.each.replace("{amount}", euro.format(cents / count / 100)) : "";
       if (amount.textContent === price) return;
@@ -110,12 +123,23 @@ const settle = spring();
     seats.forEach((element, i) => {
       const input = element.querySelector("input")!;
       input.addEventListener("change", () => live(i + 1));
-      // A tap on the last one home sends them out again.
+      // A tap on the last one home sends them out again; on the last seat it brings one more.
       input.addEventListener("click", () => {
+        if (element === more) {
+          // The first press is the seat being chosen, which `change` hears after this.
+          if (count > named && count < most) live(count + 1);
+          return;
+        }
         if (!pressed || count !== i + 1 || i === 0) return;
         seats[i - 1].querySelector("input")!.checked = true;
         live(i);
       });
+    });
+    // By keyboard the last seat counts on too, where the arrow would wrap round to the first.
+    more.querySelector("input")!.addEventListener("keydown", (event) => {
+      if (count <= named || ![" ", "Enter", "ArrowRight", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      if (count < most) live(count + 1);
     });
     root.querySelectorAll<HTMLInputElement>('[name="pace"]').forEach((input) => input.addEventListener("change", () => {
       pace = input.value as "month" | "year";
@@ -156,6 +180,9 @@ const settle = spring();
   .badge { width: var(--size); height: auto; overflow: visible; border-radius: 50%; transition: transform 160ms var(--ease-enter); }
   .badge__empty { fill: transparent; stroke: var(--control); stroke-width: 1.5; stroke-dasharray: 4.4 5.65; opacity: .6; transition: opacity 150ms var(--ease-exit); }
   .badge__plus { fill: none; stroke: var(--accent-text); stroke-width: 2.5; opacity: 0; transition: opacity 150ms var(--ease-exit); }
+  /* More may follow: the last seat says so before anyone sits there. */
+  .badge__dots { fill: var(--control); opacity: 0; transition: opacity 150ms var(--ease-exit); }
+  .seat--more:not(.is-home, .is-next, :hover) .badge__dots { opacity: .75; }
   .badge__disc { fill: var(--badge); transform: scale(0); transform-origin: 36px 36px; transition: transform 140ms var(--ease-exit); }
   .badge__ring { fill: var(--ink); }
   .badge__pen { fill: none; stroke: #fff; stroke-width: 10; stroke-dasharray: 1 2; stroke-dashoffset: 1.05; transition: stroke-dashoffset 140ms var(--ease-exit); }

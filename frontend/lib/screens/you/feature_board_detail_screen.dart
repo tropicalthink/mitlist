@@ -14,6 +14,8 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import 'feature_board_widgets.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 /// One board request: what it is, where it stands, and the conversation
 /// underneath it. Team replies are how "we're working on it" reaches people.
@@ -161,8 +163,7 @@ class _FeatureBoardDetailScreenState
               description: l10n.featureBoardTryAgain,
               action: AppButton(text: l10n.commonRetry, onPressed: _load),
             )
-          : RefreshIndicator(
-              color: Theme.of(context).colorScheme.primary,
+          : AppRefresh(
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -184,7 +185,7 @@ class _FeatureBoardDetailScreenState
                     const Padding(
                       padding:
                           EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: AppSpinner.page()),
                     )
                   else if (_loadFailed)
                     AppEmptyState(

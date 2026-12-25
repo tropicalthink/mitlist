@@ -47,6 +47,7 @@ import '../../widgets/list/list_title_line.dart';
 import '../../widgets/list/staple_chips.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/spinner.dart';
 
 /// A first launch on a server with `guest_start` (D-79): no welcome, slides
 /// or tour. The screen is the household's first list, "Groceries", with the
@@ -702,7 +703,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
           icon: _backWanted
               ? const SizedBox.square(
                   dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppSpinner(size: AppSpinnerSize.sm),
                 )
               : const AppIcon(name: 'arrowLeft'),
           tooltip: l10n.commonBack,

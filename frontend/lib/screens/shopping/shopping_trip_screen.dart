@@ -63,6 +63,7 @@ import '../../widgets/store_picker_sheet.dart';
 import '../../widgets/list/list_item_line.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../utils/connection_trouble.dart';
+import '../../widgets/app_refresh.dart';
 
 /// An item's aisle for the selected store: a display name plus its shopping-path
 /// sort order (lower = earlier in the store).
@@ -1175,10 +1176,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
     final storeId = ref.watch(selectedStoreIdProvider);
     if (storeId != null) {
-      return RefreshIndicator(onRefresh: _load, child: _buildAisleView());
+      return AppRefresh(onRefresh: _load, child: _buildAisleView());
     }
 
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: _load,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),

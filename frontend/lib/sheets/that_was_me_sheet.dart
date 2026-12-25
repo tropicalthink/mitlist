@@ -13,6 +13,7 @@ import '../utils/friendly_error.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/spinner.dart';
 
 /// What the review sheet ended with.
 enum ThatWasMeOutcome { none, claimed, merged, refused }
@@ -162,7 +163,7 @@ class _ThatWasMeSheetState extends ConsumerState<ThatWasMeSheet> {
       children.add(_loadError == null
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: MitlistSpacing.md),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppSpinner.page()),
             )
           : Text(friendlyErrorMessage(_loadError!, l10n), style: muted));
     } else {

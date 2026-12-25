@@ -189,29 +189,64 @@ export function startWeek(root: HTMLElement) {
   });
 }
 
-/** The last thing on the page: they come in one after the other, and a seat is left. */
+/** The closing row: everyone moves in when it is seen, and the plus brings one more home each press. */
 export function startClosing(root: HTMLElement) {
+  const add = root.querySelector<HTMLButtonElement>("button")!;
+  const said = root.querySelector<HTMLElement>("[data-closing-count]")!;
+  const later: Array<{ initials: string; ink: string }> = JSON.parse(root.dataset.later!);
+  const settle: { ms: number; easing: string } = JSON.parse(root.dataset.spring!);
+  const faces = () => [...root.querySelectorAll<HTMLElement>(".face")];
+  const first = faces()[0];
+  // After the ones with a name, one dark circle counts who else came.
+  const named = faces().length - 1 + later.length;
+  let home = faces().length - 1;
+  let count: HTMLElement | null = null;
+
+  const move = (face: HTMLElement, frames: Keyframe[]) => {
+    try {
+      face.animate(frames, { duration: settle.ms, easing: settle.easing });
+    } catch {
+      // A browser without linear() easings.
+      face.animate(frames, { duration: 360, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
+    }
+  };
+
+  add.addEventListener("click", () => {
+    if (home >= 99) return;
+    const was = new Map(faces().map((face) => [face, face.getBoundingClientRect()]));
+    const next = later.shift();
+    let came: HTMLElement | null = null;
+    if (next || !count) {
+      // A copy of a face keeps the page's own styles on it.
+      came = first.cloneNode(false) as HTMLElement;
+      came.removeAttribute("style");
+      came.className = next ? `face ${next.ink}` : "face face--count";
+      if (next) came.textContent = next.initials;
+      else count = came;
+      root.insertBefore(came, add);
+    }
+    home += 1;
+    if (count) count.textContent = `+${home - named}`;
+    root.style.setProperty("--n", String(faces().length));
+    said.textContent = root.dataset.people!.replace("{n}", String(home));
+    if (still.matches) return;
+
+    // Everyone makes room from where they stood; whoever is new comes out of the plus.
+    faces().forEach((face) => face.getAnimations().forEach((running) => running.cancel()));
+    const plus = was.get(add)!;
+    faces().forEach((face) => {
+      const now = face.getBoundingClientRect();
+      const old = was.get(face) ?? plus;
+      const x = old.left + old.width / 2 - now.left - now.width / 2;
+      const y = old.top + old.height / 2 - now.top - now.height / 2;
+      const scale = old.width / now.width;
+      if (face === came) move(face, [{ transform: `translate(${x}px, ${y}px) scale(${scale * 0.6})`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "none", opacity: 1 }]);
+      else if (face === count && !came) move(face, [{ transform: "scale(.86)" }, { transform: "none" }]);
+      else if (Math.abs(x) > 0.5 || Math.abs(y) > 0.5 || Math.abs(scale - 1) > 0.01) move(face, [{ transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transform: "none" }]);
+    });
+  });
+
   if (still.matches) return;
   root.dataset.state = "out";
   whenSeen(root, () => (root.dataset.state = "in"), 0.4);
-}
-
-/** The app's screens: two buttons page through them where they do not all fit. */
-export function startRail(root: HTMLElement) {
-  const screens = root.querySelector<HTMLElement>("ul")!;
-  const buttons = root.querySelector<HTMLElement>(".rail__buttons")!;
-  const update = () => {
-    const room = screens.scrollWidth - screens.clientWidth;
-    buttons.hidden = room < 8;
-    const [back, on] = buttons.querySelectorAll("button");
-    back.setAttribute("aria-disabled", String(screens.scrollLeft < 8));
-    on.setAttribute("aria-disabled", String(screens.scrollLeft > room - 8));
-  };
-  buttons.addEventListener("click", (event) => {
-    const to = Number((event.target as HTMLElement).closest("button")?.dataset.to ?? 0);
-    const step = (screens.children[1] as HTMLElement).offsetLeft - (screens.children[0] as HTMLElement).offsetLeft;
-    screens.scrollBy({ left: to * step * Math.max(1, Math.floor(screens.clientWidth / step) - 2), behavior: still.matches ? "auto" : "smooth" });
-  });
-  screens.addEventListener("scroll", update, { passive: true });
-  new ResizeObserver(update).observe(screens);
 }

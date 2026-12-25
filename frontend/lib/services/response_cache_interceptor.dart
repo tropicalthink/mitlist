@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
 import '../storage/app_database.dart';
+import '../utils/saved_answers.dart';
 import 'gathered_reads.dart';
 
 /// Where [ResponseCacheInterceptor] keeps bodies. Abstract so the interceptor
@@ -192,8 +193,9 @@ class ResponseCacheInterceptor extends Interceptor {
       options.extra[savedOnlyExtra] = true;
     }
     if (options.extra[savedOnlyExtra] == true) {
-      final hit =
-          _cacheable(options) ? await _readSafely(cacheKey(options)) : null;
+      final hit = _cacheable(options) && !SavedAnswers.none
+          ? await _readSafely(cacheKey(options))
+          : null;
       if (hit != null) {
         handler.resolve(_toResponse(options, hit));
       } else {
@@ -209,7 +211,9 @@ class ResponseCacheInterceptor extends Interceptor {
       handler.next(options);
       return;
     }
-    final hit = await _readSafely(cacheKey(options));
+    // A device that never saved an answer is not asked for one: its database
+    // may not even be there yet.
+    final hit = SavedAnswers.none ? null : await _readSafely(cacheKey(options));
     if (hit == null) {
       handler.next(options);
       return;

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -43,6 +44,38 @@ func NewRecipeHandler(service *services.RecipeService, scrapeSvc *services.Recip
 func (h *RecipeHandler) SetCookService(svc *services.RecipeCookService) {
 	h.cooks = svc
 }
+
+// A recipe holds so many ingredients and steps at most. No cookbook's recipe
+// comes near; without a limit one request could put thousands of lines on a
+// shopping list (add-to-list).
+const (
+	maxRecipeIngredients = 400
+	maxRecipeSteps       = 300
+)
+
+func recipeFits(ingredients, steps int) error {
+	if ingredients > maxRecipeIngredients {
+		return &api.ValidationError{Field: "ingredients", Message: fmt.Sprintf("a recipe has at most %d ingredients", maxRecipeIngredients)}
+	}
+	if steps > maxRecipeSteps {
+		return &api.ValidationError{Field: "steps", Message: fmt.Sprintf("a recipe has at most %d steps", maxRecipeSteps)}
+	}
+	return nil
+}
+
+func lenOf[T any](rows *[]T) int {
+	if rows == nil {
+		return 0
+	}
+	return len(*rows)
+}
+
+// A person imports a few links in a row; each one has this server fetch a
+// page, and may start a browser for it. So many a person may ask for.
+const (
+	clipBurst  = 30
+	clipRefill = 3.0 / 60.0 // per second: 3 a minute
+)
 
 func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/recipes", middleware.Hasty(h.CreateRecipe))
@@ -211,6 +244,10 @@ func (h *RecipeHandler) CreateRecipe(w http.ResponseWriter, r *http.Request) {
 		Visibility:       req.Visibility,
 	}
 
+	if err := recipeFits(len(req.Ingredients), len(req.Steps)); err != nil {
+		api.RespondError(w, err)
+		return
+	}
 	if err := h.service.CreateRecipeWithContent(r.Context(), userID, recipe, ingredientModels(req.Ingredients), stepModels(req.Steps)); err != nil {
 		api.RespondError(w, err)
 		return
@@ -434,6 +471,10 @@ func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
 	if req.Steps != nil {
 		rows := stepModels(*req.Steps)
 		steps = &rows
+	}
+	if err := recipeFits(lenOf(ingredients), lenOf(steps)); err != nil {
+		api.RespondError(w, err)
+		return
 	}
 	if err := h.service.UpdateRecipeWithContent(r.Context(), userID, existing, ingredients, steps); err != nil {
 		api.RespondError(w, err)
@@ -794,6 +835,11 @@ func (h *RecipeHandler) ClipRecipe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !middleware.CheckLimit("ratelimit:clip:user:"+middleware.UserIDFromContext(r.Context()), clipBurst, clipRefill) {
+		w.Header().Set("Retry-After", "20")
+		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
+		return
+	}
 	clip, err := h.clipCache.Clip(r.Context(), req.URL, h.scrapeSvc.ScrapeRecipe)
 	var noRecipe *services.VideoWithoutRecipeError
 	if errors.As(err, &noRecipe) {

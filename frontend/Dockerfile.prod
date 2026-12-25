@@ -39,6 +39,9 @@ ARG REQTRACK_URL=
 # Cloudflare Turnstile guards guest sign-up in the browser. App Check is
 # mobile-only, so no Firebase values reach this image.
 ARG TURNSTILE_SITE_KEY=
+# Where the app will be served, when the build knows it: a link pasted in a
+# chat then shows its picture everywhere (tool/finish_web_build.dart).
+ARG WEB_APP_URL=
 
 RUN flutter build web --release \
     --pwa-strategy none \
@@ -54,7 +57,7 @@ RUN flutter build web --release \
 # and puts the loader and the invite page into index.html, which has to know
 # the API the build calls.
 RUN find build/web -type f \( -name '*.symbols' -o -name '*.map' -o -name '*.deps' \) -delete \
-    && dart run tool/finish_web_build.dart --api-base="${API_BASE_URL}" build/web \
+    && dart run tool/finish_web_build.dart --api-base="${API_BASE_URL}" --web-app="${WEB_APP_URL}" build/web \
     && sh nginx/precompress.sh build/web
 
 FROM nginx:1.30-alpine
@@ -66,4 +69,9 @@ ENV MITLIST_API_UPSTREAM=http://backend:8000
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 # off: every browser throws away the app it saved, on its next visit.
 ENV MITLIST_WEB_OFFLINE=on
+# Which sites may show the app inside a page of theirs, and what a browser
+# that came over https is told about keeping to it (empty: nothing), see
+# nginx/default.conf.template.
+ENV MITLIST_FRAME_ANCESTORS="'self'"
+ENV MITLIST_HSTS=""
 EXPOSE 80

@@ -73,4 +73,20 @@ void main() {
           reason: reached.containsKey(file) ? path(file) : '');
     });
   }
+
+  // The squirrel sits on the first screen (welcome), its player does not:
+  // the still drawing stands until package:lottie has been fetched.
+  test('the squirrel\'s player loads on its own', () {
+    expect(reached, contains('lib/widgets/brand/squirrel_motion.dart'));
+    expect(
+        reached, contains('lib/widgets/brand/squirrel_player_deferred.dart'));
+    for (final file in [
+      'lib/widgets/brand/squirrel_lottie.dart',
+      'lib/widgets/brand/squirrel_player_direct.dart',
+      'package:lottie/lottie.dart',
+    ]) {
+      expect(reached.containsKey(file), isFalse,
+          reason: reached.containsKey(file) ? path(file) : '');
+    }
+  });
 }

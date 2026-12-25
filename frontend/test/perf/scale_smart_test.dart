@@ -121,4 +121,50 @@ void main() {
     print('PERF scale smart restock: first ${_stats(cold)}; '
         'then ${_stats(warm)}; a taught word ${_stats(taught)}');
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // Each letter typed into the add line asks what the household buys, weighed
+  // by what is on the list already. On a long list that walked every line for
+  // every thing it buys, again for each comparison of the sort: 150 ms a
+  // letter on a 500-line list.
+  test('scale: a letter typed on a 500-line list', () async {
+    final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+        closeStreamsSynchronously: true));
+    addTearDown(db.close);
+    attachWords(db);
+    await H.seed(db);
+    final prior = HouseholdPriorService(db);
+    final suggestions = GrocerySuggestionService(db, prior: prior);
+    final ids = (await db.getHouseholdCanonicalIds(H.groupId)).toList();
+    final onList = [for (var i = 0; i < 500; i++) ids[i % ids.length]];
+
+    Future<int> letter(String typed) async {
+      final watch = Stopwatch()..start();
+      await suggestions.suggest(typed, H.groupId,
+          suggestionContext: GrocerySuggestionContext.shoppingList,
+          listContextIds: onList,
+          limit: 8);
+      return watch.elapsedMicroseconds;
+    }
+
+    await letter('to');
+    final typing = <int>[];
+    for (final word in const ['tomatoes', 'oat milk', 'bread', 'cheese']) {
+      for (var n = 1; n <= word.length; n++) {
+        typing.add(await letter(word.substring(0, n)));
+      }
+    }
+    final visit = Stopwatch()..start();
+    await suggestions.repertoire(H.groupId, listContextIds: onList);
+    visit.stop();
+    typing.sort();
+    final median = typing[typing.length ~/ 2] ~/ 1000;
+    // ignore: avoid_print
+    print('PERF scale smart long list (${ids.length} things bought, 500 '
+        'lines): a letter ${_stats(typing)}; the visit\'s repertoire '
+        '${visit.elapsedMilliseconds} ms');
+    // The limit only goes down (debug build, this laptop: __NOW__ ms; it was
+    // __WAS__ ms).
+    expect(median, lessThan(100000 * slowMachine),
+        reason: 'a letter on a 500-line list took $median ms');
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

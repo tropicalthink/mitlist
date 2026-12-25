@@ -59,3 +59,18 @@ func TestReportOutageWithoutATracker(t *testing.T) {
 		t.Fatal("without a tracker there is nothing to try again")
 	}
 }
+
+// The tracker is sent reports and nothing else. The SDK's own count of what
+// it left out is no report: GlitchTip refuses an envelope that holds only
+// that, and on production the watch then said "error reports: not working"
+// half a minute after every start, while each report arrived.
+func TestOnlyReportsAreSentToTheTracker(t *testing.T) {
+	_, on, err := Init(&config.Config{SentryDSN: "https://key@tracker.example.test/1", Environment: "test"}, "test")
+	if err != nil || !on {
+		t.Fatalf("on %v, %v", on, err)
+	}
+	defer sentry.CurrentHub().BindClient(nil)
+	if !sentry.CurrentHub().Client().Options().DisableClientReports {
+		t.Fatal("the SDK would send its own counts, which the tracker refuses")
+	}
+}

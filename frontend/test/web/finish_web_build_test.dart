@@ -25,6 +25,7 @@ void main() {
       {String part = 'part one',
       String app = 'app',
       String worker = 'database',
+      String webApp = '',
       bool fresh = true}) {
     if (fresh && web.existsSync()) web.deleteSync(recursive: true);
     web.createSync();
@@ -37,7 +38,9 @@ void main() {
       'offline_worker_off.js',
       'manifest.json',
       'favicon.png',
+      'favicon-32.png',
       'icons/Icon-192.png',
+      'icons/badge-96.png',
     ]) {
       File('${web.path}/$name').createSync(recursive: true);
       File('web/$name').copySync('${web.path}/$name');
@@ -74,11 +77,27 @@ void main() {
           },
         ]));
     put('fonts/InterVariable.ttf', 'the cut');
-    finishWebBuild(web, apiBase: 'https://api.example.org');
+    finishWebBuild(web, apiBase: 'https://api.example.org', webApp: webApp);
   }
 
   setUp(() => web = Directory.systemTemp.createTempSync('finish_web'));
   tearDown(() => web.deleteSync(recursive: true));
+
+  test('a pasted link shows its picture: by its whole address where known', () {
+    build();
+    expect(page(),
+        contains('<meta property="og:image" content="/icons/link-card.png">'));
+    expect(page(), isNot(contains('og:url')));
+    build(webApp: 'https://app.example.org/');
+    expect(
+        page(),
+        contains(
+            '<meta property="og:url" content="https://app.example.org/">'));
+    expect(
+        page(),
+        contains('<meta property="og:image" '
+            'content="https://app.example.org/icons/link-card.png">'));
+  });
 
   test('an open tab of a build before the hashes still gets its files', () {
     build();
@@ -159,8 +178,13 @@ void main() {
     expect(files.keys, contains(matches(r'^/js/sqlite3\..*\.wasm$')));
     expect(
         files,
-        allOf(contains('/drift_worker.dart.js'), contains('/manifest.json'),
-            contains('/favicon.png'), contains('/icons/Icon-192.png')));
+        allOf(
+            contains('/drift_worker.dart.js'),
+            contains('/manifest.json'),
+            contains('/favicon.png'),
+            contains('/favicon-32.png'),
+            contains('/icons/Icon-192.png'),
+            contains('/icons/badge-96.png')));
     expect(files.keys.where((f) => f.contains('NOTICES')), isEmpty);
     // Of the scanner only its worker: that keeps its models and its runtime
     // itself, once someone has scanned.

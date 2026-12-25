@@ -114,6 +114,7 @@ class RestockService {
     final waved = await _learning.wavedAway(groupId);
 
     final onList = {for (final name in names) name.toLowerCase().trim()};
+    final listed = context.toSet();
     final offers = <(double, RestockSuggestion)>[];
     for (final MapEntry(key: id, value: outlook)
         in read.model.outlooks.entries) {
@@ -123,7 +124,7 @@ class RestockService {
       var together = false;
       if (prior != null) {
         final pull =
-            _prior.featuresFor(id, prior, listContextIds: context).cooccurrence;
+            _prior.featuresFor(id, prior, listContextIds: listed).cooccurrence;
         if (pull > 0) {
           final odds = chance / math.max(1 - chance, 1e-6) * math.exp(pull);
           together = chance < from;

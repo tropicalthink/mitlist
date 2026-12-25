@@ -32,3 +32,26 @@ func TestICal_APhotoNoteReminderHasAName(t *testing.T) {
 	}, "en", time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC))
 	assert.Contains(t, out, "SUMMARY:Photo note\r\n")
 }
+
+// Whatever a name holds, it stays the one line it is written on: a file's
+// lines are only the ones the server wrote.
+func TestICal_ANameIsOneLineWhateverItHolds(t *testing.T) {
+	for _, name := range []string{
+		"Bins\rEND:VEVENT\rBEGIN:VEVENT\rSUMMARY:other",
+		"Bins\r\nEND:VEVENT",
+		"Bins\nEND:VEVENT",
+		"Bins" + string(rune(0x2028)) + "END:VEVENT",
+		"Bins" + string(rune(0x85)) + "END:VEVENT",
+		"Bins\x00\x0b\x0c END:VEVENT",
+	} {
+		out := writeICal([]models.CalendarEvent{
+			{ID: "c1", Type: models.EventTypeChore, Title: name, Date: time.Date(2026, 12, 12, 9, 30, 0, 0, time.UTC)},
+		}, "en", time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC))
+		lines := strings.Split(strings.TrimSuffix(out, "\r\n"), "\r\n")
+		assert.Len(t, lines, 12, "%q", name)
+		for _, line := range lines {
+			assert.False(t, strings.ContainsAny(line, "\r\n\x00\x0b\x0c"+string(rune(0x2028))+string(rune(0x85))), "%q in %q", name, line)
+		}
+	}
+	assert.Equal(t, "Milk\\, eggs\\; bread\\nand more", icalEscape("Milk, eggs; bread\nand more"))
+}

@@ -155,6 +155,9 @@ func TestRender_CarriesUnsubscribeAndButton(t *testing.T) {
 	if !strings.Contains(msg.HTML, `src="https://api.mitlist.me/api/v1/email/assets/day3-lists.jpg"`) {
 		t.Error("HTML lacks the onboarding hero")
 	}
+	if !strings.Contains(msg.HTML, `<img src="https://app.mitlist.me/icons/Icon-192.png" width="40" height="40" alt=""`) {
+		t.Error("HTML lacks the squirrel from the server's own web app")
+	}
 	if !strings.Contains(msg.HTML, "EMAIL 2 / 5") {
 		t.Error("HTML lacks the series progress marker")
 	}
@@ -164,6 +167,35 @@ func TestRender_CarriesUnsubscribeAndButton(t *testing.T) {
 	// Copy is HTML-escaped on the way in.
 	if strings.Contains(msg.HTML, "\"do we need milk?\"") {
 		t.Error("subject quotes leaked unescaped into HTML")
+	}
+}
+
+func TestMarkURL(t *testing.T) {
+	for origin, want := range map[string]string{
+		"https://app.mitlist.me":       "https://app.mitlist.me/icons/Icon-192.png",
+		"https://home.example/":        "https://home.example/icons/Icon-192.png",
+		"http://lists.example:8080/m/": "http://lists.example:8080/m/icons/Icon-192.png",
+		"https://203.0.113.9":          "https://203.0.113.9/icons/Icon-192.png",
+		"":                             "",
+		"  ":                           "",
+		"app.mitlist.me":               "",
+		// A mail service cannot fetch from inside someone's house.
+		"http://192.168.1.20:8080":  "",
+		"http://localhost:8080":     "",
+		"http://[::1]:8080":         "",
+		"https://100.101.102.103":   "",
+		"http://nas:8080":           "",
+		"https://mitlist.local":     "",
+		"https://mitlist.home.arpa": "",
+	} {
+		if got := MarkURL(origin); got != want {
+			t.Errorf("MarkURL(%q) = %q, want %q", origin, got, want)
+		}
+	}
+	// A server without a web address sends the name alone, never a broken picture.
+	bare := Render(Steps[0], "en", "Sam", Links{UnsubscribeURL: "https://api.example.test/u"})
+	if strings.Contains(bare.HTML, "Icon-192") {
+		t.Error("a mail without a web address still asks for the squirrel")
 	}
 }
 
@@ -216,6 +248,9 @@ func TestRenderReengagement_LinksAndOptionalRating(t *testing.T) {
 	msg := RenderReengagement("", "  ", links)
 	if !strings.Contains(msg.HTML, `href="https://app.example.test/you/feature-board"`) {
 		t.Error("html lacks the feedback board button")
+	}
+	if !strings.Contains(msg.HTML, `<img src="https://app.example.test/icons/Icon-192.png" width="40" height="40" alt=""`) {
+		t.Error("html lacks the squirrel from the server's own web app")
 	}
 	if !strings.Contains(msg.Text, "Share feedback: https://app.example.test/you/feature-board") {
 		t.Error("text lacks the feedback board link")

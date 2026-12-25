@@ -15,6 +15,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/settings_list.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/app_refresh.dart';
 
 /// How a self-hosted server is doing, for the person who runs it
 /// (/you/server, from About): what `./mitlist doctor` says, in their
@@ -92,8 +93,7 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
         l10n.serverStatusTitle,
         showStandardActions: false,
       ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      body: AppRefresh(
         onRefresh: () => _load(fresh: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

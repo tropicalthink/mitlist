@@ -26,6 +26,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
+import 'package:mitlist/widgets/brand/brand_spinner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_network.dart';
@@ -498,6 +499,7 @@ class OfflineApp {
   }
 
   static bool spinning(WidgetTester tester) =>
+      find.byType(BrandSpinner).evaluate().isNotEmpty ||
       find.byType(CircularProgressIndicator).evaluate().isNotEmpty ||
       find.byType(LinearProgressIndicator).evaluate().isNotEmpty ||
       find

@@ -167,7 +167,7 @@
       }
     }
   },
-  "welcomeTagline": "Ton foyer, organisé.",
+  "welcomeTagline": "Vivre ensemble, avec astuce.",
   "@welcomeTagline": {
     "description": "Subtitle under the app name on the welcome screen"
   },

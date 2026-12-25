@@ -51,6 +51,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import 'list_detail_screen.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 enum _SortOption { newest, oldest, az, mostItems }
 
@@ -661,8 +663,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     }
 
     if (_error != null && _lists.isEmpty) {
-      return RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      return AppRefresh(
         onRefresh: _loadLists,
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -719,8 +720,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         // it can be cleared).
         if (_hasAnyList || _filter != _FilterOption.all) _buildChipBar(),
         Expanded(
-          child: RefreshIndicator(
-            color: Theme.of(context).colorScheme.primary,
+          child: AppRefresh(
             onRefresh: _loadLists,
             child: lists.isEmpty
                 ? _buildEmptyState()
@@ -982,10 +982,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: CircularProgressIndicator(
-          valueColor:
-              AlwaysStoppedAnimation(Theme.of(context).colorScheme.primary),
-        ),
+        child: AppSpinner.page(),
       ),
     );
   }

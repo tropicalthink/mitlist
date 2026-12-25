@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -427,10 +428,14 @@ func (h *FinanceHandler) ExportExpensesCSV(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// sanitizeCSVRow keeps a spreadsheet from reading a person's words as a
+// formula: a cell that would start one, also behind spaces, a tab or a line
+// end, is written as text.
 func sanitizeCSVRow(row []string) {
 	for i, s := range row {
-		if len(s) > 0 && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
-			row[i] = "'" + s
+		lead := strings.TrimLeft(s, " \t\r\n")
+		if lead != "" && strings.ContainsRune("=+-@", rune(lead[0])) {
+			row[i] = "'" + lead
 		}
 	}
 }

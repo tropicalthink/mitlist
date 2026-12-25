@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/security"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -48,7 +49,7 @@ func New(cfg *config.Config, log *logger.Logger, authRepo repositories.AuthRepo,
 		groupRepo:     groupRepo,
 		notifRepo:     notifRepo,
 		mobile:        mobile,
-		webpushClient: &http.Client{Timeout: 10 * time.Second},
+		webpushClient: security.NewPublicClient(10 * time.Second),
 	}
 }
 

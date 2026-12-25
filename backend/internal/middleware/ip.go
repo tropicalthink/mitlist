@@ -113,6 +113,14 @@ func ExtractIP(r *http.Request) string {
 	return host
 }
 
+// LimitAddress is who a request counts as for every budget kept per address
+// (requests, sign-ins, new guests, code guesses, mails asked for, open
+// streams): its ClientNetwork. Use ExtractIP only where the exact address is
+// wanted, to show or to pass on.
+func LimitAddress(r *http.Request) string {
+	return ClientNetwork(ExtractIP(r))
+}
+
 // ClientNetwork is the network a client address speaks for: an IPv4 address
 // itself, or the /64 of an IPv6 one, since one host usually holds a whole
 // /64. A rate limit keyed by it cannot be dodged by changing addresses.

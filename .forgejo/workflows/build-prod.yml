@@ -90,6 +90,9 @@ jobs:
           REQTRACK_APP_KEY: ${{ secrets.REQTRACK_APP_KEY }}
           REQTRACK_URL: ${{ secrets.REQTRACK_URL }}
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          # The hosted app's own address, so an invite link pasted in a chat
+          # shows its picture.
+          WEB_APP_URL: https://app.mitlist.me
           ANDROID_APP_LINK_SHA256: ${{ secrets.ANDROID_APP_LINK_SHA256 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |

@@ -61,6 +61,11 @@ func Init(cfg *config.Config, version string) (flush func(), enabled bool, err e
 		SendDefaultPII:   false,
 		BeforeSend:       scrubEvent,
 		HTTPTransport:    deliveries{http.DefaultTransport},
+		// The SDK counts what it leaves out (every request, as none is
+		// traced) and sends that count by itself every half minute. GlitchTip
+		// answers 400 to an envelope without a report in it, and deliveries
+		// took that for reports not arriving while every one of them did.
+		DisableClientReports: true,
 	})
 	if initErr != nil {
 		return noop, false, initErr

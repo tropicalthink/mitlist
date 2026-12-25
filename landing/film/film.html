@@ -97,22 +97,26 @@ const held = (() => {
   return { scale, turn: -PHOTO.turn, x: PHOTO.at[0] + dx * Math.cos(a) - dy * Math.sin(a), y: PHOTO.at[1] + dx * Math.sin(a) + dy * Math.cos(a) }
 })()
 
-// The name, drawn on the cloth: two ticks and two lines, as in the mark.
-const NAME = [-2150, 450, -630, 890], nc = T.canvas(3040, 880), named = T.texture()
-const strokes = [[[4, 7.5], [7, 10.5], [13, 4]], [[4, 14.5], [7, 17.5], [13, 11]], [[15, 6], [21, 6]], [[15, 16], [21, 16]]], drawn = [[49.0, 49.45], [49.3, 49.75], [49.6, 49.85], [49.75, 50.0]]
-const name = (t) => {
-  const x = nc.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 1520, 440); x.fillStyle = x.strokeStyle = '#1c1714'
-  x.save(); x.translate(20, 20); x.scale(400 / 24, 400 / 24); x.lineWidth = 2.3; x.lineCap = x.lineJoin = 'round'
-  strokes.forEach((line, i) => {
-    let left = S(p(t, ...drawn[i])) * line.slice(1).reduce((n, b, j) => n + Math.hypot(b[0] - line[j][0], b[1] - line[j][1]), 0)
-    if (left <= 0) return
-    x.beginPath(); x.moveTo(...line[0])
-    line.slice(1).forEach((b, j) => { const a = line[j], long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.min(1, left / long); if (left > 0) x.lineTo(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); left -= long })
-    x.stroke()
-  })
-  x.restore(); x.font = '700 300px Title'; x.letterSpacing = '-10.5px'
-  const u = E(p(t, 49.2, 50.3)); x.save(); x.beginPath(); x.rect(440, 0, 1040 * u, 440); x.clip(); x.fillText('mitlist', 470, 302); x.restore()
-  T.draw('image', NAME, { tex: T.fill(named, nc) }, undefined, true)
+// At the far end of the table lies a card: the squirrel cut from paper, the name and the line (brand/README.md).
+// It is on paper because the cloth is orange, and the squirrel never stands on orange.
+const CARD = TALL ? { w: 1150, h: 1330 } : { w: 1510, h: 680 }, lies = new DOMMatrix().translate(-1415, 690).rotate(-1.2).translate(-CARD.w / 2, -CARD.h / 2)
+const card = await (async () => {
+  const c = T.canvas(CARD.w * 2, CARD.h * 2), x = c.getContext('2d'), art = async (file) => { const i = new Image; i.src = '../../brand/mark/' + file; await i.decode(); return i }
+  const [squirrel, word] = await Promise.all([art('squirrel-paper.svg'), art('wordmark.svg')]), wide = (high) => high * 380 / 102
+  x.scale(2, 2); x.fillStyle = '#fffcf7'; x.fillRect(0, 0, CARD.w, CARD.h); x.fillStyle = '#1a1714'; x.letterSpacing = '-1.2px'
+  if (TALL) {
+    x.drawImage(squirrel, (CARD.w - 700) / 2 - 20, 70, 700, 700); x.drawImage(word, (CARD.w - wide(176)) / 2, 838, wide(176), 176)
+    x.font = '500 66px Title'; x.textAlign = 'center'; x.fillText('The trick to living together.', CARD.w / 2, 1168)
+  } else {
+    x.drawImage(squirrel, 62, 62, 556, 556); x.drawImage(word, 690, 206, wide(170), 170)
+    x.font = '500 58px Title'; x.fillText('The trick to living together.', 692, 482)
+  }
+  return T.fill(T.texture(), c)
+})()
+const lying = () => {
+  const box = [0, 0, CARD.w, CARD.h]
+  for (const s of [[22, 50, 96, colour('#40140055')], [9, 20, 30, colour('#40140066')], [0, 2, 5, colour('#2a0d0066')]]) T.shadow([5, 10, CARD.w - 5, CARD.h - 2], 12, s, lies)
+  T.draw('image', box, { tex: card, clip: box, radius: 12 }, lies)
 }
 
 // Where things lie. The sheet is at 0,0 to 1050,1480.
@@ -157,8 +161,7 @@ window.seek = async (t) => {
 
   // The light: the branch sways, and between the afternoon and the shop a cloud goes over.
   const [zoom, x, y, turn] = K(t, track, E2), top = ([x]) => (t < 52 && shadowAt(t) > x ? bars.late : bars.early)
-  T.begin({ zoom, x, y, turn, write: t < 50.2 ? t + .12 : 0, wind: t - at.read + PHOTO.sway })
-  if (t > 48.9 && t < 52.8) name(t)
+  T.begin({ zoom, x, y, turn, write: t < 50.2 ? t + .12 : 0, wind: t - at.read + PHOTO.sway, lying })
 
   // Lea's phone comes over the paper, reads it, and is put down beside it. Until it is still, the photo is what its camera sees: the table itself.
   const down = E(p(t, at.add + .75, at.add + 2.4)), away = 1 - S(p(t, 4.75, at.read))

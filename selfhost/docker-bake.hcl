@@ -14,6 +14,7 @@ variable "GLITCHTIP_DSN" { default = "" }
 variable "REQTRACK_APP_KEY" { default = "" }
 variable "REQTRACK_URL" { default = "" }
 variable "TURNSTILE_SITE_KEY" { default = "" }
+variable "WEB_APP_URL" { default = "" }
 
 function "tags" {
   params = [version]
@@ -44,6 +45,7 @@ target "web" {
     REQTRACK_APP_KEY   = REQTRACK_APP_KEY
     REQTRACK_URL       = REQTRACK_URL
     TURNSTILE_SITE_KEY = TURNSTILE_SITE_KEY
+    WEB_APP_URL        = WEB_APP_URL
   }
 }
 
