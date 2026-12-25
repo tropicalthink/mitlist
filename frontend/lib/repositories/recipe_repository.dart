@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show StreamController, unawaited;
 import 'dart:convert' show jsonDecode, jsonEncode;
 
 import 'package:dio/dio.dart' show DioException;
@@ -568,10 +568,13 @@ class RecipeRepository {
   }
 
   Future<void> deleteRecipeOfflineFirst(String requestedId) async {
+    var unplanned = const <String>[];
     await _db.transaction(() async {
       final recipeId = resolveRecipeId(requestedId);
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
           .go();
+      unplanned =
+          await MealPlanRepository.forgetPlansOf(_db, {requestedId, recipeId});
       final create = await _pendingCreateOp(recipeId);
       if (create != null && await dropCreateIfUnsent(_db, create)) {
         // The server cannot have it (its create never went out, or was
@@ -600,6 +603,11 @@ class RecipeRepository {
         entityId: recipeId,
       );
     });
+    // Cooked all the same: the cooks of those dinners go out without them.
+    for (final mealId in unplanned) {
+      await dropMealLinksTo(mealId);
+    }
+    if (unplanned.isNotEmpty) MealPlanRepository.planChangedHere();
 
     _afterLocalWrite();
   }
@@ -1305,9 +1313,19 @@ class RecipeRepository {
         rethrow;
       }
       // A 404 of ours: the recipe is gone, and its cooks with it.
+      await _db.deleteOutboxOp(op.id);
+      final groupId = cook['group_id'];
+      if (groupId is String) _cooksDropped.add(groupId);
+      return;
     }
     await _db.deleteOutboxOp(op.id);
   }
+
+  /// Households in which a cook that showed here was dropped (its recipe
+  /// was deleted before it was sent). No live event says so: the news of
+  /// the delete came while the cook was still queued and showing.
+  Stream<String> get cooksDropped => _cooksDropped.stream;
+  final _cooksDropped = StreamController<String>.broadcast();
 
   Future<void> _syncDeleteCook(
     OutboxOp op,

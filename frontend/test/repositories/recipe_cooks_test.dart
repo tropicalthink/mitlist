@@ -224,8 +224,13 @@ void main() {
       () async {
     final r = RecipeRepository(db: db, remote: _GoneRecipe(), autoSync: false);
     await r.recordCookOfflineFirst(groupId: 'g1', recipeId: 'deleted');
+    // Whatever shows the cooked history hears that this one is gone.
+    final told = <String>[];
+    r.cooksDropped.listen(told.add);
     await r.drainOutboxOnce();
     expect(await db.getOutboxOpsByType('recordRecipeCook'), isEmpty);
+    expect((await r.loadCooks('g1')).cooks, isEmpty);
+    expect(told, ['g1']);
   });
 }
 

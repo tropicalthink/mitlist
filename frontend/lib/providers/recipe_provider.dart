@@ -45,6 +45,11 @@ final householdCooksProvider = FutureProvider.autoDispose
   });
   ref.onDispose(live.cancel);
   final repo = await ref.watch(recipeRepositoryProvider.future);
+  // A cook made here that never reached the server: its recipe was deleted.
+  final dropped = repo.cooksDropped.listen((dropped) {
+    if (dropped == groupId) ref.invalidateSelf();
+  });
+  ref.onDispose(dropped.cancel);
   return repo.loadCooks(
     groupId,
     since: DateTime.now().subtract(const Duration(days: 365)),
