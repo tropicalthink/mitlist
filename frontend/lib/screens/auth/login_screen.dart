@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'auth_page.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +21,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/email_delay_note.dart';
 import '../../widgets/google_logo.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
@@ -185,6 +188,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     var isResetting = false;
     String? error;
     String? successMessage;
+    // Google and Apple are on the page behind this sheet.
+    final offered = ref.read(oauthProvidersProvider).valueOrNull;
+    final emailDownText = offered != null && (offered.google || offered.apple)
+        ? l10n.authEmailDownOthers
+        : l10n.authEmailDown;
+    unawaited(ref.read(emailDownProvider.notifier).askAgain());
 
     showAppBottomSheet(
       context: context,
@@ -214,11 +223,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 successMessage = l10n.authLoginResetCodeSent;
               });
             } catch (e) {
+              final down = e is ApiException && e.isEmailDown;
+              if (down && mounted) {
+                ref.read(emailDownProvider.notifier).refused();
+              }
+              if (!context.mounted) return;
               setSheetState(() {
                 isSubmitting = false;
-                error = e is ApiException && e.isEmailUnavailable
-                    ? l10n.authLoginResetUnavailable
-                    : authErrorMessage(e, l10n);
+                error = down
+                    ? null // the note below says it
+                    : e is ApiException && e.isEmailUnavailable
+                        ? l10n.authLoginResetUnavailable
+                        : authErrorMessage(e, l10n);
               });
             }
           }
@@ -291,6 +307,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 AppAlert(type: AppAlertType.info, message: successMessage!),
                 const SizedBox(height: MitlistSpacing.md),
               ],
+              // Before a code is asked for: it cannot come. After: it is late.
+              Consumer(
+                builder: (context, ref, _) => successMessage != null
+                    ? const EmailDelayNote()
+                    : ref.watch(emailDownProvider)
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                                bottom: MitlistSpacing.md),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: AppAlert(
+                                type: AppAlertType.info,
+                                message: emailDownText,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+              ),
               AppInput(
                 label: l10n.authLoginEmail,
                 hint: l10n.authLoginYouExample,

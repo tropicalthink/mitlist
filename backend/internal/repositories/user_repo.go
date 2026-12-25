@@ -309,6 +309,7 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedM
 var personalDataQueries = []string{
 	`DELETE FROM auth_sessions WHERE user_id = ANY($1)`,
 	`DELETE FROM password_reset_tokens WHERE user_id = ANY($1)`,
+	`DELETE FROM letters WHERE user_id = ANY($1)`,
 	`DELETE FROM email_verification_tokens WHERE user_id = ANY($1)`,
 	`DELETE FROM oauth_accounts WHERE user_id = ANY($1)`,
 	`DELETE FROM oauth_handoffs WHERE user_id = ANY($1)`,

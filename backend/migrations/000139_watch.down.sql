@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS gate_states;
+DROP TABLE IF EXISTS gate_counts;
+DROP TABLE IF EXISTS outages;
+DROP TABLE IF EXISTS service_states;

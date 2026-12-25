@@ -279,17 +279,20 @@ var ErrOthersLiveHere = errors.New("others still live in this household")
 // abandoned household cleanup checks and deletes in one).
 func DeleteGroupWith(ctx context.Context, db DBTX, id uuid.UUID) ([]string, error) {
 	// The select reads the attachments as they were before this statement's
-	// delete cascaded to them. An upload still in flight can land its file
-	// after the delete: its key is also queued for a second delete once its
-	// upload URL (5 minutes, 10 for a slow transfer) can no longer write.
+	// delete cascaded to them. Every file is queued with it, since nothing
+	// else knows of it from here on: the caller deletes them at once, and
+	// what a restart or a storage outage leaves of that the sweeper does. An
+	// upload still in flight can land its file after the delete, so its turn
+	// comes once its upload URL (5 minutes, 10 for a slow transfer) can no
+	// longer write.
 	rows, err := db.Query(ctx, `
 		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id),
 		notes AS (DELETE FROM notifications WHERE group_id = $1),
 		late AS (
 			INSERT INTO stored_file_deletions (object_key, delete_after)
-			SELECT a.object_key, NOW() + INTERVAL '30 minutes'
+			SELECT a.object_key, NOW() + CASE WHEN a.status = 'pending' THEN INTERVAL '30 minutes' ELSE INTERVAL '0' END
 			FROM gone JOIN attachments a ON a.group_id = gone.id
-			WHERE a.status = 'pending' AND a.object_key <> 'pending'
+			WHERE a.object_key NOT IN ('', 'pending')
 			ON CONFLICT (object_key) DO NOTHING
 		)
 		SELECT gone.id, a.object_key
@@ -914,11 +917,18 @@ func (r *GroupRepository) RestoreMembership(ctx context.Context, id uuid.UUID) e
 // AskMovedOut sets userID's last day to leavesOn as a "Moved out" askedBy
 // asked (D-82). pgx.ErrNoRows when they do not live there.
 func (r *GroupRepository) AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error {
+	// The letter tells them even if this server dies before it does.
 	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships
-		SET leaves_on = $3::date, leave_reminded_on = NULL,
-		    leave_requested_by = $4, leave_requested_at = now()
-		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn, askedBy)
+		WITH asked AS (
+			UPDATE group_memberships
+			SET leaves_on = $3::date, leave_reminded_on = NULL,
+			    leave_requested_by = $4, leave_requested_at = now()
+			WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL
+			RETURNING group_id, user_id
+		)
+		INSERT INTO letters (id, kind, group_id, user_id, subject_id, due_at, useful_until)
+		SELECT gen_random_uuid(), 'moved_out', group_id, user_id, $4, now() + interval '1 minute', now() + interval '6 days' FROM asked`,
+		groupID, userID, leavesOn, askedBy)
 	if err != nil {
 		return err
 	}

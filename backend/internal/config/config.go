@@ -448,9 +448,15 @@ func (c *Config) LogIntegrationStatus() {
 	if guestOn && c.TurnstileSecretKey != "" && !appCheckOn {
 		log.Warn().Msg("phones cannot start as guests: TURNSTILE_SECRET_KEY asks every new guest for a browser's proof, which a phone cannot give, and FIREBASE_APP_CHECK_REQUIRED, which takes the phone's own, is off")
 	}
+	// Errors, so they are reported and not only written down: someone meant to
+	// turn this on, and nothing else would tell them that it is off.
 	for _, name := range misnamedSettings(os.Environ()) {
-		log.Warn().Str("setting", name[0]).Str("read_as", name[1]).
+		log.Error().Str("setting", name[0]).Str("read_as", name[1]).
 			Msg("a setting is set under a name nothing reads")
+	}
+	for _, half := range c.halfSet() {
+		log.Error().Str("off", half.what).Strs("missing", half.missing).
+			Msg("settings that only work together are half set; what they turn on is off")
 	}
 	if passwordOn && !emailOn {
 		log.Warn().Msg("email verification and password reset are disabled because no email provider is configured: new password accounts are signed in straight away without proving their address, and a forgotten password cannot be reset from the app. Set SMTP_HOST (or another email provider) to turn them on")
@@ -462,6 +468,68 @@ func (c *Config) LogIntegrationStatus() {
 			log.Warn().Msg("no way to create an account is configured: guests are off and there is no sign-in method. Set PASSWORD_AUTH_ENABLED=true, configure Google/Apple OAuth, or set GUEST_AUTH_ENABLED=true")
 		}
 	}
+}
+
+type halfSetting struct {
+	what    string
+	missing []string
+}
+
+// halfSet finds features someone began to set up: some of the settings that
+// only work together are there and others are missing, so the feature is off
+// or fails at every use.
+func (c *Config) halfSet() []halfSetting {
+	value := map[string]string{}
+	v, t := reflect.ValueOf(c).Elem(), reflect.TypeFor[Config]()
+	for i := range t.NumField() {
+		if t.Field(i).Type.Kind() == reflect.String {
+			value[t.Field(i).Tag.Get("env")] = strings.TrimSpace(v.Field(i).String())
+		}
+	}
+	groups := []struct {
+		what     string
+		settings []string
+	}{
+		{"Google sign-in", []string{"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"}},
+		{"Apple sign-in", []string{"APPLE_CLIENT_ID", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY"}},
+		{"web push", []string{"VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"}},
+		{"email through SES", []string{"AWS_SES_ACCESS_KEY_ID", "AWS_SES_SECRET_ACCESS_KEY", "AWS_SES_REGION"}},
+		{"email through SMTP", []string{"SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_HOST"}},
+		{"email through SendGrid", []string{"SENDGRID_SMTP_USER", "SENDGRID_SMTP_PASS"}},
+		{"email through Brevo", []string{"BREVO_SMTP_USER", "BREVO_SMTP_PASS"}},
+		{"file storage", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+		{"App Store subscriptions", []string{"APPLE_IAP_BUNDLE_ID", "APPLE_IAP_PRODUCT_MONTHLY", "APPLE_IAP_PRODUCT_YEARLY"}},
+		{"Play Store subscriptions", []string{"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON", "GOOGLE_PLAY_PACKAGE_NAME", "GOOGLE_PLAY_PRODUCT_MONTHLY", "GOOGLE_PLAY_PRODUCT_YEARLY"}},
+	}
+	// The relay replaces a server's own Firebase and APNs settings.
+	if c.PushRelayURL == "" {
+		groups = append(groups, []struct {
+			what     string
+			settings []string
+		}{
+			{"phone notifications", []string{"FIREBASE_SERVICE_ACCOUNT_JSON", "FIREBASE_PROJECT_ID"}},
+			{"iPhone widget refreshes", []string{"APNS_KEY_P8", "APNS_KEY_ID", "APNS_TEAM_ID"}},
+		}...)
+	}
+	// Set alone these are whole: a region uses the machine's own AWS role, a
+	// mail server of one's own may ask for no password.
+	alone := map[string]string{"email through SES": "AWS_SES_REGION", "email through SMTP": "SMTP_HOST"}
+	var found []halfSetting
+	for _, g := range groups {
+		var set, missing []string
+		for _, name := range g.settings {
+			if value[name] == "" {
+				missing = append(missing, name)
+			} else {
+				set = append(set, name)
+			}
+		}
+		if len(set) == 0 || len(missing) == 0 || len(set) == 1 && set[0] == alone[g.what] {
+			continue
+		}
+		found = append(found, halfSetting{g.what, missing})
+	}
+	return found
 }
 
 // misnamedSettings finds environment variables that end in the name of a

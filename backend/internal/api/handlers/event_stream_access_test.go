@@ -37,8 +37,7 @@ func newStreamServer(t *testing.T, keepAlive time.Duration) *streamServer {
 	t.Helper()
 	hub := sse.New()
 	groupRepo, userRepo, authRepo := newTestGroupRepo(), newTestUserRepo(), newTestAuthRepo()
-	mail := &captureMailService{}
-	userSvc := services.NewUserService(userRepo, authRepo, testJWT, newTestPasswordService(), mail)
+	userSvc := services.NewUserService(userRepo, authRepo, testJWT, newTestPasswordService())
 	credentials := services.NewIntegrationCredentialService(repositories.NewIntegrationCredentialRepository(testDB), groupRepo)
 	groupSvc := services.NewGroupService(groupRepo, userRepo)
 	groupSvc.SetHub(hub)
@@ -47,7 +46,7 @@ func newStreamServer(t *testing.T, keepAlive time.Duration) *streamServer {
 		stream.keepAlive = keepAlive
 		stream.accessCheck = keepAlive
 	}
-	guestSvc := services.NewGuestServiceWithAuth(userRepo, testJWT, newTestPasswordService(), authRepo, mail)
+	guestSvc := services.NewGuestServiceWithAuth(userRepo, testJWT, newTestPasswordService(), authRepo)
 	auth := NewAuthHandler(testCfg, userSvc, guestSvc, services.NewOAuthService(userRepo, authRepo, testJWT, nil, nil), testJWT)
 	auth.SetIntegrationCredentialService(credentials)
 
@@ -283,7 +282,7 @@ func (c *countingGroupRepo) GetMembership(ctx context.Context, groupID, userID u
 func TestEventStream_KeepAlivesDoNotEachRecheckAccess(t *testing.T) {
 	clearTables(t)
 	groups := &countingGroupRepo{GroupRepo: newTestGroupRepo()}
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	stream := NewSSEHandler(sse.New(), testJWT, userSvc, groups)
 	stream.keepAlive = 10 * time.Millisecond
 	stream.accessCheck = 100 * time.Millisecond // every 10th keep-alive
@@ -336,7 +335,7 @@ func TestEventStream_MembershipLookupErrorIsNotARefusal(t *testing.T) {
 	clearTables(t)
 	member := createTestUser(t, "stream-db-down@example.com", "Password123!")
 	group := newStreamHousehold(t, member)
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	stream := NewSSEHandler(sse.New(), testJWT, userSvc, membershipLookupFails{newTestGroupRepo()})
 	r := chi.NewRouter()
 	r.Route("/api/v1", stream.RegisterRoutes)

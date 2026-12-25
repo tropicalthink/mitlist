@@ -18,6 +18,8 @@ type authEmailWords struct {
 	Tagline string
 	Verify  codeEmailWords
 	Reset   codeEmailWords
+	// Late opens a mail that could not go out when it was asked for.
+	Late string
 }
 
 // codeEmailWords is one email's words. Preheader is a format string for the
@@ -52,6 +54,7 @@ func authEmailWordsFor(language string) authEmailWords {
 var authEmailCopies = map[string]authEmailWords{
 	"en": {
 		Lang:     "en",
+		Late:     "You asked for this earlier and we couldn't send it until now. Sorry for the wait.",
 		LinkHint: "Button not working? Paste this link into your browser:",
 		Expiry:   "The code expires in %d minutes.",
 		Tagline:  "the shared household desk: lists, money, chores, recipes.",
@@ -84,6 +87,7 @@ var authEmailCopies = map[string]authEmailWords{
 	},
 	"de": {
 		Lang:     "de",
+		Late:     "Du hast das vor einer Weile angefordert, und wir konnten es erst jetzt schicken. Entschuldige die Wartezeit.",
 		LinkHint: "Der Button funktioniert nicht? Füge diesen Link in deinen Browser ein:",
 		Expiry:   "Der Code läuft in %d Minuten ab.",
 		Tagline:  "der gemeinsame Haushalts-Schreibtisch: Listen, Geld, Aufgaben, Rezepte.",
@@ -116,6 +120,7 @@ var authEmailCopies = map[string]authEmailWords{
 	},
 	"es": {
 		Lang:     "es",
+		Late:     "Lo pediste hace un rato y no hemos podido enviártelo hasta ahora. Perdona la espera.",
 		LinkHint: "¿El botón no funciona? Pega este enlace en tu navegador:",
 		Expiry:   "El código caduca en %d minutos.",
 		Tagline:  "el escritorio compartido del hogar: listas, dinero, tareas, recetas.",
@@ -148,6 +153,7 @@ var authEmailCopies = map[string]authEmailWords{
 	},
 	"fr": {
 		Lang:     "fr",
+		Late:     "Tu l’as demandé il y a un moment et nous n’avons pas pu te l’envoyer avant. Désolés pour l’attente.",
 		LinkHint: "Le bouton ne marche pas ? Colle ce lien dans ton navigateur :",
 		Expiry:   "Le code expire dans %d minutes.",
 		Tagline:  "le bureau partagé du foyer : listes, argent, tâches, recettes.",
@@ -180,6 +186,7 @@ var authEmailCopies = map[string]authEmailWords{
 	},
 	"nl": {
 		Lang:     "nl",
+		Late:     "Je vroeg hier eerder om, maar we konden het nu pas sturen. Sorry voor het wachten.",
 		LinkHint: "Werkt de knop niet? Plak deze link in je browser:",
 		Expiry:   "De code verloopt over %d minuten.",
 		Tagline:  "het gedeelde huishoudbureau: lijsten, geld, klusjes, recepten.",

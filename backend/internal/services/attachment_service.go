@@ -22,6 +22,7 @@ import (
 	imagesvc "github.com/mitlist-app/mitlist/internal/services/image"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 var allowedContentTypes = map[string]bool{
@@ -256,6 +257,7 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 
 	realSize, err := s.storage.HeadObjectSize(ctx, a.ObjectKey)
 	if err != nil {
+		watch.Tried(watch.GateUpload, user.ID.String(), false)
 		return nil, err
 	}
 	if s.cfg != nil && s.cfg.MaxFileSizeBytes > 0 && realSize > int64(s.cfg.MaxFileSizeBytes) {
@@ -295,6 +297,7 @@ func (s *AttachmentService) FinalizeUpload(ctx context.Context, user *models.Use
 	}
 	a.Status = models.AttachmentStatusReady
 	a.ByteSize = realSize
+	watch.Tried(watch.GateUpload, user.ID.String(), true)
 	publishDomainEvent(s.hub, "attachment:ready", groupID, map[string]string{"attachment_id": attachmentID.String()})
 	return a, nil
 }
@@ -385,7 +388,7 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 	if err != nil {
 		return 0, err
 	}
-	cleaned, err := s.deleteDueFiles(ctx, now)
+	cleaned, stuck, err := s.deleteDueFiles(ctx, now)
 	if err != nil {
 		return cleaned, err
 	}
@@ -398,6 +401,9 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 				}
 				return cleaned, err
 			}
+			// Begun and never finished: the file went nowhere, or the person
+			// did. The phone uploads past this server, so this is all it sees.
+			watch.Tried(watch.GateUpload, a.UserID.String(), false)
 		}
 		if a.Status == models.AttachmentStatusReady {
 			// Attached since it was listed: its file is in use.
@@ -409,6 +415,7 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 		}
 		if a.ObjectKey != "" && a.ObjectKey != "pending" {
 			if err := s.storage.Delete(a.ObjectKey); err != nil {
+				stuck = append(stuck, err)
 				continue
 			}
 		}
@@ -420,27 +427,37 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 		}
 		cleaned++
 	}
+	if len(stuck) > 0 {
+		log.Warn().Int("files", len(stuck)).Str("kind", string(watch.KindOf(stuck[0]))).
+			Msg("stored files could not be deleted; they are tried again")
+		// Files people deleted that never go are a failure, not a detail.
+		if cleaned == 0 {
+			return 0, fmt.Errorf("none of %d stored files could be deleted: %w", len(stuck), stuck[0])
+		}
+	}
 	return cleaned, nil
 }
 
 // deleteDueFiles deletes the files queued for a later delete (those of
-// uploads in flight when their household was deleted).
-func (s *AttachmentService) deleteDueFiles(ctx context.Context, now time.Time) (int, error) {
+// deleted households) and answers how many went and why others did not.
+func (s *AttachmentService) deleteDueFiles(ctx context.Context, now time.Time) (int, []error, error) {
 	keys, err := s.repo.DueFileDeletions(ctx, now, 200)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	deleted := 0
+	var stuck []error
 	for _, key := range keys {
 		if err := s.storage.Delete(key); err != nil {
+			stuck = append(stuck, err)
 			continue
 		}
 		if err := s.repo.ForgetFileDeletion(ctx, key); err != nil {
-			return deleted, err
+			return deleted, stuck, err
 		}
 		deleted++
 	}
-	return deleted, nil
+	return deleted, stuck, nil
 }
 
 func (s *AttachmentService) GetDownloadURL(ctx context.Context, user *models.User, groupID, attachmentID uuid.UUID) (string, error) {
@@ -535,15 +552,17 @@ func (s *AttachmentService) DeleteOrphaned(ctx context.Context, groupID uuid.UUI
 }
 
 // DeleteFiles deletes stored files whose attachment rows are already gone,
-// such as those of a deleted household. A file that cannot be deleted is
-// logged and left behind.
+// such as those of a deleted household. They are queued as well, so one that
+// cannot be deleted now is the sweeper's.
 func (s *AttachmentService) DeleteFiles(keys []string) {
 	for _, key := range keys {
 		if key == "" || key == "pending" {
 			continue
 		}
 		if err := s.storage.Delete(key); err != nil {
-			log.Warn().Err(err).Str("key", key).Msg("delete a stored file of a deleted attachment")
+			// Not its key, which holds the file's name.
+			log.Warn().Str("kind", string(watch.KindOf(err))).Msg("a stored file of a deleted household is left for the sweeper")
+			return
 		}
 	}
 }
