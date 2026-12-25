@@ -4266,6 +4266,9 @@ class FakePinwallRepository implements PinwallRepository {
   Future<bool> waitsToSync(String postId) async => false;
 
   @override
+  Future<void> refreshUnderWay(String groupId) async {}
+
+  @override
   Stream<List<PinwallPost>> watchPosts(String groupId) => _controller.stream;
 
   @override
