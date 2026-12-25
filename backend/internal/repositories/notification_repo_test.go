@@ -444,7 +444,7 @@ func TestNotificationRepository_UpsertPreference(t *testing.T) {
 	gid := fixedUUID()
 
 	mock.ExpectQuery("INSERT INTO notification_preferences").
-		WithArgs(pgxmock.AnyArg(), uid, gid, true, true, true, true, true, true, true, true, true).
+		WithArgs(pgxmock.AnyArg(), uid, gid, true, true, true, true, true, true, true, true, true, []string(nil)).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "created_at", "updated_at"}).
 			AddRow(fixedUUID(), fixedTime(), fixedTime()))
 

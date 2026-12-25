@@ -385,6 +385,7 @@ func TestUserRepository_SoftDelete(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectExec("UPDATE users SET email = .* WHERE id = .* AND deleted_at IS NULL").
 		WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -410,6 +411,7 @@ func TestUserRepository_SoftDelete_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups").WithArgs([]uuid.UUID{id}).WillReturnResult(pgxmock.NewResult("SELECT", 0))
 	mock.ExpectExec("UPDATE users SET email = .* WHERE id = .* AND deleted_at IS NULL").
 		WithArgs(pgxmock.AnyArg(), []uuid.UUID{id}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))

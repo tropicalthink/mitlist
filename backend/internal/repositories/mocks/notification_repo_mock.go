@@ -148,7 +148,7 @@ func (m *MockNotificationRepo) FlushAllNotificationBatches(ctx context.Context, 
 	return args.Error(0)
 }
 
-func (m *MockNotificationRepo) UpsertPreference(ctx context.Context, pref *models.NotificationPreference) error {
+func (m *MockNotificationRepo) UpsertPreference(ctx context.Context, pref *models.NotificationPreference, changed ...string) error {
 	args := m.Called(ctx, pref)
 	return args.Error(0)
 }

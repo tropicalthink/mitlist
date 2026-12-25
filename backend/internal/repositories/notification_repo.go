@@ -663,31 +663,33 @@ func (r *NotificationRepository) FlushAllNotificationBatches(ctx context.Context
 	return nil
 }
 
-// UpsertPreference inserts or updates notification preferences for a user/group.
-func (r *NotificationRepository) UpsertPreference(ctx context.Context, pref *models.NotificationPreference) error {
+// UpsertPreference saves a person's switches for a household. Of switches saved
+// before, only those named in changed are written (their column's name; none
+// named, all of them), so one turned on another phone at the same moment stays.
+func (r *NotificationRepository) UpsertPreference(ctx context.Context, pref *models.NotificationPreference, changed ...string) error {
 	query := `
-		INSERT INTO notification_preferences (
+		INSERT INTO notification_preferences AS p (
 			id, user_id, group_id, chore_due, chore_due_day_of, list_item_added,
 			expense_created, meal_plan_changed, weekly_digest, pinwall_reminder, push_enabled, email_enabled, created_at, updated_at
 		)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), NOW())
 		ON CONFLICT (user_id, group_id)
 		DO UPDATE SET
-			chore_due = EXCLUDED.chore_due,
-			chore_due_day_of = EXCLUDED.chore_due_day_of,
-			list_item_added = EXCLUDED.list_item_added,
-			expense_created = EXCLUDED.expense_created,
-			meal_plan_changed = EXCLUDED.meal_plan_changed,
-			weekly_digest = EXCLUDED.weekly_digest,
-			pinwall_reminder = EXCLUDED.pinwall_reminder,
-			push_enabled = EXCLUDED.push_enabled,
-			email_enabled = EXCLUDED.email_enabled,
+			chore_due = CASE WHEN $13::text[] IS NULL OR 'chore_due' = ANY($13) THEN EXCLUDED.chore_due ELSE p.chore_due END,
+			chore_due_day_of = CASE WHEN $13::text[] IS NULL OR 'chore_due_day_of' = ANY($13) THEN EXCLUDED.chore_due_day_of ELSE p.chore_due_day_of END,
+			list_item_added = CASE WHEN $13::text[] IS NULL OR 'list_item_added' = ANY($13) THEN EXCLUDED.list_item_added ELSE p.list_item_added END,
+			expense_created = CASE WHEN $13::text[] IS NULL OR 'expense_created' = ANY($13) THEN EXCLUDED.expense_created ELSE p.expense_created END,
+			meal_plan_changed = CASE WHEN $13::text[] IS NULL OR 'meal_plan_changed' = ANY($13) THEN EXCLUDED.meal_plan_changed ELSE p.meal_plan_changed END,
+			weekly_digest = CASE WHEN $13::text[] IS NULL OR 'weekly_digest' = ANY($13) THEN EXCLUDED.weekly_digest ELSE p.weekly_digest END,
+			pinwall_reminder = CASE WHEN $13::text[] IS NULL OR 'pinwall_reminder' = ANY($13) THEN EXCLUDED.pinwall_reminder ELSE p.pinwall_reminder END,
+			push_enabled = CASE WHEN $13::text[] IS NULL OR 'push_enabled' = ANY($13) THEN EXCLUDED.push_enabled ELSE p.push_enabled END,
+			email_enabled = CASE WHEN $13::text[] IS NULL OR 'email_enabled' = ANY($13) THEN EXCLUDED.email_enabled ELSE p.email_enabled END,
 			updated_at = NOW()
 		RETURNING id, created_at, updated_at
 	`
 	pref.ID = uuid.New()
 	return r.db.QueryRow(ctx, query,
 		pref.ID, pref.UserID, pref.GroupID, pref.ChoreDue, pref.ChoreDueDayOf, pref.ListItemAdded,
-		pref.ExpenseCreated, pref.MealPlanChanged, pref.WeeklyDigest, pref.PinwallReminder, pref.PushEnabled, pref.EmailEnabled,
+		pref.ExpenseCreated, pref.MealPlanChanged, pref.WeeklyDigest, pref.PinwallReminder, pref.PushEnabled, pref.EmailEnabled, changed,
 	).Scan(&pref.ID, &pref.CreatedAt, &pref.UpdatedAt)
 }

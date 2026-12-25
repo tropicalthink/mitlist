@@ -228,6 +228,20 @@ func TestNotification_UpdatePreferences(t *testing.T) {
 	assert.True(t, pref.ExpenseCreated, "omitted fields must retain their default")
 	assert.True(t, pref.PushEnabled)
 	assert.False(t, pref.EmailEnabled)
+
+	// Two switches turned at one moment, each on what was read before the
+	// other: both stay turned.
+	repo := newTestNotificationRepo()
+	stale := *pref
+	pref.ChoreDue = false
+	require.NoError(t, repo.UpsertPreference(context.Background(), pref, "chore_due"))
+	stale.WeeklyDigest = false
+	require.NoError(t, repo.UpsertPreference(context.Background(), &stale, "weekly_digest"))
+	pref, err = repo.GetPreference(context.Background(), user.ID, group.ID)
+	require.NoError(t, err)
+	assert.False(t, pref.ChoreDue)
+	assert.False(t, pref.WeeklyDigest)
+	assert.True(t, pref.PushEnabled)
 }
 
 func TestNotification_UpdatePreferencesAcceptsEchoedRecord(t *testing.T) {
