@@ -833,3 +833,23 @@ func TestChoreService_TimeAwayIsAnnounced(t *testing.T) {
 	require.Equal(t, []string{"member:stay_changed", "chore:updated", "member:stay_changed", "chore:updated"}, eventTypes(got))
 	assert.Equal(t, user.ID.String(), got[0].Payload["user_id"])
 }
+
+// A chore that is nobody's in particular: whoever does it, housemates' open
+// apps must hear of it like of any other.
+func TestChoreService_DoingAChoreOfNobodyIsAnnounced(t *testing.T) {
+	ctx := context.Background()
+	user := &models.User{ID: uuid.New(), IsActive: true, IsVerified: true}
+	chore := &models.Chore{ID: uuid.New(), GroupID: uuid.New(), AssignmentType: "no-assignment", Frequency: "weekly"}
+	choreRepo, groupRepo := new(mocks.MockChoreRepo), new(mocks.MockGroupRepo)
+	svc := NewChoreService(choreRepo, groupRepo, new(mocks.MockListRepo))
+	hub, events := recordEvents(t)
+	svc.SetHub(hub)
+	groupRepo.On("GetMembership", ctx, chore.GroupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	choreRepo.On("GetChoreByID", ctx, chore.ID).Return(chore, nil)
+	choreRepo.On("GetPendingAssignmentByChore", ctx, chore.ID).Return(nil, pgx.ErrNoRows)
+	choreRepo.On("CreateAssignment", ctx, mock.Anything).Return(nil)
+	choreRepo.On("CreateCompletion", ctx, mock.Anything).Return(nil)
+
+	require.NoError(t, svc.CompleteChore(ctx, user, chore.ID, nil))
+	require.Equal(t, []string{"chore:completed"}, eventTypes(events()))
+}

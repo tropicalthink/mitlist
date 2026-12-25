@@ -703,7 +703,11 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 				return &api.ConflictError{Message: "that turn of the chore is already done"}
 			}
 			if chore.AssignmentType == "no-assignment" {
-				return s.recordUnassignedExecution(ctx, user.ID, chore, notes, false, done)
+				if err := s.recordUnassignedExecution(ctx, user.ID, chore, notes, false, done); err != nil {
+					return err
+				}
+				s.publishChore("chore:completed", chore.GroupID, choreID)
+				return nil
 			}
 			return &api.NotFoundError{Resource: "pending assignment", ID: choreID.String()}
 		}
