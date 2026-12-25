@@ -29,7 +29,13 @@ import 'dart:io';
 import 'dart:isolate' show Isolate;
 import 'dart:ui';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show
+        ApplyInterceptor,
+        BatchedStatements,
+        QueryExecutor,
+        QueryInterceptor,
+        Value;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -462,7 +468,7 @@ class _Profiler {
       }
 
       return '${samples.length} samples. On the stack, ours: '
-          '${top(on, ours, 28)}. Time spent in: ${top(self, (_) => true, 6)}';
+          '${top(on, ours, 28)}. Time spent in: ${top(self, (_) => true, 12)}';
     } catch (e) {
       return 'no samples: $e';
     }
@@ -478,8 +484,12 @@ class _Routes extends MapBase<String, FakeRoute> {
   final Map<String, FakeRoute> _routes;
   final missed = <String, int>{};
 
+  /// When the server answered what (after the line's latency).
+  final served = <(int, String)>[];
+
   @override
   FakeRoute? operator [](Object? key) {
+    if (key is String) served.add((Timeline.now, key));
     final route = _routes[key];
     if (route == null && key is String) {
       missed[key] = (missed[key] ?? 0) + 1;
@@ -502,9 +512,71 @@ class _Routes extends MapBase<String, FakeRoute> {
   FakeRoute? remove(Object? key) => _routes.remove(key);
 }
 
+/// What the screens asked the database, with how long each answer took to
+/// come back to this isolate (waiting behind other statements included).
+class _Sql extends QueryInterceptor {
+  final log = <(int at, int us, String sql)>[];
+
+  Future<T> _timed<T>(String sql, Future<T> Function() run) async {
+    final at = Timeline.now;
+    final result = await run();
+    final short = sql.replaceAll(RegExp(r'\s+'), ' ').trim();
+    log.add((
+      at,
+      Timeline.now - at,
+      short.length > 110 ? short.substring(0, 110) : short
+    ));
+    return result;
+  }
+
+  /// The statements from [from] on that took over 20 ms: when (ms after
+  /// [from]), how long, what.
+  List<String> slow(int from, [int? until]) => [
+        for (final (at, us, sql) in log)
+          if (at >= from && (until == null || at <= until) && us > 20000)
+            '${_ms(at - from)}+${_ms(us)} $sql'
+      ];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runSelect(executor, statement, args));
+
+  @override
+  Future<int> runInsert(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runUpdate(executor, statement, args));
+
+  @override
+  Future<int> runDelete(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runDelete(executor, statement, args));
+
+  @override
+  Future<void> runCustom(
+          QueryExecutor executor, String statement, List<Object?> args) =>
+      _timed(statement, () => super.runCustom(executor, statement, args));
+
+  @override
+  Future<void> runBatched(
+          QueryExecutor executor, BatchedStatements statements) =>
+      _timed(
+          'batch of ${statements.arguments.length}: '
+          '${statements.statements.firstOrNull}',
+          () => super.runBatched(executor, statements));
+}
+
 class _Bench {
-  /// Every request so far, for what a step asked.
-  List<String> Function() asked = () => const [];
+  /// What the server answered so far, and when: for what a step asked.
+  _Bench(this.sql);
+
+  List<(int, String)> Function() served = () => const [];
+  final _Sql sql;
 
   final profiler = _Profiler();
   final timings = <FrameTiming>[];
@@ -529,7 +601,7 @@ class _Bench {
     final already = answered?.call() ?? false;
     final startGaps = stalls.gaps.length;
     final stallStart = stalls.now;
-    final askedBefore = asked().length;
+    final servedBefore = served().length;
     final t0 = Timeline.now;
     await act();
     int? answerUs;
@@ -600,8 +672,10 @@ class _Bench {
       'over32': frames.where((f) => us(f.totalSpan) > 32000).length,
       'buildOver16': frames.where((f) => us(f.buildDuration) > 16667).length,
       'stallMs': _ms(gaps.fold<int>(0, (a, g) => g > a ? g : a)),
+      // What the server answered meanwhile, at how many ms after the tap.
       'asked': [
-        ...asked().skip(askedBefore),
+        for (final (at, key) in served().skip(servedBefore))
+          '${_ms(at - t0)} $key',
       ],
       'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
     };
@@ -643,8 +717,10 @@ class _Bench {
         'build ${result['buildMs']} raster ${result['rasterMs']} '
         'total ${result['totalMs']} ms, >16: ${result['over16']}, '
         '>32: ${result['over32']}, stall ${result['stallMs']} ms');
-    if (answerFrames > 2 && (result['asked']! as List).isNotEmpty) {
-      print('  asked meanwhile: ${result['asked']}');
+    if (answerFrames > 2) {
+      print('  answered meanwhile, at ms: ${result['asked']}');
+      final slow = sql.slow(t0, t0 + (answerAt ?? 0) + 200000);
+      if (slow.isNotEmpty) print('  the database, at+ms: $slow');
     }
     if (why != null) print('  its slowest frame: $why');
     if (whyStall != null) print('  its longest stall: $whyStall');
@@ -759,12 +835,27 @@ Future<void> _main() async {
   loadedPrefs = await SharedPreferences.getInstance();
   ItemIcon.prepare();
 
-  final dir = await Directory.systemTemp.createTemp('feel_bench');
-  final db = AppDatabase(
-      NativeDatabase.createInBackground(File('${dir.path}/bench.db')));
-  await H.seed(db);
-  await _Server.seedExtra(db);
-  _say('seeded');
+  // FEEL_BENCH_DB: where the database goes. A disk whose every commit takes
+  // 100 ms (a loop device, say) measures the disk, not the app.
+  // FEEL_BENCH_KEEP: a database file that stays. The first run with it makes
+  // it, the next ones open what that run left: a launch with everything the
+  // device already has (run both with FEEL_BENCH_ONLY=tabs, which changes
+  // nothing in the household).
+  final home = Platform.environment['FEEL_BENCH_DB'];
+  final keep = Platform.environment['FEEL_BENCH_KEEP'];
+  final file = keep != null
+      ? File(keep)
+      : File(
+          '${(await (home == null ? Directory.systemTemp : Directory(home)).createTemp('feel_bench')).path}/bench.db');
+  final kept = file.existsSync();
+  final sql = _Sql();
+  final db =
+      AppDatabase(NativeDatabase.createInBackground(file).interceptWith(sql));
+  if (!kept) {
+    await H.seed(db);
+    await _Server.seedExtra(db);
+  }
+  _say(kept ? 'opened what an earlier run left' : 'seeded');
 
   final server = _Server();
   final routes = _Routes(server.routes());
@@ -775,21 +866,19 @@ Future<void> _main() async {
   final tokens = FakeTokenStore();
   await tokens.save(accessToken: 'access', refreshToken: 'refresh');
 
-  final bench = _Bench()
-    ..asked = (() => [for (final r in net.requests) r.path])
+  final bench = _Bench(sql)
+    ..served = (() => routes.served)
     ..start();
   await bench.profiler.start();
   final launchAt = Timeline.now;
   int? shellAt;
   int? contentAt;
-  var askedFirst = 0;
   void watchLaunch(Duration _) {
     final at = Timeline.now;
     Timer.run(() {
       if (shellAt == null && _shows<MitlistBottomNav>()) shellAt = at;
       if (contentAt == null && _text(Household.listName) != null) {
         contentAt = at;
-        askedFirst = net.requests.length;
       }
       if (contentAt == null && at - launchAt < 15000000) {
         SchedulerBinding.instance
@@ -822,7 +911,10 @@ Future<void> _main() async {
       'step': 'launch',
       'shellMs': shell == null ? null : _ms(shell - launchAt),
       'contentMs': content == null ? null : _ms(content - launchAt),
-      'requestsBefore': [for (final r in net.requests.take(askedFirst)) r.path],
+      'requestsBefore': [
+        for (final (at, key) in routes.served)
+          if (content == null || at <= content) '${_ms(at - launchAt)} $key'
+      ],
       'frames': frames.length,
       'buildMs': _ms(frames.fold<int>(
           0, (a, f) => us(f.buildDuration) > a ? us(f.buildDuration) : a)),
@@ -840,7 +932,9 @@ Future<void> _main() async {
         'build ${launch['buildMs']} raster ${launch['rasterMs']} ms, '
         '>32: ${launch['over32']}');
     if (why != null) print('  until then: $why');
-    print('  asked before the lists showed: ${launch['requestsBefore']}');
+    print('  answered before the lists showed, at ms: '
+        '${launch['requestsBefore']}');
+    print('  the database, at+ms: ${sql.slow(launchAt, content)}');
     await _shot('launch');
     bench.timings.clear();
   }

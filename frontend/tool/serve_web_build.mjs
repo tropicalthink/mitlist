@@ -1,7 +1,13 @@
 // Serves a finished web build the way the web image's nginx does
 // (nginx/default.conf.template), for measuring on a laptop without Docker:
 //
-//   node tool/serve_web_build.mjs --dir build/web --api http://127.0.0.1:8000 [--port 8141]
+//   node tool/serve_web_build.mjs --dir build/web --api http://127.0.0.1:8000 [--port 8141] [--tls dir]
+//
+// --tls dir (key.pem and cert.pem in it, self-signed will do) serves HTTP/2
+// over https, as production's front does: over HTTP/1.1 a browser opens six
+// connections, and on a slow line the app's own questions then wait behind
+// the files it fetches for later. tool/web_feel.mjs accepts the certificate
+// of an https --base on this machine.
 //
 // The .br and .gz copies (nginx/precompress.sh) go to browsers that take
 // them, the hashed files (/js/, /a/, /ck/) may be kept for good, everything
@@ -10,6 +16,7 @@
 // For tool/web_load_bench.mjs, tool/first_visit_journey.mjs and tool/web_feel.mjs.
 import fs from 'node:fs';
 import http from 'node:http';
+import http2 from 'node:http2';
 import path from 'node:path';
 
 const args = {};
@@ -41,11 +48,17 @@ function fileAt(urlPath) {
 }
 
 function proxy(req, res) {
+  // HTTP/2 names the request in headers of its own, and has no use for the
+  // ones that speak about the connection.
+  const sent = Object.fromEntries(Object.entries(req.headers).filter(([name]) => !name.startsWith(':')));
+  if (req.headers[':authority']) sent.host = req.headers[':authority'];
   const out = http.request({
     host: api.hostname, port: api.port, path: req.url, method: req.method,
-    headers: { ...req.headers, 'x-forwarded-proto': 'http', 'x-forwarded-for': req.socket.remoteAddress ?? '' },
+    headers: { ...sent, 'x-forwarded-proto': args.tls ? 'https' : 'http', 'x-forwarded-for': req.socket.remoteAddress ?? '' },
   }, (answer) => {
-    res.writeHead(answer.statusCode ?? 502, answer.headers);
+    const headers = { ...answer.headers };
+    if (req.httpVersionMajor >= 2) for (const name of ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection']) delete headers[name];
+    res.writeHead(answer.statusCode ?? 502, headers);
     answer.pipe(res);
   });
   out.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
@@ -53,7 +66,11 @@ function proxy(req, res) {
   req.pipe(out);
 }
 
-http.createServer((req, res) => {
+const serve = (handler) => args.tls
+  ? http2.createSecureServer({ key: fs.readFileSync(path.join(args.tls, 'key.pem')), cert: fs.readFileSync(path.join(args.tls, 'cert.pem')), allowHTTP1: true }, handler)
+  : http.createServer(handler);
+
+serve((req, res) => {
   let urlPath = new URL(req.url, 'http://x').pathname;
   if (urlPath.startsWith('/api/') || urlPath === '/healthz' || urlPath === '/readyz') return proxy(req, res);
   let found = fileAt(urlPath);
@@ -90,4 +107,4 @@ http.createServer((req, res) => {
   res.writeHead(status, headers);
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(send).pipe(res);
-}).listen(port, '127.0.0.1', () => console.log(`serving ${root} on http://127.0.0.1:${port}, /api -> ${api.origin}`));
+}).listen(port, '127.0.0.1', () => console.log(`serving ${root} on ${args.tls ? 'https' : 'http'}://127.0.0.1:${port}, /api -> ${api.origin}`));
