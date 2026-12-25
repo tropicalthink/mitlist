@@ -383,7 +383,9 @@ class Page {
 /// The same page in another engine, driven through Playwright.
 class PlaywrightPage extends Page {
   async start() {
-    const context = await PlaywrightPage.browser.newContext({
+    // With a folder of its own, as a browser that is not private: without one
+    // WebKit keeps no file for the next visit.
+    const context = PlaywrightPage.context = await PlaywrightPage.engine.launchPersistentContext(PlaywrightPage.profile, {
       viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, locale: 'en-US', ignoreHTTPSErrors: true,
       // Firefox has no phone mode, and answers as itself.
       ...(engine === 'webkit' ? { isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Safari/604.1' } : {}),
@@ -393,7 +395,7 @@ class PlaywrightPage extends Page {
     this.token = null;
     this.problems = [];
     this.bytes = this.requests = 0;
-    this.page = await context.newPage();
+    this.page = context.pages()[0] ?? await context.newPage();
     this.page.on('request', (r) => {
       this.requests++;
       this.t0 ??= Date.now();
@@ -624,8 +626,13 @@ if (engine === 'chromium') {
     await startSlowLine();
     origin = base.replace(/:\d+$/, '') + ':' + slowLine.port;
   }
-  const browser = PlaywrightPage.browser = await playwright[engine].launch();
-  stop = async () => { slowLine.stop?.(); await browser.close(); };
+  PlaywrightPage.engine = playwright[engine];
+  PlaywrightPage.profile = fs.mkdtempSync(path.join(os.tmpdir(), 'web-feel-'));
+  stop = async () => {
+    slowLine.stop?.();
+    await PlaywrightPage.context?.close();
+    fs.rmSync(PlaywrightPage.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
 }
 const out = { base, engine, slow: !!args.slow, cpu, visits: [], steps, memory: [] };
 const remember = (m) => 'heapMb' in m && out.memory.push(m);
