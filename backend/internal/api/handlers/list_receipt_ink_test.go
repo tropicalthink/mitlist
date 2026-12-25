@@ -357,3 +357,25 @@ func TestReceiptInk_UntickedAtTheSameMoment(t *testing.T) {
 		require.Nil(t, item.TickedByExpenseID)
 	}
 }
+
+// A line bought last time and wanted again (a recipe's or a week's shopping
+// opens it) is a fresh need: it kept last time's receipt while open, and the
+// expense that paid last time kept it out of the next one.
+func TestReceiptInk_WantedAgain(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 150
+	milk := w.addItem(t, "Milk", &price)
+	paid := w.createExpense(t, w.group.ID, []uuid.UUID{milk})
+	ticked := w.patchItem(t, milk, map[string]any{"checked": true, "ticked_by_expense_id": paid})
+	require.Equal(t, &paid, ticked.TickedByExpenseID)
+	require.Equal(t, &paid, ticked.GeneratedExpenseID)
+
+	added, _, err := newTestListRepo().AddAmounts(context.Background(), uuid.Nil, w.user.ID, w.listID,
+		[]models.ListItem{{Name: "milk", Quantity: 2, AddedBy: &w.user.ID}}, func(*models.ListItem) error { return nil })
+	require.NoError(t, err)
+	require.Len(t, added, 1)
+	require.Equal(t, milk, added[0].Item.ID)
+	require.False(t, added[0].Item.Checked)
+	require.Nil(t, added[0].Item.TickedByExpenseID)
+	require.Nil(t, added[0].Item.GeneratedExpenseID)
+}

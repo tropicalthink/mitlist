@@ -690,6 +690,9 @@ func updateItemFields(ctx context.Context, q interface {
 		args = append(args, after.TickedByExpenseID)
 		sets = append(sets, "ticked_by_expense_id = CASE WHEN checked THEN "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id")+" END")
 	}
+	if after.GeneratedExpenseID == nil && before.GeneratedExpenseID != nil {
+		sets = append(sets, "generated_expense_id = NULL")
+	}
 	sets = append(sets, "updated_at = NOW()")
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
 	err := q.QueryRow(ctx, query, args...).Scan(listItemFields(after)...)
@@ -898,8 +901,10 @@ func addAmount(ctx context.Context, tx pgx.Tx, listID uuid.UUID, add models.List
 	}
 	// Bought last time: this is a fresh need, not more of the old one.
 	before := line
+	// Nor is it on last time's receipt, or paid with last time's expense.
 	line.Quantity = add.Quantity
 	line.Checked = false
+	line.TickedByExpenseID, line.GeneratedExpenseID = nil, nil
 	if strings.TrimSpace(line.Note) == "" && add.Note != "" {
 		line.Note = add.Note
 	}
