@@ -111,15 +111,19 @@ var laws = []string{
 		OR EXISTS (SELECT 1 FROM splits s WHERE s.group_id = m.group_id AND s.user_id = m.user_id)
 		OR EXISTS (SELECT 1 FROM settlements s WHERE s.group_id = m.group_id AND m.user_id IN (s.from_user_id, s.to_user_id, s.created_by))
 		OR EXISTS (SELECT 1 FROM recurring_expenses r WHERE r.group_id = m.group_id AND (r.payer_id = m.user_id OR r.split_inputs::text LIKE '%' || m.user_id || '%')))`,
-	`SELECT 'something under a merged name ' || m.user_id FROM group_memberships m WHERE m.merged_into IS NOT NULL AND (
-		EXISTS (SELECT 1 FROM list_items i JOIN lists l ON l.id = i.list_id WHERE l.group_id = m.group_id AND m.user_id IN (i.added_by, i.claimed_by, i.checked_by))
-		OR EXISTS (SELECT 1 FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE c.group_id = m.group_id AND m.user_id IN (a.user_id, a.handed_from))
-		OR EXISTS (SELECT 1 FROM chore_completions d WHERE d.group_id = m.group_id AND d.completed_by = m.user_id)
-		OR EXISTS (SELECT 1 FROM chores c WHERE c.group_id = m.group_id AND c.assignment_config::text LIKE '%' || m.user_id || '%')
-		OR EXISTS (SELECT 1 FROM meal_plans p WHERE p.group_id = m.group_id AND m.user_id IN (p.cook_user_id, p.created_by))
-		OR EXISTS (SELECT 1 FROM recipe_cooks k WHERE k.group_id = m.group_id AND k.user_id = m.user_id)
-		OR EXISTS (SELECT 1 FROM pinwall_posts n WHERE n.group_id = m.group_id AND n.user_id = m.user_id)
-		OR EXISTS (SELECT 1 FROM member_away w WHERE w.group_id = m.group_id AND w.user_id = m.user_id))`,
+	`SELECT 'under a merged name ' || m.user_id || ': ' || x.what FROM group_memberships m, LATERAL (
+		SELECT 'a line ' || i.name AS what FROM list_items i JOIN lists l ON l.id = i.list_id WHERE l.group_id = m.group_id AND m.user_id IN (i.added_by, i.claimed_by, i.checked_by)
+		UNION ALL SELECT 'a turn ' || a.status || ' ' || c.name AS what FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE c.group_id = m.group_id AND m.user_id IN (a.user_id, a.handed_from)
+		UNION ALL SELECT 'a done chore ' || d.id::text AS what FROM chore_completions d WHERE d.group_id = m.group_id AND d.completed_by = m.user_id
+		UNION ALL SELECT 'a rotation ' || c.name AS what FROM chores c WHERE c.group_id = m.group_id AND c.assignment_config::text LIKE '%' || m.user_id || '%'
+		UNION ALL SELECT 'a dinner ' || p.id::text AS what FROM meal_plans p WHERE p.group_id = m.group_id AND m.user_id IN (p.cook_user_id, p.created_by)
+		UNION ALL SELECT 'a cook ' || k.id::text AS what FROM recipe_cooks k WHERE k.group_id = m.group_id AND k.user_id = m.user_id
+		UNION ALL SELECT 'a note ' || n.content AS what FROM pinwall_posts n WHERE n.group_id = m.group_id AND n.user_id = m.user_id
+		UNION ALL SELECT 'a recipe ' || r.title AS what FROM recipes r WHERE r.group_id = m.group_id AND r.user_id = m.user_id
+		UNION ALL SELECT 'a cookbook ' || b.name AS what FROM collections b WHERE b.group_id = m.group_id AND b.user_id = m.user_id
+		UNION ALL SELECT 'a section ' || h.name AS what FROM household_section_members s JOIN household_sections h ON h.id = s.section_id WHERE h.group_id = m.group_id AND s.user_id = m.user_id
+		UNION ALL SELECT 'time away ' || w.starts_on::text AS what FROM member_away w WHERE w.group_id = m.group_id AND w.user_id = m.user_id) x
+		WHERE m.merged_into IS NOT NULL`,
 	"SELECT 'a payment to oneself ' || id FROM settlements WHERE from_user_id = to_user_id",
 	"SELECT 'nobody lives in ' || g.id FROM groups g WHERE NOT EXISTS (SELECT 1 FROM group_memberships m WHERE m.group_id = g.id AND m.left_at IS NULL)" +
 		// The last one's account was deleted, or their lost guest retired.
