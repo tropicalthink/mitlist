@@ -5,7 +5,7 @@
 import LegalPage from "../components/LegalPage.astro";
 import { legal } from "../data/legal";
 const { operator } = legal;
-const lastUpdated = "10. Dezember 2026";
+const lastUpdated = "25. Dezember 2026";
 ---
 
 <LegalPage language="de" path="/datenschutz/" alternates={[{"language":"en","path":"/privacy/"},{"language":"de","path":"/datenschutz/"}]} title="Datenschutz" metaTitle="Datenschutzerklärung" description="Datenschutzerklärung für die mitlist-Website, die mitlist-Apps und den offiziell gehosteten mitlist-Dienst.">
@@ -29,7 +29,7 @@ const lastUpdated = "10. Dezember 2026";
   <h2>3. Unsere Grundsätze</h2>
   <ul>
     <li>Wir zeigen keine Werbung und verkaufen keine Daten.</li>
-    <li>Die Apps und die Web-App enthalten keine Analyse- oder Werbe-Tracker Dritter und bilden keine Nutzungsprofile. Eine Nutzungsstatistik an unseren eigenen Server ist aus, bis Sie sie einschalten (Abschnitt 11).</li>
+    <li>Die Apps und die Web-App enthalten keine Analyse- oder Werbe-Tracker Dritter und bilden keine Nutzungsprofile. Eine Nutzungsstatistik an unseren eigenen Server ist aus, bis Sie sie einschalten (Abschnitt 11). Was wir selbst zu einem Konto sehen können, steht in Abschnitt 10.</li>
     <li>Ihre Haushaltsdaten liegen auf einem von uns betriebenen Server in der Europäischen Union.</li>
     <li>Sie können Ihre Daten exportieren und Ihr Konto jederzeit in der App löschen.</li>
     <li>Wir verarbeiten nur die Daten, die für den Betrieb des Dienstes, die Abrechnung von Premium und die Sicherheit erforderlich sind.</li>
@@ -74,6 +74,8 @@ const lastUpdated = "10. Dezember 2026";
   <p><strong>Cloudflare.</strong> Die Web-App und die Schnittstelle sind über Cloudflare erreichbar. Cloudflare leitet Anfragen an unseren Server weiter, wehrt Angriffe ab und verarbeitet dafür IP-Adresse und Verbindungsdaten. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
   <p><strong>Turnstile.</strong> Wer im Browser ein Gastkonto anlegt oder sich zur Testliste anmeldet, durchläuft eine unsichtbare Prüfung durch Cloudflare Turnstile, damit automatisierte Anmeldungen den Dienst nicht überlasten. Cloudflare erhält die dafür nötigen technischen Signale des Browsers; wir erhalten nur das Ergebnis der Prüfung. Das Token wird einmal geprüft und weder mit Ihrer Anmeldung noch mit Ihrem Konto gespeichert. Es gilt der <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Turnstile-Datenschutzzusatz</a> von Cloudflare. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
   <p><strong>App Check.</strong> Die iOS- und Android-Apps weisen sich gegenüber unserem Server mit Firebase App Check (Google Ireland Ltd.) als echte App-Installation aus. Dabei werden Geräteattestierungen von Apple bzw. Google geprüft; Haushaltsdaten sind daran nicht beteiligt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+  <p><strong>Was wir zu einem Konto sehen können.</strong> Um zu helfen, Missbrauch zu stoppen und zu merken, wenn etwas nicht funktioniert, können die wenigen Personen in unserem Team, die das brauchen, ein Konto in unserem eigenen internen Werkzeug nachschlagen. Sie sehen E-Mail-Adresse, Anmeldeart und ob die Adresse bestätigt ist, wann das Konto angelegt und zuletzt genutzt wurde, Sprache, Zeitzone, Art des Geräts, wie viele Personen in Ihren Haushalten leben, wie viel Sie eingetragen haben (Anzahl der Einträge, Aufgaben, Ausgaben usw.), wie viel Speicher das belegt, ob Sie zahlen und ob Benachrichtigungen ein Gerät erreichen. Was Sie geschrieben haben, zeigt das Werkzeug nicht: keine Namen von Listen, Einträgen oder Haushalten, keine Notizen, Rezepte, Fotos oder Geldbeträge.</p>
+  <p>Aus diesen Angaben leitet unser Server eine Vermutung ab, zum Beispiel „echt“, „probiert es aus“ oder „vermutlich Spam“. Eine Person kann sie korrigieren und eine Notiz ergänzen. Die Vermutung allein sperrt, beschränkt oder löscht niemanden. Eine Person aus unserem Team kann Ihnen den Anmeldecode erneut senden, Sie abmelden, ein Konto aus- und wieder einschalten oder es löschen, wenn Sie darum bitten oder bei Missbrauch. Unser Server hält fest, wer wann und warum nachgesehen oder etwas getan hat. Wann und warum sowie eine etwaige Notiz sind Teil Ihres Datenexports. Das Werkzeug fragt unseren Server in diesem Moment und speichert nicht, was es anzeigt. Es behält Zahlen pro Tag, die niemanden nennen, und welche Kontonummer von wem geöffnet wurde. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Hilfe, Missbrauchsschutz und ein funktionierender Dienst). Sie können widersprechen (Abschnitt 17).</p>
   <p><strong>Server-Protokolle.</strong> Unsere Server protokollieren Fehler und sicherheitsrelevante Ereignisse, etwa fehlgeschlagene Anmeldungen, mit IP-Adresse und Zeitpunkt. Wiederholt auffällige Adressen werden vorübergehend gesperrt. Protokolle werden spätestens nach 30 Tagen gelöscht, sofern sie nicht zur Aufklärung eines Vorfalls benötigt werden. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
 
   <h2>11. Fehlerberichte und Nutzungsstatistik</h2>
@@ -93,7 +95,7 @@ const lastUpdated = "10. Dezember 2026";
       </thead>
       <tbody>
         <tr><td>Infrastruktur-Anbieter (Eygelshoven und Nürnberg)</td><td>Betrieb von Web-App, Schnittstelle und unserer PostgreSQL-Datenbank</td><td>Niederlande und Deutschland (EU)</td></tr>
-        <tr><td>Cloudflare, Inc.</td><td>Website, Netzwerk und Schutz, Turnstile, Objektspeicher R2, Feedback-System (Workers, D1)</td><td>USA; EU-Standardvertragsklauseln, zertifiziert nach dem EU-US Data Privacy Framework</td></tr>
+        <tr><td>Cloudflare, Inc.</td><td>Website, Netzwerk und Schutz, Turnstile, Objektspeicher R2, Feedback-System und unser internes Werkzeug (Workers, D1)</td><td>USA; EU-Standardvertragsklauseln, zertifiziert nach dem EU-US Data Privacy Framework</td></tr>
         <tr><td>Google Ireland Ltd. (Firebase)</td><td>Push-Benachrichtigungen, App Check, Anmeldung mit Google</td><td>Irland; Übermittlungen an Google LLC (USA) auf Basis des EU-US Data Privacy Framework und Standardvertragsklauseln</td></tr>
         <tr><td>Apple Distribution International Ltd.</td><td>Anmeldung mit Apple, Push auf iOS, In-App-Kauf</td><td>Irland; Übermittlungen an Apple Inc. (USA) auf Basis des EU-US Data Privacy Framework</td></tr>
         <tr><td>Amazon Web Services EMEA SARL</td><td>Versand von Transaktions-E-Mails (Amazon SES)</td><td>EU (Frankfurt); Vertragspartner in Luxemburg</td></tr>
@@ -115,9 +117,10 @@ const lastUpdated = "10. Dezember 2026";
     <li><strong>Nutzungsstatistik</strong> wird 13 Monate nach dem Senden gelöscht, mit Ihrem Konto auch früher. Wenn Sie bereits gesendete Ereignisse eher gelöscht haben möchten, schreiben Sie uns (Abschnitt 17).</li>
     <li><strong>Anmeldesitzungen</strong> werden spätestens 90 Tage nach Abmeldung oder Ablauf gelöscht.</li>
     <li><strong>Benachrichtigungen</strong> im Posteingang der App werden 12 Monate nach dem Lesen gelöscht; ungelesene bleiben.</li>
+    <li><strong>Der Eintrag, wer aus unserem Team ein Konto angesehen hat</strong> (Abschnitt 10), wird auf unserem Server nach 12 Monaten gelöscht. Eine Notiz über Sie wird mit Ihrem Konto gelöscht.</li>
     <li><strong>Sicherungen.</strong> Während der Beta führen wir eine rollierende Höchstspeicherdauer von 30 Tagen ein. Gelöschte Daten können bis zum Ablauf in einer verschlüsselten Wiederherstellungskopie bleiben; bei einer Wiederherstellung werden protokollierte Löschungen vor Wiederfreigabe erneut angewendet.</li>
   </ul>
-  <p><strong>Datenexport.</strong> Sie können Ihre Ausgaben jederzeit als CSV oder JSON aus der App exportieren. Weitere Daten stellen wir Ihnen auf Anfrage in einem gängigen Format bereit (Art. 20 DSGVO).</p>
+  <p><strong>Datenexport.</strong> Sie können Ihr Konto, alles, was daran hängt, und die Inhalte Ihrer Haushalte jederzeit als eine JSON-Datei aus der App exportieren (Du → Deine Daten), Ihre Ausgaben auch als CSV (Art. 20 DSGVO).</p>
 
   <h2>15. Selbst gehostete Instanzen</h2>
   <p>Wer mitlist auf einem eigenen Server betreibt, ist für die dortige Datenverarbeitung verantwortlich. Das mitlist-Projekt erhält aus solchen Instanzen keine Haushaltsdaten, keine Nutzungsdaten und keine Fehlerberichte; optionale Fehlerberichte gehen nur an den vom Betreiber konfigurierten Endpunkt. Welche Dienste eine Instanz nutzt, entscheidet ihr Betreiber; die Dokumentation im Quellcode beschreibt jede Option.</p>

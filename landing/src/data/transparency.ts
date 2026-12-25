@@ -33,6 +33,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "There will be no ads and no selling household data.",
       "The official app will not deliberately cripple self-hosting.",
       "Export and account deletion remain available; your data is not leverage.",
+      "Our own tools show us accounts and numbers, never what is in your lists, expenses or notes. The privacy policy says exactly what we see.",
     ],
     smallTitle: "How hosting stays small",
     small: [
@@ -62,6 +63,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Es wird keine Werbung geben und keinen Verkauf von Haushaltsdaten.",
       "Die offizielle App wird das Selbsthosten nicht absichtlich einschränken.",
       "Export und Kontolöschung bleiben verfügbar; deine Daten sind kein Druckmittel.",
+      "Unsere eigenen Werkzeuge zeigen uns Konten und Zahlen, nie, was in deinen Listen, Ausgaben oder Notizen steht. Die Datenschutzerklärung sagt genau, was wir sehen.",
     ],
     smallTitle: "Wie das Hosting klein bleibt",
     small: [
@@ -91,6 +93,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "No habrá anuncios ni venta de datos del hogar.",
       "La app oficial no limitará a propósito el autoalojamiento.",
       "La exportación y el borrado de la cuenta seguirán disponibles; tus datos no son moneda de cambio.",
+      "Nuestras propias herramientas nos muestran cuentas y cifras, nunca lo que hay en tus listas, gastos o notas. La política de privacidad dice exactamente qué vemos.",
     ],
     smallTitle: "Cómo se mantiene pequeño el alojamiento",
     small: [
@@ -120,6 +123,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Il n’y aura ni publicité ni vente des données du foyer.",
       "L’application officielle ne bridera pas volontairement l’auto-hébergement.",
       "L’export et la suppression du compte restent disponibles ; tes données ne sont pas un moyen de pression.",
+      "Nos propres outils nous montrent des comptes et des chiffres, jamais le contenu de tes listes, dépenses ou notes. La politique de confidentialité dit exactement ce que nous voyons.",
     ],
     smallTitle: "Comment l’hébergement reste léger",
     small: [
@@ -149,6 +153,7 @@ export const transparencyCopy: Record<SiteLanguage, TransparencyCopy> = {
       "Er komen geen advertenties en we verkopen geen huishoudgegevens.",
       "De officiële app maakt zelf hosten niet opzettelijk lastiger.",
       "Exporteren en je account verwijderen blijven mogelijk; je gegevens zijn geen drukmiddel.",
+      "Onze eigen hulpmiddelen tonen ons accounts en aantallen, nooit wat er in je lijsten, uitgaven of notities staat. Het privacybeleid zegt precies wat we zien.",
     ],
     smallTitle: "Hoe de hosting klein blijft",
     small: [

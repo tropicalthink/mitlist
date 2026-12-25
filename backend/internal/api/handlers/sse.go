@@ -132,7 +132,7 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		wants = credentialEvents(r.Context())
 	}
 	stream := sse.NewStream(user.ID.String(), wants)
-	if !h.hub.Join(groupID, user.ID.String(), middleware.ExtractIP(r), subscribeOpts, stream) {
+	if !h.hub.Join(groupID, user.ID.String(), middleware.LimitAddress(r), subscribeOpts, stream) {
 		w.Header().Set("Retry-After", "30")
 		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{
 			"error":   "too many active event streams",

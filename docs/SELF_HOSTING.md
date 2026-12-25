@@ -260,6 +260,8 @@ All optional, all in `.env`, applied with `./mitlist start`.
 | Photos in S3 instead of on disk | `S3_BUCKET_NAME`, `S3_ENDPOINT_URL`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Phones must reach that address. These photos are not in the backups |
 | Another PostgreSQL (16) | `DATABASE_URL`. Backups include it |
 | Browsers do not keep the app for when there is no connection | `MITLIST_WEB_OFFLINE=off`; those that have it drop it on their next visit |
+| Another site of yours shows the app inside a page (a dashboard) | `MITLIST_FRAME_ANCESTORS='self' https://dashboard.example.com`; without it only the app's own address may |
+| Browsers keep to https once they came over it | `MITLIST_HSTS=max-age=15552000`. It holds for every port of the name, so not while another service runs on plain http under the same one |
 | Limits for guests and spoken invite codes | `GUEST_*` and `INVITE_CODE_*` |
 | Old guest-only households deleted | `ABANDONED_HOUSEHOLD_CLEANUP=delete` |
 | Error reports to your own Sentry or GlitchTip | `SENTRY_DSN`; also one report when something outside stops working and one when it is back |

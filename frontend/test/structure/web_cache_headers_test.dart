@@ -56,6 +56,35 @@ void main() {
     expect(kept.hasMatch('404/js/main.0123456789ab.js'), isFalse);
   });
 
+  test(
+      'every file says its type is final, who may frame it and what a link '
+      'out tells', () {
+    final server = conf.substring(conf.indexOf('server {'));
+    final own = server.substring(0, server.indexOf('location'));
+    expect(own, contains('add_header X-Content-Type-Options "nosniff" always'));
+    expect(
+        own,
+        contains('add_header Content-Security-Policy '
+            r'"frame-ancestors ${MITLIST_FRAME_ANCESTORS}" always'));
+    expect(own, contains('add_header Referrer-Policy'));
+    // A block with a header of its own would otherwise drop these.
+    expect(own, contains('add_header_inherit merge;'));
+    for (final file in ['Dockerfile.prod', '../selfhost/Dockerfile']) {
+      final image = File(file).readAsStringSync();
+      expect(image, contains('''MITLIST_FRAME_ANCESTORS="'self'"'''),
+          reason: '$file: without a value nginx would not start');
+      expect(image, contains('MITLIST_HSTS=""'), reason: file);
+    }
+  });
+
+  test('keeping to https is said only over https, and only where asked', () {
+    final hsts = conf.substring(
+        conf.indexOf(r'map $mitlist_forwarded_proto $mitlist_hsts {'),
+        conf.indexOf('# Which files a browser may keep'));
+    expect(hsts, contains('default ""'));
+    expect(hsts, contains(r'https   "${MITLIST_HSTS}"'));
+  });
+
   test('a page from before the hashes loads again instead of staying blank',
       () {
     expect(blocks[r'~ ^/(flutter_bootstrap|main\.dart)\.js$'],

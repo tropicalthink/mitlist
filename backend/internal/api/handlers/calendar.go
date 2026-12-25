@@ -207,10 +207,23 @@ func wantsInclude(r *http.Request, part string) bool {
 	return false
 }
 
+// icalEscape writes a person's words as one TEXT value: whatever they hold,
+// they stay inside the line they are written on. Every kind of line end is
+// written as the escaped one, and other control characters are left out.
 func icalEscape(s string) string {
 	s = strings.ReplaceAll(s, "\\", "\\\\")
 	s = strings.ReplaceAll(s, ";", "\\;")
 	s = strings.ReplaceAll(s, ",", "\\,")
-	s = strings.ReplaceAll(s, "\n", "\\n")
-	return s
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '\n', r == '\r', r == 0x85, r == 0x2028, r == 0x2029:
+			b.WriteString("\\n")
+		case r < 0x20 && r != '\t', r == 0x7f:
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }

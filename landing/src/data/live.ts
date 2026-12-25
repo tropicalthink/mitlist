@@ -56,7 +56,8 @@ interface Copy {
   bins: string; ticked: string;
   weekShop: string; undo: string; onList: string; free: string;
   dinners: { shakshuka: string; risotto: string; leftovers: string; pizza: string; out: string; curry: string };
-  app: string; back: string; on: string;
+  /** The plus at the end of the page. */
+  join: string;
 }
 
 export const liveCopy: Record<SiteLanguage, Copy> = {
@@ -66,7 +67,7 @@ export const liveCopy: Record<SiteLanguage, Copy> = {
     bins: "Take out the bins", ticked: "Done. {person} is next.",
     weekShop: "Shop for this week", undo: "Undo", onList: "{n} things on the list", free: "Free",
     dinners: { shakshuka: "Shakshuka", risotto: "Mushroom risotto", leftovers: "Leftovers", pizza: "Homemade pizza", out: "Eating out", curry: "Chickpea curry" },
-    app: "And here’s the app itself.", back: "Previous screens", on: "More screens",
+    join: "Add someone",
   },
   de: {
     list: "Einkauf", need: "Was brauchst du?", try: "Eine mitlist-Liste zum Ausprobieren", added: "{name} hinzugefügt", onIt: "Auf der Liste", asTyped: "„{name}“ hinzufügen", left: "Noch {n}", done: "Alles da",
@@ -74,7 +75,7 @@ export const liveCopy: Record<SiteLanguage, Copy> = {
     bins: "Müll rausbringen", ticked: "Erledigt. Als Nächstes: {person}.",
     weekShop: "Für diese Woche einkaufen", undo: "Rückgängig", onList: "{n} Dinge auf der Liste", free: "Frei",
     dinners: { shakshuka: "Shakshuka", risotto: "Pilzrisotto", leftovers: "Reste", pizza: "Pizza vom Blech", out: "Auswärts essen", curry: "Kichererbsen-Curry" },
-    app: "Und so sieht die App aus.", back: "Vorige Bildschirme", on: "Weitere Bildschirme",
+    join: "Jemanden dazuholen",
   },
   es: {
     list: "Compra", need: "¿Qué necesitas?", try: "Una lista de mitlist para probar", added: "{name}: en la lista", onIt: "En la lista", asTyped: "Añadir «{name}»", left: "Faltan {n}", done: "Todo listo",
@@ -82,7 +83,7 @@ export const liveCopy: Record<SiteLanguage, Copy> = {
     bins: "Sacar la basura", ticked: "Hecho. Ahora le toca a {person}.",
     weekShop: "Comprar para esta semana", undo: "Deshacer", onList: "{n} cosas en la lista", free: "Libre",
     dinners: { shakshuka: "Shakshuka", risotto: "Risotto de setas", leftovers: "Sobras", pizza: "Pizza casera", out: "Comer fuera", curry: "Curry de garbanzos" },
-    app: "Y así es la app.", back: "Pantallas anteriores", on: "Más pantallas",
+    join: "Añadir a alguien",
   },
   fr: {
     list: "Courses", need: "De quoi as-tu besoin ?", try: "Une liste mitlist à essayer", added: "{name} : sur la liste", onIt: "Dans la liste", asTyped: "Ajouter « {name} »", left: "Encore {n}", done: "Tout y est",
@@ -90,7 +91,7 @@ export const liveCopy: Record<SiteLanguage, Copy> = {
     bins: "Sortir les poubelles", ticked: "Fait. Au tour de {person}.",
     weekShop: "Faire les courses de la semaine", undo: "Annuler", onList: "{n} choses sur la liste", free: "Libre",
     dinners: { shakshuka: "Shakshuka", risotto: "Risotto aux champignons", leftovers: "Restes", pizza: "Pizza maison", out: "Repas à l’extérieur", curry: "Curry de pois chiches" },
-    app: "Et voici l’app.", back: "Écrans précédents", on: "Autres écrans",
+    join: "Ajouter quelqu’un",
   },
   nl: {
     list: "Boodschappen", need: "Wat heb je nodig?", try: "Een mitlist-lijst om te proberen", added: "{name} toegevoegd", onIt: "Op de lijst", asTyped: "“{name}” toevoegen", left: "Nog {n}", done: "Alles binnen",
@@ -98,7 +99,7 @@ export const liveCopy: Record<SiteLanguage, Copy> = {
     bins: "Vuilnis buitenzetten", ticked: "Klaar. Volgende beurt: {person}.",
     weekShop: "Boodschappen voor deze week", undo: "Ongedaan maken", onList: "{n} dingen op de lijst", free: "Vrij",
     dinners: { shakshuka: "Shakshuka", risotto: "Paddenstoelen-risotto", leftovers: "Restjes", pizza: "Zelfgemaakte pizza", out: "Uit eten", curry: "Kikkererwten-curry" },
-    app: "En zo ziet de app eruit.", back: "Vorige schermen", on: "Meer schermen",
+    join: "Iemand toevoegen",
   },
 };
 

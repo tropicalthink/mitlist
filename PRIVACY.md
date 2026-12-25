@@ -6,7 +6,7 @@ published at <https://mitlist.me/privacy> (English) and
 so that people reading the source can see what the software does with data.
 When a provider, a feature, or a retention period changes, update all three.
 
-Last updated: 10 December 2026.
+Last updated: 25 December 2026.
 
 ## Two situations
 
@@ -47,6 +47,7 @@ service or on a server somebody operates themselves.
 | Email | Address and message content, sent via Amazon SES (EU, Frankfurt) | Confirmation, password reset, invitations, optional weekly summary, and up to five getting-started tips in the first month after sign-up. The tips can be turned off in the app (You → Tips by email) or with the unsubscribe link in each one. No third-party marketing, no mailing list |
 | Premium | Subscription holder, assigned household, term, status, amount paid | Web payments through Polar (merchant of record), in-app through Apple / Google. Billing records kept up to ten years by law |
 | Security | IP address and connection data at Cloudflare; Turnstile results for guest sign-up and the testing list on the web; Firebase App Check attestation for the mobile apps; server logs of failed sign-ins | Logs normally deleted within 30 days |
+| What the team can see | In an internal tool: email, sign-in method, confirmed or not, dates, language, time zone, kind of device, sizes of households, how many things were added, storage, paying or not, whether notifications arrive; a guess such as "real" or "likely spam", and a note by a person | To help people, stop abuse and notice faults. Never what a household wrote, and no amounts. The guess alone blocks, limits or deletes nobody. Every look and action is recorded with who, when and why; when and why, and the note, are in the person's data export. The tool stores nothing it shows, only numbers per day and which account number was opened by whom. Art. 6(1)(f) GDPR. See [docs/people-and-numbers.md](docs/people-and-numbers.md) |
 | Crash reports | When configured, stack trace, app / OS version, device type and environment, sent to a self-run GlitchTip instance. Server reports add the request's method and path, the account id when signed in, and a random request id | No household content, names, emails, auth headers, or cookies; the server strips request bodies, query strings, cookies, tokens and email addresses before sending; tracing is disabled; retained up to 30 days; nothing is sent without a DSN |
 | Usage statistics | Opt-in and off by default: only once the signed-in person turns on "Share how you use mitlist" (You → Data), per account. Event name and time (getting-started steps and Home actions, from a fixed list), account id, a random install id kept on the device, the household and whether they created or joined it, short fixed values | Sent only to mitlist's own API (`POST /events`, table `product_events`), no third party. No IP address, user agent or free text is stored. Nothing is sent before sign-in, signed out or switched off; turning it off stops sending at once. Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG); kept 13 months, then deleted; deleted with the account |
 | Feedback | Text, source screen, app version, platform, locale; on the public board also your account id and first name | Stored in the request tracker on Cloudflare Workers / D1 |
@@ -78,6 +79,8 @@ request deletion.
 - Notifications: deleted 12 months after you read them; unread ones stay.
 - Usage statistics: kept 13 months, then deleted by a nightly job; deleted
   with the account sooner.
+- The record of who in the team looked at an account: 12 months on our server. A
+  note about a person is deleted with their account.
 - Encrypted database backups are taken twice daily. A rolling maximum retention
   of 30 days is being introduced during public beta; until rollout completes, a
   recovery copy may be held longer. Restores must reapply recorded deletions.
@@ -90,7 +93,7 @@ request deletion.
 | Recipient | Purpose | Location / basis |
 |-----------|---------|------------------|
 | Infrastructure providers (Eygelshoven, NL and Nuremberg, DE) | Web app, API, self-managed PostgreSQL | EU |
-| Cloudflare, Inc. | Website, network and protection, Turnstile, R2, feedback tracker (Workers, D1) | USA; SCCs, EU-US Data Privacy Framework |
+| Cloudflare, Inc. | Website, network and protection, Turnstile, R2, feedback tracker and internal tool (Workers, D1) | USA; SCCs, EU-US Data Privacy Framework |
 | Google Ireland Ltd. (Firebase) | Push, App Check, Sign in with Google | Ireland; onward to Google LLC under the DPF and SCCs |
 | Apple Distribution International Ltd. | Sign in with Apple, push on iOS, in-app purchase | Ireland; onward to Apple Inc. under the DPF |
 | Amazon Web Services EMEA SARL | Transactional email (Amazon SES) | EU (Frankfurt); Luxembourg contracting entity |

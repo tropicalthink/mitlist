@@ -16,6 +16,16 @@ map $http_x_forwarded_proto $mitlist_forwarded_proto {
     ""      $scheme;
 }
 
+# MITLIST_HSTS (for example "max-age=15552000") tells a browser that got the
+# app over https to keep to https for this name from then on. Empty unless
+# set: it holds for every port of the name, so a home server with another
+# service on plain http under the same name would lose that one. Never said
+# on plain http.
+map $mitlist_forwarded_proto $mitlist_hsts {
+    default "";
+    https   "${MITLIST_HSTS}";
+}
+
 # Which files a browser may keep without asking again. Nobody keeps a file
 # that is not there, a proxy in front least of all: while two servers are
 # being updated one after the other, the next request may well find it.
@@ -47,6 +57,17 @@ server {
     root /usr/share/nginx/html;
     index index.html;
     charset utf-8;
+
+    # Said with every answer: a file is what its type says and nothing a
+    # browser guesses, no other site may show the app inside a page of its own
+    # (MITLIST_FRAME_ANCESTORS, 'self' unless set), and a link out of the app
+    # tells the other site where it came from, never which page. The blocks
+    # below add their own headers to these (add_header_inherit).
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Content-Security-Policy "frame-ancestors ${MITLIST_FRAME_ANCESTORS}" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Strict-Transport-Security $mitlist_hsts always;
+    add_header_inherit merge;
 
     rewrite ^/service_worker\.js$ $mitlist_worker;
     if (-f $document_root$uri$mitlist_br) {
@@ -83,6 +104,8 @@ server {
         image/svg+xml;
 
     location ^~ /api/ {
+        # The API says these itself, and stricter.
+        add_header_inherit off;
         # The API compresses its own JSON; the live-update stream must not
         # be buffered into gzip blocks.
         gzip off;
@@ -102,6 +125,7 @@ server {
     }
 
     location ~ ^/(healthz|readyz)$ {
+        add_header_inherit off;
         proxy_pass $mitlist_api;
         proxy_set_header Host $host;
     }
