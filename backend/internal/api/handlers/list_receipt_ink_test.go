@@ -378,4 +378,28 @@ func TestReceiptInk_WantedAgain(t *testing.T) {
 	require.False(t, added[0].Item.Checked)
 	require.Nil(t, added[0].Item.TickedByExpenseID)
 	require.Nil(t, added[0].Item.GeneratedExpenseID)
+
+	// The server's own shopping list of a week opens it by UpdateItem.
+	bread := w.addItem(t, "Bread", &price)
+	paid = w.createExpense(t, w.group.ID, []uuid.UUID{bread})
+	again := w.patchItem(t, bread, map[string]any{"checked": true, "ticked_by_expense_id": paid})
+	again.Checked = false
+	require.NoError(t, newTestListRepo().UpdateItem(context.Background(), &again))
+	open, err := newTestListRepo().GetItemByID(context.Background(), bread)
+	require.NoError(t, err)
+	require.Nil(t, open.TickedByExpenseID)
+	require.Nil(t, open.GeneratedExpenseID)
+}
+
+// A chore's supplies went on lists with an amount of nothing, and ticking one
+// off was refused for it: the tick was lost.
+func TestList_TicksALineWithoutAnAmount(t *testing.T) {
+	w := newReceiptWorld(t)
+	soap := w.addItem(t, "Dish soap", nil)
+	_, err := testDB.Exec(context.Background(), `UPDATE list_items SET quantity = 0 WHERE id = $1`, soap)
+	require.NoError(t, err)
+	require.True(t, w.patchItem(t, soap, map[string]any{"checked": true}).Checked)
+	router, _ := newListRouter(t)
+	rec := execRequest(t, router, http.MethodPatch, "/api/v1/lists/"+w.listID.String()+"/items/"+soap.String(), map[string]any{"quantity": -1}, w.token)
+	requireStatus(t, rec, http.StatusBadRequest)
 }

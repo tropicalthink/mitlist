@@ -485,7 +485,9 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, itemID u
 			return nil, &api.ValidationError{Field: "note", Message: err.Error()}
 		}
 	}
-	if item.Quantity <= 0 {
+	// A chore's supplies went on lists with an amount of nothing once: such a
+	// line can still be ticked off and edited.
+	if item.Quantity <= 0 && item.Quantity != before.Quantity {
 		return nil, &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
 	}
 	if err := checkItemNumbers(item); err != nil {

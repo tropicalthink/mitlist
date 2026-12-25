@@ -1742,6 +1742,7 @@ func (s *ChoreService) AddSuppliesToList(ctx context.Context, user *models.User,
 		item := &models.ListItem{
 			ListID:     listID,
 			Name:       supply,
+			Quantity:   1,
 			Checked:    false,
 			AddedBy:    &user.ID,
 			ForChoreID: &choreID,

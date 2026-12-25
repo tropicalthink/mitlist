@@ -157,7 +157,7 @@ func TestChoreService_AddSuppliesToListLinksCanonicalItems(t *testing.T) {
 	listRepo.On("GetListByID", ctx, listID).
 		Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	listRepo.On("CreateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.Name == "Dish soap" &&
+		return item.Name == "Dish soap" && item.Quantity == 1 &&
 			item.CanonicalItemID != nil &&
 			*item.CanonicalItemID == canonicalID
 	})).Return(nil)
