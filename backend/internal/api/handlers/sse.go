@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -192,6 +193,8 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, replayErr)
 		return
 	}
+
+	replay = withoutUndoneGoing(replay, user.ID.String())
 
 	if !subscribeOpts.Unseen {
 		h.hub.Describe(r.Context(), replay, func(_, writer string) bool { return writer == "" || writer != subscribeOpts.App })
@@ -451,6 +454,33 @@ func replaysBefore(replay []sse.Event, joined time.Time) bool {
 		}
 	}
 	return false
+}
+
+// withoutUndoneGoing is replay without the news that userID left or was
+// removed, where it goes on to say that they are back (taken out by mistake,
+// Undo): an app takes such news about its own person as the end of their
+// living there, whatever comes after it, and leaves the household.
+func withoutUndoneGoing(replay []sse.Event, userID string) []sse.Event {
+	about := func(event sse.Event) bool {
+		var who struct {
+			UserID string `json:"user_id"`
+		}
+		return json.Unmarshal(event.Payload, &who) == nil && who.UserID == userID
+	}
+	back := -1
+	for i, event := range replay {
+		if event.Type == "member:joined" && about(event) {
+			back = i
+		}
+	}
+	kept := replay[:0:0]
+	for i, event := range replay {
+		if i < back && (event.Type == "member:removed" || event.Type == "member:left") && about(event) {
+			continue
+		}
+		kept = append(kept, event)
+	}
+	return kept
 }
 
 // headAhead reports whether head is past the last replayed event's id.

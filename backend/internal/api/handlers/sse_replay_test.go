@@ -145,6 +145,51 @@ func TestEventStream_HeadIDThenReplayFromIt(t *testing.T) {
 	require.NotEqual(t, "id: 4", nextFrame(t, body), "no head frame after a replay that reached it")
 }
 
+// Someone taken out of the household by mistake and put back a moment later
+// lives there. A replay that still said "you were removed" sent their app off
+// the household, with the news that they no longer live in it: with a cursor
+// from before (their phone was away meanwhile) as well as without one.
+func TestEventStream_ReplayDoesNotRemoveSomeoneWhoIsBack(t *testing.T) {
+	clearTables(t)
+	srv, hub := newReplayServer(t, 0)
+	back := createTestUser(t, "stream-back@example.com", "Password123!")
+	group := newStreamHousehold(t, back)
+	token := generateTestToken(back.ID)
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE group_memberships SET joined_at = NOW() - INTERVAL '1 day' WHERE group_id = $1`, group.ID)
+	require.NoError(t, err)
+	other := uuid.New().String()
+
+	say := func(kind, user string) {
+		hub.Publish(group.ID.String(), sse.Event{Type: kind, Time: time.Now(), Payload: []byte(`{"user_id":"` + user + `"}`)})
+	}
+	say("group:updated", other)
+	say("member:removed", back.ID.String())
+	say("member:removed", other)
+	say("member:joined", back.ID.String())
+
+	for name, cursor := range map[string]string{"just opened": "", "back online": "1"} {
+		t.Run(name, func(t *testing.T) {
+			code, body := openFrames(t, srv, group.ID, token, cursor)
+			require.Equal(t, http.StatusOK, code)
+			var heard []string
+			for len(heard) == 0 || !strings.HasPrefix(heard[len(heard)-1], "id: 4") {
+				heard = append(heard, nextFrame(t, body))
+			}
+			all := strings.Join(heard, "\n")
+			require.NotContains(t, all, "id: 2\n", "they live here")
+			require.Contains(t, all, "id: 3\n", "someone else's going is news")
+			require.Contains(t, all, "member:joined")
+		})
+	}
+
+	// Taken out while this stream was opening: that they do hear.
+	say("member:removed", back.ID.String())
+	_, body := openFrames(t, srv, group.ID, token, "4")
+	require.Equal(t, ": ping", nextFrame(t, body))
+	require.Contains(t, nextFrame(t, body), "member:removed")
+}
+
 // An app that opens reads the household's things and opens its stream at the
 // same moment, on different connections. What a housemate did between one of
 // those reads and the stream joining would reach it by neither, so a stream

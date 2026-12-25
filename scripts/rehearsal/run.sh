@@ -32,7 +32,7 @@ check() { # check <name> <command...>
 ship() {
   git diff --quiet HEAD || echo "note: uncommitted changes are not in the rehearsal"
   ssh "$HOST" "mkdir -p $AT/out && rm -rf $AT/server $AT/live $AT/phones" || return 1
-  tar -c server apps_test.dart | ssh "$HOST" "tar -x -C $AT" || return 1
+  tar -c server apps_test.dart heard_twice_test.dart | ssh "$HOST" "tar -x -C $AT" || return 1
   local pair name ref one
   for pair in "old:$LIVE" "new:$NEW" "store:$STORE" "self:$SELF"; do
     name=${pair%%:*} ref=${pair#*:}
@@ -62,6 +62,8 @@ apps() {
   server '' 'route.sh new'
   server '' 'apps.sh store all LOSE=1' || rc=1
   server '' 'apps.sh old all LOSE=1' || rc=1
+  server '' 'apps.sh store heard' || rc=1
+  server '' 'apps.sh old heard' || rc=1
   server '' 'route.sh both'
   server PHONE=from-store 'apps.sh store queue' && server PHONE=from-store 'apps.sh new send LOSE=1' || rc=1
   fresh_guests
