@@ -195,7 +195,8 @@ type heldRotation struct {
 }
 
 // holdRotations takes the rotations of the household that group, an SQL
-// expression over arg ($1), names.
+// expression over arg ($1), names; each chore before its rotation, as
+// deleting a chore does.
 func holdRotations(ctx context.Context, tx pgx.Tx, group string, arg any) ([]heldRotation, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT s.id, s.chore_id, s.member_order, s.current_index, c.assignment_config
@@ -203,7 +204,7 @@ func holdRotations(ctx context.Context, tx pgx.Tx, group string, arg any) ([]hel
 		JOIN chores c ON c.id = s.chore_id
 		WHERE c.group_id = `+group+`
 		ORDER BY s.id
-		FOR UPDATE OF s`, arg)
+		FOR KEY SHARE OF c FOR UPDATE OF s`, arg)
 	if err != nil {
 		return nil, fmt.Errorf("hold rotations: %w", err)
 	}

@@ -270,7 +270,7 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, userID))
 	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
-	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
+	for _, query := range []string{"SELECT 1 FROM chores .* FOR KEY SHARE", "WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
 		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	}
 	// Their claims on items and the dinners they were to cook are let go.

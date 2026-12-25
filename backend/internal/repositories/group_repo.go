@@ -594,6 +594,8 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 
 func passingOnFormerMembersTurns(groupIDs ...uuid.UUID) (statements []trip.Statement) {
 	for _, query := range []string{
+		// The chores before their rotations and turns, as deleting one does.
+		`SELECT 1 FROM chores WHERE group_id = ANY($1) ORDER BY id FOR KEY SHARE`,
 		`
 		WITH pruned AS (
 			-- With nobody of the order left the chore is everyone's, or no one

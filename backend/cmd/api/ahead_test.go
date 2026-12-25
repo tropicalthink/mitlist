@@ -295,7 +295,7 @@ func TestEverydayWritesBothWaysAreTheSame(t *testing.T) {
 	soon := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second).Format(time.RFC3339)
 	sameYear := func(s string) string { return strings.ReplaceAll(s, "2028-01-", "2027-01-") }
 	saved := 0
-	for round := range runs("MITLIST_WAYS_ROUNDS", 150) {
+	for round := range runs("MITLIST_WAYS_ROUNDS", 300) {
 		for _, id := range []uuid.UUID{h.owner, h.member, stranger, gone} {
 			middleware.ResetLimit("ratelimit:user:" + id.String())
 		}

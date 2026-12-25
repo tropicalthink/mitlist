@@ -476,7 +476,7 @@ func heldTurns(ctx context.Context, tx pgx.Tx, groupID, userID uuid.UUID) ([]Hel
 		INNER JOIN chore_rotation_states s ON s.chore_id = c.id
 		WHERE c.group_id = $1 AND c.is_active AND ca.user_id = $2 AND ca.status = 'pending'
 		ORDER BY ca.due_date, ca.id
-		FOR UPDATE OF ca FOR KEY SHARE OF c
+		FOR KEY SHARE OF c FOR UPDATE OF ca
 	`, groupID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list pending turns: %w", err)
