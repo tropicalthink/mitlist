@@ -233,22 +233,24 @@ func (h *RecipeHandler) ListRecipes(w http.ResponseWriter, r *http.Request) {
 	}
 
 	limit, offset := parsePagination(r)
-	recipes, err := h.service.ListRecipes(r.Context(), userID, repositories.RecipeFilter{
-		GroupID: groupID,
-		Tags:    queryTags(r),
-		Search:  r.URL.Query().Get("q"),
-		Limit:   limit,
-		Offset:  offset,
-	})
+	read := func(ctx context.Context) ([]models.Recipe, error) {
+		return h.service.ListRecipes(ctx, userID, repositories.RecipeFilter{
+			GroupID: groupID,
+			Tags:    queryTags(r),
+			Search:  r.URL.Query().Get("q"),
+			Limit:   limit,
+			Offset:  offset,
+		})
+	}
+	var recipes []models.Recipe
+	if h.cooks != nil && groupID != nil {
+		recipes, err = h.cooks.AddStats(r.Context(), *groupID, read)
+	} else {
+		recipes, err = read(r.Context())
+	}
 	if err != nil {
 		api.RespondError(w, err)
 		return
-	}
-	if h.cooks != nil && groupID != nil {
-		if err := h.cooks.AddStats(r.Context(), *groupID, recipes); err != nil {
-			api.RespondError(w, err)
-			return
-		}
 	}
 
 	api.RespondJSON(w, http.StatusOK, recipes)
@@ -292,30 +294,21 @@ func (h *RecipeHandler) GetRecipe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	recipe, err := h.service.GetRecipe(r.Context(), userID, id)
+	read := func(ctx context.Context) (*models.Recipe, error) { return h.service.GetRecipe(ctx, userID, id) }
+	var recipe *models.Recipe
+	if h.cooks != nil {
+		asked, badGroup := optionalGroupID(r)
+		if badGroup != nil {
+			api.RespondError(w, badGroup)
+			return
+		}
+		recipe, err = h.cooks.AddRecipeStats(r.Context(), userID, id, asked, read)
+	} else {
+		recipe, err = read(r.Context())
+	}
 	if err != nil {
 		api.RespondError(w, err)
 		return
-	}
-	if h.cooks != nil {
-		asked, err := optionalGroupID(r)
-		if err != nil {
-			api.RespondError(w, err)
-			return
-		}
-		household, err := h.cooks.StatsHousehold(r.Context(), userID, asked, recipe)
-		if err != nil {
-			api.RespondError(w, err)
-			return
-		}
-		if household != nil {
-			one := []models.Recipe{*recipe}
-			if err := h.cooks.AddStats(r.Context(), *household, one); err != nil {
-				api.RespondError(w, err)
-				return
-			}
-			recipe = &one[0]
-		}
 	}
 
 	api.RespondJSON(w, http.StatusOK, recipe)

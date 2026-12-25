@@ -114,18 +114,26 @@ func (r *RecipeCookRepo) ListCooks(ctx context.Context, userID, groupID uuid.UUI
 	return out, rows.Err()
 }
 
-// CookStats returns how often groupID cooked each of recipeIDs; a recipe
-// never cooked there is left out.
-func (r *RecipeCookRepo) CookStats(ctx context.Context, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]models.RecipeCookStats, error) {
+// CookStats answers how often and when last groupID cooked each recipe it
+// ever cooked.
+func (r *RecipeCookRepo) CookStats(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.RecipeCookStats, error) {
+	return r.cookStats(ctx, "group_id = $1", groupID)
+}
+
+// CookStatsOfRecipe is CookStats of one recipe, for the household asked for or
+// else the recipe's own.
+func (r *RecipeCookRepo) CookStatsOfRecipe(ctx context.Context, recipeID uuid.UUID, asked *uuid.UUID) (models.RecipeCookStats, error) {
+	stats, err := r.cookStats(ctx, "recipe_id = $1 AND group_id = COALESCE($2, (SELECT group_id FROM recipes WHERE id = $1))", recipeID, asked)
+	return stats[recipeID], err
+}
+
+func (r *RecipeCookRepo) cookStats(ctx context.Context, which string, args ...any) (map[uuid.UUID]models.RecipeCookStats, error) {
 	out := make(map[uuid.UUID]models.RecipeCookStats)
-	if len(recipeIDs) == 0 {
-		return out, nil
-	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT recipe_id, COUNT(*), MAX(cooked_at)
 		FROM recipe_cooks
-		WHERE group_id = $1 AND recipe_id = ANY($2)
-		GROUP BY recipe_id`, groupID, recipeIDs)
+		WHERE `+which+`
+		GROUP BY recipe_id`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("recipe cook stats: %w", err)
 	}
