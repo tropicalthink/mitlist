@@ -28,9 +28,10 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:developer' show Timeline;
 import 'dart:io';
-import 'dart:isolate' show Isolate;
+import 'dart:isolate';
 import 'dart:ui';
 
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:drift/drift.dart'
     show
         ApplyInterceptor,
@@ -50,6 +51,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mitlist/app.dart';
 import 'package:mitlist/config/api_config.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/moments/ink_shaders.dart';
 import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
@@ -183,24 +185,67 @@ class _Server extends ScaleServer {
             ]),
         'GET /recipes': (_) => FakeReply.ok(_recipes),
         'GET /calendar': (_) => FakeReply.ok({'events': _events}),
+        'GET /recurring-expenses': (_) => const FakeReply.ok([]),
+        'GET /recipes/cooks': (_) => const FakeReply.ok([]),
+        'GET /lists/sync': _sync,
       };
 
-  /// The extra lines as this phone holds them.
-  static Future<void> seedExtra(AppDatabase db) => db.upsertListItemsRows([
-        for (var i = 0; i < _extraLines; i++)
-          ListItemsTableCompanion(
-            id: Value(H.itemId(99, i)),
-            listId: const Value(H.bigListId),
-            name: Value('Thing ${i + 1}'),
-            quantity: const Value(1.0),
-            unit: const Value(''),
-            checked: const Value(false),
-            position: Value(H.bigListItems + i),
-            addedBy: Value(H.members[i % H.members.length]),
-            createdAt: Value(H.now),
-            updatedAt: Value(H.now),
-          ),
-      ]);
+  /// What this phone holds of a line, by the server's count of it.
+  static int _tag(String id) =>
+      id.codeUnits.fold(7, (sum, unit) => (sum * 31 + unit) & 0xffffff);
+
+  FakeReply _sync(RequestOptions request) {
+    final asked = request.uri.queryParameters;
+    final held = (asked['held'] ?? '').split(',');
+    return FakeReply.ok({
+      'lists': [
+        for (final list in H.listsJson)
+          if (list['group_id'] == asked['group_id'])
+            if ((list['id'] == H.bigListId
+                    ? items.values.toList()
+                    : (list['items'] as List).cast<Map<String, dynamic>>())
+                case final lines)
+              {
+                ...{...list}..remove('items'),
+                if (!held.contains(lines
+                    .fold<int>(0, (sum, l) => sum + _tag(l['id'] as String))
+                    .toRadixString(36)))
+                  'items': [
+                    for (final line in lines)
+                      {...line, 'tag': _tag(line['id'] as String)},
+                  ],
+              },
+      ],
+    });
+  }
+
+  /// The extra lines as this phone holds them, and every line's mark: they
+  /// are all as the server has them.
+  static Future<void> seedExtra(AppDatabase db) async {
+    await db.upsertListItemsRows([
+      for (var i = 0; i < _extraLines; i++)
+        ListItemsTableCompanion(
+          id: Value(H.itemId(99, i)),
+          listId: const Value(H.bigListId),
+          name: Value('Thing ${i + 1}'),
+          quantity: const Value(1.0),
+          unit: const Value(''),
+          checked: const Value(false),
+          position: Value(H.bigListItems + i),
+          addedBy: Value(H.members[i % H.members.length]),
+          createdAt: Value(H.now),
+          updatedAt: Value(H.now),
+        ),
+    ]);
+    final rows = await db.select(db.listItemsTable).get();
+    await db.batch((b) {
+      for (final row in rows) {
+        b.update(db.listItemsTable,
+            ListItemsTableCompanion(serverTag: Value(_tag(row.id))),
+            where: (t) => t.id.equals(row.id));
+      }
+    });
+  }
 }
 
 class _Auth implements AuthService {
@@ -523,41 +568,105 @@ class _Profiler {
   }
 }
 
-/// The server's routes, noting what the app asked that it has no answer
-/// for: a bench that leaves the app with a refused change measures an app
-/// with an error bar.
-class _Routes extends MapBase<String, FakeRoute> {
-  _Routes(this._routes);
+/// The server, 50 ms away and in an isolate of its own: packing 800 expenses
+/// into JSON is not the app's work, and beside it it took frames from it.
+class _FarServer {
+  _FarServer._(this._port);
 
-  final Map<String, FakeRoute> _routes;
+  static const latency = Duration(milliseconds: 50);
+
+  final int _port;
+  String get baseUrl => 'http://127.0.0.1:$_port${ApiConfig.apiPrefix}';
+
+  /// What the app asked that the server has no answer for: a bench that
+  /// leaves the app with a refused change measures an app with an error bar.
   final missed = <String, int>{};
 
   /// When the server answered what (after the line's latency).
   final served = <(int, String)>[];
 
-  @override
-  FakeRoute? operator [](Object? key) {
-    if (key is String) served.add((Timeline.now, key));
-    final route = _routes[key];
-    if (route == null && key is String) {
-      missed[key] = (missed[key] ?? 0) + 1;
-      // A write this server does not know is taken, so nothing stays queued.
-      if (!key.startsWith('GET ')) return (_) => const FakeReply.ok({});
-    }
-    return route;
+  /// Requests that came over the line; many reads can be one.
+  int requests = 0;
+
+  static Future<_FarServer> start() async {
+    final said = ReceivePort();
+    await Isolate.spawn(_serve, said.sendPort);
+    late final _FarServer server;
+    final up = Completer<void>();
+    said.listen((message) {
+      switch (message) {
+        case final int port:
+          server = _FarServer._(port);
+          up.complete();
+        case (final int at, final String key, final bool known):
+          server.served.add((at, key));
+          if (!known) server.missed[key] = (server.missed[key] ?? 0) + 1;
+        case null:
+          server.requests++;
+      }
+    });
+    await up.future;
+    return server;
   }
 
-  @override
-  void operator []=(String key, FakeRoute value) => _routes[key] = value;
+  static Future<void> _serve(SendPort app) async {
+    final routes = _Server().routes();
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    app.send(http.port);
 
-  @override
-  void clear() => _routes.clear();
+    Future<FakeReply> answer(String method, Uri uri, Object? body) async {
+      final key = '$method ${uri.path}';
+      final route = routes[key];
+      app.send((Timeline.now, key, route != null));
+      if (route == null) {
+        // A write this server does not know is taken, so nothing stays queued.
+        return method == 'GET'
+            ? const FakeReply(404, {'error': 'not found'})
+            : const FakeReply.ok({});
+      }
+      return route(RequestOptions(path: '$uri', method: method, data: body));
+    }
 
-  @override
-  Iterable<String> get keys => _routes.keys;
+    String markOf(FakeReply reply) => '"${jsonEncode(reply.body).hashCode}"';
 
-  @override
-  FakeRoute? remove(Object? key) => _routes.remove(key);
+    await for (final request in http) {
+      app.send(null);
+      unawaited(() async {
+        final text = await utf8.decodeStream(request);
+        final body = text.isEmpty ? null : jsonDecode(text);
+        final path = '${request.uri}'.substring(ApiConfig.apiPrefix.length);
+        final read = path == '/reads' ? (body as Map)['reads'] as List : null;
+        await Future<void>.delayed(latency);
+        final FakeReply reply;
+        if (read != null) {
+          reply = FakeReply.ok({
+            'answers': [
+              for (final one in read.cast<Map>())
+                switch (await answer(
+                    'GET', Uri.parse(one['path'] as String), null)) {
+                  final said when markOf(said) == one['etag'] => {
+                      'status': 304,
+                      'etag': one['etag'],
+                    },
+                  final said => {
+                      'status': said.status,
+                      if (said.status == 200) 'etag': markOf(said),
+                      'body': said.body,
+                    },
+                },
+            ],
+          });
+        } else {
+          reply = await answer(request.method, Uri.parse(path), body);
+        }
+        request.response
+          ..statusCode = reply.status
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode(reply.body));
+        await request.response.close();
+      }());
+    }
+  }
 }
 
 /// What the screens asked the database, with how long each answer took to
@@ -892,6 +1001,7 @@ Future<void> _main() async {
   FlutterSecureStorage.setMockInitialValues({});
   loadedPrefs = await SharedPreferences.getInstance();
   ItemIcon.prepare();
+  InkShaders.warmWhenIdle();
 
   // FEEL_BENCH_DB: where the database goes. A disk whose every commit takes
   // 100 ms (a loop device, say) measures the disk, not the app.
@@ -915,17 +1025,12 @@ Future<void> _main() async {
   }
   _say(kept ? 'opened what an earlier run left' : 'seeded');
 
-  final server = _Server();
-  final routes = _Routes(server.routes());
-  final net = FakeNetwork(
-    routes: routes,
-    link: const Healthy(latency: Duration(milliseconds: 50)),
-  );
+  final server = await _FarServer.start();
   final tokens = FakeTokenStore();
   await tokens.save(accessToken: 'access', refreshToken: 'refresh');
 
   final bench = _Bench(sql)
-    ..served = (() => routes.served)
+    ..served = (() => server.served)
     ..start();
   await bench.profiler.start();
   final launchAt = Timeline.now;
@@ -950,8 +1055,8 @@ Future<void> _main() async {
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       connectivityServiceProvider.overrideWithValue(FakeConnectivityService()),
-      dioProvider.overrideWith(
-          (ref) => createApiClient(ref, tokens)..httpClientAdapter = net),
+      dioProvider.overrideWith((ref) =>
+          createApiClient(ref, tokens)..options.baseUrl = server.baseUrl),
       authServiceProviderAsync.overrideWith((ref) async => _Auth()),
       sseServiceProvider.overrideWithValue(_NoSse()),
     ],
@@ -970,7 +1075,7 @@ Future<void> _main() async {
       'shellMs': shell == null ? null : _ms(shell - launchAt),
       'contentMs': content == null ? null : _ms(content - launchAt),
       'requestsBefore': [
-        for (final (at, key) in routes.served)
+        for (final (at, key) in server.served)
           if (content == null || at <= content) '${_ms(at - launchAt)} $key'
       ],
       'frames': frames.length,
@@ -1233,8 +1338,8 @@ Future<void> _main() async {
         if (((s['answerFrames'] as int?) ?? 0) > 1)
           '${s['step']} (${s['answerFrames']})'
     ],
-    'requests': net.requests.length,
-    'notAnswered': routes.missed,
+    'requests': server.requests,
+    'notAnswered': server.missed,
     'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
     'semantics': SemanticsBinding.instance.semanticsEnabled,
   };
