@@ -47,3 +47,14 @@ func TestFinanceExportCSVReadsLikeTheApp(t *testing.T) {
 	require.Equal(t, "Aylin Demir", byColumn["paid_by"])
 	require.Equal(t, "Groceries", byColumn["description"])
 }
+
+// A spreadsheet reads none of a person's words as a formula, whatever stands
+// before them; ordinary words are left as written.
+func TestExportedCellsAreNeverFormulas(t *testing.T) {
+	row := []string{"=1+1", "+1", "-1", "@SUM(A1)", "\t=1+1", "\r=1+1", " =1+1", "\n@x", "Milk", " milk", "5-a-day", "a=b", ""}
+	sanitizeCSVRow(row)
+	for i, cell := range row[:8] {
+		require.True(t, strings.HasPrefix(cell, "'"), "cell %d: %q", i, cell)
+	}
+	require.Equal(t, []string{"Milk", " milk", "5-a-day", "a=b", ""}, row[8:])
+}
