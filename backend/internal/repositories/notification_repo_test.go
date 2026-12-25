@@ -50,10 +50,10 @@ func TestNotificationRepository_QueueListItemNotification(t *testing.T) {
 	groupID, actorID, listID := uuid.New(), uuid.New(), uuid.New()
 
 	mockDB.ExpectExec("INSERT INTO list_notification_batches").
-		WithArgs(groupID, actorID, listID, "Mina", "Groceries", "Milk", listNotificationBatchMaxNames).
+		WithArgs(groupID, actorID, listID, "Mina", "Groceries", []string{"Milk", "Eggs"}, listNotificationBatchMaxNames).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
-	err := repo.QueueListItemNotification(context.Background(), groupID, actorID, listID, "Mina", "Groceries", "Milk")
+	err := repo.QueueListItemNotification(context.Background(), groupID, actorID, listID, "Mina", "Groceries", []string{"Milk", "Eggs"})
 	require.NoError(t, err)
 	assert.NoError(t, mockDB.ExpectationsWereMet())
 }

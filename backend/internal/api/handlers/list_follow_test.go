@@ -105,7 +105,7 @@ func TestListFollow_BigHouseDigestReachesFollowers(t *testing.T) {
 	require.NoError(t, err)
 
 	notifications := repositories.NewNotificationRepository(testDB)
-	require.NoError(t, notifications.QueueListItemNotification(ctx, w.flat1.ID, w.alice.ID, list, "Alice", "Groceries", "Milk"))
+	require.NoError(t, notifications.QueueListItemNotification(ctx, w.flat1.ID, w.alice.ID, list, "Alice", "Groceries", []string{"Milk"}))
 	require.NoError(t, notifications.FlushListNotificationBatches(ctx, w.alice.ID, list))
 
 	rec := &followDigestRecorder{}

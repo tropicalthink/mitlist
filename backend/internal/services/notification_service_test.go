@@ -172,7 +172,7 @@ func TestNotificationService_DispatchToGroup(t *testing.T) {
 			ID: listID.String(), GroupID: groupID.String(), ActorName: "Mina",
 			EntityName: "Groceries", ItemName: "Milk",
 		}
-		notifRepo.On("QueueListItemNotification", ctx, groupID, actorID, listID, "Mina", "Groceries", "Milk").Return(nil)
+		notifRepo.On("QueueListItemNotification", ctx, groupID, actorID, listID, "Mina", "Groceries", []string{"Milk"}).Return(nil)
 
 		err := svc.DispatchToGroup(ctx, groupID, actorID, models.NotificationTypeListItemAdded, "T", "B", payload)
 

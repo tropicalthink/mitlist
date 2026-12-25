@@ -40,6 +40,40 @@ func tellAfter(ctx context.Context, actorID uuid.UUID, tell func(context.Context
 	})
 }
 
+// piles are the names still to be told of, by whose and what about.
+var (
+	pilesMu sync.Mutex
+	piles   = map[string][]string{}
+)
+
+// tellOfName is tellAfter for one of many like it, a line of a visit to a
+// list: those that come while an earlier one waits to be told go with it.
+func tellOfName(ctx context.Context, actorID, about uuid.UUID, name string, tell func(ctx context.Context, names []string)) {
+	if held, _ := ctx.Value(heldNewsKey{}).(*heldNews); held != nil {
+		held.mu.Lock()
+		held.tells = append(held.tells, func() {
+			tellOfName(context.WithValue(ctx, heldNewsKey{}, nil), actorID, about, name, tell)
+		})
+		held.mu.Unlock()
+		return
+	}
+	key := actorID.String() + about.String()
+	pilesMu.Lock()
+	piles[key] = append(piles[key], name)
+	first := len(piles[key]) == 1
+	pilesMu.Unlock()
+	if !first {
+		return
+	}
+	tellAfter(ctx, actorID, func(ctx context.Context) {
+		pilesMu.Lock()
+		names := piles[key]
+		delete(piles, key)
+		pilesMu.Unlock()
+		tell(ctx, names)
+	})
+}
+
 // told waits until what actorID did so far has been told by this server.
 func told(ctx context.Context, actorID uuid.UUID) { news.Done(ctx, actorID.String()) }
 

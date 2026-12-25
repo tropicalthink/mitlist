@@ -196,8 +196,12 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 		if err != nil {
 			return fmt.Errorf("dispatch: invalid list id: %w", err)
 		}
+		names := payload.ItemNames
+		if len(names) == 0 {
+			names = []string{payload.ItemName}
+		}
 		if err := s.notificationRepo.QueueListItemNotification(
-			ctx, groupID, actorID, listID, payload.ActorName, payload.EntityName, payload.ItemName,
+			ctx, groupID, actorID, listID, payload.ActorName, payload.EntityName, names,
 		); err != nil {
 			s.logDispatchFailure(err, groupID, nType, "queue list notification digest")
 			return fmt.Errorf("dispatch: queue list digest: %w", err)

@@ -82,8 +82,11 @@ func (s *ListService) SetAttachments(a attachmentDeleter) { s.attachments = a }
 // broadcastListPush persists in-app feed rows and sends push to all group members
 // except the actor. Uses the dispatcher when available (persist+push); falls back
 // to push-only when only pushSvc is set.
-func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, actorID uuid.UUID, actorName, itemName, title, body string) {
+func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, actorID uuid.UUID, actorName string, itemNames []string) {
+	title := list.Name + " updated"
+	saying := func(itemName string) string { return actorName + " added " + itemName + " to " + list.Name }
 	if s.dispatcher != nil {
+		itemName := itemNames[len(itemNames)-1]
 		notifPayload := models.NotificationPayload{
 			Screen:     models.ScreenListDetail,
 			EntityType: models.EntityTypeList,
@@ -92,28 +95,31 @@ func (s *ListService) broadcastListPush(ctx context.Context, list *models.List, 
 			ActorName:  actorName,
 			EntityName: list.Name,
 			ItemName:   itemName,
+			ItemNames:  itemNames,
 		}
-		_ = s.dispatcher.DispatchToGroup(ctx, list.GroupID, actorID, models.NotificationTypeListItemAdded, title, body, notifPayload)
+		_ = s.dispatcher.DispatchToGroup(ctx, list.GroupID, actorID, models.NotificationTypeListItemAdded, title, saying(itemName), notifPayload)
 		return
 	}
 	if s.pushSvc == nil {
 		return
 	}
-	payload := listPushPayload{
-		Title: title,
-		Body:  body,
-		Data: models.NotificationPayload{
-			Screen:     models.ScreenListDetail,
-			EntityType: models.EntityTypeList,
-			ID:         list.ID.String(),
-			GroupID:    list.GroupID.String(),
-			ActorName:  actorName,
-			EntityName: list.Name,
-			ItemName:   itemName,
-		},
+	for _, itemName := range itemNames {
+		payload := listPushPayload{
+			Title: title,
+			Body:  saying(itemName),
+			Data: models.NotificationPayload{
+				Screen:     models.ScreenListDetail,
+				EntityType: models.EntityTypeList,
+				ID:         list.ID.String(),
+				GroupID:    list.GroupID.String(),
+				ActorName:  actorName,
+				EntityName: list.Name,
+				ItemName:   itemName,
+			},
+		}
+		data, _ := json.Marshal(payload)
+		_ = s.pushSvc.BroadcastToGroupExcluding(list.GroupID, actorID, string(data))
 	}
-	data, _ := json.Marshal(payload)
-	_ = s.pushSvc.BroadcastToGroupExcluding(list.GroupID, actorID, string(data))
 }
 
 // queueListItemNotification enqueues an item-added digest entry for the add
@@ -133,9 +139,8 @@ func (s *ListService) tellOfItem(ctx context.Context, list *models.List, user *m
 	if s.dispatcher == nil && s.pushSvc == nil {
 		return
 	}
-	tellAfter(ctx, user.ID, func(ctx context.Context) {
-		actorName := displayName(theirs(ctx, user))
-		s.broadcastListPush(ctx, list, user.ID, actorName, itemName, list.Name+" updated", actorName+" added "+itemName+" to "+list.Name)
+	tellOfName(ctx, user.ID, list.ID, itemName, func(ctx context.Context, names []string) {
+		s.broadcastListPush(ctx, list, user.ID, displayName(theirs(ctx, user)), names)
 	})
 }
 

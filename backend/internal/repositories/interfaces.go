@@ -360,7 +360,7 @@ type NotificationRepo interface {
 	GetPreferencesByUser(ctx context.Context, userID uuid.UUID) ([]models.NotificationPreference, error)
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
-	QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName, itemName string) error
+	QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName string, itemNames []string) error
 	FlushListNotificationBatches(ctx context.Context, actorID, listID uuid.UUID) error
 	QueueActivityNotification(ctx context.Context, batch models.ActivityNotificationBatch) error
 	FlushActivityNotificationBatches(ctx context.Context, actorID, groupID uuid.UUID, nType string) error

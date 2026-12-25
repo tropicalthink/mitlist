@@ -490,7 +490,8 @@ const listNotificationBatchMaxNames = 8
 // exactly one notification. Each add still pushes delivery out by ten minutes
 // and a thirty-minute cap guarantees delivery: that sliding window is only the
 // fallback for sessions that never end cleanly (app killed, offline sync).
-func (r *NotificationRepository) QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName, itemName string) error {
+// itemNames are what was added, in order, one at least.
+func (r *NotificationRepository) QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName string, itemNames []string) error {
 	// Adding to a list follows it, for a big household's digests (000111).
 	_, err := r.db.Exec(ctx, `
 		WITH follow AS (
@@ -499,20 +500,19 @@ func (r *NotificationRepository) QueueListItemNotification(ctx context.Context, 
 			ON CONFLICT (list_id, user_id) DO UPDATE SET opened_at = EXCLUDED.opened_at
 		)
 		INSERT INTO list_notification_batches (
-			group_id, actor_id, list_id, actor_name, list_name, last_item_name, item_names
-		) VALUES ($1, $2, $3, $4, $5, $6, ARRAY[$6::TEXT])
+			group_id, actor_id, list_id, actor_name, list_name, last_item_name, item_count, item_names
+		) VALUES ($1, $2, $3, $4, $5, ($6::TEXT[])[cardinality($6)], cardinality($6), ($6::TEXT[])[1:$7])
 		ON CONFLICT (group_id, actor_id, list_id) DO UPDATE SET
 			actor_name = EXCLUDED.actor_name,
 			list_name = EXCLUDED.list_name,
 			last_item_name = EXCLUDED.last_item_name,
 			item_count = CASE
-				WHEN list_notification_batches.claimed_at IS NULL THEN list_notification_batches.item_count + 1
-				ELSE 1
+				WHEN list_notification_batches.claimed_at IS NULL THEN list_notification_batches.item_count + EXCLUDED.item_count
+				ELSE EXCLUDED.item_count
 			END,
 			item_names = CASE
-				WHEN list_notification_batches.claimed_at IS NOT NULL THEN ARRAY[$6::TEXT]
-				WHEN COALESCE(array_length(list_notification_batches.item_names, 1), 0) >= $7 THEN list_notification_batches.item_names
-				ELSE list_notification_batches.item_names || $6::TEXT
+				WHEN list_notification_batches.claimed_at IS NULL THEN (list_notification_batches.item_names || EXCLUDED.item_names)[1:$7]
+				ELSE EXCLUDED.item_names
 			END,
 			first_at = CASE
 				WHEN list_notification_batches.claimed_at IS NULL THEN list_notification_batches.first_at
@@ -527,7 +527,7 @@ func (r *NotificationRepository) QueueListItemNotification(ctx context.Context, 
 				ELSE NOW() + INTERVAL '10 minutes'
 			END,
 			claimed_at = NULL
-	`, groupID, actorID, listID, actorName, listName, itemName, listNotificationBatchMaxNames)
+	`, groupID, actorID, listID, actorName, listName, itemNames, listNotificationBatchMaxNames)
 	if err != nil {
 		return fmt.Errorf("queue list notification: %w", err)
 	}
