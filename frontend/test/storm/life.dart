@@ -2248,8 +2248,10 @@ class Life extends Surroundings {
       if (rows.isNotEmpty) thing.v = rows.first.v;
       // Nobody can say what became of a change to it (its person was
       // removed while it waited, and dropped it when they were back): what
-      // it is of is then what the server says, as its words are.
+      // it is of, and whether it is ticked, is then what the server says, as
+      // its words are.
       if (thing.unsure && rows.isNotEmpty) {
+        if (!rows.first.sig.contains(' ticked for ')) _ticked.remove(thing.tag);
         thing.links.removeWhere((what, tag) =>
             rows.first.links[what] !=
             truth.where((r) => r.tag == tag).firstOrNull?.id);
