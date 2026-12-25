@@ -209,13 +209,16 @@ func TestUnhurriedWritesDoNotWaitForTheDisk(t *testing.T) {
 	ctx := trip.Unhurried(context.Background())
 	table := notes(t, db)
 	insert := "INSERT INTO " + table + " VALUES ($1) RETURNING current_setting('synchronous_commit')"
-	var in, out string
+	// What everyone else gets is the server's own setting: "on" unless
+	// someone turned it off for the whole server, as CI does for speed.
+	var in, out, usual string
+	require.NoError(t, db.QueryRow(context.Background(), "SELECT current_setting('synchronous_commit')").Scan(&usual))
 	require.NoError(t, db.QueryRow(ctx, insert, 1).Scan(&in))
 	wire.Reset()
 	require.NoError(t, db.QueryRow(ctx, insert, 2).Scan(&in))
 	require.Equal(t, 1, wire.Count().Flights)
 	require.NoError(t, db.QueryRow(context.Background(), insert, 3).Scan(&out))
-	require.Equal(t, []string{"off", "on"}, []string{in, out}, "and it stays with the one who asked")
+	require.Equal(t, []string{"off", usual}, []string{in, out}, "and it stays with the one who asked")
 	tag, err := db.Exec(ctx, "DELETE FROM "+table)
 	require.NoError(t, err)
 	require.EqualValues(t, 3, tag.RowsAffected())
