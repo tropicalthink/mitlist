@@ -117,7 +117,9 @@ var _ = register("people", 3, "away", func(h *home, r *rand.Rand) {
 var _ = register("people", 3, "someone names themselves", func(h *home, r *rand.Rand) {
 	p := h.me(r)
 	name := h.l.name("per")
-	if a := h.l.do(r, p, "PATCH", "/auth/me", m{"first_name": name}, works); a.ok() && !h.l.loose {
+	a := h.l.do(r, p, "PATCH", "/auth/me", m{"first_name": name}, works)
+	h.l.formerNameChanged(p)
+	if a.ok() && !h.l.loose {
 		for _, o := range h.members {
 			a := h.l.get(o.node, o, "/groups/"+h.id+"/members", nil)
 			if !strings.Contains(string(a.body), name) {
@@ -171,6 +173,7 @@ var _ = register("people", 1, "an account is deleted", func(h *home, r *rand.Ran
 		return
 	}
 	p.gone = true
+	l.formerNameChanged(p)
 	for _, o := range l.homes {
 		o.goes(p)
 	}
@@ -178,6 +181,16 @@ var _ = register("people", 1, "an account is deleted", func(h *home, r *rand.Ran
 		l.adoptQuietly()
 	}
 })
+
+// formerNameChanged: a household someone has left is not told of their new
+// name, or that they have none any more. Its feed says it when next read.
+func (l *life) formerNameChanged(p *person) {
+	for _, f := range l.follow {
+		if !f.h.lives(p) {
+			delete(f.kept, "feed")
+		}
+	}
+}
 
 func (h *home) merged(p *person) bool {
 	return h.l.w.count("SELECT count(*) FROM group_memberships WHERE group_id = $1 AND user_id = $2 AND merged_into IS NOT NULL", h.id, p.id) > 0
