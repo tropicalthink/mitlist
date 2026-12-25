@@ -13,16 +13,20 @@
 // the memory is read (0: not at all), --line 1 prints what each visit had on
 // the line until it was usable.
 //
+// "a list to write on" is the first list the page draws itself, "usable" the
+// app in its place.
+//
 // "wait" is what the person waits after the tap until the step is on the
 // screen, "stall" the longest gap between two frames meanwhile, "long" the
 // main thread's tasks over 50 ms (how many, their sum). Headless software
 // drawing: compare builds, not phones. Needs node 22+ and chromium
 // (CHROMIUM=path to override).
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import tls from 'node:tls';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -50,8 +54,19 @@ const probe = () => {
   try { sessionStorage.setItem('mitlist_screen_reader', '1'); } catch {}
   window.__gap = 0;
   let last = performance.now();
-  const frame = (t) => { window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(frame); };
+  const frame = (t) => {
+    window.__gap = Math.max(window.__gap, t - last); last = t; requestAnimationFrame(frame);
+    // The first list drawn before the app (web/first_list.js): from when a
+    // person can write on it.
+    if (!window.__writeFrom && document.activeElement?.closest?.('#first-list')) window.__writeFrom = t;
+  };
   requestAnimationFrame(frame);
+  // Heard in the page: a browser that reports exceptions to its tools works
+  // out where every error came from, and reads all of the app's code again
+  // for it (2.7 s of a first visit at --cpu 4 that nobody else waits for).
+  window.__wrong = [];
+  addEventListener('error', (e) => e.message && window.__wrong.push(String(e.message).slice(0, 300)));
+  addEventListener('unhandledrejection', (e) => window.__wrong.push(String(e.reason?.message ?? e.reason).slice(0, 300)));
   window.__long = [];
   try {
     new PerformanceObserver((l) => {
@@ -80,6 +95,8 @@ const probe = () => {
   };
   window.__find = () => {
     const o = [];
+    // Still the page before the app: nothing of the app's is to be had yet.
+    if (document.getElementById('first-list')) return o;
     for (const e of all(document)) {
       const tag = e.tagName.toLowerCase();
       const field = tag === 'input' || tag === 'textarea';
@@ -96,6 +113,19 @@ const probe = () => {
   };
 };
 
+/// Chromium keeps nothing in its cache from a server whose certificate it was
+/// only told to overlook, so a file asked for twice would come twice: it is
+/// told to trust this one instead.
+const trusted = () => new Promise((resolve, reject) => {
+  const { hostname, port } = new URL(base);
+  const s = tls.connect({ host: hostname, port: Number(port || 443), rejectUnauthorized: false }, () => {
+    const key = s.getPeerX509Certificate().publicKey.export({ type: 'spki', format: 'der' });
+    s.destroy();
+    resolve('--ignore-certificate-errors-spki-list=' + createHash('sha256').update(key).digest('base64'));
+  });
+  s.on('error', reject);
+});
+
 let send, stop, chromePid;
 const pages = new Map();
 
@@ -105,7 +135,7 @@ async function startChromium() {
     '--disable-extensions', '--disable-background-networking', '--disable-component-update',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-    ...(ownHttps ? ['--ignore-certificate-errors'] : []),
+    ...(ownHttps ? [await trusted()] : []),
     '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
   { stdio: ['ignore', 'ignore', 'pipe'] });
   chromePid = chrome.pid;
@@ -190,7 +220,6 @@ class Page {
     this.problems = [];
     pages.set(sessionId, this);
     await this.do('Page.enable');
-    await this.do('Runtime.enable');
     await this.do('Network.enable');
     await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await this.do('Emulation.setTouchEmulationEnabled', { enabled: true });
@@ -230,9 +259,6 @@ class Page {
     if (m.method === 'Network.responseReceived' && p.response.status >= 400 &&
         !/\/auth\/token\/refresh$/.test(this.asked.get(p.requestId) ?? '')) {
       this.problems.push(this.asked.get(p.requestId) + ' answered ' + p.response.status);
-    }
-    if (m.method === 'Runtime.exceptionThrown') {
-      this.problems.push((p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).slice(0, 300));
     }
   }
 
@@ -360,12 +386,13 @@ async function visit(what, url, usable) {
   await p.do('Page.navigate', { url });
   await sleep(50);
   await usable();
-  const at = await p.js('({ now: performance.now(), firstFrame: window.__firstFrame, paint: performance.getEntriesByType("paint").map((e) => [e.name, e.startTime]), long: window.__long, frames: window.__frames })');
+  const at = await p.js('({ now: performance.now(), firstFrame: window.__firstFrame, writeFrom: window.__writeFrom, paint: performance.getEntriesByType("paint").map((e) => [e.name, e.startTime]), long: window.__long, frames: window.__frames })');
   const usableBytes = p.bytes;
   const usableRequests = p.requests;
   // What was on the line until then: from when to when (ms after the first
   // request), how much.
   const line = [...p.line.values()].map((l) => [l.from, l.to ?? null, l.kb ?? null, l.what]);
+  p.problems.push(...((await p.js('window.__wrong.splice(0)')) ?? []));
   // What it goes on to fetch once the first screen is idle.
   await sleep(args.slow ? 25000 : 8000);
   const long = ((await p.js('window.__long')) ?? []).map((l) => l[1]);
@@ -373,6 +400,7 @@ async function visit(what, url, usable) {
   const row = {
     visit: what,
     paintMs: Math.round(fcp ?? 0),
+    writeFromMs: at.writeFrom ? Math.round(at.writeFrom) : null,
     firstFrameMs: Math.round(at.firstFrame ?? 0),
     usableMs: Math.round(at.now),
     kbUntilUsable: Math.round(usableBytes / 1024),
@@ -387,7 +415,7 @@ async function visit(what, url, usable) {
     longFrames: at.frames,
     line,
   };
-  console.log(what + ': paint ' + row.paintMs + ' ms, first frame ' + row.firstFrameMs + ' ms, usable ' + row.usableMs +
+  console.log(what + ': paint ' + row.paintMs + ' ms' + (row.writeFromMs ? ', a list to write on ' + row.writeFromMs + ' ms' : '') + ', first frame ' + row.firstFrameMs + ' ms, usable ' + row.usableMs +
     ' ms; ' + row.kbUntilUsable + ' KB in ' + row.requestsUntilUsable + ' requests until then (' + row.kbAfterIdle + ' KB in ' +
     row.requestsAfterIdle + ' once idle); main thread: ' + row.longTasksUntilUsable + ' tasks over 50 ms, ' +
     row.longMsUntilUsable + ' ms, the longest ' + row.longestMs + ' ms');
@@ -542,6 +570,7 @@ try {
     out.memory.push({ after: minutes + ' minutes of use (' + rounds + ' rounds)', ...(await memory()) });
   }
   for (const m of out.memory) console.log('memory after ' + m.after + ': heap ' + m.heapMb + ' MB, browser ' + m.browserRssMb + ' MB');
+  p.problems.push(...((await p.js('window.__wrong.splice(0)')) ?? []));
   out.problems = p.problems;
   if (p.problems.length) console.log('problems:\n  ' + [...new Set(p.problems)].slice(0, 12).join('\n  '));
 } catch (e) {
