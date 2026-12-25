@@ -59,6 +59,7 @@ import '../../moments/pieces/ink_ring.dart';
 import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/ripples.dart';
+import '../../widgets/app_refresh.dart';
 
 enum _CalendarView { week, month, agenda }
 
@@ -816,20 +817,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     switch (_viewMode) {
       case _CalendarView.week:
         return _horizontalSwipe(
-          RefreshIndicator(
+          AppRefresh(
             onRefresh: () => _refresh(range),
             child: _buildWeekView(),
           ),
         );
       case _CalendarView.month:
         return _horizontalSwipe(
-          RefreshIndicator(
+          AppRefresh(
             onRefresh: () => _refresh(range),
             child: _buildMonthView(),
           ),
         );
       case _CalendarView.agenda:
-        return RefreshIndicator(
+        return AppRefresh(
           onRefresh: () => _refresh(range),
           child: _buildAgendaView(),
         );

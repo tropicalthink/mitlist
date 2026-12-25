@@ -48,6 +48,7 @@ import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/servings_stepper.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../widgets/spinner.dart';
 // ---------------------------------------------------------------------------
 // Screen entry point
 // ---------------------------------------------------------------------------
@@ -1862,7 +1863,7 @@ class _LoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+      body: Center(child: AppSpinner.page()),
     );
   }
 }

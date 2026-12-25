@@ -12,6 +12,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_input.dart';
 import 'auth_error_messages.dart';
+import '../../widgets/spinner.dart';
 
 /// Landing screen for the verification link in the sign-up email
 /// (`/verify?token=<code>`).
@@ -185,7 +186,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         return [
           Text(l10n.authVerifyLinkVerifying, style: theme.textTheme.bodyMedium),
           const SizedBox(height: MitlistSpacing.lg),
-          const Center(child: CircularProgressIndicator()),
+          const Center(child: AppSpinner.page()),
           const SizedBox(height: MitlistSpacing.sm),
         ];
       case _Phase.success:

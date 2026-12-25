@@ -8,26 +8,76 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-/// The drawings the app paints, by the name of their constant.
-const brandDrawingFiles = {
-  'squirrelDrawing': 'squirrel.svg',
-  'squirrelSmallDrawing': 'squirrel-small.svg',
-  'wordmarkDrawing': 'wordmark.svg',
-};
+/// One drawing the app paints: the constant it becomes, the file of
+/// brand/mark it is read from, the group of that file it is ([part], the
+/// group's class; the whole file without), and whether the master's ink is
+/// written as "ink", the colour the app chooses where it paints.
+typedef BrandDrawingSource = ({
+  String name,
+  String file,
+  String? part,
+  bool ink,
+  String about,
+});
 
-/// The name's ink in the master drawing. The app writes it in the theme's
-/// own ink, so the wordmark's lines say "ink" where this stands.
-const _wordInk = '#221B17';
+/// The drawings the app paints.
+const brandDrawingSources = <BrandDrawingSource>[
+  (
+    name: 'squirrelDrawing',
+    file: 'squirrel.svg',
+    part: null,
+    ink: false,
+    about: 'The squirrel: acorn in both paws, smiling. From 40 px up.',
+  ),
+  (
+    name: 'squirrelSmallDrawing',
+    file: 'squirrel-small.svg',
+    part: null,
+    ink: false,
+    about: 'The squirrel under 40 px: a bigger acorn, a face of dots.',
+  ),
+  (
+    name: 'wordmarkDrawing',
+    file: 'wordmark.svg',
+    part: null,
+    ink: true,
+    about: 'The drawn name. "ink" is the theme\'s ink; the first dot keeps '
+        "the squirrel's orange.",
+  ),
+  (
+    name: 'spinnerTailDrawing',
+    file: 'spinner.svg',
+    part: 'sq-t',
+    ink: false,
+    about: "The spinner's tail, which turns round the middle of its box.",
+  ),
+  (
+    name: 'spinnerAcornDrawing',
+    file: 'spinner.svg',
+    part: 'sq-a',
+    ink: false,
+    about: "The spinner's acorn, in the middle.",
+  ),
+  (
+    name: 'spinnerTailInkDrawing',
+    file: 'spinner-one-colour.svg',
+    part: 'sq1-t',
+    ink: true,
+    about: "The spinner's tail in one ink.",
+  ),
+  (
+    name: 'spinnerAcornInkDrawing',
+    file: 'spinner-one-colour.svg',
+    part: 'sq1-a',
+    ink: true,
+    about: "The spinner's acorn in one ink.",
+  ),
+];
 
-const _about = {
-  'squirrelDrawing':
-      'The squirrel: acorn in both paws, smiling. From 40 px up.',
-  'squirrelSmallDrawing':
-      'The squirrel under 40 px: a bigger acorn, a face of dots.',
-  'wordmarkDrawing':
-      'The drawn name. "ink" is the theme\'s ink; the first dot keeps the '
-          "squirrel's orange.",
-};
+/// The ink of the master drawings. Where a drawing follows the app's ink
+/// (the name's letters, the spinner in one ink), its lines say "ink" where
+/// this stands.
+const _masterInk = '#221B17';
 
 /// The Dart source of brand_drawings.dart; [read] answers a file of
 /// brand/mark.
@@ -44,23 +94,27 @@ String brandDrawingsSource(String Function(String file) read) {
     ..writeln('// in SVG path words. The first line is the drawing\'s width '
         'and height.')
     ..writeln('library;');
-  brandDrawingFiles.forEach((name, file) {
+  for (final drawing in brandDrawingSources) {
     out
       ..writeln()
-      ..writeln('/// ${_about[name]}')
-      ..writeln('/// (brand/mark/$file)')
-      ..writeln("const $name = '''")
-      ..write(_lines(read(file), inkIsTheme: name == 'wordmarkDrawing'))
+      ..writeln('/// ${drawing.about}')
+      ..writeln('/// (brand/mark/${drawing.file})')
+      ..writeln("const ${drawing.name} = '''")
+      ..write(_lines(read(drawing.file),
+          inkIsTheme: drawing.ink, part: drawing.part))
       ..writeln("''';");
-  });
+  }
   return out.toString();
 }
 
-String _lines(String svg, {required bool inkIsTheme}) {
+String _lines(String svg, {required bool inkIsTheme, String? part}) {
   final box = RegExp(r'viewBox="0 0 ([\d.]+) ([\d.]+)"').firstMatch(svg);
   if (box == null) throw FormatException('no viewBox');
   final out = StringBuffer()..writeln('${box[1]} ${box[2]}');
   final stack = <List<double>>[_identity];
+  // Whether each open group is the part asked for, or inside it.
+  final inPart = <bool>[part == null];
+  var shapes = 0;
   final tags = RegExp(r'<(/?)(\w+)((?:\s+[\w-]+="[^"]*")*)\s*(/?)>');
   for (final tag in tags.allMatches(svg)) {
     final closing = tag[1] == '/', name = tag[2]!;
@@ -68,15 +122,20 @@ String _lines(String svg, {required bool inkIsTheme}) {
       for (final a in RegExp(r'([\w-]+)="([^"]*)"').allMatches(tag[3]!))
         a[1]!: a[2]!,
     };
-    if (name == 'svg') continue;
+    // A drawing that moves by itself brings its keyframes: not a shape.
+    if (name == 'svg' || name == 'style') continue;
     if (name == 'g') {
       if (closing) {
         stack.removeLast();
+        inPart.removeLast();
       } else {
         stack.add(_times(stack.last, _transform(attributes['transform'])));
+        inPart.add(inPart.last || attributes['class'] == part);
       }
       continue;
     }
+    if (!inPart.last) continue;
+    shapes++;
     final String outline;
     if (name == 'path') {
       outline = attributes['d']!;
@@ -95,12 +154,13 @@ String _lines(String svg, {required bool inkIsTheme}) {
     if (!RegExp(r'^#[0-9A-F]{6}$').hasMatch(fill)) {
       throw FormatException('a fill the app cannot paint: $fill');
     }
-    out.write(inkIsTheme && fill == _wordInk ? 'ink' : fill.substring(1));
+    out.write(inkIsTheme && fill == _masterInk ? 'ink' : fill.substring(1));
     final at = stack.last;
     if (!_same(at, _identity)) out.write(' @${at.map(_n).join(',')}');
     out.writeln(' $outline');
   }
   if (stack.length != 1) throw FormatException('a <g> left open');
+  if (shapes == 0) throw FormatException('no shapes in ${part ?? 'it'}');
   return out.toString();
 }
 

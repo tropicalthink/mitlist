@@ -36,6 +36,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/money_text.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -304,8 +306,7 @@ class _RecurringExpensesScreenState
   }
 
   Widget _buildBody() {
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: _load,
       child: _buildBodyContent(),
     );
@@ -565,7 +566,7 @@ class _RecurringRow extends StatelessWidget {
                   child: SizedBox(
                     width: MitlistSpacing.space5,
                     height: MitlistSpacing.space5,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppSpinner(size: AppSpinnerSize.sm),
                   ),
                 ),
               )

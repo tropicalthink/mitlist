@@ -32,6 +32,7 @@ import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../router_redirect.dart';
 import 'auth_error_messages.dart';
+import '../../widgets/spinner.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -378,7 +379,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       child: providers == null
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppSpinner.page()),
             )
           : _buildSignUpMethods(l10n, providers),
     );

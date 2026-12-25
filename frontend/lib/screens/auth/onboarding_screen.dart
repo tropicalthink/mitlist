@@ -35,6 +35,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/spinner.dart';
 
 /// A signed-in person without a household.
 ///
@@ -882,7 +883,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                         padding: EdgeInsets.symmetric(
                           vertical: MitlistSpacing.xl,
                         ),
-                        child: CircularProgressIndicator(),
+                        child: AppSpinner.page(),
                       )
                     : Semantics(
                         label: l10n.inviteCodeLabel(code.trim()),

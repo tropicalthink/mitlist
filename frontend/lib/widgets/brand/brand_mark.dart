@@ -52,6 +52,12 @@ class BrandDrawing {
   /// The drawn name.
   static final wordmark = BrandDrawing.read(wordmarkDrawing);
 
+  /// The spinner's two parts, in colour and in one ink (BrandSpinner).
+  static final spinnerTail = BrandDrawing.read(spinnerTailDrawing);
+  static final spinnerAcorn = BrandDrawing.read(spinnerAcornDrawing);
+  static final spinnerTailInk = BrandDrawing.read(spinnerTailInkDrawing);
+  static final spinnerAcornInk = BrandDrawing.read(spinnerAcornInkDrawing);
+
   /// The box the drawing is made in.
   final Size size;
   final List<(Color?, Path)> _shapes;
@@ -125,11 +131,17 @@ class BrandDrawing {
         box.top + (box.height - size.height * scale) / 2,
       )
       ..scale(scale);
+    paintShapes(canvas, ink: ink);
+    canvas.restore();
+  }
+
+  /// Paints the shapes where the drawing has them, in its own [size]: for a
+  /// canvas that is already placed (the spinner turns its parts).
+  void paintShapes(Canvas canvas, {Color? ink}) {
     final paint = Paint()..isAntiAlias = true;
     for (final (colour, path) in _shapes) {
       canvas.drawPath(path, paint..color = colour ?? ink!);
     }
-    canvas.restore();
   }
 }
 

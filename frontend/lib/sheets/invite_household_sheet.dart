@@ -23,6 +23,7 @@ import '../widgets/app_toast.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tap.dart';
+import '../widgets/spinner.dart';
 
 class InviteHouseholdSheet extends ConsumerStatefulWidget {
   const InviteHouseholdSheet({super.key, required this.groupId});
@@ -221,7 +222,7 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
     if (_isLoading && _invite == null) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner.page()),
       );
     }
 

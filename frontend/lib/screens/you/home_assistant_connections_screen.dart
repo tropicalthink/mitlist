@@ -18,6 +18,8 @@ import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/friendly_error.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class HomeAssistantConnectionsScreen extends ConsumerWidget {
   const HomeAssistantConnectionsScreen({super.key});
@@ -71,7 +73,7 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
         l10n.homeAssistantTitle,
         showStandardActions: false,
       ),
-      body: RefreshIndicator(
+      body: AppRefresh(
         onRefresh: () => ref.refresh(integrationCredentialsProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -109,7 +111,7 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: MitlistSpacing.sm),
             credentials.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: AppSpinner.page()),
               error: (_, __) => AppAlert(
                 type: AppAlertType.error,
                 message: l10n.homeAssistantLoadFailed,
@@ -364,7 +366,7 @@ class _HomeAssistantConnectionCreateScreenState
           ),
           const SizedBox(height: MitlistSpacing.sm),
           groups.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: AppSpinner.page()),
             error: (_, __) => AppAlert(
               type: AppAlertType.error,
               message: l10n.commonFailedToLoad,

@@ -21,6 +21,7 @@ import '../../../utils/hub_helpers.dart' show avatarInitials;
 import '../../../widgets/spinner.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
+import '../../../widgets/app_refresh.dart';
 
 /// The Timeline tab: a flat list of expense rows under sticky day headers, with
 /// pull-to-refresh and infinite scroll (via [controller]).
@@ -160,8 +161,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
     final l10n = AppLocalizations.of(context)!;
     final groups = widget.groups;
     if (groups.isEmpty && widget.intro != null) {
-      return RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      return AppRefresh(
         onRefresh: widget.onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -191,8 +191,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
       final rowWidth = constraints.maxWidth - 2 * MitlistSpacing.md;
       final stacked = groups.any((g) => g.expenses
           .any((e) => _ExpenseRow.needsStacking(context, e, rowWidth)));
-      return RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      return AppRefresh(
         onRefresh: widget.onRefresh,
         child: Stack(
           children: [
@@ -248,10 +247,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                               message: l10n.expenseLoadMoreError,
                             )
                           : Center(
-                              child: AppSpinner(
-                                size: AppSpinnerSize.sm,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
+                              child: AppSpinner(size: AppSpinnerSize.sm),
                             ),
                     ),
                   ),
@@ -745,7 +741,7 @@ class _ReceiptUploadLine extends StatelessWidget {
           if (failed)
             Icon(Icons.error_outline, size: 16, color: scheme.error)
           else
-            AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
+            const AppSpinner(size: AppSpinnerSize.sm),
           const SizedBox(width: MitlistSpacing.xs),
           Flexible(
             child: Text(
@@ -788,8 +784,7 @@ class ExpenseNoExpensesBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: onRefresh,
       child: LayoutBuilder(
         builder: (context, constraints) {
