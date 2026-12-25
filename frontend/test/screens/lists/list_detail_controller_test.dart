@@ -166,10 +166,11 @@ class _ControlledListRepository implements ListRepository {
   }
 
   @override
-  Future<void> refreshListDetail(String listId) async {
+  Future<ItemList?> refreshListDetail(String listId) async {
     refreshCalls++;
     await refreshGate?.future;
     if (refreshError case final error?) throw error;
+    return null;
   }
 
   @override
@@ -312,6 +313,7 @@ Future<ListDetailController> _loadedController(
           .overrideWith((ref) async => _UnusedListService()),
       listRepositoryProvider.overrideWith((ref) async => repo),
       authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+      groupServiceProviderAsync.overrideWith((ref) async => FakeGroupService()),
       if (suggestions != null)
         grocerySuggestionServiceProvider.overrideWithValue(suggestions),
     ],
@@ -860,6 +862,8 @@ void main() {
             .overrideWith((ref) async => _UnusedListService()),
         listRepositoryProvider.overrideWith((ref) async => repo),
         authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => FakeGroupService()),
       ],
       child: MaterialApp(
         home: Consumer(builder: (context, ref, _) {
@@ -897,6 +901,8 @@ void main() {
             .overrideWith((ref) async => _UnusedListService()),
         listRepositoryProvider.overrideWith((ref) async => repo),
         authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => FakeGroupService()),
       ],
       child: MaterialApp(
         home: Consumer(builder: (context, ref, _) {
@@ -930,6 +936,8 @@ void main() {
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => FakeGroupService()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -971,6 +979,8 @@ void main() {
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => FakeGroupService()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -1015,6 +1025,8 @@ void main() {
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => FakeGroupService()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -1055,6 +1067,8 @@ void main() {
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => FakeGroupService()),
         ],
         child: MaterialApp(
           home: Consumer(
@@ -1104,6 +1118,8 @@ void main() {
             .overrideWith((ref) async => _UnusedListService()),
         listRepositoryProvider.overrideWith((ref) async => repo),
         authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => FakeGroupService()),
         groceryRepositoryProvider.overrideWith(
           (ref) async => GroceryRepository(db: db, dio: Dio()),
         ),
@@ -1150,6 +1166,8 @@ void main() {
             .overrideWith((ref) async => _UnusedListService()),
         listRepositoryProvider.overrideWith((ref) async => repo),
         authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+        groupServiceProviderAsync
+            .overrideWith((ref) async => FakeGroupService()),
         grocerySuggestionServiceProvider.overrideWithValue(grocery),
         restockServiceProvider.overrideWithValue(restock),
       ],
@@ -1350,6 +1368,8 @@ void main() {
               .overrideWith((ref) async => _UnusedListService()),
           listRepositoryProvider.overrideWith((ref) async => repo),
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => FakeGroupService()),
           canonicalLinkServiceProvider.overrideWithValue(links ?? _NoLinks()),
         ],
         child: MaterialApp(
