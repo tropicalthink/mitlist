@@ -323,9 +323,9 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 	}
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE recipes
-		SET share_token = $1, share_token_created_at = $2, updated_at = $3
-		WHERE id = $4
-	`, token, createdAt, time.Now().UTC(), recipeID)
+		SET share_token = $1, share_token_created_at = $2
+		WHERE id = $3
+	`, token, createdAt, recipeID)
 	if err != nil {
 		return err
 	}
