@@ -154,7 +154,7 @@ class FinanceRepository {
         final merged = await _mergePending(
           groupId,
           server: _keepSyncedDuring(asked, expenses, previous),
-          previous: previous.map(_toExpense).toList(growable: false),
+          previous: previous,
         );
         if (!first) {
           await _db.upsertExpensesRows(merged.map(_toExpensesRow));
@@ -164,13 +164,21 @@ class FinanceRepository {
         // A full page is only the newest part of the history (the server
         // lists newest first): rows past its end are still the server's.
         final oldest = expenses.length >= limit ? expenses.last : null;
-        await _db.clearExpensesForGroup(groupId);
+        // Only what the answer changed is written: two years of a household
+        // are 800 rows, and writing them all again at every launch took a
+        // frame from the first screen.
+        final stored = {for (final row in previous) row.id: row};
+        await _db.deleteExpensesByIds([
+          for (final row in previous)
+            if (!mergedIds.contains(row.id) &&
+                (oldest == null || !_listedAfter(row, oldest)))
+              row.id,
+        ]);
         await _db.upsertExpensesRows([
-          ...merged.map(_toExpensesRow),
-          if (oldest != null)
-            for (final row in previous)
-              if (!mergedIds.contains(row.id) && _listedAfter(row, oldest))
-                row.toCompanion(false),
+          for (final expense in merged)
+            if (_toExpensesRow(expense) case final row
+                when !_sameRow(stored[expense.id], row))
+              row,
         ]);
         _rowsAfterRefresh[groupId] =
             Object.hashAll(await _db.getExpensesByGroupOnce(groupId));
@@ -252,9 +260,9 @@ class FinanceRepository {
   Future<List<api.Expense>> _mergePending(
     String groupId, {
     required List<api.Expense> server,
-    required List<api.Expense> previous,
+    required List<ExpensesTableData> previous,
   }) async {
-    final previousById = {for (final expense in previous) expense.id: expense};
+    final previousById = {for (final row in previous) row.id: row};
     final listed = hideTwins(
       server,
       await _db.getOutboxOpsByType('createExpense'),
@@ -304,7 +312,8 @@ class FinanceRepository {
       // Refused, it waits in the sync sheet; the expense shows as the
       // server holds it.
       if (!outboxChangeShows(op, madeHere: madeHere.contains(id))) continue;
-      final old = byId[id] ?? previousById[id];
+      final stored = previousById[id];
+      final old = byId[id] ?? (stored == null ? null : _toExpense(stored));
       if (old == null || old.groupId != groupId) continue;
       try {
         byId[id] = _applyExpensePatch(old, patch.cast<String, dynamic>());
@@ -2173,6 +2182,21 @@ class FinanceRepository {
           : jsonEncode([for (final s in e.splits!) s.toJson()])),
       createdBy: Value(e.createdBy),
     );
+  }
+
+  /// Whether writing [row] would leave [stored] as it is. The database keeps
+  /// times to the second, in no zone.
+  static bool _sameRow(ExpensesTableData? stored, ExpensesTableCompanion row) {
+    if (stored == null) return false;
+    DateTime kept(DateTime at) => DateTime.fromMillisecondsSinceEpoch(
+        at.millisecondsSinceEpoch ~/ 1000 * 1000);
+    final updatedAt = row.updatedAt.value;
+    return stored ==
+        stored.copyWithCompanion(row.copyWith(
+          date: Value(kept(row.date.value)),
+          createdAt: Value(kept(row.createdAt.value)),
+          updatedAt: Value(updatedAt == null ? null : kept(updatedAt)),
+        ));
   }
 
   api.Expense _toExpense(ExpensesTableData row) {

@@ -33,11 +33,15 @@ void main() {
   late FinanceRepository repo;
   var version = 1;
   var notModified = 0;
+  // The expense rows put into the database, by id.
+  final written = <Object?>[];
 
   setUp(() async {
     version = 1;
     notModified = 0;
-    db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+    written.clear();
+    db = AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory().interceptWith(_Written(written)),
         closeStreamsSynchronously: true));
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
       ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
@@ -95,6 +99,24 @@ void main() {
         unorderedEquals(['e0', 'e1']));
   });
 
+  test('only what an answer changed is written', () async {
+    version = 400;
+    await repo.refreshGroup(groupId, limit: 500);
+    expect(written, hasLength(400));
+
+    written.clear();
+    version = 401;
+    await repo.refreshGroup(groupId, limit: 500);
+    expect(written, ['e400']);
+
+    // An expense that is gone goes, and nothing else is written.
+    written.clear();
+    version = 399;
+    await repo.refreshGroup(groupId, limit: 500);
+    expect(written, isEmpty);
+    expect(await db.getExpensesByGroupOnce(groupId), hasLength(399));
+  });
+
   test('a write here in between still gets the full merge', () async {
     await repo.refreshGroup(groupId, limit: 500);
     final mine = await repo.createExpenseOfflineFirst(CreateExpenseRequest(
@@ -115,4 +137,22 @@ void main() {
     expect((await db.getExpensesByGroupOnce(groupId)).map((e) => e.id),
         unorderedEquals(['e0', mine.id]));
   });
+}
+
+class _Written extends drift.QueryInterceptor {
+  _Written(this.written);
+
+  final List<Object?> written;
+
+  @override
+  Future<void> runBatched(
+      drift.QueryExecutor executor, drift.BatchedStatements statements) {
+    for (final one in statements.arguments) {
+      if (statements.statements[one.statementIndex]
+          .startsWith('INSERT INTO "expenses_table"')) {
+        written.add(one.arguments.first);
+      }
+    }
+    return super.runBatched(executor, statements);
+  }
 }

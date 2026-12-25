@@ -2165,8 +2165,13 @@ FROM recipes_table;
     });
   }
 
-  Future<void> clearExpensesForGroup(String groupId) async {
-    await (delete(expensesTable)..where((t) => t.groupId.equals(groupId))).go();
+  Future<void> deleteExpensesByIds(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await batch((b) {
+      for (final id in ids) {
+        b.deleteWhere(expensesTable, (t) => t.id.equals(id));
+      }
+    });
   }
 
   Stream<FinanceSummary?> watchFinanceSummary(String groupId) {
