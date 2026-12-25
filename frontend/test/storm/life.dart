@@ -1691,6 +1691,15 @@ class Life implements Surroundings {
       say(s, 'would sign out, but changes are still waiting');
       return;
     }
+    // And asks which stays of a change that met a housemate's: their side
+    // of it is on this phone alone, which signing out wipes.
+    final met = p.phone
+        .select('SELECT COUNT(*) AS c FROM conflicts WHERE resolved_at IS NULL')
+        .first['c'] as int;
+    if (met != 0) {
+      say(s, 'would sign out, and is asked which of two changes stays');
+      return;
+    }
     say(s, 'signs out');
     s.close();
     await run.does('signing out', () async {
