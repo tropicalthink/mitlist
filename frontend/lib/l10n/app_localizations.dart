@@ -6830,6 +6830,24 @@ abstract class AppLocalizations {
   /// **'If that email exists, a reset code has been sent.'**
   String get authLoginResetCodeSent;
 
+  /// Sign-up, password reset, guest upgrade: the server cannot send email at the moment, for anyone. Never names the address.
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t send email right now. Please try again later.'**
+  String get authEmailDown;
+
+  /// Same as authEmailDown, where other ways (Google, Apple, guest) are on the same screen.
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t send email right now. Use one of the other ways, or try again later.'**
+  String get authEmailDownOthers;
+
+  /// Under "Enter the code we emailed": the code is late because the server cannot send email at the moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Email isn\'t going out right now. Your code will come as soon as it does.'**
+  String get authEmailDelayed;
+
   /// Shown instead of sending a reset code when the server has no email provider configured
   ///
   /// In en, this message translates to:
@@ -15602,6 +15620,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off until there is HTTPS.'**
   String get serverNeedsHttps;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'No email has gone out since {when}. {why}'**
+  String serverMailDown(String when, String why);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications have not gone out since {when}. {why}'**
+  String serverPushDown(String when, String why);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Photos have not been saved since {when}. {why}'**
+  String serverStorageDown(String when, String why);
+
+  /// Server page row.
+  ///
+  /// In en, this message translates to:
+  /// **'Google and Apple'**
+  String get serverCheckSignin;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can sign in with {provider} since {when}. {why}'**
+  String serverSigninDown(String provider, String when, String why);
+
+  /// Server page row: whether people get into the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting in'**
+  String get serverCheckPeople;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Since {when} hardly anyone gets in as a guest. Try it on a phone.'**
+  String serverPeopleGuests(String when);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Since {when} hardly anyone gets signed in. Try it yourself.'**
+  String serverPeopleSignin(String when);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Since {when} hardly anyone gets through with an emailed code. Check that email arrives, also under spam.'**
+  String serverPeopleCodes(String when);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Since {when} hardly any photo arrives. Try adding one.'**
+  String serverPeoplePhotos(String when);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Since {when} hardly any notification reaches a phone. Run ./mitlist doctor on the server.'**
+  String serverPeoplePushes(String when);
+
+  /// Server page row: work the server does by itself (reminders, clean-up).
+  ///
+  /// In en, this message translates to:
+  /// **'Work it does by itself'**
+  String get serverCheckJobs;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code). {job} is a technical name such as chore-reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} has not worked since {when}. The server\'s log says why.'**
+  String serverJobFailing(String job, String when);
+
+  /// Server page row: smaller outside services.
+  ///
+  /// In en, this message translates to:
+  /// **'Other services'**
+  String get serverCheckHelpers;
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'New guests cannot be checked since {when}, so none can start. {why}'**
+  String serverHelperGuestCheck(String when, String why);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Some recipe links cannot be read since {when}. {why}'**
+  String serverHelperRecipes(String when, String why);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'No exchange rates since {when}. {why}'**
+  String serverHelperRates(String when, String why);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'Error reports have not arrived since {when}. {why}'**
+  String serverHelperReports(String when, String why);
+
+  /// Server page: a row's line (backend/internal/selfhost/checks.go names the code).
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone widgets are not refreshed since {when}. {why}'**
+  String serverHelperWidgets(String when, String why);
+
+  /// Server page, after "since {when}.": why and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Its key or password is not accepted: put a new one in .env.'**
+  String get serverWhyKey;
+
+  /// Server page, after "since {when}.": why and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'The account there is paused or not allowed to do this: look at it.'**
+  String get serverWhyAccount;
+
+  /// Server page, after "since {when}.": why.
+  ///
+  /// In en, this message translates to:
+  /// **'Its limit is used up, or the disk is full.'**
+  String get serverWhyLimit;
+
+  /// Server page, after "since {when}.": why.
+  ///
+  /// In en, this message translates to:
+  /// **'It does not answer. Nothing to do unless it lasts.'**
+  String get serverWhySilent;
+
+  /// Server page, after "since {when}.": what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Run ./mitlist doctor on the server.'**
+  String get serverWhyDoctor;
 
   /// Server page row.
   ///

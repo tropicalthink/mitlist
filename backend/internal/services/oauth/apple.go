@@ -1,7 +1,6 @@
 package oauth
 
 import (
-	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -19,6 +18,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // AppleUser represents the claims extracted from an Apple identity token.
@@ -106,13 +106,19 @@ func (c *AppleClient) Configured() bool {
 
 // ExchangeCode exchanges an authorization code for an OAuth2 token.
 func (c *AppleClient) ExchangeCode(code string, verifier ...string) (*oauth2.Token, error) {
+	token, err := c.exchange(code, verifier...)
+	watch.Note(watch.SignInApple, err)
+	return token, err
+}
+
+func (c *AppleClient) exchange(code string, verifier ...string) (*oauth2.Token, error) {
 	if c.clientID == "" || c.teamID == "" || c.keyID == "" || c.privateKey == "" {
 		return nil, fmt.Errorf("apple oauth not fully configured")
 	}
 
 	clientSecret, err := c.generateClientSecret()
 	if err != nil {
-		return nil, fmt.Errorf("generate apple client secret: %w", err)
+		return nil, watch.As(watch.Credentials, fmt.Errorf("generate apple client secret: %w", err))
 	}
 
 	redirectURI := c.redirectURI
@@ -131,7 +137,8 @@ func (c *AppleClient) ExchangeCode(code string, verifier ...string) (*oauth2.Tok
 	if len(verifier) > 0 && verifier[0] != "" {
 		options = append(options, oauth2.VerifierOption(verifier[0]))
 	}
-	return conf.Exchange(context.Background(), code, options...)
+	token, err := conf.Exchange(bounded(), code, options...)
+	return token, exchanged(err)
 }
 
 // ValidateIdentityToken verifies an Apple ID token (JWT) and returns the user.
@@ -337,10 +344,18 @@ func jwkToECPublicKey(jwk map[string]interface{}) (*ecdsa.PublicKey, error) {
 		return nil, err
 	}
 
-	x := new(big.Int).SetBytes(xBytes)
-	y := new(big.Int).SetBytes(yBytes)
+	// The point in its standard form, each coordinate at full length: the
+	// parser refuses one that is not on the curve.
+	size := (curve.Params().BitSize + 7) / 8
+	if len(xBytes) > size || len(yBytes) > size {
+		return nil, errors.New("coordinate too long for its curve")
+	}
+	point := make([]byte, 1+2*size)
+	point[0] = 4
+	copy(point[1+size-len(xBytes):], xBytes)
+	copy(point[1+2*size-len(yBytes):], yBytes)
 
-	return &ecdsa.PublicKey{Curve: curve, X: x, Y: y}, nil
+	return ecdsa.ParseUncompressedPublicKey(curve, point)
 }
 
 func stringClaim(claims jwt.MapClaims, key string) string {

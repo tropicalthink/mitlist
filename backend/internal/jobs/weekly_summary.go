@@ -286,13 +286,13 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, na
 			}
 			if err := s.dispatcher.DispatchToUsers(ctx, members, groupID, models.NotificationTypeWeeklyDigest,
 				title, body, notifPayload); err != nil {
-				s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
+				s.log.Error().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
 			}
 			return nil
 		}
 		if err := s.dispatcher.DispatchToGroup(ctx, groupID, uuid.Nil, models.NotificationTypeWeeklyDigest,
 			title, body, notifPayload); err != nil {
-			s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
+			s.log.Error().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
 		}
 		return nil
 	}

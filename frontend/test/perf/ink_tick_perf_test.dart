@@ -162,8 +162,8 @@ void main() {
         of: find.byType(InkCheck).at(2), matching: find.byType(Transform));
     expect(sinks, findsWidgets, reason: 'the press shows in the first frame');
 
-    // The stroke, the strike, the hold and the settle.
-    for (var i = 0; i < 90; i++) {
+    // The stroke, the strike, the quiet moment and the settle.
+    for (var i = 0; i < 130; i++) {
       watch
         ..reset()
         ..start();

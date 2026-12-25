@@ -36,8 +36,10 @@ import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/member_badge.dart';
 import 'package:mitlist/widgets/tab_intro_line.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
@@ -191,6 +193,75 @@ void main() {
     expect(find.text('Photograph the receipt'), findsOneWidget);
     expect(find.text('Take a photo'), findsOneWidget);
   });
+
+  // Money's rows were drawn with one letter and a colour of nobody's, and
+  // turned into the person's own once the server had named the household.
+  for (final known in [true, false]) {
+    testWidgets(
+        known
+            ? 'the badges are right in the first frame that has rows'
+            : 'on a first opening the badges wait for the names',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+          closeStreamsSynchronously: true));
+      addTearDown(db.close);
+      final live = Completer<void>();
+      final groupService = _SlowMembers(
+        groups: [group],
+        groupDetail: group,
+        members: [
+          for (final (id, name) in [
+            ('00000000-0000-0000-0000-000000000001', 'Aylin Kaya'),
+            ('00000000-0000-0000-0000-000000000002', 'Jonas Weber'),
+            (userId, 'Test User'),
+          ])
+            GroupMemberProfile(userId: id, displayName: name, role: 'member'),
+        ],
+        saved: known,
+        live: live.future,
+      );
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async => groupService),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync.overrideWith(
+              (ref) async => FakeFinanceService(expenses: [expense])),
+          financeRepositoryProvider.overrideWith((ref) async =>
+              FakeFinanceRepository(FakeFinanceService(expenses: [expense]))),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ));
+      List<(String, int)> badges() => [
+            for (final badge
+                in tester.widgetList<MemberBadge>(find.byType(MemberBadge)))
+              (badge.initials, badge.roster.length),
+          ];
+      for (var i = 0;
+          i < 40 && find.text('Groceries').evaluate().isEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(badges(), known ? [('TU', 3)] : isEmpty);
+
+      live.complete();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(badges(), [('TU', 3)]);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   // Without an admin (D-82) whoever added an expense someone else paid may
   // delete it, as may anyone whose money is in it; nobody else is offered it.
@@ -1465,6 +1536,31 @@ class FakeGroupService implements GroupService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Names the household from the saved copy when there is one ([saved]), and
+/// from the server only once [live] is done.
+class _SlowMembers extends FakeGroupService {
+  _SlowMembers({
+    required super.groups,
+    required super.groupDetail,
+    required super.members,
+    required this.saved,
+    required this.live,
+  });
+
+  final bool saved;
+  final Future<void> live;
+
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async {
+    if (ResponseCacheInterceptor.inSavedOnly) {
+      if (saved) return members;
+      throw Exception('never read');
+    }
+    await live;
+    return members;
+  }
 }
 
 /// Serves [rows] a page at a time and records each page's offset.

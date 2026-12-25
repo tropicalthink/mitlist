@@ -261,22 +261,48 @@ func (s *MemberClaimService) Claim(ctx context.Context, reader, groupID, guestID
 		return view, err
 	}
 	s.publishClaimChanged(groupID)
-	s.tellClaim(ctx, groupID, reader, guestID, housemates)
+	if err := s.tellClaim(ctx, groupID, reader, guestID, housemates); err != nil {
+		// Its letter (CreateClaim) says it again in a minute.
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim notices not sent yet")
+	}
 	return view, nil
+}
+
+// TellClaimAgain is tellClaim for a letter, a minute after the claim: said
+// again after a crash, everyone still gets one notification.
+func (s *MemberClaimService) TellClaimAgain(ctx context.Context, groupID, claimerID, guestID uuid.UUID) error {
+	open, err := s.repo.OpenClaim(ctx, groupID, guestID)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && open.ClaimerID != claimerID {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	members, err := s.repo.ListMemberStanding(ctx, groupID)
+	if err != nil {
+		return err
+	}
+	var housemates []uuid.UUID
+	for _, m := range members {
+		if m.UserID != claimerID && m.UserID != guestID {
+			housemates = append(housemates, m.UserID)
+		}
+	}
+	return s.tellClaim(ctx, groupID, claimerID, guestID, housemates)
 }
 
 // tellClaim asks the other housemates whether the guest was the claimer, and
 // tells the guest, whose next use of the app ends the claim.
-func (s *MemberClaimService) tellClaim(ctx context.Context, groupID, claimerID, guestID uuid.UUID, housemates []uuid.UUID) {
+func (s *MemberClaimService) tellClaim(ctx context.Context, groupID, claimerID, guestID uuid.UUID, housemates []uuid.UUID) error {
 	if s.dispatcher == nil {
-		return
+		return nil
 	}
 	ctx = context.WithoutCancel(ctx)
 	names, group, err := s.repo.ShownNames(ctx, groupID, []uuid.UUID{claimerID, guestID})
 	if err != nil {
-		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim notices not sent")
-		return
+		return err
 	}
+	var failed []error
 	claimer, guest := names[claimerID], names[guestID]
 	if claimer == "" {
 		claimer = "Someone"
@@ -298,7 +324,7 @@ func (s *MemberClaimService) tellClaim(ctx context.Context, groupID, claimerID, 
 		title := "Was " + guest + " " + claimer + "?"
 		body := claimer + " says the guest account " + guest + " in " + group + " was theirs, on another phone. Say whether that's right in the household settings."
 		if err := s.dispatcher.DispatchToUsers(ctx, housemates, groupID, models.NotificationTypeMemberClaim, title, body, payload); err != nil {
-			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim question not sent")
+			failed = append(failed, err)
 		}
 	}
 	payload := models.NotificationPayload{
@@ -310,8 +336,9 @@ func (s *MemberClaimService) tellClaim(ctx context.Context, groupID, claimerID, 
 	title := "Is this still you?"
 	body := claimer + " says this guest account in " + group + " was theirs. If it's yours, open mitlist and it stays yours."
 	if err := s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{guestID}, groupID, models.NotificationTypeMemberClaimYou, title, body, payload); err != nil {
-		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim notice to the guest not sent")
+		failed = append(failed, err)
 	}
+	return errors.Join(failed...)
 }
 
 // Confirm is a housemate saying yes: the guest becomes the claimer.

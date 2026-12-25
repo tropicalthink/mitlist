@@ -431,6 +431,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         setState(() => _viewState = _ViewState.empty);
       }
 
+      // The page, the cookbooks and the tags need nothing of each other.
+      final collections = _reloadCollections(service: service);
+      final tagsAnswer = _askTags(service, groupId);
+
       try {
         _recipesRequestSeq++;
         // Passing the household widens the list beyond the user's own recipes
@@ -467,11 +471,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       }
       if (_searchQuery.isNotEmpty) unawaited(_search());
 
-      await _reloadCollections(service: service);
-
-      try {
-        final tags = await service.listRecipeTags(groupId: groupId);
-        if (!mounted) return;
+      await collections;
+      final tags = await tagsAnswer;
+      if (!mounted) return;
+      if (tags != null) {
         setState(() {
           _availableTags = tags;
           // Drop any selection the new tag set no longer offers, or the bar
@@ -479,13 +482,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           _selectedTags
               .removeWhere((t) => !tags.any((available) => available.tag == t));
         });
-      } catch (_) {
+      } else if (_availableTags.isEmpty) {
         // The tag bar is an enhancement; the list works without it. Offline,
         // count the tags of what is on screen so filtering still works.
-        if (!mounted) return;
-        if (_availableTags.isEmpty) {
-          setState(() => _availableTags = _localTagCounts());
-        }
+        setState(() => _availableTags = _localTagCounts());
       }
     } catch (_) {
       if (!mounted) return;
@@ -493,6 +493,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         _errorMessage = l10n.recipeFailedLoad;
         _viewState = _ViewState.error;
       });
+    }
+  }
+
+  /// The household's tags, or null when the server did not say.
+  Future<List<RecipeTagCount>?> _askTags(
+      RecipeService service, String? groupId) async {
+    try {
+      return await service.listRecipeTags(groupId: groupId);
+    } catch (_) {
+      return null;
     }
   }
 

@@ -25,7 +25,7 @@ import (
 func TestAnOpenAppCostsLittleMemory(t *testing.T) {
 	clearTables(t)
 	hub := sse.NewWithLimits(0, 0)
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	r := chi.NewRouter()
 	r.Route("/api/v1", NewSSEHandler(hub, testJWT, userSvc, newTestGroupRepo()).RegisterRoutes)
 	srv := httptest.NewServer(r)
@@ -80,7 +80,7 @@ func TestAnOpenAppCostsLittleMemory(t *testing.T) {
 func TestEventStreamKeepsTheMiddlewaresHeaders(t *testing.T) {
 	clearTables(t)
 	hub := sse.New()
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

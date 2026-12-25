@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/config"
@@ -17,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	oauthclient "github.com/mitlist-app/mitlist/internal/services/oauth"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // OAuthHandler handles OAuth initiation and callback endpoints.
@@ -30,6 +32,7 @@ type OAuthHandler struct {
 	guestAuth    bool
 	guestStart   bool
 	emailOn      bool
+	emailDown    func() bool
 	signup       *services.SignupPolicy
 	// sessions keeps a web session that asked to be remembered (see
 	// respondSession); nil leaves every OAuth session ending with the browser.
@@ -72,6 +75,9 @@ const (
 // SetSignupPolicy gives the handler the server's own policy, which knows
 // whether anyone has an account yet (SignupPolicy.ModeNow).
 func (h *OAuthHandler) SetSignupPolicy(p *services.SignupPolicy) { h.signup = p }
+
+// SetEmailDown tells the handler how to learn that no email can go out now.
+func (h *OAuthHandler) SetEmailDown(down func() bool) { h.emailDown = down }
 
 // apiLevel goes up by one with each release whose app needs something of the
 // server that an older server does not have. An app that knows a higher
@@ -194,6 +200,12 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"signup": h.signup.ModeNow(r.Context()),
 		// See apiLevel. A missing key is a server from before it.
 		"api_level": apiLevel,
+	}
+	// There only while no email can go out (the provider refuses or does not
+	// answer): whatever needs an emailed code answers 503 email_unavailable,
+	// so the app offers another way in.
+	if h.emailDown != nil && h.emailDown() {
+		body["email_down"] = true
 	}
 	// Where this server's web app is (FRONTEND_URL), so the links an app
 	// shares (household invites) open this server and not the hosted one.
@@ -323,6 +335,7 @@ func (h *OAuthHandler) PostGoogleCallback(w http.ResponseWriter, r *http.Request
 	}
 
 	user, access, refresh, err := h.service.GoogleLogin(r.Context(), req.Code, req.RedirectURI, verifier)
+	triedSignIn(watch.GateSignInGoogle, r, err)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -442,6 +455,7 @@ func (h *OAuthHandler) PostAppleCallback(w http.ResponseWriter, r *http.Request)
 	}
 
 	user, access, refresh, err := h.service.AppleLogin(r.Context(), req.Code, req.RedirectURI, req.IDToken, verifier)
+	triedSignIn(watch.GateSignInApple, r, err)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -532,6 +546,13 @@ func (h *OAuthHandler) completeRedirectFlow(
 	clearAll()
 
 	if providerError := r.FormValue("error"); providerError != "" {
+		// Someone changing their mind is no news; anything else is the way in
+		// being set up wrongly at the provider.
+		if providerError != "access_denied" && providerError != "user_cancelled_authorize" {
+			watch.Tried(oauthGate(provider), middleware.ExtractIP(r), false)
+			watch.Count(string(oauthGate(provider)), "failed")
+			log.Warn().Str("provider", provider).Str("error", providerError).Msg("the provider refused a sign-in")
+		}
 		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, providerError, back), http.StatusFound)
 		return
 	}
@@ -540,15 +561,16 @@ func (h *OAuthHandler) completeRedirectFlow(
 	if linked {
 		guestID, err := h.service.ConsumeLinkToken(r.Context(), linkToken)
 		if err != nil {
-			http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), back), http.StatusFound)
+			http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, oauthRefusal(r, provider, err), back), http.StatusFound)
 			return
 		}
 		linkGuestID = &guestID
 	}
 
 	result, err := login(linkGuestID)
+	triedSignIn(oauthGate(provider), r, err)
 	if err != nil {
-		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, err.Error(), back), http.StatusFound)
+		http.Redirect(w, r, h.redirectWithError(finalRedirectURI, provider, oauthRefusal(r, provider, err), back), http.StatusFound)
 		return
 	}
 
@@ -636,6 +658,25 @@ func (h *OAuthHandler) ExchangeHandoff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respondSession(w, r, h.sessions, http.StatusOK, user, access, refresh, req.RememberMe)
+}
+
+func oauthGate(provider string) watch.Gate {
+	if provider == "apple" {
+		return watch.GateSignInApple
+	}
+	return watch.GateSignInGoogle
+}
+
+// oauthRefusal is what the app is told of a sign-in that failed. A refusal of
+// ours says why; a failure is logged, as nobody else hears of it (the answer
+// is a redirect), and its inner workings stay here.
+func oauthRefusal(r *http.Request, provider string, err error) string {
+	if api.HTTPStatusForError(err) < http.StatusInternalServerError {
+		return err.Error()
+	}
+	log.Warn().Err(err).Str("provider", provider).Str("kind", string(watch.KindOf(err))).
+		Str("request_id", middleware.GetRequestID(r.Context())).Msg("a sign-in failed")
+	return "the sign-in could not be completed; try again"
 }
 
 func (h *OAuthHandler) redirectWithError(finalRedirectURI, provider, message string, back callbackMarks) string {

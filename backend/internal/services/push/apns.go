@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // APNs hosts. Tokens from development builds are only valid on the sandbox.
@@ -97,9 +99,13 @@ func (c *APNSClient) providerToken() (string, error) {
 
 // SendWidgetPush asks WidgetKit on the device to reload the app's widgets.
 func (c *APNSClient) SendWidgetPush(ctx context.Context, deviceToken string) error {
+	return watched(watch.PushAPNs, c.push(ctx, deviceToken))
+}
+
+func (c *APNSClient) push(ctx context.Context, deviceToken string) error {
 	bearer, err := c.providerToken()
 	if err != nil {
-		return err
+		return watch.As(watch.Credentials, err)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.host+"/3/device/"+deviceToken,
 		bytes.NewReader([]byte(`{"aps":{"content-changed":true}}`)))
@@ -122,5 +128,14 @@ func (c *APNSClient) SendWidgetPush(ctx context.Context, deviceToken string) err
 	if resp.StatusCode == http.StatusGone || bytes.Contains(body, []byte("BadDeviceToken")) {
 		return ErrAPNSUnregistered
 	}
-	return fmt.Errorf("apns: HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	kind := watch.HTTPKind(resp.StatusCode)
+	switch {
+	case resp.StatusCode == http.StatusForbidden:
+		kind = watch.Credentials // InvalidProviderToken and its kin
+	case bytes.Contains(body, []byte("DeviceTokenNotForTopic")), bytes.Contains(body, []byte("TooManyRequests")):
+		kind = watch.Recipient // this one device
+	case bytes.Contains(body, []byte("Topic")):
+		kind = watch.Permission
+	}
+	return watch.As(kind, fmt.Errorf("apns: HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body))))
 }

@@ -13,6 +13,7 @@ import 'ppocr_processor.dart';
 import 'receipt_parser.dart';
 import 'receipt_words.dart';
 import 'ocr_line.dart';
+import 'resolution/string_sim.dart' show editDistance;
 import 'scan_models.dart' show kSureReading;
 
 /// Text boxes read from one page. A list rarely has more than a few dozen; a
@@ -111,6 +112,43 @@ List<LineReading> runnersUp(List<LineReading> readings, NameTree names) {
     for (final reading in kept)
       if (!identical(reading, readings.first)) reading,
   ];
+}
+
+/// The name [text] is all but one word of, when that word is none we know and
+/// at most two letters off: "dive Oil" is nothing, and nearly "Olive oil".
+/// Null when every word is known, or nothing is that near ("Barilla pasta").
+String? almostName(String text, NameTree names) {
+  final entry = text.replaceAll(_amount, '').trim();
+  final words = entry.split(RegExp(r'\s+'));
+  if (words.length < 2 || names.has(entry)) return null;
+  final strange = [
+    for (var i = 0; i < words.length; i++)
+      if (!names.hasWord(words[i])) i,
+  ];
+  if (strange.length != 1) return null;
+  final at = strange.single;
+  String fold(String word) => String.fromCharCodes(Symbols.fold(word));
+  final folded = [for (final word in words) fold(word)];
+  if (folded[at].length < 3 || words[at].contains(RegExp(r'\d'))) return null;
+  String? best;
+  var off = 3;
+  for (final name in names.names) {
+    final parts = name.split(' ');
+    if (parts.length != words.length) continue;
+    var same = true;
+    for (var i = 0; same && i < parts.length; i++) {
+      same = i == at || fold(parts[i]) == folded[i];
+    }
+    if (!same) continue;
+    final other = fold(parts[at]);
+    final slips = editDistance(folded[at], other);
+    // Two letters off is another word when there are only four.
+    if (slips < off && slips * 2 < math.max(folded[at].length, other.length)) {
+      best = name;
+      off = slips;
+    }
+  }
+  return best;
 }
 
 final _between = RegExp(r'\s*[,;]\s+|\s+[-–]\s*|[-–]\s+');
@@ -657,15 +695,20 @@ class ScanEngine {
         return;
       }
       final whole = _processor.mergeLineFragments(group, rows: [group]).first;
+      final sure = best.known && best.share >= kSureReading;
+      final almost = sure ? almostName(best.text, names) : null;
       lines.add(PpOcrRecognizedRegion(
         region: whole.region,
         text: best.text,
         // What nothing we know is in may be read right and still be a
-        // letterhead or half an entry: never settled.
-        confidence:
-            best.known ? best.share : math.min(best.share, kSureReading - 0.01),
+        // letterhead or half an entry: never settled. Nor is a line that is
+        // nearly a name: one known word in it does not vouch for the other.
+        confidence: best.known && almost == null
+            ? best.share
+            : math.min(best.share, kSureReading - 0.01),
         crossedOut: whole.crossedOut,
         alternatives: [
+          if (almost != null) PpOcrDecodedText(almost, 1),
           for (final other in runnersUp(readings, names))
             PpOcrDecodedText(other.text, other.share / best.share),
           // How it looked letter by letter, for the person checking.

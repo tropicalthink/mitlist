@@ -17,6 +17,7 @@ import (
 	"golang.org/x/net/html/charset"
 
 	"github.com/mitlist-app/mitlist/internal/security"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 const (
@@ -335,9 +336,12 @@ func (s *RecipeScrapingService) fetchViaFlareSolverr(ctx context.Context, target
 	client := &http.Client{Timeout: 95 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
+		watch.Note(watch.FlareSolverr, err)
 		return "", "", fmt.Errorf("flaresolverr unreachable: %w", err)
 	}
 	defer resp.Body.Close()
+	// It answers 500 when it cannot get past one page: that is the page.
+	watch.Note(watch.FlareSolverr, nil)
 
 	if resp.StatusCode != http.StatusOK {
 		return "", "", fmt.Errorf("flaresolverr http %d", resp.StatusCode)

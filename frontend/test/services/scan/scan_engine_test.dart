@@ -350,6 +350,29 @@ void main() {
         entriesIn('milks, eggs, zereshk', names), ['milks', 'eggs', 'zereshk']);
   });
 
+  // Seen on camera (2026-12-24): "olive oil" went on the list as "dive Oil",
+  // settled, because "Oil" is a word we know.
+  test('a line that is nearly a name is offered that name', () {
+    final names = NameTree(const {
+      'Olive oil': 3,
+      'Oil': 2,
+      'Pasta': 3,
+      'Oat milk': 2,
+      'Milk': 5,
+      'Tomatoes': 4,
+    }, words: const {
+      'fresh': 1
+    });
+    expect(almostName('dive Oil', names), 'Olive oil');
+    expect(almostName('2 dive oil', names), 'Olive oil');
+    // Names, words names are made of, and words that are simply their own.
+    expect(almostName('Olive oil', names), isNull);
+    expect(almostName('fresh milk', names), isNull);
+    expect(almostName('Barilla pasta', names), isNull);
+    expect(almostName('kids milk', names), isNull);
+    expect(almostName('dive', names), isNull);
+  });
+
   test('runners-up are other words, not other endings', () {
     final names = NameTree(const {'Pepper': 3, 'Peppers': 2, 'Paper': 1});
     LineReading r(String text) => LineReading(text, 0.1, known: false);

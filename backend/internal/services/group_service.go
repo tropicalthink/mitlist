@@ -993,7 +993,10 @@ func (s *GroupService) AskMovedOut(ctx context.Context, userID, groupID, targetU
 	s.recordChange(ctx, models.HouseholdChange{
 		GroupID: groupID, Kind: models.HouseholdChangeMovedOutAsked, ActorID: userID, TargetUserID: &target, DueOn: &leavesOn,
 	})
-	s.tellMovedOut(ctx, userID, groupID, targetUserID, leavesOn)
+	if err := s.tellMovedOut(ctx, userID, groupID, targetUserID, leavesOn); err != nil {
+		// Its letter (AskMovedOut) says it again in a minute.
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("moved-out notice not sent yet")
+	}
 	s.publishStayChanged(groupID, targetUserID)
 	return leavesOn.Format(time.DateOnly), nil
 }
@@ -1050,11 +1053,17 @@ func (s *GroupService) publishStayChanged(groupID, userID uuid.UUID) {
 	publishDomainEvent(s.hub, "group:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 
+// TellMovedOut is tellMovedOut for a letter: said again after a crash, the
+// person still gets one notification.
+func (s *GroupService) TellMovedOut(ctx context.Context, askedBy, groupID, targetUserID uuid.UUID, leavesOn time.Time) error {
+	return s.tellMovedOut(ctx, askedBy, groupID, targetUserID, leavesOn)
+}
+
 // tellMovedOut tells the person asked about, by push and, where they have a
-// confirmed address, email, in their own language. Best effort.
-func (s *GroupService) tellMovedOut(ctx context.Context, userID, groupID, targetUserID uuid.UUID, leavesOn time.Time) {
+// confirmed address, email, in their own language.
+func (s *GroupService) tellMovedOut(ctx context.Context, userID, groupID, targetUserID uuid.UUID, leavesOn time.Time) error {
 	if s.dispatcher == nil {
-		return
+		return nil
 	}
 	actorName := "A housemate"
 	if s.userRepo != nil {
@@ -1078,10 +1087,8 @@ func (s *GroupService) tellMovedOut(ctx context.Context, userID, groupID, target
 	}
 	title := "Moved out of " + groupName + "?"
 	body := actorName + " says you moved out of " + groupName + ". You leave on " + leavesOn.Format("2 Jan") + " unless you still live here."
-	if err := s.dispatcher.DispatchToUsers(context.WithoutCancel(ctx), []uuid.UUID{targetUserID}, groupID,
-		models.NotificationTypeMovedOut, title, body, payload); err != nil {
-		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("moved-out notice not sent")
-	}
+	return s.dispatcher.DispatchToUsers(context.WithoutCancel(ctx), []uuid.UUID{targetUserID}, groupID,
+		models.NotificationTypeMovedOut, title, body, payload)
 }
 
 // addMember makes userID a member of groupID if the premium gate lets the

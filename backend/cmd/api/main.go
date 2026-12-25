@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	zlog "github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/api/handlers"
@@ -23,6 +24,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/observability"
+	"github.com/mitlist-app/mitlist/internal/people"
 	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/selfhost"
@@ -89,7 +91,6 @@ func main() {
 		os.Exit(0)
 	}
 	cfg.LogMasked()
-	cfg.LogIntegrationStatus()
 
 	// Initialize error reporting before the logger so the logger's Sentry bridge
 	// can attach to a live client.
@@ -101,6 +102,10 @@ func main() {
 		logOpts = append(logOpts, logger.WithSentryBridge())
 	}
 	log := logger.New(cfg.Environment, logOpts...)
+	// What logs through zerolog's own logger is as much ours: without this an
+	// error there reached no one.
+	zlog.Logger = log.Logger
+	cfg.LogIntegrationStatus()
 	if sentryErr != nil {
 		log.Warn().Err(sentryErr).Msg("sentry initialization failed; continuing without error reporting")
 	}
@@ -162,12 +167,13 @@ func main() {
 	runner.SetHub(cnt.SSEHub())
 	runner.SetAbandonedHouseholdMode(jobs.ParseAbandonedHouseholdMode(cfg.AbandonedHouseholdCleanup))
 	runner.RegisterAll()
+	uploadsLog := runner.Log("attachment-cleanup")
 	runner.RegisterAttachmentCleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		cleaned, err := cnt.AttachmentService().CleanupExpiredUploads(ctx)
 		if err != nil {
-			log.Error().Err(err).Msg("attachment cleanup failed")
+			uploadsLog.Error().Err(err).Msg("attachment cleanup failed")
 			return
 		}
 		if cleaned > 0 {
@@ -179,31 +185,44 @@ func main() {
 	// rather than sending mail nobody can opt out of. A self-host without an
 	// email provider skips both series instead of failing every run.
 	if cfg.OnboardingEmailsEnabled && cfg.PublicAPIURL != "" && cfg.EmailConfigured() {
-		runner.RegisterOnboardingTips(jobs.NewOnboardingTips(pool, cnt.Mail(), cfg.SecretKey, cfg.FrontendURL, cfg.PublicAPIURL, cfg.APIPrefix, log))
+		runner.RegisterOnboardingTips(jobs.NewOnboardingTips(pool, cnt.Mail(), cfg.SecretKey, cfg.FrontendURL, cfg.PublicAPIURL, cfg.APIPrefix, runner.Log("onboarding-tips")))
 	} else {
-		log.Info().Bool("enabled", cfg.OnboardingEmailsEnabled).Bool("public_api_url_set", cfg.PublicAPIURL != "").Bool("email_configured", cfg.EmailConfigured()).Msg("onboarding tips disabled")
+		tips := log.Info()
+		if cfg.OnboardingEmailsEnabled && cfg.EmailConfigured() {
+			tips = log.Warn() // wanted, and PUBLIC_API_URL is missing
+		}
+		tips.Bool("enabled", cfg.OnboardingEmailsEnabled).Bool("public_api_url_set", cfg.PublicAPIURL != "").Bool("email_configured", cfg.EmailConfigured()).Msg("onboarding tips disabled")
 	}
 	if cfg.ReengagementEmailsEnabled && cfg.PublicAPIURL != "" && cfg.EmailConfigured() {
-		runner.RegisterReengagement(jobs.NewReengagement(pool, cnt.Mail(), cfg.SecretKey, cfg.FrontendURL, cfg.PublicAPIURL, cfg.APIPrefix, log))
+		runner.RegisterReengagement(jobs.NewReengagement(pool, cnt.Mail(), cfg.SecretKey, cfg.FrontendURL, cfg.PublicAPIURL, cfg.APIPrefix, runner.Log("reengagement")))
 	} else {
-		log.Info().Bool("enabled", cfg.ReengagementEmailsEnabled).Bool("public_api_url_set", cfg.PublicAPIURL != "").Bool("email_configured", cfg.EmailConfigured()).Msg("reengagement emails disabled")
+		checkIn := log.Info()
+		if cfg.ReengagementEmailsEnabled && cfg.EmailConfigured() {
+			checkIn = log.Warn()
+		}
+		checkIn.Bool("enabled", cfg.ReengagementEmailsEnabled).Bool("public_api_url_set", cfg.PublicAPIURL != "").Bool("email_configured", cfg.EmailConfigured()).Msg("reengagement emails disabled")
 	}
-	runner.RegisterExternalCalendarRefresh(jobs.NewExternalCalendarRefresh(cnt.ExternalCalendarService(), log))
+	runner.RegisterExternalCalendarRefresh(jobs.NewExternalCalendarRefresh(cnt.ExternalCalendarService(), runner.Log("external-calendar-refresh")))
 	if cnt.BillingService().WebBillingEnabled() {
+		billingLog := runner.Log("billing-stop-deleted")
 		runner.RegisterBillingStop(func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
 			if err := cnt.BillingService().StopBillingOfDeletedAccounts(ctx); err != nil {
-				log.Error().Err(err).Msg("stop billing of deleted accounts")
+				billingLog.Error().Err(err).Msg("stop billing of deleted accounts")
 			}
 		})
 	}
+	if numbers := people.NewNumbers(cfg, pool, runner.Log("daily-numbers")); numbers != nil {
+		runner.RegisterDailyNumbers(numbers.Run)
+	}
+	pruneLog := runner.Log("billing-webhook-prune")
 	runner.RegisterBillingWebhookPrune(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		pruned, err := cnt.BillingService().PruneWebhookEvents(ctx)
 		if err != nil {
-			log.Error().Err(err).Msg("prune billing webhook events")
+			pruneLog.Error().Err(err).Msg("prune billing webhook events")
 			return
 		}
 		if pruned > 0 {
@@ -211,17 +230,11 @@ func main() {
 		}
 	})
 	runner.Start()
-	backups, stopBackups := context.WithCancel(context.Background())
-	defer stopBackups()
-	go host.RunDailyBackups(backups, func(b *selfhost.Backup, err error) {
-		if err != nil {
-			log.Error().Err(err).Msg("daily backup failed")
-			return
-		}
-		log.Info().Str("file", b.Path).Int64("bytes", b.Size).Msg("daily backup made")
-	})
+
+	stopWatching := startWatching(cfg, cnt, pool, host, log)
 
 	srv := server.New(cfg, cnt, runner)
+	srv.AtDrain(stopWatching)
 
 	if err := registerRoutes(srv, cfg, cnt, pool); err != nil {
 		log.Fatal().Err(err).Msg("failed to register routes")
@@ -272,6 +285,10 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 	// HTTP Basic via ADMIN_USER/ADMIN_PASS). pprof and debug wrap AdminGuard
 	// internally; metrics is wrapped here.
 	srv.Router().Handle("/metrics", handlers.AdminGuard(handlers.NewMetricsHandler()))
+	// For monitoring: 503 while something outside, a job or a way in is
+	// down. Apart from /healthz and /readyz on purpose, which decide traffic
+	// and restarts: those must stay green when a mail provider is not.
+	srv.Router().Method(http.MethodGet, "/internal/outages", handlers.AdminGuard(handlers.NewOutagesHandler(pool)))
 	srv.Router().Mount("/debug/pprof", handlers.NewPprofHandler())
 	srv.Router().Mount("/internal/debug", handlers.NewDebugHandler(cfg, srv.Router()).Routes())
 
@@ -313,6 +330,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 	authHandler.SetTurnstileVerifier(turnstileVerifier)
 	authHandler.SetSignupPolicy(cnt.SignupPolicy())
 	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
+	var mountErr error
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
 		r.Use(middleware.Deadline(middleware.RequestDeadline))
 		authHandler.RegisterRoutes(r)
@@ -334,6 +352,12 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			r.Get("/server/probe", selfhost.New(cfg, version).ServeProbe)
 		}
 
+		// Who uses this server, for the studio's back office. Not there
+		// unless STAFFROOM_PUBLIC_KEY is set.
+		if mountErr = people.Mount(r, cfg, cnt.DB(), cnt.UserService(), cnt.JWT(), repositories.NewAuthRepository(cnt.DB())); mountErr != nil {
+			return
+		}
+
 		// Public configuration endpoints
 		r.Get("/vapid", handlers.NewVAPIDHandler(cfg).ServeHTTP)
 
@@ -353,6 +377,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 		oauthHandler := handlers.NewOAuthHandler(cfg, cnt.OAuthService())
 		oauthHandler.SetSignupPolicy(cnt.SignupPolicy())
 		oauthHandler.SetSessionKeeper(cnt.JWT())
+		oauthHandler.SetEmailDown(cnt.UserService().EmailDown)
 		r.Get("/oauth/providers", oauthHandler.GetProviders)
 		r.Get("/oauth/google", oauthHandler.GetGoogle)
 		r.With(oauthHandler.WithSignupInvite).Get("/oauth/google/callback", oauthHandler.GetGoogleCallback)
@@ -494,5 +519,5 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			shareHandler.RegisterRoutes(r)
 		})
 	})
-	return nil
+	return mountErr
 }

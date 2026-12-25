@@ -76,6 +76,12 @@ var personalSections = []exportSection{
 		nested("cr.recipe_id", "collection_recipes cr WHERE cr.collection_id = c.id", "cr.added_at, cr.recipe_id")+")",
 		"collections c WHERE c.user_id = $1", "c.created_at, c.id")},
 	{"cooked", arrayOf("to_jsonb(c) - 'user_id'", "recipe_cooks c WHERE c.user_id = $1", "c.cooked_at, c.id")},
+	// What the service's team wrote about them, and when it looked at or did
+	// something to the account; not who of the team (internal/people).
+	{"team_label", arrayOf("jsonb_build_object('label', l.label, 'note', l.note, 'set_at', l.set_at)",
+		"people_labels l WHERE l.user_id = $1", "l.set_at")},
+	{"team_visits", arrayOf("jsonb_build_object('at', p.at, 'action', p.action, 'why', p.why, 'outcome', p.outcome)",
+		"people_log p WHERE p.person_id = $1", "p.at, p.id")},
 	{"usage_events", arrayOf("to_jsonb(e) - 'user_id'", "product_events e WHERE e.user_id = $1", "e.occurred_at, e.id")},
 	{"subscriptions", arrayOf("to_jsonb(b) - 'user_id'", "billing_subscriptions b WHERE b.user_id = $1", "b.created_at, b.id")},
 	{"supporter_purchases", arrayOf("to_jsonb(b) - 'user_id'", "billing_supporter_purchases b WHERE b.user_id = $1", "b.created_at, b.id")},

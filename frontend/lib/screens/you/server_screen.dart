@@ -237,6 +237,10 @@ String serverCheckTitle(AppLocalizations l10n, String id) => switch (id) {
       'phone_push' => l10n.serverCheckPhonePush,
       'web_push' => l10n.serverCheckWebPush,
       'signup' => l10n.serverCheckSignup,
+      'signin' => l10n.serverCheckSignin,
+      'people' => l10n.serverCheckPeople,
+      'jobs' => l10n.serverCheckJobs,
+      'helpers' => l10n.serverCheckHelpers,
       _ => id,
     };
 
@@ -255,6 +259,15 @@ String serverCheckLine(
     return '${m.formatMediumDate(at)}, '
         '${m.formatTimeOfDay(TimeOfDay.fromDateTime(at))}';
   }
+
+  // Why something has not been working (backend/internal/watch, Kind).
+  String why() => switch (d['why']) {
+        'credentials' => l10n.serverWhyKey,
+        'permission' || 'paused' => l10n.serverWhyAccount,
+        'quota' => l10n.serverWhyLimit,
+        'unreachable' => l10n.serverWhySilent,
+        _ => l10n.serverWhyDoctor,
+      };
 
   return switch ((c.id, c.code)) {
     ('address', 'ok') => l10n.serverAddressOk(text('url')),
@@ -287,6 +300,23 @@ String serverCheckLine(
     ('phone_push', 'off') => l10n.serverPhonePushOff,
     ('phone_push', 'relay_down') => l10n.serverPhonePushDown,
     ('web_push', 'needs_https') => l10n.serverNeedsHttps,
+    ('mail', 'not_sending') => l10n.serverMailDown(when(), why()),
+    ('phone_push' || 'web_push', 'not_arriving') =>
+      l10n.serverPushDown(when(), why()),
+    ('storage', 'not_saving') => l10n.serverStorageDown(when(), why()),
+    ('signin', 'google') => l10n.serverSigninDown('Google', when(), why()),
+    ('signin', 'apple') => l10n.serverSigninDown('Apple', when(), why()),
+    ('people', 'guests') => l10n.serverPeopleGuests(when()),
+    ('people', 'signin') => l10n.serverPeopleSignin(when()),
+    ('people', 'codes') => l10n.serverPeopleCodes(when()),
+    ('people', 'photos') => l10n.serverPeoplePhotos(when()),
+    ('people', 'pushes') => l10n.serverPeoplePushes(when()),
+    ('jobs', _) => l10n.serverJobFailing(text('job'), when()),
+    ('helpers', 'guest_check') => l10n.serverHelperGuestCheck(when(), why()),
+    ('helpers', 'recipes') => l10n.serverHelperRecipes(when(), why()),
+    ('helpers', 'rates') => l10n.serverHelperRates(when(), why()),
+    ('helpers', 'reports') => l10n.serverHelperReports(when(), why()),
+    ('helpers', 'widgets') => l10n.serverHelperWidgets(when(), why()),
     ('signup', 'open') => l10n.serverSignupOpen,
     ('signup', 'invite') => l10n.serverSignupInvite,
     ('signup', 'closed') => l10n.serverSignupClosed,

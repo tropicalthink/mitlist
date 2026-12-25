@@ -3991,7 +3991,7 @@ class FakeListRepository implements ListRepository {
       0;
 
   @override
-  Future<void> refreshListDetail(String listId) async {}
+  Future<ItemList?> refreshListDetail(String listId) async => null;
 
   @override
   Future<ListItem> createItemOfflineFirst(

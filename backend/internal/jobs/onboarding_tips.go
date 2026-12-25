@@ -11,6 +11,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	mailservice "github.com/mitlist-app/mitlist/internal/services/mail"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -92,6 +93,12 @@ func newOnboardingTips(repo onboardingRepo, mail onboardingMailer, log *logger.L
 	}
 }
 
+// maxFailedInARow ends a run of campaign mail: that many people in a row not
+// reached is the provider, and each one tried loses their mail.
+const maxFailedInARow = 3
+
+func mailDown() bool { return watch.Here().AllDown(watch.Mail...) }
+
 // Run sends whatever is due. Errors are logged per person; one bad address
 // never stops the rest of the run.
 func (j *OnboardingTips) Run() {
@@ -116,8 +123,14 @@ func (j *OnboardingTips) run(ctx context.Context) (sent, failed int) {
 		return 0, 0
 	}
 
+	inARow := 0
 	for _, c := range candidates {
 		if sent >= onboardingPerRunCap {
+			return sent, failed
+		}
+		// A step claimed while no email goes out is lost for good.
+		if mailDown() || inARow >= maxFailedInARow {
+			j.log.Warn().Msg("onboarding tips: stopped, email is not going out")
 			return sent, failed
 		}
 		due := onboarding.Due(c.CreatedAt, now)
@@ -135,6 +148,7 @@ func (j *OnboardingTips) run(ctx context.Context) (sent, failed int) {
 			}
 			if err := j.send(c, step); err != nil {
 				failed++
+				inARow++
 				j.log.WithError(err).Warn().Str("user_id", c.ID.String()).Str("step", step.Key).Msg("onboarding tips: send failed")
 				if merr := j.repo.MarkFailed(ctx, c.ID, step.Key, err.Error()); merr != nil {
 					j.log.WithError(merr).Error().Str("user_id", c.ID.String()).Msg("onboarding tips: mark failed failed")
@@ -147,6 +161,7 @@ func (j *OnboardingTips) run(ctx context.Context) (sent, failed int) {
 				j.log.WithError(err).Error().Str("user_id", c.ID.String()).Str("step", step.Key).Msg("onboarding tips: record success failed")
 			}
 			sent++
+			inARow = 0
 			// One step per person per run: two steps due at once (a stalled
 			// job catching up) arrive an hour apart instead of together.
 			break
@@ -167,7 +182,9 @@ func (j *OnboardingTips) send(c onboardingCandidate, step onboarding.Step) error
 		{Name: "List-Unsubscribe", Value: "<" + unsubscribe + ">"},
 		{Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click"},
 	}
-	return j.mail.SendHTMLWithHeadersOnce(c.Email, msg.Subject, msg.HTML, msg.Text, headers)
+	err := j.mail.SendHTMLWithHeadersOnce(c.Email, msg.Subject, msg.HTML, msg.Text, headers)
+	watch.CountMail("tip", err)
+	return err
 }
 
 // onboardingRepoImpl is the SQL behind the job.

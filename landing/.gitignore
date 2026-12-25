@@ -3,6 +3,9 @@ dist/
 # generated types
 .astro/
 
+# the film's videos (film/README.md)
+public/film/*.mp4
+
 # dependencies
 node_modules/
 

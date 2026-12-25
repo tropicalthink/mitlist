@@ -120,7 +120,7 @@ class _Repo implements ListRepository {
       );
 
   @override
-  Future<void> refreshListDetail(String listId) async {}
+  Future<ItemList?> refreshListDetail(String listId) async => null;
 
   /// A reminder set here and not sent yet.
   @override
@@ -1261,7 +1261,7 @@ void main() {
       await tester.tap(find.byType(InkCheck).first);
 
       var sawGrowing = false;
-      for (var i = 0; i < 90 && !sawGrowing; i++) {
+      for (var i = 0; i < 180 && !sawGrowing; i++) {
         await tester.pump(const Duration(milliseconds: 16));
         final t = _growth(tester, 'Milk');
         if (t != null) sawGrowing = t > 0 && t < 1;
@@ -1272,6 +1272,91 @@ void main() {
         tester.getTopLeft(find.text('Milk')).dy,
         greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
       );
+    });
+
+    // Shopping fast, the next tap comes about when the line above would fold
+    // away: it ticked the line after the one the finger went for.
+    group('lines never move under a finger:', () {
+      Iterable<String> ticked(WidgetTester tester) => tester
+          .widgetList<ListItemLine>(find.byType(ListItemLine))
+          .where((line) => line.item.checked)
+          .map((line) => line.item.name);
+
+      Future<List<Offset>> open(WidgetTester tester) async {
+        await _openReal(tester, [
+          for (final (i, name) in ['Milk', 'Bread', 'Apples', 'Eggs'].indexed)
+            _row('r$i', name, i),
+        ]);
+        return [
+          for (var i = 0; i < 4; i++)
+            tester.getCenter(find.byType(InkCheck).at(i)),
+        ];
+      }
+
+      Future<void> frames(WidgetTester tester, int ms) async {
+        for (var i = 0; i < ms ~/ 16; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+
+      for (final between in [400, 560, 700, 1000]) {
+        testWidgets('a tick every $between ms ticks what was aimed at',
+            (tester) async {
+          final boxes = await open(tester);
+          for (final box in boxes.take(3)) {
+            await tester.tapAt(box);
+            await frames(tester, between);
+          }
+          expect(ticked(tester), unorderedEquals(['Milk', 'Bread', 'Apples']));
+          // Left alone, they fold away together.
+          await _settle(tester);
+          expect(
+            tester.getTopLeft(find.text('Eggs')).dy,
+            lessThan(tester.getTopLeft(find.text('Milk')).dy),
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('a tap as the fold begins goes to the line that was there',
+          (tester) async {
+        final boxes = await open(tester);
+        await tester.tapAt(boxes[0]);
+        final eggs = tester.getTopLeft(find.text('Eggs')).dy;
+        var waited = 0;
+        while (tester.getTopLeft(find.text('Eggs')).dy == eggs) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(waited += 16, lessThan(4000), reason: 'it never folds');
+        }
+        await frames(tester, 160); // decided before it moved, landing now
+        await tester.tapAt(boxes[1]);
+        await tester.pump();
+        expect(ticked(tester), unorderedEquals(['Milk', 'Bread']));
+
+        // Once it has been still for a moment, a tap is where it lands.
+        await _settle(tester);
+        await tester.tapAt(boxes[0]);
+        await tester.pump();
+        expect(ticked(tester), containsAll(['Milk', 'Bread', 'Apples']));
+        await _settle(tester);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('nothing folds while a finger rests on the list',
+          (tester) async {
+        final boxes = await open(tester);
+        await tester.tapAt(boxes[0]);
+        final finger = await tester.startGesture(boxes[2]);
+        final eggs = tester.getTopLeft(find.text('Eggs')).dy;
+        await frames(tester, 300);
+        await finger.moveBy(const Offset(0, 3));
+        await frames(tester, 2400);
+        expect(tester.getTopLeft(find.text('Eggs')).dy, eggs);
+        await finger.cancel();
+        await _settle(tester);
+        await _settle(tester);
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets(
@@ -2496,7 +2581,10 @@ class _SlowRefreshRepo extends _Repo {
   final Future<void> refreshed;
 
   @override
-  Future<void> refreshListDetail(String listId) => refreshed;
+  Future<ItemList?> refreshListDetail(String listId) async {
+    await refreshed;
+    return null;
+  }
 }
 
 /// A device that has never had the list.

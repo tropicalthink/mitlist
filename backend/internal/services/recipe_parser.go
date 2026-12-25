@@ -21,3 +21,11 @@ type recipeParser interface {
 	// candidates.
 	parse(doc *goquery.Document, pageURL string) []RecipeClipResponse
 }
+
+var (
+	_ recipeParser = jsonLDParser{}
+	_ recipeParser = embeddedJSONParser{}
+	_ recipeParser = microdataParser{}
+	_ recipeParser = rdfaParser{}
+	_ recipeParser = heuristicParser{}
+)

@@ -25,7 +25,7 @@ import (
 func newWidgetRouter(t *testing.T) chi.Router {
 	t.Helper()
 	groupRepo, listRepo := newTestGroupRepo(), newTestListRepo()
-	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), newTestMailService())
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	credentialSvc := services.NewIntegrationCredentialService(repositories.NewIntegrationCredentialRepository(testDB), groupRepo)
 	listSvc := services.NewListService(listRepo, groupRepo)
 	recipeRepo := newTestRecipeRepo()

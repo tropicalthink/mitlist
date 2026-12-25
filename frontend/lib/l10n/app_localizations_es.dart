@@ -4198,6 +4198,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Si ese correo existe, se ha enviado un código de restablecimiento.';
 
   @override
+  String get authEmailDown =>
+      'Ahora mismo no podemos enviar correos. Inténtalo más tarde.';
+
+  @override
+  String get authEmailDownOthers =>
+      'Ahora mismo no podemos enviar correos. Usa otra de las opciones o inténtalo más tarde.';
+
+  @override
+  String get authEmailDelayed =>
+      'Ahora mismo no salen los correos. Tu código llegará en cuanto vuelvan a salir.';
+
+  @override
   String get authLoginResetUnavailable =>
       'Este servidor no puede enviar correos, así que aquí no se puede restablecer la contraseña. Pide ayuda a quien lo administra.';
 
@@ -10242,6 +10254,110 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get serverNeedsHttps => 'Desactivadas hasta que haya HTTPS.';
+
+  @override
+  String serverMailDown(String when, String why) {
+    return 'No ha salido ningún correo desde el $when. $why';
+  }
+
+  @override
+  String serverPushDown(String when, String why) {
+    return 'Las notificaciones no salen desde el $when. $why';
+  }
+
+  @override
+  String serverStorageDown(String when, String why) {
+    return 'Las fotos no se guardan desde el $when. $why';
+  }
+
+  @override
+  String get serverCheckSignin => 'Google y Apple';
+
+  @override
+  String serverSigninDown(String provider, String when, String why) {
+    return 'Nadie puede entrar con $provider desde el $when. $why';
+  }
+
+  @override
+  String get serverCheckPeople => 'Acceso';
+
+  @override
+  String serverPeopleGuests(String when) {
+    return 'Desde el $when casi nadie entra como invitado. Pruébalo en un teléfono.';
+  }
+
+  @override
+  String serverPeopleSignin(String when) {
+    return 'Desde el $when casi nadie consigue entrar. Pruébalo tú.';
+  }
+
+  @override
+  String serverPeopleCodes(String when) {
+    return 'Desde el $when casi nadie lo consigue con un código por correo. Comprueba que los correos llegan, también al spam.';
+  }
+
+  @override
+  String serverPeoplePhotos(String when) {
+    return 'Desde el $when casi no llega ninguna foto. Prueba a añadir una.';
+  }
+
+  @override
+  String serverPeoplePushes(String when) {
+    return 'Desde el $when casi ninguna notificación llega a un teléfono. Ejecuta ./mitlist doctor en el servidor.';
+  }
+
+  @override
+  String get serverCheckJobs => 'Lo que hace solo';
+
+  @override
+  String serverJobFailing(String job, String when) {
+    return '$job no funciona desde el $when. El registro del servidor dice por qué.';
+  }
+
+  @override
+  String get serverCheckHelpers => 'Otros servicios';
+
+  @override
+  String serverHelperGuestCheck(String when, String why) {
+    return 'No se puede comprobar a los nuevos invitados desde el $when, así que ninguno entra. $why';
+  }
+
+  @override
+  String serverHelperRecipes(String when, String why) {
+    return 'Algunos enlaces de recetas no se pueden leer desde el $when. $why';
+  }
+
+  @override
+  String serverHelperRates(String when, String why) {
+    return 'Sin tipos de cambio desde el $when. $why';
+  }
+
+  @override
+  String serverHelperReports(String when, String why) {
+    return 'Los informes de errores no llegan desde el $when. $why';
+  }
+
+  @override
+  String serverHelperWidgets(String when, String why) {
+    return 'Los widgets del iPhone no se actualizan desde el $when. $why';
+  }
+
+  @override
+  String get serverWhyKey =>
+      'No acepta la clave o la contraseña: pon una nueva en .env.';
+
+  @override
+  String get serverWhyAccount =>
+      'La cuenta está pausada o no tiene permiso: échale un vistazo.';
+
+  @override
+  String get serverWhyLimit => 'Se agotó el límite, o el disco está lleno.';
+
+  @override
+  String get serverWhySilent => 'No responde. No hagas nada salvo que dure.';
+
+  @override
+  String get serverWhyDoctor => 'Ejecuta ./mitlist doctor en el servidor.';
 
   @override
   String get serverCheckSignup => 'Cuentas nuevas';

@@ -31,7 +31,7 @@ func Run(what string, fn func()) (err error) {
 		if rec := recover(); rec != nil {
 			err = fmt.Errorf("%s: panic: %v", what, rec)
 			sentry.CurrentHub().Clone().Recover(rec)
-			log.Error().Str("work", what).Interface("panic", rec).
+			log.Error().Bool("_sentry_skip", true).Str("work", what).Interface("panic", rec).
 				Str("stack", string(debug.Stack())).Msg("panic outside a request recovered")
 		}
 	}()

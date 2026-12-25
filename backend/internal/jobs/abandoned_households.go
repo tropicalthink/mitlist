@@ -151,18 +151,9 @@ func (j *AbandonedHouseholds) deleteOne(ctx context.Context, id uuid.UUID) (bool
 	if !still {
 		return false, nil
 	}
-	keys, err := repositories.DeleteGroupWith(ctx, tx, id)
-	if err != nil {
+	// This queues its files for the attachment sweeper.
+	if _, err := repositories.DeleteGroupWith(ctx, tx, id); err != nil {
 		return false, err
-	}
-	if len(keys) > 0 {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO stored_file_deletions (object_key, delete_after)
-			SELECT k, $2 FROM unnest($1::text[]) AS k
-			WHERE k <> '' AND k <> 'pending'
-			ON CONFLICT (object_key) DO NOTHING`, keys, j.now()); err != nil {
-			return false, err
-		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, err

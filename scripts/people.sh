@@ -1,7 +1,7 @@
 #!/bin/sh
 # How many people fit on a small machine (plans/074-lean.md). Starts a Postgres
 # of one core and 1 GB and runs the API of this checkout beside it in one core
-# and 512 MB; backend/cmd/api/people_test.go says what the people do.
+# and 512 MB; backend/cmd/api/crowd_test.go says what the people do.
 #
 #   scripts/people.sh                          the ramp
 #   MITLIST_PEOPLE=300,600 scripts/people.sh   these many at once
@@ -34,7 +34,7 @@ sql() { docker exec "$name" psql -q -h 127.0.0.1 -U mitlist -d mitlist_test -Atc
 [ -n "${MITLIST_PEOPLE_COST:-}${MITLIST_PEOPLE_IDLE:-}" ] || export MITLIST_PEOPLE="${MITLIST_PEOPLE:-250,500,1000,1500,2000,3000}"
 cd "$here/backend"
 if [ -z "$(sql "SELECT 1 FROM pg_database WHERE datname = 'mitlist_seeded'")" ]; then
-    MITLIST_PEOPLE_SEED=1 go test ./cmd/api -run '^TestPeopleSeed$' -count=1 -v -timeout 30m
+    MITLIST_PEOPLE_SEED=1 go test ./cmd/api -run '^TestCrowdSeed$' -count=1 -v -timeout 30m
     sql "ALTER DATABASE mitlist_speed RENAME TO mitlist_seeded"
 fi
 sql "DROP DATABASE IF EXISTS mitlist_speed WITH (FORCE)"
@@ -42,4 +42,5 @@ sql "CREATE DATABASE mitlist_speed TEMPLATE mitlist_seeded"
 # The seeded reminders of the past would all go out in the first minutes.
 docker exec "$name" psql -q -h 127.0.0.1 -U mitlist -d mitlist_speed -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements" \
     -c "UPDATE pinwall_posts SET reminder_sent_at = remind_at WHERE remind_at < now() + interval '1 day'" ${PEOPLE_SQL:+-c "$PEOPLE_SQL"}
-go test ./cmd/api -run '^TestPeople' -count=1 -v -timeout 120m
+DATABASE_URL="postgres://mitlist:mitlist@127.0.0.1:$port/mitlist_speed?sslmode=disable" go run ./cmd/migrate up
+go test ./cmd/api -run '^TestCrowd' -count=1 -v -timeout 120m
