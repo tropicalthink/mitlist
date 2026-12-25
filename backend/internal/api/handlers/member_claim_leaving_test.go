@@ -87,3 +87,27 @@ func TestThatWasMe_AWaitingClaimTellsNobodyAgain(t *testing.T) {
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, told.Load(), "the claim lapsed")
 }
+
+// A chore saved while the merge goes through keeps the guest's place in its
+// rotation for who they are now: it named someone gone, and the claimer never
+// got a turn of it again.
+func TestThatWasMe_AChoreSavedMeanwhileRotatesThroughTheClaimer(t *testing.T) {
+	w := newClaimWorld(t)
+	ctx := context.Background()
+	chores := newTestChoreRepo()
+	chore := &models.Chore{GroupID: w.group.ID, Name: "Dishes", RotationType: "schedule", Frequency: "weekly", PeriodInterval: 1,
+		AssignmentType: "round_robin", IsActive: true, AssignmentConfig: []uuid.UUID{w.alice.ID, w.bob.ID}}
+	require.NoError(t, chores.CreateChore(ctx, chore))
+	stale, err := chores.GetChoreByID(ctx, chore.ID)
+	require.NoError(t, err)
+
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+
+	require.NoError(t, chores.UpdateChore(ctx, stale))
+	saved, err := chores.GetChoreByID(ctx, chore.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []uuid.UUID{w.carol.ID, w.bob.ID}, saved.AssignmentConfig)
+	assert.Equal(t, saved.AssignmentConfig, stale.AssignmentConfig)
+}

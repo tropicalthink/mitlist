@@ -46,9 +46,8 @@ func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) 
 	if periodConfig == nil {
 		periodConfig = []string{}
 	}
-	assignmentConfig := chore.AssignmentConfig
-	if assignmentConfig == nil {
-		assignmentConfig = []uuid.UUID{}
+	if chore.AssignmentConfig == nil {
+		chore.AssignmentConfig = []uuid.UUID{}
 	}
 	query := `
 		INSERT INTO chores (
@@ -59,12 +58,46 @@ func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) 
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NOW(), NOW())
 		RETURNING created_at, updated_at
 	`
-	return r.pool.QueryRow(ctx, query,
-		chore.ID, chore.GroupID, chore.Name, chore.Description,
-		chore.RotationType, chore.Frequency, chore.PeriodInterval, periodConfig,
-		chore.StartDate, chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
-		assignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort,
-	).Scan(&chore.CreatedAt, &chore.UpdatedAt)
+	return r.withRotation(ctx, chore, func(db DBTX) error {
+		return db.QueryRow(ctx, query,
+			chore.ID, chore.GroupID, chore.Name, chore.Description,
+			chore.RotationType, chore.Frequency, chore.PeriodInterval, periodConfig,
+			chore.StartDate, chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
+			chore.AssignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort,
+		).Scan(&chore.CreatedAt, &chore.UpdatedAt)
+	})
+}
+
+// withRotation saves a chore whose turns go round chosen people. One of them
+// may have become another member (D-83) since they were chosen: saved under
+// the old name, that member would never get a turn again.
+func (r *ChoreRepository) withRotation(ctx context.Context, chore *models.Chore, save func(db DBTX) error) error {
+	if len(chore.AssignmentConfig) == 0 {
+		return save(r.pool)
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR KEY SHARE`, chore.GroupID); err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT COALESCE(m.merged_into, chosen.id)
+		FROM unnest($2::uuid[]) WITH ORDINALITY AS chosen(id, nth)
+		LEFT JOIN group_memberships m ON m.group_id = $1 AND m.user_id = chosen.id AND m.left_at IS NOT NULL
+		GROUP BY 1 ORDER BY min(chosen.nth)`, chore.GroupID, chore.AssignmentConfig)
+	if err != nil {
+		return err
+	}
+	if chore.AssignmentConfig, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID]); err != nil {
+		return err
+	}
+	if err := save(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // GetChoreByID retrieves a chore by ID.
@@ -588,12 +621,14 @@ func (r *ChoreRepository) UpdateChore(ctx context.Context, chore *models.Chore) 
 		WHERE id = $16
 		RETURNING updated_at
 	`
-	err := r.pool.QueryRow(ctx, query,
-		chore.Name, chore.Description, chore.RotationType,
-		chore.Frequency, chore.PeriodInterval, chore.PeriodConfig, chore.StartDate,
-		chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
-		chore.AssignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort, chore.ID,
-	).Scan(&chore.UpdatedAt)
+	err := r.withRotation(ctx, chore, func(db DBTX) error {
+		return db.QueryRow(ctx, query,
+			chore.Name, chore.Description, chore.RotationType,
+			chore.Frequency, chore.PeriodInterval, chore.PeriodConfig, chore.StartDate,
+			chore.TrackDateOnly, chore.Rollover, chore.AssignmentType,
+			chore.AssignmentConfig, chore.IsActive, chore.Supplies, chore.Category, chore.Effort, chore.ID,
+		).Scan(&chore.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("chore not found: %w", err)
