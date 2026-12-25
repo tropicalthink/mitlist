@@ -752,7 +752,7 @@
     '#first-list .field{flex:1;min-width:0;position:relative;display:flex}',
     '#first-list textarea{flex:1;min-width:0;display:block;resize:none;overflow:auto;border:0;outline:0;border-radius:0;appearance:none;background:none;',
     "font:400 calc(16px*var(--s))/var(--name) 'mitlist text',system-ui,sans-serif;color:var(--ink);caret-color:var(--accent);padding:calc(12px + var(--name-down)) 0 calc(12px - var(--name-down));scrollbar-width:none}",
-    '#first-list .hint{position:absolute;left:0;right:0;top:12px;font-size:calc(14px*var(--s));line-height:var(--hint-line);color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:var(--hint-down)}',
+    '#first-list .hint{position:absolute;left:0;right:0;top:12px;font-size:calc(14px*var(--s));line-height:var(--hint-line);color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:var(--hint-down);pointer-events:none}',
     '#first-list .chips{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 8px}',
     '#first-list .chip{height:44px;max-width:100%;display:flex;align-items:center;gap:4px;padding:0 13px;box-shadow:inset 0 0 0 1px var(--control);border-radius:22px;color:var(--muted);font-weight:500;font-size:calc(12px*var(--s));line-height:var(--small);white-space:nowrap;overflow:hidden}',
     '#first-list .chip span:last-child{position:relative;top:var(--small-down)}',

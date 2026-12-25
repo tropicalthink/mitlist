@@ -525,6 +525,11 @@ async function theAppTakesOver(line, begun) {
       if (i > 200) throw new Error('The page drew no list, or its field has no keyboard');
       await sleep(50);
     }
+    // A finger on the words in the field, as people do, takes nothing away.
+    const { x, y } = await alex.see(/./, { kind: 'field' });
+    await alex.touch(x, y);
+    await sleep(100);
+    if (!(await alex.js("document.activeElement?.matches('" + field + "')"))) throw new Error('A tap on the field took the keyboard away');
   });
   await step('writes on it, ticks a line' + (begun && ', starts another'), alex, async () => {
     for (const thing of ['Milk', '2 avocados', 'Bread']) await alex.type(thing, { enter: true });
