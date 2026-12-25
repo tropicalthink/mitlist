@@ -439,7 +439,7 @@ func (r *FinanceRepo) ListSplitsByExpense(ctx context.Context, expenseID uuid.UU
 		SELECT id, expense_id, user_id, amount, is_settled, created_at
 		FROM splits
 		WHERE expense_id = $1
-		ORDER BY created_at ASC
+		ORDER BY created_at ASC, id ASC
 	`, expenseID)
 	if err != nil {
 		return nil, err
@@ -458,7 +458,7 @@ func (r *FinanceRepo) ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []u
 		SELECT id, expense_id, user_id, amount, is_settled, created_at
 		FROM splits
 		WHERE expense_id = ANY($1)
-		ORDER BY created_at ASC
+		ORDER BY created_at ASC, id ASC
 	`, expenseIDs)
 	if err != nil {
 		return nil, err

@@ -55,11 +55,19 @@ func domainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[
 // leaving through the household.
 func PublishMembersLeft(hub *sse.Hub, left []repositories.EndedMembership) {
 	for _, m := range left {
-		payload := map[string]string{"user_id": m.UserID.String()}
-		publishDomainEvent(hub, "member:left", m.GroupID, payload)
-		// Their calendar shares with the household ended with the membership.
-		publishDomainEvent(hub, EventCalendarExternalChanged, m.GroupID, payload)
+		publishMemberGone(hub, "member:left", m.GroupID, map[string]string{"user_id": m.UserID.String()})
 	}
+}
+
+// publishMemberGone tells a household that someone no longer lives there, and
+// what went with them, as open screens read their own part again only for an
+// event about it: the calendars they shared, the turns housemates now have,
+// the dinners nobody cooks yet.
+func publishMemberGone(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) {
+	publishDomainEvent(hub, eventType, groupID, payload)
+	publishDomainEvent(hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": payload["user_id"]})
+	publishDomainEvent(hub, "chore:updated", groupID, map[string]string{"group_id": groupID.String()})
+	publishDomainEvent(hub, "meal_plan:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 
 type writerKey struct{}

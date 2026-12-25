@@ -710,9 +710,7 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID
 	})
 	if err == nil {
 		s.syncMemberOrders(ctx, groupID)
-		publishDomainEvent(s.hub, "member:left", groupID, map[string]string{"user_id": userID.String()})
-		// Their calendar shares with the household ended with the membership.
-		publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID.String()})
+		publishMemberGone(s.hub, "member:left", groupID, map[string]string{"user_id": userID.String()})
 	}
 	return err
 }
@@ -870,9 +868,7 @@ func (s *GroupService) RemoveMember(ctx context.Context, userID, groupID, target
 	s.recordChange(ctx, models.HouseholdChange{
 		GroupID: groupID, Kind: models.HouseholdChangeMemberRemoved, ActorID: userID, TargetUserID: &target,
 	})
-	publishDomainEvent(s.hub, "member:removed", groupID, map[string]string{"user_id": targetUserID.String(), "removed_by": userID.String()})
-	// Their calendar shares with the household ended with the membership.
-	publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": targetUserID.String()})
+	publishMemberGone(s.hub, "member:removed", groupID, map[string]string{"user_id": targetUserID.String(), "removed_by": userID.String()})
 	return nil
 }
 

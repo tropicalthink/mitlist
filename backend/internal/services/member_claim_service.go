@@ -437,13 +437,15 @@ func (s *MemberClaimService) afterMerge(ctx context.Context, c models.MemberClai
 			log.Warn().Err(err).Str("group_id", c.GroupID.String()).Msg("chore rotations after a merge not synced")
 		}
 	}
-	publishDomainEvent(s.hub, "member:removed", c.GroupID, map[string]string{
+	publishMemberGone(s.hub, "member:removed", c.GroupID, map[string]string{
 		"user_id": c.GuestID.String(), "merged_into": c.ClaimerID.String(),
 	})
 	publishDomainEvent(s.hub, "expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
-	// The calendars the guest shared went with them.
-	publishDomainEvent(s.hub, EventCalendarExternalChanged, c.GroupID, map[string]string{"user_id": c.GuestID.String()})
+	publishDomainEvent(s.hub, "recurring_expense:updated", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
 	s.publishClaimChanged(c.GroupID)
+	// Every row that named the guest names the claimer now: notes, recipes,
+	// cooks, lines. An app reads all it has open again, as after a gap.
+	publishDomainEvent(s.hub, "sse:resync", c.GroupID, map[string]string{"group_id": c.GroupID.String()})
 }
 
 func (s *MemberClaimService) publishClaimChanged(groupID uuid.UUID) {
