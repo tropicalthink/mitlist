@@ -1900,6 +1900,43 @@ class Life implements Surroundings {
     }
   }
 
+  /// An app is opened in the moment a housemate changes things: its first
+  /// reads are answered, the changes land, and only then does its live
+  /// stream join. What happened in between is in neither the reads nor the
+  /// stream, unless the stream starts with it.
+  Future<void> opensAmidChanges() async {
+    try {
+      await _begin();
+      final ada = people[0].seat!, ben = people[1];
+      Future<void> sends() => ada.run.does('sending the changes of a visit',
+          () => ada.run.coordinator.flushSession(reason: 'storm: a visit'));
+      await _addExpense(ada);
+      await _addExpense(ada);
+      await _addRecipe(ada);
+      await sends();
+      await _quiet();
+      if (faults.isNotEmpty) return;
+      note('${ben.phone.name} is opened on a network slow to connect');
+      ben.phone.streamTakes = 1500;
+      await _reopen(ben);
+      // Its reads are answered; its stream has not joined.
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await _deleteExpense(ada);
+      await _planMeal(ada);
+      await _addNote(ada);
+      await sends();
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      ben.phone.streamTakes = 0;
+      await _quiet();
+    } catch (e, st) {
+      wrong('the life itself broke: $e\n$st');
+    } finally {
+      for (final p in people) {
+        p.phone.dispose();
+      }
+    }
+  }
+
   Future<void> _begin() async {
     final count = (mix == Mix.people ? 3 : 2) + plan.nextInt(2);
     for (var i = 0; i < count; i++) {

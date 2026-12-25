@@ -48,8 +48,7 @@ void main() {
   final on = _env['APP_STORM'] == '1' || _env['APP_STORM_WORLD'] != null;
   final mixes = [
     for (final mix in Mix.values)
-      if ((_env['APP_STORM_MIX'] ?? mix.name).split(',').contains(mix.name))
-        mix
+      if ((_env['APP_STORM_MIX'] ?? mix.name).split(',').contains(mix.name)) mix
   ];
   final rounds = int.parse(_env['APP_STORM_ROUNDS'] ?? '3');
   late World world;
@@ -69,6 +68,16 @@ void main() {
   tearDownAll(() async {
     if (on) await world.close();
   });
+
+  test('an app opened while a housemate changes things shows them', () async {
+    final life = Life(world, 1, Mix.calm, rounds: rounds);
+    await life.opensAmidChanges();
+    if (life.faults.isNotEmpty || _env['APP_STORM_STORY'] == 'all') {
+      // ignore: avoid_print
+      print(life.story.join('\n'));
+    }
+    expect(life.faults, isEmpty);
+  }, skip: on ? false : 'set APP_STORM=1 (needs Go and TEST_DATABASE_URL)');
 
   for (final mix in mixes) {
     test('a household in a storm: ${mix.name}', () async {

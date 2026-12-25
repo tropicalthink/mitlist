@@ -181,6 +181,9 @@ class Phone {
   /// The live stream's next reconnect is told its cursor is too old.
   bool cursorExpires = false;
 
+  /// How long a live stream takes to reach the server, in milliseconds.
+  int streamTakes = 0;
+
   /// The app was killed and not opened since.
   bool killed = false;
 
@@ -582,6 +585,10 @@ class _LiveWire implements SseConnection {
           mime: 'application/json',
           retryAfter: null,
           body: Stream.empty());
+    }
+    if (phone.streamTakes > 0) {
+      await Future<void>.delayed(Duration(milliseconds: phone.streamTakes));
+      await _run.whileAlive();
     }
     final node = Uri.parse(
         phone.around.world.nodes[phone.node % phone.around.world.nodes.length]);
