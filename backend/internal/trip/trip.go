@@ -113,31 +113,78 @@ func (d *DB) WriteRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	if m := asOne(ctx); m != nil {
 		return row{nil, m.party.one.breakOff(errOwnTx)} // it would end a transaction
 	}
+	return d.writeRow(ctx, "", sql, args)
+}
+
+// WriteRowOr is WriteRow that asks ahead instead of sql when a change is
+// saved in the same batch (Ahead): what fits the change's own transaction.
+// Both take args.
+func (d *DB) WriteRowOr(ctx context.Context, ahead, sql string, args ...any) pgx.Row {
+	return d.writeRow(ctx, ahead, sql, args)
+}
+
+func (d *DB) writeRow(ctx context.Context, ahead, sql string, args []any) pgx.Row {
 	m := travellerOf(ctx)
 	if m == nil || m.reading.Load() != nil || !canBatch(args) {
 		return d.pool.QueryRow(ctx, sql, args...)
 	}
-	rows, err := m.party.ask(ctx, m, d.pool, sql, args, true)
-	return row{rows, err}
+	q := &question{ctx: ctx, pool: d.pool, sql: sql, args: args, writes: true, ahead: ahead, turn: make(chan struct{})}
+	rows, err := m.party.askAll(q, m)
+	return writtenRow{row{rows, err}, q}
+}
+
+// writtenRow is asked again by itself when the change it was sent with was
+// not saved: that undid it as well.
+type writtenRow struct {
+	row
+	q *question
+}
+
+func (w writtenRow) Scan(dest ...any) error {
+	err := w.row.Scan(dest...)
+	if t := w.q.trip; t != nil && t.undone && !w.q.alone {
+		return w.q.pool.QueryRow(w.q.ctx, w.q.sql, w.q.args...).Scan(dest...)
+	}
+	return err
 }
 
 type permitKey struct{}
 
+// permit is what a request's writes wait for.
+type permit struct {
+	given func(context.Context) error
+	proof func() []Statement
+}
+
 // WritesAfter holds back everything that writes with the returned context
-// until permit has answered, and refuses it with permit's error: reads may
+// until given has answered, and refuses it with given's error: reads may
 // run ahead of the check whether the request is allowed at all, writes not.
 // A permit ctx already needs is asked first.
-func WritesAfter(ctx context.Context, permit func(context.Context) error) context.Context {
-	if first, ok := ctx.Value(permitKey{}).(func(context.Context) error); ok {
-		then := permit
-		permit = func(ctx context.Context) error {
-			if err := first(ctx); err != nil {
+//
+// proof stands in for given within the transaction of a change that does not
+// wait for it (Ahead): statements that refuse whenever given would. It
+// answers nil when there are none, and is nil itself when there never are.
+func WritesAfter(ctx context.Context, given func(context.Context) error, proof func() []Statement) context.Context {
+	if proof == nil {
+		proof = func() []Statement { return nil }
+	}
+	p := &permit{given: given, proof: proof}
+	if first, ok := ctx.Value(permitKey{}).(*permit); ok {
+		p.given = func(ctx context.Context) error {
+			if err := first.given(ctx); err != nil {
 				return err
 			}
-			return then(ctx)
+			return given(ctx)
+		}
+		p.proof = func() []Statement {
+			a, b := first.proof(), proof()
+			if len(a) == 0 || len(b) == 0 {
+				return nil
+			}
+			return append(a, b...)
 		}
 	}
-	return context.WithValue(ctx, permitKey{}, permit)
+	return context.WithValue(ctx, permitKey{}, p)
 }
 
 // Permitted waits for ctx's permit to write: nil when it is given or none is
@@ -145,8 +192,8 @@ func WritesAfter(ctx context.Context, permit func(context.Context) error) contex
 func Permitted(ctx context.Context) error { return allowed(ctx) }
 
 func allowed(ctx context.Context) error {
-	if permit, ok := ctx.Value(permitKey{}).(func(context.Context) error); ok {
-		return permit(ctx)
+	if p, ok := ctx.Value(permitKey{}).(*permit); ok && p != nil {
+		return p.given(ctx)
 	}
 	return nil
 }
@@ -278,7 +325,7 @@ func Start(ctx context.Context) (_ context.Context, end func()) {
 // travels with nobody, and its writes wait for no permit.
 func Alone(ctx context.Context) context.Context {
 	ctx = context.WithValue(context.WithoutCancel(ctx), travellerKey{}, (*traveller)(nil))
-	return context.WithValue(ctx, permitKey{}, nil)
+	return context.WithValue(ctx, permitKey{}, (*permit)(nil))
 }
 
 // In is values, asking in ctx's place: for a context prepared before its
@@ -448,6 +495,10 @@ type question struct {
 	// rank is its function's, and changes says that it writes, in AsOne.
 	rank    int
 	changes bool
+	// ahead is asked instead of sql in a batch that carries a change.
+	ahead string
+	// change makes it a change sent ahead: these, instead of sql.
+	change []Statement
 }
 
 func (p *party) ask(ctx context.Context, m *traveller, pool *pgxpool.Pool, sql string, args []any, writes bool) (pgx.Rows, error) {
@@ -484,16 +535,19 @@ type journey struct {
 	one *oneTx
 	// end is how the batch's transaction ended.
 	end error
+	// undone: the batch carried a change, and for that nothing it wrote was
+	// saved.
+	undone bool
 }
 
 // send asks batch's questions together. One question is asked as ever, on
 // its own.
 func send(batch []*question) {
-	batch = writeLast(batch)
+	batch, change := writeLast(batch)
 	if len(batch) == 0 {
 		return
 	}
-	if len(batch) == 1 {
+	if len(batch) == 1 && !change {
 		batch[0].alone = true
 		close(batch[0].turn)
 		return
@@ -514,7 +568,16 @@ func send(batch []*question) {
 	}
 	b := &pgx.Batch{}
 	for _, q := range batch {
-		b.Queue(q.sql, q.args...)
+		switch {
+		case q.change != nil:
+			for _, s := range q.change {
+				b.Queue(s.SQL, s.Args...)
+			}
+		case change && q.ahead != "":
+			b.Queue(q.ahead, q.args...)
+		default:
+			b.Queue(q.sql, q.args...)
+		}
 	}
 	setOut(&journey{questions: batch, results: conn.SendBatch(ctx, b), home: func() {
 		conn.Release()
@@ -529,25 +592,40 @@ func setOut(t *journey) {
 	t.pass(0)
 }
 
-// writeLast moves a batch's write to its end; a second write goes alone.
-func writeLast(batch []*question) []*question {
-	var write *question
+// writeLast moves a batch's write to its end, and a change behind that; a
+// second write goes alone, and so does one that cannot go with the change.
+func writeLast(batch []*question) (_ []*question, changes bool) {
+	var write, change *question
 	reads := make([]*question, 0, len(batch))
+	alone := func(q *question) {
+		q.alone = true
+		close(q.turn)
+	}
 	for _, q := range batch {
 		switch {
+		case q.change != nil && change == nil:
+			change = q
+		case q.change != nil:
+			alone(q)
 		case !q.writes:
 			reads = append(reads, q)
 		case write == nil:
 			write = q
 		default:
-			q.alone = true
-			close(q.turn)
+			alone(q)
 		}
 	}
 	if write != nil {
-		reads = append(reads, write)
+		if change != nil && write.ahead == "" {
+			alone(write)
+		} else {
+			reads = append(reads, write)
+		}
 	}
-	return reads
+	if change != nil {
+		reads = append(reads, change)
+	}
+	return reads, change != nil
 }
 
 // together is a context that ends when every question's has.
@@ -588,6 +666,10 @@ func (t *journey) pass(i int) {
 		return
 	}
 	q := t.questions[i]
+	if q.change != nil {
+		t.save(q)
+		return
+	}
 	rows, err := t.results.Query()
 	if err != nil {
 		t.breakOff(i, rows, err)
@@ -606,6 +688,9 @@ func (t *journey) breakOff(i int, rows pgx.Rows, err error) {
 	var said *pgconn.PgError
 	again := errors.As(err, &said) || pgconn.SafeToRetry(err)
 	_ = t.results.Close()
+	if last := t.questions[len(t.questions)-1]; last.change != nil {
+		t.undone = again
+	}
 	if t.home != nil {
 		t.home()
 	}

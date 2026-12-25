@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // UserRepository provides data access for users.
@@ -104,6 +105,22 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Use
 	return &user, nil
 }
 
+// accessStands is whether the access token $2, issued at $3, of a users row
+// still counts.
+const accessStands = `deleted_at IS NULL
+			AND is_active
+			AND auth_valid_after <= $3
+			AND NOT EXISTS (
+				SELECT 1 FROM auth_access_revocations r
+				WHERE r.jti = $2 AND r.expires_at > NOW()
+			)`
+
+// ProvesAccess is a statement that refuses unless GetByAccessToken would let
+// the user in, to change things too (services: active and verified).
+func (r *UserRepository) ProvesAccess(id uuid.UUID, jti string, issuedAt time.Time) trip.Statement {
+	return trip.Check(trip.ErrWaits, `EXISTS (SELECT 1 FROM users WHERE id = $1 AND is_verified AND `+accessStands+`)`, id, jti, issuedAt)
+}
+
 // GetByAccessToken loads a user and atomically evaluates the persistent access
 // token predicates that would otherwise require a separate database round trip.
 func (r *UserRepository) GetByAccessToken(
@@ -116,16 +133,10 @@ func (r *UserRepository) GetByAccessToken(
 		SELECT id, email, password_hash, first_name, last_name, avatar_url,
 			is_active, is_verified, is_guest, tips_emails_enabled, language, created_at, updated_at,
 			last_active_at,
-			deleted_at IS NULL
-			AND is_active
-			AND auth_valid_after <= $3
-			AND NOT EXISTS (
-				SELECT 1 FROM auth_access_revocations r
-				WHERE r.jti = $2 AND r.expires_at > NOW()
-			) AS access_active,
+			` + accessStands + ` AS access_active,
 			ARRAY(
 				SELECT gm.group_id FROM group_memberships gm
-				WHERE gm.user_id = users.id AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
+				WHERE gm.user_id = users.id AND ` + livesThere + `
 			) AS households,
 			guest_last_seen_at
 		FROM users

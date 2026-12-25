@@ -409,6 +409,26 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
+	if item.Quantity <= 0 {
+		item.Quantity = 1
+	}
+	// Append at the end of the list (the repo resolves the sentinel to max+1).
+	item.Position = -1
+	wrong := checkItem(item)
+	if item.ID == uuid.Nil {
+		add := *item
+		add.ID = replay.Next(ctx, "list item")
+		change := &repositories.ItemChange{ListID: item.ListID, New: &add}
+		list, err := s.changeItemAhead(ctx, user, change, wrong)
+		if err == nil {
+			*item = change.Item
+			s.publishItem(ctx, "list:item_created", list.GroupID, item)
+			s.tellOfItem(ctx, list, user, item.Name)
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return err
+		}
+	}
 	list, err := s.listByID(ctx, item.ListID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -419,24 +439,8 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return err
 	}
-	if err := validation.RequiredString(item.Name, "name"); err != nil {
-		return &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
-		return &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if item.Note != "" {
-		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
-			return &api.ValidationError{Field: "note", Message: err.Error()}
-		}
-	}
-	if item.Quantity <= 0 {
-		item.Quantity = 1
-	}
-	// Append at the end of the list (the repo resolves the sentinel to max+1).
-	item.Position = -1
-	if err := checkItemNumbers(item); err != nil {
-		return err
+	if wrong != nil {
+		return wrong
 	}
 	if done, err := createOnce(ctx, "list item", &item.ID, func(id uuid.UUID) error {
 		// A housemate may have deleted it since: it stays deleted.
@@ -479,51 +483,48 @@ func (s *ListService) GetItem(ctx context.Context, user *models.User, itemID uui
 	return item, nil
 }
 
-// UpdateItem updates an existing list item.
-// PatchItem applies patch to item itemID as it is now and saves the result:
-// the item is read once for the whole edit. An error from patch is returned
-// as it is, and nothing is saved.
-func (s *ListService) PatchItem(ctx context.Context, user *models.User, listID, itemID uuid.UUID, patch func(item *models.ListItem) error) (*models.ListItem, error) {
+// PatchItem applies patch to item itemID as it is now and saves the result.
+// When the item has changed since the edit was begun it is answered as
+// conflict, and nothing is saved.
+func (s *ListService) PatchItem(ctx context.Context, user *models.User, listID, itemID uuid.UUID, patch *models.ItemPatch) (saved, conflict *models.ListItem, err error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	// What the patch sets is checked by itself, with a line that is fine
+	// where it says nothing.
+	alone := models.ListItem{Name: "-", Quantity: 1}
+	patch.Apply(&alone)
+	change := &repositories.ItemChange{ListID: listID, ItemID: itemID, Patch: patch}
+	list, err := s.changeItemAhead(ctx, user, change, checkItem(&alone))
+	if err == nil {
+		s.publishItem(ctx, "list:item_updated", list.GroupID, &change.Item)
+		return &change.Item, nil, nil
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return nil, nil, err
+	}
+
 	item, list, err := s.itemToChange(ctx, user, listID, itemID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	listID = item.ListID
+	if patch.Outdated(item) {
+		return nil, item, nil
+	}
 	before := *item
-	if err := patch(item); err != nil {
-		return nil, err
-	}
-	// An item stays on its list.
-	item.ID, item.ListID = itemID, listID
-	if err := validation.RequiredString(item.Name, "name"); err != nil {
-		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
-		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
-	}
-	if item.Note != "" {
-		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
-			return nil, &api.ValidationError{Field: "note", Message: err.Error()}
-		}
-	}
-	if item.Quantity <= 0 {
-		return nil, &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
-	}
-	if err := checkItemNumbers(item); err != nil {
-		return nil, err
+	patch.Apply(item)
+	if err := checkItem(item); err != nil {
+		return nil, nil, err
 	}
 	// A tick in this edit is this person's (the household feed says who).
 	item.CheckedBy = &user.ID
 	// Only what the edit changed is written: a housemate's tick or note saved
 	// since the item was read stays.
 	if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
-	return item, nil
+	return item, nil, nil
 }
 
 // itemToChange reads an item and the list it is on, which user must live
@@ -568,6 +569,15 @@ func (s *ListService) DeleteItem(ctx context.Context, user *models.User, listID,
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
+	change := &repositories.ItemChange{ListID: listID, ItemID: itemID, Delete: true}
+	list, err := s.changeItemAhead(ctx, user, change, nil)
+	if err == nil {
+		s.publishItem(ctx, "list:item_deleted", list.GroupID, &change.Item)
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
+
 	item, list, err := s.itemToChange(ctx, user, listID, itemID)
 	if err != nil {
 		return err
@@ -686,6 +696,31 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	if amount <= 0 {
 		return nil, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 	}
+	add := &models.ListItem{
+		ListID:          listID,
+		Name:            name,
+		Quantity:        amount,
+		Unit:            unit,
+		Note:            note,
+		CanonicalItemID: canonicalItemID,
+		ForMealPlanID:   links.ForMealPlanID,
+		ForChoreID:      links.ForChoreID,
+		AddedBy:         &user.ID,
+		Position:        -1, // append at the end (repo resolves to max+1)
+	}
+	if id := replay.Next(ctx, "list item"); id != uuid.Nil {
+		topUp := *add
+		topUp.ID = id
+		change := &repositories.ItemChange{ListID: listID, TopUp: &topUp, Max: maxItemQuantity}
+		list, err := s.changeItemAhead(ctx, user, change, checkItemNumbers(&topUp))
+		if err == nil {
+			s.tellAmountAdded(ctx, list, user, &change.Item, change.Made)
+			return &change.Item, nil
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return nil, err
+		}
+	}
 	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -701,11 +736,8 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	// a line without one takes this one), else a new line is made. Adds and
 	// removals of one name wait for each other, so each one counts and two
 	// never make two lines.
-	var (
-		newID uuid.UUID
-		made  *models.ListItem
-	)
-	if done, err := createOnce(ctx, "list item", &newID, func(id uuid.UUID) (err error) {
+	var made *models.ListItem
+	if done, err := createOnce(ctx, "list item", &add.ID, func(id uuid.UUID) (err error) {
 		made, err = s.listRepo.GetItemEvenDeleted(ctx, id)
 		if err == nil {
 			s.publishItem(ctx, "list:item_created", list.GroupID, made)
@@ -714,19 +746,7 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	}); done || err != nil {
 		return made, err
 	}
-	item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
-		ID:              newID,
-		ListID:          listID,
-		Name:            name,
-		Quantity:        amount,
-		Unit:            unit,
-		Note:            note,
-		CanonicalItemID: canonicalItemID,
-		ForMealPlanID:   links.ForMealPlanID,
-		ForChoreID:      links.ForChoreID,
-		AddedBy:         &user.ID,
-		Position:        -1, // append at the end (repo resolves to max+1)
-	}, checkItemNumbers)
+	item, created, err := s.listRepo.AddAmountByName(ctx, add, checkItemNumbers)
 	if err != nil {
 		var invalid *api.ValidationError
 		if errors.As(err, &invalid) {
@@ -734,13 +754,17 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		}
 		return nil, fmt.Errorf("failed to add item: %w", err)
 	}
+	s.tellAmountAdded(ctx, list, user, item, created)
+	return item, nil
+}
+
+func (s *ListService) tellAmountAdded(ctx context.Context, list *models.List, user *models.User, item *models.ListItem, made bool) {
 	event := "list:item_updated"
-	if created {
+	if made {
 		event = "list:item_created"
 	}
 	s.publishItem(ctx, event, list.GroupID, item)
 	s.queueListItemNotification(ctx, list, user, item.Name)
-	return item, nil
 }
 
 // ListItemAmountInput is a single item to add or merge in AddItemsBatch.
@@ -926,6 +950,24 @@ const maxItemQuantity = 999_999_999
 // quantity over NUMERIC(12,3), a price or position outside INTEGER, or a
 // negative price. Every item write goes through it, so an amount added to an
 // existing line is checked as the sum it makes.
+func checkItem(item *models.ListItem) error {
+	if err := validation.RequiredString(item.Name, "name"); err != nil {
+		return &api.ValidationError{Field: "name", Message: err.Error()}
+	}
+	if err := validation.MaxLength(item.Name, validation.MaxItemNameLength, "name"); err != nil {
+		return &api.ValidationError{Field: "name", Message: err.Error()}
+	}
+	if item.Note != "" {
+		if err := validation.MaxLength(item.Note, validation.MaxDescriptionLength, "note"); err != nil {
+			return &api.ValidationError{Field: "note", Message: err.Error()}
+		}
+	}
+	if item.Quantity <= 0 {
+		return &api.ValidationError{Field: "quantity", Message: "quantity must be greater than zero"}
+	}
+	return checkItemNumbers(item)
+}
+
 func checkItemNumbers(item *models.ListItem) error {
 	if item.Quantity > maxItemQuantity {
 		return &api.ValidationError{Field: "quantity", Message: "quantity is too large"}

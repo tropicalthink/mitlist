@@ -152,7 +152,7 @@ func (r *speedRig) ask(method, path string, body any, token string) (reply, time
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	if method != http.MethodGet {
+	if method != http.MethodGet && !strings.HasSuffix(path, "/lists/ops") { // as the app, whose ops carry their own
 		req.Header.Set("Idempotency-Key", uuid.NewString())
 	}
 	req.Header.Set("X-Forwarded-For", fmt.Sprintf("10.%d.%d.%d", rand.Intn(250), rand.Intn(250), 1+rand.Intn(250)))

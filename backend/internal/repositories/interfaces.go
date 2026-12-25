@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // UserRepo is the interface for user repository operations.
@@ -14,6 +15,7 @@ type UserRepo interface {
 	Create(ctx context.Context, user *models.User) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
 	GetByAccessToken(ctx context.Context, id uuid.UUID, jti string, issuedAt time.Time) (*models.User, bool, error)
+	ProvesAccess(id uuid.UUID, jti string, issuedAt time.Time) trip.Statement
 	GetByEmail(ctx context.Context, email string) (*models.User, error)
 	GetByOAuth(ctx context.Context, provider, providerUserID string) (*models.User, error)
 	Update(ctx context.Context, user *models.User) error
@@ -180,6 +182,7 @@ type ListRepo interface {
 	OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	UpdateItemFields(ctx context.Context, before, after *models.ListItem) error
+	ChangeItemsAhead(ctx context.Context, by uuid.UUID, changes []*ItemChange, first ...trip.Statement) (map[uuid.UUID]models.List, error)
 	AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error)
 	AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, words GroceryWords, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error)
 	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error)

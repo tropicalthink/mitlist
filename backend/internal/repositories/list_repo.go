@@ -333,6 +333,13 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 	if len(items) == 0 {
 		return nil
 	}
+	return insertingItems(items).Run(ctx, r.pool)
+}
+
+func insertingItems(items []models.ListItem) trip.Statement { return insertingItemsIf("true", items) }
+
+// insertingItemsIf leaves out the items, t, that wanted is not true of.
+func insertingItemsIf(wanted string, items []models.ListItem) trip.Statement {
 	now := time.Now().UTC()
 	ids := make([]uuid.UUID, len(items))
 	listIDs := make([]uuid.UUID, len(items))
@@ -373,22 +380,25 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 	}
 	// A negative position appends, as in CreateItem: those rows follow the
 	// list's last row in the order given.
-	rows, err := r.pool.Query(ctx, `
+	return trip.Statement{SQL: `
 		INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at, for_meal_plan_id, for_chore_id)
 		SELECT t.id, t.list_id, t.name, t.quantity, t.unit, t.note, t.price_cents, t.product_id, t.store_id, t.canonical_item_id, t.added_by, t.checked,
 			CASE WHEN t.position >= 0 THEN t.position
-			ELSE (SELECT COALESCE(MAX(li.position), -1) FROM list_items li WHERE li.list_id = t.list_id AND li.deleted_at IS NULL)
-				+ ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
-			$1, $1, `+ownMealPlan("t.for_meal_plan_id", "t.list_id")+`, `+ownChore("t.for_chore_id", "t.list_id")+`
+			ELSE COALESCE(last.position, -1) + ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
+			$1, $1, ` + ownMealPlan("t.for_meal_plan_id", "t.list_id") + `, ` + ownChore("t.for_chore_id", "t.list_id") + `
 		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[], $15::uuid[], $16::uuid[]) WITH ORDINALITY AS t(
 			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id, for_meal_plan_id, for_chore_id, ord
 		)
+		LEFT JOIN (SELECT li.list_id, MAX(li.position) AS position FROM list_items li
+			WHERE li.list_id = ANY($3) AND li.deleted_at IS NULL GROUP BY li.list_id) AS last ON last.list_id = t.list_id
+		WHERE ` + wanted + `
 		RETURNING id, position, for_meal_plan_id, for_chore_id
-	`, now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs, forMealPlanIDs, forChoreIDs)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
+	`, Args: []any{now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs, forMealPlanIDs, forChoreIDs},
+		Rows: func(rows pgx.Rows) error { return itemsPlaced(rows, items) }}
+}
+
+// itemsPlaced reads what insertingItems settled for items.
+func itemsPlaced(rows pgx.Rows, items []models.ListItem) error {
 	type saved struct {
 		position      int
 		forMealPlanID *uuid.UUID
@@ -407,7 +417,10 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 		return err
 	}
 	for i := range items {
-		s := savedByID[items[i].ID]
+		s, ok := savedByID[items[i].ID]
+		if !ok {
+			continue
+		}
 		items[i].Position = s.position
 		items[i].ForMealPlanID, items[i].ForChoreID = s.forMealPlanID, s.forChoreID
 	}
@@ -710,12 +723,20 @@ func sameUUIDPtr(a, b *uuid.UUID) bool {
 
 // openItemOfName matches GetOpenItemByListNameUnit's line: $1 list, $2 name,
 // $3 unit.
-const openItemOfName = itemOfName + ` AND checked = false`
+var openItemOfName = itemOfName + ` AND checked = false`
 
-const itemOfName = `list_id = $1
-		AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($2), '\s+', ' ', 'g'))
-		AND lower(regexp_replace(btrim(coalesce(unit, '')), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($3), '\s+', ' ', 'g'))
-		AND deleted_at IS NULL`
+var itemOfName = sameLine("$1", "$2", "$3")
+
+// sameLine is whether a line of list_items has a name and unit, however they are spaced and written.
+func sameLine(list, name, unit string) string {
+	return `list_id = ` + list + ` AND ` + sameWords("name", name) + ` AND ` + sameWords("coalesce(unit, '')", unit) + ` AND deleted_at IS NULL`
+}
+
+// sameWords compares two texts however they are spaced and written.
+func sameWords(a, b string) string {
+	words := func(text string) string { return `lower(regexp_replace(btrim(` + text + `), '\s+', ' ', 'g'))` }
+	return words(a) + ` = ` + words(b)
+}
 
 // lockedOpenItemOfName takes, for the rest of tx, the open line of name and
 // unit on listID (or the right to make it), and reads it: pgx.ErrNoRows when
@@ -736,7 +757,12 @@ func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name
 func lockItemName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string) error {
 	// Its own statement, which goes out with the next one: that one sees what
 	// whoever held the lock before has saved.
-	return trip.Later(ctx, tx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`, listID.String(), name, unit)
+	return trip.Owe(ctx, tx, lockingItemName(listID, name, unit))
+}
+
+func lockingItemName(listID uuid.UUID, name, unit string) trip.Statement {
+	return trip.Statement{SQL: `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`,
+		Args: []any{listID.String(), name, unit}}
 }
 
 // AddAmountByName adds add.Quantity to the open line of add's name and unit
@@ -800,15 +826,19 @@ func checkTopUp(line, add *models.ListItem, check func(*models.ListItem) error) 
 func topUp(line, add *models.ListItem) trip.Statement {
 	// A line already for a meal or a chore stays for it; one for nothing
 	// takes the add's link, as it does the grocery link.
-	return trip.Statement{SQL: `UPDATE list_items SET quantity = quantity + $2,
-		note = CASE WHEN btrim(coalesce(note, '')) = '' AND $3 <> '' THEN $3 ELSE note END,
-		canonical_item_id = coalesce(canonical_item_id, $4),
-		for_meal_plan_id = coalesce(for_meal_plan_id, ` + ownMealPlan("$5::uuid", "list_items.list_id") + `),
-		for_chore_id = coalesce(for_chore_id, ` + ownChore("$6::uuid", "list_items.list_id") + `),
-		updated_at = NOW()
+	return trip.Statement{SQL: `UPDATE list_items SET ` + topUpSets("$2", "$3", "$4", "$5", "$6") + `
 		WHERE id = $1 RETURNING ` + listItemColumns,
 		Args: []any{line.ID, add.Quantity, add.Note, add.CanonicalItemID, add.ForMealPlanID, add.ForChoreID},
 		Scan: func(row pgx.Row) error { return row.Scan(listItemFields(line)...) }}
+}
+
+func topUpSets(amount, note, canonical, mealPlan, chore string) string {
+	return `quantity = quantity + ` + amount + `,
+		note = CASE WHEN btrim(coalesce(note, '')) = '' AND ` + note + ` <> '' THEN ` + note + ` ELSE note END,
+		canonical_item_id = coalesce(canonical_item_id, ` + canonical + `),
+		for_meal_plan_id = coalesce(for_meal_plan_id, ` + ownMealPlan(mealPlan+"::uuid", "list_items.list_id") + `),
+		for_chore_id = coalesce(for_chore_id, ` + ownChore(chore+"::uuid", "list_items.list_id") + `),
+		updated_at = NOW()`
 }
 
 // AddedAmount is the line one add of AddAmounts went onto, or made (Created).

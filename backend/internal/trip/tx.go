@@ -315,6 +315,8 @@ type Statement struct {
 	// Scan reads its first row. What follows it, the commit too, may have
 	// happened by then: a row that can be missing needs a Some or a Check.
 	Scan func(pgx.Row) error
+	// Rows reads all its rows, instead of Scan.
+	Rows func(pgx.Rows) error
 }
 
 // Check is a statement that ends its transaction with refusal unless cond, an
@@ -330,6 +332,17 @@ func Some(refusal error, change string, args ...any) Statement {
 	return Statement{SQL: "WITH changed AS (" + change + " RETURNING 1) SELECT 1 / count(*) FROM changed", Args: args, Else: refusal}
 }
 
+// Exactly is a statement that ends its transaction with refusal unless it
+// answers n rows (at least one), which read then reads. sql is a SELECT, or a
+// change that RETURNs what it changed.
+func Exactly(refusal error, n int, read func(pgx.Rows) error, sql string, args ...any) Statement {
+	return Statement{
+		SQL: "WITH got AS (" + sql + ") SELECT got.* FROM (SELECT 1 / (CASE WHEN count(*) = " + strconv.Itoa(n) +
+			" THEN 1 ELSE 0 END) AS so FROM got) AS counted LEFT JOIN got ON true WHERE counted.so = 1",
+		Args: args, Else: refusal, Rows: read,
+	}
+}
+
 // told is what err, the statement's own, means.
 func (s Statement) told(err error) error {
 	var pgErr *pgconn.PgError
@@ -341,6 +354,9 @@ func (s Statement) told(err error) error {
 
 // read takes the statement's answer, the next of results.
 func (s Statement) read(results pgx.BatchResults) error {
+	if s.Rows != nil {
+		return s.readAll(results.Query())
+	}
 	if s.Scan != nil {
 		return s.told(s.Scan(results.QueryRow()))
 	}
@@ -348,11 +364,27 @@ func (s Statement) read(results pgx.BatchResults) error {
 	return s.told(err)
 }
 
+func (s Statement) readAll(rows pgx.Rows, err error) error {
+	if err != nil {
+		return s.told(err)
+	}
+	defer rows.Close()
+	if err := s.Rows(rows); err != nil {
+		return s.told(err)
+	}
+	rows.Close()
+	return s.told(rows.Err())
+}
+
 // Run sends the statement by itself.
 func (s Statement) Run(ctx context.Context, db interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }) error {
+	if s.Rows != nil {
+		return s.readAll(db.Query(ctx, s.SQL, s.Args...))
+	}
 	if s.Scan != nil {
 		return s.told(s.Scan(db.QueryRow(ctx, s.SQL, s.Args...)))
 	}

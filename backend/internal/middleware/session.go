@@ -1,8 +1,10 @@
 package middleware
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -36,6 +38,9 @@ type session struct {
 	err  error
 	wait func(context.Context)
 	done chan struct{}
+	// proof stands in for the answer in the transaction of a change that does
+	// not wait for it.
+	proof func() []trip.Statement
 
 	mu sync.Mutex
 	// promised are the households LivesIn said yes to before it knew.
@@ -160,6 +165,13 @@ func claimsKey(r *http.Request) bool {
 	return isMutation(r.Method) && strings.TrimSpace(r.Header.Get("Idempotency-Key")) != ""
 }
 
+// asksItself reports whether r is a batch of changes (POST /lists/ops), each
+// with its own key: its handler waits for the session's check itself, except
+// for a change it saves ahead of that (trip.DB.Ahead).
+func asksItself(r *http.Request) bool {
+	return r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/lists/ops")
+}
+
 // serveAhead runs next while the session is still being checked. Until that
 // is done nothing is written to the database (trip.WritesAfter) and nothing
 // of the answer leaves, not a header.
@@ -179,7 +191,16 @@ func serveAhead(next http.Handler, w http.ResponseWriter, r *http.Request, s *se
 			return api.ErrPermissionDenied
 		}
 		return nil
-	})
+	}, s.proof)
+	again := func() {}
+	if asksItself(r) {
+		body, err := io.ReadAll(io.LimitReader(r.Body, maxIdempotencyBodyBytes))
+		if err != nil {
+			body = nil // the handler says that it cannot be read
+		}
+		again = func() { r.Body = io.NopCloser(bytes.NewReader(body)) }
+		again()
+	}
 	before := w.Header().Clone()
 	held := &heldAnswer{ResponseWriter: w, granted: sync.OnceValue(func() bool { return s.stands(ctx) == nil && s.kept() })}
 	next.ServeHTTP(held, r.WithContext(first))
@@ -196,9 +217,10 @@ func serveAhead(next http.Handler, w http.ResponseWriter, r *http.Request, s *se
 		refuse(w, err)
 		return
 	}
-	// A change has run again already, where its body is at hand
-	// (Idempotency), so this is a read.
+	// A change with a key has run again already, where its body is at hand
+	// (Idempotency), so this is a read, or asksItself.
 	s.settle(ctx)
+	again()
 	next.ServeHTTP(w, r.WithContext(ctx))
 }
 

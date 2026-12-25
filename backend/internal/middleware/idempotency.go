@@ -26,9 +26,9 @@ const maxIdempotencyBodyBytes = 2 << 20
 type idempotencyDB interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-	// WriteRow is QueryRow for a write that travels beside the session's
-	// check (trip.DB).
-	WriteRow(ctx context.Context, sql string, args ...any) pgx.Row
+	// WriteRowOr is QueryRow for a write that travels beside the session's
+	// check, or as ahead with a change saved beside it (trip.DB).
+	WriteRowOr(ctx context.Context, ahead, sql string, args ...any) pgx.Row
 }
 
 type idempotencyRecord struct {
@@ -53,6 +53,9 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
 			if key == "" || !isMutation(r.Method) {
+				if asksItself(r) {
+					r = r.WithContext(context.WithValue(r.Context(), recordsKey{}, later))
+				}
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -112,7 +115,7 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 						return errKeyTaken
 					}
 					return nil
-				}), func(ctx context.Context) bool {
+				}, func() []trip.Statement { return taken.proof(userID, key) }), func(ctx context.Context) bool {
 					_, again, _ := taken.answer(ctx)
 					return again && trip.Permitted(ctx) == nil
 				})
@@ -184,6 +187,13 @@ func takeKey(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, reque
 		k.claimed, k.again, k.err = claimIdempotency(ctx, db, userID, key, requestHash, k.token)
 	})
 	return k
+}
+
+// proof stands in for answer in the transaction of a change that does not
+// wait for it: the key was taken in this very transaction, by a first try.
+func (k *keyAsked) proof(userID uuid.UUID, key string) []trip.Statement {
+	return []trip.Statement{trip.Check(errKeyTaken, `EXISTS (SELECT 1 FROM request_idempotency
+		WHERE user_id = $1 AND idempotency_key = $2 AND response_content_type = $3 AND created_at = NOW())`, userID, key, k.token)}
 }
 
 func (k *keyAsked) answer(ctx context.Context) (claimed, again bool, err error) {
@@ -263,13 +273,21 @@ func releaseIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID,
 	})
 }
 
+// claimFirst is claimIdempotency's statement within the transaction of the
+// change it guards: only for a key nobody has sent before, and as lasting as
+// the change.
+const claimFirst = `
+	INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, response_content_type)
+	SELECT $1::uuid, $2, $3, $5 WHERE $4::interval IS NOT NULL
+	ON CONFLICT DO NOTHING RETURNING false`
+
 // claimIdempotency takes the key for this request; again says a try before
 // it may have run. Until the request is done its row carries token where the
 // answer's content type goes.
 func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash, token string) (claimed, again bool, err error) {
 	// An expired row is claimed afresh here; the daily dead-row-prune job
 	// deletes the rest.
-	err = db.WriteRow(ctx, `
+	err = db.WriteRowOr(ctx, claimFirst, `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, response_content_type)
 		SELECT $1::uuid, $2, $3, $5 FROM set_config('synchronous_commit', 'off', true)
 		ON CONFLICT (user_id, idempotency_key) DO UPDATE SET

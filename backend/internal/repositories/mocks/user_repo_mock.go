@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -34,6 +35,10 @@ func (m *MockUserRepo) GetByAccessToken(ctx context.Context, id uuid.UUID, jti s
 		return u.(*models.User), args.Bool(1), args.Error(2)
 	}
 	return nil, args.Bool(1), args.Error(2)
+}
+
+func (m *MockUserRepo) ProvesAccess(uuid.UUID, string, time.Time) trip.Statement {
+	return trip.Statement{}
 }
 
 func (m *MockUserRepo) GetByEmail(ctx context.Context, email string) (*models.User, error) {

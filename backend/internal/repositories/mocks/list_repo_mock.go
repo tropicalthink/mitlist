@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -255,4 +256,9 @@ func (m *MockListRepo) UnclaimItem(ctx context.Context, listID, id, actorID uuid
 func (m *MockListRepo) CostSummary(ctx context.Context, listID uuid.UUID) (int, int, map[uuid.UUID]int, error) {
 	args := m.Called(ctx, listID)
 	return args.Int(0), args.Int(1), args.Get(2).(map[uuid.UUID]int), args.Error(3)
+}
+
+// ChangeItemsAhead has no database to send anything to.
+func (m *MockListRepo) ChangeItemsAhead(context.Context, uuid.UUID, []*repositories.ItemChange, ...trip.Statement) (map[uuid.UUID]models.List, error) {
+	return nil, trip.ErrWaits
 }

@@ -537,6 +537,12 @@ func (s *UserService) GetMeForAccessToken(
 	return user, nil
 }
 
+// ProvesAccess stands in for GetMeForAccessToken in the transaction of a
+// change that is sent before that has answered (trip.DB.Ahead).
+func (s *UserService) ProvesAccess(userID uuid.UUID, jti string, issuedAt time.Time) trip.Statement {
+	return s.userRepo.ProvesAccess(userID, jti, issuedAt)
+}
+
 func (s *UserService) validateCurrentUser(ctx context.Context, user *models.User) (*models.User, error) {
 	if !user.IsActive {
 		return nil, &api.ValidationError{Message: "account is inactive"}

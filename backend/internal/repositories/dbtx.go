@@ -18,6 +18,10 @@ type DBTX interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
+// livesThere is whether a membership (group_memberships gm) is one: not of
+// someone who has left.
+const livesThere = `gm.left_at IS NULL AND gm.role IN ('admin', 'member')`
+
 // atOnce runs reads that do not need each other, together where db lets them
 // travel together and one after another on a transaction.
 func atOnce(ctx context.Context, db DBTX, reads ...func(context.Context) error) error {
