@@ -1,5 +1,9 @@
 import 'package:intl/intl.dart';
 
+/// One formatter per language, symbol and digits: making one reads the
+/// language's patterns, and a screen of amounts asked for hundreds.
+final _formats = <(String, String?, int), NumberFormat>{};
+
 /// Formats a minor-unit amount in [currencyCode] the way the reader's language
 /// writes money: `€20.00` in English, `20,00 €` in German. [locale] defaults
 /// to `Intl.defaultLocale`, which the app keeps in step with its language
@@ -13,18 +17,21 @@ String formatCurrency(int cents, String currencyCode, {String? locale}) {
   final loc = Intl.canonicalizedLocale(locale ?? Intl.getCurrentLocale());
   final prefix = isNegative ? '-' : '';
   if (_postfixCurrencies.contains(code)) {
-    final number = NumberFormat.decimalPatternDigits(
+    final number =
+        (_formats[(loc, null, digits)] ??= NumberFormat.decimalPatternDigits(
       locale: loc,
       decimalDigits: digits,
-    ).format(value);
+    ))
+            .format(value);
     return '$prefix$number ${currencySymbol(code)}';
   }
   final symbol = currencySymbol(code).trim();
-  final formatted = NumberFormat.currency(
+  final formatted = (_formats[(loc, symbol, digits)] ??= NumberFormat.currency(
     locale: loc,
     symbol: symbol,
     decimalDigits: digits,
-  ).format(value);
+  ))
+      .format(value);
   // A letter symbol ("CHF", an unknown code) glued to the number reads as one
   // word: "CHF 12.00", not "CHF12.00".
   final spaced = RegExp(r'^\p{L}{2,}$', unicode: true).hasMatch(symbol)
