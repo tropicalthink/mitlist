@@ -70,6 +70,8 @@ Four animations in `motion/` (Lottie, 512 x 512, 60 a second, no ground of their
 node brand/tools/build.mjs      # mark/ from the drawing
 node brand/tools/motion.mjs     # motion/
 cd landing && node scripts/brand-icons.mjs && cd ../frontend && dart run flutter_launcher_icons
+cd landing && node scripts/brand-site.mjs       # what the site and the feedback site draw
+cd frontend && dart run tool/gen_brand_drawings.dart   # the app's copies of the drawings
 ```
 
 The last line renders every icon of the site, the app and the stores (see the note in `frontend/pubspec.yaml` about two files the generator rewrites). `export/` holds what other places ask for: an account picture and Home Assistant's brand files.
