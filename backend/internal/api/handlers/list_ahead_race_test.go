@@ -11,8 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
@@ -93,4 +95,27 @@ func TestTwoVisitsToTheSameLines_DoNotWaitForEachOther(t *testing.T) {
 			require.NoError(t, <-saved)
 		}
 	}
+}
+
+// A tick in the moment a housemate deletes the line: the phone was told it
+// was ticked, with the line as it was before.
+func TestTickingALine_WhileItIsDeleted(t *testing.T) {
+	w := newReceiptWorld(t)
+	ctx := context.Background()
+	line := w.addItem(t, "Milk", nil)
+	other, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer other.Rollback(ctx) //nolint:errcheck // over by then
+	_, err = other.Exec(ctx, "UPDATE list_items SET deleted_at = NOW() WHERE id = $1", line)
+	require.NoError(t, err)
+	ticked := make(chan error, 1)
+	go func() {
+		on := true
+		_, _, err := services.NewListService(newTestListRepo(), newTestGroupRepo()).PatchItem(ctx, w.user, w.listID, line, &models.ItemPatch{Checked: &on})
+		ticked <- err
+	}()
+	time.Sleep(200 * time.Millisecond)
+	require.NoError(t, other.Commit(ctx))
+	var gone *api.NotFoundError
+	require.ErrorAs(t, <-ticked, &gone)
 }

@@ -531,6 +531,9 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, listID, 
 	// Only what the edit changed is written: a housemate's tick or note saved
 	// since the item was read stays.
 	if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) { // a housemate deleted it just now
+			return nil, nil, &api.NotFoundError{Resource: "list item", ID: itemID.String()}
+		}
 		return nil, nil, err
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)

@@ -642,7 +642,8 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 
 // UpdateItemFields saves what changed from before to after, and only that:
 // a housemate's change to another field since before was read stays. The
-// item as it now reads comes back into after.
+// item as it now reads comes back into after. pgx.ErrNoRows when it has been
+// deleted since.
 func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *models.ListItem) error {
 	return updatingItem(before, after).Run(ctx, r.pool)
 }
@@ -718,11 +719,7 @@ func updatingItem(before, after *models.ListItem) trip.Statement {
 	sets = append(sets, "updated_at = NOW()")
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
 	return trip.Statement{SQL: query, Args: args, Scan: func(row pgx.Row) error {
-		err := row.Scan(listItemFields(after)...)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		return err
+		return row.Scan(listItemFields(after)...)
 	}}
 }
 
