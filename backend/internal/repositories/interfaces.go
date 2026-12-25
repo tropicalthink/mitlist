@@ -238,6 +238,7 @@ type ChoreRepo interface {
 	RotationOfChore(ctx context.Context, choreID uuid.UUID) (*choreschedule.Household, error)
 	ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error)
 	ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error)
+	WhereaboutsOfChore(ctx context.Context, choreID uuid.UUID, from time.Time) (zone string, absences map[uuid.UUID][]choreschedule.DateRange, err error)
 	ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error)
 	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, days choreschedule.DateRange, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error)
 	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error
@@ -258,6 +259,8 @@ type ChoreRepo interface {
 	ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error)
 	CreateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
 	GetSubtaskByID(ctx context.Context, id uuid.UUID) (*models.ChoreSubtask, error)
+	GetChoreOfSubtask(ctx context.Context, subtaskID uuid.UUID) (*models.Chore, error)
+	ReorderSubtasks(ctx context.Context, choreID uuid.UUID, ids []uuid.UUID) error
 	ListSubtasksByChore(ctx context.Context, choreID uuid.UUID) ([]models.ChoreSubtask, error)
 	UpdateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
 	DeleteSubtask(ctx context.Context, id uuid.UUID) error

@@ -93,8 +93,17 @@ func choreFields(c *models.Chore) []any {
 
 // GetChoreByID retrieves a chore by ID.
 func (r *ChoreRepository) GetChoreByID(ctx context.Context, id uuid.UUID) (*models.Chore, error) {
+	return r.choreOf(ctx, "$1", id)
+}
+
+// GetChoreOfSubtask is GetChoreByID for a reader that knows only the subtask.
+func (r *ChoreRepository) GetChoreOfSubtask(ctx context.Context, subtaskID uuid.UUID) (*models.Chore, error) {
+	return r.choreOf(ctx, "(SELECT chore_id FROM chore_subtasks WHERE id = $1)", subtaskID)
+}
+
+func (r *ChoreRepository) choreOf(ctx context.Context, chore string, id uuid.UUID) (*models.Chore, error) {
 	var c models.Chore
-	err := r.pool.QueryRow(ctx, `SELECT `+choreColumns+` FROM chores c WHERE c.id = $1`, id).Scan(choreFields(&c)...)
+	err := r.pool.QueryRow(ctx, `SELECT `+choreColumns+` FROM chores c WHERE c.id = `+chore, id).Scan(choreFields(&c)...)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("chore not found: %w", err)
@@ -255,17 +264,40 @@ func (r *ChoreRepository) ListMemberAway(ctx context.Context, groupID uuid.UUID,
 // away, and for a temporary member every day after their last one. Empty when
 // everyone is there.
 func (r *ChoreRepository) ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
+	return r.absences(ctx, "$1", groupID, from)
+}
+
+// WhereaboutsOfChore answers the time zone of the chore's household and its
+// ListAbsences, for a reader that does not know the household yet; nothing
+// when there is no such chore.
+func (r *ChoreRepository) WhereaboutsOfChore(ctx context.Context, choreID uuid.UUID, from time.Time) (zone string, absences map[uuid.UUID][]choreschedule.DateRange, err error) {
+	const its = "(SELECT group_id FROM chores WHERE id = $1)"
+	err = atOnce(ctx, r.pool, func(ctx context.Context) error {
+		if err := r.pool.QueryRow(ctx, "SELECT household_time_zone("+its+")", choreID).Scan(&zone); err != nil {
+			return fmt.Errorf("household time zone: %w", err)
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		absences, err = r.absences(ctx, its, choreID, from)
+		return err
+	})
+	return zone, absences, err
+}
+
+// absences is ListAbsences of the household that group, an SQL expression
+// over id ($1), names.
+func (r *ChoreRepository) absences(ctx context.Context, group string, id uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT ma.user_id, ma.starts_on, ma.ends_on
 		FROM member_away ma
 		INNER JOIN group_memberships gm
 			ON gm.group_id = ma.group_id AND gm.user_id = ma.user_id AND gm.left_at IS NULL
-		WHERE ma.group_id = $1 AND ma.ends_on >= $2::date
+		WHERE ma.group_id = `+group+` AND ma.ends_on >= $2::date
 		UNION ALL
 		SELECT user_id, leaves_on + 1, (leaves_on + INTERVAL '100 years')::date
 		FROM group_memberships
-		WHERE group_id = $1 AND left_at IS NULL AND leaves_on IS NOT NULL
-	`, groupID, from.Format(time.DateOnly))
+		WHERE group_id = `+group+` AND left_at IS NULL AND leaves_on IS NOT NULL
+	`, id, from.Format(time.DateOnly))
 	if err != nil {
 		return nil, fmt.Errorf("failed to list absences: %w", err)
 	}
@@ -1162,6 +1194,20 @@ func (r *ChoreRepository) UpdateSubtask(ctx context.Context, subtask *models.Cho
 			return fmt.Errorf("subtask not found: %w", err)
 		}
 		return fmt.Errorf("failed to update subtask: %w", err)
+	}
+	return nil
+}
+
+// ReorderSubtasks puts the chore's subtasks in the order of ids, all or none;
+// ids are its own.
+func (r *ChoreRepository) ReorderSubtasks(ctx context.Context, choreID uuid.UUID, ids []uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE chore_subtasks cs SET position = o.nth - 1, updated_at = NOW()
+		FROM unnest($2::uuid[]) WITH ORDINALITY AS o(id, nth)
+		WHERE cs.id = o.id AND cs.chore_id = $1
+	`, choreID, ids)
+	if err != nil {
+		return fmt.Errorf("failed to reorder subtasks: %w", err)
 	}
 	return nil
 }

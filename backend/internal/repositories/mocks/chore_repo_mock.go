@@ -243,3 +243,19 @@ func (m *MockChoreRepo) DeleteSubtask(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
 	return args.Error(0)
 }
+
+func (m *MockChoreRepo) WhereaboutsOfChore(ctx context.Context, choreID uuid.UUID, from time.Time) (string, map[uuid.UUID][]choreschedule.DateRange, error) {
+	args := m.Called(ctx, choreID, from)
+	absences, _ := args.Get(1).(map[uuid.UUID][]choreschedule.DateRange)
+	return args.String(0), absences, args.Error(2)
+}
+
+func (m *MockChoreRepo) GetChoreOfSubtask(ctx context.Context, subtaskID uuid.UUID) (*models.Chore, error) {
+	args := m.Called(ctx, subtaskID)
+	chore, _ := args.Get(0).(*models.Chore)
+	return chore, args.Error(1)
+}
+
+func (m *MockChoreRepo) ReorderSubtasks(ctx context.Context, choreID uuid.UUID, ids []uuid.UUID) error {
+	return m.Called(ctx, choreID, ids).Error(0)
+}

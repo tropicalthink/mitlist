@@ -206,6 +206,8 @@ func TestChoreService_GetChoreDetails(t *testing.T) {
 		LastDoneByUserID:      &user.ID,
 		AverageFrequencyHours: &averageHours,
 	}, nil)
+	choreRepo.On("GetRotationState", mock.Anything, choreID).Return(nil, pgx.ErrNoRows)
+	choreRepo.On("WhereaboutsOfChore", mock.Anything, choreID, mock.Anything).Return("UTC", nil, nil)
 
 	details, err := svc.GetChoreDetails(ctx, user, choreID, 7)
 	require.NoError(t, err)
@@ -242,6 +244,7 @@ func TestChoreService_GetChoreDetails_NextAssignee(t *testing.T) {
 	choreRepo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
 		ChoreID: choreID, MemberOrder: []uuid.UUID{user.ID, otherUserID}, CurrentIndex: 1,
 	}, nil)
+	choreRepo.On("WhereaboutsOfChore", mock.Anything, choreID, mock.Anything).Return("UTC", nil, nil)
 
 	details, err := svc.GetChoreDetails(ctx, user, choreID, 7)
 	require.NoError(t, err)

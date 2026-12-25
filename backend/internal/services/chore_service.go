@@ -189,21 +189,20 @@ func (s *ChoreService) GetChore(ctx context.Context, user *models.User, choreID 
 
 // GetChoreDetails returns a Grocy-style detail payload with current assignment and history stats.
 func (s *ChoreService) GetChoreDetails(ctx context.Context, user *models.User, choreID uuid.UUID, dueSoonDays int) (*models.ChoreDetails, error) {
-	chore, err := s.GetChore(ctx, user, choreID)
-	if err != nil {
-		return nil, err
-	}
-
 	var (
+		chore       *models.Chore
 		pending     *models.ChoreAssignment
 		assignments []models.ChoreAssignment
 		stats       *models.ChoreStats
 		now         time.Time
 		state       *models.ChoreRotationState
 		absences    map[uuid.UUID][]choreschedule.DateRange
-		noNext      error
 	)
-	err = trip.Together(ctx,
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			chore, err = s.GetChore(ctx, user, choreID)
+			return err
+		},
 		func(ctx context.Context) (err error) {
 			pending, err = s.choreRepo.GetPendingAssignmentByChore(ctx, choreID)
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -226,23 +225,17 @@ func (s *ChoreService) GetChoreDetails(ctx context.Context, user *models.User, c
 			return err
 		},
 		func(ctx context.Context) (err error) {
-			now, err = s.householdNow(ctx, chore.GroupID)
+			var zone string
+			zone, absences, err = s.choreRepo.WhereaboutsOfChore(ctx, choreID, anyToday())
+			now = time.Now().In(householdtime.Location(zone))
 			return err
 		},
 		// Best-effort, like the dashboard listing: a failed read leaves the
 		// "next up" affordance empty rather than failing the details.
 		func(ctx context.Context) error {
-			if isSequentialAssignment(chore.AssignmentType) {
-				var err error
-				if state, err = s.choreRepo.GetRotationState(ctx, choreID); err != nil {
-					state = nil
-				}
-			}
-			return nil
-		},
-		func(ctx context.Context) error {
-			if isSequentialAssignment(chore.AssignmentType) {
-				absences, noNext = s.choreRepo.ListAbsences(ctx, chore.GroupID, anyToday())
+			var err error
+			if state, err = s.choreRepo.GetRotationState(ctx, choreID); err != nil {
+				state = nil
 			}
 			return nil
 		})
@@ -258,7 +251,7 @@ func (s *ChoreService) GetChoreDetails(ctx context.Context, user *models.User, c
 	}
 
 	var nextAssignee *uuid.UUID
-	if pending != nil && state != nil && noNext == nil {
+	if pending != nil && state != nil && isSequentialAssignment(chore.AssignmentType) {
 		nextAssignee = nextUp(chore, state, pending, notOver(absences, now), now)
 	}
 	return &models.ChoreDetails{
@@ -473,21 +466,18 @@ func isSequentialAssignment(assignmentType string) bool {
 
 // UpdateChore updates a chore's details.
 func (s *ChoreService) UpdateChore(ctx context.Context, user *models.User, chore *models.Chore) (*models.Chore, error) {
-	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return nil, err
-	}
-	existing, err := s.choreRepo.GetChoreByID(ctx, chore.ID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, &api.NotFoundError{Resource: "chore", ID: chore.ID.String()}
-		}
-		return nil, fmt.Errorf("failed to get chore: %w", err)
-	}
+	return s.EditChore(ctx, user, chore.ID, func(*models.Chore) *models.Chore { return chore })
+}
+
+// EditChore is UpdateChore to what edit makes of the chore as it is.
+func (s *ChoreService) EditChore(ctx context.Context, user *models.User, choreID uuid.UUID, edit func(existing *models.Chore) *models.Chore) (*models.Chore, error) {
 	// Any member can reshape a chore, as any member can file one: the chore
 	// belongs to the household, and the app offers edit to everyone.
-	if err := s.requireMembership(ctx, user.ID, existing.GroupID); err != nil {
+	existing, err := s.GetChore(ctx, user, choreID)
+	if err != nil {
 		return nil, err
 	}
+	chore := edit(existing)
 	if chore.Name == "" {
 		chore.Name = existing.Name
 	}
@@ -1064,17 +1054,18 @@ func (s *ChoreService) GetAssignments(ctx context.Context, user *models.User, ch
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	chore, err := s.choreRepo.GetChoreByID(ctx, choreID)
+	var assignments []models.ChoreAssignment
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.GetChore(ctx, user, choreID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		assignments, err = s.choreRepo.ListAssignments(ctx, choreID, limit, offset)
+		return err
+	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, &api.NotFoundError{Resource: "chore", ID: choreID.String()}
-		}
-		return nil, fmt.Errorf("failed to get chore: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return nil, err
 	}
-	return s.choreRepo.ListAssignments(ctx, choreID, limit, offset)
+	return assignments, nil
 }
 
 // recordUnassignedExecution records a turn of an unassigned chore done (or
@@ -1262,29 +1253,32 @@ func (s *ChoreService) ListAway(ctx context.Context, user *models.User, groupID 
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
-	now, err := s.householdNow(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	today := choreschedule.Day(now)
+	var today time.Time
 	var away, over []models.MemberAway
-	err = trip.Together(ctx,
+	early := anyToday()
+	err := trip.Together(ctx,
+		func(ctx context.Context) error {
+			now, err := s.householdNow(ctx, groupID)
+			today = choreschedule.Day(now)
+			return err
+		},
 		func(ctx context.Context) (err error) {
-			away, err = s.choreRepo.ListMemberAway(ctx, groupID, today)
+			away, err = s.choreRepo.ListMemberAway(ctx, groupID, early)
 			return err
 		},
 		func(ctx context.Context) (err error) {
 			if ended {
-				over, err = s.choreRepo.ListEndedAwayOf(ctx, groupID, user.ID, today.AddDate(0, 0, -awayEndedWindow), today)
+				over, err = s.choreRepo.ListEndedAwayOf(ctx, groupID, user.ID, early.AddDate(0, 0, -awayEndedWindow), early.AddDate(0, 0, 2))
 			}
 			return err
 		})
 	if err != nil {
 		return nil, err
 	}
-	if !ended {
-		return away, nil
-	}
+	// Read with a day to spare, before the household's own today was known.
+	from, first := today.Format(time.DateOnly), today.AddDate(0, 0, -awayEndedWindow).Format(time.DateOnly)
+	away = slices.DeleteFunc(away, func(a models.MemberAway) bool { return a.EndsOn < from })
+	over = slices.DeleteFunc(over, func(a models.MemberAway) bool { return a.EndsOn < first || a.EndsOn >= from })
 	return append(away, over...), nil
 }
 
@@ -1519,22 +1513,12 @@ func (s *ChoreService) CreateSubtask(ctx context.Context, user *models.User, sub
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	chore, err := s.choreRepo.GetChoreByID(ctx, subtask.ChoreID)
+	chore, subtasks, err := s.choreWithSubtasks(ctx, user, subtask.ChoreID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, &api.NotFoundError{Resource: "chore", ID: subtask.ChoreID.String()}
-		}
-		return nil, fmt.Errorf("failed to get chore: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return nil, err
 	}
 	if subtask.Title == "" {
 		return nil, &api.ValidationError{Field: "title", Message: "subtask title is required"}
-	}
-	subtasks, err := s.choreRepo.ListSubtasksByChore(ctx, subtask.ChoreID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list subtasks: %w", err)
 	}
 	subtask.Position = len(subtasks)
 	if err := s.choreRepo.CreateSubtask(ctx, subtask); err != nil {
@@ -1557,18 +1541,8 @@ func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, sub
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	existing, err := s.choreRepo.GetSubtaskByID(ctx, subtaskID)
+	existing, chore, err := s.subtaskWithChore(ctx, user, subtaskID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, &api.NotFoundError{Resource: "subtask", ID: subtaskID.String()}
-		}
-		return nil, fmt.Errorf("failed to get subtask: %w", err)
-	}
-	chore, err := s.choreRepo.GetChoreByID(ctx, existing.ChoreID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get chore: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return nil, err
 	}
 	if changes.Title != nil {
@@ -1598,18 +1572,8 @@ func (s *ChoreService) DeleteSubtask(ctx context.Context, user *models.User, sub
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	existing, err := s.choreRepo.GetSubtaskByID(ctx, subtaskID)
+	existing, chore, err := s.subtaskWithChore(ctx, user, subtaskID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return &api.NotFoundError{Resource: "subtask", ID: subtaskID.String()}
-		}
-		return fmt.Errorf("failed to get subtask: %w", err)
-	}
-	chore, err := s.choreRepo.GetChoreByID(ctx, existing.ChoreID)
-	if err != nil {
-		return fmt.Errorf("failed to get chore: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return err
 	}
 	if err := s.choreRepo.DeleteSubtask(ctx, subtaskID); err != nil {
@@ -1624,34 +1588,53 @@ func (s *ChoreService) ReorderSubtasks(ctx context.Context, user *models.User, c
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	chore, err := s.choreRepo.GetChoreByID(ctx, choreID)
+	chore, subtasks, err := s.choreWithSubtasks(ctx, user, choreID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return &api.NotFoundError{Resource: "chore", ID: choreID.String()}
-		}
-		return fmt.Errorf("failed to get chore: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return err
 	}
-	for i, id := range subtaskIDs {
-		subtask, err := s.choreRepo.GetSubtaskByID(ctx, id)
-		if errors.Is(err, pgx.ErrNoRows) {
+	for _, id := range subtaskIDs {
+		if !slices.ContainsFunc(subtasks, func(own models.ChoreSubtask) bool { return own.ID == id }) {
 			return &api.ValidationError{Field: "subtask_ids", Message: "subtask does not belong to chore"}
 		}
-		if err != nil {
-			return fmt.Errorf("failed to get subtask %s: %w", id, err)
-		}
-		if subtask.ChoreID != choreID {
-			return &api.ValidationError{Field: "subtask_ids", Message: "subtask does not belong to chore"}
-		}
-		subtask.Position = i
-		if err := s.choreRepo.UpdateSubtask(ctx, subtask); err != nil {
-			return fmt.Errorf("failed to update subtask position: %w", err)
-		}
+	}
+	if err := s.choreRepo.ReorderSubtasks(ctx, choreID, subtaskIDs); err != nil {
+		return err
 	}
 	s.publishChore("chore:subtasks_reordered", chore.GroupID, choreID)
 	return nil
+}
+
+// choreWithSubtasks reads a chore of a household user lives in.
+func (s *ChoreService) choreWithSubtasks(ctx context.Context, user *models.User, choreID uuid.UUID) (chore *models.Chore, subtasks []models.ChoreSubtask, err error) {
+	err = trip.Together(ctx, func(ctx context.Context) (err error) {
+		chore, err = s.GetChore(ctx, user, choreID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		if subtasks, err = s.choreRepo.ListSubtasksByChore(ctx, choreID); err != nil {
+			return fmt.Errorf("failed to list subtasks: %w", err)
+		}
+		return nil
+	})
+	return chore, subtasks, err
+}
+
+// subtaskWithChore reads a subtask in a household user lives in.
+func (s *ChoreService) subtaskWithChore(ctx context.Context, user *models.User, subtaskID uuid.UUID) (subtask *models.ChoreSubtask, chore *models.Chore, err error) {
+	err = trip.Together(ctx, func(ctx context.Context) (err error) {
+		if subtask, err = s.choreRepo.GetSubtaskByID(ctx, subtaskID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return &api.NotFoundError{Resource: "subtask", ID: subtaskID.String()}
+			}
+			return fmt.Errorf("failed to get subtask: %w", err)
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		if chore, err = s.choreRepo.GetChoreOfSubtask(ctx, subtaskID); err != nil {
+			return fmt.Errorf("failed to get chore: %w", err)
+		}
+		return s.requireMembership(ctx, user.ID, chore.GroupID)
+	})
+	return subtask, chore, err
 }
 
 // AddSuppliesToList creates list items from a chore's supplies on a specified list.

@@ -348,46 +348,42 @@ func (h *ChoreHandler) UpdateChore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := h.service.GetChore(r.Context(), user, id)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	trackDateOnly := existing.TrackDateOnly
-	if req.TrackDateOnly != nil {
-		trackDateOnly = *req.TrackDateOnly
-	}
-	rollover := existing.Rollover
-	if req.Rollover != nil {
-		rollover = *req.Rollover
-	}
-	isActive := existing.IsActive
-	if req.IsActive != nil {
-		isActive = *req.IsActive
-	}
-	supplies := existing.Supplies
-	if req.Supplies != nil {
-		supplies = req.Supplies
-	}
-	chore := &models.Chore{
-		ID:               id,
-		Name:             req.Name,
-		Description:      req.Description,
-		RotationType:     req.RotationType,
-		Frequency:        req.Frequency,
-		PeriodInterval:   req.PeriodInterval,
-		PeriodConfig:     req.PeriodConfig,
-		StartDate:        req.StartDate,
-		TrackDateOnly:    trackDateOnly,
-		Rollover:         rollover,
-		AssignmentType:   req.AssignmentType,
-		AssignmentConfig: req.AssignmentConfig,
-		IsActive:         isActive,
-		Supplies:         supplies,
-		Category:         req.Category,
-		Effort:           req.Effort,
-	}
-	chore, err = h.service.UpdateChore(r.Context(), user, chore)
+	chore, err := h.service.EditChore(r.Context(), user, id, func(existing *models.Chore) *models.Chore {
+		trackDateOnly := existing.TrackDateOnly
+		if req.TrackDateOnly != nil {
+			trackDateOnly = *req.TrackDateOnly
+		}
+		rollover := existing.Rollover
+		if req.Rollover != nil {
+			rollover = *req.Rollover
+		}
+		isActive := existing.IsActive
+		if req.IsActive != nil {
+			isActive = *req.IsActive
+		}
+		supplies := existing.Supplies
+		if req.Supplies != nil {
+			supplies = req.Supplies
+		}
+		return &models.Chore{
+			ID:               id,
+			Name:             req.Name,
+			Description:      req.Description,
+			RotationType:     req.RotationType,
+			Frequency:        req.Frequency,
+			PeriodInterval:   req.PeriodInterval,
+			PeriodConfig:     req.PeriodConfig,
+			StartDate:        req.StartDate,
+			TrackDateOnly:    trackDateOnly,
+			Rollover:         rollover,
+			AssignmentType:   req.AssignmentType,
+			AssignmentConfig: req.AssignmentConfig,
+			IsActive:         isActive,
+			Supplies:         supplies,
+			Category:         req.Category,
+			Effort:           req.Effort,
+		}
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
