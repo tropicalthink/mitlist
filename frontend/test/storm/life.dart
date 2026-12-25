@@ -180,6 +180,9 @@ class Seat {
         final again = CoalescedRefresh<String>(_read);
         sse.events.listen((event) {
           if (event.groupId != g) return;
+          if (Life._wireAll) {
+            life.note('    ${run.label} hears ${event.type}');
+          }
           if (event.changesRecipes) again.schedule('recipes');
           if (event.changesMeals) again.schedule('meals');
           if (event.changesRepeating) again.schedule('bills');
@@ -269,17 +272,22 @@ class Seat {
         await run.does('reading balances', () => money.getSummaryOnce(g));
     final home =
         await run.does('reading the household', () => homes.getCachedGroup(g));
+    final turns = await current, dinners = await planned;
+    final held = {
+      for (final c in turns) c.chore.id,
+      for (final m in dinners) m.id,
+    };
     return [
       for (final e in await expenses) l.ofExpense(e),
       if (summary != null) ...l.ofSummary(summary),
       for (final p in await payments) l.ofPayment(p),
       for (final b in await bills) l.ofBill(b),
-      for (final c in await current) l.ofChore(c),
+      for (final c in turns) l.ofChore(c),
       for (final r in await kitchen) l.ofRecipe(r),
-      for (final m in await planned) l.ofMeal(m),
-      for (final c in await cooked) l.ofCook(c),
+      for (final m in dinners) l.ofMeal(m),
+      for (final c in await cooked) l.ofCook(c, held),
       for (final n in await notes) l.ofNote(n),
-      for (final i in await lines) l.ofLine(i),
+      for (final i in await lines) l.ofLine(i, held),
       if (home != null) l.ofHome(home),
     ].whereType<Shown>().toList();
   }
@@ -409,12 +417,12 @@ class Life implements Surroundings {
         links: {'recipe': recipe});
   }
 
-  Shown? ofCook(RecipeCook c) => Shown(
+  Shown? ofCook(RecipeCook c, Set<String> held) => Shown(
       'cook',
       _tagOfId[c.id] ?? '?${c.id}',
       1,
       c.id,
-      '${c.id} of ${_id(c.recipeId)} planned ${_id(_there(c.mealPlanId))} '
+      '${c.id} of ${_id(c.recipeId)} planned ${_id(_there(c.mealPlanId, held))} '
           'for ${c.servings}',
       links: {'recipe': c.recipeId, 'meal': c.mealPlanId});
 
@@ -428,22 +436,21 @@ class Life implements Surroundings {
 
   /// What a line is for (or which dinner a cook was of), while that is
   /// there. When a dinner or chore is deleted the server lets the link go
-  /// without a word to the open apps, which keep it: it leads nowhere and shows nowhere (what is asked
-  /// is "the lines of this dinner", never "the dinner of this line"), so a
-  /// link to something gone counts as none. A receipt is different: the
-  /// line says "Ticked by the receipt", and must stop when it is deleted.
-  String? _there(String? id) {
-    final of = things[_tagOfId[id]];
-    return of == null || of.gone ? null : id;
-  }
+  /// without a word to the open apps, which keep it: it leads nowhere and
+  /// shows nowhere (what is asked is "the lines of this dinner", never "the
+  /// dinner of this line"), so a link to something the same screens no
+  /// longer hold counts as none. A receipt is different: the line says
+  /// "Ticked by the receipt", and must stop when it is deleted.
+  static String? _there(String? id, Set<String> held) =>
+      held.contains(id) ? id : null;
 
   /// A line of the shopping list, and what it is for.
-  Shown? ofLine(ListItem i) => _named(
+  Shown? ofLine(ListItem i, Set<String> held) => _named(
           'line',
           i.name,
           i.id,
-          '${i.checked ? 'ticked' : 'open'} for the meal ${_id(_there(i.forMealPlanId))}, '
-              'the chore ${_id(_there(i.forChoreId))}, by the receipt '
+          '${i.checked ? 'ticked' : 'open'} for the meal ${_id(_there(i.forMealPlanId, held))}, '
+              'the chore ${_id(_there(i.forChoreId, held))}, by the receipt '
               '${_id(i.tickedByExpenseId)}',
           links: {
             'meal': i.forMealPlanId,
@@ -480,6 +487,19 @@ class Life implements Surroundings {
         (await get(path)).rows;
 
     final at = 'group_id=$g';
+    final turns = [
+      for (final c in await rows('/chores/current?$at'))
+        CurrentChore.fromJson(c)
+    ];
+    final dinners = [
+      for (final m in await rows('/meal-plans?$at&from=${day(0)}'
+          '&to=${day(days - 1)}&include=entries'))
+        MealPlan.fromJson(m)
+    ];
+    final there = {
+      for (final c in turns) c.chore.id,
+      for (final m in dinners) m.id,
+    };
     return [
       for (final e in await rows('/expenses?$at&limit=100'))
         ofExpense(Expense.fromJson(e)),
@@ -489,19 +509,16 @@ class Life implements Surroundings {
         ofPayment(Settlement.fromJson(s)),
       for (final b in await rows('/recurring-expenses?$at&limit=100'))
         ofBill(RecurringExpense.fromJson(b)),
-      for (final c in await rows('/chores/current?$at'))
-        ofChore(CurrentChore.fromJson(c)),
+      for (final c in turns) ofChore(c),
       for (final r in await rows('/recipes?$at&limit=100'))
         ofRecipe(Recipe.fromJson(r)),
-      for (final m in await rows('/meal-plans?$at&from=${day(0)}'
-          '&to=${day(days - 1)}&include=entries'))
-        ofMeal(MealPlan.fromJson(m)),
+      for (final m in dinners) ofMeal(m),
       for (final c in await rows('/recipes/cooks?$at'))
-        ofCook(RecipeCook.fromJson(c)),
+        ofCook(RecipeCook.fromJson(c), there),
       for (final n in await rows('/pinwall/posts?$at&limit=100'))
         ofNote(PinwallPost.fromJson(n)),
       for (final i in await rows('/lists/$listId/items?limit=500'))
-        ofLine(ListItem.fromJson(i)),
+        ofLine(ListItem.fromJson(i), there),
       ofHome(Group.fromJson((await get('/groups/$g')).map)),
     ].whereType<Shown>().toList();
   }
@@ -532,6 +549,17 @@ class Life implements Surroundings {
             'out ($id): $what $sent');
       }
     }
+    if (_wireAll) {
+      final asked = path == '/reads'
+          ? RegExp(r'"path":"([^"]+)"')
+              .allMatches(sent)
+              .map((m) => m[1])
+              .join(' ')
+          : '';
+      if (options.method == 'GET' || path == '/reads') {
+        note('    ${run.label} < $what $asked -> $status');
+      }
+    }
     if (_wire && options.method != 'GET' && path != '/reads') {
       note('    ${run.label} > $what $sent -> $status '
           '${said().length > 300 ? said().substring(0, 300) : said()}');
@@ -555,7 +583,9 @@ class Life implements Surroundings {
   }
 
   /// APP_STORM_WIRE=1 writes every change a phone sends into the story.
-  static final _wire = Platform.environment['APP_STORM_WIRE'] == '1';
+  static final _wireAll = Platform.environment['APP_STORM_WIRE'] == '2';
+  static final _wire =
+      _wireAll || Platform.environment['APP_STORM_WIRE'] == '1';
 
   /// Every id a server's answer held.
   final Set<String> _given = {};
