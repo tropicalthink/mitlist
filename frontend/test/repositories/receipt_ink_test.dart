@@ -223,6 +223,60 @@ void main() {
       expect((await byId(now)).checked, isTrue);
     });
 
+    test(
+        'a receipt whose expense a housemate deleted comes off the line when '
+        'the list is read again', () async {
+      final id = await onServer('Bread');
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: _expense);
+      // Still on its way: a read in between leaves the receipt.
+      remote.itemsToReturn = [
+        ListItem(
+            id: id,
+            listId: _listId,
+            name: 'Bread',
+            quantity: 1,
+            unit: '',
+            checked: true,
+            position: 0,
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2027))
+      ];
+      await repo.refreshItems(_listId);
+      expect((await byId(id)).tickedByExpenseId, _expense);
+
+      await repo.drainOutboxOnce();
+      // The expense is deleted elsewhere: the server's line is ticked, by
+      // no receipt.
+      await repo.refreshItems(_listId);
+      expect((await byId(id)).checked, isTrue);
+      expect((await byId(id)).tickedByExpenseId, isNull);
+    });
+
+    test('a server that keeps no receipts never takes one off', () async {
+      receiptInk = false;
+      final id = await onServer('Rice');
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: _expense);
+      await repo.drainOutboxOnce();
+      remote.itemsToReturn = [
+        ListItem(
+            id: id,
+            listId: _listId,
+            name: 'Rice',
+            quantity: 1,
+            unit: '',
+            checked: true,
+            position: 0,
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2027))
+      ];
+      await repo.refreshItems(_listId);
+      expect((await byId(id)).tickedByExpenseId, _expense);
+    });
+
     test('unticking takes the receipt off', () async {
       final id = await onServer('Jam');
       await repo.completeItemsOfflineFirst({

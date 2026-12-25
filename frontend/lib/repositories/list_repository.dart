@@ -897,29 +897,70 @@ class ListRepository {
     required DatabaseMoment since,
     required int asked,
     bool whole = true,
-  }) =>
-      _db.transaction(() async {
-        if (!_db.isCurrent(since)) return;
-        final pending = await _pendingListWrites(listId, since);
-        // Another refresh came in while this one was on its way: which of the
-        // two the server wrote last is not knowable. Laid over the other, an
-        // older one would take a housemate's new line away again. They agree,
-        // or a third one asked for now decides.
-        if (asked <= (_itemsLandedAt[listId] ?? 0) &&
-            !await _agrees(listId, serverItems, pending, whole: whole)) {
-          _owedRefresh.add(listId);
-          _readItemsSoon(listId);
-          return;
-        }
-        // They agree: what is there is the later one.
-        if ((_itemsLanded[listId] ?? 0) > asked) return;
-        _itemsLanded[listId] = asked;
-        _itemsLandedAt[listId] = _asked;
-        if (whole && !pending.answered) _owedRefresh.remove(listId);
-        await _reconcileListItemsNow(listId, serverItems,
-            pending: pending, asked: asked, whole: whole);
-        await _patchListPreviewFromLocalItems(listId);
-      });
+  }) async {
+    // Outside the transaction: it may ask the server what it keeps.
+    await _askReceiptInk();
+    await _db.transaction(() async {
+      if (!_db.isCurrent(since)) return;
+      final pending = await _pendingListWrites(listId, since);
+      // Another refresh came in while this one was on its way: which of the
+      // two the server wrote last is not knowable. Laid over the other, an
+      // older one would take a housemate's new line away again. They agree,
+      // or a third one asked for now decides.
+      if (asked <= (_itemsLandedAt[listId] ?? 0) &&
+          !await _agrees(listId, serverItems, pending, whole: whole)) {
+        _owedRefresh.add(listId);
+        _readItemsSoon(listId);
+        return;
+      }
+      // They agree: what is there is the later one.
+      if ((_itemsLanded[listId] ?? 0) > asked) return;
+      _itemsLanded[listId] = asked;
+      _itemsLandedAt[listId] = _asked;
+      if (whole && !pending.answered) _owedRefresh.remove(listId);
+      await _reconcileListItemsNow(listId, serverItems,
+          pending: pending, asked: asked, whole: whole);
+      await _patchListPreviewFromLocalItems(listId);
+    });
+  }
+
+  Future<void> _askReceiptInk() async {
+    final ask = receiptInkLookup;
+    if (_receiptInk || ask == null) return;
+    try {
+      _receiptInk = await ask() == true;
+    } catch (_) {
+      // Unknown: a stored receipt stays.
+    }
+  }
+
+  /// The server holds these lines ticked without the receipt this device
+  /// keeps for them: the receipt's expense was deleted, which takes the
+  /// line's receipt away there and asks open apps to read the list again.
+  /// A copy without a receipt otherwise leaves the stored one (see
+  /// [_toListItemsRow]), so it goes here, and only when the server is one
+  /// that keeps receipts, has heard of that expense, and nothing queued here
+  /// is about to tell it of the tick or the receipt.
+  Future<void> _forgetReceiptsLetGo(
+    List<ListItem> serverItems,
+    Map<String, ListItemsTableData> localById,
+    _PendingListWrites pending,
+  ) async {
+    if (!_receiptInk) return;
+    for (final item in serverItems) {
+      final receipt = localById[item.id]?.tickedByExpenseId;
+      if (receipt == null || !item.checked || item.tickedByExpenseId != null) {
+        continue;
+      }
+      if (pending.itemIds.contains(item.id) ||
+          !isApiUuid(receipt) ||
+          await _db.pendingOpCountForEntity('createExpense', receipt) > 0) {
+        continue;
+      }
+      await (_db.update(_db.listItemsTable)..where((t) => t.id.equals(item.id)))
+          .write(const ListItemsTableCompanion(tickedByExpenseId: Value(null)));
+    }
+  }
 
   /// Whether [serverItems] say what the cache shows, but for the items this
   /// device has changes of.
@@ -1019,6 +1060,7 @@ class ListRepository {
       rows.add(_toListItemsRow(item));
     }
     if (rows.isNotEmpty) await _db.upsertListItemsRows(rows);
+    await _forgetReceiptsLetGo(serverItems, localById, pending);
     // What was left aside comes with one more refresh: now, when the change
     // that covers it was answered meanwhile, else once it is.
     if (held) {
