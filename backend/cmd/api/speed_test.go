@@ -155,7 +155,7 @@ func (r *speedRig) ask(method, path string, body any, token string) (reply, time
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	if method != http.MethodGet && !strings.HasSuffix(path, "/lists/ops") { // as the app, whose ops carry their own
+	if method != http.MethodGet && !strings.HasSuffix(path, "/lists/ops") && !strings.HasSuffix(path, "/reads") { // as the app: ops carry their own, a read none
 		req.Header.Set("Idempotency-Key", uuid.NewString())
 	}
 	req.Header.Set("X-Forwarded-For", fmt.Sprintf("10.%d.%d.%d", rand.Intn(250), rand.Intn(250), 1+rand.Intn(250)))
@@ -334,6 +334,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	get("/invites/{code}/preview", "")
 	get("/groups/{groupID}/grocery/graph", "?since_version=0")
 	get("/lists", inG+page)
+	get("/lists/sync", inG)
 	get("/lists/{id}", "")
 	get("/lists/{id}/items", "?limit=500&offset=0")
 	get("/lists/{id}/item-photos", inG)
@@ -450,6 +451,17 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 			return map[string]any{"ops": out}
 		}
 	}
+	// What the app asks when it opens, as its one request.
+	add("POST /reads", "", func() any {
+		return map[string]any{"reads": []map[string]string{
+			{"path": "/groups?limit=50&offset=0"},
+			{"path": "/groups/" + g + "/members?include_former=true"},
+			{"path": "/lists/sync?group_id=" + g},
+			{"path": "/chores/current?group_id=" + g},
+			{"path": "/expenses?group_id=" + g + "&limit=50&offset=0"},
+			{"path": "/finance/summary?group_id=" + g},
+		}}
+	}, nil)
 	add("POST /lists/ops (1)", "", ops(1), nil)
 	add("POST /lists/ops (10)", "", ops(10), newItem)
 	// A long visit to the shop, on a list of its own.
