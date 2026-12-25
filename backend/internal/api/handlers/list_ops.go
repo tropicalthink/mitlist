@@ -109,6 +109,13 @@ func (h *ListOpsHandler) RunOps(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "ops", Message: fmt.Sprintf("send 1 to %d ops", maxListOpsPerBatch)})
 		return
 	}
+	// It counts as the requests it stands for (as POST /reads does): a batch
+	// is a visit's changes in one request, not a hundred times the budget.
+	if !middleware.AllowUser(r.Context(), len(req.Ops)-1) {
+		w.Header().Set("Retry-After", "1")
+		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate limit exceeded"})
+		return
+	}
 
 	ctx := services.WithMembershipMemo(r.Context())
 	if clientID := r.Header.Get(listOpsClientHeader); validListOpsClientID.MatchString(clientID) {

@@ -162,7 +162,7 @@ func RateLimit(apiPrefix string) func(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			ip := ExtractIP(r)
+			ip := LimitAddress(r)
 			now := float64(time.Now().UnixNano()) / 1e9
 			key, capacity, refill := "ratelimit:ip:"+ip, ipCapacity, ipRefillRate
 			if isAuthEndpoint(r.URL.Path, apiPrefix) {
