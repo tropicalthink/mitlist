@@ -3,8 +3,12 @@
 // what the tab holds after a while of use.
 //
 //   node tool/web_feel.mjs --base http://127.0.0.1:8141 [--slow 1] [--cpu 4] \
-//     [--minutes 10] [--json out.json] [--shots dir] [--line 1] [--trace 1]
+//     [--minutes 10] [--json out.json] [--shots dir] [--line 1] [--trace 1] \
+//     [--engine webkit|firefox]
 //
+// --engine runs it in Safari's engine or in Firefox as Playwright builds them
+// (see the top of first_visit_journey.mjs); --cpu, --trace and the memory are
+// Chromium's only, and only Chromium says what its long tasks were.
 // --base serves a finished build and /api on one origin (tool/serve_web_build.mjs
 // with a server whose settings let guests start). It makes a guest household
 // and fills it through the API, so never point it at production; it refuses
@@ -24,6 +28,8 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import tls from 'node:tls';
@@ -43,6 +49,15 @@ if (ownHttps) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const width = Number(args.width ?? 390);
 const height = Number(args.height ?? 844);
 const cpu = Number(args.cpu ?? 1);
+const engine = args.engine ?? 'chromium';
+if (!['chromium', 'webkit', 'firefox'].includes(engine)) {
+  console.error('--engine is chromium, webkit or firefox');
+  process.exit(2);
+}
+if (engine !== 'chromium' && (cpu !== 1 || args.trace)) {
+  console.error('--cpu and --trace are for chromium only');
+  process.exit(2);
+}
 const minutes = Number(args.minutes ?? 0);
 const shots = args.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -296,6 +311,26 @@ class Page {
     return e;
   }
 
+  open(url) { return this.do('Page.navigate', { url }); }
+  insert(c) { return this.do('Input.insertText', { text: c }); }
+
+  async enter() {
+    for (const type of ['keyDown', 'keyUp']) {
+      await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
+    }
+  }
+
+  async picture() {
+    return Buffer.from((await this.do('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+  }
+
+  finger(type, x, y) {
+    return this.do('Input.dispatchTouchEvent', {
+      type: { pointerdown: 'touchStart', pointermove: 'touchMove', pointerup: 'touchEnd' }[type],
+      touchPoints: type === 'pointerup' ? [] : [{ x, y }],
+    });
+  }
+
   async touch(x, y) {
     await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -304,35 +339,32 @@ class Page {
   async swipe(dy) {
     const x = width / 2;
     let y = height * 0.6;
-    await this.do('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await this.finger('pointerdown', x, y);
     for (let i = 0; i < 8; i++) {
       y += dy / 8;
-      await this.do('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await this.finger('pointermove', x, y);
       await sleep(12);
     }
-    await this.do('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await this.finger('pointerup', x, y);
     this.since = Date.now();
   }
 
   async type(text, { enter } = {}) {
     await sleep(700);
     for (const c of text) {
-      await this.do('Input.insertText', { text: c });
+      await this.insert(c);
       await sleep(45);
     }
     if (enter) {
       await sleep(80);
-      for (const type of ['keyDown', 'keyUp']) {
-        await this.do('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
-      }
+      await this.enter();
     }
     this.since = Date.now();
   }
 
   async shot(name) {
     if (!shots) return;
-    const { data } = await this.do('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(data, 'base64'));
+    fs.writeFileSync(path.join(shots, name + '.png'), await this.picture());
   }
 
   /// The server, as this page's person.
@@ -347,6 +379,95 @@ class Page {
     return text ? JSON.parse(text) : null;
   }
 }
+
+/// The same page in another engine, driven through Playwright.
+class PlaywrightPage extends Page {
+  async start() {
+    const context = await PlaywrightPage.browser.newContext({
+      viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, locale: 'en-US', ignoreHTTPSErrors: true,
+      // Firefox has no phone mode, and answers as itself.
+      ...(engine === 'webkit' ? { isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Safari/604.1' } : {}),
+    });
+    await context.addInitScript(probe);
+    this.line = new Map();
+    this.token = null;
+    this.problems = [];
+    this.bytes = this.requests = 0;
+    this.page = await context.newPage();
+    this.page.on('request', (r) => {
+      this.requests++;
+      this.t0 ??= Date.now();
+      this.line.set(r, { what: r.method() + ' ' + r.url().replace(origin, ''), from: Date.now() - this.t0 });
+      const auth = r.headers().authorization;
+      if (auth?.startsWith('Bearer ')) this.token = auth.slice(7);
+    });
+    this.page.on('requestfinished', async (r) => {
+      const to = Date.now() - this.t0;
+      const sizes = await r.sizes().catch(() => null);
+      if (!sizes) return;
+      const got = Math.max(0, sizes.responseBodySize) + Math.max(0, sizes.responseHeadersSize);
+      this.bytes += got;
+      const l = this.line.get(r);
+      if (l) Object.assign(l, { to, kb: Math.round(got / 102.4) / 10 });
+    });
+    this.page.on('response', (r) => {
+      const asked = r.request().method() + ' ' + r.url().replace(origin, '');
+      if (r.status() >= 400 && !/\/auth\/token\/refresh$/.test(asked)) this.problems.push(asked + ' answered ' + r.status());
+    });
+    await this.throttle(true);
+    return this;
+  }
+
+  async throttle(on) { slowLine.on = on && !!args.slow; }
+  // A page on its way to another one has nothing on it yet.
+  js(expression) { return this.page.evaluate(expression).catch(() => undefined); }
+  open(url) { return this.page.goto(url, { waitUntil: 'commit' }); }
+  touch(x, y) { return this.page.touchscreen.tap(x, y); }
+  insert(c) { return this.page.keyboard.insertText(c); }
+  enter() { return this.page.keyboard.press('Enter'); }
+  picture() { return this.page.screenshot(); }
+  // Playwright has no finger that moves: the page is told of one.
+  finger(type, x, y) {
+    return this.js(`(() => {
+      const on = window.__finger ??= document.elementFromPoint(${x}, ${y});
+      on.dispatchEvent(new PointerEvent('${type}', { bubbles: true, composed: true, cancelable: true, pointerId: 7, pointerType: 'touch',
+        isPrimary: true, button: '${type}' === 'pointermove' ? -1 : 0, buttons: '${type}' === 'pointerup' ? 0 : 1, clientX: ${x}, clientY: ${y} }));
+      if ('${type}' === 'pointerup') window.__finger = null;
+    })()`);
+  }
+}
+
+/// The slow line for an engine that has none of its own: everything goes
+/// through this port, 75 ms each way, 200 KB/s down and 94 KB/s up shared by
+/// all connections.
+const slowLine = { on: false };
+async function startSlowLine() {
+  const { hostname, port } = new URL(base);
+  const pass = (from, to, rate) => {
+    from.on('data', (chunk) => {
+      if (!slowLine.on) return void to.write(chunk);
+      const now = Date.now();
+      slowLine[rate] = Math.max(slowLine[rate] ?? 0, now) + chunk.length / rate;
+      setTimeout(() => to.destroyed || to.write(chunk), slowLine[rate] + 75 - now);
+      // What is on its way is no more than a line holds.
+      from.pause();
+      setTimeout(() => from.resume(), Math.max(0, slowLine[rate] - now));
+    });
+    from.on('end', () => setTimeout(() => to.end(), slowLine.on ? Math.max(0, (slowLine[rate] ?? 0) - Date.now()) + 100 : 0));
+    from.on('error', () => to.destroy());
+    from.on('close', () => setTimeout(() => to.destroy(), 5000).unref());
+  };
+  const server = net.createServer((phone) => {
+    const far = net.connect(Number(port || (ownHttps ? 443 : 80)), hostname);
+    pass(phone, far, 94);
+    pass(far, phone, 200);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  slowLine.port = server.address().port;
+  slowLine.stop = () => server.close();
+}
+/// What the browser is sent to: --base, or the slow line before it.
+let origin = base;
 
 const steps = [];
 const page = { p: null };
@@ -383,7 +504,7 @@ async function visit(what, url, usable) {
   p.requests = 0;
   p.t0 = undefined;
   p.line = new Map();
-  await p.do('Page.navigate', { url });
+  await p.open(url);
   await sleep(50);
   await usable();
   const at = await p.js('({ now: performance.now(), firstFrame: window.__firstFrame, writeFrom: window.__writeFrom, paint: performance.getEntriesByType("paint").map((e) => [e.name, e.startTime]), long: window.__long, frames: window.__frames })');
@@ -436,6 +557,7 @@ async function visit(what, url, usable) {
 /// browser's processes hold altogether.
 async function memory() {
   const p = page.p;
+  if (engine !== 'chromium') return null;
   await p.do('HeapProfiler.collectGarbage').catch(() => {});
   await sleep(500);
   const heap = (await p.do('Runtime.getHeapUsage')).usedSize ?? 0;
@@ -488,13 +610,30 @@ async function fill(p) {
   return { list: list.name, failed: fill.failed ?? 0, why: fill.why };
 }
 
-await startChromium();
-const out = { base, slow: !!args.slow, cpu, visits: [], steps, memory: [] };
+if (engine === 'chromium') {
+  await startChromium();
+} else {
+  let playwright;
+  try {
+    playwright = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
+  } catch {
+    console.error('--engine ' + engine + ' needs Playwright: see the top of first_visit_journey.mjs.');
+    process.exit(2);
+  }
+  if (args.slow) {
+    await startSlowLine();
+    origin = base.replace(/:\d+$/, '') + ':' + slowLine.port;
+  }
+  const browser = PlaywrightPage.browser = await playwright[engine].launch();
+  stop = async () => { slowLine.stop?.(); await browser.close(); };
+}
+const out = { base, engine, slow: !!args.slow, cpu, visits: [], steps, memory: [] };
+const remember = (m) => 'heapMb' in m && out.memory.push(m);
 let failed = null;
 try {
-  const p = page.p = await new Page().start();
+  const p = page.p = await new (engine === 'chromium' ? Page : PlaywrightPage)().start();
   if (args.trace) await trace.start();
-  out.visits.push(await visit('first visit', base + '/', () => p.see('What do you need?', { kind: 'field' })));
+  out.visits.push(await visit('first visit', origin + '/', () => p.see('What do you need?', { kind: 'field' })));
   if (args.trace) await trace.end();
   if (args.only === 'first') throw new Error('only the first visit was asked for');
   await step('adds three things', async () => {
@@ -515,8 +654,8 @@ try {
   console.log('filled: 300 lines, 300 expenses, 24 chores, 40 recipes, 30 notes' + (filled.failed ? ' (' + filled.failed + ' refused: ' + filled.why + ')' : ''));
   await p.throttle(true);
 
-  out.visits.push(await visit('second visit', base + '/', () => p.see(/^Lists/, { kind: 'button' })));
-  out.memory.push({ after: 'the second visit', ...(await memory()) });
+  out.visits.push(await visit('second visit', origin + '/', () => p.see(/^Lists/, { kind: 'button' })));
+  remember({ after: 'the second visit', ...(await memory()) });
 
   const tabs = [['Money', /^Expense \d/], ['Chores', /^Chore \d/], ['Kitchen', /^Recipe \d/], ['Home', /Pinwall|Needs you/], ['Lists', new RegExp('^' + filled.list)]];
   for (const again of [false, true]) {
@@ -546,7 +685,7 @@ try {
   });
 
   if (minutes > 0) {
-    out.memory.push({ after: 'every tab opened', ...(await memory()) });
+    remember({ after: 'every tab opened', ...(await memory()) });
     const until = Date.now() + minutes * 60e3;
     let rounds = 0;
     while (Date.now() < until) {
@@ -567,7 +706,7 @@ try {
       await p.see(/^Lists/, { kind: 'button' });
       await sleep(700);
     }
-    out.memory.push({ after: minutes + ' minutes of use (' + rounds + ' rounds)', ...(await memory()) });
+    remember({ after: minutes + ' minutes of use (' + rounds + ' rounds)', ...(await memory()) });
   }
   for (const m of out.memory) console.log('memory after ' + m.after + ': heap ' + m.heapMb + ' MB, browser ' + m.browserRssMb + ' MB');
   p.problems.push(...((await p.js('window.__wrong.splice(0)')) ?? []));
