@@ -123,9 +123,14 @@ func TestReceiptInk_TickNamesTheReceipt(t *testing.T) {
 	require.Nil(t, w.patchItem(t, open, map[string]any{"ticked_by_expense_id": w.expense}).TickedByExpenseID,
 		"an open line has no receipt")
 
-	finance, _ := newFinanceRouter(t)
+	finance, handler := newFinanceRouter(t)
+	hub := sse.New()
+	var told []string
+	hub.OnPublish(func(e sse.Event) { told = append(told, e.Type) })
+	handler.service.SetHub(hub)
 	rec = execRequest(t, finance, http.MethodDelete, "/api/v1/expenses/"+w.expense.String(), nil, w.token)
 	require.Less(t, rec.Code, 300, rec.Body.String())
+	require.Contains(t, told, "list:item_updated", "open lists still said which receipt ticked the line")
 	item, err := newTestListRepo().GetItemByID(context.Background(), milk)
 	require.NoError(t, err)
 	require.True(t, item.Checked)

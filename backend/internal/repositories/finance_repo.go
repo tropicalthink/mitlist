@@ -108,10 +108,11 @@ func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expense
 	return lists, nil
 }
 
-// ListsChargedIn answers the lists with an item that expenseID covers.
+// ListsChargedIn answers the lists with an item that expenseID covers, or
+// whose receipt ticked it: deleting the expense changes those lines.
 func (r *FinanceRepo) ListsChargedIn(ctx context.Context, expenseID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT list_id FROM list_items WHERE generated_expense_id = $1 AND deleted_at IS NULL
+		SELECT DISTINCT list_id FROM list_items WHERE (generated_expense_id = $1 OR ticked_by_expense_id = $1) AND deleted_at IS NULL
 	`, expenseID)
 	if err != nil {
 		return nil, err
