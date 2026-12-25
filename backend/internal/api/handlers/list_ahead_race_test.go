@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"context"
+	"fmt"
+	"math/rand/v2"
 	"testing"
 	"time"
 
@@ -63,4 +65,32 @@ func changeAhead(w receiptWorld, changes ...*repositories.ItemChange) error {
 		func() []trip.Statement { return []trip.Statement{trip.Check(trip.ErrWaits, "true")} })
 	_, err := newTestListRepo().ChangeItemsAhead(request, w.user.ID, changes)
 	return err
+}
+
+// Two phones send a visit's changes to the same lines, each in an order of
+// its own. Each held what the other waited for: a second went by until
+// Postgres stopped one of them, and then another for each that came along.
+func TestTwoVisitsToTheSameLines_DoNotWaitForEachOther(t *testing.T) {
+	w := newReceiptWorld(t)
+	lines := make([]uuid.UUID, 12)
+	for i := range lines {
+		lines[i] = w.addItem(t, fmt.Sprintf("thing %d", i), nil)
+	}
+	for range 6 {
+		saved := make(chan error, 3)
+		for range cap(saved) {
+			visit := make([]*repositories.ItemChange, 0, 2*len(lines))
+			for _, i := range rand.Perm(len(lines)) {
+				note := uuid.NewString()
+				visit = append(visit,
+					&repositories.ItemChange{ListID: w.listID, ItemID: lines[i], Patch: &models.ItemPatch{Note: &note}},
+					&repositories.ItemChange{ListID: w.listID, Max: 1000, TopUp: &models.ListItem{ID: uuid.New(), ListID: w.listID,
+						Name: fmt.Sprintf("Thing %d", rand.IntN(len(lines))), Quantity: 1, AddedBy: &w.user.ID}})
+			}
+			go func() { saved <- changeAhead(w, visit...) }()
+		}
+		for range cap(saved) {
+			require.NoError(t, <-saved)
+		}
+	}
 }

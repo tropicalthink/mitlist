@@ -781,6 +781,12 @@ func lockingItemName(listID uuid.UUID, name, unit string) trip.Statement {
 		Args: []any{listID.String(), name, unit}}
 }
 
+// nameKey is what lockingItemName holds of an item, in the order several are
+// to be held in.
+func nameKey(i models.ListItem) string {
+	return strings.ToLower(strings.Join(strings.Fields(i.Name), " ") + "|" + strings.Join(strings.Fields(i.Unit), " "))
+}
+
 // AddAmountByName adds add.Quantity to the open line of add's name and unit
 // on add.ListID, or makes that line from add when there is none (created).
 // A line without a note takes add's note, one without a grocery link takes
@@ -889,9 +895,7 @@ func (r *ListRepository) AddAmounts(ctx context.Context, batch, userID, listID u
 	// Every name first and in one order, so two batches never hold what the
 	// other waits for.
 	inOrder := append([]models.ListItem(nil), adds...)
-	key := func(i models.ListItem) string {
-		return strings.ToLower(strings.Join(strings.Fields(i.Name), " ") + "|" + strings.Join(strings.Fields(i.Unit), " "))
-	}
+	key := nameKey
 	sort.SliceStable(inOrder, func(a, b int) bool { return key(inOrder[a]) < key(inOrder[b]) })
 	for _, add := range inOrder {
 		if err := lockItemName(ctx, tx, listID, add.Name, add.Unit); err != nil {
