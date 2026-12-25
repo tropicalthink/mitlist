@@ -128,12 +128,10 @@ func (n *Numbers) sendDay(ctx context.Context, d time.Time) error {
 	defer res.Body.Close()
 	if res.StatusCode/100 != 2 {
 		var said struct {
-			Error struct {
-				Code string `json:"code"`
-			} `json:"error"`
+			Error string `json:"error"`
 		}
 		_ = json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&said)
-		return fmt.Errorf("staffroom answered %d %s", res.StatusCode, said.Error.Code)
+		return fmt.Errorf("staffroom answered %d %s", res.StatusCode, said.Error)
 	}
 	_, err = n.db.Exec(ctx, `INSERT INTO numbers_sent (day) VALUES ($1) ON CONFLICT (day) DO UPDATE SET sent_at = now()`, d)
 	return err
