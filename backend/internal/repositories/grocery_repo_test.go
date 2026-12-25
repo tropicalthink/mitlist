@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -14,42 +13,6 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
-
-func TestGroceryRepository_NextVersion_FirstInsert(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroceryRepository(mock)
-
-	groupID := fixedUUID()
-
-	rows := pgxmock.NewRows([]string{"current_version"}).AddRow(int64(1))
-
-	mock.ExpectQuery("INSERT INTO grocery_versions \\(group_id, current_version\\)").
-		WithArgs(groupID).
-		WillReturnRows(rows)
-
-	got, err := repo.NextVersion(context.Background(), groupID)
-	require.NoError(t, err)
-	assert.Equal(t, int64(1), got)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroceryRepository_NextVersion_Increment(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroceryRepository(mock)
-
-	groupID := fixedUUID()
-
-	rows := pgxmock.NewRows([]string{"current_version"}).AddRow(int64(8))
-
-	mock.ExpectQuery("INSERT INTO grocery_versions \\(group_id, current_version\\)").
-		WithArgs(groupID).
-		WillReturnRows(rows)
-
-	got, err := repo.NextVersion(context.Background(), groupID)
-	require.NoError(t, err)
-	assert.Equal(t, int64(8), got)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
 
 func TestGroceryRepository_CurrentVersion_Found(t *testing.T) {
 	mock := newMockDB(t)
@@ -101,28 +64,9 @@ func TestGroceryRepository_CurrentVersion_DBError(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestGroceryRepository_WithTxCommits(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroceryRepository(mock)
-
-	groupID := fixedUUID()
-	rows := pgxmock.NewRows([]string{"current_version"}).AddRow(int64(1))
-	mock.ExpectBegin()
-	mock.ExpectQuery("INSERT INTO grocery_versions \\(group_id, current_version\\)").
-		WithArgs(groupID).
-		WillReturnRows(rows)
-	mock.ExpectCommit()
-
-	err := repo.WithTx(context.Background(), func(txRepo *GroceryRepository) error {
-		got, err := txRepo.NextVersion(context.Background(), groupID)
-		assert.Equal(t, int64(1), got)
-		return err
-	})
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroceryRepository_InsertCorrection_NormalizesClientSource(t *testing.T) {
+// A correction and what it changes are one transaction, whose rows take the
+// version that is made in it.
+func TestGroceryEdit_IsSavedAsOneVersion(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroceryRepository(mock)
 
@@ -132,23 +76,21 @@ func TestGroceryRepository_InsertCorrection_NormalizesClientSource(t *testing.T)
 	correctionID := uuid.MustParse("33333333-3333-3333-3333-333333333333")
 	correctedValue := json.RawMessage(`{"alias_text":"vollmilch"}`)
 
+	mock.ExpectBegin()
+	mock.ExpectQuery("INSERT INTO grocery_versions \\(group_id, current_version\\)").
+		WithArgs(groupID).
+		WillReturnRows(pgxmock.NewRows([]string{"current_version"}).AddRow(int64(8)))
 	mock.ExpectExec("INSERT INTO corrections").
-		WithArgs(
-			correctionID,
-			groupID,
-			&userID,
-			"household",
-			"alias",
-			"Vollmilch",
-			&canonicalID,
-			[]byte(correctedValue),
-			"manual_review",
-			int64(4),
-			pgxmock.AnyArg(),
-		).
+		WithArgs(groupID, correctionID, &userID, "household", "alias", "Vollmilch", &canonicalID,
+			[]byte(correctedValue), "manual_review", pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectExec("canonical_item_id = EXCLUDED.canonical_item_id").
+		WithArgs(groupID, pgxmock.AnyArg(), canonicalID, "vollmilch", "de", "correction", pgxmock.AnyArg()).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectCommit()
 
-	err := repo.InsertCorrection(context.Background(), &models.Correction{
+	edit := repo.Edit(groupID)
+	require.NoError(t, edit.AddCorrection(&models.Correction{
 		ID:                      correctionID,
 		GroupID:                 groupID,
 		UserID:                  &userID,
@@ -158,34 +100,11 @@ func TestGroceryRepository_InsertCorrection_NormalizesClientSource(t *testing.T)
 		ResolvedCanonicalItemID: &canonicalID,
 		CorrectedValue:          correctedValue,
 		Source:                  "client",
-		CreatedAt:               time.Now().UTC(),
-	}, 4)
+	}))
+	edit.UpsertAlias(canonicalID, "vollmilch", "de", "correction")
+	version, err := edit.Save(context.Background())
 	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroceryRepository_UpsertAliasUpdatesCanonicalOnConflict(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroceryRepository(mock)
-
-	groupID := fixedUUID()
-	canonicalID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
-
-	mock.ExpectExec("canonical_item_id = EXCLUDED.canonical_item_id").
-		WithArgs(
-			pgxmock.AnyArg(),
-			groupID,
-			canonicalID,
-			"melk",
-			"de",
-			"correction",
-			int64(2),
-			pgxmock.AnyArg(),
-		).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-
-	err := repo.UpsertAlias(context.Background(), groupID, canonicalID, "melk", "de", "correction", 2)
-	require.NoError(t, err)
+	assert.Equal(t, int64(8), version)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

@@ -48,6 +48,19 @@ func ahead(ctx context.Context, db DBTX, statements ...trip.Statement) error {
 	return d.Ahead(ctx, statements...)
 }
 
+// keeping remembers value, an SQL expression, for the statements that follow
+// it in its transaction, which read it with kept: what one of them has to know
+// of an earlier one does not have to come here and go back.
+func keeping(name, value string, args ...any) trip.Statement {
+	return trip.Statement{SQL: "SELECT set_config('mitlist." + name + "', (" + value + ")::text, true)", Args: args}
+}
+
+// kept is what keeping remembered, as an SQL expression of type as; NULL for
+// nothing.
+func kept(name, as string) string {
+	return "NULLIF(current_setting('mitlist." + name + "', true), '')::" + as
+}
+
 // oneRow reads the one row an Exactly(1) statement answers with.
 func oneRow(fields ...any) func(pgx.Rows) error {
 	return func(rows pgx.Rows) error {

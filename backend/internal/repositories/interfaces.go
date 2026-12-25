@@ -12,6 +12,8 @@ import (
 
 // UserRepo is the interface for user repository operations.
 type UserRepo interface {
+	// UpdateProfile saves how a person is shown and what they chose.
+	UpdateProfile(ctx context.Context, user *models.User, with ProfileEdit) error
 	CreateGuest(ctx context.Context, user *models.User, timeZone string, session ...trip.Statement) error
 	Create(ctx context.Context, user *models.User) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
@@ -134,6 +136,10 @@ type GroupRepo interface {
 	EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error
 	// RecordHouseholdChange keeps a change to the household for the feed.
 	RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error
+	// CreateHousehold saves a new group with its first member, both or neither.
+	CreateHousehold(ctx context.Context, group *models.Group, first *models.GroupMembership) error
+	// SaveGroup is UpdateGroup with what goes with it, all or nothing.
+	SaveGroup(ctx context.Context, group *models.Group, with GroupEdit) error
 	// ListFormerHouseholds is where a person used to live and has money.
 	ListFormerHouseholds(ctx context.Context, userID uuid.UUID) ([]models.FormerHousehold, error)
 	// ListMoneyPeople names who a person has money with in a household.
@@ -175,6 +181,8 @@ type ListRepo interface {
 	SetListArchived(ctx context.Context, id, actorID uuid.UUID, archived bool) error
 	CreateItem(ctx context.Context, item *models.ListItem) error
 	CreateItems(ctx context.Context, items []models.ListItem) error
+	// CreateListWithItems saves a new list and what is on it, all or nothing.
+	CreateListWithItems(ctx context.Context, list *models.List, items []models.ListItem) error
 	BulkMarkItemsChecked(ctx context.Context, userID uuid.UUID, itemIDs []uuid.UUID) ([]CheckedItemRef, error)
 	GetItemByID(ctx context.Context, id uuid.UUID) (*models.ListItem, error)
 	GetItemEvenDeleted(ctx context.Context, id uuid.UUID) (*models.ListItem, error)
@@ -431,7 +439,6 @@ type AttachmentRepo interface {
 	Reserve(ctx context.Context, a *models.Attachment, limitBytes int64) error
 	GetStorageUsage(ctx context.Context, groupID uuid.UUID) (*models.AttachmentStorageUsage, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*models.Attachment, error)
-	UpdateObjectKey(ctx context.Context, id uuid.UUID, objectKey string) error
 	UpdateContentType(ctx context.Context, id uuid.UUID, contentType string) error
 	FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error
 	MarkFailed(ctx context.Context, id uuid.UUID) error

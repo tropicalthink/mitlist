@@ -167,18 +167,7 @@ func (s *GroupService) CreateGroup(ctx context.Context, userID uuid.UUID, input 
 	}); done || err != nil {
 		return group, err
 	}
-	// Both or neither: a household saved without its first member is one
-	// nobody can open.
-	if err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-		if err := repo.CreateGroup(ctx, group); err != nil {
-			return err
-		}
-		return repo.CreateMembership(ctx, &models.GroupMembership{
-			GroupID: group.ID,
-			UserID:  userID,
-			Role:    "member",
-		})
-	}); err != nil {
+	if err := s.groupRepo.CreateHousehold(ctx, group, &models.GroupMembership{UserID: userID, Role: "member"}); err != nil {
 		return nil, err
 	}
 	publishDomainEvent(s.hub, "group:created", group.ID, map[string]string{"group_id": group.ID.String()})
@@ -328,45 +317,24 @@ func (s *GroupService) UpdateGroup(ctx context.Context, userID, groupID uuid.UUI
 		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
 	}
 
+	with := repositories.GroupEdit{TimeZone: input.TimeZone}
 	if changingCurrency {
-		err = s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
-			// Stored amounts carry no currency of their own: every expense,
-			// settlement and recurring expense counts in the household's. A
-			// new currency would relabel what everyone owes, so it is chosen
-			// before any money is recorded. The lock makes a first expense
-			// being added right now either seen here or refused itself.
-			if err := repo.LockGroup(ctx, groupID); err != nil {
-				return err
-			}
-			recorded, err := repo.HasMoneyRecords(ctx, groupID)
-			if err != nil {
-				return err
-			}
-			if recorded {
-				return &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
-			}
-			return repo.UpdateGroup(ctx, group)
-		})
-	} else {
-		err = s.groupRepo.UpdateGroup(ctx, group)
+		with.NewCurrency = &api.ValidationError{Field: "currency", Message: "the household currency can only change before any expense, settlement or recurring expense is recorded"}
 	}
-	if err != nil {
+	if input.TimeZone != nil && *input.TimeZone != group.TimeZone {
+		changed = append(changed, "time_zone")
+	}
+	if len(changed) > 0 {
+		with.News = &models.HouseholdChange{
+			GroupID: groupID, Kind: models.HouseholdChangeHouseholdEdited, ActorID: userID,
+			Title: group.Name, Detail: strings.Join(changed, ","),
+		}
+	}
+	if err := s.groupRepo.SaveGroup(ctx, group, with); err != nil {
 		return nil, err
 	}
 	if input.TimeZone != nil {
-		if *input.TimeZone != group.TimeZone {
-			changed = append(changed, "time_zone")
-		}
-		if err := s.groupRepo.SetTimeZone(ctx, groupID, *input.TimeZone); err != nil {
-			return nil, err
-		}
 		group.TimeZone = *input.TimeZone
-	}
-	if len(changed) > 0 {
-		s.recordChange(ctx, models.HouseholdChange{
-			GroupID: groupID, Kind: models.HouseholdChangeHouseholdEdited, ActorID: userID,
-			Title: group.Name, Detail: strings.Join(changed, ","),
-		})
 	}
 	publishDomainEvent(s.hub, "group:updated", group.ID, map[string]string{"group_id": group.ID.String()})
 	return group, nil

@@ -61,7 +61,6 @@ func newSeniorityWorld(t *testing.T) seniorityWorld {
 	w.money, _ = newFinanceRouter(t)
 	w.chores, _ = newChoreRouter(t)
 	sections := services.NewSectionService(repositories.NewSectionRepository(testDB), newTestGroupRepo(), sse.New())
-	sections.SetChangeRecorder(newTestGroupRepo())
 	w.sections = chi.NewRouter()
 	w.sections.Use(testAuthMiddleware)
 	w.sections.Route("/api/v1", NewSectionHandler(sections).RegisterRoutes)

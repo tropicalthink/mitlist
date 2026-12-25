@@ -24,6 +24,38 @@ func (m *MockGroupRepo) WithTx(ctx context.Context, fn func(txRepo repositories.
 	return fn(m)
 }
 
+// CreateHousehold is an expected CreateGroup and CreateMembership.
+func (m *MockGroupRepo) CreateHousehold(ctx context.Context, group *models.Group, first *models.GroupMembership) error {
+	if err := m.CreateGroup(ctx, group); err != nil {
+		return err
+	}
+	first.GroupID = group.ID
+	return m.CreateMembership(ctx, first)
+}
+
+// SaveGroup is an expected UpdateGroup, and what goes with it.
+func (m *MockGroupRepo) SaveGroup(ctx context.Context, group *models.Group, with repositories.GroupEdit) error {
+	if with.NewCurrency != nil {
+		if recorded, err := m.HasMoneyRecords(ctx, group.ID); err != nil {
+			return err
+		} else if recorded {
+			return with.NewCurrency
+		}
+	}
+	if err := m.UpdateGroup(ctx, group); err != nil {
+		return err
+	}
+	if with.TimeZone != nil {
+		if err := m.SetTimeZone(ctx, group.ID, *with.TimeZone); err != nil {
+			return err
+		}
+	}
+	if with.News != nil {
+		return m.RecordHouseholdChange(ctx, *with.News)
+	}
+	return nil
+}
+
 func (m *MockGroupRepo) LockGroup(ctx context.Context, groupID uuid.UUID) error {
 	args := m.Called(ctx, groupID)
 	return args.Error(0)

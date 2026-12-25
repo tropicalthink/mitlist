@@ -177,7 +177,10 @@ func (s *AttachmentService) CreateUploadIntent(ctx context.Context, user *models
 	}
 
 	reservationExpiresAt := time.Now().Add(20 * time.Minute)
+	id := uuid.New()
 	a := &models.Attachment{
+		ID:                   id,
+		ObjectKey:            buildObjectKey(in.GroupID, id, in.Filename),
 		GroupID:              in.GroupID,
 		UserID:               user.ID,
 		Purpose:              in.Purpose,
@@ -187,9 +190,6 @@ func (s *AttachmentService) CreateUploadIntent(ctx context.Context, user *models
 		ReservationExpiresAt: &reservationExpiresAt,
 	}
 
-	// Create a placeholder object key using a generated attachment id in DB.
-	// We will fill ObjectKey once we have the ID.
-	a.ObjectKey = "pending"
 	if err := s.repo.Reserve(ctx, a, s.storageLimitBytes()); err != nil {
 		if errors.Is(err, repositories.ErrStorageQuotaExceeded) {
 			return nil, &api.ValidationError{Message: "household storage limit exceeded"}
@@ -197,17 +197,8 @@ func (s *AttachmentService) CreateUploadIntent(ctx context.Context, user *models
 		return nil, err
 	}
 
-	objectKey := buildObjectKey(in.GroupID, a.ID, in.Filename)
-	a.ObjectKey = objectKey
-
-	if err := s.repo.UpdateObjectKey(ctx, a.ID, objectKey); err != nil {
-		_ = s.repo.MarkFailed(ctx, a.ID)
-		_ = s.repo.Delete(ctx, a.ID)
-		return nil, err
-	}
-
 	expires := 5 * time.Minute
-	uploadURL := s.storage.GetUploadURL(objectKey, in.ContentType, in.ByteSize, expires)
+	uploadURL := s.storage.GetUploadURL(a.ObjectKey, in.ContentType, in.ByteSize, expires)
 	if uploadURL == "" {
 		_ = s.repo.MarkFailed(ctx, a.ID)
 		_ = s.repo.Delete(ctx, a.ID)
@@ -216,7 +207,7 @@ func (s *AttachmentService) CreateUploadIntent(ctx context.Context, user *models
 
 	return &UploadIntent{
 		Attachment: a,
-		ObjectKey:  objectKey,
+		ObjectKey:  a.ObjectKey,
 		UploadURL:  uploadURL,
 		ExpiresIn:  int(expires.Seconds()),
 	}, nil

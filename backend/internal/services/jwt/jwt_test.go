@@ -129,6 +129,16 @@ func (m *memorySessionStore) RevokeAccess(_ context.Context, jti string, _ time.
 	return nil
 }
 
+func (m *memorySessionStore) End(ctx context.Context, refreshJTI, accessJTI string, until time.Time) error {
+	if refreshJTI != "" {
+		_ = m.Revoke(ctx, refreshJTI)
+	}
+	if accessJTI != "" {
+		return m.RevokeAccess(ctx, accessJTI, until)
+	}
+	return nil
+}
+
 func (m *memorySessionStore) IsAccessActive(_ context.Context, jti string, _ uuid.UUID, _ time.Time) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

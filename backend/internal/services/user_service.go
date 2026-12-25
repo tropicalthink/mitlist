@@ -631,12 +631,18 @@ type UpdateMeInput struct {
 
 // UpdateMe updates the authenticated user's profile fields.
 func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input UpdateMeInput) (*models.User, error) {
-	user, err := s.userRepo.GetByID(ctx, userID)
-	if err != nil {
-		if isNotFound(err) {
-			return nil, &api.NotFoundError{Resource: "user"}
+	var user *models.User
+	if caller, ok := api.UserFromContext(ctx); ok && caller.ID == userID {
+		read := *caller // with the session, just now
+		user = &read
+	} else {
+		var err error
+		if user, err = s.userRepo.GetByID(ctx, userID); err != nil {
+			if isNotFound(err) {
+				return nil, &api.NotFoundError{Resource: "user"}
+			}
+			return nil, err
 		}
-		return nil, err
 	}
 	if !user.IsActive {
 		return nil, &api.ValidationError{Message: "account is inactive"}
@@ -681,39 +687,34 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 		language = input.Language
 	}
 
-	if err := s.userRepo.Update(ctx, user); err != nil {
+	if input.Language != nil {
+		user.Language = language
+	}
+	if err := s.userRepo.UpdateProfile(ctx, user, repositories.ProfileEdit{Language: input.Language != nil, TimeZone: input.TimeZone}); err != nil {
 		return nil, err
 	}
 	if before.FirstName != user.FirstName || before.LastName != user.LastName ||
 		input.AvatarURL != nil {
-		s.publishMemberUpdated(ctx, user.ID)
-	}
-	if input.Language != nil {
-		if err := s.userRepo.SetLanguage(ctx, user.ID, language); err != nil {
-			return nil, err
-		}
-		user.Language = language
-	}
-	if input.TimeZone != nil {
-		if err := s.userRepo.SetTimeZone(ctx, user.ID, *input.TimeZone); err != nil {
-			return nil, err
-		}
+		s.publishMemberUpdated(ctx, user)
 	}
 	return user, nil
 }
 
 // publishMemberUpdated tells the person's households that how they are shown
 // changed, so open apps stop saying the old name. It never fails the change.
-func (s *UserService) publishMemberUpdated(ctx context.Context, userID uuid.UUID) {
+func (s *UserService) publishMemberUpdated(ctx context.Context, user *models.User) {
 	if s.hub == nil {
 		return
 	}
-	households, err := s.userRepo.HouseholdIDs(ctx, userID)
-	if err != nil {
-		return
+	households := user.Households // read with the session
+	if households == nil {
+		var err error
+		if households, err = s.userRepo.HouseholdIDs(ctx, user.ID); err != nil {
+			return
+		}
 	}
 	for _, id := range households {
-		publishDomainEvent(s.hub, "member:updated", id, map[string]string{"user_id": userID.String()})
+		publishDomainEvent(s.hub, "member:updated", id, map[string]string{"user_id": user.ID.String()})
 	}
 }
 

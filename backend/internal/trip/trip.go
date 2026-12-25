@@ -17,6 +17,7 @@ package trip
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -147,6 +148,13 @@ func (w writtenRow) Scan(dest ...any) error {
 	}
 	return err
 }
+
+type firstKey struct{}
+
+// First is for a read that says how far the others with it got: what is asked
+// with the returned context goes at the front of its batch, so that what the
+// others see is at least as new.
+func First(ctx context.Context) context.Context { return context.WithValue(ctx, firstKey{}, true) }
 
 type permitKey struct{}
 
@@ -592,7 +600,8 @@ func setOut(t *journey) {
 	t.pass(0)
 }
 
-// writeLast moves a batch's write to its end, and a change behind that; a
+// writeLast moves what is to go First to a batch's front, its write to its
+// end, and a change behind that; a
 // second write goes alone, and so does one that cannot go with the change.
 func writeLast(batch []*question) (_ []*question, changes bool) {
 	var write, change *question
@@ -607,6 +616,8 @@ func writeLast(batch []*question) (_ []*question, changes bool) {
 			change = q
 		case q.change != nil:
 			alone(q)
+		case !q.writes && q.ctx.Value(firstKey{}) != nil:
+			reads = slices.Insert(reads, 0, q)
 		case !q.writes:
 			reads = append(reads, q)
 		case write == nil:

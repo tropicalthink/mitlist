@@ -87,6 +87,8 @@ type RefreshSessionStore interface {
 	Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error)
 	RevokeUser(ctx context.Context, userID uuid.UUID) error
 	RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error
+	// End is Revoke and RevokeAccess together; an empty jti names nothing.
+	End(ctx context.Context, refreshJTI, accessJTI string, accessExpiresAt time.Time) error
 	IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error)
 }
 
@@ -130,11 +132,32 @@ func (s *postgresSessionStore) IsActive(ctx context.Context, jti string) (bool, 
 }
 
 func (s *postgresSessionStore) Revoke(ctx context.Context, jti string) error {
-	_, err := s.db.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1`, jti)
-	if err != nil {
+	if err := revoking(jti).Run(ctx, s.db); err != nil {
 		return fmt.Errorf("revoke refresh session: %w", err)
 	}
 	return nil
+}
+
+func revoking(jti string) trip.Statement {
+	return trip.Statement{SQL: `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1 AND revoked_at IS NULL`, Args: []any{jti}}
+}
+
+func revokingAccess(jti string, expiresAt time.Time) trip.Statement {
+	return trip.Statement{SQL: `
+		INSERT INTO auth_access_revocations (jti, expires_at) VALUES ($1,$2)
+		ON CONFLICT (jti) DO UPDATE SET expires_at = GREATEST(auth_access_revocations.expires_at, EXCLUDED.expires_at)`,
+		Args: []any{jti, expiresAt}}
+}
+
+func (s *postgresSessionStore) End(ctx context.Context, refreshJTI, accessJTI string, accessExpiresAt time.Time) error {
+	var end []trip.Statement
+	if refreshJTI != "" {
+		end = append(end, revoking(refreshJTI))
+	}
+	if accessJTI != "" {
+		end = append(end, revokingAccess(accessJTI, accessExpiresAt))
+	}
+	return trip.Save(ctx, s.db, end...)
 }
 
 // errNotFresh sends a rotation the careful way.
@@ -281,11 +304,7 @@ func (s *postgresSessionStore) RevokeUser(ctx context.Context, userID uuid.UUID)
 }
 
 func (s *postgresSessionStore) RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error {
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO auth_access_revocations (jti, expires_at) VALUES ($1,$2)
-		ON CONFLICT (jti) DO UPDATE SET expires_at = GREATEST(auth_access_revocations.expires_at, EXCLUDED.expires_at)
-	`, jti, expiresAt)
-	return err
+	return revokingAccess(jti, expiresAt).Run(ctx, s.db)
 }
 
 func (s *postgresSessionStore) IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error) {
@@ -484,17 +503,40 @@ func (s *Service) RevokeRefreshToken(jti string) error {
 }
 
 func (s *Service) RevokeAccessToken(jti string) error {
+	until := time.Now().Add(s.accessTokenLifetime())
 	s.revokedMu.Lock()
-	defer s.revokedMu.Unlock()
-	s.revokedAccess[jti] = time.Now().Add(s.accessTokenLifetime())
+	s.revokedAccess[jti] = until
+	s.revokedMu.Unlock() // every request asks for it: not held while the database is asked
 	if s.sessions != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 		defer cancel()
-		if err := s.sessions.RevokeAccess(ctx, jti, s.revokedAccess[jti]); err != nil {
+		if err := s.sessions.RevokeAccess(ctx, jti, until); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// EndSession is what signing out does: neither the refresh token nor the access
+// token counts from here on, whichever of them is given and ours.
+func (s *Service) EndSession(refreshToken, accessToken string) error {
+	var refreshJTI, accessJTI string
+	if claims, err := s.parse(refreshToken, TokenTypeRefresh); err == nil {
+		refreshJTI = claims.ID
+	}
+	until := time.Now().Add(s.accessTokenLifetime())
+	if claims, err := s.parse(accessToken, TokenTypeAccess); err == nil {
+		accessJTI = claims.ID
+		s.revokedMu.Lock()
+		s.revokedAccess[accessJTI] = until
+		s.revokedMu.Unlock()
+	}
+	if s.sessions == nil || refreshJTI == "" && accessJTI == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
+	defer cancel()
+	return s.sessions.End(ctx, refreshJTI, accessJTI, until)
 }
 
 func (s *Service) RevokeUserSessions(userID uuid.UUID) error {

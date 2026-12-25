@@ -1043,6 +1043,12 @@ func TestFinanceService_UpdateSplit(t *testing.T) {
 	groupID := uuid.New()
 
 	existingSplit := &models.Split{ID: splitID, ExpenseID: expenseID, UserID: otherUserID, Amount: 50}
+	update := func(svc *FinanceService, actorID, userID uuid.UUID, amount int64) error {
+		_, err := svc.UpdateSplit(ctx, actorID, expenseID, splitID, func(split *models.Split) {
+			split.UserID, split.Amount = userID, amount
+		})
+		return err
+	}
 	existingExpense := &models.Expense{ID: expenseID, GroupID: groupID, PayerID: payerID, BaseAmount: 50}
 
 	setup := func(actorID uuid.UUID, role string) (*FinanceService, *mocks.MockFinanceRepo, *mocks.MockGroupRepo) {
@@ -1059,8 +1065,7 @@ func TestFinanceService_UpdateSplit(t *testing.T) {
 	for _, amount := range []int64{75, 0, -5} {
 		t.Run(fmt.Sprintf("payer changing one split's amount to %d is refused", amount), func(t *testing.T) {
 			svc, _, _ := setup(payerID, "member")
-			split := &models.Split{ID: splitID, UserID: otherUserID, Amount: amount}
-			err := svc.UpdateSplit(ctx, payerID, split)
+			err := update(svc, payerID, otherUserID, amount)
 			var valErr *api.ValidationError
 			assert.ErrorAs(t, err, &valErr)
 		})
@@ -1069,16 +1074,14 @@ func TestFinanceService_UpdateSplit(t *testing.T) {
 	t.Run("member who did not pay reassigning split user is denied", func(t *testing.T) {
 		memberID := uuid.New()
 		svc, _, _ := setup(memberID, "member")
-		split := &models.Split{ID: splitID, UserID: memberID, Amount: 50}
-		err := svc.UpdateSplit(ctx, memberID, split)
+		err := update(svc, memberID, memberID, 50)
 		assert.ErrorIs(t, err, api.ErrPermissionDenied)
 	})
 
 	t.Run("an admin whose money is not in it is refused (D-82)", func(t *testing.T) {
 		adminID := uuid.New()
 		svc, _, _ := setup(adminID, "admin")
-		split := &models.Split{ID: splitID, UserID: uuid.New(), Amount: 50}
-		assert.ErrorIs(t, svc.UpdateSplit(ctx, adminID, split), api.ErrPermissionDenied)
+		assert.ErrorIs(t, update(svc, adminID, uuid.New(), 50), api.ErrPermissionDenied)
 	})
 
 	t.Run("the payer reassigning a split to a member succeeds", func(t *testing.T) {
@@ -1087,8 +1090,7 @@ func TestFinanceService_UpdateSplit(t *testing.T) {
 		groupRepo.On("GetMembership", mock.Anything, groupID, newUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateSplit", mock.Anything, mock.AnythingOfType("*models.Split")).Return(nil)
 
-		split := &models.Split{ID: splitID, UserID: newUserID, Amount: 50}
-		require.NoError(t, svc.UpdateSplit(ctx, payerID, split))
+		require.NoError(t, update(svc, payerID, newUserID, 50))
 	})
 }
 

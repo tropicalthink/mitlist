@@ -522,59 +522,25 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 // DeleteRecipe removes a recipe with its ingredients, its steps and the
 // meals planned with it, and returns those meals (id and household only), so
 // the households that planned them hear that they are gone.
-func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
-	tx, err := r.pool.Begin(ctx)
+func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) (plans []models.MealPlan, err error) {
+	of := []any{id}
+	err = trip.Save(ctx, r.pool,
+		trip.Statement{SQL: `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, Args: of},
+		trip.Statement{SQL: `DELETE FROM recipe_steps WHERE recipe_id = $1`, Args: of},
+		// A leftovers night outlives the recipe it reused: it lets go of the
+		// recipe before the meals planned with it are deleted below.
+		trip.Statement{SQL: `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, Args: of},
+		// The recipe's delete would cascade to the other meals too; deleting
+		// them here says which they were.
+		trip.Statement{SQL: `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, Args: of,
+			Rows: func(rows pgx.Rows) (err error) {
+				plans, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (p models.MealPlan, err error) {
+					return p, row.Scan(&p.ID, &p.GroupID)
+				})
+				return err
+			}},
+		trip.Some(notFound("recipe"), `DELETE FROM recipes WHERE id = $1`, id))
 	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx)
-
-	err = trip.Later(ctx, tx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
-	if err != nil {
-		return nil, err
-	}
-
-	err = trip.Later(ctx, tx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// A leftovers night outlives the recipe it reused: it lets go of the
-	// recipe before the meals planned with it are deleted below.
-	err = trip.Later(ctx, tx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
-	if err != nil {
-		return nil, err
-	}
-
-	// The recipe's delete would cascade to the other meals too; deleting
-	// them here says which they were.
-	rows, err := tx.Query(ctx, `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, id)
-	if err != nil {
-		return nil, err
-	}
-	var plans []models.MealPlan
-	for rows.Next() {
-		var p models.MealPlan
-		if err := rows.Scan(&p.ID, &p.GroupID); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		plans = append(plans, p)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)
-	if err != nil {
-		return nil, err
-	}
-	if cmd.RowsAffected() == 0 {
-		return nil, notFound("recipe")
-	}
-
-	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	return plans, nil
@@ -834,26 +800,9 @@ func (r *RecipeRepo) UpdateCollection(ctx context.Context, c *models.Collection)
 
 // DeleteCollection removes a collection and its recipe associations by ID.
 func (r *RecipeRepo) DeleteCollection(ctx context.Context, id uuid.UUID) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	_, err = tx.Exec(ctx, `DELETE FROM collection_recipes WHERE collection_id = $1`, id)
-	if err != nil {
-		return err
-	}
-
-	cmd, err := tx.Exec(ctx, `DELETE FROM collections WHERE id = $1`, id)
-	if err != nil {
-		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return notFound("collection")
-	}
-
-	return tx.Commit(ctx)
+	return trip.Save(ctx, r.pool,
+		trip.Statement{SQL: `DELETE FROM collection_recipes WHERE collection_id = $1`, Args: []any{id}},
+		trip.Some(notFound("collection"), `DELETE FROM collections WHERE id = $1`, id))
 }
 
 // CreateRecipeShare inserts a new recipe share.

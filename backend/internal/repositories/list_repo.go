@@ -36,9 +36,25 @@ func (r *ListRepository) CreateList(ctx context.Context, list *models.List) erro
 	list.CreatedAt = now
 	list.UpdatedAt = now
 
-	query := `INSERT INTO lists (id, group_id, name, type, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)`
-	_, err := r.pool.Exec(ctx, query, list.ID, list.GroupID, list.Name, list.Type, list.CreatedAt, list.UpdatedAt)
+	_, err := r.pool.Exec(ctx, insertList, list.ID, list.GroupID, list.Name, list.Type, list.CreatedAt, list.UpdatedAt)
 	return err
+}
+
+const insertList = `INSERT INTO lists (id, group_id, name, type, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)`
+
+// CreateListWithItems saves a new list and what is on it, all or nothing.
+func (r *ListRepository) CreateListWithItems(ctx context.Context, list *models.List, items []models.ListItem) error {
+	list.ID = newIfNil(list.ID)
+	list.CreatedAt = time.Now().UTC()
+	list.UpdatedAt = list.CreatedAt
+	save := []trip.Statement{{SQL: insertList, Args: []any{list.ID, list.GroupID, list.Name, list.Type, list.CreatedAt, list.UpdatedAt}}}
+	if len(items) > 0 {
+		for i := range items {
+			items[i].ListID = list.ID
+		}
+		save = append(save, insertingItems(items))
+	}
+	return trip.Save(ctx, r.pool, save...)
 }
 
 // scanList reads a lists row selected as id, group_id, name, type,
@@ -221,33 +237,18 @@ func (r *ListRepository) ListListsByGroupAndRemindAtRange(ctx context.Context, g
 // HardDeleteList permanently deletes a list by ID with its items. It returns
 // the photos of those items, deleted ones included, that nothing else shows,
 // which the caller deletes with their files.
-func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	rows, err := tx.Query(ctx, `
-		SELECT DISTINCT lia.attachment_id
-		FROM list_item_attachments lia
-		JOIN list_items li ON li.id = lia.list_item_id
-		WHERE li.list_id = $1`, id)
-	if err != nil {
-		return nil, fmt.Errorf("list item photos of list: %w", err)
-	}
-	photos, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
-	if err != nil {
-		return nil, fmt.Errorf("list item photos of list: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM lists WHERE id = $1`, id); err != nil {
-		return nil, err
-	}
-	orphans, err := unlinkedAttachments(ctx, tx, photos)
-	if err != nil {
-		return nil, err
-	}
-	return orphans, tx.Commit(ctx)
+func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) (orphans []uuid.UUID, err error) {
+	return orphans, trip.Save(ctx, r.pool,
+		keeping("photos", `
+			SELECT array_agg(DISTINCT lia.attachment_id)
+			FROM list_item_attachments lia
+			JOIN list_items li ON li.id = lia.list_item_id
+			WHERE li.list_id = $1`, id),
+		trip.Statement{SQL: `DELETE FROM lists WHERE id = $1`, Args: []any{id}},
+		trip.Statement{SQL: unlinkedAmong(kept("photos", "uuid[]")), Rows: func(rows pgx.Rows) (err error) {
+			orphans, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			return err
+		}})
 }
 
 // SetListArchived sets or clears the archived_at timestamp for a list.

@@ -262,3 +262,17 @@ func (m *MockListRepo) CostSummary(ctx context.Context, listID uuid.UUID) (int, 
 func (m *MockListRepo) ChangeItemsAhead(context.Context, uuid.UUID, []*repositories.ItemChange, ...trip.Statement) (map[uuid.UUID]models.List, error) {
 	return nil, trip.ErrWaits
 }
+
+
+// CreateListWithItems is an expected CreateList and a CreateItem per item.
+func (m *MockListRepo) CreateListWithItems(ctx context.Context, list *models.List, items []models.ListItem) error {
+	if err := m.CreateList(ctx, list); err != nil {
+		return err
+	}
+	for i := range items {
+		if err := m.CreateItem(ctx, &items[i]); err != nil {
+			return err
+		}
+	}
+	return nil
+}

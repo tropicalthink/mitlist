@@ -557,17 +557,8 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Revoke the refresh token first.
-	claims, err := h.jwtService.ValidateRefreshToken(refreshCredential(r, req.RefreshToken))
-	if err == nil {
-		_ = h.jwtService.RevokeRefreshToken(claims.ID)
-	}
-
-	// Also revoke the access token if one is present in the request.
-	if accessToken := middleware.ExtractToken(r); accessToken != "" {
-		if accessClaims, err := h.jwtService.ParseAccessToken(accessToken); err == nil {
-			_ = h.jwtService.RevokeAccessToken(accessClaims.ID)
-		}
+	if err := h.jwtService.EndSession(refreshCredential(r, req.RefreshToken), middleware.ExtractToken(r)); err != nil {
+		log.Error().Err(err).Msg("sign-out was not saved")
 	}
 
 	clearBrowserRefreshCookie(w, r)

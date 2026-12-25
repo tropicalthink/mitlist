@@ -414,6 +414,27 @@ func (r *UserRepository) HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid
 }
 
 // SetTimeZone stores the IANA zone the user's device reported.
+// ProfileEdit is what goes with an edit of a person's profile.
+type ProfileEdit struct {
+	// Language says that user.Language is a new one, nil included.
+	Language bool
+	// TimeZone is their device's, nil when it was not said.
+	TimeZone *string
+}
+
+// UpdateProfile saves how a person is shown and what they chose, all or
+// nothing, and nothing else of them.
+func (r *UserRepository) UpdateProfile(ctx context.Context, user *models.User, with ProfileEdit) error {
+	user.UpdatedAt = time.Now().UTC()
+	return trip.Some(notFound("user"), `
+		UPDATE users
+		SET first_name = $2, last_name = $3, avatar_url = $4, tips_emails_enabled = $5, updated_at = $6,
+		    language = CASE WHEN $7 THEN $8 ELSE language END, time_zone = COALESCE($9, time_zone)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		user.ID, user.FirstName, user.LastName, user.AvatarURL, user.TipsEmailsEnabled, user.UpdatedAt,
+		with.Language, user.Language, with.TimeZone).Run(ctx, r.db)
+}
+
 func (r *UserRepository) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
 	_, err := r.db.Exec(ctx, `UPDATE users SET time_zone = $2 WHERE id = $1 AND deleted_at IS NULL`, id, zone)
 	return err

@@ -97,9 +97,12 @@ func TestListFollow_BigHouseDigestReachesFollowers(t *testing.T) {
 	}
 	list := createFollowTestList(t, w.flat1.ID, "Groceries")
 	follows := repositories.NewListFollowRepository(testDB)
-	require.NoError(t, follows.RecordOpened(ctx, list, w.bob.ID))
-	require.NoError(t, follows.RecordOpened(ctx, list, carol.ID))
-	require.NoError(t, follows.SetNotify(ctx, list, carol.ID, false))
+	_, err := follows.RecordOpened(ctx, list, w.bob.ID)
+	require.NoError(t, err)
+	_, err = follows.RecordOpened(ctx, list, carol.ID)
+	require.NoError(t, err)
+	_, err = follows.SetNotify(ctx, list, carol.ID, false)
+	require.NoError(t, err)
 
 	notifications := repositories.NewNotificationRepository(testDB)
 	require.NoError(t, notifications.QueueListItemNotification(ctx, w.flat1.ID, w.alice.ID, list, "Alice", "Groceries", "Milk"))
@@ -113,10 +116,11 @@ func TestListFollow_BigHouseDigestReachesFollowers(t *testing.T) {
 	assert.Zero(t, rec.group, "a big household's digest is not sent to everyone")
 	require.Len(t, rec.users, 1)
 	assert.Equal(t, []uuid.UUID{w.bob.ID}, rec.users[0])
-	aliceFollow, err := follows.Get(ctx, list, w.alice.ID)
-	require.NoError(t, err)
-	assert.True(t, aliceFollow.Notify, "adding to a list follows it")
-	assert.Equal(t, 10, aliceFollow.Members)
+	var aliceFollows bool
+	require.NoError(t, testDB.QueryRow(ctx, `
+		SELECT opened_at IS NOT NULL AND notify IS NULL FROM list_notification_follows WHERE list_id = $1 AND user_id = $2`,
+		list, w.alice.ID).Scan(&aliceFollows))
+	assert.True(t, aliceFollows, "adding to a list follows it")
 
 	var got followResponse
 	resp := execRequest(t, newListFollowRouter(), "POST", fmt.Sprintf("/lists/%s/notifications/opened", list), nil, generateTestToken(carol.ID))

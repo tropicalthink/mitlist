@@ -53,11 +53,6 @@ func (r *fakeAttachmentRepo) GetByID(ctx context.Context, id uuid.UUID) (*models
 	return r.attachment, nil
 }
 
-func (r *fakeAttachmentRepo) UpdateObjectKey(ctx context.Context, id uuid.UUID, objectKey string) error {
-	r.attachment.ObjectKey = objectKey
-	return nil
-}
-
 func (r *fakeAttachmentRepo) FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error {
 	if r.finalizeErr != nil {
 		return r.finalizeErr

@@ -25,10 +25,10 @@ func NewGroupHandler(service *services.GroupService) *GroupHandler {
 
 // RegisterRoutes mounts all group routes.
 func (h *GroupHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/groups", h.CreateGroup)
+	r.Post("/groups", middleware.Hasty(h.CreateGroup))
 	r.Get("/groups", h.ListGroups)
 	r.Get("/groups/{id}", h.GetGroup)
-	r.Patch("/groups/{id}", h.UpdateGroup)
+	r.Patch("/groups/{id}", middleware.Hasty(h.UpdateGroup))
 	r.Delete("/groups/{id}", h.DeleteGroup)
 	r.Get("/groups/{id}/members", h.ListMembers)
 	r.Post("/groups/{id}/members", h.InviteMember)

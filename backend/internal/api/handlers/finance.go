@@ -522,24 +522,20 @@ func (h *FinanceHandler) UpdateSplit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := h.service.GetSplit(r.Context(), userID, splitID)
+	expenseID, _ := uuid.Parse(chi.URLParam(r, "id")) // the split says which it is
+	split, err := h.service.UpdateSplit(r.Context(), userID, expenseID, splitID, func(split *models.Split) {
+		if req.UserID != nil {
+			split.UserID = *req.UserID
+		}
+		if req.Amount != nil {
+			split.Amount = *req.Amount
+		}
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-
-	if req.UserID != nil {
-		existing.UserID = *req.UserID
-	}
-	if req.Amount != nil {
-		existing.Amount = *req.Amount
-	}
-
-	if err := h.service.UpdateSplit(r.Context(), userID, existing); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, split)
 }
 
 // DeleteSplit DELETE /api/v1/expenses/{id}/splits/{split_id}

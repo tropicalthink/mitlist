@@ -41,6 +41,23 @@ func (m *MockUserRepo) ProvesAccess(uuid.UUID, string, time.Time) trip.Statement
 	return trip.Statement{}
 }
 
+// UpdateProfile is an expected Update, and SetLanguage and SetTimeZone where
+// they are said.
+func (m *MockUserRepo) UpdateProfile(ctx context.Context, user *models.User, with repositories.ProfileEdit) error {
+	if err := m.Update(ctx, user); err != nil {
+		return err
+	}
+	if with.Language {
+		if err := m.SetLanguage(ctx, user.ID, user.Language); err != nil {
+			return err
+		}
+	}
+	if with.TimeZone != nil {
+		return m.SetTimeZone(ctx, user.ID, *with.TimeZone)
+	}
+	return nil
+}
+
 // CreateGuest is an expected Create, and SetLanguage and SetTimeZone where the
 // guest has them.
 func (m *MockUserRepo) CreateGuest(ctx context.Context, user *models.User, timeZone string, _ ...trip.Statement) error {

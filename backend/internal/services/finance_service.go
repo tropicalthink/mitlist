@@ -1089,39 +1089,52 @@ func (s *FinanceService) CreateSplit(ctx context.Context, userID uuid.UUID, spli
 	return nil
 }
 
-// UpdateSplit modifies an existing split.
-func (s *FinanceService) UpdateSplit(ctx context.Context, userID uuid.UUID, split *models.Split) error {
-	existing, err := s.financeRepo.GetSplitByID(ctx, split.ID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+// UpdateSplit changes a split of expenseID: edit is given it as it is.
+func (s *FinanceService) UpdateSplit(ctx context.Context, userID, expenseID, splitID uuid.UUID, edit func(*models.Split)) (*models.Split, error) {
+	var existing *models.Split
+	var expense *models.Expense
+	var splits []models.Split
+	var notWritable error
+	read := func(ctx context.Context) (err error) {
+		if existing, err = s.financeRepo.GetSplitByID(ctx, splitID); errors.Is(err, pgx.ErrNoRows) {
 			return api.ErrNotFound
 		}
 		return err
 	}
-	expense, splits, err := s.splitsForWrite(ctx, userID, existing.ExpenseID)
-	if err != nil {
-		return err
+	write := func(ctx context.Context) error {
+		expense, splits, notWritable = s.splitsForWrite(ctx, userID, expenseID)
+		return nil
 	}
-	split.ExpenseID = existing.ExpenseID
+	if err := trip.Together(ctx, read, write); err != nil {
+		return nil, err
+	}
+	if existing.ExpenseID != expenseID {
+		expense, splits, notWritable = s.splitsForWrite(ctx, userID, existing.ExpenseID)
+	}
+	if notWritable != nil {
+		return nil, notWritable
+	}
+	split := *existing
+	edit(&split)
 	split.IsSettled = split.UserID == expense.PayerID
-	if err := s.checkSplit(ctx, expense, *split); err != nil {
-		return err
+	if err := s.checkSplit(ctx, expense, split); err != nil {
+		return nil, err
 	}
 	next := make([]models.Split, 0, len(splits))
 	for _, sp := range splits {
 		if sp.ID == split.ID {
-			sp = *split
+			sp = split
 		}
 		next = append(next, sp)
 	}
 	if err := checkSplitSet(expense, next); err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.financeRepo.UpdateSplit(ctx, split); err != nil {
-		return err
+	if err := s.financeRepo.UpdateSplit(ctx, &split); err != nil {
+		return nil, err
 	}
 	s.publishFinanceEvent("expense:split_updated", expense.GroupID, split.ID, "split_id")
-	return nil
+	return &split, nil
 }
 
 // DeleteSplit removes a split.
@@ -1157,7 +1170,7 @@ func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.U
 // them: someone whose money is in it, its payer or someone in its split
 // (D-82).
 func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, []models.Split, error) {
-	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	expense, splits, err := s.expenseAndSplits(ctx, expenseID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil, api.ErrNotFound
@@ -1165,10 +1178,6 @@ func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID u
 		return nil, nil, err
 	}
 	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
-		return nil, nil, err
-	}
-	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expenseID)
-	if err != nil {
 		return nil, nil, err
 	}
 	in := userID == expense.PayerID
