@@ -157,12 +157,16 @@ func TestCredentialScope_OtherHouseholdOutOfReach(t *testing.T) {
 		{http.MethodGet, "/api/v1/lists/" + w.listA.ID.String() + "/items", "", http.StatusOK},
 		{http.MethodGet, "/api/v1/groups/" + a + "/weekly-summary", "", http.StatusOK},
 		{http.MethodGet, "/api/v1/activity?group_id=" + a, "", http.StatusOK},
-		{http.MethodGet, "/api/v1/events?group_id=" + a, "", http.StatusOK},
 		{http.MethodPost, "/api/v1/lists", `{"group_id":"` + a + `","name":"Hardware","type":"shopping"}`, http.StatusCreated},
 	} {
 		rec := w.do(t, c.method, c.path, c.body, token, w.headerA)
 		require.Equalf(t, c.want, rec.Code, "%s %s -> %s", c.method, c.path, rec.Body.String())
 	}
+
+	srv := httptest.NewServer(w.router) // a stream takes its connection over
+	defer srv.Close()
+	code, _ := openFrames(t, srv, w.a.ID, token, "")
+	require.Equal(t, http.StatusOK, code)
 
 	// The person's app session is not scoped.
 	rec = w.do(t, http.MethodGet, "/api/v1/lists/"+w.listB.ID.String()+"/items", "", w.sessionToken, nil)

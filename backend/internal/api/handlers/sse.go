@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -112,11 +114,6 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if _, ok := w.(http.Flusher); !ok {
-		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-		return
-	}
-
 	// Reserve the stream before writing any bytes. The hub tracks both the
 	// authenticated user and the client address, so reconnect storms and a
 	// single browser opening many tabs cannot consume unbounded goroutines.
@@ -127,8 +124,12 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		PresenceDelta: r.URL.Query().Get("presence") == "delta",
 		Unseen:        middleware.IsIntegrationCredential(r.Context()),
 	}
-	ch, accepted := h.hub.TrySubscribeWith(groupID, user.ID.String(), middleware.ExtractIP(r), subscribeOpts)
-	if !accepted {
+	var wants func(string) bool
+	if subscribeOpts.Unseen {
+		wants = credentialEvents(r.Context())
+	}
+	stream := sse.NewStream(user.ID.String(), wants)
+	if !h.hub.Join(groupID, user.ID.String(), middleware.ExtractIP(r), subscribeOpts, stream) {
 		w.Header().Set("Retry-After", "30")
 		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{
 			"error":   "too many active event streams",
@@ -138,12 +139,12 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Subscribe before loading the replay. Events arriving while the query is
-	// running are buffered in ch; the sent-ID set below removes the overlap and
+	// running wait in stream; the sent-ID set below removes the overlap and
 	// guarantees that no mutation falls between the replay and live stream.
 	// Where the log stands, read before the replay: every event of this
 	// household at or below it is in the replay, and every later one is in
-	// the replay or buffered in ch. A cursor read after the replay could pass
-	// an event still waiting in ch, and a client dropping right after it
+	// the replay or waiting in stream. A cursor read after the replay could
+	// pass an event still waiting there, and a client dropping right after it
 	// would never get that event.
 	head, headErr := h.hub.Head(r.Context())
 	replay, replayErr := h.hub.Replay(r.Context(), groupID, lastEventID, h.replayLimit+1)
@@ -159,7 +160,7 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		replayErr = sse.ErrCursorExpired
 	}
 	if replayErr != nil {
-		h.hub.Unsubscribe(groupID, ch)
+		h.hub.Leave(groupID, stream)
 		if errors.Is(replayErr, sse.ErrCursorExpired) {
 			w.Header().Set("X-SSE-Cursor-Reset", "true")
 			api.RespondJSON(w, http.StatusConflict, map[string]any{
@@ -177,51 +178,20 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no") // disable nginx buffering
 
-	rc := http.NewResponseController(w)
-
-	// write emits one SSE frame with a bounded per-write deadline. A half-open
-	// connection's stuck write fails after the budget instead of parking this
-	// goroutine forever (the global server WriteTimeout doesn't apply here —
-	// SSE is long-lived — so we bound each write individually).
-	const writeBudget = 15 * time.Second
-	write := func(frame string) bool {
-		if err := rc.SetWriteDeadline(time.Now().Add(writeBudget)); err != nil {
-			return false
-		}
-		if _, err := fmt.Fprint(w, frame); err != nil {
-			return false
-		}
-		if err := rc.Flush(); err != nil {
-			return false
-		}
-		return true
-	}
-
-	defer func() {
-		h.hub.Unsubscribe(groupID, ch)
-		// Tell everyone still on the board that this viewer left.
-		h.hub.BroadcastPresence(groupID)
-	}()
-	// What the replay sent may be waiting in ch as well. After that the hub
-	// hands on each event once.
-	sentIDs := make(map[string]struct{}, len(replay))
+	// Everything the stream starts with goes in one write. First a ping, so the
+	// client knows the stream is live, then the replay.
+	var opening bytes.Buffer
+	opening.WriteString(": ping\n\n")
+	replayed := make(map[string]struct{}, len(replay))
 	for _, event := range replay {
 		if event.ID != "" {
-			sentIDs[event.ID] = struct{}{}
+			replayed[event.ID] = struct{}{}
 		}
-	}
-
-	// Send an initial ping so the client knows the stream is live.
-	if !write(": ping\n\n") {
-		return
-	}
-	for _, event := range replay {
-		if !integrationMayReceiveEvent(r, event.Type) {
+		if wants != nil && !wants(event.Type) {
 			continue
 		}
-		data, marshalErr := json.Marshal(event)
-		if marshalErr != nil || !write(sseFrame(event.ID, data)) {
-			return
+		if frame, err := sse.NewFrame(event); err == nil {
+			opening.Write(frame.Wire)
 		}
 	}
 
@@ -230,107 +200,149 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// instead of refetching everything. Skipped when the replay already
 	// ended at or past it. Old clients skip a frame without data.
 	if headErr == nil && head != "" && headAhead(head, replay) {
-		if !write("id: " + head + "\n\n") {
-			return
-		}
+		opening.WriteString("id: " + head + "\n\n")
 	}
 
 	// A stream that takes deltas starts from the whole set.
-	writePresence := func() bool {
-		ev, err := h.hub.PresenceEvent(groupID)
-		if err != nil {
-			return true
+	if subscribeOpts.PresenceDelta {
+		if frame, err := h.hub.PresenceFrame(groupID); err == nil {
+			opening.Write(frame.Wire)
 		}
-		data, err := json.Marshal(ev)
-		if err != nil {
-			return true
-		}
-		return write(fmt.Sprintf("data: %s\n\n", data))
 	}
-	if subscribeOpts.PresenceDelta && !writePresence() {
+
+	// The connection is the stream's from here on, and the request is over: an
+	// open app would otherwise keep all that serving a request takes (its
+	// buffers, its contexts and a goroutine as deep as the middleware) while
+	// it says nothing.
+	conn, err := takeOver(w)
+	if err != nil {
+		h.hub.Leave(groupID, stream)
+		api.RespondError(w, fmt.Errorf("sse: take over the connection: %w", err))
 		return
 	}
+	open := &openStream{
+		SSEHandler: h, stream: stream, group: parsedGroupID, user: user.ID,
+		signedIn: signedIn, wholePresence: !subscribeOpts.PresenceDelta,
+	}
+	open.timer = time.AfterFunc(time.Hour, open.tick)
+	chunked := r.ProtoAtLeast(1, 1)
+	stream.Open(conn, chunked, responseHead(w.Header(), chunked), opening.Bytes(), replayed, open.gone)
+	open.timer.Reset(h.keepAlive)
 	// Announce presence now that this client is subscribed; the broadcast also
 	// delivers the current roster to the just-connected viewer.
 	h.hub.BroadcastPresence(groupID)
 
 	// Who is out shopping right now, for a viewer who connects mid-trip. Sent
 	// only while someone is, so most streams never carry it.
-	if len(h.hub.Shoppers(groupID)) > 0 && integrationMayReceiveEvent(r, sse.ShoppingEventType) {
+	if len(h.hub.Shoppers(groupID)) > 0 && (wants == nil || wants(sse.ShoppingEventType)) {
 		if ev, err := h.hub.ShoppingEvent(groupID); err == nil {
-			if data, err := json.Marshal(ev); err == nil && !write(sseFrame("", data)) {
-				return
+			if frame, err := sse.NewFrame(ev); err == nil {
+				stream.Say(frame.Wire)
 			}
 		}
 	}
+}
 
-	ticker := time.NewTicker(h.keepAlive)
-	defer ticker.Stop()
-	var sinceAccessCheck time.Duration
-	// A delta stream gets the whole set again every presenceResyncTicks
-	// keep-alives, which mends a delta lost to a full channel.
-	ticks := 0
-
+// takeOver takes the connection out of the HTTP server's hands.
+func takeOver(w http.ResponseWriter) (net.Conn, error) {
+	// The server's own writer, under what the middleware put around it.
 	for {
-		select {
-		case <-r.Context().Done():
+		around, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			break
+		}
+		w = around.Unwrap()
+	}
+	server, ok := w.(http.Hijacker)
+	if !ok {
+		return nil, errors.New("streaming unsupported")
+	}
+	conn, _, err := server.Hijack()
+	if err != nil {
+		return nil, err
+	}
+	// The server's limits on reading a request and writing an answer.
+	return conn, conn.SetDeadline(time.Time{})
+}
+
+// responseHead is the head of the answer, with what the middleware set.
+func responseHead(header http.Header, chunked bool) []byte {
+	var b bytes.Buffer
+	b.WriteString("HTTP/1.1 200 OK\r\n")
+	header.Set("Date", time.Now().UTC().Format(http.TimeFormat))
+	header.Set("Connection", "close")
+	if chunked {
+		header.Set("Transfer-Encoding", "chunked")
+	}
+	_ = header.Write(&b)
+	b.WriteString("\r\n")
+	return b.Bytes()
+}
+
+// openStream keeps a stream alive, and its access checked.
+type openStream struct {
+	*SSEHandler
+	stream      *sse.Stream
+	group, user uuid.UUID
+	signedIn    func(context.Context) bool
+	// wholePresence: an app from before deltas, which is told everyone online
+	// on every keep-alive.
+	wholePresence bool
+	timer         *time.Timer
+	ticks         int
+	unchecked     time.Duration // how long ago access was checked
+}
+
+var keepAliveFrame = []byte(": keep-alive\n\n")
+
+// tick sends what keeps proxies from closing a quiet connection.
+func (o *openStream) tick() {
+	if o.stream.Ended() {
+		return
+	}
+	o.ticks++
+	o.stream.ForgetReplay()
+	if o.unchecked += o.keepAlive; o.unchecked >= o.accessCheck {
+		o.unchecked = 0
+		if !o.mayStay() {
+			o.stream.End()
 			return
-		case <-ticker.C:
-			// Every accessCheck the stream re-proves its access, so a revoked
-			// session or credential, a deleted account or a membership that
-			// ended without an event loses the stream within that interval.
-			// A failed lookup keeps it; the next check asks again.
-			sinceAccessCheck += h.keepAlive
-			if sinceAccessCheck >= h.accessCheck {
-				sinceAccessCheck = 0
-				if !signedIn(r.Context()) {
-					return
-				}
-				if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); errors.Is(err, pgx.ErrNoRows) {
-					return
-				}
-			}
-			// Keep-alive comment to prevent proxy timeouts.
-			if !write(": keep-alive\n\n") {
-				return
-			}
-			ticks++
-			if subscribeOpts.PresenceDelta {
-				if ticks%presenceResyncTicks == 0 && !writePresence() {
-					return
-				}
-			} else if !writePresence() {
-				return
-			}
-		case event, open := <-ch:
-			if !open {
-				return
-			}
-			var envelope struct {
-				ID      string `json:"id"`
-				Type    string `json:"type"`
-				Payload struct {
-					UserID string `json:"user_id"`
-				} `json:"payload"`
-			}
-			_ = json.Unmarshal(event, &envelope)
-			// The household's own events say when this person stops being a
-			// member. The stream sends that event, which moves their app off
-			// the household, and ends there rather than at the next tick.
-			membershipEnded := envelope.Type == "group:deleted" ||
-				(envelope.Type == "member:removed" || envelope.Type == "member:left") &&
-					envelope.Payload.UserID == user.ID.String()
-			_, duplicate := sentIDs[envelope.ID]
-			if !duplicate && integrationMayReceiveEvent(r, envelope.Type) {
-				if !write(sseFrame(envelope.ID, event)) {
-					return
-				}
-			}
-			if membershipEnded {
-				return
-			}
 		}
 	}
+	say := keepAliveFrame
+	// A delta stream gets the whole set again every presenceResyncTicks
+	// keep-alives, which mends a delta lost to a stream that was behind.
+	if o.wholePresence || o.ticks%presenceResyncTicks == 0 {
+		if frame, err := o.hub.PresenceFrame(o.group.String()); err == nil {
+			say = slices.Concat(keepAliveFrame, frame.Wire)
+		}
+	}
+	if !o.stream.Say(say) {
+		o.stream.End()
+		return
+	}
+	o.timer.Reset(o.keepAlive)
+}
+
+// mayStay has the stream prove its access again, so a revoked session or
+// credential, a deleted account or a membership that ended without an event
+// loses the stream within accessCheck. A look-up that failed keeps it; the
+// next one asks again.
+func (o *openStream) mayStay() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), middleware.RequestDeadline)
+	defer cancel()
+	if !o.signedIn(ctx) {
+		return false
+	}
+	_, err := o.groupRepo.GetMembership(ctx, o.group, o.user)
+	return !errors.Is(err, pgx.ErrNoRows)
+}
+
+// gone tells everyone who is still there that this viewer left.
+func (o *openStream) gone() {
+	o.timer.Stop()
+	o.hub.Leave(o.group.String(), o.stream)
+	o.hub.BroadcastPresence(o.group.String())
 }
 
 // presenceResyncTicks is how many keep-alives (25 s each) pass between the
@@ -366,18 +378,15 @@ func (h *SSEHandler) sessionCheck(r *http.Request, userID uuid.UUID) (func(conte
 	}, nil
 }
 
-// integrationMayReceiveEvent applies the same least-privilege domain scopes
-// to the shared event stream as to REST reads. Interactive app sessions are
-// unrestricted; integration credentials fail closed for unknown event types.
-func integrationMayReceiveEvent(r *http.Request, eventType string) bool {
-	if !middleware.IsIntegrationCredential(r.Context()) {
-		return true
+// credentialEvents says which events ctx's integration may hear. It applies the same least-privilege domain scopes
+// to the shared event stream as to REST reads, and fails closed for unknown
+// event types. Interactive app sessions are unrestricted.
+func credentialEvents(ctx context.Context) func(eventType string) bool {
+	ctx = context.WithoutCancel(ctx)
+	return func(eventType string) bool {
+		domain := eventScopeDomain(eventType)
+		return domain != "" && middleware.CredentialHasScope(ctx, domain+":read")
 	}
-	domain := eventScopeDomain(eventType)
-	if domain == "" {
-		return false
-	}
-	return middleware.CredentialHasScope(r.Context(), domain+":read")
 }
 
 func eventScopeDomain(eventType string) string {
@@ -404,16 +413,6 @@ func eventScopeDomain(eventType string) string {
 	default:
 		return ""
 	}
-}
-
-// sseFrame keeps the old data-only wire shape for transient and legacy
-// events, while adding the standard id field for durable events. Existing
-// clients ignore the additional line and continue parsing data as before.
-func sseFrame(id string, data []byte) string {
-	if id == "" {
-		return fmt.Sprintf("data: %s\n\n", data)
-	}
-	return fmt.Sprintf("id: %s\ndata: %s\n\n", id, data)
 }
 
 // replaysBefore reports whether replay holds an event from before joined.
