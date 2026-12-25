@@ -222,7 +222,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeAssistantReadWrite => 'Lectura y escritura';
 
   @override
-  String get welcomeTagline => 'El truco para convivir.';
+  String get welcomeTagline => 'Lista para convivir.';
 
   @override
   String get welcomeSignIn => 'Iniciar sesión';

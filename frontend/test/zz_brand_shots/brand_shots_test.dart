@@ -29,7 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/full_household.dart';
 import '../support/offline_app.dart';
 
-/// The rebrand's surfaces at 360 wide, light and dark, English and German.
+/// The rebrand's surfaces at 360 wide, light and dark.
 /// Runs only with `BRAND_SHOTS=<dir>`; BRAND_SHOTS_TAG names the round
 /// ("before", "after").
 final _out = Platform.environment['BRAND_SHOTS'];
@@ -118,7 +118,10 @@ void main() {
         ),
       );
 
-  for (final lang in const ['en', 'de']) {
+  // The line under the name differs in every language: those screens in all
+  // five, the rest in two.
+  for (final lang in const ['en', 'de', 'fr', 'es', 'nl']) {
+    final both = lang == 'en' || lang == 'de';
     for (final dark in const [false, true]) {
       final tag = '$lang-${dark ? 'dark' : 'light'}';
       final locale = Locale(lang);
@@ -165,7 +168,7 @@ void main() {
         await frames(tester, 12, 250);
         await shoot(tester, 'sign-in-$tag');
         await offline.dispose(tester);
-      }, skip: _out == null);
+      }, skip: _out == null || !both);
 
       testWidgets('session bootstrap $tag', (tester) async {
         await _loadFonts();
@@ -175,7 +178,7 @@ void main() {
         await frames(tester, 10);
         await shoot(tester, 'session-bootstrap-$tag');
         await done(tester);
-      }, skip: _out == null);
+      }, skip: _out == null || !both);
 
       testWidgets('share card $tag', (tester) async {
         await _loadFonts();
@@ -219,7 +222,7 @@ void main() {
           save('share-card-$tag', png!);
         });
         await done(tester);
-      }, skip: _out == null);
+      }, skip: _out == null || !both);
 
       testWidgets('about $tag', (tester) async {
         await _loadFonts();
@@ -260,7 +263,7 @@ void main() {
         await shoot(tester, 'long-wait-at-4s-$tag');
         close();
         await done(tester);
-      }, skip: _out == null);
+      }, skip: _out == null || !both);
     }
   }
 }

@@ -48,7 +48,7 @@ void main() {
       await tester.pumpWidget(_buildApp(locale: const Locale('de')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Der Trick fürs Zusammenleben.'), findsOneWidget);
+      expect(find.text('List zum Mitleben.'), findsOneWidget);
       expect(find.text('Loslegen'), findsOneWidget);
       expect(find.text('Ich habe ein Konto'), findsOneWidget);
     });

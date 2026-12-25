@@ -34,7 +34,7 @@
       retry: "Retry",
     },
     de: {
-      tagline: "Der Trick fürs Zusammenleben.",
+      tagline: "List zum Mitleben.",
       invited: "Du bist eingeladen",
       from: "{name} hat dich eingeladen",
       toOne: "in {household} · {count} Person",
@@ -54,7 +54,7 @@
       retry: "Erneut versuchen",
     },
     fr: {
-      tagline: "L'astuce pour vivre ensemble.",
+      tagline: "Vivre ensemble, avec astuce.",
       invited: "On t’invite",
       from: "{name} t'invite",
       toOne: "à {household} · {count} personne",
@@ -74,7 +74,7 @@
       retry: "Réessayer",
     },
     es: {
-      tagline: "El truco para convivir.",
+      tagline: "Lista para convivir.",
       invited: "Te han invitado",
       from: "{name} te ha invitado",
       toOne: "a {household} · {count} persona",
@@ -94,7 +94,7 @@
       retry: "Reintentar",
     },
     nl: {
-      tagline: "De truc van samenwonen.",
+      tagline: "De lijst met een list.",
       invited: "Je bent uitgenodigd",
       from: "{name} heeft je uitgenodigd",
       toOne: "bij {household} · {count} persoon",
