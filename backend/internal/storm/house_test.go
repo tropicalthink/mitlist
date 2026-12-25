@@ -444,7 +444,7 @@ func (h *home) views() []view {
 		{"cooks", "/recipes/cooks?" + g, any1("recipe:cooked"), false},
 		{"notes", "/pinwall/posts?limit=200&" + g, any1("pinwall:"), false},
 		{"sections", "/groups/" + h.id + "/sections", with("group:sections_changed"), false},
-		{"calendar", "/calendar?include=external&include=entries&" + g + "&from=" + from + "&to=" + to, any1("meal_plan:", "chore:", "expense:", "recurring_expense:", "pinwall:post_", "calendar:external_changed", "list:updated", "list:deleted"), false},
+		{"calendar", "/calendar?include=external&include=entries&" + g + "&from=" + from + "&to=" + to, any1("meal_plan:", "recipe:updated", "chore:", "expense:", "recurring_expense:", "pinwall:post_", "calendar:external_changed", "list:updated", "list:deleted"), false},
 		{"claims", "/groups/" + h.id + "/claims", with("group:updated"), false},
 	}
 	for _, t := range h.things {
