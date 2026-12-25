@@ -2,7 +2,7 @@
 // app asks of words, answered by the word list (lib/services/words/): on the
 // first screen of a first launch, with nothing read or fetched.
 import '../../utils/item_glyph.dart' show foldItemWords;
-import '../canonical_display.dart' show groceryDisplayLang;
+import '../words/display_lang.dart';
 import '../words/words.dart';
 
 /// One match of what was typed.
