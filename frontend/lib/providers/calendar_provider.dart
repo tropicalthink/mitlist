@@ -92,6 +92,9 @@ bool _changesCalendar(SseEvent event) {
       (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
       type.startsWith('expense:') ||
       type.startsWith('recurring_expense:') ||
+      // A list's reminder is on the calendar.
+      type == 'list:updated' ||
+      type == 'list:deleted' ||
       // Moving a note on the board changes no reminder.
       (type.startsWith('pinwall:post_') && type != 'pinwall:post_moved');
 }

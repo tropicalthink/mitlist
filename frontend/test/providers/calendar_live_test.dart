@@ -113,6 +113,8 @@ void main() {
     ('expense', 'expense:created'),
     ('recurring_expense', 'recurring_expense:updated'),
     ('pinwall_reminder', 'pinwall:post_created'),
+    ('list_reminder', 'list:updated'),
+    ('list_reminder', 'list:deleted'),
   ]) {
     test('the week shows a housemate\'s change after $event', () async {
       await openWeek();
