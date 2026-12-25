@@ -10,7 +10,7 @@ import 'word_reference.dart';
 import 'words.dart';
 
 /// The app's word list as the rows [AppDatabase] merges under the household's.
-final wordReference = WordReference(Words.shipped.list);
+final wordReference = WordReference(() => Words.shipped.list);
 
 /// Raise it when things are added to the list: households may hold them already
 /// from a housemate's newer app ([AppDatabase.adoptCanonicalIds]).
@@ -31,8 +31,12 @@ Future<void> loadWords(AppDatabase db, {AssetBundle? bundle}) =>
           from.load('assets/words/model.bin'),
           from.loadString('assets/grocery/store_aisles.json'),
         ).wait;
+        // One at a time, with a frame's chance between them.
         final words = Words.shipped;
+        words.list;
+        await Future<void>(() {});
         words.list.keep(kept);
+        await Future<void>(() {});
         words.model = WordModel.read(model);
         wordReference.readAisles(aisles);
       } catch (_) {

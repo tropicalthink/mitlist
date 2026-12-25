@@ -47,6 +47,7 @@ import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
 import 'utils/notification_copy.dart';
 import 'utils/screen_reader_page.dart';
+import 'utils/when_quiet.dart';
 
 class MitlistApp extends ConsumerStatefulWidget {
   const MitlistApp({super.key});
@@ -64,6 +65,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   bool _wasOffline = false;
   bool _wasPaused = false;
   bool _deferredInitDone = false;
+  WhenQuiet? _quiet;
   Future<void> _languageReport = Future.value();
 
   late final _screenReaderPage = ScreenReaderPage();
@@ -115,13 +117,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     // Cold-start pull of the active household, so screens never sit on stale
     // cache without at least attempting (and surfacing) a refresh.
     unawaited(ref.read(initialSyncProvider.notifier).start());
-    // Read the word list and its model as early as possible (app bootstrap,
-    // right after auth) rather than waiting for whichever screen the user
-    // opens first, so the model has read the names before anyone types.
-    unawaited(ref
+    // Read the word list and its model once the first screen has settled
+    // rather than waiting for whichever screen the user opens first, so the
+    // model has read the names before anyone types. A list opened sooner
+    // reads them itself.
+    _quiet = WhenQuiet(() => unawaited(ref
         .read(grocerySeedProvider.future)
         .then((_) => Words.shipped.warm())
-        .catchError((Object _) {}));
+        .catchError((Object _) {})));
     if (IapService.isSupported) {
       unawaited(
         ref
@@ -303,6 +306,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
   @override
   void dispose() {
+    _quiet?.cancel();
     _fcmSub?.cancel();
     _fcmTapSub?.cancel();
     _connectivitySub?.cancel();
