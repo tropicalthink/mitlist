@@ -1,14 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:js_interop';
 
 import 'first_list_page.dart';
 
 @JS('mitlistFirstList')
 external _Page? get _page;
-
-@JS('mitlistAnswers')
-external _Answers? get _answers;
 
 extension type _Page._(JSObject _) implements JSObject {
   external bool get open;
@@ -18,20 +14,9 @@ extension type _Page._(JSObject _) implements JSObject {
   external void leave(JSFunction done);
 }
 
-extension type _Answers._(JSObject _) implements JSObject {
-  external String get api;
-  external String get providers;
-}
-
 FirstListPage? openFirstListPage() {
   final page = _page;
   return page == null || !page.open ? null : _FirstListPage(page);
-}
-
-Map<String, dynamic>? pageAnswer(String api) {
-  final answers = _answers;
-  if (answers == null || answers.api != api) return null;
-  return jsonDecode(answers.providers) as Map<String, dynamic>;
 }
 
 class _FirstListPage implements FirstListPage {

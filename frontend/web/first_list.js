@@ -90,7 +90,7 @@
       query.has('invite') || query.has('server')) return;
   // Someone was signed in here: the app knows what to show them. And one of
   // the app's own settings would change how the screen looks.
-  if (saved('local_data_owner') !== null) return;
+  if (saved('local_data_owner') !== null || !page.early) return;
   var changed = ['accent', 'text_size', 'bold_text'].some(function (key) {
     return saved(key) !== null;
   });
@@ -276,19 +276,44 @@
     changedNow();
   }
 
-  // The text size the browser asks for, as the app reads it.
+  // The text size the browser asks for, as the app reads it, and where the
+  // app's letters stand: Flutter makes every line a whole number of pixels
+  // high and puts the letters on a whole pixel, and browsers round in ways of
+  // their own. So this one is asked where it puts them, and moves them there.
+  var INTER = [0.96875, 0.2412, 'text'], GROTESK = [0.984, 0.292, 'title'];
   function measure() {
     var size = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
-    var style = document.documentElement.style;
-    style.setProperty('--s', size);
+    var set = document.documentElement.style;
+    set.setProperty('--s', size);
     // InkStrikeText.linesFor.
-    style.setProperty('--lines', size > 1.3 ? 4 : 2);
-    // Flutter's lines are whole pixels high. The bar's text stops growing.
+    set.setProperty('--lines', size > 1.3 ? 4 : 2);
+    // The bar's text stops growing.
     var bar = Math.min(size, 1.34);
-    var heights = {title: 28 * bar, under: 16 * bar, door: 20 * size,
-      name: 20.8 * size, small: 16 * size, facts: 15.6 * size};
-    for (var name in heights) style.setProperty('--' + name, Math.round(heights[name]) + 'px');
-    return size;
+    // Size, line height and face (lib/theme/typography.dart). The hint stands
+    // on the line of what is typed.
+    var texts = {title: [22 * bar, 28 / 22, GROTESK], under: [12 * bar, 4 / 3, INTER],
+      door: [14 * size, 10 / 7, INTER], name: [16 * size, 1.3, INTER],
+      hint: [14 * size, 1.3 * 16 / 14, INTER], small: [12 * size, 4 / 3, INTER],
+      facts: [12 * size, 1.3, INTER]};
+    var probe = el('div'), marks = {}, stands = {}, of;
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;text-rendering:geometricPrecision';
+    for (of in texts) {
+      var t = texts[of], high = Math.round(t[0] * t[1]);
+      stands[of] = Math.floor(t[0] * (t[1] + t[2][0] - t[2][1]) / 2 + 0.5);
+      var line = el('div', '', 'x'), mark = marks[of] = el('span');
+      line.style.font = t[0] + 'px/' + high + "px 'mitlist " + t[2][2] + "',system-ui,sans-serif";
+      mark.style.display = 'inline-block';
+      line.appendChild(mark);
+      probe.appendChild(line);
+      set.setProperty('--' + of + (of === 'hint' ? '-line' : ''), high + 'px');
+    }
+    stands.hint = stands.name;
+    document.body.appendChild(probe);
+    for (of in marks) {
+      set.setProperty('--' + of + '-down', stands[of] + marks[of].parentNode.getBoundingClientRect().top -
+        marks[of].getBoundingClientRect().bottom + 'px');
+    }
+    probe.remove();
   }
   function resized() {
     if (!list) return;
@@ -684,26 +709,15 @@
       .then(function (bytes) { return new FontFace('mitlist ' + name, bytes, {weight: '100 900'}).load(); })
       .then(function (face) { document.fonts.add(face); });
   })).then(function () {
-    if (list) { fit(); strikes(); }
+    if (list) { measure(); fit(); strikes(); }
     return fetch(FACES.picture);
   }).then(function (r) { return r.arrayBuffer(); }).then(function (bytes) {
     return new FontFace('mitlist picture', bytes).load();
   }).then(function (face) { document.fonts.add(face); }).catch(function () {});
 
-  page.answers = Promise.all([
-    page.ask('/oauth/providers'),
-    // The app's own question to a browser that knows nobody: no session.
-    fetch(page.api + '/auth/token/refresh', {
-      method: 'POST', credentials: 'include', body: '{"refresh_token":null}',
-      headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-Mitlist-Client': 'web'},
-    }).then(function (answer) { return answer.status; }),
-  ]).then(function (answers) {
-    if (answers[1] !== 401) return null;
-    window.mitlistAnswers = {providers: JSON.stringify(answers[0]), api: page.api};
-    if (done || page.frame || answers[0].guest_start !== true) return null;
-    build();
-  }).catch(function () {
-    // Offline, an older server: the app says it.
+  Promise.all([page.early.providers, page.early.signedOut]).then(function (told) {
+    if (!told[0] || !told[1] || done || page.frame) return;
+    if (JSON.parse(told[0]).guest_start === true) build();
   });
 
   var CSS = [
@@ -722,10 +736,11 @@
     '#first-list .menu{width:40px}',
     '#first-list.mobile .menu{width:48px}',
     '#first-list .title{flex:1;min-width:0}',
-    "#first-list h1{font:700 calc(22px*min(var(--s),1.34))/var(--title) 'mitlist title',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:.02em}",
-    '#first-list .title p{font-size:calc(12px*min(var(--s),1.34));line-height:var(--under);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:-.02em}',
-    '#first-list .count{flex:none;margin-inline-start:8px;font-size:calc(12px*min(var(--s),1.34));font-weight:500;line-height:var(--under);color:var(--muted);white-space:nowrap;position:relative;top:-.02em}',
+    "#first-list h1{font:700 calc(22px*min(var(--s),1.34))/var(--title) 'mitlist title',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:var(--title-down)}",
+    '#first-list .title p{font-size:calc(12px*min(var(--s),1.34));line-height:var(--under);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:var(--under-down)}',
+    '#first-list .count{flex:none;margin-inline-start:8px;font-size:calc(12px*min(var(--s),1.34));font-weight:500;line-height:var(--under);color:var(--muted);white-space:nowrap;position:relative;top:var(--under-down)}',
     '#first-list .door{flex:none;height:48px;min-width:48px;padding:0 8px;position:relative;font-weight:600;font-size:calc(14px*var(--s));line-height:var(--door);color:var(--muted);white-space:nowrap}',
+    '#first-list .door span:first-child{position:relative;top:var(--door-down)}',
     '#first-list .spin{display:none;width:18px;height:18px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:first-turn 1s linear infinite}',
     '#first-list .busy .spin{display:block}',
     '#first-list .back.busy svg{display:none}',
@@ -736,11 +751,11 @@
     '#first-list .plus{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center}',
     '#first-list .field{flex:1;min-width:0;position:relative;display:flex}',
     '#first-list textarea{flex:1;min-width:0;display:block;resize:none;overflow:auto;border:0;outline:0;border-radius:0;appearance:none;background:none;',
-    "font:400 calc(16px*var(--s))/var(--name) 'mitlist text',system-ui,sans-serif;color:var(--ink);caret-color:var(--accent);padding:12px 0;scrollbar-width:none}",
-    '#first-list .hint{position:absolute;left:0;right:0;top:12px;font-size:calc(14px*var(--s));line-height:var(--name);color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(.044em)}',
+    "font:400 calc(16px*var(--s))/var(--name) 'mitlist text',system-ui,sans-serif;color:var(--ink);caret-color:var(--accent);padding:calc(12px + var(--name-down)) 0 calc(12px - var(--name-down));scrollbar-width:none}",
+    '#first-list .hint{position:absolute;left:0;right:0;top:12px;font-size:calc(14px*var(--s));line-height:var(--hint-line);color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:var(--hint-down)}',
     '#first-list .chips{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 8px}',
-    '#first-list .chip{height:44px;max-width:100%;display:flex;align-items:center;gap:4px;padding:0 12px;border:1px solid var(--control);border-radius:22px;color:var(--muted);font-weight:500;font-size:calc(12px*var(--s));line-height:var(--small);white-space:nowrap;overflow:hidden}',
-    '#first-list .chip span:last-child{position:relative;top:-.35px}',
+    '#first-list .chip{height:44px;max-width:100%;display:flex;align-items:center;gap:4px;padding:0 13px;box-shadow:inset 0 0 0 1px var(--control);border-radius:22px;color:var(--muted);font-weight:500;font-size:calc(12px*var(--s));line-height:var(--small);white-space:nowrap;overflow:hidden}',
+    '#first-list .chip span:last-child{position:relative;top:var(--small-down)}',
     '@media(max-height:205px){#first-list .chips{display:none}}',
     '#first-list .pic{flex:none;--p:calc(20px*min(var(--s),1.4));width:calc(var(--p)*1.7);height:calc(var(--p)*1.2);display:flex;align-items:center;justify-content:center;color:var(--muted)}',
     "#first-list .pic b{font:400 var(--p)/1.2 'mitlist picture';white-space:nowrap;position:relative;top:.015em}",
@@ -750,19 +765,19 @@
     '#first-list .rows{position:absolute;inset:0;overflow-y:auto;list-style:none;padding-bottom:48px}',
     '#first-list .rows li{display:flex;align-items:center;min-height:44px;padding:0 16px 0 8px;cursor:pointer}',
     '#first-list .box{flex:none;width:44px;height:44px;position:relative}',
-    '#first-list .square{position:absolute;inset:11px;border:1.5px solid var(--control)}',
-    '#first-list .done .square{border-color:var(--line)}',
+    '#first-list .square{position:absolute;inset:11px;box-shadow:inset 0 0 0 1.5px var(--control)}',
+    '#first-list .done .square{box-shadow:inset 0 0 0 1.5px var(--line)}',
     '#first-list .mark{position:absolute;left:10.78px;top:5.06px;color:var(--control);overflow:visible}',
     '#first-list .drawn{animation:first-pen 180ms ease-out}',
     '@keyframes first-pen{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px)}}',
     '#first-list .words{flex:1;min-width:0;padding:8px 0}',
     '#first-list .first{display:flex;align-items:center}',
     '#first-list .name{flex:1;min-width:0;position:relative;font-size:calc(16px*var(--s));line-height:var(--name)}',
-    '#first-list .name span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden;overflow-wrap:anywhere;position:relative;top:-.008em}',
+    '#first-list .name span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden;overflow-wrap:anywhere;position:relative;top:var(--name-down)}',
     '#first-list .done .name{color:var(--muted)}',
     '#first-list .strike{position:absolute;left:0;overflow:visible;color:var(--control);opacity:.55}',
     '#first-list .cut{clip-path:inset(-9px -999px -99px 0)}',
-    '#first-list .facts{flex:none;max-width:40vw;margin-inline-start:8px;font-size:calc(12px*var(--s));line-height:var(--facts);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:-.3px}',
+    '#first-list .facts{flex:none;max-width:40vw;margin-inline-start:8px;font-size:calc(12px*var(--s));line-height:var(--facts);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;top:var(--facts-down)}',
     '#first-list p.facts{max-width:none;margin:2px 0 0;white-space:normal;overflow-wrap:anywhere}',
     '#first-list .done .pic b{opacity:.45}',
     '#first-list .offers{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;background:var(--surface);box-shadow:inset 0 -1px var(--line)}',
@@ -771,7 +786,7 @@
     '#first-list .offer svg{flex:none;width:44px;padding:0 12px;box-sizing:border-box;color:var(--accentText)}',
     '#first-list .offer .name{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#first-list .offer.on .name{color:var(--ink)}',
-    '#first-list .offer .facts{max-width:160px;margin-inline-end:8px;line-height:var(--small)}',
+    '#first-list .offer .facts{max-width:160px;margin-inline-end:8px;line-height:var(--small);top:var(--small-down)}',
     '#first-list .veil{position:fixed;inset:0}',
     '#first-list .more{position:absolute;top:8px;inset-inline-end:max(8px,calc(50% - 412px));min-width:160px;padding:8px 0;background:var(--raised);border:1px solid var(--line)}',
     '#first-list .more button{display:block;width:100%;min-height:48px;padding:0 16px;font-size:calc(14px*var(--s));text-align:start}',

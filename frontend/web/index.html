@@ -76,7 +76,13 @@
     }
     @keyframes late { to { opacity: 1; } }
     /* Under the name, which stays where it is. */
-    #loading div { position: absolute; top: 50%; left: 16px; right: 16px; margin-top: 32px; text-align: center; }
+    #loading div { position: absolute; top: 50%; left: 16px; right: 16px; margin-top: 32px; text-align: center; background: var(--surface); }
+    #loading i {
+      position: absolute; top: 50%; left: 50%; margin: 40px 0 0 -14px; width: 28px; height: 28px; box-sizing: border-box;
+      border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: turn 1.4s linear infinite;
+    }
+    @keyframes turn { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { #loading i { animation: none; } }
     #loading p { font-size: 16px; font-weight: 400; line-height: 24px; color: var(--muted); margin: 0 0 16px; }
     #loading button {
       font: 600 14px/20px system-ui, sans-serif; min-height: 48px; padding: 12px 24px; cursor: pointer;
@@ -87,7 +93,7 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <div id="loading" aria-hidden="true">mitlist</div>
+  <div id="loading" aria-hidden="true">mitlist<i></i></div>
   <!-- tool/finish_web_build.dart puts these scripts into this file, with the
        names of the build's files, so a visit starts without a second round
        trip. As they stand they work too (flutter run). -->

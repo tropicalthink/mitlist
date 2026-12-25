@@ -182,6 +182,8 @@
     var loading = document.getElementById('loading');
     if (!loading) return;
     loading.removeAttribute('aria-hidden');
+    var ring = loading.querySelector('i');
+    if (ring) ring.remove();
     var note = el('div');
     note.setAttribute('role', 'alert');
     var again = el('button', '', words.retry);
@@ -281,6 +283,22 @@
       });
   }
 
+  // Where nobody is signed in, as far as this browser remembers, the app
+  // starts with two questions: does the browser still have a session, and
+  // what does this server offer. Asked here they are answered by the time it
+  // runs (lib/services/early_answers.dart).
+  var early = null;
+  if (saved('user_data') === null && !saved('sign_out_pending')) {
+    early = window.mitlistEarly = {
+      api: api,
+      providers: ask('/oauth/providers').then(JSON.stringify, function () { return null; }),
+      signedOut: fetch(api + '/auth/token/refresh', {
+        method: 'POST', credentials: 'include', body: '{"refresh_token":null}',
+        headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-Mitlist-Client': 'web'},
+      }).then(function (answer) { return answer.status === 401; }, function () { return false; })
+    };
+  }
+
   // As Flutter tells phones from computers, whose buttons are smaller.
   var platform = navigator.platform || '';
   var mobile = /^Mac/.test(platform) ? navigator.maxTouchPoints > 2
@@ -290,7 +308,7 @@
   // What first_list.js, the other page drawn before the app, shares with this
   // one. It sets sayStuck while it is up.
   var shared = window.mitlistPage = {
-    el: el, saved: saved, language: language, api: api, ask: ask,
+    el: el, saved: saved, language: language, early: early,
     fetchParts: fetchParts, cover: cover, uncover: uncover,
     keepBehind: keepAppBehind, retry: words.retry, mobile: mobile,
     sayStuck: null,
@@ -299,11 +317,19 @@
     get frame() { return frame; }
   };
 
+  // The app can start before it knows what to show
+  // (lib/widgets/nothing_to_show_yet.dart): the name stays until there is more.
+  var waits = false;
+  function endWaiting() {
+    var loading = document.getElementById('loading');
+    if (loading && frame && !waits) loading.remove();
+  }
+  window.mitlistWaits = function (on) { waits = on; endWaiting(); };
+
   addEventListener('flutter-first-frame', function () {
     frame = true;
     try { sessionStorage.removeItem(OPENED_SAVED); } catch (_) {}
-    var loading = document.getElementById('loading');
-    if (loading) loading.remove();
+    endWaiting();
     if (covering) keepAppBehind(true);
     // It came after all.
     if (door && stuck) failure.textContent = '';
@@ -555,7 +581,7 @@
 
   Promise.all([
     ask('/invites/' + encodeURIComponent(code) + '/preview'),
-    ask('/oauth/providers')
+    early ? early.providers.then(JSON.parse) : ask('/oauth/providers')
   ]).then(function (answers) {
     var preview = answers[0], features = answers[1];
     if (done || frame || preview.status !== 'valid' || !preview.household_name) return;

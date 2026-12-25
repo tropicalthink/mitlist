@@ -29,6 +29,7 @@ import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/google_logo.dart';
 import '../../widgets/guest_continue_button.dart';
+import '../../widgets/nothing_to_show_yet.dart';
 import 'cold_start_screen.dart';
 
 /// Where a signed-out visitor lands.
@@ -113,7 +114,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       // A server without guest_start gets the account-first page either way.
       if (guestStart != false && _returning == null ||
           features.isLoading && !features.hasValue && !_waited) {
-        return const Scaffold(body: SizedBox.expand());
+        return const NothingToShowYet(child: Scaffold(body: SizedBox.expand()));
       }
       if (guestStart != false && _returning == false) {
         return const ColdStartScreen();

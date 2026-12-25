@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/nothing_to_show_yet.dart';
 
 /// Shown while persisted auth is restored. Avoids flashing marketing / sign-in
 /// routes when reloading deep links into the app.
@@ -13,8 +14,9 @@ class SessionBootstrapScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: _Late(
-              child: Column(
+          child: NothingToShowYet(
+              child: _Late(
+                  child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('mitlist',
@@ -28,7 +30,7 @@ class SessionBootstrapScreen extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             ],
-          )),
+          ))),
         ),
       ),
     );

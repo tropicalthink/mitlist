@@ -89,23 +89,3 @@ class FirstListState {
 }
 
 enum FirstListAct { invite, signIn }
-
-/// What the page asked the server at [api] while the app was on its way, so
-/// the app need not ask again before its first screen: the answer to
-/// `/oauth/providers`. Given once; null when the page did not ask, or asked
-/// another server.
-Map<String, dynamic>? takeFirstAnswer(String api) {
-  final answer = _takenAnswer ? null : pageAnswer(api);
-  if (answer != null) _takenAnswer = true;
-  return answer;
-}
-
-/// Whether the page has just heard that this browser has no session at [api].
-/// Said once.
-bool takeSignedOut(String api) {
-  if (_takenSignedOut || pageAnswer(api) == null) return false;
-  return _takenSignedOut = true;
-}
-
-bool _takenAnswer = false;
-bool _takenSignedOut = false;

@@ -17,6 +17,7 @@ import 'server_language_sync.dart' show effectiveLanguageCode;
 import 'token_refresh_coordinator.dart';
 import 'token_store.dart';
 import 'dio_platform.dart';
+import 'early_answers.dart';
 
 /// Set on a request whose 401 is only an answer: no refresh, no sign-out.
 const noRefreshExtra = 'has_retried';
@@ -378,6 +379,7 @@ Dio createApiClient([Ref? ref, TokenStore? tokenStore]) {
   // Before everything else, so no other interceptor or service ever sees an
   // answer that did not come from our server.
   dio.interceptors.add(ForeignAnswerInterceptor());
+  if (kIsWeb) dio.interceptors.add(EarlyAnswerInterceptor());
 
   // Next in the chain so a transport failure is answered from the cache
   // before the refresh interceptor ever sees it (it only cares about 401s),

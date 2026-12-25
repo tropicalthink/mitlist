@@ -150,11 +150,25 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   var bootstrap = at('flutter_bootstrap.js').readAsStringSync();
   bootstrap = _replaceOnce(
       bootstrap, '"mainJsPath":"main.dart.js"', '"mainJsPath":"$mainJs"');
+  // The app's code has the line to itself, and the renderer comes while that
+  // code starts: side by side both arrive late, and a phone's processor then
+  // begins with nothing left to download. In the browser's cache the code has
+  // come at once.
   bootstrap = _replaceOnce(
     bootstrap,
     '_flutter.loader.load();',
-    '_flutter.loader.load({config: {assetBase: "/$assets/", '
-        'canvasKitBaseUrl: "/$canvasKit/"}});',
+    '(function () {\n'
+        'var code = document.getElementById("app-code"), started = false;\n'
+        'function start() {\n'
+        'if (started) return;\n'
+        'started = true;\n'
+        '_flutter.loader.load({config: {assetBase: "/$assets/", '
+        'canvasKitBaseUrl: "/$canvasKit/"}});\n'
+        '}\n'
+        'if (!code || !code.relList.supports("preload") || '
+        'performance.getEntriesByName(code.href).length) return start();\n'
+        'code.came = start;\n'
+        '})();',
   ).replaceAll(RegExp(r'^//# sourceMappingURL=.*$', multiLine: true), '');
 
   final fonts = {
@@ -180,7 +194,9 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     html,
     '<link rel="manifest"',
     [
-      '<link rel="preload" href="/$mainJs" as="script">',
+      // Tells the loader below when it has come.
+      '<link rel="preload" href="/$mainJs" as="script" id="app-code" '
+          'onload="this.came?.()" onerror="this.came?.()">',
       for (final font in fonts)
         '<link rel="preload" href="/$assets/assets/${Uri.encodeFull(font)}" '
             'as="fetch" crossorigin fetchpriority="low">',
@@ -277,8 +293,8 @@ List<List<Object>> _filesToSave(Directory web) {
 /// The files of [libraries], as dart2js lists them in the app: the page asks
 /// for the ones it knows will be needed while the app itself is on its way.
 Map<String, List<String>> _partsFor(String main, List<String> libraries) {
-  final parts = RegExp(r'deferredLibraryParts:(\{[^}]*\})').firstMatch(main);
-  final files = RegExp(r'deferredPartUris:(\[[^\]]*\])').firstMatch(main);
+  final parts = RegExp(r'deferredLibraryParts:\s*(\{[^}]*\})').firstMatch(main);
+  final files = RegExp(r'deferredPartUris:\s*(\[[^\]]*\])').firstMatch(main);
   if (parts == null || files == null) {
     throw StateError('main.dart.js does not list its parts');
   }
@@ -286,8 +302,9 @@ Map<String, List<String>> _partsFor(String main, List<String> libraries) {
   return {
     for (final library in libraries)
       library: [
-        for (final i in jsonDecode(RegExp('[{,]$library:(\\[[0-9,]*\\])')
-            .firstMatch(parts[1]!)![1]!) as List)
+        for (final i in jsonDecode(
+            RegExp('[{,]\\s*$library:\\s*(\\[[0-9,\\s]*\\])')
+                .firstMatch(parts[1]!)![1]!) as List)
           uris[i as int],
       ],
   };
