@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mitlist/screens/auth/session_bootstrap_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
+import 'package:mitlist/theme/spacing.dart';
+import 'package:mitlist/widgets/spinner.dart';
 
 /// The browser's own pages (loading, an invitation) show the squirrel and the
 /// name before the app is there: the brand's drawing itself, at the size and
@@ -37,13 +39,69 @@ void main() {
     expect(
         index,
         contains('<div id="loading" aria-hidden="true">'
-            '<svg viewBox="0 0 902 256" role="img" aria-label="mitlist">'
-            '<use href="#mitlist-mark"/></svg></div>'));
-    final height = SessionBootstrapScreen.markHeight;
-    expect(index, contains('#loading svg { display: block; height: 48px;'));
+            '<svg class="lockup" viewBox="0 0 902 256" role="img" '
+            'aria-label="mitlist"><use href="#mitlist-mark"/></svg>'
+            '<svg class="spin" viewBox="0 0 64 64" aria-hidden="true">'
+            '<g class="sq"><g class="sq-t"><use href="#mitlist-tail"/></g>'
+            '<g class="sq-a"><use href="#mitlist-acorn"/></g></g></svg>'
+            '</div>'));
+    const height = SessionBootstrapScreen.markHeight;
+    expect(index, contains('#loading .lockup { display: block; height: 48px;'));
     expect(height, 48);
     // What the page says when it is stuck hangs under the mark.
     expect(index, contains('margin-top: ${(height / 2 + 16).round()}px;'));
+    // The spinner: under the mark by the app's gap, in the middle of the
+    // room the app gives its own.
+    final spinner = AppSpinner.dimensionOf(AppSpinnerSize.md).round();
+    final under = (height / 2 +
+            MitlistSpacing.lg +
+            (SessionBootstrapScreen.spinnerRoom - spinner) / 2)
+        .round();
+    expect(
+        index,
+        contains('#loading .spin { position: absolute; top: 50%; left: 50%; '
+            'width: ${spinner}px; height: ${spinner}px; '
+            'margin: ${under}px 0 0 -${spinner ~/ 2}px; }'));
+    // Stuck, nothing is loading: the spinner goes.
+    expect(invite, contains("loading.querySelector('.spin')"));
+  });
+
+  test('the spinner on the page is the kit\'s: its shapes and its motion', () {
+    String part(String svg, String from, String to) {
+      final start = svg.indexOf(from) + from.length;
+      return svg.substring(start, svg.indexOf(to, start));
+    }
+
+    final colour = File('../brand/mark/spinner.svg').readAsStringSync();
+    final ink = File('../brand/mark/spinner-one-colour.svg')
+        .readAsStringSync()
+        .replaceAll('fill="#221B17"', 'fill="currentColor"');
+    // Every keyframe, and what reduced motion does instead.
+    final css = part(colour, '<style>', '</style>');
+    expect(css, contains('@keyframes sq-t{'));
+    expect(css, contains('prefers-reduced-motion:reduce'));
+    expect(index, contains('<style>$css</style>'));
+    expect(
+        index,
+        contains('<defs>'
+            '<g id="mitlist-tail">'
+            '${part(colour, '<g class="sq-t">', '</g><g class="sq-a">')}</g>'
+            '<g id="mitlist-acorn">'
+            '${part(colour, '<g class="sq-a">', '</g></g></svg>')}</g>'
+            '<g id="mitlist-tail-ink">'
+            '${part(ink, '<g class="sq1-t">', '</g><g class="sq1-a">')}</g>'
+            '<g id="mitlist-acorn-ink">'
+            '${part(ink, '<g class="sq1-a">', '</g></g></svg>')}</g>'
+            '</defs>'));
+    expect('currentColor'.allMatches(part(index, '<defs>', '</defs>')),
+        hasLength(2));
+    // A button of the invite page that is busy shows it in its label's ink.
+    expect(
+        invite,
+        contains('<g class="sq-t"><use href="#mitlist-tail-ink"/></g>'
+            "' +\n      '"
+            '<g class="sq-a"><use href="#mitlist-acorn-ink"/></g>'));
+    expect(invite, isNot(contains('invite-turn')));
   });
 
   test('an invitation shows them as the app\'s own invitation page does', () {

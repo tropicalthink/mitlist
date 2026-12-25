@@ -181,6 +181,9 @@
     var loading = document.getElementById('loading');
     if (!loading) return;
     loading.removeAttribute('aria-hidden');
+    // Nothing is loading any more.
+    var spin = loading.querySelector('.spin');
+    if (spin) spin.remove();
     var note = el('div');
     note.setAttribute('role', 'alert');
     var again = el('button', '', words.retry);
@@ -282,7 +285,13 @@
   function button(kind, text) {
     var b = el('button', 'b ' + kind);
     b.type = 'button';
-    b.appendChild(el('span', 'spin'));
+    // The app's spinner in the label's one ink; its shapes and keyframes
+    // are in index.html.
+    var spin = el('span', 'spin');
+    spin.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><g class="sq">' +
+      '<g class="sq-t"><use href="#mitlist-tail-ink"/></g>' +
+      '<g class="sq-a"><use href="#mitlist-acorn-ink"/></g></g></svg>';
+    b.appendChild(spin);
     b.appendChild(el('span', '', text));
     buttons.push(b);
     return b;
@@ -501,13 +510,11 @@
     '#invite .outline{border-color:var(--control);margin-bottom:8px}',
     '#invite .mark,#invite .mark svg{display:block;width:20px;height:20px}',
     '#invite .busy .mark{display:none}',
-    '#invite .spin{display:none;width:16px;height:16px;border:2px solid currentColor;',
-    'border-right-color:transparent;border-radius:50%;animation:invite-turn 800ms linear infinite}',
-    '#invite .busy .spin{display:block}',
-    '@keyframes invite-turn{to{transform:rotate(1turn)}}',
+    '#invite .spin{display:none}#invite .spin,#invite .spin svg{width:16px;height:16px}',
+    '#invite .busy .spin,#invite .spin svg{display:block}',
     '#invite footer{margin-top:auto;padding-top:16px}',
     '@media (prefers-reduced-motion:reduce){#invite{animation:none}',
-    '#invite.gone{transition:none}#invite .spin{animation-duration:3s}}'
+    '#invite.gone{transition:none}}'
   ].join('');
 
   // What lib/services/invite_door_web.dart talks to.
