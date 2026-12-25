@@ -55,7 +55,7 @@ func (w *world) still() string {
 	w.once.Do(func() {
 		w.digest = w.digestSQL()
 		if len(w.strings("SELECT 'letters' WHERE to_regclass('public.letters') IS NOT NULL")) > 0 {
-			w.owed = "SELECT 'a letter' WHERE EXISTS (SELECT 1 FROM letters WHERE state = 'waiting' AND due_at <= now() AND useful_until > now())"
+			w.owed = "SELECT 'a letter' WHERE EXISTS (SELECT 1 FROM letters WHERE state = 'waiting' AND kind IN ('push', 'moved_out', 'claim_told') AND due_at <= now() AND useful_until > now())"
 		}
 	})
 	last := ""
@@ -103,6 +103,7 @@ var laws = []string{
 	"SELECT 'made twice: note ' || content FROM pinwall_posts GROUP BY content HAVING COUNT(*) > 1",
 	"SELECT 'made twice: dinner ' || note FROM meal_plans WHERE note IS NOT NULL GROUP BY note HAVING COUNT(*) > 1",
 	"SELECT 'made twice: section ' || name FROM household_sections GROUP BY name HAVING COUNT(*) > 1",
+	"SELECT 'someone lives there whose account is gone: ' || u.id FROM group_memberships m JOIN users u ON u.id = m.user_id WHERE m.left_at IS NULL AND u.deleted_at IS NOT NULL",
 	"SELECT 'made twice: household ' || name FROM groups GROUP BY name HAVING COUNT(*) > 1",
 	"SELECT 'made twice: subtask ' || title FROM chore_subtasks GROUP BY title HAVING COUNT(*) > 1",
 	`SELECT 'money under a merged name ' || m.user_id FROM group_memberships m WHERE m.merged_into IS NOT NULL AND (
@@ -355,7 +356,8 @@ func (l *life) checkReads(h *home) {
 		case t.gone && read != nil:
 			l.wrong("%s %s is gone and %s still reads it: %v", t.kind, t.id, o.name, read)
 		case !t.gone && read == nil:
-			l.wrong("%s %s was saved by %s's household and %s does not see it", t.kind, t.id, p.name, o.name)
+			there := slices.ContainsFunc(l.w.strings("SELECT there.id FROM ("+kinds[t.kind]+") AS there(id, is_in)", h.id), func(id string) bool { return id == t.id })
+			l.wrong("%s %s was saved by %s's household and %s does not see it (in the database: %v)", t.kind, t.id, p.name, o.name, there)
 		case !t.gone && read != nil:
 			for _, k := range sortedKeys(t.says) {
 				if link, ok := t.says[k].(string); ok && read[k] == nil && strings.HasPrefix(k, "for_") {
@@ -500,6 +502,9 @@ func (f *follower) check() {
 			continue
 		}
 		now := calmly(a.body)
+		if v.name == "recipes" {
+			now = calmly(onlyOf(h.id, a.body)) // their own of other households come along
+		}
 		was, ok := f.kept[v.name]
 		for try := 0; try < 300 && ok && was != now && !slices.ContainsFunc(events, v.on); try++ {
 			// On a very busy machine an event is stored a moment later.
@@ -509,10 +514,22 @@ func (f *follower) check() {
 			f.mu.Unlock()
 		}
 		if ok && was != now && !slices.ContainsFunc(events, v.on) {
-			l.wrong("%s changed and no event told %s (heard %v): %s", strings.Fields(v.name)[0], f.p.name, events, change(was, now))
+			stored := l.w.strings("SELECT id::text || ' ' || event_type FROM sse_events WHERE group_id::text = '" + h.id + "' ORDER BY id DESC LIMIT 4")
+			l.wrong("%s changed and no event told %s (heard %v, up to %d; stored last %v): %s", strings.Fields(v.name)[0], f.p.name, events, f.last, stored, change(was, now))
 		}
 		f.kept[v.name] = now
 	}
+}
+
+// onlyOf keeps the rows of one household.
+func onlyOf(household string, raw []byte) []byte {
+	var rows []map[string]any
+	if json.Unmarshal(raw, &rows) != nil {
+		return raw
+	}
+	rows = slices.DeleteFunc(rows, func(row map[string]any) bool { return row["group_id"] != nil && row["group_id"] != household })
+	kept, _ := json.Marshal(rows)
+	return kept
 }
 
 var signed = regexp.MustCompile(`\?exp=.*$`)

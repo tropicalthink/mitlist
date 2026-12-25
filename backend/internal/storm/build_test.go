@@ -22,6 +22,7 @@
 //	STORM_WORKERS=4         lives at once, each with its own database and servers (2)
 //	STORM_CONNS=5           few database connections, so whoever holds one while waiting for another shows
 //	STORM_SRC=/path         the backend directory of another checkout to test instead of this one
+//	STORM_KNOWN=regexp      faults to leave out, such as those a branch does not have mended yet
 //	STORM_RACE=1            the servers built with the race detector
 //	STORM_SHRINK=0          report a failure as it is, without looking for a shorter life
 //	STORM_TAIL=60           how much of a failing life is printed (25 lines); STORM_LOG=1 prints all of it as it happens

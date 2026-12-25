@@ -90,6 +90,10 @@ var longID = regexp.MustCompile(`([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 // wrong writes down something that must not be.
 func (l *life) wrong(format string, args ...any) {
 	msg := fmt.Sprintf(format, args...)
+	if known := os.Getenv("STORM_KNOWN"); known != "" && regexp.MustCompile(known).MatchString(msg) {
+		l.say("known: %s", msg)
+		return
+	}
 	l.faults = append(l.faults, msg)
 	l.say("WRONG: %s", msg)
 }

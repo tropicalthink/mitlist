@@ -62,7 +62,8 @@ var _ = register("people", 3, "someone is removed", func(h *home, r *rand.Rand) 
 })
 
 var _ = register("people", 4, "a removal is undone", func(h *home, r *rand.Rand) {
-	if o, ok := pick(r, h.past); ok {
+	// Anyone who once lived there, those who deleted their account since too.
+	if o, ok := pick(r, slices.DeleteFunc(slices.Clone(h.movedIn), h.lives)); ok {
 		if a := h.do(r, h.me(r), "POST", "/groups/"+h.id+"/members/"+o.id+"/restore", nil, either); a.ok() {
 			h.comes(o)
 		}
@@ -1262,6 +1263,8 @@ var _ = register("time", 10, "time passes", func(h *home, r *rand.Rand) {
 	case 5:
 		to = now.Add(time.Duration(1+r.Intn(9)) * 24 * time.Hour)
 	}
+	l.nap(100 * time.Millisecond) // what was set going by the last change is written by then
+	l.w.still()
 	l.w.setClock(to)
 	l.say("--- it is %s in %s", to.In(h.zone).Format("Mon 2006-01-02 15:04"), h.zone)
 	l.runJobs(r)

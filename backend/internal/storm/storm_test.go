@@ -79,7 +79,7 @@ func TestStorm(t *testing.T) {
 				jobs <- job{seed, m}
 			}
 		}
-		if seed%50 == 0 {
+		if seed%10 == 0 {
 			fmt.Printf("seed %d, %d lives, %d with a fault, %s\n", seed, lived.Load(), bad.Load(), time.Since(start).Round(time.Second))
 		}
 	}
