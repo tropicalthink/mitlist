@@ -112,7 +112,9 @@ func publishDomainEventFrom(ctx context.Context, hub *sse.Hub, eventType string,
 		payload["client_id"] = clientID
 	}
 	event, ok := domainEvent(hub, eventType, groupID, payload)
-	if !ok {
+	// A change that found nothing to write has not been let through by a write
+	// yet: it may be a repeat, or from someone signed out.
+	if !ok || trip.Permitted(ctx) != nil {
 		return
 	}
 	if held, _ := ctx.Value(deferredEventsKey{}).(*deferredEvents); held.hold(hub, event) {
