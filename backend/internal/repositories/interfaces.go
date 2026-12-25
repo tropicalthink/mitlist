@@ -227,28 +227,27 @@ type ChoreRepo interface {
 	ListCurrentChoresByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.CurrentChore, string, error)
 	GetChoreStats(ctx context.Context, choreID uuid.UUID) (*models.ChoreStats, error)
 	GetChoreLoadByGroup(ctx context.Context, groupID uuid.UUID, since time.Time) ([]models.ChoreLoadEntry, error)
-	OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error)
-	RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error)
+	RotationOf(ctx context.Context, groupID uuid.UUID) (*choreschedule.Household, error)
+	RotationOfChore(ctx context.Context, choreID uuid.UUID) (*choreschedule.Household, error)
 	ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error)
 	ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error)
 	ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error)
-	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error
+	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time, news models.HouseholdChange, pick PickTurns) ([]uuid.UUID, error)
 	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error
-	ListPendingTurnsOf(ctx context.Context, groupID, userID uuid.UUID) ([]models.ChoreAssignment, error)
-	PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error)
+	PassTurnsOn(ctx context.Context, groupID, userID uuid.UUID, reason string, pick PickTurns) ([]uuid.UUID, error)
 	UpdateChore(ctx context.Context, chore *models.Chore) error
 	DeleteChore(ctx context.Context, id uuid.UUID) error
-	CreateRotationState(ctx context.Context, state *models.ChoreRotationState) error
+	SaveNewChore(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, first *models.ChoreAssignment) error
 	GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error)
 	GetRotationStatesByChoreIDs(ctx context.Context, choreIDs []uuid.UUID) ([]models.ChoreRotationState, error)
-	UpdateRotationState(ctx context.Context, state *models.ChoreRotationState) error
 	BulkUpdateRotationStates(ctx context.Context, states []models.ChoreRotationState) error
-	CreateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error
+	GiveTurn(ctx context.Context, state *models.ChoreRotationState, turn *models.ChoreAssignment) error
+	RecordExecution(ctx context.Context, turn *models.ChoreAssignment, completion *models.ChoreCompletion) error
 	ListAssignments(ctx context.Context, choreID uuid.UUID, limit, offset int) ([]models.ChoreAssignment, error)
-	UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error
-	CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment) (bool, error)
+	UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment, change *models.ChoreTurnChange) error
+	UndoTurn(ctx context.Context, finished, successor *models.ChoreAssignment, state *models.ChoreRotationState) error
+	CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment, change *models.ChoreTurnChange) (bool, error)
 	DeleteAssignment(ctx context.Context, id uuid.UUID) error
-	CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error
 	GetPendingAssignmentByChore(ctx context.Context, choreID uuid.UUID) (*models.ChoreAssignment, error)
 	ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error)
 	CreateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error
@@ -358,7 +357,6 @@ type NotificationRepo interface {
 // ActivityRepo is the interface for activity repository operations.
 type ActivityRepo interface {
 	ListActivity(ctx context.Context, groupID uuid.UUID, q models.ActivityQuery) ([]models.ActivityEvent, error)
-	RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error
 	CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error)
 }
 

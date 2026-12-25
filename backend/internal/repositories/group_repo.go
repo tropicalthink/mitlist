@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ErrMembershipExists is returned when an active member is added again.
@@ -581,6 +582,15 @@ func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMember
 // A turn with nobody left to take it is dropped, leaving the chore
 // unassigned. Migration 000085 runs the same statements over every household.
 func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid.UUID) error {
+	for _, s := range passingOnFormerMembersTurns(groupIDs...) {
+		if err := s.Run(ctx, db); err != nil {
+			return fmt.Errorf("pass on former members' chore turns: %w", err)
+		}
+	}
+	return nil
+}
+
+func passingOnFormerMembersTurns(groupIDs ...uuid.UUID) (statements []trip.Statement) {
 	for _, query := range []string{
 		`
 		WITH pruned AS (
@@ -638,11 +648,9 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 			WHERE gm.group_id = c.group_id AND gm.user_id = a.user_id AND gm.left_at IS NULL
 		  )`,
 	} {
-		if _, err := db.Exec(ctx, query, groupIDs); err != nil {
-			return fmt.Errorf("pass on former members' chore turns: %w", err)
-		}
+		statements = append(statements, trip.Statement{SQL: query, Args: []any{groupIDs}})
 	}
-	return nil
+	return statements
 }
 
 // CreateInvite inserts a new group invite.
@@ -950,18 +958,21 @@ func (r *GroupRepository) EndMovedOutAsk(ctx context.Context, groupID, userID uu
 
 // RecordHouseholdChange keeps a change to the household for the feed.
 func (r *GroupRepository) RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error {
+	if err := householdChanged(c).Run(ctx, r.pool); err != nil {
+		return fmt.Errorf("record household change: %w", err)
+	}
+	return nil
+}
+
+func householdChanged(c models.HouseholdChange) trip.Statement {
 	var detail *string
 	if c.Detail != "" {
 		detail = &c.Detail
 	}
-	_, err := r.pool.Exec(ctx, `
+	return trip.Statement{SQL: `
 		INSERT INTO household_changes (group_id, kind, actor_id, target_user_id, title, detail, due_on)
 		VALUES ($1, $2, $3, $4, $5, $6, $7::date)`,
-		c.GroupID, c.Kind, c.ActorID, c.TargetUserID, c.Title, detail, c.DueOn)
-	if err != nil {
-		return fmt.Errorf("record household change: %w", err)
-	}
-	return nil
+		Args: []any{c.GroupID, c.Kind, c.ActorID, c.TargetUserID, c.Title, detail, c.DueOn}}
 }
 
 // ListFormerHouseholds returns the households userID used to live in and

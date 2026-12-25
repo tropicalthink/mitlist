@@ -27,20 +27,19 @@ func TestChoreService_CreateChore(t *testing.T) {
 		svc := NewChoreService(choreRepo, groupRepo, nil)
 
 		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		choreRepo.On("CreateChore", mock.Anything, mock.AnythingOfType("*models.Chore")).Return(nil)
 		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{
 			{UserID: uuid.New()}, {UserID: uuid.New()},
 		}, nil)
-		choreRepo.On("OpenTurnPointsByMember", mock.Anything, groupID).Return(map[uuid.UUID]int{}, nil).Maybe()
-		choreRepo.On("CreateRotationState", mock.Anything, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
-		choreRepo.On("CreateAssignment", mock.Anything, mock.AnythingOfType("*models.ChoreAssignment")).Return(nil)
-		choreRepo.On("UpdateRotationState", mock.Anything, mock.MatchedBy(func(state *models.ChoreRotationState) bool {
+		choreRepo.On("SaveNewChore", mock.Anything, mock.AnythingOfType("*models.Chore"), mock.MatchedBy(func(state *models.ChoreRotationState) bool {
 			return state.CurrentIndex == 1
+		}), mock.MatchedBy(func(first *models.ChoreAssignment) bool {
+			return first != nil && first.Status == "pending"
 		})).Return(nil)
 
 		chore := &models.Chore{GroupID: groupID, Name: "Clean"}
 		err := svc.CreateChore(ctx, user, chore)
 		require.NoError(t, err)
+		choreRepo.AssertExpectations(t)
 	})
 
 	t.Run("no assignment creates no initial assignment", func(t *testing.T) {
@@ -49,12 +48,11 @@ func TestChoreService_CreateChore(t *testing.T) {
 		svc := NewChoreService(choreRepo, groupRepo, nil)
 
 		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		choreRepo.On("CreateChore", mock.Anything, mock.AnythingOfType("*models.Chore")).Return(nil)
 		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{
 			{UserID: uuid.New()}, {UserID: uuid.New()},
 		}, nil)
-		choreRepo.On("OpenTurnPointsByMember", mock.Anything, groupID).Return(map[uuid.UUID]int{}, nil).Maybe()
-		choreRepo.On("CreateRotationState", mock.Anything, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
+		choreRepo.On("SaveNewChore", mock.Anything, mock.AnythingOfType("*models.Chore"), mock.AnythingOfType("*models.ChoreRotationState"),
+			(*models.ChoreAssignment)(nil)).Return(nil)
 
 		err := svc.CreateChore(ctx, user, &models.Chore{
 			GroupID:        groupID,
@@ -62,7 +60,7 @@ func TestChoreService_CreateChore(t *testing.T) {
 			AssignmentType: "no-assignment",
 		})
 		require.NoError(t, err)
-		choreRepo.AssertNotCalled(t, "CreateAssignment", mock.Anything, mock.Anything)
+		choreRepo.AssertExpectations(t)
 	})
 
 	t.Run("member can create", func(t *testing.T) {
@@ -71,14 +69,10 @@ func TestChoreService_CreateChore(t *testing.T) {
 		svc := NewChoreService(choreRepo, groupRepo, nil)
 
 		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		choreRepo.On("CreateChore", mock.Anything, mock.AnythingOfType("*models.Chore")).Return(nil)
 		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{
 			{UserID: user.ID},
 		}, nil)
-		choreRepo.On("OpenTurnPointsByMember", mock.Anything, groupID).Return(map[uuid.UUID]int{}, nil).Maybe()
-		choreRepo.On("CreateRotationState", mock.Anything, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
-		choreRepo.On("CreateAssignment", mock.Anything, mock.AnythingOfType("*models.ChoreAssignment")).Return(nil)
-		choreRepo.On("UpdateRotationState", mock.Anything, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
+		choreRepo.On("SaveNewChore", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 		err := svc.CreateChore(ctx, user, &models.Chore{GroupID: groupID, Name: "Clean"})
 		require.NoError(t, err)
@@ -86,8 +80,9 @@ func TestChoreService_CreateChore(t *testing.T) {
 
 	t.Run("not a member", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewChoreService(nil, groupRepo, nil)
+		svc := NewChoreService(new(mocks.MockChoreRepo), groupRepo, nil)
 
+		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
 		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(nil, pgx.ErrNoRows)
 
 		err := svc.CreateChore(ctx, user, &models.Chore{GroupID: groupID, Name: "Clean"})
@@ -97,8 +92,9 @@ func TestChoreService_CreateChore(t *testing.T) {
 
 	t.Run("missing name", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewChoreService(nil, groupRepo, nil)
+		svc := NewChoreService(new(mocks.MockChoreRepo), groupRepo, nil)
 
+		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
 		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "admin"}, nil)
 
 		err := svc.CreateChore(ctx, user, &models.Chore{GroupID: groupID, Name: ""})
@@ -364,8 +360,9 @@ func TestChoreService_RotateChore(t *testing.T) {
 		choreRepo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
 			ChoreID: choreID, MemberOrder: []uuid.UUID{member1}, CurrentIndex: 0,
 		}, nil)
-		choreRepo.On("UpdateRotationState", mock.Anything, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
-		choreRepo.On("CreateAssignment", mock.Anything, mock.AnythingOfType("*models.ChoreAssignment")).Return(nil)
+		choreRepo.On("GiveTurn", mock.Anything, mock.AnythingOfType("*models.ChoreRotationState"), mock.MatchedBy(func(turn *models.ChoreAssignment) bool {
+			return turn.UserID == member1 && turn.Status == "pending"
+		})).Return(nil)
 
 		err := svc.RotateChore(ctx, user, choreID)
 		require.NoError(t, err)
@@ -474,8 +471,11 @@ func TestChoreService_RescheduleChore(t *testing.T) {
 		Status:     "pending",
 		AssignedAt: time.Now().UTC(),
 	}, nil)
+	choreRepo.On("GetRotationState", mock.Anything, choreID).Return(nil, pgx.ErrNoRows)
 	choreRepo.On("UpdateAssignment", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
 		return a.ID == assignID && a.DueDate != nil && a.DueDate.Equal(newDue)
+	}), mock.MatchedBy(func(c *models.ChoreTurnChange) bool {
+		return c.Kind == models.ChoreTurnRescheduled && c.ChangedBy == user.ID
 	})).Return(nil)
 
 	err := svc.RescheduleChore(ctx, user, choreID, &newDue, nil)
@@ -495,6 +495,9 @@ func TestChoreService_RescheduleChore_RejectsPastDueDate(t *testing.T) {
 
 	choreRepo.On("GetChoreByID", mock.Anything, choreID).Return(&models.Chore{ID: choreID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+
+	choreRepo.On("GetPendingAssignmentByChore", mock.Anything, choreID).Return(nil, pgx.ErrNoRows)
+	choreRepo.On("GetRotationState", mock.Anything, choreID).Return(nil, pgx.ErrNoRows)
 
 	err := svc.RescheduleChore(ctx, user, choreID, &past, nil)
 	require.Error(t, err)
@@ -538,17 +541,17 @@ func TestChoreService_UndoLastChoreExecution_RestoresSuccessorRotation(t *testin
 		Status:     "pending",
 		AssignedAt: completedAt,
 	}, nil)
-	choreRepo.On("DeleteAssignment", mock.Anything, pendingID).Return(nil)
-	choreRepo.On("UpdateAssignment", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
-		return a.ID == finishedID && a.Status == "pending" && a.CompletedAt == nil
-	})).Return(nil)
 	choreRepo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
 		ID:           stateID,
 		ChoreID:      choreID,
 		MemberOrder:  []uuid.UUID{member1, member2},
 		CurrentIndex: 0,
 	}, nil)
-	choreRepo.On("UpdateRotationState", mock.Anything, mock.MatchedBy(func(state *models.ChoreRotationState) bool {
+	choreRepo.On("UndoTurn", mock.Anything, mock.MatchedBy(func(finished *models.ChoreAssignment) bool {
+		return finished.ID == finishedID && finished.Status == "pending" && finished.CompletedAt == nil
+	}), mock.MatchedBy(func(successor *models.ChoreAssignment) bool {
+		return successor.ID == pendingID
+	}), mock.MatchedBy(func(state *models.ChoreRotationState) bool {
 		return state.ID == stateID && state.CurrentIndex == 1
 	})).Return(nil)
 
@@ -821,9 +824,8 @@ func TestChoreService_TimeAwayIsAnnounced(t *testing.T) {
 	hub, events := recordEvents(t)
 	svc.SetHub(hub)
 	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	choreRepo.On("SetMemberAway", mock.Anything, groupID, user.ID, mock.Anything, mock.Anything).Return(nil)
+	choreRepo.On("SetMemberAway", mock.Anything, groupID, user.ID, mock.Anything, mock.Anything).Return(nil, nil)
 	choreRepo.On("ClearMemberAway", mock.Anything, groupID, user.ID, mock.Anything).Return(nil)
-	choreRepo.On("ListPendingTurnsOf", mock.Anything, groupID, user.ID).Return(nil, nil)
 
 	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
 	_, err := svc.SetAway(ctx, user, groupID, tomorrow, tomorrow)

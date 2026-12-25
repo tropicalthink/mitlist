@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -52,26 +53,27 @@ func (m *MockChoreRepo) GetChoreStats(ctx context.Context, choreID uuid.UUID) (*
 	return nil, args.Error(1)
 }
 
-func (m *MockChoreRepo) OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error) {
-	args := m.Called(ctx, groupID)
-	if e := args.Get(0); e != nil {
-		return e.(map[uuid.UUID]int), args.Error(1)
-	}
-	return nil, args.Error(1)
+// RotationOf answers from an expectation when a test set one; without one the
+// household has no history and nobody is away, so tests that are not about
+// fairness need not describe it.
+func (m *MockChoreRepo) RotationOf(ctx context.Context, groupID uuid.UUID) (*choreschedule.Household, error) {
+	return m.rotation("RotationOf", ctx, groupID)
 }
 
-// RotationContext answers from an expectation when a test set one; without
-// one the household has no history and nobody is away, so tests that are
-// not about fairness need not describe it.
-func (m *MockChoreRepo) RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
+// RotationOfChore is as RotationOf.
+func (m *MockChoreRepo) RotationOfChore(ctx context.Context, choreID uuid.UUID) (*choreschedule.Household, error) {
+	return m.rotation("RotationOfChore", ctx, choreID)
+}
+
+func (m *MockChoreRepo) rotation(method string, ctx context.Context, id uuid.UUID) (*choreschedule.Household, error) {
 	for _, call := range m.ExpectedCalls {
-		if call.Method == "RotationContext" {
-			args := m.Called(ctx, groupID, today)
-			ledger, _ := args.Get(0).(*choreschedule.Ledger)
-			return ledger, args.Error(1)
+		if call.Method == method {
+			args := m.MethodCalled(method, ctx, id)
+			household, _ := args.Get(0).(*choreschedule.Household)
+			return household, args.Error(1)
 		}
 	}
-	return choreschedule.NewLedger(today), nil
+	return &choreschedule.Household{Zone: "UTC"}, nil
 }
 
 func (m *MockChoreRepo) ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error) {
@@ -87,7 +89,7 @@ func (m *MockChoreRepo) ListMemberAway(ctx context.Context, groupID uuid.UUID, f
 }
 
 // ListAbsences answers from an expectation when a test set one; without one
-// everyone is there, as in RotationContext.
+// everyone is there, as in RotationOf.
 func (m *MockChoreRepo) ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
 	for _, call := range m.ExpectedCalls {
 		if call.Method == "ListAbsences" {
@@ -99,23 +101,28 @@ func (m *MockChoreRepo) ListAbsences(ctx context.Context, groupID uuid.UUID, fro
 	return nil, nil
 }
 
-func (m *MockChoreRepo) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error {
-	return m.Called(ctx, groupID, userID, start, end).Error(0)
+// SetMemberAway answers with the chores whose turn pick passes on, of the held
+// turns a test's expectation returns.
+func (m *MockChoreRepo) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time, news models.HouseholdChange, pick repositories.PickTurns) ([]uuid.UUID, error) {
+	args := m.Called(ctx, groupID, userID, start, end)
+	return passed(args, pick)
+}
+
+// PassTurnsOn is as SetMemberAway.
+func (m *MockChoreRepo) PassTurnsOn(ctx context.Context, groupID, userID uuid.UUID, reason string, pick repositories.PickTurns) ([]uuid.UUID, error) {
+	return passed(m.Called(ctx, groupID, userID, reason), pick)
+}
+
+func passed(args mock.Arguments, pick repositories.PickTurns) (chores []uuid.UUID, err error) {
+	held, _ := args.Get(0).([]repositories.HeldTurn)
+	for _, p := range pick(held, &choreschedule.Household{Zone: "UTC"}) {
+		chores = append(chores, p.Chore)
+	}
+	return chores, args.Error(1)
 }
 
 func (m *MockChoreRepo) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error {
 	return m.Called(ctx, groupID, userID, today).Error(0)
-}
-
-func (m *MockChoreRepo) ListPendingTurnsOf(ctx context.Context, groupID, userID uuid.UUID) ([]models.ChoreAssignment, error) {
-	args := m.Called(ctx, groupID, userID)
-	turns, _ := args.Get(0).([]models.ChoreAssignment)
-	return turns, args.Error(1)
-}
-
-func (m *MockChoreRepo) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error) {
-	args := m.Called(ctx, assignmentID, from, to, reason, state)
-	return args.Bool(0), args.Error(1)
 }
 
 func (m *MockChoreRepo) GetChoreLoadByGroup(ctx context.Context, groupID uuid.UUID, since time.Time) ([]models.ChoreLoadEntry, error) {
@@ -136,9 +143,8 @@ func (m *MockChoreRepo) DeleteChore(ctx context.Context, id uuid.UUID) error {
 	return args.Error(0)
 }
 
-func (m *MockChoreRepo) CreateRotationState(ctx context.Context, state *models.ChoreRotationState) error {
-	args := m.Called(ctx, state)
-	return args.Error(0)
+func (m *MockChoreRepo) SaveNewChore(ctx context.Context, chore *models.Chore, state *models.ChoreRotationState, first *models.ChoreAssignment) error {
+	return m.Called(ctx, chore, state, first).Error(0)
 }
 
 func (m *MockChoreRepo) GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error) {
@@ -157,19 +163,17 @@ func (m *MockChoreRepo) GetRotationStatesByChoreIDs(ctx context.Context, choreID
 	return nil, args.Error(1)
 }
 
-func (m *MockChoreRepo) UpdateRotationState(ctx context.Context, state *models.ChoreRotationState) error {
-	args := m.Called(ctx, state)
-	return args.Error(0)
-}
-
 func (m *MockChoreRepo) BulkUpdateRotationStates(ctx context.Context, states []models.ChoreRotationState) error {
 	args := m.Called(ctx, states)
 	return args.Error(0)
 }
 
-func (m *MockChoreRepo) CreateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
-	args := m.Called(ctx, assignment)
-	return args.Error(0)
+func (m *MockChoreRepo) GiveTurn(ctx context.Context, state *models.ChoreRotationState, turn *models.ChoreAssignment) error {
+	return m.Called(ctx, state, turn).Error(0)
+}
+
+func (m *MockChoreRepo) RecordExecution(ctx context.Context, turn *models.ChoreAssignment, completion *models.ChoreCompletion) error {
+	return m.Called(ctx, turn, completion).Error(0)
 }
 
 func (m *MockChoreRepo) ListAssignments(ctx context.Context, choreID uuid.UUID, limit, offset int) ([]models.ChoreAssignment, error) {
@@ -180,23 +184,21 @@ func (m *MockChoreRepo) ListAssignments(ctx context.Context, choreID uuid.UUID, 
 	return nil, args.Error(1)
 }
 
-func (m *MockChoreRepo) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
-	args := m.Called(ctx, assignment)
-	return args.Error(0)
+func (m *MockChoreRepo) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment, change *models.ChoreTurnChange) error {
+	return m.Called(ctx, assignment, change).Error(0)
 }
 
-func (m *MockChoreRepo) CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment) (bool, error) {
+func (m *MockChoreRepo) UndoTurn(ctx context.Context, finished, successor *models.ChoreAssignment, state *models.ChoreRotationState) error {
+	return m.Called(ctx, finished, successor, state).Error(0)
+}
+
+func (m *MockChoreRepo) CompleteAssignmentAndAdvance(ctx context.Context, assignmentID uuid.UUID, status string, completedAt time.Time, skipReason *string, completion *models.ChoreCompletion, nextState *models.ChoreRotationState, nextAssignment *models.ChoreAssignment, change *models.ChoreTurnChange) (bool, error) {
 	args := m.Called(ctx, assignmentID, status, completedAt, skipReason, completion, nextState, nextAssignment)
 	return args.Bool(0), args.Error(1)
 }
 
 func (m *MockChoreRepo) DeleteAssignment(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
-	return args.Error(0)
-}
-
-func (m *MockChoreRepo) CreateCompletion(ctx context.Context, completion *models.ChoreCompletion) error {
-	args := m.Called(ctx, completion)
 	return args.Error(0)
 }
 

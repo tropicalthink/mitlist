@@ -2,6 +2,7 @@ package choreschedule
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -133,6 +134,48 @@ type OpenTurn struct {
 	By     uuid.UUID
 	Due    time.Time
 	Points int
+}
+
+// Household is what fair picks in a household are made from, as it was read:
+// before anyone needs to know what day it is there (see Ledger).
+type Household struct {
+	Zone    string // its time zone
+	Members map[uuid.UUID]Presence
+	Away    []Holiday
+	Done    []Done
+	Open    []OpenTurn
+}
+
+// Holiday is time away of a member's.
+type Holiday struct {
+	Of   uuid.UUID
+	Days DateRange
+}
+
+// ReadBack is how far back a Household has to be read for the ledger of today
+// or of any day of the week before it, wherever the household is.
+const ReadBack = FairnessWindowDays + 9
+
+// Ledger is the household's ledger for the window ending on today (a time in
+// its zone).
+func (h *Household) Ledger(today time.Time) *Ledger {
+	l := NewLedger(today)
+	for id, p := range h.Members {
+		l.Members[id] = Presence{Joined: p.Joined.In(today.Location()), Away: slices.Clone(p.Away)}
+	}
+	for _, a := range h.Away {
+		if p, ok := l.Members[a.Of]; ok && !a.Days.End.Before(l.First) {
+			p.Away = append(p.Away, a.Days)
+			l.Members[a.Of] = p
+		}
+	}
+	for _, d := range h.Done {
+		if !d.Day.Before(l.First) {
+			l.Done = append(l.Done, d)
+		}
+	}
+	l.Open = slices.Clone(h.Open)
+	return l
 }
 
 // Ledger is a household's recent work, the turns it has open and its
