@@ -36,7 +36,7 @@ void main() {
       await tester.pumpWidget(_buildApp(locale: const Locale('en')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Your household, organized.'), findsOneWidget);
+      expect(find.text('The trick to living together.'), findsOneWidget);
       // Solid and outline buttons are uppercased.
       expect(find.text('Get started'), findsOneWidget);
       expect(find.text('I have an account'), findsOneWidget);
@@ -48,7 +48,7 @@ void main() {
       await tester.pumpWidget(_buildApp(locale: const Locale('de')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Dein Haushalt, gut sortiert.'), findsOneWidget);
+      expect(find.text('Der Trick fürs Zusammenleben.'), findsOneWidget);
       expect(find.text('Loslegen'), findsOneWidget);
       expect(find.text('Ich habe ein Konto'), findsOneWidget);
     });

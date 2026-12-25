@@ -49,7 +49,7 @@
   "commonClearSearch": "Suche löschen",
   "commonMember": "{count, plural, =1{{count} Mitglied} other{{count} Mitglieder}}",
   "commonItemCount": "{count, plural, =1{{count} Eintrag} other{{count} Einträge}}",
-  "welcomeTagline": "Dein Haushalt, gut sortiert.",
+  "welcomeTagline": "Der Trick fürs Zusammenleben.",
   "welcomeSignIn": "Anmelden",
   "welcomeGuestLoading": "Wird eingerichtet…",
   "welcomeContinueAsGuest": "Als Gast fortfahren",

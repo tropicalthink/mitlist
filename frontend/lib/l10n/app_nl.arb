@@ -167,7 +167,7 @@
       }
     }
   },
-  "welcomeTagline": "Jullie huishouden, overzichtelijk.",
+  "welcomeTagline": "De truc van samenwonen.",
   "@welcomeTagline": {
     "description": "Subtitle under the app name on the welcome screen"
   },

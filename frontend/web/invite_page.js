@@ -14,7 +14,7 @@
   // compares them.
   var WORDS = {
     en: {
-      tagline: "Your household, organized.",
+      tagline: "The trick to living together.",
       invited: "You're invited",
       from: "{name} invited you",
       toOne: "to {household} · {count} person",
@@ -34,7 +34,7 @@
       retry: "Retry",
     },
     de: {
-      tagline: "Dein Haushalt, gut sortiert.",
+      tagline: "Der Trick fürs Zusammenleben.",
       invited: "Du bist eingeladen",
       from: "{name} hat dich eingeladen",
       toOne: "in {household} · {count} Person",
@@ -54,7 +54,7 @@
       retry: "Erneut versuchen",
     },
     fr: {
-      tagline: "Ton foyer, organisé.",
+      tagline: "L'astuce pour vivre ensemble.",
       invited: "On t’invite",
       from: "{name} t'invite",
       toOne: "à {household} · {count} personne",
@@ -74,7 +74,7 @@
       retry: "Réessayer",
     },
     es: {
-      tagline: "Tu hogar, organizado.",
+      tagline: "El truco para convivir.",
       invited: "Te han invitado",
       from: "{name} te ha invitado",
       toOne: "a {household} · {count} persona",
@@ -94,7 +94,7 @@
       retry: "Reintentar",
     },
     nl: {
-      tagline: "Jullie huishouden, overzichtelijk.",
+      tagline: "De truc van samenwonen.",
       invited: "Je bent uitgenodigd",
       from: "{name} heeft je uitgenodigd",
       toOne: "bij {household} · {count} persoon",
@@ -359,7 +359,11 @@
     door = el('div');
     door.id = 'invite';
     var page = el('main');
-    page.appendChild(el('p', 'logo', 'mitlist'));
+    // The squirrel with the name, drawn once in index.html.
+    var logo = el('p', 'logo');
+    logo.innerHTML = '<svg viewBox="0 0 902 256" role="img" aria-label="mitlist">' +
+      '<use href="#mitlist-mark"/></svg>';
+    page.appendChild(logo);
     page.appendChild(el('p', 'tagline', words.tagline));
 
     var card = el('section', 'card');
@@ -466,7 +470,8 @@
     'padding:calc(48px + env(safe-area-inset-top)) 16px',
     ' calc(16px + env(safe-area-inset-bottom));',
     'display:flex;flex-direction:column;align-items:stretch}',
-    '#invite .logo{font-weight:700;font-size:48px;line-height:48px;letter-spacing:-1px}',
+    // As the app's own welcome page shows them to someone invited: 64 high.
+    '#invite .logo svg{display:block;height:64px;width:225.5px}',
     '#invite .tagline{color:var(--muted);margin-top:8px}',
     '#invite .card{border:2px solid var(--ink);padding:24px;margin:32px 0 24px}',
     '#invite h1{font-weight:700;font-size:24px;line-height:32px;overflow-wrap:anywhere}',
