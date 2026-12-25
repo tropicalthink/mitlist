@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
@@ -283,7 +285,20 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // tokens stop working immediately, and revokes refresh sessions and recovery
 // credentials in the same transaction. The account leaves every household it
 // was in; the households it left are returned for the caller to tell.
-func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
+func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) (left []EndedMembership, err error) {
+	// It touches rows in every corner of a household, so a housemate saving
+	// something right then can end up waiting for it while it waits for them.
+	// The database breaks one off; the person who pressed Delete need not know.
+	for range 3 {
+		left, err = r.softDelete(ctx, id)
+		if pgErr := (*pgconn.PgError)(nil); !errors.As(err, &pgErr) || pgErr.Code != pgerrcode.DeadlockDetected {
+			break
+		}
+	}
+	return left, err
+}
+
+func (r *UserRepository) softDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
