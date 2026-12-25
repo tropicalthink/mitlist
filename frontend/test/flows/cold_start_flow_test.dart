@@ -38,9 +38,11 @@ import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/utils/keeps_typing.dart';
+import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../perf/perf_probe.dart';
 import '../support/fake_network.dart';
 import '../support/fakes.dart';
 
@@ -1051,6 +1053,40 @@ void main() {
         await relaunch(tester, phone,
             linesOf: 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
         ['Oat milk']);
+    await phone.close(tester);
+  });
+
+  // A tap on a tab once built every tab again, twice, and the bar again in
+  // each frame of the slide: 1,847 widgets, 134 a frame, then 1,747 more.
+  testWidgets('a tap on a tab builds that tab once, and the slide nothing',
+      (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await addThenSwap(tester, phone);
+    await tester.tap(find.byTooltip('Back'));
+    await phone.settleUntil(tester, find.byType(ListsScreen));
+    Future<void> tap(String tab) => tester.tap(find
+        .descendant(of: find.byType(MitlistBottomNav), matching: find.text(tab))
+        .last);
+    const tabs = ['Home', 'Chores', 'Kitchen', 'Money', 'Lists'];
+    for (final tab in tabs) {
+      await tap(tab);
+      await phone.settle(tester);
+    }
+    for (final tab in tabs) {
+      final builds = BuildCounter()..start();
+      await tap(tab);
+      await tester.pump();
+      expect(builds.total, lessThan(1000), reason: '$tab: ${builds.top()}');
+      for (var frame = 1; frame < 16; frame++) {
+        builds.start();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(builds.total, lessThan(60),
+            reason: '$tab, frame $frame: ${builds.top()}');
+      }
+      builds.stop();
+      await phone.settle(tester);
+    }
     await phone.close(tester);
   });
 }
