@@ -62,6 +62,11 @@ class BrandDrawing {
   final Size size;
   final List<(Color?, Path)> _shapes;
 
+  /// The room its shapes take in that box.
+  late final Rect bounds = _shapes
+      .map((shape) => shape.$2.getBounds())
+      .reduce((all, one) => all.expandToInclude(one));
+
   static final _words = RegExp(r'([MLHVCQAZ])([^MLHVCQAZ]*)');
   static final _number = RegExp(r'-?(?:\d+\.?\d*|\.\d+)');
 
@@ -167,6 +172,46 @@ class BrandSquirrel extends StatelessWidget {
         size: Size.square(size),
         painter: _BrandPainter(squirrel: Offset.zero & Size.square(size)),
       );
+}
+
+/// The acorn alone, as the spinner has it: a small mark beside something
+/// (a supporter's name). In its own colours, or in one [ink].
+class BrandAcorn extends StatelessWidget {
+  const BrandAcorn({super.key, required this.size, this.ink});
+
+  /// Width and height; the acorn is as high as this.
+  final double size;
+  final Color? ink;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _AcornPainter(ink),
+      );
+}
+
+class _AcornPainter extends CustomPainter {
+  const _AcornPainter(this.ink);
+
+  final Color? ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final drawing =
+        ink == null ? BrandDrawing.spinnerAcorn : BrandDrawing.spinnerAcornInk;
+    final acorn = drawing.bounds;
+    final scale = size.height / acorn.height;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(scale)
+      ..translate(-acorn.center.dx, -acorn.center.dy);
+    drawing.paintShapes(canvas, ink: ink);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AcornPainter old) => old.ink != ink;
 }
 
 /// The drawn name: the theme's ink, the first dot the squirrel's orange.
