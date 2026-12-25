@@ -66,9 +66,15 @@ void main() {
     'lib/services/scan/scan_engine.dart',
     'lib/services/scan/web/scan_worker.dart',
     'lib/utils/recipe_inference.dart',
+    // The Google mark is drawn (widgets/google_logo.dart).
+    'package:flutter_svg/flutter_svg.dart',
+    'package:vector_graphics/vector_graphics.dart',
+    'package:xml/xml.dart',
+    'package:lottie/lottie.dart',
   ]) {
     test('$file loads on its own', () {
-      expect(File(file).existsSync(), isTrue, reason: 'renamed?');
+      expect(file.startsWith('package:') || File(file).existsSync(), isTrue,
+          reason: 'renamed?');
       expect(reached.containsKey(file), isFalse,
           reason: reached.containsKey(file) ? path(file) : '');
     });
