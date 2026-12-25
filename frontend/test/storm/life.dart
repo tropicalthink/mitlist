@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:dio/dio.dart' show RequestOptions;
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
@@ -23,6 +25,7 @@ import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/repositories/group_repository.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
@@ -57,6 +60,7 @@ const _kinds = {
   'm': 'meal',
   'k': 'cook',
   'n': 'note',
+  'l': 'line',
   'h': 'household',
 };
 
@@ -143,6 +147,7 @@ class Seat {
   late final MealPlanRepository meals;
   late final PinwallRepository board;
   late final GroupRepository homes;
+  late final ListRepository lists;
 
   String get g => life.g;
   String get me => person.id;
@@ -160,12 +165,15 @@ class Seat {
         meals = await app.read(mealPlanRepositoryProvider.future);
         board = await app.read(pinwallRepositoryProvider.future);
         homes = await app.read(groupRepositoryProvider.future);
+        lists = await app.read(listRepositoryProvider.future);
         final sse = app.read(sseServiceProvider);
         // The tab bar: chores and money, whichever tab is open.
         app.listen(householdLiveProvider(g), (_, __) {});
         app.listen(householdCooksProvider(g), (_, __) {});
         // Home's notes.
         board.attachSse(sse, g);
+        // Home and the lists tab: the household's lists and their lines.
+        lists.attachSse(sse, g);
         // Kitchen, the meal plan, the repeating expenses and the
         // household's name are read again by their screens, on the events
         // each names (utils/live_events.dart).
@@ -181,7 +189,7 @@ class Seat {
         });
         for (final tab in const [
           'money', 'bills', 'chores', 'recipes', 'meals', 'notes', //
-          'household',
+          'household', 'list',
         ]) {
           unawaited(_read(tab));
         }
@@ -207,6 +215,9 @@ class Seat {
           await board.refreshPosts(g);
         case 'household':
           await homes.refreshGroups();
+        case 'list':
+          await lists.refreshLists(g);
+          await lists.refreshItems(life.listId);
       }
     } catch (_) {
       // No network: what is saved stays.
@@ -247,6 +258,11 @@ class Seat {
       await run.does('reading notes', () => board.getPostsOnce(g)) ?? const [];
 
   /// What the screens show now.
+  Future<List<ListItem>> get lines async =>
+      await run.does(
+          'reading the list', () => lists.getItemsByListOnce(life.listId)) ??
+      const [];
+
   Future<List<Shown>> shown() async {
     final l = life;
     final summary =
@@ -263,6 +279,7 @@ class Seat {
       for (final m in await planned) l.ofMeal(m),
       for (final c in await cooked) l.ofCook(c),
       for (final n in await notes) l.ofNote(n),
+      for (final i in await lines) l.ofLine(i),
       if (home != null) l.ofHome(home),
     ].whereType<Shown>().toList();
   }
@@ -409,6 +426,31 @@ class Life implements Surroundings {
           '${n.color} ${n.linkedEntityType} ${_id(n.linkedEntityId)}',
       links: {'link': n.linkedEntityId});
 
+  /// What a line is for, while that is there. When a dinner or chore is
+  /// deleted the server lets the line's link go without a word to the open
+  /// apps, which keep it: it leads nowhere and shows nowhere (what is asked
+  /// is "the lines of this dinner", never "the dinner of this line"), so a
+  /// link to something gone counts as none. A receipt is different: the
+  /// line says "Ticked by the receipt", and must stop when it is deleted.
+  String? _there(String? id) {
+    final of = things[_tagOfId[id]];
+    return of == null || of.gone ? null : id;
+  }
+
+  /// A line of the shopping list, and what it is for.
+  Shown? ofLine(ListItem i) => _named(
+          'line',
+          i.name,
+          i.id,
+          '${i.checked ? 'ticked' : 'open'} for the meal ${_id(_there(i.forMealPlanId))}, '
+              'the chore ${_id(_there(i.forChoreId))}, by the receipt '
+              '${_id(i.tickedByExpenseId)}',
+          links: {
+            'meal': i.forMealPlanId,
+            'chore': i.forChoreId,
+            'receipt': i.tickedByExpenseId,
+          });
+
   Shown? ofHome(Group h) => _named('household', h.name, h.id, h.currency);
 
   // ----------------------------------------------------------- the server
@@ -458,6 +500,8 @@ class Life implements Surroundings {
         ofCook(RecipeCook.fromJson(c)),
       for (final n in await rows('/pinwall/posts?$at&limit=100'))
         ofNote(PinwallPost.fromJson(n)),
+      for (final i in await rows('/lists/$listId/items?limit=500'))
+        ofLine(ListItem.fromJson(i)),
       ofHome(Group.fromJson((await get('/groups/$g')).map)),
     ].whereType<Shown>().toList();
   }
@@ -488,6 +532,10 @@ class Life implements Surroundings {
             'out ($id): $what $sent');
       }
     }
+    if (_wire && options.method != 'GET' && path != '/reads') {
+      note('    ${run.label} > $what $sent -> $status '
+          '${said().length > 300 ? said().substring(0, 300) : said()}');
+    }
     if (status >= 500 && status != 503) {
       wrong('the server answered $status to $what: ${said()}');
     } else if (status >= 400 &&
@@ -505,6 +553,9 @@ class Life implements Surroundings {
       } catch (_) {}
     }
   }
+
+  /// APP_STORM_WIRE=1 writes every change a phone sends into the story.
+  static final _wire = Platform.environment['APP_STORM_WIRE'] == '1';
 
   /// Every id a server's answer held.
   final Set<String> _given = {};
@@ -657,6 +708,8 @@ class Life implements Surroundings {
     (2, _editNote),
     (1, _moveNote),
     (1, _dropNote),
+    (3, _addLine),
+    (2, _receiptTick),
     (1, _renameHome),
     (5, _leaveScreen),
   ];
@@ -1142,6 +1195,78 @@ class Life implements Surroundings {
     return true;
   }
 
+  /// A line on the shopping list, for a dinner or for a chore's supplies:
+  /// often one this phone made a moment ago and the server has not heard of.
+  Future<bool> _addLine(Seat s) async {
+    if (count('line') >= 30) return false;
+    String? meal, chore, of, what;
+    if (plan.nextBool()) {
+      final rows = await _meals(s);
+      if (rows.isNotEmpty) {
+        final m = pick(rows);
+        (meal, of, what) = (m.id, _meal(m)!.tag, 'dinner');
+      }
+    } else {
+      final rows = await _chores(s);
+      if (rows.isNotEmpty) {
+        final c = pick(rows);
+        (chore, of, what) = (c.chore.id, named(c.chore.name)!.tag, 'chore');
+      }
+    }
+    final t = born('l', s);
+    if (of != null) t.links[meal != null ? 'meal' : 'chore'] = of;
+    say(s,
+        'puts ${t.text} on the list${of == null ? '' : ' for the $what $of'}');
+    await s.run.does(
+        'adding a line',
+        () => s.lists.createItemOfflineFirst(
+            listId,
+            CreateListItemRequest(
+                name: t.text, forMealPlanId: meal, forChoreId: chore),
+            addedBy: s.me));
+    return true;
+  }
+
+  /// A receipt is scanned: its expense is added and ticks a line.
+  Future<bool> _receiptTick(Seat s) async {
+    final open = [
+      for (final i in await s.lines)
+        if (!i.checked &&
+            named(i.name) != null &&
+            !_ticked.contains(named(i.name)!.tag))
+          i
+    ];
+    if (open.isEmpty || count('expense') >= 30) return false;
+    final line = pick(open), l = named(line.name)!;
+    final x = born('x', s);
+    _ticked.add(l.tag);
+    l.links['receipt'] = x.tag;
+    _touch(l, s);
+    say(s, 'scans a receipt (${x.text}) that ticks ${l.tag}');
+    await s.run.does('adding a receipt and ticking its line', () async {
+      final expense = await s.money.createExpenseOfflineFirst(
+          CreateExpenseRequest(
+              groupId: g,
+              payerId: s.me,
+              amount: x.cents,
+              baseAmount: x.cents,
+              description: x.text,
+              currency: 'EUR',
+              date: DateTime.now().toUtc(),
+              splitUserIds: livingIds));
+      await s.lists.completeItemsOfflineFirst({
+        listId: [line.id]
+      }, tickedByExpenseId: expense.id);
+    });
+    return true;
+  }
+
+  /// Lines a receipt ticked: ticked once, and by nobody's hand after.
+  final Set<String> _ticked = {};
+
+  /// The household's shopping list.
+  String listId = '';
+
   Future<bool> _renameHome(Seat s) async {
     final t = things['h0']!;
     wrote(t, s);
@@ -1335,6 +1460,10 @@ class Life implements Surroundings {
       }
       p.member = true;
     }
+    final list = await ask(people.first, 'POST', '/lists',
+        body: {'group_id': g, 'name': 'Groceries', 'type': 'shopping'});
+    if (!list.ok) throw StateError('no list: $list');
+    listId = list.map['id'] as String;
     for (final p in people) {
       await _sit(p);
     }
@@ -1557,6 +1686,9 @@ class Life implements Surroundings {
       }
       final allowed =
           thing.writers.length > 1 ? thing.open.toSet() : {thing.open.last};
+      if (_ticked.contains(thing.tag) && !found.sig.contains(' ticked for ')) {
+        wrong('the tick of ${thing.tag} is lost: ${found.sig}');
+      }
       if (!allowed.contains(found.v)) {
         wrong('the ${thing.kind} ${thing.tag} is at v${found.v}, '
             '${found.v < thing.open.last ? 'reverted from' : 'not'} '
