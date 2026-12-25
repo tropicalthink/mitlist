@@ -4,11 +4,11 @@ interface Props { language?: SiteLanguage; languagePath?: string; }
 const { language = "en", languagePath = "" } = Astro.props;
 const homePath = localizedPath(language);
 const text = {
-  en: { product: "Product", trust: "Trust & community", legal: "Legal", app: "Web app", features: "Features", pricing: "Pricing", mobile: "Mobile beta", hosting: "Hosting", feedback: "Feedback & roadmap", source: "Source code", support: "Support", security: "Security", terms: "Terms", privacy: "Privacy", notice: "Legal notice", tagline: "One shared place for the life you manage together.", credit: ["Made with", "love", "by"], languages: "Languages" },
-  de: { product: "Produkt", trust: "Vertrauen & Community", legal: "Rechtliches", app: "Web-App", features: "Funktionen", pricing: "Preise", mobile: "Mobile-Beta", hosting: "Hosting", feedback: "Feedback & Roadmap", source: "Quellcode", support: "Support", security: "Sicherheit", terms: "AGB", privacy: "Datenschutz", notice: "Impressum", tagline: "Ein gemeinsamer Ort für alles, was du mit deinem Haushalt organisierst.", credit: ["Mit", "Liebe", "gemacht von"], languages: "Sprachen" },
-  es: { product: "Producto", trust: "Confianza y comunidad", legal: "Legal", app: "Aplicación web", features: "Funciones", pricing: "Precios", mobile: "Beta móvil", hosting: "Alojamiento", feedback: "Opiniones y hoja de ruta", source: "Código fuente", support: "Soporte", security: "Seguridad", terms: "Términos", privacy: "Privacidad", notice: "Aviso legal", tagline: "Un espacio común para todo lo que organizas con tu hogar.", credit: ["Hecho con", "amor", "por"], languages: "Idiomas" },
-  fr: { product: "Produit", trust: "Confiance et communauté", legal: "Mentions légales", app: "Application Web", features: "Fonctions", pricing: "Tarifs", mobile: "Bêta mobile", hosting: "Hébergement", feedback: "Retours et feuille de route", source: "Code source", support: "Assistance", security: "Sécurité", terms: "Conditions", privacy: "Confidentialité", notice: "Mentions légales", tagline: "Un espace commun pour tout ce que tu organises avec ton foyer.", credit: ["Fait avec", "amour", "par"], languages: "Langues" },
-  nl: { product: "Product", trust: "Vertrouwen en community", legal: "Juridisch", app: "Webapp", features: "Functies", pricing: "Prijzen", mobile: "Mobiele bèta", hosting: "Hosting", feedback: "Feedback en roadmap", source: "Broncode", support: "Ondersteuning", security: "Beveiliging", terms: "Voorwaarden", privacy: "Privacy", notice: "Colofon", tagline: "Eén gedeelde plek voor alles wat je met je huishouden regelt.", credit: ["Met", "liefde", "gemaakt door"], languages: "Talen" },
+  en: { product: "Product", trust: "Trust & community", legal: "Legal", app: "Web app", features: "Features", pricing: "Pricing", mobile: "Mobile beta", hosting: "Hosting", feedback: "Feedback & roadmap", source: "Source code", support: "Support", security: "Security", terms: "Terms", privacy: "Privacy", notice: "Legal notice", credit: ["Made with", "love", "by"], languages: "Languages" },
+  de: { product: "Produkt", trust: "Vertrauen & Community", legal: "Rechtliches", app: "Web-App", features: "Funktionen", pricing: "Preise", mobile: "Mobile-Beta", hosting: "Hosting", feedback: "Feedback & Roadmap", source: "Quellcode", support: "Support", security: "Sicherheit", terms: "AGB", privacy: "Datenschutz", notice: "Impressum", credit: ["Mit", "Liebe", "gemacht von"], languages: "Sprachen" },
+  es: { product: "Producto", trust: "Confianza y comunidad", legal: "Legal", app: "Aplicación web", features: "Funciones", pricing: "Precios", mobile: "Beta móvil", hosting: "Alojamiento", feedback: "Opiniones y hoja de ruta", source: "Código fuente", support: "Soporte", security: "Seguridad", terms: "Términos", privacy: "Privacidad", notice: "Aviso legal", credit: ["Hecho con", "amor", "por"], languages: "Idiomas" },
+  fr: { product: "Produit", trust: "Confiance et communauté", legal: "Mentions légales", app: "Application Web", features: "Fonctions", pricing: "Tarifs", mobile: "Bêta mobile", hosting: "Hébergement", feedback: "Retours et feuille de route", source: "Code source", support: "Assistance", security: "Sécurité", terms: "Conditions", privacy: "Confidentialité", notice: "Mentions légales", credit: ["Fait avec", "amour", "par"], languages: "Langues" },
+  nl: { product: "Product", trust: "Vertrouwen en community", legal: "Juridisch", app: "Webapp", features: "Functies", pricing: "Prijzen", mobile: "Mobiele bèta", hosting: "Hosting", feedback: "Feedback en roadmap", source: "Broncode", support: "Ondersteuning", security: "Beveiliging", terms: "Voorwaarden", privacy: "Privacy", notice: "Colofon", credit: ["Met", "liefde", "gemaakt door"], languages: "Talen" },
 }[language];
 ---
 
@@ -16,7 +16,7 @@ const text = {
   <div class="wrap foot__inner">
     <div class="foot__brand"><a class="brand" href={homePath}>
         <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5l3 3 6-6.5" /><path d="M4 14.5l3 3 6-6.5" /><line x1="15" y1="6" x2="21" y2="6" /><line x1="15" y1="16" x2="21" y2="16" /></svg></span>mitlist
-      </a><p>{text.tagline}</p><nav class="foot__languages" aria-label={text.languages}>
+      </a><nav class="foot__languages" aria-label={text.languages}>
         {supportedLanguages.map((code) => (
           <a href={localizedPath(code, languagePath)} hreflang={code} lang={code} aria-current={code === language ? "page" : undefined} data-language-link={code}>{languageNames[code]}</a>
         ))}
@@ -46,7 +46,6 @@ const text = {
   .foot { border-top: 1px solid var(--hairline); padding-block: 3rem 2rem; background: var(--surface-2); }
   .foot__inner { display: grid; grid-template-columns: 1.35fr repeat(3,1fr); align-items: start; gap: 2rem; }
   .foot__brand { display: grid; justify-items: start; gap: 1rem; max-width: 30ch; }
-  .foot__brand p { color: var(--text-2); }
   .brand { display: inline-flex; align-items: center; min-height: 44px; gap: .55rem; font: 700 1.1rem/1 var(--font-title); letter-spacing: -.02em; text-decoration: none; color: var(--text); }
   .brand__mark { width: 32px; height: 32px; display: grid; place-items: center; background: var(--solid); }
   .brand__mark svg { width: 18px; height: 18px; fill: none; stroke: var(--on-solid); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

@@ -195,23 +195,3 @@ export function startClosing(root: HTMLElement) {
   root.dataset.state = "out";
   whenSeen(root, () => (root.dataset.state = "in"), 0.4);
 }
-
-/** The app's screens: two buttons page through them where they do not all fit. */
-export function startRail(root: HTMLElement) {
-  const screens = root.querySelector<HTMLElement>("ul")!;
-  const buttons = root.querySelector<HTMLElement>(".rail__buttons")!;
-  const update = () => {
-    const room = screens.scrollWidth - screens.clientWidth;
-    buttons.hidden = room < 8;
-    const [back, on] = buttons.querySelectorAll("button");
-    back.setAttribute("aria-disabled", String(screens.scrollLeft < 8));
-    on.setAttribute("aria-disabled", String(screens.scrollLeft > room - 8));
-  };
-  buttons.addEventListener("click", (event) => {
-    const to = Number((event.target as HTMLElement).closest("button")?.dataset.to ?? 0);
-    const step = (screens.children[1] as HTMLElement).offsetLeft - (screens.children[0] as HTMLElement).offsetLeft;
-    screens.scrollBy({ left: to * step * Math.max(1, Math.floor(screens.clientWidth / step) - 2), behavior: still.matches ? "auto" : "smooth" });
-  });
-  screens.addEventListener("scroll", update, { passive: true });
-  new ResizeObserver(update).observe(screens);
-}
