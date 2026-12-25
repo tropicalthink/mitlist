@@ -1521,27 +1521,24 @@ class Life implements Surroundings {
 
   /// Who lives there is the server's to say: a leave whose answer was lost
   /// still happened.
+  /// The server's own rows: whoever could be asked may be signed out, or
+  /// the one who has just left.
   Future<void> _whoLivesHere() async {
-    for (final asker in people) {
-      if (!asker.member || asker.signedOut || asker.id.isEmpty) continue;
-      final answer = await ask(asker, 'GET', '/groups/$g/members');
-      if (!answer.ok) continue;
-      final lives = {
-        for (final row in answer.rows)
-          if (row['left_at'] == null) row['user_id'] as String
-      };
-      for (final p in people) {
-        if (p.member && !lives.contains(p.id)) {
-          note('  ${p.name} no longer lives there');
-          p
-            ..member = false
-            ..seat = null;
-        } else if (!p.member && lives.contains(p.id)) {
-          note('  ${p.name} lives there again');
-          p.member = true;
-        }
+    final lives = {
+      for (final row in await world.rows('SELECT user_id::text AS id FROM '
+          "group_memberships WHERE group_id = '$g' AND left_at IS NULL"))
+        row['id'] as String
+    };
+    for (final p in people) {
+      if (p.member && !lives.contains(p.id)) {
+        note('  ${p.name} no longer lives there');
+        p
+          ..member = false
+          ..seat = null;
+      } else if (!p.member && lives.contains(p.id)) {
+        note('  ${p.name} lives there again');
+        p.member = true;
       }
-      return;
     }
   }
 
@@ -2029,6 +2026,14 @@ class Life implements Surroundings {
           truth.where((r) => r.tag == thing.tag && r.kind == thing.kind);
       thing.gone = rows.isEmpty;
       if (rows.isNotEmpty) thing.v = rows.first.v;
+      // Nobody can say what became of a change to it (its person was
+      // removed while it waited, and dropped it when they were back): what
+      // it is of is then what the server says, as its words are.
+      if (thing.unsure && rows.isNotEmpty) {
+        thing.links.removeWhere((what, tag) =>
+            rows.first.links[what] !=
+            truth.where((r) => r.tag == tag).firstOrNull?.id);
+      }
       thing.open
         ..clear()
         ..add(thing.v);
@@ -2072,11 +2077,14 @@ class Life implements Surroundings {
         unawaited(run.does('sending what is queued',
             () => run.coordinator.flushSession(reason: 'storm: quiet'),
             mayFail: true));
-        final ops = s.person.phone.select(
-            'SELECT entity_id, attempt_count, payload_json FROM outbox_ops');
+        final ops = s.person.phone
+            .select('SELECT type, entity_id, attempt_count, payload_json '
+                'FROM outbox_ops');
         final refused = {
           for (final op in ops)
-            if ((op['attempt_count'] as int) >= 10) op['entity_id']
+            if ((op['attempt_count'] as int) >= 10 &&
+                (op['type'] as String).startsWith('create'))
+              op['entity_id']
         }.whereType<String>();
         // A change to something whose create the server refused waits with
         // it, for the person to send both again or drop them.
@@ -2117,52 +2125,49 @@ class Life implements Surroundings {
       t.gone || t.unsure || t.writers.length > 1;
 
   /// No change was given up on, unless what it was about is gone. The
-  /// person drops each; what waited on one (a note about an expense the
-  /// server refused) then goes out without it.
+  /// person drops each such change. What only waited on it is not theirs
+  /// to drop: a note about an expense the server refused goes out without
+  /// it, and that note's edit behind the note. So each pass judges what
+  /// waits on nothing else that failed, then everything is sent again: a
+  /// change that still stands as failed after that was given up on.
   Future<void> _noneGivenUp() async {
-    var dropped = false;
-    for (final s in seats) {
-      final seen = <String>{};
-      while (true) {
+    for (var pass = 0; pass < 5; pass++) {
+      var dropped = false;
+      for (final s in seats) {
         final failed = await s.run.does('reading failed changes',
                 () => s.run.db.getFailedOutboxOps()) ??
             const <OutboxOp>[];
-        // Its create first: what waits on it is sent again once it is gone.
-        // What others wait on first: dropping it sends them on without it.
+        // It waits on the create of what it names, and a change to
+        // something on that thing's own create.
         bool waits(OutboxOp op) => failed.any((other) =>
             other.id != op.id &&
             other.entityId != null &&
-            op.payloadJson.contains(other.entityId!) &&
-            op.entityId != other.entityId);
-        OutboxOp? op;
-        for (final next in [
-          ...failed.where((op) => !waits(op)),
-          ...failed.where(waits),
-        ]) {
-          if (seen.add(next.id)) {
-            op = next;
-            break;
+            (op.entityId == other.entityId
+                ? other.type.startsWith('create') &&
+                    !op.type.startsWith('create')
+                : op.payloadJson.contains(other.entityId!)));
+        for (final op in failed.where((op) => !waits(op))) {
+          final why = [
+            for (final t in _about(op.entityId, op.payloadJson))
+              if (_changedUnder(t)) t.tag
+          ];
+          if (why.isEmpty) {
+            wrong('${s.run.label} gave up on ${op.type} of '
+                '${_id(op.entityId)}: ${op.lastError} ${op.payloadJson}');
+          } else {
+            note('${s.run.label} gave up on ${op.type} of '
+                '${_id(op.entityId)} (${why.join(', ')} changed under it): '
+                '${op.lastError}');
           }
+          await s.run.does('discarding a failed change',
+              () => s.run.coordinator.discardFailedOp(op.id));
+          dropped = true;
         }
-        if (op == null) break;
-        final opId = op.id;
-        final why = [
-          for (final t in _about(op.entityId, op.payloadJson))
-            if (_changedUnder(t)) t.tag
-        ];
-        if (why.isEmpty) {
-          wrong('${s.run.label} gave up on ${op.type} of '
-              '${_id(op.entityId)}: ${op.lastError} ${op.payloadJson}');
-        } else {
-          note('${s.run.label} gave up on ${op.type} of ${_id(op.entityId)} '
-              '(${why.join(', ')} changed under it): ${op.lastError}');
-        }
-        await s.run.does('discarding a failed change',
-            () => s.run.coordinator.discardFailedOp(opId));
-        dropped = true;
       }
+      if (!dropped) return;
+      await _sendEverything();
     }
-    if (dropped && faults.isEmpty) await _sendEverything();
+    wrong('changes still stand as failed after five rounds of dropping');
   }
 
   static Map<String, List<String>> _byKind(List<Shown> rows) {
@@ -2203,6 +2208,16 @@ class Life implements Surroundings {
       }
       if (DateTime.now().isAfter(until)) {
         differences.forEach(wrong);
+        // What each phone still holds says why.
+        for (final s in seats) {
+          for (final op in s.person.phone
+              .select('SELECT type, entity_id, attempt_count, last_error, '
+                  'payload_json FROM outbox_ops')) {
+            note('  ${s.run.label} holds ${op['type']} of '
+                '${_id(op['entity_id'] as String?)} (${op['attempt_count']} '
+                'tries, ${op['last_error']}): ${op['payload_json']}');
+          }
+        }
         return null;
       }
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -2244,6 +2259,17 @@ class Life implements Surroundings {
         continue;
       }
       if (found == null) {
+        // The server takes a recipe's dinners and cooks away with it. Its
+        // recipe is gone, or nobody can say (deleted by someone who was
+        // then removed, whose phone sent it later): whoever had not heard
+        // could still plan and cook it meanwhile.
+        final recipe = things[thing.links['recipe']];
+        if (const {'meal', 'cook'}.contains(thing.kind) &&
+            recipe != null &&
+            (recipe.gone || recipe.unsure) &&
+            rows[recipe.tag] == null) {
+          continue;
+        }
         wrong('the ${thing.kind} ${thing.text} is lost');
         continue;
       }

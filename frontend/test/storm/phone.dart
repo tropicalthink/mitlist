@@ -356,9 +356,21 @@ class AppRun {
   Future<T?> does<T>(String what, Future<T> Function() body,
       {bool mayFail = false}) async {
     if (!alive) return null;
+    // An error of the app's does not leave the app's zone by itself: the
+    // one waiting here would wait for good, and the error would count as
+    // one nobody caught.
+    final done = Completer<T?>();
+    unawaited(zone.run(() async {
+      try {
+        final value = await body();
+        if (!done.isCompleted) done.complete(value);
+      } catch (e, st) {
+        if (!done.isCompleted) done.completeError(e, st);
+      }
+    }));
     try {
       return await Future.any<T?>([
-        zone.run(body),
+        done.future,
         _died.future.then((_) => null),
       ]).timeout(const Duration(seconds: 40));
     } on TimeoutException {

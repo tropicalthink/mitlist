@@ -301,6 +301,47 @@ void main() {
     expect(await db.outboxCount(), 0);
   });
 
+  // Three changes show as failed: the list, the note about it, the note's
+  // edit. Whichever the person drops first, the note is theirs and goes
+  // out; dropped with the list alone, so does its edit.
+  for (final editFirst in [false, true]) {
+    test(
+        'a note about a list that failed for good goes out when the list is '
+        'discarded${editFirst ? ' after the note\'s edit' : ', with its edit'}',
+        () async {
+      final lists = ListRepository(db: db, remote: _Lists(), autoSync: false);
+      addTearDown(lists.dispose);
+      final notes = PinwallServer();
+      final pinwall = PinwallRepository(db: db, remote: notes);
+      final sync = coordinator(lists: lists, pinwall: pinwall);
+      final list = await lists.createListOfflineFirst(
+          const CreateListRequest(groupId: _groupId, name: 'Weekend'));
+      await _failForGood(lists.drainOutboxOnce);
+      final noteId = await pinwall.createPostOfflineFirst(_groupId,
+          content: 'For Saturday',
+          userId: 'u1',
+          linkedEntityType: 'list',
+          linkedEntityId: list.id);
+      await pinwall.updatePostOfflineFirst(_groupId, noteId,
+          content: 'For Sunday', color: '', size: '');
+      await afterBackoff(pinwall.drainOutboxOnce);
+      expect(await db.outboxFailedCount(), 3, reason: 'both wait with it');
+
+      if (editFirst) {
+        await sync.discardFailedOp(await failedCreate('updatePinwallPost'));
+      }
+      await sync.discardFailedOp(await failedCreate('createList'));
+      await afterBackoff(pinwall.drainOutboxOnce);
+      await afterBackoff(pinwall.drainOutboxOnce);
+
+      expect(notes.posts.values.map((p) => p.content), ['For Saturday']);
+      expect(notes.updates, editFirst ? isEmpty : [notes.posts.keys.single]);
+      expect(await db.outboxCount(), 0);
+      expect((await pinwall.getPostsOnce(_groupId)).map((p) => p.id),
+          [notes.posts.keys.single]);
+    });
+  }
+
   test(
       'dropping the change that was to say what a line is for takes that off '
       'the line', () async {
