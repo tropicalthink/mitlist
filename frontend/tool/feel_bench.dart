@@ -15,6 +15,8 @@
 //   stall   the longest stretch the UI isolate did not get a turn
 // FEEL_BENCH_OUT=<file> writes all of it as JSON; FEEL_BENCH_ONLY=tabs,list
 // runs only those parts (tabs, list, sheets, pinwall, calendar, money).
+// FEEL_BENCH_STACKS=1 names Flutter's own functions under a slow frame too, and
+// what each widget and render object cost (which itself costs: not for numbers).
 // Laptop numbers: compare builds with each other.
 //
 // ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
@@ -39,8 +41,10 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show OffsetLayer;
+import 'package:flutter/rendering.dart'
+    show OffsetLayer, debugProfileLayoutsEnabled;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding, SemanticsHandle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mitlist/app.dart';
@@ -403,9 +407,49 @@ class _Profiler {
       if (uri == null) return;
       _service = await vmServiceConnectUri(uri.toString());
       _isolate = developer.Service.getIsolateId(Isolate.current);
+      await _service!.setVMTimelineFlags(['Dart', 'Embedder', 'GC']);
     } catch (e) {
       _say('no profiler: $e');
     }
+  }
+
+  /// The first of [frames] over 32 ms: when after [t0], how long each waited
+  /// for its turn, was built and drawn, and what it did.
+  Future<List<String>> slowFrames(List<FrameTiming> frames, int t0) async {
+    int us(Duration d) => d.inMicroseconds;
+    return [
+      for (final f in frames.where((f) => us(f.totalSpan) > 32000).take(6))
+        '+${_ms(f.timestampInMicroseconds(FramePhase.vsyncStart) - t0)}: '
+            'waited ${_ms(us(f.vsyncOverhead))}, built '
+            '${_ms(us(f.buildDuration))}, drawn ${_ms(us(f.rasterDuration))}: '
+            '${await why(f.timestampInMicroseconds(FramePhase.vsyncStart), us(f.totalSpan))}',
+    ];
+  }
+
+  /// What the timeline has in [extentUs] from [fromUs]: the ms of each phase
+  /// of the frame, and of the garbage collector, where it is one or more.
+  Future<String> _phases(int fromUs, int extentUs) async {
+    final timeline = await _service!
+        .getVMTimeline(timeOriginMicros: fromUs, timeExtentMicros: extentUs);
+    final took = <String, int>{};
+    final open = <(Object?, String), int>{};
+    for (final event in timeline.traceEvents ?? const <vms.TimelineEvent>[]) {
+      final e = event.json ?? const {};
+      final name = '${e['name']}', key = (e['tid'], name);
+      final at = e['ts'] as int? ?? 0;
+      void add(int us) => took[name] = (took[name] ?? 0) + us;
+      switch (e['ph']) {
+        case 'X':
+          add(e['dur'] as int? ?? 0);
+        case 'B':
+          open[key] = at;
+        case 'E':
+          if (open.remove(key) case final from?) add(at - from);
+      }
+    }
+    final long = took.entries.where((e) => e.value >= 1000).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return ' [${long.take(90).map((e) => '${e.key} ${_ms(e.value)}').join(', ')}]';
   }
 
   /// The app's functions that were on the stack most in [extentUs] from
@@ -467,8 +511,12 @@ class _Profiler {
             .join(', ');
       }
 
-      return '${samples.length} samples. On the stack, ours: '
-          '${top(on, ours, 28)}. Time spent in: ${top(self, (_) => true, 12)}';
+      final all = Platform.environment['FEEL_BENCH_STACKS'] == null
+          ? ''
+          : ' On the stack, all: ${top(on, (_) => true, 140)}.';
+      return '${samples.length} samples${await _phases(fromUs, extentUs)}. '
+          'On the stack, ours: ${top(on, ours, 28)}.$all '
+          'Time spent in: ${top(self, (_) => true, 12)}';
     } catch (e) {
       return 'no samples: $e';
     }
@@ -680,19 +728,8 @@ class _Bench {
       'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
     };
     // A slow frame says what it was doing.
-    FrameTiming? slowest;
-    for (final f in frames) {
-      if (slowest == null || us(f.buildDuration) > us(slowest.buildDuration)) {
-        slowest = f;
-      }
-    }
-    String? why;
-    if (slowest != null && us(slowest.buildDuration) > 24000) {
-      why = await profiler.why(
-          slowest.timestampInMicroseconds(FramePhase.buildStart),
-          us(slowest.buildDuration));
-      result['why'] = why;
-    }
+    final slowFrames = await profiler.slowFrames(frames, t0);
+    if (slowFrames.isNotEmpty) result['slowFrames'] = slowFrames;
     // So does a wait that was in no frame.
     String? whyStall;
     if (stalled.isNotEmpty) {
@@ -722,7 +759,9 @@ class _Bench {
       final slow = sql.slow(t0, t0 + (answerAt ?? 0) + 200000);
       if (slow.isNotEmpty) print('  the database, at+ms: $slow');
     }
-    if (why != null) print('  its slowest frame: $why');
+    for (final f in slowFrames) {
+      print('  slow frame $f');
+    }
     if (whyStall != null) print('  its longest stall: $whyStall');
     await _shot(name);
     timings.clear();
@@ -813,12 +852,31 @@ void _type(EditableTextState field, String text) =>
       SelectionChangedCause.keyboard,
     );
 
+/// A phone, not a desktop: a Linux window asks for the screen reader's view of
+/// every page for good, a phone only while something reads it.
+/// FEEL_BENCH_SEMANTICS=1 measures with it.
+class _PhoneBinding extends WidgetsFlutterBinding {
+  @override
+  SemanticsHandle ensureSemantics() {
+    final handle = super.ensureSemantics();
+    if (Platform.environment['FEEL_BENCH_SEMANTICS'] == null) handle.dispose();
+    return handle;
+  }
+}
+
 Future<void> main() => runZonedGuarded(_main, (e, st) {
       _say('error $e\n$st');
     })!;
 
 Future<void> _main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  _PhoneBinding();
+  if (Platform.environment['FEEL_BENCH_SEMANTICS'] == null) {
+    PlatformDispatcher.instance.onSemanticsEnabledChanged = null;
+  }
+  if (Platform.environment['FEEL_BENCH_STACKS'] != null) {
+    debugProfileBuildsEnabled = true;
+    debugProfileLayoutsEnabled = true;
+  }
   final only = Platform.environment['FEEL_BENCH_ONLY']?.split(',').toSet();
   bool runs(String part) => only == null || only.contains(part);
   _say('start');
@@ -922,6 +980,7 @@ Future<void> _main() async {
           0, (a, f) => us(f.rasterDuration) > a ? us(f.rasterDuration) : a)),
       'over32': frames.where((f) => us(f.totalSpan) > 32000).length,
       'builds': [for (final f in frames) _ms(us(f.buildDuration))],
+      'slowFrames': await bench.profiler.slowFrames(frames, launchAt),
     };
     final why = await bench.profiler
         .why(launchAt, (content ?? shell ?? launchAt + 3000000) - launchAt);
@@ -932,6 +991,9 @@ Future<void> _main() async {
         'build ${launch['buildMs']} raster ${launch['rasterMs']} ms, '
         '>32: ${launch['over32']}');
     if (why != null) print('  until then: $why');
+    for (final f in launch['slowFrames']! as List<String>) {
+      print('  slow frame $f');
+    }
     print('  answered before the lists showed, at ms: '
         '${launch['requestsBefore']}');
     print('  the database, at+ms: ${sql.slow(launchAt, content)}');
@@ -1174,6 +1236,7 @@ Future<void> _main() async {
     'requests': net.requests.length,
     'notAnswered': routes.missed,
     'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
+    'semantics': SemanticsBinding.instance.semanticsEnabled,
   };
   print('FEEL_BENCH ${jsonEncode(summary)}');
   final out = Platform.environment['FEEL_BENCH_OUT'];
