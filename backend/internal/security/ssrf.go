@@ -6,7 +6,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -29,6 +31,55 @@ var blockedIPNetworks = mustParseCIDRs(
 	"2002::/16",
 	"2001::/32",
 )
+
+// NewPublicClient is a client for an address a person gave that is called
+// later, when nobody is there to check it again (a web push endpoint). Every
+// connection it opens is refused when it would reach an address IsBlockedIP
+// names: the first one and one after a redirect, whatever the name answers to
+// at that moment. A redirect is followed only to https.
+//
+// Where the server reaches the outside through a proxy of its environment
+// (HTTPS_PROXY and the like), the connection goes to that proxy and it is the
+// proxy that decides what may be reached: then this is a plain client.
+func NewPublicClient(timeout time.Duration) *http.Client {
+	for _, name := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"} {
+		if strings.TrimSpace(os.Getenv(name)) != "" {
+			return &http.Client{Timeout: timeout}
+		}
+	}
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second, Control: refuseBlockedAddress}
+	return &http.Client{
+		Timeout: timeout,
+		Transport: &http.Transport{
+			DialContext:           dialer.DialContext,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          20,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ExpectContinueTimeout: time.Second,
+		},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if req.URL.Scheme != "https" || len(via) >= 5 {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		},
+	}
+}
+
+// refuseBlockedAddress is a net.Dialer's Control: it sees the address a
+// connection is about to be opened to, after the name was looked up.
+func refuseBlockedAddress(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return fmt.Errorf("address not allowed")
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || IsBlockedIP(ip) {
+		return fmt.Errorf("address not allowed")
+	}
+	return nil
+}
 
 type ValidatedURL struct {
 	URL         *url.URL
