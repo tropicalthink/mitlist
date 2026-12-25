@@ -477,6 +477,17 @@ class Life implements Surroundings {
       wrong('${run.label} sent the server an id only it knows: $what '
           '${options.uri.query} $sent');
     }
+    // An id the server never gave out, where the request names something:
+    // a recipe, meal, expense or chore made on the phone and not sent yet.
+    for (final id in [
+      ..._uuid.allMatches(path).map((m) => m[0]!),
+      if (sent.isNotEmpty && path != '/reads') ..._idsIn(_json(sent)),
+    ]) {
+      if (!_given.contains(id)) {
+        wrong('${run.label} named something by an id the server never gave '
+            'out ($id): $what $sent');
+      }
+    }
     if (status >= 500 && status != 503) {
       wrong('the server answered $status to $what: ${said()}');
     } else if (status >= 400 &&
@@ -487,9 +498,44 @@ class Life implements Surroundings {
       _refusals.add(Refusal(run, what, sent, status, said()));
     }
     if (status < 300 && answer.isNotEmpty && answer.length < 400000) {
+      final text = said();
+      _given.addAll(_uuid.allMatches(text).map((m) => m[0]!));
       try {
-        _learn(jsonDecode(said()));
+        _learn(jsonDecode(text));
       } catch (_) {}
+    }
+  }
+
+  /// Every id a server's answer held.
+  final Set<String> _given = {};
+
+  static Object? _json(String text) {
+    try {
+      return jsonDecode(text);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The ids [json] names other things by: the values of its `…_id` and
+  /// `…_ids` fields. Its own `id` is the phone's to choose.
+  static Iterable<String> _idsIn(Object? json) sync* {
+    if (json is List) {
+      for (final part in json) {
+        yield* _idsIn(part);
+      }
+    } else if (json is Map) {
+      for (final MapEntry(:key, :value) in json.entries) {
+        final names =
+            key is String && (key.endsWith('_id') || key.endsWith('_ids'));
+        if (names && value is String && _uuid.hasMatch(value)) {
+          yield value;
+        } else if (names && value is List) {
+          yield* value.whereType<String>().where(_uuid.hasMatch);
+        } else {
+          yield* _idsIn(value);
+        }
+      }
     }
   }
 
