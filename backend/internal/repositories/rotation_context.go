@@ -96,7 +96,7 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 	open := func(ctx context.Context) error {
 		rows, err := db.Query(ctx, `
 			SELECT ca.chore_id, ca.user_id,
-				(COALESCE(ca.due_date, NOW()) AT TIME ZONE household_time_zone(c.group_id))::date,
+				(COALESCE(ca.due_date, NOW()) AT TIME ZONE (SELECT household_time_zone(`+group+`)))::date,
 				COALESCE(c.effort, $2)::INTEGER
 			FROM chore_assignments ca
 			INNER JOIN chores c ON c.id = ca.chore_id
@@ -118,12 +118,14 @@ func readRotation(ctx context.Context, db DBTX, group string, id uuid.UUID) (*ch
 	done := func(ctx context.Context) error {
 		rows, err := db.Query(ctx, `
 			SELECT cc.completed_by,
-				(cc.completed_at AT TIME ZONE household_time_zone(c.group_id))::date,
-				SUM(COALESCE(c.effort, $3))::INTEGER
+				(cc.completed_at AT TIME ZONE (SELECT household_time_zone(`+group+`)))::date,
+				SUM(COALESCE((
+					SELECT c.effort FROM chore_assignments ca
+					INNER JOIN chores c ON c.id = ca.chore_id
+					WHERE ca.id = cc.assignment_id
+				), $3))::INTEGER
 			FROM chore_completions cc
-			INNER JOIN chore_assignments ca ON ca.id = cc.assignment_id
-			INNER JOIN chores c ON c.id = ca.chore_id
-			WHERE c.group_id = `+group+` AND cc.completed_at >= $2
+			WHERE cc.group_id = `+group+` AND cc.completed_at >= $2
 			GROUP BY 1, 2
 		`, id, since, choreschedule.DefaultEffort)
 		if err != nil {
