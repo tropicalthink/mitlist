@@ -69,6 +69,7 @@ func main() {
 	// Two production crash-loops on 2026-08-21 are the reason it exists:
 	// nothing verified that a newly built image could start until it had
 	// already replaced a working one.
+	fitMemory()
 	checkConfig := flag.Bool("check-config", false, "validate configuration and exit")
 	flag.Parse()
 
