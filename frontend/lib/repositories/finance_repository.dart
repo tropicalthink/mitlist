@@ -2195,15 +2195,25 @@ class FinanceRepository {
     );
   }
 
+  /// The shares a row holds, read once per text: Money reads every expense
+  /// of the household several times as it opens and again after each
+  /// change, and decoding 800 rows' shares took a frame or two each time.
   static List<api.Split>? _splitsFrom(String? json) {
     if (json == null) return null;
+    final known = _splitsRead[json];
+    if (known != null || _splitsRead.containsKey(json)) return known;
+    List<api.Split>? splits;
     try {
-      return [
+      splits = List.unmodifiable([
         for (final s in jsonDecode(json) as List)
           api.Split.fromJson(s as Map<String, dynamic>),
-      ];
+      ]);
     } catch (_) {
-      return null;
+      splits = null;
     }
+    if (_splitsRead.length >= 4000) _splitsRead.clear();
+    return _splitsRead[json] = splits;
   }
+
+  static final Map<String, List<api.Split>?> _splitsRead = {};
 }
