@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -99,10 +100,52 @@ func (s *Service) SendToUserReach(userID uuid.UUID, payload string) (int, error)
 		}
 	}
 
-	if delivered > 0 || len(deliveryErrors) == 0 {
+	if delivered > 0 {
+		watch.Tried(watch.GatePush, userID.String(), true)
+		watch.Count("push", "accepted")
 		return delivered, nil
 	}
+	if len(deliveryErrors) == 0 {
+		return 0, nil
+	}
+	if !allUnregistered(deliveryErrors) {
+		watch.Tried(watch.GatePush, userID.String(), false)
+		watch.Count("push", "failed")
+	}
 	return 0, errors.Join(deliveryErrors...)
+}
+
+// HaveDevices says which of userIDs have a browser or phone a push can go to.
+func (s *Service) HaveDevices(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	have := map[uuid.UUID]bool{}
+	browsers, err := s.authRepo.ListPushSubscriptionsByUserIDs(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for id := range browsers {
+		have[id] = true
+	}
+	if s.mobile == nil {
+		return have, nil
+	}
+	phones, err := s.authRepo.ListDeviceTokensByUserIDs(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for id := range phones {
+		have[id] = true
+	}
+	return have, nil
+}
+
+// allUnregistered: every device tried is an install that is gone.
+func allUnregistered(errs []error) bool {
+	for _, err := range errs {
+		if !errors.Is(err, ErrDeviceUnregistered) {
+			return false
+		}
+	}
+	return true
 }
 
 // BroadcastToGroup broadcasts a push notification to all members of a group.
@@ -232,6 +275,7 @@ func (s *Service) sendWebPush(ctx context.Context, sub models.PushSubscription, 
 			},
 		)
 		if err != nil {
+			watch.Note(watch.PushWeb, err)
 			s.log.Warn().Err(err).Str("sub_id", sub.ID.String()).Msg("web push failed")
 			if resp != nil {
 				_ = resp.Body.Close()
@@ -250,12 +294,19 @@ func (s *Service) sendWebPush(ctx context.Context, sub models.PushSubscription, 
 			} else {
 				s.log.Info().Str("sub_id", sub.ID.String()).Msg("pruned expired push subscription")
 			}
+			watch.Note(watch.PushWeb, nil)
 			return errSubscriptionGone
 		}
 		if status >= 400 {
+			kind := watch.HTTPKind(status)
+			if status == http.StatusBadRequest || status == http.StatusRequestEntityTooLarge {
+				kind = watch.Recipient // this browser, or this one message
+			}
+			watch.Note(watch.PushWeb, watch.As(kind, fmt.Errorf("HTTP %d", status)))
 			s.log.Warn().Int("status", status).Str("sub_id", sub.ID.String()).Msg("web push non-2xx")
 			return fmt.Errorf("web push %s returned HTTP %d", sub.ID, status)
 		}
+		watch.Note(watch.PushWeb, nil)
 		return nil
 	}
 	return fmt.Errorf("web push %s exhausted retries", sub.ID)

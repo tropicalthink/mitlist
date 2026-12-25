@@ -18,6 +18,8 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -30,6 +32,9 @@ type NotificationService struct {
 	mailService      MailService // optional; nil means email channel is disabled
 	hub              *sse.Hub    // optional; nil disables SSE broadcasts
 	log              *logger.Logger
+	// letters carries what must reach someone (mustReachTypes); nil sends it
+	// like the rest.
+	letters *Letters
 }
 
 // SetHub injects the SSE hub so newly persisted notifications broadcast to the
@@ -195,8 +200,12 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 		if err != nil {
 			return fmt.Errorf("dispatch: invalid list id: %w", err)
 		}
+		names := payload.ItemNames
+		if len(names) == 0 {
+			names = []string{payload.ItemName}
+		}
 		if err := s.notificationRepo.QueueListItemNotification(
-			ctx, groupID, actorID, listID, payload.ActorName, payload.EntityName, payload.ItemName,
+			ctx, groupID, actorID, listID, payload.ActorName, payload.EntityName, names,
 		); err != nil {
 			s.logDispatchFailure(err, groupID, nType, "queue list notification digest")
 			return fmt.Errorf("dispatch: queue list digest: %w", err)
@@ -270,12 +279,16 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 	return nil
 }
 
+// A flush only brings forward what would go out by itself a while later, so
+// none of these waits for the disk.
+
 // FlushListItemDigest releases any queued list-item digest for this user and
 // list so the digest job delivers it on its next run. Called when the person
 // leaves the list screen after adding items; a no-op when nothing is queued.
 // Only the caller's own batches are affected, so no membership check is needed.
 func (s *NotificationService) FlushListItemDigest(ctx context.Context, userID, listID uuid.UUID) error {
-	return s.notificationRepo.FlushListNotificationBatches(ctx, userID, listID)
+	told(ctx, userID)
+	return s.notificationRepo.FlushListNotificationBatches(trip.Unhurried(ctx), userID, listID)
 }
 
 // FlushActivityDigest releases the caller's queued digest of one coalesced type
@@ -287,7 +300,8 @@ func (s *NotificationService) FlushActivityDigest(ctx context.Context, userID, g
 	if !coalescedNotificationTypes[nType] {
 		return &api.ValidationError{Field: "type", Message: "not a batched notification type"}
 	}
-	return s.notificationRepo.FlushActivityNotificationBatches(ctx, userID, groupID, nType)
+	told(ctx, userID)
+	return s.notificationRepo.FlushActivityNotificationBatches(trip.Unhurried(ctx), userID, groupID, nType)
 }
 
 // FlushAllDigests releases every queued digest of the caller: list items in any
@@ -296,7 +310,8 @@ func (s *NotificationService) FlushActivityDigest(ctx context.Context, userID, g
 // household gets its one summary right away instead of after the fallback
 // window. A no-op when nothing is queued.
 func (s *NotificationService) FlushAllDigests(ctx context.Context, userID uuid.UUID) error {
-	return s.notificationRepo.FlushAllNotificationBatches(ctx, userID)
+	told(ctx, userID)
+	return s.notificationRepo.FlushAllNotificationBatches(trip.Unhurried(ctx), userID)
 }
 
 // DispatchToUsers persists in-app notifications and sends push to the specified
@@ -405,6 +420,9 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 	}
 	canonicalizePushTargetIDs(pushTargets, rows)
 	s.publishNotificationCreated(groupID)
+	if mustReachTypes[nType] && s.letters != nil {
+		return s.letters.MustReach(ctx, rows)
+	}
 	if waitForPush {
 		if err := s.deliverPush(pushTargets, title, body, payload, groupID, nType); err != nil {
 			return err
@@ -414,6 +432,58 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 	}
 	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
 	return nil
+}
+
+// pushLetter pushes a stored notification to its person's devices and says
+// how many took it (Letters).
+func (s *NotificationService) pushLetter(ctx context.Context, id uuid.UUID) (int, error) {
+	n, err := s.notificationRepo.GetNotificationByID(ctx, id)
+	if err != nil || s.pushService == nil {
+		return 0, err
+	}
+	var payload models.NotificationPayload
+	if err := json.Unmarshal(n.Data, &payload); err != nil {
+		return 0, err
+	}
+	return s.sendToUser(n.UserID, pushMessage(id, n.Title, n.Body, payload))
+}
+
+// emailLetter mails a stored notification to its person's proven address;
+// false when they have none (Letters).
+func (s *NotificationService) emailLetter(ctx context.Context, id uuid.UUID) (bool, error) {
+	n, err := s.notificationRepo.GetNotificationByID(ctx, id)
+	if err != nil || s.mailService == nil {
+		return false, err
+	}
+	recipients, err := s.groupRepo.ListMemberEmailsByGroup(ctx, n.GroupID)
+	if err != nil || recipients[n.UserID].Email == "" {
+		return false, err
+	}
+	var payload models.NotificationPayload
+	if err := json.Unmarshal(n.Data, &payload); err != nil {
+		return false, err
+	}
+	to := recipients[n.UserID]
+	subject, text := emailText(to.Language, n.Title, n.Body, payload.Copy)
+	return true, s.mailService.Send(to.Email, subject, text, false)
+}
+
+// pushMessage is what a phone is sent for one notification.
+func pushMessage(id uuid.UUID, title, body string, payload models.NotificationPayload) string {
+	data := map[string]string{
+		"screen":          payload.Screen,
+		"entity_type":     payload.EntityType,
+		"id":              payload.ID,
+		"group_id":        payload.GroupID,
+		"notification_id": id.String(),
+	}
+	if payload.Copy != nil {
+		if copyJSON, err := json.Marshal(payload.Copy); err == nil {
+			data["copy"] = string(copyJSON)
+		}
+	}
+	message, _ := json.Marshal(map[string]any{"title": title, "body": body, "data": data})
+	return string(message)
 }
 
 func (s *NotificationService) persistNotificationRows(ctx context.Context, rows []models.Notification, dedupeKey string) error {
@@ -468,6 +538,35 @@ func (s *NotificationService) logDispatchFailure(err error, groupID uuid.UUID, n
 		Msg("notification dispatch failed")
 }
 
+// withDevices leaves out the people no push can reach, asked for all of them
+// at once: one change in a household of two hundred otherwise asked the
+// database four hundred times for devices that mostly are not there.
+func (s *NotificationService) withDevices(targets []notificationPushTarget) []notificationPushTarget {
+	devices, ok := s.pushService.(interface {
+		HaveDevices(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error)
+	})
+	if !ok || len(targets) < 2 {
+		return targets
+	}
+	ids := make([]uuid.UUID, len(targets))
+	for i, target := range targets {
+		ids[i] = target.userID
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	have, err := devices.HaveDevices(ctx, ids)
+	if err != nil {
+		return targets // each is asked for on its own, as for one person
+	}
+	var reachable []notificationPushTarget
+	for _, target := range targets {
+		if have[target.userID] {
+			reachable = append(reachable, target)
+		}
+	}
+	return reachable
+}
+
 func (s *NotificationService) deliverPushAsync(targets []notificationPushTarget, title, body string, payload models.NotificationPayload, groupID uuid.UUID, nType string) {
 	if s.pushService == nil || len(targets) == 0 {
 		return
@@ -482,27 +581,11 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 	if s.pushService == nil || len(targets) == 0 {
 		return nil
 	}
+	targets = s.withDevices(targets)
 	var deliveryErrors []error
 	reached := 0
 	for _, target := range targets {
-		pushData := map[string]string{
-			"screen":          payload.Screen,
-			"entity_type":     payload.EntityType,
-			"id":              payload.ID,
-			"group_id":        payload.GroupID,
-			"notification_id": target.notificationID.String(),
-		}
-		if payload.Copy != nil {
-			if copyJSON, err := json.Marshal(payload.Copy); err == nil {
-				pushData["copy"] = string(copyJSON)
-			}
-		}
-		pushPayload, _ := json.Marshal(map[string]any{
-			"title": title,
-			"body":  body,
-			"data":  pushData,
-		})
-		devices, err := s.sendToUser(target.userID, string(pushPayload))
+		devices, err := s.sendToUser(target.userID, pushMessage(target.notificationID, title, body, payload))
 		reached += devices
 		if err != nil {
 			deliveryErrors = append(deliveryErrors, fmt.Errorf("user %s: %w", target.userID, err))
@@ -550,7 +633,9 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 				continue
 			}
 			subject, text := emailText(recipient.Language, title, body, sentCopy)
-			if err := s.mailService.Send(recipient.Email, subject, text, false); err != nil && s.log != nil {
+			err := s.mailService.Send(recipient.Email, subject, text, false)
+			watch.CountMail("notification", err)
+			if err != nil && s.log != nil {
 				s.log.Error().Err(err).
 					Str("user_id", id.String()).
 					Str("group_id", groupID.String()).
@@ -817,7 +902,7 @@ func (s *NotificationService) GetGroupPreference(ctx context.Context, userID, gr
 }
 
 // UpdatePreferences upserts notification preferences for a user/group.
-func (s *NotificationService) UpdatePreferences(ctx context.Context, userID uuid.UUID, pref *models.NotificationPreference) error {
+func (s *NotificationService) UpdatePreferences(ctx context.Context, userID uuid.UUID, pref *models.NotificationPreference, changed ...string) error {
 	if pref.UserID != uuid.Nil && pref.UserID != userID {
 		return &api.PermissionDeniedError{Action: "update notification preference"}
 	}
@@ -825,7 +910,7 @@ func (s *NotificationService) UpdatePreferences(ctx context.Context, userID uuid
 	if err := requireGroupMember(ctx, s.groupRepo, pref.GroupID, userID); err != nil {
 		return err
 	}
-	return s.notificationRepo.UpsertPreference(ctx, pref)
+	return s.notificationRepo.UpsertPreference(ctx, pref, changed...)
 }
 
 // WeeklyDigest aggregates household activity for the past week.

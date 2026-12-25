@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
+import 'dio_platform.dart';
 import 'retry_backoff.dart';
 
 /// Connectivity state manager.
@@ -88,15 +89,23 @@ class ConnectivityService {
   /// after the app is resumed) regularly costs more than the whole timeout
   /// budget — so the probe failed for reasons that had nothing to do with
   /// connectivity. Reusing one client keeps the connection warm.
-  static final Dio _probeClient = Dio(BaseOptions(
-    connectTimeout: _probeTimeout,
-    receiveTimeout: _probeTimeout,
-    sendTimeout: _probeTimeout,
-    responseType: ResponseType.plain,
-    // A portal's redirect is an answer to read, not a page to fetch.
-    followRedirects: false,
-    validateStatus: (_) => true,
-  ));
+  /// It uses the app's own connections, so what a probe opened serves the
+  /// requests after it.
+  static final Dio _probeClient = _makeProbeClient();
+
+  static Dio _makeProbeClient() {
+    final dio = Dio(BaseOptions(
+      connectTimeout: _probeTimeout,
+      receiveTimeout: _probeTimeout,
+      sendTimeout: _probeTimeout,
+      responseType: ResponseType.plain,
+      // A portal's redirect is an answer to read, not a page to fetch.
+      followRedirects: false,
+      validateStatus: (_) => true,
+    ));
+    shareServerConnections(dio);
+    return dio;
+  }
 
   static Future<bool> _defaultProbe() => probeServer(ApiConfig.baseUrl);
 
@@ -130,6 +139,8 @@ class ConnectivityService {
   bool get isKnownOffline => !_reported;
 
   void _onInterfaceChange(List<ConnectivityResult> results) {
+    // Connections made on the network before are of no use on this one.
+    renewServerConnections();
     _invalidateCache();
     _debounceTimer?.cancel();
     _stopRecovery();

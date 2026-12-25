@@ -14,7 +14,8 @@ import '../theme/animations.dart';
 /// The outgoing branch is not animated: [child] is the shell's own
 /// [IndexedStack], which has already switched by the time this rebuilds.
 /// Animating an incoming-only reveal keeps every branch's scroll position and
-/// state intact, which a crossfade of two shell copies would not.
+/// state intact, which a crossfade of two shell copies would not. It does not
+/// fade in either: the page is there in the first frame after the tap.
 ///
 /// Respects [MediaQueryData.disableAnimations]: the branch appears instantly.
 class ShellBranchSwitcher extends StatefulWidget {
@@ -76,24 +77,22 @@ class _ShellBranchSwitcherState extends State<ShellBranchSwitcher>
   Widget build(BuildContext context) {
     // No controller mutation here: driving it from build would notify
     // listeners mid-frame. didUpdateWidget already owns every reset.
-    if (MediaQuery.of(context).disableAnimations || !widget.animate) {
-      return widget.child;
-    }
-
+    final still = MediaQuery.of(context).disableAnimations || !widget.animate;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final sign = (isRtl ? -1 : 1) * _direction;
 
+    // The same widgets round the branches at rest and in motion. The shell has
+    // a global key: a wrapper that comes and goes lifts all five tabs out and
+    // builds them again, at the tap and once more when the slide ends.
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final t = MitlistAnimations.easeEnter.transform(_controller.value);
-        if (t == 1) return child!;
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(sign * ShellBranchSwitcher.travel * (1 - t), 0),
-            child: child,
-          ),
+        final t = still
+            ? 1.0
+            : MitlistAnimations.easeEnter.transform(_controller.value);
+        return Transform.translate(
+          offset: Offset(sign * ShellBranchSwitcher.travel * (1 - t), 0),
+          child: child,
         );
       },
       child: widget.child,

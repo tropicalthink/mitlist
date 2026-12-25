@@ -4244,6 +4244,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Falls es zu dieser E-Mail ein Konto gibt, ist ein Code unterwegs.';
 
   @override
+  String get authEmailDown =>
+      'Wir können gerade keine E-Mails verschicken. Bitte versuch es später noch einmal.';
+
+  @override
+  String get authEmailDownOthers =>
+      'Wir können gerade keine E-Mails verschicken. Nimm einen der anderen Wege oder versuch es später noch einmal.';
+
+  @override
+  String get authEmailDelayed =>
+      'Gerade gehen keine E-Mails raus. Dein Code kommt, sobald es wieder klappt.';
+
+  @override
   String get authLoginResetUnavailable =>
       'Dieser Server kann keine E-Mails senden, daher lässt sich das Passwort hier nicht zurücksetzen. Wende dich an die Person, die ihn betreibt.';
 
@@ -9049,6 +9061,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Auf diesem Handy gespeichert. Es kommt in deinen Haushalt, sobald du online bist.';
 
   @override
+  String get coldStartRefused =>
+      'Diese Liste ist nur auf diesem Handy. Mit einem Konto behältst du sie und kannst sie teilen.';
+
+  @override
   String get stapleMilk => 'Milch';
 
   @override
@@ -10272,6 +10288,112 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get serverNeedsHttps => 'Aus, solange HTTPS fehlt.';
+
+  @override
+  String serverMailDown(String when, String why) {
+    return 'Seit $when ist keine E-Mail rausgegangen. $why';
+  }
+
+  @override
+  String serverPushDown(String when, String why) {
+    return 'Seit $when gehen keine Mitteilungen raus. $why';
+  }
+
+  @override
+  String serverStorageDown(String when, String why) {
+    return 'Seit $when werden keine Fotos gespeichert. $why';
+  }
+
+  @override
+  String get serverCheckSignin => 'Google und Apple';
+
+  @override
+  String serverSigninDown(String provider, String when, String why) {
+    return 'Seit $when kann sich niemand mit $provider anmelden. $why';
+  }
+
+  @override
+  String get serverCheckPeople => 'Reinkommen';
+
+  @override
+  String serverPeopleGuests(String when) {
+    return 'Seit $when kommt kaum jemand als Gast rein. Probier es auf einem Handy.';
+  }
+
+  @override
+  String serverPeopleSignin(String when) {
+    return 'Seit $when klappt die Anmeldung kaum noch. Probier es selbst.';
+  }
+
+  @override
+  String serverPeopleCodes(String when) {
+    return 'Seit $when kommt kaum jemand mit einem Code per E-Mail weiter. Prüfe, ob E-Mails ankommen, auch im Spam.';
+  }
+
+  @override
+  String serverPeoplePhotos(String when) {
+    return 'Seit $when kommt kaum ein Foto an. Füg eins hinzu und schau, was passiert.';
+  }
+
+  @override
+  String serverPeoplePushes(String when) {
+    return 'Seit $when erreicht kaum eine Mitteilung ein Handy. Starte auf dem Server ./mitlist doctor.';
+  }
+
+  @override
+  String get serverCheckJobs => 'Was er von selbst erledigt';
+
+  @override
+  String serverJobFailing(String job, String when) {
+    return '$job klappt seit $when nicht mehr. Warum, steht im Log des Servers.';
+  }
+
+  @override
+  String get serverCheckHelpers => 'Andere Dienste';
+
+  @override
+  String serverHelperGuestCheck(String when, String why) {
+    return 'Neue Gäste lassen sich seit $when nicht prüfen, also kommt keiner rein. $why';
+  }
+
+  @override
+  String serverHelperRecipes(String when, String why) {
+    return 'Manche Rezeptlinks lassen sich seit $when nicht lesen. $why';
+  }
+
+  @override
+  String serverHelperRates(String when, String why) {
+    return 'Seit $when keine Wechselkurse. $why';
+  }
+
+  @override
+  String serverHelperReports(String when, String why) {
+    return 'Fehlerberichte kommen seit $when nicht an. $why';
+  }
+
+  @override
+  String serverHelperWidgets(String when, String why) {
+    return 'iPhone-Widgets werden seit $when nicht aktualisiert. $why';
+  }
+
+  @override
+  String get serverWhyKey =>
+      'Der Schlüssel oder das Passwort wird nicht angenommen: Trag einen neuen in .env ein.';
+
+  @override
+  String get serverWhyAccount =>
+      'Das Konto dort ist gesperrt oder darf das nicht: Sieh dort nach.';
+
+  @override
+  String get serverWhyLimit =>
+      'Das Limit ist aufgebraucht oder die Platte ist voll.';
+
+  @override
+  String get serverWhySilent =>
+      'Der Dienst antwortet nicht. Nur etwas tun, wenn es so bleibt.';
+
+  @override
+  String get serverWhyDoctor => 'Starte auf dem Server ./mitlist doctor.';
 
   @override
   String get serverCheckSignup => 'Neue Konten';

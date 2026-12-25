@@ -464,6 +464,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     )
       ..addListener(_onControllerChanged)
       ..onItemIdAdopted = _onItemIdAdopted
+      ..onFold = _rememberPlaces
       ..onListIdAdopted = _onListIdAdopted;
     // The add line as the cold start left it, from the first frame: the very
     // field, so letters typed during the swap arrive.
@@ -1015,6 +1016,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _controller
         ..removeListener(_onControllerChanged)
         ..onItemIdAdopted = null
+        ..onFold = null
         ..onListIdAdopted = null
         ..dispose();
       _addressTimer?.cancel();
@@ -1029,6 +1031,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       )
         ..addListener(_onControllerChanged)
         ..onItemIdAdopted = _onItemIdAdopted
+        ..onFold = _rememberPlaces
         ..onListIdAdopted = _onListIdAdopted;
       if (widget.autoFocusTitle) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1060,10 +1063,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _controller
       ..removeListener(_onControllerChanged)
       ..onItemIdAdopted = null
+      ..onFold = null
       ..onListIdAdopted = null
       ..dispose();
     _flashTimer?.cancel();
     _flash.dispose();
+    _stoodUntil?.cancel();
     _itemsScroll.dispose();
     _typing.dispose();
     _titleController.dispose();
@@ -1127,6 +1132,57 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } finally {
       _finishOperation(operation);
     }
+  }
+
+  /// Where the lines stood as some began to fold away. Nobody sees a move and
+  /// answers it faster than this lasts, so a tap that lands within it was
+  /// aimed at the line that was there ([_aimedAt]).
+  static const _aimHolds = Duration(milliseconds: 250);
+  final List<({double top, double bottom, String id})> _stood = [];
+  Timer? _stoodUntil;
+  String? _aimedAt;
+
+  void _rememberPlaces() {
+    _stood.clear();
+    for (final item in _controller.items) {
+      final box =
+          _lineContexts[_controller.rowKeyFor(item.id)]?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero).dy;
+      _stood.add((top: top, bottom: top + box.size.height, id: item.id));
+    }
+    _stoodUntil?.cancel();
+    _stoodUntil = Timer(_aimHolds, _stood.clear);
+  }
+
+  void _onListTouched(PointerDownEvent event) {
+    _controller.touchBegan();
+    final y = event.position.dy;
+    _aimedAt = null;
+    for (final line in _stood) {
+      if (y >= line.top && y < line.bottom) _aimedAt = line.id;
+    }
+  }
+
+  void _onListLeft(PointerEvent _) {
+    _controller.touchEnded();
+    // After the tap this may have been; a screen reader's comes without one.
+    scheduleMicrotask(() => _aimedAt = null);
+  }
+
+  /// A tick on [item]'s line, or on the one that stood there as the finger
+  /// set out.
+  void _tickLine(ListItem item, bool value) {
+    final aimedAt = _aimedAt;
+    if (aimedAt != null) {
+      final meant = _controller.currentItemId(aimedAt);
+      for (final line in _controller.items) {
+        if (line.id != meant || line.id == item.id) continue;
+        unawaited(_toggleItem(line, !line.checked));
+        return;
+      }
+    }
+    unawaited(_toggleItem(item, value));
   }
 
   Future<void> _toggleItem(ListItem item, bool value) async {
@@ -1716,7 +1772,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   bool get _offerSplitShop {
     final groupId = _controller.groupId;
     if (groupId == null) return false;
-    if (!_controller.items.any((i) => i.priceCents != null)) return false;
+    // What an expense already covers is not offered again.
+    if (!_controller.items.any((i) => i.unpaidCents > 0)) return false;
     final count = ref.read(householdMemberCountProvider(groupId));
     return count != null && count >= 2;
   }
@@ -2516,7 +2573,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
           Expanded(
             child: SuggestionsOverList(
-              list: items,
+              list: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _onListTouched,
+                onPointerUp: _onListLeft,
+                onPointerCancel: _onListLeft,
+                child: items,
+              ),
               suggestions: ListenableBuilder(
                 listenable: Listenable.merge(
                     [_controller.suggestionsRevision, _typing]),
@@ -2698,7 +2761,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       noteFocusNode: editing ? _editNoteFocusNode : null,
       showNoteField: editing && _editNoteOpen,
       editTapRegionGroupId: editing ? _editTapGroup : null,
-      onToggle: (val) => _toggleItem(item, val),
+      onToggle: (val) => _tickLine(item, val),
       onEdit: () => _startEdit(item),
       onEditAt: (offset) => _startEdit(item, caret: offset),
       onSubmitEdit: () => _commitEdit(thenAddNext: true),

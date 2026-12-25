@@ -18,8 +18,10 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // FinanceService implements business logic for expenses, splits, settlements
@@ -135,6 +137,10 @@ func (s *FinanceService) requireMembers(ctx context.Context, groupID uuid.UUID, 
 	if err != nil {
 		return err
 	}
+	return requireAmong(members, userIDs)
+}
+
+func requireAmong(members []models.GroupMembership, userIDs []uuid.UUID) error {
 	in := make(map[uuid.UUID]bool, len(members))
 	for i := range members {
 		if isGroupMember(&members[i]) {
@@ -200,20 +206,63 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	return orOnceMore(func() error { return s.createExpense(ctx, userID, expense, splitMode, splitInputs) })
 }
 
+// createExpenseAhead makes an expense in the household's own currency between
+// people who live there, which nearly every one is, in one round trip. Whether
+// it is one the database says (trip.ErrWaits).
+func (s *FinanceService) createExpenseAhead(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, splitInputs []ExpenseSplitInput) error {
+	made := *expense
+	if made.ID = replay.Next(ctx, "expense"); made.ID == uuid.Nil || made.Currency == "" || checkAmount(made.Amount) != nil {
+		return trip.ErrWaits
+	}
+	made.BaseCurrency, made.BaseAmount, made.FxRate = made.Currency, made.Amount, 1
+	splits, err := buildSplits(made.BaseAmount, made.PayerID, splitMode, splitInputs)
+	if err != nil {
+		return trip.ErrWaits
+	}
+	addedBy(&made, userID)
+	if err := s.financeRepo.CreateExpenseAhead(ctx, userID, &made, splits); err != nil {
+		return err
+	}
+	made.Splits = splits
+	*expense = made
+	s.ExpenseCreated(ctx, userID, expense)
+	return nil
+}
+
+func addedBy(expense *models.Expense, userID uuid.UUID) {
+	if expense.CreatedBy == nil && userID != expense.PayerID {
+		expense.CreatedBy = &userID
+	}
+}
+
 func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, splitInputs []ExpenseSplitInput) error {
-	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
+	if err := s.createExpenseAhead(ctx, userID, expense, splitMode, splitInputs); !errors.Is(err, trip.ErrWaits) {
 		return err
 	}
-	if err := s.checkPayer(ctx, expense.GroupID, &expense.PayerID); err != nil {
-		return err
-	}
-	if err := checkAmount(expense.Amount); err != nil {
-		return err
-	}
-	if expense.Currency == "" {
-		return api.ErrValidation
-	}
-	if err := s.normalizeBaseAmount(ctx, expense); err != nil {
+	var members []models.GroupMembership
+	err := trip.Together(ctx,
+		func(ctx context.Context) error { return s.requireMember(ctx, expense.GroupID, userID) },
+		func(ctx context.Context) error { return s.checkPayer(ctx, expense.GroupID, &expense.PayerID, nil) },
+		func(ctx context.Context) error {
+			if err := checkAmount(expense.Amount); err != nil {
+				return err
+			}
+			if expense.Currency == "" {
+				return api.ErrValidation
+			}
+			group, err := s.groupRepo.GetGroupByID(ctx, expense.GroupID)
+			if err != nil {
+				return err
+			}
+			return normalizeBaseAmount(expense, group)
+		},
+		func(ctx context.Context) (err error) {
+			if len(splitInputs) > 0 {
+				members, err = s.groupRepo.ListMembershipsByGroup(ctx, expense.GroupID)
+			}
+			return err
+		})
+	if err != nil {
 		return err
 	}
 
@@ -221,12 +270,8 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 	if err != nil {
 		return err
 	}
-	if splits, err = s.splitsOfMembers(ctx, expense.GroupID, expense.PayerID, splits); err != nil {
+	if splits, err = s.splitsOfMembers(ctx, expense.GroupID, expense.PayerID, splits, members); err != nil {
 		return err
-	}
-	splitUsers := make([]uuid.UUID, len(splits))
-	for i, split := range splits {
-		splitUsers[i] = split.UserID
 	}
 	if done, err := createOnce(ctx, "expense", &expense.ID, func(id uuid.UUID) error {
 		made, err := s.financeRepo.GetExpenseByID(ctx, id)
@@ -242,10 +287,7 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 	}); done || err != nil {
 		return err
 	}
-	if expense.CreatedBy == nil && userID != expense.PayerID {
-		creator := userID
-		expense.CreatedBy = &creator
-	}
+	addedBy(expense, userID)
 	if err := s.financeRepo.CreateExpenseWithSplits(ctx, expense, splits); err != nil {
 		if errors.Is(err, repositories.ErrHouseholdCurrencyChanged) {
 			return &api.ConflictError{Message: "the household currency just changed; add the expense again"}
@@ -253,8 +295,55 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 		return moneyWriteError(err)
 	}
 	expense.Splits = splits
+	s.ExpenseCreated(ctx, userID, expense)
+	return nil
+}
+
+// EqualExpense is an expense of amount in group's currency, paid by payer, one
+// of members, and split equally between them all. It is made, not saved: who
+// saves it calls ExpenseCreated then.
+func (s *FinanceService) EqualExpense(payer uuid.UUID, amount int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error) {
+	if err := checkAmount(amount); err != nil {
+		return nil, nil, err
+	}
+	inputs := make([]ExpenseSplitInput, len(members))
+	for i, m := range members {
+		inputs[i] = ExpenseSplitInput{UserID: m.UserID}
+	}
+	splits, err := buildSplits(amount, payer, "equal", inputs)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &models.Expense{
+		GroupID:      group.ID,
+		PayerID:      payer,
+		Amount:       amount,
+		Currency:     group.Currency,
+		BaseAmount:   amount,
+		BaseCurrency: group.Currency,
+		FxRate:       1,
+		Date:         time.Now().UTC(),
+		Splits:       splits,
+	}, splits, nil
+}
+
+// ExpenseCreated tells the household's open apps, and the people in expense,
+// that userID has added it. It is saved, with its splits.
+func (s *FinanceService) ExpenseCreated(ctx context.Context, userID uuid.UUID, expense *models.Expense) {
 	s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
-	if s.dispatcher != nil && expense.ID != uuid.Nil {
+	if s.dispatcher == nil || expense.ID == uuid.Nil {
+		return
+	}
+	splitUsers := make([]uuid.UUID, len(expense.Splits))
+	for i, split := range expense.Splits {
+		splitUsers[i] = split.UserID
+	}
+	s.tellOfExpense(ctx, *expense, userID, splitUsers)
+}
+
+// tellOfExpense tells the people in a new expense about it.
+func (s *FinanceService) tellOfExpense(ctx context.Context, expense models.Expense, userID uuid.UUID, splitUsers []uuid.UUID) {
+	tellAfter(ctx, userID, func(ctx context.Context) {
 		actorName := s.memberDisplayName(ctx, expense.GroupID, userID)
 		householdName := s.householdName(ctx, expense.GroupID)
 		notifPayload := models.NotificationPayload{
@@ -274,8 +363,7 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 		}
 		_ = s.dispatcher.DispatchToGroup(ctx, expense.GroupID, userID, models.NotificationTypeExpenseCreated,
 			"Expense added", actorName+" added "+expense.Description+" in "+householdName+".", notifPayload)
-	}
-	return nil
+	})
 }
 
 // moneyWriteError answers money put on a guest who has just turned out to be
@@ -288,11 +376,26 @@ func moneyWriteError(err error) error {
 	return err
 }
 
+// shareWriteError answers a share changed while someone edited the expense.
+func shareWriteError(err error) error {
+	switch {
+	case errors.Is(err, repositories.ErrExpenseChanged):
+		return &api.ConflictError{Message: "someone changed this expense meanwhile; load it again", Reason: "expense_changed"}
+	case errors.Is(err, pgx.ErrNoRows):
+		return api.ErrNotFound
+	}
+	return moneyWriteError(err)
+}
+
 // checkPayer applies the payer rule of one-off and recurring expenses alike:
 // any member may name any member as the payer (D-82). The payer is in the
 // expense, so they are told of it and may change or delete it.
 // A guest who is another member now is replaced by them in payer.
-func (s *FinanceService) checkPayer(ctx context.Context, groupID uuid.UUID, payer *uuid.UUID) error {
+// members are who lives there, nil when nobody read that yet.
+func (s *FinanceService) checkPayer(ctx context.Context, groupID uuid.UUID, payer *uuid.UUID, members []models.GroupMembership) error {
+	if requireAmong(members, []uuid.UUID{*payer}) == nil {
+		return nil
+	}
 	now, err := memberNamed(ctx, s.groupRepo, groupID, *payer)
 	if err != nil {
 		if errors.Is(err, api.ErrPermissionDenied) {
@@ -307,12 +410,18 @@ func (s *FinanceService) checkPayer(ctx context.Context, groupID uuid.UUID, paye
 // splitsOfMembers is splits with everyone in them a member of the household.
 // The share of a guest who is another member now is that member's, on top of
 // their own, as the merge does with the expenses it finds.
-func (s *FinanceService) splitsOfMembers(ctx context.Context, groupID, payerID uuid.UUID, splits []models.Split) ([]models.Split, error) {
+// members are who lives there, nil when nobody read that yet.
+func (s *FinanceService) splitsOfMembers(ctx context.Context, groupID, payerID uuid.UUID, splits []models.Split, members []models.GroupMembership) ([]models.Split, error) {
 	people := make([]uuid.UUID, len(splits))
 	for i, split := range splits {
 		people[i] = split.UserID
 	}
-	err := s.requireMembers(ctx, groupID, people)
+	var err error
+	if members != nil {
+		err = requireAmong(members, people)
+	} else {
+		err = s.requireMembers(ctx, groupID, people)
+	}
 	var stranger *api.ValidationError
 	if err == nil || !errors.As(err, &stranger) {
 		return splits, err
@@ -341,11 +450,15 @@ func (s *FinanceService) splitsOfMembers(ctx context.Context, groupID, payerID u
 // in between its checks and its write: it names the member the second time.
 func orOnceMore(write func() error) error {
 	err := write()
-	var conflict *api.ConflictError
-	if errors.As(err, &conflict) && conflict.Reason == "member_merged" {
+	if mergedMeanwhile(err) {
 		return write()
 	}
 	return err
+}
+
+func mergedMeanwhile(err error) bool {
+	var conflict *api.ConflictError
+	return errors.As(err, &conflict) && conflict.Reason == "member_merged"
 }
 
 // normalizeBaseAmount converts the expense's entered amount into the group's
@@ -354,11 +467,7 @@ func orOnceMore(write func() error) error {
 // foreign currency a positive FxRate is required and
 // base_amount = round(amount * fx_rate). The integer BaseAmount is the stored
 // truth used by all balance math; FxRate is retained for display only.
-func (s *FinanceService) normalizeBaseAmount(ctx context.Context, expense *models.Expense) error {
-	group, err := s.groupRepo.GetGroupByID(ctx, expense.GroupID)
-	if err != nil {
-		return err
-	}
+func normalizeBaseAmount(expense *models.Expense, group *models.Group) error {
 	expense.BaseCurrency = group.Currency
 	if expense.Currency == group.Currency {
 		expense.FxRate = 1
@@ -415,6 +524,12 @@ func (s *FinanceService) GetExpense(ctx context.Context, userID, expenseID uuid.
 	return expense, nil
 }
 
+// splitsPager reads the splits of a page of expenses without being told
+// which expenses are on it, so both are asked together.
+type splitsPager interface {
+	ListSplitsOfPage(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Split, error)
+}
+
 // ListExpenses returns paginated expenses for a group: all of them to a
 // member, to someone who used to live there only those they are in (D-82).
 func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.UUID, limit, offset int) ([]models.Expense, error) {
@@ -423,7 +538,19 @@ func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.
 		return nil, err
 	}
 	var expenses []models.Expense
-	if former {
+	var splits []models.Split
+	pages, ok := s.financeRepo.(splitsPager)
+	if ok && !former {
+		err = trip.Together(ctx,
+			func(ctx context.Context) (err error) {
+				expenses, err = s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
+				return err
+			},
+			func(ctx context.Context) (err error) {
+				splits, err = pages.ListSplitsOfPage(ctx, groupID, limit, offset)
+				return err
+			})
+	} else if former {
 		expenses, err = s.financeRepo.ListExpensesInvolving(ctx, groupID, userID, limit, offset)
 	} else {
 		expenses, err = s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
@@ -431,13 +558,14 @@ func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.
 	if err != nil || len(expenses) == 0 {
 		return expenses, err
 	}
-	ids := make([]uuid.UUID, len(expenses))
-	for i := range expenses {
-		ids[i] = expenses[i].ID
-	}
-	splits, err := s.financeRepo.ListSplitsByExpenseIDs(ctx, ids)
-	if err != nil {
-		return nil, err
+	if splits == nil {
+		ids := make([]uuid.UUID, len(expenses))
+		for i := range expenses {
+			ids[i] = expenses[i].ID
+		}
+		if splits, err = s.financeRepo.ListSplitsByExpenseIDs(ctx, ids); err != nil {
+			return nil, err
+		}
 	}
 	byExpense := make(map[uuid.UUID][]models.Split, len(expenses))
 	for _, split := range splits {
@@ -528,11 +656,15 @@ func (s *FinanceService) GetFinanceSummary(ctx context.Context, userID, groupID 
 		return nil, err
 	}
 
-	aggregates, err := s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
+	var aggregates []models.BalanceAggregate
+	var profiles []models.GroupMemberProfile
+	err = trip.Together(ctx, func(ctx context.Context) (err error) {
+		aggregates, err = s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		profiles, err = s.groupRepo.ListMemberProfilesByGroup(ctx, groupID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -582,18 +714,14 @@ func (s *FinanceService) FormerHouseholds(ctx context.Context, userID uuid.UUID)
 	return households, nil
 }
 
-// GetFinanceSummaryWithRoster is GetFinanceSummary for a caller that has
-// already read the household's member profiles (the widget snapshot): members
-// are named from roster instead of a second read of it.
-func (s *FinanceService) GetFinanceSummaryWithRoster(ctx context.Context, userID, groupID uuid.UUID, roster []models.GroupMemberProfile) (*models.FinanceSummary, error) {
+// BalancesOf is what GetFinanceSummary reads of a household's money, for a
+// caller that reads the member profiles itself (the widget snapshot) and
+// puts the two together with financeSummary.
+func (s *FinanceService) BalancesOf(ctx context.Context, userID, groupID uuid.UUID) ([]models.BalanceAggregate, error) {
 	if err := s.requireMember(ctx, groupID, userID); err != nil {
 		return nil, err
 	}
-	aggregates, err := s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	return financeSummary(aggregates, roster), nil
+	return s.financeRepo.GetGroupBalanceAggregates(ctx, groupID)
 }
 
 func financeSummary(aggregates []models.BalanceAggregate, profiles []models.GroupMemberProfile) *models.FinanceSummary {
@@ -650,53 +778,81 @@ func SettleUpPartners(aggregates []models.BalanceAggregate, userID uuid.UUID) []
 	return partners
 }
 
-// UpdateExpense updates an existing expense.
-func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense) error {
-	return s.UpdateExpenseWithSplitMode(ctx, userID, expense, "", nil)
+// OpenExpense is an expense someone is changing, read once with everything the
+// change is checked against. Whoever opened it changes the Expense in it.
+type OpenExpense struct {
+	models.Expense
+	was     models.Expense
+	splits  []models.Split
+	group   *models.Group
+	members []models.GroupMembership
 }
 
-// UpdateExpenseWithSplitMode updates an expense and, when newSplits is not
-// nil, replaces its splits with ones built from splitMode and newSplits on
-// the new amount, under the rules of a new expense. With nil the splits stay,
-// rescaled to a new amount.
-func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, newSplits []ExpenseSplitInput) error {
-	// The write stamps the expense before it is refused; the second try must
-	// name the version the edit was made from again.
-	read := expense.UpdatedAt
-	return orOnceMore(func() error {
-		expense.UpdatedAt = read
-		return s.updateExpense(ctx, userID, expense, splitMode, newSplits)
-	})
-}
-
-func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, newSplits []ExpenseSplitInput) error {
-	existing, err := s.financeRepo.GetExpenseByID(ctx, expense.ID)
+// OpenExpense reads an expense for a member of its household to change.
+func (s *FinanceService) OpenExpense(ctx context.Context, userID, expenseID uuid.UUID) (*OpenExpense, error) {
+	var open OpenExpense
+	err := trip.Together(ctx,
+		func(ctx context.Context) error {
+			expense, splits, err := s.expenseAndSplits(ctx, expenseID)
+			if err == nil {
+				open.was, open.splits = *expense, splits
+			}
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			open.group, open.members, err = s.financeRepo.ExpenseHousehold(ctx, expenseID)
+			return err
+		})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return api.ErrNotFound
+			return nil, api.ErrNotFound
 		}
+		return nil, err
+	}
+	if err := s.requireMember(ctx, open.was.GroupID, userID); err != nil {
+		return nil, err
+	}
+	open.Expense = open.was
+	return &open, nil
+}
+
+// UpdateExpense saves an opened expense and, when newSplits is not nil,
+// replaces its splits with ones built from splitMode and newSplits on the new
+// amount, under the rules of a new expense. With nil the splits stay, rescaled
+// to a new amount. ErrExpenseChanged when someone else has written the expense
+// since it was opened.
+func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, open *OpenExpense, splitMode string, newSplits []ExpenseSplitInput) error {
+	version := open.UpdatedAt
+	err := s.updateExpense(ctx, userID, open, splitMode, newSplits)
+	if !mergedMeanwhile(err) {
 		return err
 	}
-	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
+	again, err := s.OpenExpense(ctx, userID, open.ID)
+	if err != nil {
 		return err
 	}
+	again.Expense = open.Expense
+	// The write stamps the expense before it is refused; the second try must
+	// name the version the edit was made from.
+	again.UpdatedAt = version
+	err = s.updateExpense(ctx, userID, again, splitMode, newSplits)
+	open.Expense = again.Expense
+	return err
+}
+
+func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, open *OpenExpense, splitMode string, newSplits []ExpenseSplitInput) error {
+	// The expense answers with its splits, so the app's "you owe" line is
+	// right as soon as the edit lands.
+	expense, existing, splits := &open.Expense, &open.was, slices.Clone(open.splits)
 	if expense.PayerID != existing.PayerID {
-		if err := s.checkPayer(ctx, existing.GroupID, &expense.PayerID); err != nil {
+		if err := s.checkPayer(ctx, existing.GroupID, &expense.PayerID, open.members); err != nil {
 			return err
 		}
 	}
 	if err := checkAmount(expense.Amount); err != nil {
 		return err
 	}
-	expense.GroupID = existing.GroupID
-	if err := s.normalizeBaseAmount(ctx, expense); err != nil {
-		return err
-	}
-
-	// The expense answers with its splits, so the app's "you owe" line is
-	// right as soon as the edit lands.
-	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
-	if err != nil {
+	if err := normalizeBaseAmount(expense, open.group); err != nil {
 		return err
 	}
 
@@ -708,7 +864,7 @@ func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, ex
 		if len(replaced) == 0 {
 			return &api.ValidationError{Field: "splits", Message: "at least one split participant is required"}
 		}
-		if replaced, err = s.splitsOfMembers(ctx, existing.GroupID, expense.PayerID, replaced); err != nil {
+		if replaced, err = s.splitsOfMembers(ctx, existing.GroupID, expense.PayerID, replaced, open.members); err != nil {
 			return err
 		}
 		edit := expenseEdit(existing, expense, userID)
@@ -739,6 +895,7 @@ func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, ex
 	// (the invariant all balance math relies on). A new payer takes over the
 	// settled split: the payer's own share is the settled one.
 	if expense.BaseAmount != existing.BaseAmount {
+		var err error
 		if splits, err = rescaleSplits(splits, expense.BaseAmount); err != nil {
 			return err
 		}
@@ -875,7 +1032,29 @@ func rescaleSplits(splits []models.Split, newTotal int64) ([]models.Split, error
 // payer, or someone in its split) may, and so may whoever added it (D-82);
 // the feed keeps the deletion (D-76).
 func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uuid.UUID) error {
-	existing, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	// The list lines it covered are free again once it is gone.
+	groupID, freed, err := s.financeRepo.DeleteExpenseAhead(ctx, userID, expenseID)
+	if err == nil {
+		s.publishFinanceEvent("expense:deleted", groupID, expenseID, "expense_id")
+		publishListItemsCharged(ctx, s.hub, groupID, freed...)
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
+	var existing *models.Expense
+	err = trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			existing, err = s.financeRepo.GetExpenseByID(ctx, expenseID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			if charger, ok := s.financeRepo.(listItemCharger); ok {
+				if freed, err = charger.ListsChargedIn(ctx, expenseID); err != nil {
+					log.Warn().Err(err).Str("expense_id", expenseID.String()).Msg("lists of a deleted expense")
+				}
+			}
+			return nil
+		})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return api.ErrNotFound
@@ -888,13 +1067,6 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 	if existing.CreatedBy == nil || *existing.CreatedBy != userID {
 		if err := s.requireInExpense(ctx, existing, userID); err != nil {
 			return err
-		}
-	}
-	// The list lines it covered are free again once it is gone.
-	var freed []uuid.UUID
-	if charger, ok := s.financeRepo.(listItemCharger); ok {
-		if freed, err = charger.ListsChargedIn(ctx, expenseID); err != nil {
-			log.Warn().Err(err).Str("expense_id", expenseID.String()).Msg("lists of a deleted expense")
 		}
 	}
 	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID, userID)
@@ -954,45 +1126,58 @@ func (s *FinanceService) CreateSplit(ctx context.Context, userID uuid.UUID, spli
 		split.IsSettled = true
 	}
 	if err := s.financeRepo.CreateSplit(ctx, split); err != nil {
-		return err
+		return shareWriteError(err)
 	}
 	s.publishFinanceEvent("expense:split_created", expense.GroupID, split.ID, "split_id")
 	return nil
 }
 
-// UpdateSplit modifies an existing split.
-func (s *FinanceService) UpdateSplit(ctx context.Context, userID uuid.UUID, split *models.Split) error {
-	existing, err := s.financeRepo.GetSplitByID(ctx, split.ID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+// UpdateSplit changes a split of expenseID: edit is given it as it is.
+func (s *FinanceService) UpdateSplit(ctx context.Context, userID, expenseID, splitID uuid.UUID, edit func(*models.Split)) (*models.Split, error) {
+	var existing *models.Split
+	var expense *models.Expense
+	var splits []models.Split
+	var notWritable error
+	read := func(ctx context.Context) (err error) {
+		if existing, err = s.financeRepo.GetSplitByID(ctx, splitID); errors.Is(err, pgx.ErrNoRows) {
 			return api.ErrNotFound
 		}
 		return err
 	}
-	expense, splits, err := s.splitsForWrite(ctx, userID, existing.ExpenseID)
-	if err != nil {
-		return err
+	write := func(ctx context.Context) error {
+		expense, splits, notWritable = s.splitsForWrite(ctx, userID, expenseID)
+		return nil
 	}
-	split.ExpenseID = existing.ExpenseID
+	if err := trip.Together(ctx, read, write); err != nil {
+		return nil, err
+	}
+	if existing.ExpenseID != expenseID {
+		expense, splits, notWritable = s.splitsForWrite(ctx, userID, existing.ExpenseID)
+	}
+	if notWritable != nil {
+		return nil, notWritable
+	}
+	split := *existing
+	edit(&split)
 	split.IsSettled = split.UserID == expense.PayerID
-	if err := s.checkSplit(ctx, expense, *split); err != nil {
-		return err
+	if err := s.checkSplit(ctx, expense, split); err != nil {
+		return nil, err
 	}
 	next := make([]models.Split, 0, len(splits))
 	for _, sp := range splits {
 		if sp.ID == split.ID {
-			sp = *split
+			sp = split
 		}
 		next = append(next, sp)
 	}
 	if err := checkSplitSet(expense, next); err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.financeRepo.UpdateSplit(ctx, split); err != nil {
-		return err
+	if err := s.financeRepo.UpdateSplit(ctx, &split); err != nil {
+		return nil, shareWriteError(err)
 	}
 	s.publishFinanceEvent("expense:split_updated", expense.GroupID, split.ID, "split_id")
-	return nil
+	return &split, nil
 }
 
 // DeleteSplit removes a split.
@@ -1017,8 +1202,8 @@ func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.U
 	if err := checkSplitSet(expense, next); err != nil {
 		return err
 	}
-	if err := s.financeRepo.DeleteSplit(ctx, splitID); err != nil {
-		return err
+	if err := s.financeRepo.DeleteSplit(ctx, expense.ID, splitID); err != nil {
+		return shareWriteError(err)
 	}
 	s.publishFinanceEvent("expense:split_deleted", expense.GroupID, splitID, "split_id")
 	return nil
@@ -1028,7 +1213,7 @@ func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.U
 // them: someone whose money is in it, its payer or someone in its split
 // (D-82).
 func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, []models.Split, error) {
-	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	expense, splits, err := s.expenseAndSplits(ctx, expenseID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil, api.ErrNotFound
@@ -1036,10 +1221,6 @@ func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID u
 		return nil, nil, err
 	}
 	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
-		return nil, nil, err
-	}
-	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expenseID)
-	if err != nil {
 		return nil, nil, err
 	}
 	in := userID == expense.PayerID
@@ -1062,7 +1243,7 @@ func (s *FinanceService) checkSplit(ctx context.Context, expense *models.Expense
 		return errAmountTooLarge
 	}
 	if err := s.requireMember(ctx, expense.GroupID, split.UserID); err != nil {
-		return &api.ValidationError{Message: "split user must be a member of this group"}
+		return refusal(err, &api.ValidationError{Message: "split user must be a member of this group"})
 	}
 	return nil
 }
@@ -1098,7 +1279,16 @@ func checkSplitSet(expense *models.Expense, splits []models.Split) error {
 // Someone who has left may record a payment of their own there too (D-82):
 // they keep their money in the household.
 func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID, settlement *models.Settlement) error {
-	if _, err := s.readAccess(ctx, settlement.GroupID, userID); err != nil {
+	settlement.CreatedBy = userID
+	var counterpartyLeft bool
+	var unknown error
+	if err := trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.readAccess(ctx, settlement.GroupID, userID)
+		return err
+	}, func(ctx context.Context) error {
+		counterpartyLeft, unknown = s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
+		return nil
+	}); err != nil {
 		return err
 	}
 	if err := checkAmount(settlement.Amount); err != nil {
@@ -1110,7 +1300,6 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	if userID != settlement.FromUserID && userID != settlement.ToUserID {
 		return &api.ValidationError{Message: "only the payer or the receiver can record a settlement"}
 	}
-	settlement.CreatedBy = userID
 	if done, err := createOnce(ctx, "settlement", &settlement.ID, func(id uuid.UUID) error {
 		made, err := s.financeRepo.GetSettlementByID(ctx, id)
 		if err == nil {
@@ -1121,11 +1310,11 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	}); done || err != nil {
 		return err
 	}
-	counterpartyLeft, err := s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
-	if err != nil {
-		return err
+	if unknown != nil {
+		return unknown
 	}
 	if counterpartyLeft {
+		var err error
 		if counterpartyLeft, err = s.followMerge(ctx, settlement); err != nil {
 			return err
 		}
@@ -1141,6 +1330,16 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	}
 
 	if s.dispatcher != nil && settlement.Status == models.SettlementStatusPending {
+		s.tellOfPayment(ctx, *settlement, userID, counterpartyLeft)
+	}
+	s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
+	return nil
+}
+
+// tellOfPayment asks the other side of a new payment to confirm it.
+func (s *FinanceService) tellOfPayment(ctx context.Context, made models.Settlement, userID uuid.UUID, counterpartyLeft bool) {
+	tellAfter(ctx, userID, func(ctx context.Context) {
+		settlement := &made
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.Counterparty()))
@@ -1159,12 +1358,10 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 			settlementCopyParams(creatorName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
 			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
-	}
-	if s.dispatcher != nil && counterpartyLeft && settlement.Status == models.SettlementStatusPending {
-		s.notifyInPlaceOfFormerMember(ctx, settlement)
-	}
-	s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
-	return nil
+		if counterpartyLeft {
+			s.notifyInPlaceOfFormerMember(ctx, settlement)
+		}
+	})
 }
 
 // notifyInPlaceOfFormerMember tells the household's longest-standing member
@@ -1252,10 +1449,22 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	settlement.Status = status
 	settlement.RespondedAt = &now
 
-	// A recorder who has since moved out is not told: the household is not
-	// theirs any more, as on creation.
-	if s.dispatcher != nil && settlement.CreatedBy != userID &&
-		s.requireMember(ctx, settlement.GroupID, settlement.CreatedBy) == nil {
+	if s.dispatcher != nil && settlement.CreatedBy != userID {
+		s.tellOfAnswer(ctx, *settlement, userID, approve)
+	}
+	s.publishSettlement("settlement:updated", settlement.GroupID, settlement.ID)
+	return settlement, nil
+}
+
+// tellOfAnswer tells who recorded a payment what userID answered to it.
+func (s *FinanceService) tellOfAnswer(ctx context.Context, answered models.Settlement, userID uuid.UUID, approve bool) {
+	tellAfter(ctx, userID, func(ctx context.Context) {
+		settlement := &answered
+		// A recorder who has since moved out is not told: the household is not
+		// theirs any more, as on creation.
+		if s.requireMember(ctx, settlement.GroupID, settlement.CreatedBy) != nil {
+			return
+		}
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.CreatedBy))
@@ -1274,9 +1483,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 			settlementCopyParams(responderName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.CreatedBy}, settlement.GroupID,
 			nType, title, body, payload)
-	}
-	s.publishSettlement("settlement:updated", settlement.GroupID, settlement.ID)
-	return settlement, nil
+	})
 }
 
 // DeleteSettlement removes a settlement. Only its two sides may (D-82): the
@@ -1473,22 +1680,32 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 }
 
 func (s *FinanceService) createRecurringExpense(ctx context.Context, userID uuid.UUID, re *models.RecurringExpense) error {
-	if err := s.requireMember(ctx, re.GroupID, userID); err != nil {
+	var group *models.Group
+	var members []models.GroupMembership
+	err := trip.Together(ctx,
+		func(ctx context.Context) error { return s.requireMember(ctx, re.GroupID, userID) },
+		func(ctx context.Context) error { return s.checkPayer(ctx, re.GroupID, &re.PayerID, nil) },
+		func(ctx context.Context) error { return checkAmount(re.Amount) },
+		func(ctx context.Context) (err error) {
+			if len(re.SplitInputs) > 0 {
+				members, err = s.groupRepo.ListMembershipsByGroup(ctx, re.GroupID)
+			}
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			group, err = s.groupRepo.GetGroupByID(ctx, re.GroupID)
+			return err
+		})
+	if err != nil {
 		return err
 	}
-	if err := s.checkPayer(ctx, re.GroupID, &re.PayerID); err != nil {
+	if err := s.validateRecurringSplitConfig(ctx, re, members, nil); err != nil {
 		return err
 	}
-	if err := checkAmount(re.Amount); err != nil {
+	if err := requireHouseholdCurrency(re, group); err != nil {
 		return err
 	}
-	if err := s.validateRecurringSplitConfig(ctx, re, nil); err != nil {
-		return err
-	}
-	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
-		return err
-	}
-	if err := s.checkAnchorDay(ctx, re); err != nil {
+	if err := checkAnchorDay(re, group.TimeZone); err != nil {
 		return err
 	}
 	if done, err := createOnce(ctx, "recurring expense", &re.ID, func(id uuid.UUID) error {
@@ -1512,13 +1729,9 @@ func (s *FinanceService) createRecurringExpense(ctx context.Context, userID uuid
 // from the first charge's own day because that month is too short: the first
 // charge on the 30th of September keeping to the 31st. Any other day would
 // move the rule off the day the person chose.
-func (s *FinanceService) checkAnchorDay(ctx context.Context, re *models.RecurringExpense) error {
+func checkAnchorDay(re *models.RecurringExpense, zone string) error {
 	if re.AnchorDay == nil {
 		return nil
-	}
-	zone, err := s.groupRepo.HouseholdTimeZone(ctx, re.GroupID)
-	if err != nil {
-		return err
 	}
 	first := re.NextDue.In(householdtime.Location(zone))
 	lastOfMonth := time.Date(first.Year(), first.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
@@ -1556,33 +1769,74 @@ func (s *FinanceService) ListRecurringExpenses(ctx context.Context, userID, grou
 	return s.financeRepo.ListRecurringExpenses(ctx, groupID, limit, offset)
 }
 
-// UpdateRecurringExpense updates a recurring expense.
-func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid.UUID, re *models.RecurringExpense) error {
-	return orOnceMore(func() error { return s.updateRecurringExpense(ctx, userID, re) })
+// OpenRecurringExpense is a repeating expense someone is changing, as
+// OpenExpense is an expense.
+type OpenRecurringExpense struct {
+	models.RecurringExpense
+	was     models.RecurringExpense
+	group   *models.Group
+	members []models.GroupMembership
 }
 
-func (s *FinanceService) updateRecurringExpense(ctx context.Context, userID uuid.UUID, re *models.RecurringExpense) error {
-	existing, err := s.financeRepo.GetRecurringExpenseByID(ctx, re.ID)
+// OpenRecurringExpense reads a repeating expense for a member of its
+// household to change.
+func (s *FinanceService) OpenRecurringExpense(ctx context.Context, userID, id uuid.UUID) (*OpenRecurringExpense, error) {
+	var open OpenRecurringExpense
+	err := trip.Together(ctx,
+		func(ctx context.Context) error {
+			re, err := s.financeRepo.GetRecurringExpenseByID(ctx, id)
+			if err == nil {
+				open.was = *re
+			}
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			open.group, open.members, err = s.financeRepo.RecurringExpenseHousehold(ctx, id)
+			return err
+		})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return api.ErrNotFound
+			return nil, api.ErrNotFound
 		}
+		return nil, err
+	}
+	if err := s.requireMember(ctx, open.was.GroupID, userID); err != nil {
+		return nil, err
+	}
+	open.RecurringExpense = open.was
+	return &open, nil
+}
+
+// UpdateRecurringExpense saves an opened repeating expense.
+func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid.UUID, open *OpenRecurringExpense) error {
+	err := s.updateRecurringExpense(ctx, open)
+	if !mergedMeanwhile(err) {
 		return err
 	}
-	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
+	again, err := s.OpenRecurringExpense(ctx, userID, open.ID)
+	if err != nil {
 		return err
 	}
+	again.RecurringExpense = open.RecurringExpense
+	again.Read = again.was.Read
+	err = s.updateRecurringExpense(ctx, again)
+	open.RecurringExpense = again.RecurringExpense
+	return err
+}
+
+func (s *FinanceService) updateRecurringExpense(ctx context.Context, open *OpenRecurringExpense) error {
+	re, existing := &open.RecurringExpense, &open.was
 	if err := checkAmount(re.Amount); err != nil {
 		return err
 	}
 	if re.PayerID != existing.PayerID {
-		if err := s.checkPayer(ctx, existing.GroupID, &re.PayerID); err != nil {
+		if err := s.checkPayer(ctx, existing.GroupID, &re.PayerID, open.members); err != nil {
 			return err
 		}
 	} else if re.IsActive && !existing.IsActive {
 		// The job pauses a rule whose payer has left and would pause it again
 		// at its next due date. (The split's members are checked below.)
-		if err := s.requireMember(ctx, existing.GroupID, re.PayerID); err != nil {
+		if err := requireAmong(open.members, []uuid.UUID{re.PayerID}); err != nil {
 			return &api.ValidationError{Message: "payer must be a member of this group"}
 		}
 	}
@@ -1593,10 +1847,10 @@ func (s *FinanceService) updateRecurringExpense(ctx context.Context, userID uuid
 	for _, si := range existing.SplitInputs {
 		named[si.UserID] = true
 	}
-	if err := s.validateRecurringSplitConfig(ctx, re, named); err != nil {
+	if err := s.validateRecurringSplitConfig(ctx, re, open.members, named); err != nil {
 		return err
 	}
-	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
+	if err := requireHouseholdCurrency(re, open.group); err != nil {
 		return err
 	}
 	if err := s.financeRepo.UpdateRecurringExpense(ctx, re); err != nil {
@@ -1609,11 +1863,7 @@ func (s *FinanceService) updateRecurringExpense(ctx context.Context, userID uuid
 // requireHouseholdCurrency keeps a recurring expense in its household's
 // currency, filling it in when absent: the recurring job writes each
 // expense at rate 1, which is right only in that currency.
-func (s *FinanceService) requireHouseholdCurrency(ctx context.Context, re *models.RecurringExpense) error {
-	group, err := s.groupRepo.GetGroupByID(ctx, re.GroupID)
-	if err != nil {
-		return err
-	}
+func requireHouseholdCurrency(re *models.RecurringExpense, group *models.Group) error {
 	if re.Currency == "" {
 		re.Currency = group.Currency
 	}
@@ -1626,7 +1876,7 @@ func (s *FinanceService) requireHouseholdCurrency(ctx context.Context, re *model
 // validateRecurringSplitConfig validates split_mode and split_inputs if a
 // non-payer-only mode is set. Everyone named must live in the household,
 // except the people in formerlyNamed (already in the rule's split).
-func (s *FinanceService) validateRecurringSplitConfig(ctx context.Context, re *models.RecurringExpense, formerlyNamed map[uuid.UUID]bool) error {
+func (s *FinanceService) validateRecurringSplitConfig(ctx context.Context, re *models.RecurringExpense, members []models.GroupMembership, formerlyNamed map[uuid.UUID]bool) error {
 	if re.SplitMode == "" || re.SplitMode == "payer_only" {
 		return nil
 	}
@@ -1638,11 +1888,7 @@ func (s *FinanceService) validateRecurringSplitConfig(ctx context.Context, re *m
 			splitUsers = append(splitUsers, si.UserID)
 		}
 	}
-	if err := s.requireMembers(ctx, re.GroupID, splitUsers); err != nil {
-		var stranger *api.ValidationError
-		if !errors.As(err, &stranger) {
-			return err
-		}
+	if err := requireAmong(members, splitUsers); err != nil {
 		// A guest who is another member now: their place is that member's.
 		for _, id := range splitUsers {
 			now, named := memberNamed(ctx, s.groupRepo, re.GroupID, id)
@@ -1717,7 +1963,7 @@ func inRecurring(re *models.RecurringExpense, userID uuid.UUID) bool {
 
 // ListExpenseSplits returns all splits for an expense.
 func (s *FinanceService) ListExpenseSplits(ctx context.Context, userID, expenseID uuid.UUID) ([]models.Split, error) {
-	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
+	expense, splits, err := s.expenseAndSplits(ctx, expenseID)
 	if err != nil {
 		return nil, err
 	}
@@ -1730,7 +1976,22 @@ func (s *FinanceService) ListExpenseSplits(ctx context.Context, userID, expenseI
 			return nil, err
 		}
 	}
-	return s.financeRepo.ListSplitsByExpense(ctx, expenseID)
+	return splits, nil
+}
+
+// expenseAndSplits reads an expense and who shares it. Nobody has checked
+// yet who may see it.
+func (s *FinanceService) expenseAndSplits(ctx context.Context, expenseID uuid.UUID) (expense *models.Expense, splits []models.Split, err error) {
+	err = trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			expense, err = s.financeRepo.GetExpenseByID(ctx, expenseID)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			splits, err = s.financeRepo.ListSplitsByExpense(ctx, expenseID)
+			return err
+		})
+	return expense, splits, err
 }
 
 func calculateBalances(expenses []models.Expense, splits []models.Split, settlements []models.Settlement) []models.BalanceEntry {

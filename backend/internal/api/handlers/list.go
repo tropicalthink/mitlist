@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,13 +11,27 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
 // userFromContext retrieves the current user from context using the api package key.
 func userFromContext(r *http.Request) (*models.User, bool) {
+	if !middleware.Settled(r) {
+		return nil, false
+	}
 	return api.UserFromContext(r.Context())
+}
+
+// readerFromContext is userFromContext for a handler that needs only to know
+// who it is: it does not wait for the session's check where it only reads or
+// is middleware.Hasty.
+func readerFromContext(r *http.Request) (*models.User, bool) {
+	if !middleware.Settled(r) {
+		return nil, false
+	}
+	return api.ReaderFromContext(r.Context())
 }
 
 // ListHandler handles list-related HTTP endpoints.
@@ -32,38 +47,39 @@ func NewListHandler(service *services.ListService, financeService *services.Fina
 
 // RegisterRoutes mounts all list, shopping, and product routes.
 func (h *ListHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/lists", h.CreateList)
+	r.Post("/lists", middleware.Hasty(h.CreateList))
 	r.Get("/lists", h.ListLists)
-	r.Post("/shopping-locations", h.CreateShoppingLocation)
+	r.Get("/lists/sync", h.SyncLists)
+	r.Post("/shopping-locations", middleware.Hasty(h.CreateShoppingLocation))
 	r.Get("/shopping-locations", h.ListShoppingLocations)
-	r.Post("/products", h.CreateProduct)
+	r.Post("/products", middleware.Hasty(h.CreateProduct))
 	r.Get("/products", h.ListProducts)
 	r.Get("/lists/{id}", h.GetList)
-	r.Patch("/lists/{id}", h.UpdateList)
-	r.Put("/lists/{id}/reminder", h.SetListReminder)
-	r.Delete("/lists/{id}", h.DeleteList)
-	r.Post("/lists/{id}/items", h.CreateItem)
+	r.Patch("/lists/{id}", middleware.Hasty(h.UpdateList))
+	r.Put("/lists/{id}/reminder", middleware.Hasty(h.SetListReminder))
+	r.Delete("/lists/{id}", middleware.Hasty(h.DeleteList))
+	r.Post("/lists/{id}/items", middleware.Hasty(h.CreateItem))
 	r.Get("/lists/{id}/items", h.ListItems)
-	r.Post("/lists/{id}/items/clear", h.ClearItems)
-	r.Post("/lists/{id}/items/add", h.AddItemAmount)
-	r.Post("/lists/{id}/items/remove", h.RemoveItemAmount)
-	r.Patch("/lists/{id}/items/{item_id}", h.UpdateItem)
-	r.Delete("/lists/{id}/items/{item_id}", h.DeleteItem)
-	r.Post("/lists/{id}/items/{item_id}/restore", h.RestoreItem)
-	r.Post("/lists/{id}/reorder", h.ReorderItems)
+	r.Post("/lists/{id}/items/clear", middleware.Hasty(h.ClearItems))
+	r.Post("/lists/{id}/items/add", middleware.Hasty(h.AddItemAmount))
+	r.Post("/lists/{id}/items/remove", middleware.Hasty(h.RemoveItemAmount))
+	r.Patch("/lists/{id}/items/{item_id}", middleware.Hasty(h.UpdateItem))
+	r.Delete("/lists/{id}/items/{item_id}", middleware.Hasty(h.DeleteItem))
+	r.Post("/lists/{id}/items/{item_id}/restore", middleware.Hasty(h.RestoreItem))
+	r.Post("/lists/{id}/reorder", middleware.Hasty(h.ReorderItems))
 	r.Get("/lists/{id}/cost-summary", h.GetCostSummary)
-	r.Post("/lists/{id}/generate-expense", h.GenerateExpense)
+	r.Post("/lists/{id}/generate-expense", middleware.Hasty(h.GenerateExpense))
 	r.Get("/shopping/trip", h.GetShoppingTrip)
-	r.Post("/shopping/complete", h.BulkCompleteItems)
-	r.Post("/lists/{id}/archive", h.ArchiveList)
-	r.Post("/lists/{id}/unarchive", h.UnarchiveList)
-	r.Post("/lists/{id}/items/{item_id}/claim", h.ClaimItem)
-	r.Post("/lists/{id}/items/{item_id}/unclaim", h.UnclaimItem)
+	r.Post("/shopping/complete", middleware.Hasty(h.BulkCompleteItems))
+	r.Post("/lists/{id}/archive", middleware.Hasty(h.ArchiveList))
+	r.Post("/lists/{id}/unarchive", middleware.Hasty(h.UnarchiveList))
+	r.Post("/lists/{id}/items/{item_id}/claim", middleware.Hasty(h.ClaimItem))
+	r.Post("/lists/{id}/items/{item_id}/unclaim", middleware.Hasty(h.UnclaimItem))
 }
 
 // CreateList handles POST /api/v1/lists.
 func (h *ListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -93,7 +109,7 @@ func (h *ListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 
 // ListLists handles GET /api/v1/lists.
 func (h *ListHandler) ListLists(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -120,8 +136,36 @@ func (h *ListHandler) ListLists(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusOK, lists)
 }
 
+// SyncLists handles GET /lists/sync: the household's lists with the items of
+// those the app does not hold as they are (contracts/live). held is
+// what it holds: base-36 sums of tags, separated by commas.
+func (h *ListHandler) SyncLists(w http.ResponseWriter, r *http.Request) {
+	user, ok := readerFromContext(r)
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	groupID, err := uuid.Parse(r.URL.Query().Get("group_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "invalid UUID"})
+		return
+	}
+	var held []int64
+	for sum := range strings.SplitSeq(r.URL.Query().Get("held"), ",") {
+		if n, err := strconv.ParseInt(sum, 36, 64); err == nil {
+			held = append(held, n)
+		}
+	}
+	lists, err := h.service.SyncLists(r.Context(), user, groupID, held)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	respondJSONUnlessUnchanged(w, r, map[string]any{"lists": lists})
+}
+
 func (h *ListHandler) CreateShoppingLocation(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -144,7 +188,7 @@ func (h *ListHandler) CreateShoppingLocation(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *ListHandler) ListShoppingLocations(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -163,7 +207,7 @@ func (h *ListHandler) ListShoppingLocations(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *ListHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -193,7 +237,7 @@ func (h *ListHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ListHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -219,7 +263,7 @@ func (h *ListHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 
 // GetList handles GET /api/v1/lists/{id}.
 func (h *ListHandler) GetList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -241,7 +285,7 @@ func (h *ListHandler) GetList(w http.ResponseWriter, r *http.Request) {
 
 // UpdateList handles PATCH /api/v1/lists/{id}.
 func (h *ListHandler) UpdateList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -274,7 +318,7 @@ func (h *ListHandler) UpdateList(w http.ResponseWriter, r *http.Request) {
 // Body: {"remind_at": "<RFC3339>"} schedules a reminder; {"remind_at": null}
 // (or an empty string) clears it.
 func (h *ListHandler) SetListReminder(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -315,7 +359,7 @@ func (h *ListHandler) SetListReminder(w http.ResponseWriter, r *http.Request) {
 
 // DeleteList handles DELETE /api/v1/lists/{id}.
 func (h *ListHandler) DeleteList(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -336,7 +380,7 @@ func (h *ListHandler) DeleteList(w http.ResponseWriter, r *http.Request) {
 
 // CreateItem handles POST /api/v1/lists/{id}/items.
 func (h *ListHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -391,7 +435,7 @@ func (h *ListHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 
 // ListItems handles GET /api/v1/lists/{id}/items.
 func (h *ListHandler) ListItems(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -414,7 +458,7 @@ func (h *ListHandler) ListItems(w http.ResponseWriter, r *http.Request) {
 
 // UpdateItem handles PATCH /api/v1/lists/{id}/items/{item_id}.
 func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -425,108 +469,17 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "item_id", Message: "invalid UUID"})
 		return
 	}
+	// An item is found by its own id; the list named beside it is only where
+	// to look first.
+	listID, _ := uuid.Parse(chi.URLParam(r, "id"))
 
-	var req struct {
-		Name       *string    `json:"name,omitempty"`
-		Quantity   *float64   `json:"quantity,omitempty"`
-		Unit       *string    `json:"unit,omitempty"`
-		Note       *string    `json:"note,omitempty"`
-		PriceCents *int       `json:"price_cents,omitempty"`
-		ProductID  *uuid.UUID `json:"product_id,omitempty"`
-		StoreID    *uuid.UUID `json:"store_id,omitempty"`
-		Checked    *bool      `json:"checked,omitempty"`
-		Position   *int       `json:"position,omitempty"`
-		// CanonicalItemID is the grocery link the edited words have, when the
-		// app knows it.
-		CanonicalItemID *uuid.UUID `json:"canonical_item_id,omitempty"`
-		// ForMealPlanID and ForChoreID set what the line is for (plans/072
-		// threads); left out, they stay.
-		ForMealPlanID *uuid.UUID `json:"for_meal_plan_id,omitempty"`
-		ForChoreID    *uuid.UUID `json:"for_chore_id,omitempty"`
-		// TickedByExpenseID is the expense whose receipt ticks the item
-		// (plans/072 thread 3): with the tick, or alone on an item already
-		// ticked that has none (the receipt's expense synced after the tick).
-		TickedByExpenseID *uuid.UUID `json:"ticked_by_expense_id,omitempty"`
-		// ExpectedUpdatedAt enables optimistic concurrency: the client sends the
-		// updated_at it based its edit on. If the server's row has moved on since
-		// (another member edited it), we return 409 with the current item instead
-		// of silently clobbering their change.
-		ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
+	var patch models.ItemPatch
+	if err := decodeJSON(r, &patch); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	// The edit applies to the item as it is now, read once.
-	var conflict *models.ListItem
-	item, err := h.service.PatchItem(r.Context(), user, itemID, func(existing *models.ListItem) error {
-		// Optimistic-concurrency check. Compared at second granularity: the client
-		// stores updated_at in Drift, whose default DateTime storage is unix
-		// SECONDS, so the round-tripped base loses sub-second precision. Truncating
-		// both sides to the second avoids a false conflict on every edit while still
-		// catching genuine concurrent edits (which differ by seconds).
-		if req.ExpectedUpdatedAt != nil &&
-			existing.UpdatedAt.Truncate(time.Second).
-				After(req.ExpectedUpdatedAt.Truncate(time.Second)) {
-			current := *existing
-			conflict = &current
-			return errItemChanged
-		}
-		if req.Name != nil {
-			// Other words name another thing: the old grocery link would tick
-			// this row off a receipt and count its purchases as the old item.
-			if !sameItemWords(existing.Name, *req.Name) {
-				existing.CanonicalItemID = nil
-			}
-			existing.Name = *req.Name
-		}
-		if req.CanonicalItemID != nil {
-			existing.CanonicalItemID = req.CanonicalItemID
-		}
-		if req.Quantity != nil {
-			existing.Quantity = *req.Quantity
-		}
-		if req.Unit != nil {
-			existing.Unit = *req.Unit
-		}
-		if req.Note != nil {
-			existing.Note = *req.Note
-		}
-		if req.PriceCents != nil {
-			existing.PriceCents = req.PriceCents
-		}
-		if req.ProductID != nil {
-			existing.ProductID = req.ProductID
-		}
-		if req.StoreID != nil {
-			existing.StoreID = req.StoreID
-		}
-		// A tick or untick clears the receipt that ticked it; the receipt's
-		// own tick names it again below.
-		ticks := false
-		if req.Checked != nil {
-			if *req.Checked != existing.Checked {
-				existing.TickedByExpenseID = nil
-				ticks = *req.Checked
-			}
-			existing.Checked = *req.Checked
-		}
-		if req.TickedByExpenseID != nil &&
-			(ticks || (req.Checked == nil && existing.Checked && existing.TickedByExpenseID == nil)) {
-			existing.TickedByExpenseID = req.TickedByExpenseID
-		}
-		if req.Position != nil {
-			existing.Position = *req.Position
-		}
-		if req.ForMealPlanID != nil {
-			existing.ForMealPlanID = req.ForMealPlanID
-		}
-		if req.ForChoreID != nil {
-			existing.ForChoreID = req.ForChoreID
-		}
-		return nil
-	})
+	item, conflict, err := h.service.PatchItem(r.Context(), user, listID, itemID, &patch)
 	if conflict != nil {
 		api.RespondJSON(w, http.StatusConflict, map[string]any{
 			"error":   "conflict",
@@ -545,15 +498,9 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 // errItemChanged stops an item edit based on an older copy of the item.
 var errItemChanged = errors.New("list item changed since the edit began")
 
-// sameItemWords reports whether two item names are the same words, ignoring
-// case and spacing, as the app compares them.
-func sameItemWords(a, b string) bool {
-	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
-}
-
 // ClearItems handles POST /api/v1/lists/{id}/items/clear.
 func (h *ListHandler) ClearItems(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -584,7 +531,7 @@ func (h *ListHandler) ClearItems(w http.ResponseWriter, r *http.Request) {
 
 // AddItemAmount handles POST /api/v1/lists/{id}/items/add.
 func (h *ListHandler) AddItemAmount(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -622,7 +569,7 @@ func (h *ListHandler) AddItemAmount(w http.ResponseWriter, r *http.Request) {
 
 // RemoveItemAmount handles POST /api/v1/lists/{id}/items/remove.
 func (h *ListHandler) RemoveItemAmount(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -658,7 +605,7 @@ func (h *ListHandler) RemoveItemAmount(w http.ResponseWriter, r *http.Request) {
 
 // DeleteItem handles DELETE /api/v1/lists/{id}/items/{item_id}.
 func (h *ListHandler) DeleteItem(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -669,8 +616,11 @@ func (h *ListHandler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "item_id", Message: "invalid UUID"})
 		return
 	}
+	// An item is found by its own id; the list named beside it is only where
+	// to look first.
+	listID, _ := uuid.Parse(chi.URLParam(r, "id"))
 
-	if err := h.service.DeleteItem(r.Context(), user, itemID); err != nil {
+	if err := h.service.DeleteItem(r.Context(), user, listID, itemID); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -681,7 +631,7 @@ func (h *ListHandler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 // deleted item back (the app's undo). Idempotent; 404 when the list has no
 // such item.
 func (h *ListHandler) RestoreItem(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -706,7 +656,7 @@ func (h *ListHandler) RestoreItem(w http.ResponseWriter, r *http.Request) {
 
 // ReorderItems handles POST /api/v1/lists/{id}/reorder.
 func (h *ListHandler) ReorderItems(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -735,7 +685,7 @@ func (h *ListHandler) ReorderItems(w http.ResponseWriter, r *http.Request) {
 
 // GetCostSummary handles GET /api/v1/lists/{id}/cost-summary.
 func (h *ListHandler) GetCostSummary(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -758,7 +708,7 @@ func (h *ListHandler) GetCostSummary(w http.ResponseWriter, r *http.Request) {
 
 // GenerateExpense handles POST /api/v1/lists/{id}/generate-expense.
 func (h *ListHandler) GenerateExpense(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -798,7 +748,7 @@ func (h *ListHandler) GenerateExpense(w http.ResponseWriter, r *http.Request) {
 
 // GetShoppingTrip handles GET /api/v1/shopping/trip.
 func (h *ListHandler) GetShoppingTrip(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -831,7 +781,7 @@ func (h *ListHandler) GetShoppingTrip(w http.ResponseWriter, r *http.Request) {
 
 // BulkCompleteItems handles POST /api/v1/shopping/complete.
 func (h *ListHandler) BulkCompleteItems(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -865,7 +815,7 @@ func (h *ListHandler) ArchiveList(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -883,7 +833,7 @@ func (h *ListHandler) UnarchiveList(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -901,7 +851,7 @@ func (h *ListHandler) ClaimItem(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -924,7 +874,7 @@ func (h *ListHandler) UnclaimItem(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

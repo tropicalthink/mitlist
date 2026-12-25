@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,11 +27,13 @@ import (
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 	mailservice "github.com/mitlist-app/mitlist/internal/services/mail"
 	passwordservice "github.com/mitlist-app/mitlist/internal/services/password"
 	pushservice "github.com/mitlist-app/mitlist/internal/services/push"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -155,7 +159,7 @@ func clearTables(t *testing.T) {
 		"auth_access_revocations", "auth_login_limits", "oauth_handoffs", "email_verification_tokens", "auth_sessions",
 		"push_subscriptions", "oauth_accounts", "password_reset_tokens",
 		"external_event_overrides", "external_events", "external_calendar_shares", "external_calendars", "calendar_connections",
-		"users", "stored_file_deletions",
+		"letters", "users", "stored_file_deletions",
 	}
 	for _, table := range tables {
 		_, err := testDB.Exec(ctx, fmt.Sprintf("DELETE FROM %s", table))
@@ -172,7 +176,9 @@ func clearTables(t *testing.T) {
 func newTestUserRepo() *repositories.UserRepository   { return repositories.NewUserRepository(testDB) }
 func newTestAuthRepo() *repositories.AuthRepository   { return repositories.NewAuthRepository(testDB) }
 func newTestGroupRepo() *repositories.GroupRepository { return repositories.NewGroupRepository(testDB) }
-func newTestListRepo() *repositories.ListRepository   { return repositories.NewListRepository(testDB) }
+func newTestListRepo() *repositories.ListRepository {
+	return repositories.NewListRepository(trip.New(testDB))
+}
 func newTestTemplateRepo() *repositories.TemplateRepository {
 	return repositories.NewTemplateRepository(testDB)
 }
@@ -241,7 +247,7 @@ func generateTestToken(userID uuid.UUID) string {
 // context. (A copy that checked the session on a detached 5-second context
 // turned database waits under load into 401s.)
 func testAuthMiddleware(next http.Handler) http.Handler {
-	users := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), newTestMailService())
+	users := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService())
 	return middleware.Auth(testJWT, users)(next)
 }
 
@@ -296,6 +302,7 @@ func parseErrorResponse(t *testing.T, rec *httptest.ResponseRecorder) map[string
 // also lets a test read the verification code, which exists nowhere else (the
 // database stores only its hash).
 type captureMailService struct {
+	mu       sync.Mutex
 	messages []capturedMail
 }
 
@@ -307,6 +314,8 @@ func (m *captureMailService) SendHTML(to, subject, html, text string) error {
 }
 
 func (m *captureMailService) Send(to, subject, body string, isHTML bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.messages = append(m.messages, capturedMail{to: to, subject: subject, body: body})
 	return nil
 }
@@ -338,6 +347,16 @@ func (m *captureMailService) verificationCodeFor(t *testing.T, to string) string
 // without a second route table to keep in step (a hand-copied one missed
 // PUT /lists/{id}/reminder).
 
+// testEmailDown is what the letters of a test's server are told about email.
+var testEmailDown atomic.Bool
+
+// newTestLetters mails codes through ms; a test delivers them itself.
+func newTestLetters(ms services.MailService, cfg *config.Config) *services.Letters {
+	letters := services.NewLetters(repositories.NewLetterRepository(testDB), newTestUserRepo(), ms, "test secret", cfg.FrontendURL)
+	letters.SetDown(testEmailDown.Load)
+	return letters
+}
+
 func newAuthRouter(t *testing.T) (chi.Router, *AuthHandler) {
 	r, h, _ := newAuthRouterWithMail(t)
 	return r, h
@@ -354,10 +373,11 @@ func newAuthRouterWithConfig(t *testing.T, cfg *config.Config) (chi.Router, *Aut
 	ms := &captureMailService{}
 	jwtSvc := testJWT
 
-	userSvc := services.NewUserService(userRepo, authRepo, jwtSvc, ps, ms)
-	guestSvc := services.NewGuestServiceWithAuth(userRepo, jwtSvc, ps, authRepo, ms)
-	userSvc.SetFrontendURL(cfg.FrontendURL)
-	guestSvc.SetFrontendURL(cfg.FrontendURL)
+	userSvc := services.NewUserService(userRepo, authRepo, jwtSvc, ps)
+	guestSvc := services.NewGuestServiceWithAuth(userRepo, jwtSvc, ps, authRepo)
+	letters := newTestLetters(ms, cfg)
+	userSvc.SetLetters(letters)
+	guestSvc.SetLetters(letters)
 	oauthSvc := services.NewOAuthService(userRepo, authRepo, jwtSvc, nil, nil)
 
 	h := NewAuthHandler(cfg, userSvc, guestSvc, oauthSvc, jwtSvc)
@@ -380,6 +400,7 @@ func newAuthRouterWithConfig(t *testing.T, cfg *config.Config) (chi.Router, *Aut
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			next.ServeHTTP(w, req)
 			userSvc.Drain()
+			letters.Deliver(req.Context())
 		})
 	})
 	r.Route("/api/v1", h.RegisterRoutes)
@@ -427,7 +448,6 @@ func newChoreRouter(t *testing.T) (chi.Router, *ChoreHandler) {
 	groupRepo := newTestGroupRepo()
 	listRepo := newTestListRepo()
 	svc := services.NewChoreService(choreRepo, groupRepo, listRepo)
-	svc.SetTurnLog(newTestActivityRepo())
 	h := NewChoreHandler(svc)
 
 	r := chi.NewRouter()
@@ -453,7 +473,6 @@ func newRecipeRouterWithGrocery(t *testing.T) (chi.Router, *RecipeHandler) {
 	svc := services.NewRecipeService(recipeRepo, newTestGroupRepo(), newTestUserRepo())
 	listSvc := services.NewListService(newTestListRepo(), newTestGroupRepo())
 	h := NewRecipeHandler(svc, services.NewRecipeScrapingService(), listSvc)
-	h.SetGroceryService(newTestGroceryService())
 
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
@@ -499,4 +518,13 @@ func newShareRouter(t *testing.T) (chi.Router, *ShareHandler) {
 	r.Use(testAuthMiddleware)
 	h.RegisterRoutes(r)
 	return r, h
+}
+
+// newsSaved waits for what requests save and send after their answer
+// (events, notifications, digests), so a test can look at it.
+func newsSaved(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	require.True(t, safego.Wait(ctx), "the news of a request was not saved in 30 s")
 }

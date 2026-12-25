@@ -162,8 +162,8 @@ void main() {
         of: find.byType(InkCheck).at(2), matching: find.byType(Transform));
     expect(sinks, findsWidgets, reason: 'the press shows in the first frame');
 
-    // The stroke, the strike, the hold and the settle.
-    for (var i = 0; i < 90; i++) {
+    // The stroke, the strike, the quiet moment and the settle.
+    for (var i = 0; i < 130; i++) {
       watch
         ..reset()
         ..start();
@@ -197,8 +197,8 @@ void main() {
     // Debug-mode time on the test machine, not a device figure: a frame
     // that builds the screen again (the press, the move into Checked off)
     // is the worst.
-    expect(p90, lessThan(10));
-    expect(worst, lessThan(60));
+    expect(p90, lessThan(10 * slowMachine));
+    expect(worst, lessThan(60 * slowMachine));
 
     await tester.pump(const Duration(seconds: 2));
     for (var i = 0; i < 30; i++) {

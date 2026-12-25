@@ -1,11 +1,14 @@
 package config
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"fmt"
 	"net"
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -226,6 +229,18 @@ type Config struct {
 	UpdateCheck bool   `env:"UPDATE_CHECK" default:"false"`
 	Image       string `env:"MITLIST_IMAGE"`
 
+	// The studio's back office (internal/people, docs/people-and-numbers.md).
+	// All off unless set; a self-host leaves them empty and has none of it.
+	//
+	// StaffroomPublicKey opens the people routes to requests signed with its
+	// private half: raw Ed25519 public keys in base64, comma-separated. Empty,
+	// the routes do not exist. Needs PUBLIC_API_URL.
+	StaffroomPublicKey string `env:"STAFFROOM_PUBLIC_KEY"`
+	// StaffroomURL and StaffroomMetricsKey send yesterday's counts to
+	// Staffroom once a day. Both or neither.
+	StaffroomURL        string `env:"STAFFROOM_URL"`
+	StaffroomMetricsKey string `env:"STAFFROOM_METRICS_KEY" secret:"true"`
+
 	// Network
 	TrustedProxies string `env:"TRUSTED_PROXIES" default:""`
 
@@ -444,6 +459,19 @@ func (c *Config) LogIntegrationStatus() {
 		log.Warn().Strs("disabled_integrations", disabled).
 			Msg("some optional integrations are disabled; features depending on them will not work")
 	}
+	if guestOn && c.TurnstileSecretKey != "" && !appCheckOn {
+		log.Warn().Msg("phones cannot start as guests: TURNSTILE_SECRET_KEY asks every new guest for a browser's proof, which a phone cannot give, and FIREBASE_APP_CHECK_REQUIRED, which takes the phone's own, is off")
+	}
+	// Errors, so they are reported and not only written down: someone meant to
+	// turn this on, and nothing else would tell them that it is off.
+	for _, name := range misnamedSettings(os.Environ()) {
+		log.Error().Str("setting", name[0]).Str("read_as", name[1]).
+			Msg("a setting is set under a name nothing reads")
+	}
+	for _, half := range c.halfSet() {
+		log.Error().Str("off", half.what).Strs("missing", half.missing).
+			Msg("settings that only work together are half set; what they turn on is off")
+	}
 	if passwordOn && !emailOn {
 		log.Warn().Msg("email verification and password reset are disabled because no email provider is configured: new password accounts are signed in straight away without proving their address, and a forgotten password cannot be reset from the app. Set SMTP_HOST (or another email provider) to turn them on")
 	}
@@ -454,6 +482,97 @@ func (c *Config) LogIntegrationStatus() {
 			log.Warn().Msg("no way to create an account is configured: guests are off and there is no sign-in method. Set PASSWORD_AUTH_ENABLED=true, configure Google/Apple OAuth, or set GUEST_AUTH_ENABLED=true")
 		}
 	}
+}
+
+type halfSetting struct {
+	what    string
+	missing []string
+}
+
+// halfSet finds features someone began to set up: some of the settings that
+// only work together are there and others are missing, so the feature is off
+// or fails at every use.
+func (c *Config) halfSet() []halfSetting {
+	value := map[string]string{}
+	v, t := reflect.ValueOf(c).Elem(), reflect.TypeFor[Config]()
+	for i := range t.NumField() {
+		if t.Field(i).Type.Kind() == reflect.String {
+			value[t.Field(i).Tag.Get("env")] = strings.TrimSpace(v.Field(i).String())
+		}
+	}
+	groups := []struct {
+		what     string
+		settings []string
+	}{
+		{"Google sign-in", []string{"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"}},
+		{"Apple sign-in", []string{"APPLE_CLIENT_ID", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY"}},
+		{"web push", []string{"VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"}},
+		{"email through SES", []string{"AWS_SES_ACCESS_KEY_ID", "AWS_SES_SECRET_ACCESS_KEY", "AWS_SES_REGION"}},
+		{"email through SMTP", []string{"SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_HOST"}},
+		{"email through SendGrid", []string{"SENDGRID_SMTP_USER", "SENDGRID_SMTP_PASS"}},
+		{"email through Brevo", []string{"BREVO_SMTP_USER", "BREVO_SMTP_PASS"}},
+		{"file storage", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+		{"App Store subscriptions", []string{"APPLE_IAP_BUNDLE_ID", "APPLE_IAP_PRODUCT_MONTHLY", "APPLE_IAP_PRODUCT_YEARLY"}},
+		{"Play Store subscriptions", []string{"GOOGLE_PLAY_SERVICE_ACCOUNT_JSON", "GOOGLE_PLAY_PACKAGE_NAME", "GOOGLE_PLAY_PRODUCT_MONTHLY", "GOOGLE_PLAY_PRODUCT_YEARLY"}},
+	}
+	// The relay replaces a server's own Firebase and APNs settings.
+	if c.PushRelayURL == "" {
+		groups = append(groups, []struct {
+			what     string
+			settings []string
+		}{
+			{"phone notifications", []string{"FIREBASE_SERVICE_ACCOUNT_JSON", "FIREBASE_PROJECT_ID"}},
+			{"iPhone widget refreshes", []string{"APNS_KEY_P8", "APNS_KEY_ID", "APNS_TEAM_ID"}},
+		}...)
+	}
+	// Set alone these are whole: a region uses the machine's own AWS role, a
+	// mail server of one's own may ask for no password.
+	alone := map[string]string{"email through SES": "AWS_SES_REGION", "email through SMTP": "SMTP_HOST"}
+	var found []halfSetting
+	for _, g := range groups {
+		var set, missing []string
+		for _, name := range g.settings {
+			if value[name] == "" {
+				missing = append(missing, name)
+			} else {
+				set = append(set, name)
+			}
+		}
+		if len(set) == 0 || len(missing) == 0 || len(set) == 1 && set[0] == alone[g.what] {
+			continue
+		}
+		found = append(found, halfSetting{g.what, missing})
+	}
+	return found
+}
+
+// misnamedSettings finds environment variables that end in the name of a
+// setting that is not set itself, such as PRODUCTION_FIREBASE_PROJECT_NUMBER:
+// the value is there and the server runs without it. Each is the name found
+// and the one that is read.
+func misnamedSettings(environ []string) [][2]string {
+	set := make(map[string]bool, len(environ))
+	for _, entry := range environ {
+		if name, value, _ := strings.Cut(entry, "="); value != "" {
+			set[name] = true
+		}
+	}
+	var found [][2]string
+	t := reflect.TypeFor[Config]()
+	for i := range t.NumField() {
+		read := t.Field(i).Tag.Get("env")
+		// A short name (PORT) ends many that have nothing to do with it.
+		if strings.Count(read, "_") < 2 || set[read] {
+			continue
+		}
+		for name := range set {
+			if strings.HasSuffix(name, "_"+read) {
+				found = append(found, [2]string{name, read})
+			}
+		}
+	}
+	slices.SortFunc(found, func(a, b [2]string) int { return strings.Compare(a[0], b[0]) })
+	return found
 }
 
 // MaskSecrets returns a copy of the config with every field tagged
@@ -490,6 +609,24 @@ func (c *Config) ErrorReportingDSN() string {
 // without a working invite, D-79).
 func (c *Config) GuestStartOn() bool {
 	return c.GuestAuthEnabled && c.GuestStartEnabled && (c.SignupMode == "" || c.SignupMode == "open")
+}
+
+// StaffroomKeys reads STAFFROOM_PUBLIC_KEY: raw Ed25519 public keys in base64,
+// separated by commas, so a new key is taken up before the old one goes.
+func (c *Config) StaffroomKeys() ([]ed25519.PublicKey, error) {
+	var keys []ed25519.PublicKey
+	for part := range strings.SplitSeq(c.StaffroomPublicKey, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(strings.NewReplacer("+", "-", "/", "_").Replace(part), "="))
+		if err != nil || len(raw) != ed25519.PublicKeySize {
+			return nil, fmt.Errorf("STAFFROOM_PUBLIC_KEY must hold Ed25519 public keys, 32 bytes each in base64, separated by commas")
+		}
+		keys = append(keys, ed25519.PublicKey(raw))
+	}
+	return keys, nil
 }
 
 func (c *Config) EmailConfigured() bool {
@@ -550,11 +687,35 @@ func (c *Config) Validate() error {
 	if c.FirebaseAppCheckRequired && strings.TrimSpace(c.FirebaseAppCheckAllowedAppIDs) == "" {
 		return fmt.Errorf("FIREBASE_APP_CHECK_ALLOWED_APP_IDS is required when Firebase App Check is enabled")
 	}
+	if c.FirebaseAppCheckRequired {
+		// An app id names its project (1:<project number>:android:...). One of
+		// another project, or a number with a digit missing, refuses every phone.
+		project := strings.TrimSpace(c.FirebaseProjectNumber)
+		for id := range strings.SplitSeq(c.FirebaseAppCheckAllowedAppIDs, ",") {
+			if id = strings.TrimSpace(id); id != "" && !strings.HasPrefix(id, "1:"+project+":") {
+				return fmt.Errorf("FIREBASE_APP_CHECK_ALLOWED_APP_IDS has %q, which is not an app of project %q (FIREBASE_PROJECT_NUMBER): an app id looks like 1:%s:android:0123abcd", id, project, project)
+			}
+		}
+	}
 	if c.PushRelayURL != "" {
 		relayURL, err := url.Parse(c.PushRelayURL)
 		if err != nil || relayURL.Host == "" || (relayURL.Scheme != "https" && !(relayURL.Scheme == "http" && isLoopbackHost(relayURL.Hostname()))) {
 			return fmt.Errorf("PUSH_RELAY_URL must be an https URL")
 		}
+	}
+	if (c.StaffroomURL == "") != (c.StaffroomMetricsKey == "") {
+		return fmt.Errorf("STAFFROOM_URL and STAFFROOM_METRICS_KEY must be set together")
+	}
+	if c.StaffroomURL != "" {
+		u, err := url.Parse(c.StaffroomURL)
+		if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname()))) {
+			return fmt.Errorf("STAFFROOM_URL must be an https URL")
+		}
+	}
+	if keys, err := c.StaffroomKeys(); err != nil {
+		return err
+	} else if u, _ := url.Parse(c.PublicAPIURL); len(keys) > 0 && (u == nil || u.Host == "") {
+		return fmt.Errorf("STAFFROOM_PUBLIC_KEY needs PUBLIC_API_URL: each request is signed for one server")
 	}
 	if c.SecretKey != "" && c.SecretKey == c.SessionSecretKey {
 		return fmt.Errorf("SECRET_KEY and SESSION_SECRET_KEY must be different")

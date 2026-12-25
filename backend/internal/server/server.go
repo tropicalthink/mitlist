@@ -9,9 +9,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/getsentry/sentry-go"
 	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-chi/chi/v5"
-	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/container"
@@ -51,18 +51,19 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 
 	// Custom middleware stack
 	r.Use(middleware.Recovery)
-	r.Use(middleware.MetricsMiddleware(cnt.DB()))
+	r.Use(middleware.MetricsMiddleware(cnt.Pool()))
 	r.Use(middleware.SecurityHeaders)
 	r.Use(middleware.RejectNULQuery)
 	r.Use(middleware.CorsMiddleware(cfg.FrontendURL, cfg.Environment))
 	r.Use(middleware.RateLimit(cfg.APIPrefix))
 	r.Use(middleware.LoggingMiddleware())
-	r.Use(sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle)
-	r.Use(middleware.ErrorReportingScope)
-	// Compress JSON for clients that accept it (self-hosts have no proxy doing
-	// it). Event streams are not JSON, so they pass through unbuffered, and a
-	// response that already carries a Content-Encoding is left alone.
-	r.Use(chimw.Compress(5, "application/json"))
+	// Error reports are off without a DSN (most self-hosts), and what they
+	// keep of each request is then not worth its memory.
+	if sentry.CurrentHub().Client() != nil {
+		r.Use(sentryhttp.New(sentryhttp.Options{Repanic: true}).Handle)
+		r.Use(middleware.ErrorReportingScope)
+	}
+	r.Use(middleware.Gzip)
 
 	port := cfg.Port
 	srv := &http.Server{
@@ -94,6 +95,13 @@ func New(cfg *config.Config, cnt *container.Container, runner *jobs.Runner) *Ser
 // Router exposes the chi mux so handlers can be mounted.
 func (s *Server) Router() chi.Router {
 	return s.router
+}
+
+// AtDrain has stop called once the last request is answered and before
+// shutdown waits for work outside requests: what runs until it is told to
+// stop is told here.
+func (s *Server) AtDrain(stop func()) {
+	s.drains = append(s.drains, func(context.Context) bool { stop(); return true })
 }
 
 // Run starts the HTTP server and blocks until a shutdown signal is received.

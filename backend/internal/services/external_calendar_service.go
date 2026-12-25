@@ -23,6 +23,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services/ical"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -194,6 +195,9 @@ func (s *ExternalCalendarService) CreateICSConnection(ctx context.Context, userI
 	if err := s.checkConnectionLimit(ctx, userID); err != nil {
 		return nil, err
 	}
+	if err := trip.Permitted(ctx); err != nil {
+		return nil, err
+	}
 	res, err := s.fetcher.Fetch(ctx, link, "", "")
 	if err != nil {
 		return nil, asSyncError(err)
@@ -305,21 +309,32 @@ func (s *ExternalCalendarService) UpsertDeviceConnection(ctx context.Context, us
 	if name == "" {
 		name = "This phone"
 	}
-	existing, err := s.repo.GetDeviceConnection(ctx, userID, deviceID)
-	if err == nil {
-		if existing.Name != name {
-			if _, err := s.repo.UpdateConnectionName(ctx, existing.ID, userID, name); err != nil {
-				return nil, false, err
+	var existing *models.CalendarConnection
+	var full error
+	err = trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			existing, err = s.repo.GetDeviceConnection(ctx, userID, deviceID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				existing, err = nil, nil
 			}
-			existing.Name = name
+			return err
+		},
+		func(ctx context.Context) error {
+			full = s.checkConnectionLimit(ctx, userID)
+			return nil
+		})
+	if err != nil {
+		return nil, false, err
+	}
+	if existing != nil {
+		if existing.Name == name {
+			return existing, false, nil
 		}
-		return existing, false, nil
+		renamed, err := s.repo.RenameConnection(ctx, existing.ID, userID, name)
+		return renamed, false, notFoundIfNoRows(err, "calendar connection")
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, err
-	}
-	if err := s.checkConnectionLimit(ctx, userID); err != nil {
-		return nil, false, err
+	if full != nil {
+		return nil, false, full
 	}
 	conn := &models.CalendarConnection{ID: uuid.New(), UserID: userID, Kind: models.CalendarConnectionDevice, Name: name, DeviceID: &deviceID}
 	if err := s.repo.CreateDeviceConnection(ctx, conn); err != nil {
@@ -334,8 +349,7 @@ func (s *ExternalCalendarService) UpsertDeviceConnection(ctx context.Context, us
 		}
 		return nil, false, err
 	}
-	created, err := s.getConnection(ctx, userID, conn.ID)
-	return created, true, err
+	return conn, true, nil
 }
 
 // RenameConnection renames one of the caller's connections.
@@ -344,31 +358,15 @@ func (s *ExternalCalendarService) RenameConnection(ctx context.Context, userID, 
 	if err != nil {
 		return nil, err
 	}
-	ok, err := s.repo.UpdateConnectionName(ctx, id, userID, name)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return nil, &api.NotFoundError{Resource: "calendar connection"}
-	}
-	return s.getConnection(ctx, userID, id)
+	conn, err := s.repo.RenameConnection(ctx, id, userID, name)
+	return conn, notFoundIfNoRows(err, "calendar connection")
 }
 
 // DeleteConnection removes a connection with everything synced through it.
 func (s *ExternalCalendarService) DeleteConnection(ctx context.Context, userID, id uuid.UUID) error {
-	if _, err := s.getConnection(ctx, userID, id); err != nil {
-		return err
-	}
-	groups, err := s.repo.ListShareGroupsForConnection(ctx, id)
+	groups, err := s.repo.DeleteConnection(ctx, id, userID)
 	if err != nil {
-		return err
-	}
-	ok, err := s.repo.DeleteConnection(ctx, id, userID)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return &api.NotFoundError{Resource: "calendar connection"}
+		return notFoundIfNoRows(err, "calendar connection")
 	}
 	s.publish(userID, groups)
 	return nil
@@ -573,7 +571,17 @@ func utcDate(t time.Time) time.Time {
 
 // DeviceSync replaces what a device connection holds with an upload.
 func (s *ExternalCalendarService) DeviceSync(ctx context.Context, userID, id uuid.UUID, in DeviceSyncInput) (*models.CalendarConnection, error) {
-	conn, err := s.getConnection(ctx, userID, id)
+	var conn *models.CalendarConnection
+	var before []uuid.UUID
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			conn, err = s.getConnection(ctx, userID, id)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			before, err = s.repo.ListShareGroupsForConnection(ctx, id)
+			return err
+		})
 	if err != nil {
 		return nil, err
 	}
@@ -667,21 +675,14 @@ func (s *ExternalCalendarService) DeviceSync(ctx context.Context, userID, id uui
 	}
 	hash := eventsHash(calendars, hashEvents)
 
-	before, err := s.repo.ListShareGroupsForConnection(ctx, id)
+	synced, after, err := s.repo.DeviceSync(ctx, id, userID, calendars, events, hash, s.now().UTC())
 	if err != nil {
-		return nil, err
-	}
-	if err := s.repo.DeviceSync(ctx, id, userID, calendars, events, hash, s.now().UTC()); err != nil {
-		return nil, err
+		return nil, notFoundIfNoRows(err, "calendar connection")
 	}
 	if conn.ContentHash == nil || *conn.ContentHash != hash {
-		after, err := s.repo.ListShareGroupsForConnection(ctx, id)
-		if err != nil {
-			return nil, err
-		}
 		s.publish(userID, before, after)
 	}
-	return s.getConnection(ctx, userID, id)
+	return synced, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -691,8 +692,18 @@ func (s *ExternalCalendarService) DeviceSync(ctx context.Context, userID, id uui
 // ReplaceShares makes shares the complete share list of one of the
 // caller's calendars. Every household must be one the caller belongs to.
 func (s *ExternalCalendarService) ReplaceShares(ctx context.Context, userID, calendarID uuid.UUID, shares []models.CalendarShare) (*models.ExternalCalendar, error) {
-	if _, err := s.repo.GetCalendar(ctx, calendarID, userID); err != nil {
-		return nil, notFoundIfNoRows(err, "calendar")
+	var before []uuid.UUID
+	err := trip.Together(ctx,
+		func(ctx context.Context) error {
+			_, err := s.repo.GetCalendar(ctx, calendarID, userID)
+			return notFoundIfNoRows(err, "calendar")
+		},
+		func(ctx context.Context) (err error) {
+			before, err = s.repo.ListShareGroupsForCalendar(ctx, calendarID)
+			return err
+		})
+	if err != nil {
+		return nil, err
 	}
 	if len(shares) > maxSharesPerCalendar {
 		return nil, &api.ValidationError{Field: "shares", Message: "too many shares"}
@@ -715,22 +726,15 @@ func (s *ExternalCalendarService) ReplaceShares(ctx context.Context, userID, cal
 			return nil, err
 		}
 	}
-	before, err := s.repo.ListShareGroupsForCalendar(ctx, calendarID)
+	cal, err := s.repo.ReplaceShares(ctx, calendarID, userID, shares)
 	if err != nil {
-		return nil, err
-	}
-	if err := s.repo.ReplaceShares(ctx, calendarID, shares); err != nil {
-		return nil, err
+		return nil, notFoundIfNoRows(err, "calendar")
 	}
 	after := make([]uuid.UUID, 0, len(shares))
 	for _, sh := range shares {
 		after = append(after, sh.GroupID)
 	}
 	s.publish(userID, before, after)
-	cal, err := s.repo.GetCalendar(ctx, calendarID, userID)
-	if err != nil {
-		return nil, notFoundIfNoRows(err, "calendar")
-	}
 	return cal, nil
 }
 
@@ -750,15 +754,9 @@ func (s *ExternalCalendarService) SetOverride(ctx context.Context, userID, calen
 			return &api.ValidationError{Field: "visibility", Message: "visibility must be hidden, busy, details or null"}
 		}
 	}
-	if _, err := s.repo.GetCalendar(ctx, calendarID, userID); err != nil {
-		return notFoundIfNoRows(err, "calendar")
-	}
-	if err := s.repo.SetOverride(ctx, userID, calendarID, externalUID, visibility); err != nil {
-		return err
-	}
-	groups, err := s.repo.ListShareGroupsForCalendar(ctx, calendarID)
+	groups, err := s.repo.SetOverride(ctx, userID, calendarID, externalUID, visibility)
 	if err != nil {
-		return err
+		return notFoundIfNoRows(err, "calendar")
 	}
 	s.publish(userID, groups)
 	return nil

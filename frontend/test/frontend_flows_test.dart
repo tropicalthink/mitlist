@@ -3991,7 +3991,7 @@ class FakeListRepository implements ListRepository {
       0;
 
   @override
-  Future<void> refreshListDetail(String listId) async {}
+  Future<ItemList?> refreshListDetail(String listId) async => null;
 
   @override
   Future<ListItem> createItemOfflineFirst(
@@ -4264,6 +4264,9 @@ class FakePinwallRepository implements PinwallRepository {
 
   @override
   Future<bool> waitsToSync(String postId) async => false;
+
+  @override
+  Future<void> refreshUnderWay(String groupId) async {}
 
   @override
   Stream<List<PinwallPost>> watchPosts(String groupId) => _controller.stream;

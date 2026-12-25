@@ -15,9 +15,11 @@ import '../../providers/list_provider.dart'
     show grocerySeedProvider, listRepositoryProvider;
 import '../../providers/oauth_provider.dart';
 import '../../repositories/list_repository.dart' show ListRepository;
+import '../../services/api_error_mapper.dart' show ApiException;
 import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/device_time_zone.dart';
 import '../../services/first_home.dart';
+import '../../services/guest_check.dart' show GuestCheckException;
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../services/scan/everyday_groceries.dart';
@@ -35,6 +37,7 @@ import '../../moments/ink.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
+import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/list/list_composer_bar.dart';
@@ -78,6 +81,13 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   final List<String> _lines = [];
   final Set<int> _ticked = {};
   bool _offline = false;
+
+  /// The server answers but takes no guest from here: this device cannot
+  /// prove it is a real one (a phone without Google services), or too many
+  /// came from its address. Once may be bad luck; twice in a row the person
+  /// is told, and offered an account.
+  int _refusals = 0;
+  bool _refused = false;
   bool _handedOff = false;
 
   // Set once the list exists (see [_syncToList]).
@@ -333,7 +343,13 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         // Below: offline, or a step failed. Try again in a while.
       }
       if (!mounted) return;
-      if (!_offline) setState(() => _offline = true);
+      final refused = _refusals >= 2;
+      if (!_offline || refused != _refused) {
+        setState(() {
+          _offline = true;
+          _refused = refused;
+        });
+      }
       await Future<void>.delayed(wait);
       if (!mounted) return;
       wait = Duration(seconds: math.min(wait.inSeconds * 2, 30));
@@ -341,12 +357,19 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
   }
 
+  static bool _isRefusal(ApiException e) =>
+      e is GuestCheckException ||
+      const {401, 403, 429}.contains(e.cause?.response?.statusCode);
+
   /// One go at the whole start. True when it is over (handed off, or this
   /// server keeps the account-first path); false or a throw to retry.
   Future<bool> _attempt() async {
     final features = await ref.read(serverFeaturesProvider.future);
     if (features.guestStart == false) return true;
-    if (features.guestStart == null) return false;
+    if (features.guestStart == null) {
+      _refusals = 0;
+      return false;
+    }
     if (!mounted || _paused) return false;
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context);
@@ -356,16 +379,22 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (!await auth.isAuthenticated()) {
       // A guest_start server takes the language and zone with the guest, so
       // its notifications and household days are right from the start. A
-      // refusal (429 when too many guests come from here) is retried like
-      // being offline: the list stays usable on the device meanwhile.
-      final made = await auth.createGuest(
-        language: locale.languageCode,
-        // Never held up by the platform: a zone that does not come in a
-        // second is left to the app's later report.
-        timeZone: await deviceTimeZone()
-            .timeout(const Duration(seconds: 1), onTimeout: () => null),
-      );
-      guestId = made.user?.id;
+      // refusal is retried like being offline: the list stays usable on the
+      // device meanwhile ([_refusals]).
+      try {
+        final made = await auth.createGuest(
+          language: locale.languageCode,
+          // Never held up by the platform: a zone that does not come in a
+          // second is left to the app's later report.
+          timeZone: await deviceTimeZone()
+              .timeout(const Duration(seconds: 1), onTimeout: () => null),
+        );
+        guestId = made.user?.id;
+        _refusals = 0;
+      } on ApiException catch (e) {
+        _refusals = _isRefusal(e) ? _refusals + 1 : 0;
+        rethrow;
+      }
     }
     // Headed for an invite or a sign-in meanwhile: theirs to finish.
     if (_paused) return false;
@@ -631,10 +660,21 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
   }
 
-  void _signIn() {
+  void _signIn() => _leaveFor('login');
+
+  /// An account keeps the list: onboarding puts the lines on its first one.
+  /// Without passwords a new account is made by Google or Apple, on the
+  /// sign-in page.
+  void _createAccount() {
+    final password =
+        ref.read(oauthProvidersProvider).valueOrNull?.password ?? true;
+    _leaveFor(password ? 'signup' : 'login');
+  }
+
+  void _leaveFor(String page) {
     setState(() => _paused = true);
     unawaited(ColdStartLines.disown());
-    context.goNamed('login');
+    context.goNamed(page);
   }
 
   @override
@@ -819,13 +859,31 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                       top: false,
                       child: Padding(
                         padding: const EdgeInsets.all(MitlistSpacing.md),
-                        child: Text(
-                          l10n.coldStartOffline,
-                          key: const ValueKey('cold-start-offline'),
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _refused
+                                  ? l10n.coldStartRefused
+                                  : l10n.coldStartOffline,
+                              key: ValueKey(_refused
+                                  ? 'cold-start-refused'
+                                  : 'cold-start-offline'),
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (_refused) ...[
+                              const SizedBox(height: MitlistSpacing.sm),
+                              AppButton(
+                                key: const ValueKey('cold-start-account'),
+                                text: l10n.authSignupCreateAccount,
+                                variant: AppButtonVariant.outline,
+                                onPressed: _createAccount,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),

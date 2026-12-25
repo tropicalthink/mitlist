@@ -33,7 +33,7 @@ func (h *CalendarHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *CalendarHandler) GetCalendar(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -66,11 +66,11 @@ func (h *CalendarHandler) GetCalendar(w http.ResponseWriter, r *http.Request) {
 		events = models.WithoutMealEntries(events)
 	}
 
-	api.RespondJSON(w, http.StatusOK, map[string]any{"events": events})
+	api.RespondJSON(w, http.StatusOK, map[string]any{"events": calendarFor(r, events)})
 }
 
 func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -109,10 +109,10 @@ func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", "attachment; filename=mitlist.ics")
 	w.WriteHeader(http.StatusOK)
 	language := ""
-	if user.Language != nil {
+	if user, ok := userFromContext(r); ok && user.Language != nil {
 		language = *user.Language
 	}
-	w.Write([]byte(writeICal(events, language, time.Now())))
+	w.Write([]byte(writeICal(calendarFor(r, events), language, time.Now())))
 }
 
 // writeICal writes events as an iCalendar file for a reader of language. A

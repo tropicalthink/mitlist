@@ -142,6 +142,15 @@ class ListItem {
   /// does, and always on a server that does not say.
   final String? generatedExpenseId;
 
+  /// When the server last changed this line, in microseconds: which of two
+  /// copies of it is the later one. Only on a copy the server gave, as is
+  /// [tag]; neither is part of equality.
+  final int? version;
+
+  /// Stands for everything the server stores of this line: two copies with
+  /// the same one are the same.
+  final int? tag;
+
   const ListItem({
     required this.id,
     required this.listId,
@@ -162,6 +171,8 @@ class ListItem {
     this.forChoreId,
     this.tickedByExpenseId,
     this.generatedExpenseId,
+    this.version,
+    this.tag,
   });
 
   /// What a shopping trip still has to pay for this line: nothing when an
@@ -189,8 +200,23 @@ class ListItem {
       forChoreId: json['for_chore_id'] as String?,
       tickedByExpenseId: json['ticked_by_expense_id'] as String?,
       generatedExpenseId: json['generated_expense_id'] as String?,
+      version: serverMicros(json['updated_at'] as String),
+      tag: (json['tag'] as num?)?.toInt(),
     );
   }
+
+  /// [time] as the server writes it, in microseconds since 1970. Read by hand:
+  /// a browser's DateTime keeps milliseconds only.
+  static int serverMicros(String time) {
+    final fraction = _fraction.firstMatch(time);
+    final seconds =
+        fraction == null ? time : time.replaceFirst(fraction[0]!, '');
+    final digits = (fraction?[1] ?? '').padRight(6, '0').substring(0, 6);
+    return DateTime.parse(seconds).millisecondsSinceEpoch * 1000 +
+        int.parse(digits);
+  }
+
+  static final _fraction = RegExp(r'\.(\d+)');
 
   Map<String, dynamic> toJson() => {
         'id': id,

@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/services/appstore"
 	"github.com/mitlist-app/mitlist/internal/services/playstore"
 	"github.com/mitlist-app/mitlist/internal/services/polar"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // DefaultFreeMemberLimit is the household size that stays free. Households of
@@ -214,7 +215,7 @@ func (s *BillingService) GetPlans(ctx context.Context) []Plan {
 // client can offer "move your premium here" rather than a second checkout.
 func (s *BillingService) GetHouseholdEntitlement(ctx context.Context, userID, groupID uuid.UUID) (*models.HouseholdEntitlement, error) {
 	if _, err := s.groupRepo.GetMembership(ctx, groupID, userID); err != nil {
-		return nil, &api.PermissionDeniedError{Action: "view household billing"}
+		return nil, refusal(err, &api.PermissionDeniedError{Action: "view household billing"})
 	}
 	return s.householdEntitlement(ctx, groupID, userID)
 }
@@ -223,11 +224,22 @@ func (s *BillingService) GetHouseholdEntitlement(ctx context.Context, userID, gr
 // uuid.Nil when there is no caller in context (the member gate), in which case
 // the viewer fields are left zeroed.
 func (s *BillingService) householdEntitlement(ctx context.Context, groupID, viewerID uuid.UUID) (*models.HouseholdEntitlement, error) {
-	count, err := s.repo.CountGroupMembers(ctx, groupID)
-	if err != nil {
-		return nil, err
-	}
-	premium, coveredBy, err := s.repo.GetGroupCoverage(ctx, groupID)
+	var count int
+	var premium bool
+	var coveredBy *string
+	var sub *models.BillingSubscription
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		count, err = s.repo.CountGroupMembers(ctx, groupID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		premium, coveredBy, err = s.repo.GetGroupCoverage(ctx, groupID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		if viewerID != uuid.Nil {
+			sub, err = s.repo.GetLiveSubscriptionForUser(ctx, viewerID)
+		}
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -241,15 +253,9 @@ func (s *BillingService) householdEntitlement(ctx context.Context, groupID, view
 		CoveredBy:    coveredBy,
 	}
 
-	if viewerID != uuid.Nil {
-		sub, err := s.repo.GetLiveSubscriptionForUser(ctx, viewerID)
-		if err != nil {
-			return nil, err
-		}
-		if sub != nil {
-			ent.ViewerSubscribed = true
-			ent.ViewerPrimaryGroupID = sub.PrimaryGroupID
-		}
+	if sub != nil {
+		ent.ViewerSubscribed = true
+		ent.ViewerPrimaryGroupID = sub.PrimaryGroupID
 	}
 	return ent, nil
 }
@@ -263,7 +269,7 @@ func (s *BillingService) householdEntitlement(ctx context.Context, groupID, view
 func (s *BillingService) SetPremiumHousehold(ctx context.Context, userID, groupID uuid.UUID) (*models.BillingSubscription, error) {
 	if groupID != uuid.Nil {
 		if _, err := s.groupRepo.GetMembership(ctx, groupID, userID); err != nil {
-			return nil, &api.PermissionDeniedError{Action: "set premium household"}
+			return nil, refusal(err, &api.PermissionDeniedError{Action: "set premium household"})
 		}
 	}
 
@@ -291,6 +297,22 @@ func (s *BillingService) EnsureCanAddMember(ctx context.Context, groupID uuid.UU
 	if ent.CanAddMember {
 		return nil
 	}
+	return s.fullHousehold()
+}
+
+// EnsureRoom is EnsureCanAddMember for a household whose members were just
+// counted, while nobody else can join it.
+func (s *BillingService) EnsureRoom(ctx context.Context, groupID uuid.UUID, members int) error {
+	if members < s.cfg.FreeMemberLimit {
+		return nil
+	}
+	if premium, _, err := s.repo.GetGroupCoverage(ctx, groupID); err != nil || premium {
+		return err
+	}
+	return s.fullHousehold()
+}
+
+func (s *BillingService) fullHousehold() error {
 	return &api.PaymentRequiredError{
 		Message: fmt.Sprintf(
 			"households of more than %d members need premium — one member's subscription covers this household",
@@ -332,7 +354,7 @@ func (s *BillingService) StartCheckout(ctx context.Context, userID uuid.UUID, in
 	// resulting entitlement would cover nothing.
 	if in.GroupID != uuid.Nil {
 		if _, err := s.groupRepo.GetMembership(ctx, in.GroupID, userID); err != nil {
-			return "", &api.PermissionDeniedError{Action: "buy premium for this household"}
+			return "", refusal(err, &api.PermissionDeniedError{Action: "buy premium for this household"})
 		}
 	}
 	// One subscription covers one household and can be moved; a second one

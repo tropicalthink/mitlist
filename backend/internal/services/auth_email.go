@@ -45,7 +45,7 @@ type authEmailData struct {
 	Tagline     string
 }
 
-// codeExpiryMinutes mirrors newEmailVerificationToken; both emails use it.
+// codeExpiryMinutes is how long an emailed code works after it is sent.
 const codeExpiryMinutes = 30
 
 var authEmailTemplate = template.Must(template.New("auth-email").Parse(`<!DOCTYPE html>
@@ -184,22 +184,25 @@ func authLink(frontendURL, path, code string) string {
 // verificationEmail is the message that proves a new account's address.
 // The link opens /verify in the web app, which hands over to the installed
 // app on phones; the code alone still works in the sign-up screen.
-func verificationEmail(code, frontendURL, language string) authEmail {
+func verificationEmail(code, frontendURL, language string, late bool) authEmail {
 	words := authEmailWordsFor(language)
-	return codeEmail(words, words.Verify, code, authLink(frontendURL, "/verify", code))
+	return codeEmail(words, words.Verify, code, authLink(frontendURL, "/verify", code), late)
 }
 
 // passwordResetEmail carries a recovery code. Opening the link lands on the
 // app's reset screen with the code filled in; setting a new password there
 // signs the person straight in.
-func passwordResetEmail(code, frontendURL, language string) authEmail {
+func passwordResetEmail(code, frontendURL, language string, late bool) authEmail {
 	words := authEmailWordsFor(language)
-	return codeEmail(words, words.Reset, code, authLink(frontendURL, "/reset-password", code))
+	return codeEmail(words, words.Reset, code, authLink(frontendURL, "/reset-password", code), late)
 }
 
-func codeEmail(words authEmailWords, msg codeEmailWords, code, link string) authEmail {
+func codeEmail(words authEmailWords, msg codeEmailWords, code, link string, late bool) authEmail {
 	expiry := fmt.Sprintf(words.Expiry, codeExpiryMinutes)
-	text := msg.TextCode + code + "\n"
+	text, intro := msg.TextCode+code+"\n", msg.Intro
+	if late {
+		text, intro = words.Late+"\n\n"+text, words.Late+" "+intro
+	}
 	if link != "" {
 		text += "\n" + msg.TextLink + "\n" + link + "\n"
 	}
@@ -209,7 +212,7 @@ func codeEmail(words authEmailWords, msg codeEmailWords, code, link string) auth
 		Preheader:   fmt.Sprintf(msg.Preheader, code),
 		Eyebrow:     msg.Eyebrow,
 		Heading:     msg.Heading,
-		Intro:       msg.Intro,
+		Intro:       intro,
 		CodeLabel:   msg.CodeLabel,
 		Code:        code,
 		ButtonLabel: msg.ButtonLabel,
@@ -219,16 +222,4 @@ func codeEmail(words authEmailWords, msg codeEmailWords, code, link string) auth
 		Unrequested: msg.Unrequested,
 		Tagline:     words.Tagline,
 	}, text)
-}
-
-// sendVerificationEmail delivers the verification code to an address. Shared
-// by registration, resend, and the guest-to-account upgrade.
-func sendVerificationEmail(mail MailService, to, code, frontendURL, language string) error {
-	msg := verificationEmail(code, frontendURL, language)
-	return mail.SendHTML(to, msg.Subject, msg.HTML, msg.Text)
-}
-
-func sendPasswordResetEmail(mail MailService, to, code, frontendURL, language string) error {
-	msg := passwordResetEmail(code, frontendURL, language)
-	return mail.SendHTML(to, msg.Subject, msg.HTML, msg.Text)
 }

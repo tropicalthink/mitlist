@@ -25,8 +25,8 @@ func NewShoppingPresenceHandler(service *services.ShoppingPresenceService) *Shop
 
 // RegisterRoutes mounts PUT and DELETE /shopping/now.
 func (h *ShoppingPresenceHandler) RegisterRoutes(r chi.Router) {
-	r.Put("/shopping/now", h.Shop)
-	r.Delete("/shopping/now", h.Done)
+	r.Put("/shopping/now", middleware.Hasty(h.Shop))
+	r.Delete("/shopping/now", middleware.Hasty(h.Done))
 }
 
 // Shop handles PUT /api/v1/shopping/now with {"group_id", "list_ids"}: the
@@ -73,7 +73,7 @@ func (h *ShoppingPresenceHandler) Done(w http.ResponseWriter, r *http.Request) {
 // person is the signed-in person; a shopping trip is a person's, never an
 // integration's or a widget's.
 func (h *ShoppingPresenceHandler) person(w http.ResponseWriter, r *http.Request) (*models.User, bool) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return nil, false

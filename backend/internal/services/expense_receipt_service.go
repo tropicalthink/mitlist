@@ -13,6 +13,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 type ExpenseReceiptService struct {
@@ -90,21 +91,25 @@ func (s *ExpenseReceiptService) List(ctx context.Context, userID, groupID, expen
 	if groupID == uuid.Nil {
 		return nil, &api.ValidationError{Field: "group_id", Message: "group_id is required"}
 	}
-	if err := s.requireMember(ctx, groupID, userID); err != nil {
-		return nil, err
-	}
-	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, api.ErrNotFound
+	var expense *models.Expense
+	var atts []models.Attachment
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		return s.requireMember(ctx, groupID, userID)
+	}, func(ctx context.Context) (err error) {
+		if expense, err = s.financeRepo.GetExpenseByID(ctx, expenseID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return api.ErrNotFound
+			}
+			return err
 		}
-		return nil, err
-	}
-	if expense.GroupID != groupID {
-		return nil, &api.PermissionDeniedError{Message: "expense does not belong to this group"}
-	}
-
-	atts, err := s.expAttachRepo.ListReadyAttachmentsByExpense(ctx, expenseID)
+		if expense.GroupID != groupID {
+			return &api.PermissionDeniedError{Message: "expense does not belong to this group"}
+		}
+		return nil
+	}, func(ctx context.Context) (err error) {
+		atts, err = s.expAttachRepo.ListReadyAttachmentsByExpense(ctx, expenseID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}

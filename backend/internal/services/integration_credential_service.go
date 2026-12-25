@@ -15,6 +15,8 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/validation"
 )
 
@@ -103,7 +105,7 @@ func (s *IntegrationCredentialService) Create(ctx context.Context, userID uuid.U
 	for _, groupID := range groupIDs {
 		membership, membershipErr := s.groups.GetMembership(ctx, groupID, userID)
 		if membershipErr != nil || membership == nil || (membership.Role != "admin" && membership.Role != "member") {
-			return nil, "", &api.PermissionDeniedError{Message: "you must belong to every selected group"}
+			return nil, "", refusal(membershipErr, &api.PermissionDeniedError{Message: "you must belong to every selected group"})
 		}
 	}
 
@@ -149,10 +151,13 @@ func (s *IntegrationCredentialService) Authenticate(ctx context.Context, rawToke
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.TouchLastUsed(ctx, credential.ID, ip, userAgent); err != nil {
-		// Authentication remains available if telemetry storage is temporarily
-		// unavailable. The next request retries the update.
-	}
+	// When it was last used is written beside the request, which needs
+	// nothing of it; if that fails the next request does it.
+	touch, cancel := context.WithTimeout(trip.Unhurried(trip.Alone(ctx)), 5*time.Second)
+	safego.Go("note credential use", func() {
+		defer cancel()
+		_ = s.repo.TouchLastUsed(touch, credential.ID, ip, userAgent)
+	})
 	return &CredentialIdentity{CredentialID: credential.ID, UserID: credential.UserID, Kind: credential.Kind,
 		GroupIDs: append([]uuid.UUID(nil), credential.GroupIDs...), Scopes: append([]string(nil), credential.Scopes...)}, nil
 }
@@ -215,10 +220,6 @@ func normalizeWidgetDeviceID(deviceID string) (string, error) {
 		}
 	}
 	return deviceID, nil
-}
-
-func (s *IntegrationCredentialService) Validate(ctx context.Context, rawToken, ip, userAgent string) (*CredentialIdentity, error) {
-	return s.Authenticate(ctx, rawToken, ip, userAgent)
 }
 
 func HashIntegrationToken(token string) string {

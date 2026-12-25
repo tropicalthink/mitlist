@@ -6,12 +6,14 @@ import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
 import '../storage/app_database.dart';
+import 'gathered_reads.dart';
 
 /// Where [ResponseCacheInterceptor] keeps bodies. Abstract so the interceptor
 /// can be tested without a database.
 abstract class ResponseCacheStore {
   Future<CachedResponseBody?> read(String key);
-  Future<void> write(String key, int statusCode, String bodyJson);
+  Future<void> write(String key, int statusCode, String bodyJson,
+      {String? etag});
 }
 
 class CachedResponseBody {
@@ -44,11 +46,13 @@ class DriftResponseCacheStore implements ResponseCacheStore {
   }
 
   @override
-  Future<void> write(String key, int statusCode, String bodyJson) {
+  Future<void> write(String key, int statusCode, String bodyJson,
+      {String? etag}) {
     return _db.upsertResponseCache(
       cacheKey: key,
       statusCode: statusCode,
       bodyJson: bodyJson,
+      etag: etag,
     );
   }
 }
@@ -231,6 +235,7 @@ class ResponseCacheInterceptor extends Interceptor {
     final data = response.data;
     if (_cacheable(options) &&
         response.extra[fromCacheExtra] != true &&
+        response.extra[GatheredReads.unchangedExtra] != true &&
         response.statusCode == 200 &&
         (data is Map || data is List)) {
       final encoded = jsonEncode(data);
@@ -238,7 +243,8 @@ class ResponseCacheInterceptor extends Interceptor {
         // Fire-and-forget: a slow disk must not delay the caller, and a failed
         // write only costs the next offline read.
         _store()
-            .write(cacheKey(options), response.statusCode!, encoded)
+            .write(cacheKey(options), response.statusCode!, encoded,
+                etag: response.headers.value('etag'))
             .catchError((_) {});
       }
     }

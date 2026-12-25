@@ -4170,6 +4170,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'If that email exists, a reset code has been sent.';
 
   @override
+  String get authEmailDown =>
+      'We can\'t send email right now. Please try again later.';
+
+  @override
+  String get authEmailDownOthers =>
+      'We can\'t send email right now. Use one of the other ways, or try again later.';
+
+  @override
+  String get authEmailDelayed =>
+      'Email isn\'t going out right now. Your code will come as soon as it does.';
+
+  @override
   String get authLoginResetUnavailable =>
       'This server can\'t send email, so passwords can\'t be reset here. Ask whoever runs it for help.';
 
@@ -8932,6 +8944,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved on this phone. It reaches your household once you\'re online.';
 
   @override
+  String get coldStartRefused =>
+      'This list is only on this phone. With an account you keep it and can share it.';
+
+  @override
   String get stapleMilk => 'Milk';
 
   @override
@@ -10149,6 +10165,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverNeedsHttps => 'Off until there is HTTPS.';
+
+  @override
+  String serverMailDown(String when, String why) {
+    return 'No email has gone out since $when. $why';
+  }
+
+  @override
+  String serverPushDown(String when, String why) {
+    return 'Notifications have not gone out since $when. $why';
+  }
+
+  @override
+  String serverStorageDown(String when, String why) {
+    return 'Photos have not been saved since $when. $why';
+  }
+
+  @override
+  String get serverCheckSignin => 'Google and Apple';
+
+  @override
+  String serverSigninDown(String provider, String when, String why) {
+    return 'Nobody can sign in with $provider since $when. $why';
+  }
+
+  @override
+  String get serverCheckPeople => 'Getting in';
+
+  @override
+  String serverPeopleGuests(String when) {
+    return 'Since $when hardly anyone gets in as a guest. Try it on a phone.';
+  }
+
+  @override
+  String serverPeopleSignin(String when) {
+    return 'Since $when hardly anyone gets signed in. Try it yourself.';
+  }
+
+  @override
+  String serverPeopleCodes(String when) {
+    return 'Since $when hardly anyone gets through with an emailed code. Check that email arrives, also under spam.';
+  }
+
+  @override
+  String serverPeoplePhotos(String when) {
+    return 'Since $when hardly any photo arrives. Try adding one.';
+  }
+
+  @override
+  String serverPeoplePushes(String when) {
+    return 'Since $when hardly any notification reaches a phone. Run ./mitlist doctor on the server.';
+  }
+
+  @override
+  String get serverCheckJobs => 'Work it does by itself';
+
+  @override
+  String serverJobFailing(String job, String when) {
+    return '$job has not worked since $when. The server\'s log says why.';
+  }
+
+  @override
+  String get serverCheckHelpers => 'Other services';
+
+  @override
+  String serverHelperGuestCheck(String when, String why) {
+    return 'New guests cannot be checked since $when, so none can start. $why';
+  }
+
+  @override
+  String serverHelperRecipes(String when, String why) {
+    return 'Some recipe links cannot be read since $when. $why';
+  }
+
+  @override
+  String serverHelperRates(String when, String why) {
+    return 'No exchange rates since $when. $why';
+  }
+
+  @override
+  String serverHelperReports(String when, String why) {
+    return 'Error reports have not arrived since $when. $why';
+  }
+
+  @override
+  String serverHelperWidgets(String when, String why) {
+    return 'iPhone widgets are not refreshed since $when. $why';
+  }
+
+  @override
+  String get serverWhyKey =>
+      'Its key or password is not accepted: put a new one in .env.';
+
+  @override
+  String get serverWhyAccount =>
+      'The account there is paused or not allowed to do this: look at it.';
+
+  @override
+  String get serverWhyLimit => 'Its limit is used up, or the disk is full.';
+
+  @override
+  String get serverWhySilent =>
+      'It does not answer. Nothing to do unless it lasts.';
+
+  @override
+  String get serverWhyDoctor => 'Run ./mitlist doctor on the server.';
 
   @override
   String get serverCheckSignup => 'New accounts';

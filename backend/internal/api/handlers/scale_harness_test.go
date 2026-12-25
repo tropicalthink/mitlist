@@ -24,6 +24,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/container"
 	dbpkg "github.com/mitlist-app/mitlist/internal/db"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/scaledata"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -40,73 +41,12 @@ import (
 // MITLIST_SCALE_RESEED=1 forces a fresh seed (the seed is kept between runs
 // otherwise).
 
-// scaleID builds the harness's fixed ids: kind 1 users, 2 households, 3
-// lists, 4 canonical items, 5 chores, 6 recipes, 7 expenses, 8 chore turns.
-func scaleID(kind, n int) uuid.UUID {
-	return uuid.MustParse(fmt.Sprintf("5ca1e000-%04x-4000-8000-%012x", kind, n))
-}
-
-var scaleSeed = []string{
-	"SELECT setseed(0.064)",
-	"CREATE FUNCTION pg_temp.sid(kind int, n int) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$ SELECT ('5ca1e000-' || lpad(to_hex(kind), 4, '0') || '-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid $$",
-	"CREATE FUNCTION pg_temp.w(n int) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT (ARRAY['milk','bread','eggs','butter','cheese','apples','bananas','tomatoes','onions','garlic','rice','pasta','coffee','tea','yogurt','chicken','salmon','spinach','carrots','potatoes','oats','honey','flour','sugar','salt','pepper','lemons','limes','cucumber','lettuce','tofu','beans','lentils','peas','corn','olive oil','vinegar','soap','paper towels','toothpaste'])[1 + (n % 40)] $$",
-	"CREATE FUNCTION pg_temp.at(span_days int, i int, total int) RETURNS timestamptz LANGUAGE sql STABLE AS $$ SELECT now() - make_interval(days => span_days) + (make_interval(days => span_days) * i / total) $$",
-
-	// 604 people: 1-4 live in household 0 (H), each also in two of households
-	// 1-8; households 1-300 have two members of their own.
-	"INSERT INTO users (id, email, password_hash, first_name, last_name, is_active, is_verified, created_at, updated_at, time_zone, language) SELECT pg_temp.sid(1, n), 'scale-' || n || '@example.com', 'x', 'Member' || n, 'Scale', true, true, now() - interval '760 days', now(), 'Europe/Berlin', 'en' FROM generate_series(1, 604) n",
-	"INSERT INTO groups (id, name, created_by, created_at, updated_at, currency, time_zone) SELECT pg_temp.sid(2, n), CASE WHEN n = 0 THEN 'Home' ELSE 'Flat ' || n END, pg_temp.sid(1, CASE WHEN n = 0 THEN 1 ELSE 3 + 2 * n END), now() - interval '740 days', now(), 'EUR', 'Europe/Berlin' FROM generate_series(0, 300) n",
-	"INSERT INTO group_memberships (group_id, user_id, role, joined_at) SELECT pg_temp.sid(2, 0), pg_temp.sid(1, u), CASE u WHEN 1 THEN 'admin' ELSE 'member' END, now() - interval '730 days' FROM generate_series(1, 4) u UNION ALL SELECT pg_temp.sid(2, n), pg_temp.sid(1, 3 + 2 * n + k), CASE k WHEN 0 THEN 'admin' ELSE 'member' END, now() - interval '700 days' FROM generate_series(1, 300) n, generate_series(0, 1) k UNION ALL SELECT pg_temp.sid(2, 2 * u - 1 + k), pg_temp.sid(1, u), 'member', now() - interval '400 days' FROM generate_series(1, 4) u, generate_series(0, 1) k",
-
-	// Lists: H has 15 (13-15 archived), list 1 the shopping list; each small
-	// household has one.
-	"INSERT INTO lists (id, group_id, name, type, created_at, updated_at, archived_at) SELECT pg_temp.sid(3, n), pg_temp.sid(2, 0), CASE WHEN n = 1 THEN 'Groceries' ELSE 'List ' || n END, CASE WHEN n IN (1, 2, 3, 4, 5, 13) THEN 'shopping' ELSE 'todo' END, now() - make_interval(days => n * 40), now() - make_interval(hours => n), CASE WHEN n >= 13 THEN now() - make_interval(days => (n - 10) * 30) END FROM generate_series(1, 15) n UNION ALL SELECT pg_temp.sid(3, 1000 + n), pg_temp.sid(2, n), 'Shopping', 'shopping', now() - interval '600 days', now() - interval '1 day', NULL FROM generate_series(1, 300) n",
-
-	// The household's grocery graph: 400 items with 800 aliases, 300 aisles,
-	// 4,000 purchases and 2,000 bought-together pairs. No global rows: the
-	// catalog ships in the app, and no migration adds any.
-	"INSERT INTO canonical_items (id, group_id, name_de, name_en, category, default_unit, is_global, version, created_at, updated_at) SELECT pg_temp.sid(4, n), pg_temp.sid(2, 0), 'Ding ' || n, pg_temp.w(n) || ' ' || n, 'produce', '', false, n, now() - interval '700 days', now() - interval '700 days' FROM generate_series(1, 400) n",
-	"INSERT INTO item_aliases (group_id, canonical_item_id, alias_text, lang, source, version) SELECT pg_temp.sid(2, 0), pg_temp.sid(4, n), pg_temp.w(n) || ' ' || n || ' ' || k, 'en', 'correction', 400 + 2 * (n - 1) + k FROM generate_series(1, 400) n, generate_series(1, 2) k",
-	"INSERT INTO store_aisles (group_id, store_key, canonical_item_id, aisle, sort_order, version) SELECT pg_temp.sid(2, 0), 'default', pg_temp.sid(4, n), 'aisle ' || (n % 12), n, 1200 + n FROM generate_series(1, 300) n",
-	"INSERT INTO purchase_history (group_id, canonical_item_id, quantity, version, purchased_at) SELECT pg_temp.sid(2, 0), pg_temp.sid(4, 1 + (i * 7) % 400), 1, 1500 + i, pg_temp.at(730, i, 4000) FROM generate_series(1, 4000) i UNION ALL SELECT pg_temp.sid(2, n), NULL, 1, i, pg_temp.at(600, i, 10) FROM generate_series(1, 300) n, generate_series(1, 10) i",
-	"INSERT INTO item_cooccurrence (group_id, item_a_id, item_b_id, count, last_seen_at, version) SELECT pg_temp.sid(2, 0), pg_temp.sid(4, a), pg_temp.sid(4, a + b), 1 + (a + b) % 9, now() - make_interval(days => (a * b) % 700), 5500 + (a - 1) * 40 + b FROM generate_series(1, 50) a, generate_series(1, 40) b",
-	"INSERT INTO grocery_versions (group_id, current_version) VALUES (pg_temp.sid(2, 0), 7500)",
-
-	// Items: the shopping list has 300 on it (a quarter ticked) and 4,860
-	// cleared over two years; lists 2-15 have 60 each, 20 of them deleted.
-	"INSERT INTO list_items (list_id, name, quantity, unit, checked, position, created_at, updated_at, added_by, canonical_item_id, price_cents) SELECT pg_temp.sid(3, 1), pg_temp.w(n) || ' ' || n, 1 + n % 3, '', n % 4 = 0, n, now() - make_interval(days => n % 30), now() - make_interval(hours => n % 30), pg_temp.sid(1, 1 + n % 4), pg_temp.sid(4, 1 + n % 400), CASE WHEN n % 5 = 0 THEN 199 + n END FROM generate_series(0, 299) n",
-	"INSERT INTO list_items (list_id, name, quantity, unit, checked, position, created_at, updated_at, deleted_at, added_by, canonical_item_id) SELECT pg_temp.sid(3, 1), pg_temp.w(i) || ' ' || (i % 97), 1, '', true, 300 + i, pg_temp.at(730, i, 4860), LEAST(now(), pg_temp.at(730, i, 4860) + interval '2 days'), LEAST(now(), pg_temp.at(730, i, 4860) + interval '2 days'), pg_temp.sid(1, 1 + i % 4), pg_temp.sid(4, 1 + i % 400) FROM generate_series(1, 4860) i",
-	"INSERT INTO list_items (list_id, name, quantity, unit, checked, position, created_at, updated_at, deleted_at, added_by) SELECT pg_temp.sid(3, l), 'task ' || l || '-' || i, 1, '', i % 3 = 0, i, now() - make_interval(days => 700 - l * 40 + i), now() - make_interval(days => i), CASE WHEN i >= 40 THEN now() - make_interval(days => i) END, pg_temp.sid(1, 1 + i % 4) FROM generate_series(2, 15) l, generate_series(0, 59) i",
-	"INSERT INTO list_items (list_id, name, quantity, unit, checked, position, created_at, updated_at, deleted_at, added_by) SELECT pg_temp.sid(3, 1000 + n), pg_temp.w(i) || ' ' || i, 1, '', i % 4 = 0, i, now() - make_interval(days => i * 20), now() - make_interval(days => i), CASE WHEN i >= 15 THEN now() - make_interval(days => i) END, pg_temp.sid(1, 3 + 2 * n) FROM generate_series(1, 300) n, generate_series(0, 19) i",
-
-	// Recipes and two years of dinners (one most days, two weeks ahead).
-	"INSERT INTO recipes (id, user_id, title, servings, group_id, visibility, created_at, updated_at) SELECT pg_temp.sid(6, n), pg_temp.sid(1, 1 + n % 4), 'Recipe ' || n, 4, pg_temp.sid(2, 0), 'household', now() - make_interval(days => 700 - n * 10), now() FROM generate_series(1, 60) n",
-	"INSERT INTO meal_plans (group_id, date, slot, recipe_id, servings, cook_user_id, created_at, updated_at) SELECT pg_temp.sid(2, 0), (now() - make_interval(days => d))::date, 'dinner', pg_temp.sid(6, 1 + ((d + 100) * 13) % 60), 4, pg_temp.sid(1, 1 + (d + 100) % 4), now() - make_interval(days => d + 3), now() - make_interval(days => d + 3) FROM generate_series(-14, 730) d WHERE d % 5 <> 0",
-
-	// Money: 800 expenses over two years split four ways, 24 settlements (the
-	// last two pending), 5 recurring rules, 100 edits; 20 expenses per small
-	// household split two ways.
-	"INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, description, category, currency, date, created_at, updated_at) SELECT pg_temp.sid(7, i), pg_temp.sid(2, 0), pg_temp.sid(1, 1 + i % 4), 500 + (i * 7919) % 14500, 500 + (i * 7919) % 14500, pg_temp.w(i) || ' run ' || i, (ARRAY['groceries','household','utilities','eating_out','other'])[1 + i % 5], 'EUR', pg_temp.at(730, i, 800), pg_temp.at(730, i, 800) + interval '1 hour', pg_temp.at(730, i, 800) + interval '1 hour' FROM generate_series(1, 800) i",
-	"INSERT INTO splits (expense_id, user_id, amount, group_id, created_at) SELECT e.id, pg_temp.sid(1, k), e.amount / 4 + CASE WHEN k = 4 THEN e.amount % 4 ELSE 0 END, e.group_id, e.created_at FROM expenses e, generate_series(1, 4) k WHERE e.group_id = pg_temp.sid(2, 0)",
-	"INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, description, category, currency, date, created_at, updated_at) SELECT pg_temp.sid(7, 10000 + n * 20 + i), pg_temp.sid(2, n), pg_temp.sid(1, 3 + 2 * n + i % 2), 1000 + i * 37, 1000 + i * 37, 'shared ' || i, 'groceries', 'EUR', pg_temp.at(600, i, 20), pg_temp.at(600, i, 20), pg_temp.at(600, i, 20) FROM generate_series(1, 300) n, generate_series(0, 19) i",
-	"INSERT INTO splits (expense_id, user_id, amount, group_id, created_at) SELECT e.id, m.user_id, e.amount / 2, e.group_id, e.created_at FROM expenses e JOIN group_memberships m ON m.group_id = e.group_id AND m.user_id IN (SELECT pg_temp.sid(1, 3 + 2 * x + k) FROM generate_series(1, 300) x, generate_series(0, 1) k) WHERE e.group_id <> pg_temp.sid(2, 0)",
-	"INSERT INTO settlements (group_id, from_user_id, to_user_id, amount, created_at, status, created_by, responded_at) SELECT pg_temp.sid(2, 0), pg_temp.sid(1, 1 + m % 4), pg_temp.sid(1, 1 + (m + 1) % 4), 2000 + m * 150, pg_temp.at(720, m, 24), CASE WHEN m >= 23 THEN 'pending' ELSE 'confirmed' END, pg_temp.sid(1, 1 + m % 4), CASE WHEN m < 23 THEN pg_temp.at(720, m, 24) + interval '1 day' END FROM generate_series(1, 24) m",
-	"INSERT INTO recurring_expenses (group_id, payer_id, amount, description, category, frequency, next_due, currency, anchor_day, created_at) SELECT pg_temp.sid(2, 0), pg_temp.sid(1, 1 + n % 4), 3000 * n, 'Rent part ' || n, 'utilities', 'monthly', now() + make_interval(days => n * 5), 'EUR', LEAST(28, n * 5), now() - interval '700 days' FROM generate_series(1, 5) n",
-	"INSERT INTO expense_edits (expense_id, group_id, edited_by, edited_at, changed, amount_before, amount_after, currency_before, currency_after) SELECT pg_temp.sid(7, i * 8), pg_temp.sid(2, 0), pg_temp.sid(1, 1 + i % 4), pg_temp.at(730, i * 8, 800) + interval '2 hours', ARRAY['amount'], 1000, 1200, 'EUR', 'EUR' FROM generate_series(1, 100) i",
-
-	// Chores: 25 with 100 turns each over two years (the last one pending);
-	// three per small household with ten turns each.
-	"INSERT INTO chores (id, group_id, name, rotation_type, frequency, assignment_type, assignment_config, start_date, created_at, updated_at) SELECT pg_temp.sid(5, c), pg_temp.sid(2, 0), 'Chore ' || c, 'schedule', CASE WHEN c % 5 = 0 THEN 'daily' ELSE 'weekly' END, 'round-robin', ARRAY[pg_temp.sid(1, 1), pg_temp.sid(1, 2), pg_temp.sid(1, 3), pg_temp.sid(1, 4)], now() - interval '730 days', now() - interval '730 days', now() FROM generate_series(1, 25) c UNION ALL SELECT pg_temp.sid(5, 1000 + n * 3 + c), pg_temp.sid(2, n), 'Chore ' || c, 'schedule', 'weekly', 'round-robin', ARRAY[pg_temp.sid(1, 3 + 2 * n), pg_temp.sid(1, 4 + 2 * n)], now() - interval '600 days', now() - interval '600 days', now() FROM generate_series(1, 300) n, generate_series(0, 2) c",
-	"INSERT INTO chore_rotation_states (chore_id, member_order, current_index) SELECT id, assignment_config, 0 FROM chores WHERE group_id IN (SELECT id FROM groups WHERE name = 'Home' OR name LIKE 'Flat %')",
-	"INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at) SELECT pg_temp.sid(8, c * 1000 + i), pg_temp.sid(5, c), pg_temp.sid(1, 1 + (c + i) % 4), CASE WHEN i = 100 THEN 'pending' WHEN i % 10 = 0 THEN 'skipped' ELSE 'completed' END, now() - make_interval(days => (100 - i) * 7) + make_interval(days => c % 7), now() - make_interval(days => (101 - i) * 7), CASE WHEN i < 100 THEN now() - make_interval(days => (100 - i) * 7) + make_interval(days => c % 7, hours => 3) END FROM generate_series(1, 25) c, generate_series(1, 100) i",
-	"INSERT INTO chore_assignments (chore_id, user_id, status, due_date, assigned_at, completed_at) SELECT ch.id, ch.assignment_config[1 + i % 2], CASE WHEN i = 10 THEN 'pending' ELSE 'completed' END, now() - make_interval(days => (10 - i) * 7), now() - make_interval(days => (11 - i) * 7), CASE WHEN i < 10 THEN now() - make_interval(days => (10 - i) * 7, hours => -2) END FROM chores ch, generate_series(1, 10) i WHERE ch.group_id <> pg_temp.sid(2, 0)",
-	"INSERT INTO chore_completions (assignment_id, completed_by, completed_at, group_id) SELECT a.id, a.user_id, a.completed_at, ch.group_id FROM chore_assignments a JOIN chores ch ON ch.id = a.chore_id WHERE a.status = 'completed'",
-
-	// Pinwall, notifications and the activity log.
-	"INSERT INTO pinwall_posts (group_id, user_id, content, created_at, remind_at, pos_x, pos_y, color, size) SELECT pg_temp.sid(2, 0), pg_temp.sid(1, 1 + i % 4), 'Note ' || i || ': ' || pg_temp.w(i), pg_temp.at(730, i, 400), CASE WHEN i % 13 = 0 THEN pg_temp.at(730, i, 400) + interval '3 days' END, (i * 37) % 1000, (i * 53) % 800, 'yellow', 'medium' FROM generate_series(1, 400) i UNION ALL SELECT pg_temp.sid(2, n), pg_temp.sid(1, 3 + 2 * n), 'Note ' || i, pg_temp.at(600, i, 5), NULL, i * 10, i * 10, 'yellow', 'medium' FROM generate_series(1, 300) n, generate_series(1, 5) i",
-	"INSERT INTO notifications (user_id, type, title, body, data, is_read, read_at, created_at, group_id) SELECT pg_temp.sid(1, u), (ARRAY['list_activity','expense_created','chore_due','pinwall_post','settlement_requested'])[1 + i % 5], 'Update ' || i, 'Something happened in Home', jsonb_build_object('group_id', pg_temp.sid(2, 0)), i <= 735, CASE WHEN i <= 735 THEN pg_temp.at(730, i, 750) + interval '1 hour' END, pg_temp.at(730, i, 750), pg_temp.sid(2, 0) FROM generate_series(1, 4) u, generate_series(1, 750) i UNION ALL SELECT pg_temp.sid(1, u), 'list_activity', 'Update', 'Flat news', '{}'::jsonb, i < 4, NULL, pg_temp.at(600, i, 5), NULL FROM generate_series(5, 604) u, generate_series(1, 5) i",
-	"INSERT INTO activity_logs (group_id, user_id, action, entity_type, entity_id, metadata, created_at) SELECT pg_temp.sid(2, 0), pg_temp.sid(1, 1 + i % 4), (ARRAY['created','updated','completed','deleted'])[1 + i % 4], (ARRAY['list_item','expense','chore','pinwall_post','list'])[1 + i % 5], gen_random_uuid(), jsonb_build_object('name', pg_temp.w(i)), pg_temp.at(730, i, 5000) FROM generate_series(1, 5000) i UNION ALL SELECT pg_temp.sid(2, n), pg_temp.sid(1, 3 + 2 * n), 'created', 'list_item', gen_random_uuid(), '{}'::jsonb, pg_temp.at(600, i, 10) FROM generate_series(1, 300) n, generate_series(1, 10) i",
-}
+// The households the harness measures live in internal/scaledata, shared with
+// the route bench (cmd/api/speed_test.go).
+var (
+	scaleID   = scaledata.ID
+	scaleSeed = scaledata.Household
+)
 
 // seedScaleData seeds the harness's households unless they are already there.
 func seedScaleData(t *testing.T) {
@@ -214,7 +154,7 @@ func scaleRouter(t *testing.T, tr *scaleTracer) (http.Handler, *container.Contai
 		NewGroupHandler(cnt.GroupService()).RegisterRoutes(r)
 		listHandler := NewListHandler(cnt.ListService(), cnt.FinanceService())
 		listHandler.RegisterRoutes(r)
-		NewListOpsHandler(listHandler, testCfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
+		NewListOpsHandler(listHandler, testCfg.APIPrefix+"/v1", cnt.DB(), middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
 		NewChoreHandler(cnt.ChoreService()).RegisterRoutes(r)
 		NewFinanceHandler(cnt.FinanceService()).RegisterRoutes(r)
 		NewCalendarHandler(cnt.CalendarService()).RegisterRoutes(r)

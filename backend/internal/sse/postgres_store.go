@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -15,7 +16,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 const postgresNotifyChannel = "mitlist_sse_events"
@@ -144,6 +147,24 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	return event, nil
 }
 
+// Keep stores event as part of the caller's transaction.
+func (s *PostgresStore) Keep(event *Event) trip.Statement {
+	return trip.Statement{SQL: `
+		INSERT INTO sse_events (group_id, event_type, payload, origin)
+		VALUES ($1, $2, $3::jsonb, $4)
+		RETURNING id, version, origin, created_at`,
+		Args: []any{event.GroupID, event.Type, []byte(event.Payload), s.origin},
+		Scan: func(row pgx.Row) error {
+			var id int64
+			if err := row.Scan(&id, &event.Version, &event.Origin, &event.Time); err != nil {
+				return err
+			}
+			s.noteOwn(id)
+			event.ID = strconv.FormatInt(id, 10)
+			return nil
+		}}
+}
+
 // AppendMany stores events in one INSERT, so a batch of writes commits its
 // events once instead of once each. The ids follow the order of events.
 func (s *PostgresStore) AppendMany(ctx context.Context, events []Event) ([]Event, error) {
@@ -235,20 +256,30 @@ func (s *PostgresStore) noteAppends(ctx context.Context, n uint64) {
 	}
 }
 
-// SharePresence tells the other nodes which users are online on this one
-// for groupID; an empty list says none are.
-func (s *PostgresStore) SharePresence(ctx context.Context, groupID string, userIDs []string) error {
+// mostReported is how many online users of a group a report holds: Postgres
+// refuses a notification of 8,000 bytes, and all of its statement with it.
+const mostReported = 195
+
+// SharePresence tells the other nodes which users are online on this one in
+// each group; an empty list says none are. All of it is one statement: with
+// one each, every household with an open app cost a transaction every ten
+// seconds, whether anything had changed or not.
+func (s *PostgresStore) SharePresence(ctx context.Context, online map[string][]string) error {
 	if s == nil || s.db == nil {
 		return fmt.Errorf("sse postgres store is not configured")
 	}
-	if userIDs == nil {
-		userIDs = []string{}
+	reports := make([]string, 0, len(online))
+	for groupID, userIDs := range online {
+		if len(userIDs) > mostReported {
+			userIDs = userIDs[:mostReported]
+		}
+		payload, err := json.Marshal(presenceReport{Origin: s.origin, GroupID: groupID, UserIDs: nonNil(userIDs)})
+		if err != nil {
+			return err
+		}
+		reports = append(reports, string(payload))
 	}
-	payload, err := json.Marshal(presenceReport{Origin: s.origin, GroupID: groupID, UserIDs: userIDs})
-	if err != nil {
-		return err
-	}
-	_, err = s.db.Exec(ctx, `SELECT pg_notify($1, $2)`, postgresPresenceChannel, string(payload))
+	_, err := s.db.Exec(ctx, `SELECT count(pg_notify($1, report)) FROM unnest($2::text[]) AS report`, postgresPresenceChannel, reports)
 	return err
 }
 
@@ -484,6 +515,9 @@ var received = func() context.Context {
 func (s *PostgresStore) report(notification *pgconn.Notification) (Event, bool) {
 	switch notification.Channel {
 	case postgresPresenceChannel:
+		if strings.HasPrefix(notification.Payload, `{"origin":"`+s.origin+`"`) {
+			return Event{}, false // its own, which come back with every heartbeat
+		}
 		var report presenceReport
 		if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
 			return Event{}, false

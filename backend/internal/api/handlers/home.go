@@ -37,7 +37,7 @@ func recipeHomeMealsOnly(meals []models.HomeMeal) []models.HomeMeal {
 }
 
 func (h *HomeHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -64,5 +64,6 @@ func (h *HomeHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
 	if !wantsInclude(r, includeMealEntries) {
 		snapshot.TodayMeals = recipeHomeMealsOnly(snapshot.TodayMeals)
 	}
+	snapshot.Activities = activityFor(r, snapshot.Activities)
 	api.RespondJSON(w, http.StatusOK, snapshot)
 }

@@ -123,8 +123,8 @@ func (m *MockNotificationRepo) CreateNotificationsBatchIdempotent(ctx context.Co
 	return args.Error(0)
 }
 
-func (m *MockNotificationRepo) QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName, itemName string) error {
-	args := m.Called(ctx, groupID, actorID, listID, actorName, listName, itemName)
+func (m *MockNotificationRepo) QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName string, itemNames []string) error {
+	args := m.Called(ctx, groupID, actorID, listID, actorName, listName, itemNames)
 	return args.Error(0)
 }
 
@@ -148,7 +148,7 @@ func (m *MockNotificationRepo) FlushAllNotificationBatches(ctx context.Context, 
 	return args.Error(0)
 }
 
-func (m *MockNotificationRepo) UpsertPreference(ctx context.Context, pref *models.NotificationPreference) error {
+func (m *MockNotificationRepo) UpsertPreference(ctx context.Context, pref *models.NotificationPreference, changed ...string) error {
 	args := m.Called(ctx, pref)
 	return args.Error(0)
 }

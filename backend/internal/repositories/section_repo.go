@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ErrSectionNameTaken is a second section of a household with the same name.
@@ -66,34 +67,40 @@ func (r *SectionRepository) GetSection(ctx context.Context, id uuid.UUID) (*mode
 	return &s, nil
 }
 
+// change makes a change to the sections with the feed's line about it, nil for
+// none.
+func (r *SectionRepository) change(ctx context.Context, news *models.HouseholdChange, sql string, args ...any) error {
+	statements := []trip.Statement{{SQL: sql, Args: args}}
+	if news != nil {
+		statements = append(statements, householdChanged(*news))
+	}
+	return trip.Save(ctx, r.pool, statements...)
+}
+
 // CreateSection adds a section; ErrSectionNameTaken when the household has
 // one by that name in any case.
-func (r *SectionRepository) CreateSection(ctx context.Context, s *models.Section) error {
-	_, err := r.pool.Exec(ctx, `INSERT INTO household_sections (id, group_id, name) VALUES ($1, $2, $3)`, s.ID, s.GroupID, s.Name)
-	return nameTaken(err)
+func (r *SectionRepository) CreateSection(ctx context.Context, s *models.Section, news *models.HouseholdChange) error {
+	return nameTaken(r.change(ctx, news, `INSERT INTO household_sections (id, group_id, name) VALUES ($1, $2, $3)`, s.ID, s.GroupID, s.Name))
 }
 
 // RenameSection renames a section.
-func (r *SectionRepository) RenameSection(ctx context.Context, id uuid.UUID, name string) error {
-	_, err := r.pool.Exec(ctx, `UPDATE household_sections SET name = $2 WHERE id = $1`, id, name)
-	return nameTaken(err)
+func (r *SectionRepository) RenameSection(ctx context.Context, id uuid.UUID, name string, news *models.HouseholdChange) error {
+	return nameTaken(r.change(ctx, news, `UPDATE household_sections SET name = $2 WHERE id = $1`, id, name))
 }
 
 // DeleteSection deletes a section; its lists and chores become the whole
 // household's (ON DELETE SET NULL).
-func (r *SectionRepository) DeleteSection(ctx context.Context, id uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `DELETE FROM household_sections WHERE id = $1`, id)
-	return err
+func (r *SectionRepository) DeleteSection(ctx context.Context, id uuid.UUID, news *models.HouseholdChange) error {
+	return r.change(ctx, news, `DELETE FROM household_sections WHERE id = $1`, id)
 }
 
 // SetMembers replaces a section's members.
-func (r *SectionRepository) SetMembers(ctx context.Context, id uuid.UUID, userIDs []uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `
+func (r *SectionRepository) SetMembers(ctx context.Context, id uuid.UUID, userIDs []uuid.UUID, news *models.HouseholdChange) error {
+	return r.change(ctx, news, `
 		WITH gone AS (DELETE FROM household_section_members WHERE section_id = $1 AND NOT (user_id = ANY($2::uuid[])))
 		INSERT INTO household_section_members (section_id, user_id)
 		SELECT $1, u FROM unnest($2::uuid[]) AS u
 		ON CONFLICT DO NOTHING`, id, userIDs)
-	return err
 }
 
 // AddMember puts one person in a section; nothing when they are in it.
@@ -116,8 +123,10 @@ func (r *SectionRepository) ListGroup(ctx context.Context, listID uuid.UUID) (uu
 }
 
 // SetListSection puts a list in a section, or the whole household's for nil.
+// What is on the list did not change, so neither does its place among the lists,
+// which show the last changed first.
 func (r *SectionRepository) SetListSection(ctx context.Context, listID uuid.UUID, sectionID *uuid.UUID) error {
-	_, err := r.pool.Exec(ctx, `UPDATE lists SET section_id = $2, updated_at = now() WHERE id = $1`, listID, sectionID)
+	_, err := r.pool.Exec(ctx, `UPDATE lists SET section_id = $2 WHERE id = $1`, listID, sectionID)
 	return err
 }
 

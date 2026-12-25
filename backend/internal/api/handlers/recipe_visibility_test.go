@@ -229,6 +229,7 @@ func TestMealPlan_HouseholdSurfacesShowOnlyRecipesTheReaderCanOpen(t *testing.T)
 	}
 
 	t.Run("notifications to the household", func(t *testing.T) {
+		newsSaved(t)
 		var named []string
 		for _, p := range sent.payloads {
 			named = append(named, p.ItemName)

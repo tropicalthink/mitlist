@@ -99,3 +99,16 @@ func TestAFileUploadedIntoADeletedHouseholdIsDeleted(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, keys)
 }
+
+// A deleted household's files were deleted once, beside the answer: what a
+// restart or a storage outage cut short stayed for good, known to nobody.
+func TestADeletedHouseholdsFilesAreQueued(t *testing.T) {
+	w := newStoredFilesWorld(t)
+	ctx := context.Background()
+	key := w.storeFile(t, 100).ObjectKey
+	rec := execRequest(t, w.api, "DELETE", "/api/v1/groups/"+w.group.ID.String(), nil, w.token)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	keys, err := repositories.NewAttachmentRepository(testDB).DueFileDeletions(ctx, time.Now().Add(time.Second), 10)
+	require.NoError(t, err)
+	require.Equal(t, []string{key}, keys)
+}

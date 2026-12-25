@@ -53,11 +53,6 @@ func (r *fakeAttachmentRepo) GetByID(ctx context.Context, id uuid.UUID) (*models
 	return r.attachment, nil
 }
 
-func (r *fakeAttachmentRepo) UpdateObjectKey(ctx context.Context, id uuid.UUID, objectKey string) error {
-	r.attachment.ObjectKey = objectKey
-	return nil
-}
-
 func (r *fakeAttachmentRepo) FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error {
 	if r.finalizeErr != nil {
 		return r.finalizeErr
@@ -320,7 +315,7 @@ func TestAttachmentService_CleanupRetriesFailedObjectDeletion(t *testing.T) {
 
 	cleaned, err := svc.CleanupExpiredUploads(context.Background())
 
-	require.NoError(t, err)
+	require.ErrorContains(t, err, "none of 1 stored files", "a sweep that deletes nothing at all has failed")
 	require.Zero(t, cleaned)
-	require.False(t, repo.deleteCalled)
+	require.False(t, repo.deleteCalled, "and the file is tried again")
 }

@@ -51,9 +51,11 @@ func TestASettlementNotificationWritesTheAmountInTheRecipientsLanguage(t *testin
 	// The admin records that the member paid them 20.00; the member confirms.
 	code, s := recordSettlement(t, router, h.group.ID, h.member.ID, h.admin.ID, 2000, generateTestToken(h.admin.ID))
 	require.Equal(t, http.StatusCreated, code)
+	newsSaved(t)
 	rec := execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, generateTestToken(h.member.ID))
 	requireStatus(t, rec, http.StatusOK)
 
+	newsSaved(t)
 	require.Len(t, sent.sent, 2)
 	toMember, toAdmin := sent.sent[0], sent.sent[1]
 	require.Equal(t, []uuid.UUID{h.member.ID}, toMember.to)

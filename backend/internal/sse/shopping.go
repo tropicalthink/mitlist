@@ -153,14 +153,18 @@ func (h *Hub) EndShopping(groupID, userID string) {
 	h.shareShopping(groupID, ShoppingTrip{UserID: userID})
 }
 
+// shareShopping tells the other nodes of a trip, one person's trips in their
+// order; whoever said it need not wait for that.
 func (h *Hub) shareShopping(groupID string, trip ShoppingTrip) {
 	sharer, ok := h.store.(ShoppingSharer)
 	if !ok {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = sharer.ShareShopping(ctx, groupID, trip)
+	h.sharing.Go("tell the other nodes of a shopping trip", trip.UserID, func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = sharer.ShareShopping(ctx, groupID, trip)
+	})
 }
 
 // applyNodeShopping puts a trip another node was told on this node's board

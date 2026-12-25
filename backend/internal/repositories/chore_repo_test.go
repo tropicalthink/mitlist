@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,8 +29,8 @@ func TestChoreRepository_CreateChore(t *testing.T) {
 		IsActive:     true,
 	}
 
-	rows := pgxmock.NewRows([]string{"created_at", "updated_at"}).
-		AddRow(fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"created_at", "updated_at", "assignment_config"}).
+		AddRow(fixedTime(), fixedTime(), []uuid.UUID{})
 
 	mock.ExpectQuery("INSERT INTO chores").
 		WithArgs(
@@ -50,10 +52,10 @@ func TestChoreRepository_GetChoreByID(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows(choreColumns()).
+	rows := pgxmock.NewRows(choreRow()).
 		AddRow(choreRowValues(id, fixedUUID(), "Vacuum", nil, "schedule", "weekly", true)...)
 
-	mock.ExpectQuery("SELECT .* FROM chores WHERE id = .*").
+	mock.ExpectQuery("SELECT .* FROM chores c WHERE c.id = .*").
 		WithArgs(id).
 		WillReturnRows(rows)
 
@@ -68,7 +70,7 @@ func TestChoreRepository_GetChoreByID_NotFound(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectQuery("SELECT .* FROM chores WHERE id = .*").
+	mock.ExpectQuery("SELECT .* FROM chores c WHERE c.id = .*").
 		WithArgs(id).
 		WillReturnError(pgx.ErrNoRows)
 
@@ -84,10 +86,10 @@ func TestChoreRepository_ListChoresByGroup(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	gid := fixedUUID()
 
-	rows := pgxmock.NewRows(choreColumns()).
+	rows := pgxmock.NewRows(choreRow()).
 		AddRow(choreRowValues(fixedUUID(), gid, "Vacuum", nil, "schedule", "weekly", true)...)
 
-	mock.ExpectQuery("SELECT .* FROM chores WHERE group_id = .*").
+	mock.ExpectQuery("SELECT .* FROM chores c WHERE c.group_id = .*").
 		WithArgs(gid, 50, 0).
 		WillReturnRows(rows)
 
@@ -102,14 +104,17 @@ func TestChoreRepository_UpdateChore(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"updated_at"}).AddRow(fixedTime())
+	rows := pgxmock.NewRows([]string{"updated_at", "assignment_config"}).AddRow(fixedTime(), []uuid.UUID{})
 
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups WHERE id = .* FOR KEY SHARE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("UPDATE chores SET").
 		WithArgs(
 			"Mop", pgxmock.AnyArg(), "schedule", "daily", 0, []string(nil),
 			pgxmock.AnyArg(), false, false, "", []uuid.UUID(nil), false, []string(nil), pgxmock.AnyArg(), pgxmock.AnyArg(), id,
 		).
 		WillReturnRows(rows)
+	mock.ExpectCommit()
 
 	chore := &models.Chore{ID: id, Name: "Mop", RotationType: "schedule", Frequency: "daily", IsActive: false}
 	err := repo.UpdateChore(context.Background(), chore)
@@ -122,12 +127,15 @@ func TestChoreRepository_UpdateChore_NotFound(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
+	mock.ExpectBegin()
+	mock.ExpectExec("SELECT 1 FROM groups WHERE id = .* FOR KEY SHARE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("UPDATE chores SET").
 		WithArgs(
 			"Mop", pgxmock.AnyArg(), "schedule", "daily", 0, []string(nil),
 			pgxmock.AnyArg(), false, false, "", []uuid.UUID(nil), false, []string(nil), pgxmock.AnyArg(), pgxmock.AnyArg(), id,
 		).
 		WillReturnError(pgx.ErrNoRows)
+	mock.ExpectRollback()
 
 	chore := &models.Chore{ID: id, Name: "Mop", RotationType: "schedule", Frequency: "daily", IsActive: false}
 	err := repo.UpdateChore(context.Background(), chore)
@@ -219,37 +227,6 @@ func TestChoreRepository_GetRotationState_NotFound(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestChoreRepository_UpdateRotationState(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewChoreRepository(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("UPDATE chore_rotation_states SET").
-		WithArgs(pgxmock.AnyArg(), 1, id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
-
-	state := &models.ChoreRotationState{ID: id, MemberOrder: []uuid.UUID{fixedUUID()}, CurrentIndex: 1}
-	err := repo.UpdateRotationState(context.Background(), state)
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestChoreRepository_UpdateRotationState_NotFound(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewChoreRepository(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("UPDATE chore_rotation_states SET").
-		WithArgs(pgxmock.AnyArg(), 1, id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-
-	state := &models.ChoreRotationState{ID: id, MemberOrder: []uuid.UUID{fixedUUID()}, CurrentIndex: 1}
-	err := repo.UpdateRotationState(context.Background(), state)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "not found")
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
 func TestChoreRepository_CreateAssignment(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewChoreRepository(mock)
@@ -262,13 +239,12 @@ func TestChoreRepository_CreateAssignment(t *testing.T) {
 	}
 
 	mock.ExpectBegin()
-	mock.ExpectQuery("FOR NO KEY UPDATE OF g").WithArgs(assignment.ChoreID).
-		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(fixedUUID()))
+	expectTurnsLocked(mock, assignment.ChoreID)
 	mock.ExpectExec("INSERT INTO chore_assignments").
 		WithArgs(pgxmock.AnyArg(), assignment.ChoreID, assignment.UserID, assignment.Status, pgxmock.AnyArg(), assignment.AssignedAt, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-	mock.ExpectQuery("FROM group_memberships").WithArgs(fixedUUID(), assignment.UserID).
-		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+	mock.ExpectExec("FROM group_memberships").WithArgs(assignment.ChoreID, assignment.UserID).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectCommit()
 
 	err := repo.CreateAssignment(context.Background(), assignment)
@@ -300,12 +276,14 @@ func TestChoreRepository_UpdateAssignment(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectQuery("UPDATE chore_assignments").
+	mock.ExpectBegin()
+	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
+	mock.ExpectCommit()
 
 	assignment := &models.ChoreAssignment{ID: id, UserID: fixedUUID(), Status: "completed"}
-	err := repo.UpdateAssignment(context.Background(), assignment)
+	err := repo.UpdateAssignment(context.Background(), assignment, nil)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -315,12 +293,14 @@ func TestChoreRepository_UpdateAssignment_NotFound(t *testing.T) {
 	repo := NewChoreRepository(mock)
 	id := fixedUUID()
 
-	mock.ExpectQuery("UPDATE chore_assignments").
+	mock.ExpectBegin()
+	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(0))
+		WillReturnError(noSuchRow)
+	mock.ExpectRollback()
 
 	assignment := &models.ChoreAssignment{ID: id, UserID: fixedUUID(), Status: "completed"}
-	err := repo.UpdateAssignment(context.Background(), assignment)
+	err := repo.UpdateAssignment(context.Background(), assignment, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -337,27 +317,6 @@ func TestChoreRepository_DeleteAssignment(t *testing.T) {
 
 	err := repo.DeleteAssignment(context.Background(), id)
 	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestChoreRepository_CreateCompletion(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewChoreRepository(mock)
-
-	completion := &models.ChoreCompletion{
-		AssignmentID: fixedUUID(),
-		CompletedBy:  fixedUUID(),
-		CompletedAt:  fixedTime(),
-		Notes:        strPtr("Done"),
-	}
-
-	mock.ExpectExec("INSERT INTO chore_completions").
-		WithArgs(pgxmock.AnyArg(), completion.AssignmentID, completion.CompletedBy, completion.CompletedAt, completion.Notes).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-
-	err := repo.CreateCompletion(context.Background(), completion)
-	require.NoError(t, err)
-	assert.NotEqual(t, uuid.Nil, completion.ID)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -507,10 +466,7 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 	}
 
 	mock.ExpectBegin()
-	household := uuid.New()
-	mock.ExpectQuery("SELECT g.id FROM groups g JOIN chores c .* FOR NO KEY UPDATE OF g").
-		WithArgs(nextAssignment.ChoreID).
-		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(household))
+	expectTurnsLocked(mock, nextAssignment.ChoreID)
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -525,12 +481,11 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 			nextAssignment.Status, nextAssignment.DueDate, nextAssignment.AssignedAt,
 			nextAssignment.CompletedAt, nextAssignment.SkipReason).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-	mock.ExpectQuery("SELECT EXISTS .* FROM group_memberships").
-		WithArgs(household, nextAssignment.UserID).
-		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+	mock.ExpectExec("FROM group_memberships").WithArgs(nextAssignment.ChoreID, nextAssignment.UserID).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectCommit()
 
-	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment)
+	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment, nil)
 	require.NoError(t, err)
 	assert.True(t, processed)
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -547,16 +502,13 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_AlreadyProcessed(t *testin
 	nextAssignment := &models.ChoreAssignment{ChoreID: fixedUUID()}
 
 	mock.ExpectBegin()
-	household := uuid.New()
-	mock.ExpectQuery("SELECT g.id FROM groups g JOIN chores c .* FOR NO KEY UPDATE OF g").
-		WithArgs(nextAssignment.ChoreID).
-		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(household))
+	expectTurnsLocked(mock, nextAssignment.ChoreID)
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 
-	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment)
+	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment, nil)
 	require.NoError(t, err)
 	assert.False(t, processed)
 	// No completion insert and no rotation update/insert should have happened.
@@ -580,13 +532,21 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_NoAdvance(t *testing.T) {
 	mock.ExpectCommit()
 
 	// nil nextState/nextAssignment => no rotation advance (e.g. no-assignment chore).
-	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nil, nil)
+	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nil, nil, nil)
 	require.NoError(t, err)
 	assert.True(t, processed)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func choreColumns() []string {
+// noSuchRow is what trip.Some's statement answers when it changed nothing.
+var noSuchRow = &pgconn.PgError{Code: pgerrcode.DivisionByZero}
+
+func expectTurnsLocked(mock pgxmock.PgxPoolIface, choreID uuid.UUID) {
+	mock.ExpectExec("SELECT g.id FROM groups g JOIN chores c .* FOR NO KEY UPDATE OF g").
+		WithArgs(choreID).WillReturnResult(pgxmock.NewResult("SELECT", 1))
+}
+
+func choreRow() []string {
 	return []string{
 		"id", "group_id", "name", "description", "rotation_type", "frequency",
 		"period_interval", "period_config", "start_date", "track_date_only", "rollover",

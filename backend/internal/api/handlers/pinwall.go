@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
@@ -23,11 +24,11 @@ func NewPinwallHandler(service *services.PinwallService) *PinwallHandler {
 }
 
 func (h *PinwallHandler) RegisterRoutes(r chi.Router) {
-	r.Post("/pinwall/posts", h.CreatePost)
+	r.Post("/pinwall/posts", middleware.Hasty(h.CreatePost))
 	r.Get("/pinwall/posts", h.ListPosts)
-	r.Delete("/pinwall/posts/{id}", h.DeletePost)
-	r.Put("/pinwall/posts/{id}", h.UpdatePost)
-	r.Put("/pinwall/posts/{id}/position", h.UpdatePostPosition)
+	r.Delete("/pinwall/posts/{id}", middleware.Hasty(h.DeletePost))
+	r.Put("/pinwall/posts/{id}", middleware.Hasty(h.UpdatePost))
+	r.Put("/pinwall/posts/{id}/position", middleware.Hasty(h.UpdatePostPosition))
 }
 
 type createPinwallPostRequest struct {
@@ -44,7 +45,7 @@ type createPinwallPostRequest struct {
 }
 
 func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -84,7 +85,7 @@ func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PinwallHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -111,7 +112,7 @@ func (h *PinwallHandler) ListPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PinwallHandler) DeletePost(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -179,7 +180,7 @@ func (req updatePinwallPostRequest) reminderEdit() (*models.PinwallReminderEdit,
 }
 
 func (h *PinwallHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
@@ -222,7 +223,7 @@ type updatePinwallPositionRequest struct {
 }
 
 func (h *PinwallHandler) UpdatePostPosition(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

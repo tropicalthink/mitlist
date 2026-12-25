@@ -314,15 +314,6 @@ func (n *node) waitReady(limit time.Duration) {
 
 func tail(s string) string { return s[max(0, len(s)-3000):] }
 
-func (n *node) alive() bool {
-	select {
-	case <-n.done:
-		return false
-	default:
-		return true
-	}
-}
-
 func (n *node) kill() { _ = n.cmd.Process.Kill(); <-n.done }
 
 // term asks the node to stop and returns how long it took.

@@ -23,6 +23,7 @@ func TestExpenseNotification_ReachesOnlyThePeopleInIt(t *testing.T) {
 
 	h.expense("ana", 3000, "ana", "ben")
 	h.expense("ana", 2000, "ana", "cai")
+	newsSaved(t)
 	_, err := testDB.Exec(context.Background(), "UPDATE activity_notification_batches SET deliver_after = now() - interval '1 second'")
 	require.NoError(t, err)
 	// Daytime: a digest due at night waits for the household's morning.

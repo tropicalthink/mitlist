@@ -12,15 +12,18 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 const (
@@ -33,6 +36,9 @@ var (
 	ErrDisabled = errors.New("turnstile is disabled")
 	ErrMissing  = errors.New("turnstile token is missing")
 	ErrInvalid  = errors.New("turnstile token is invalid")
+	// ErrUnavailable: Cloudflare could not be asked. It says nothing about
+	// the token, so the caller tries again.
+	ErrUnavailable = errors.New("turnstile could not be asked")
 )
 
 // Result holds the verified parts of a siteverify response.
@@ -106,13 +112,36 @@ type siteVerifyResponse struct {
 // Verify exchanges a client-side token for a verdict. remoteIP is optional;
 // Cloudflare treats it as advisory, so a proxy that mangles it degrades the
 // check rather than failing it.
+// Verify asks Cloudflare about a visitor's token. ErrInvalid is about the
+// token; what is our own fault (a secret Cloudflare does not know) or theirs
+// is ErrUnavailable.
 func (v *Verifier) Verify(ctx context.Context, token, remoteIP string) (*Result, error) {
+	result, news, err := v.verify(ctx, token, remoteIP)
+	if !errors.Is(err, ErrDisabled) && !errors.Is(err, ErrMissing) {
+		watch.Note(watch.Turnstile, news)
+	}
+	return result, err
+}
+
+// Watch asks Cloudflare, now and then, about a token that never was: it
+// looks at our secret first.
+func (v *Verifier) Watch() {
+	if v.Enabled() {
+		watch.Here().InUse(watch.Turnstile, 30*time.Minute, func(ctx context.Context) error {
+			_, news, _ := v.verify(ctx, "watch", "")
+			return news
+		})
+	}
+}
+
+// verify also says what the answer means for Turnstile itself: nil is well.
+func (v *Verifier) verify(ctx context.Context, token, remoteIP string) (_ *Result, news, err error) {
 	if !v.Enabled() {
-		return nil, ErrDisabled
+		return nil, nil, ErrDisabled
 	}
 	token = strings.TrimSpace(token)
 	if token == "" {
-		return nil, ErrMissing
+		return nil, nil, ErrMissing
 	}
 
 	form := url.Values{}
@@ -127,35 +156,44 @@ func (v *Verifier) Verify(ctx context.Context, token, remoteIP string) (*Result,
 
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, v.verifyURL, strings.NewReader(form.Encode()))
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, errors.New("turnstile: unreadable answer"), ErrInvalid
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	resp, err := v.client.Do(req)
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, err, ErrUnavailable
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode >= http.StatusInternalServerError || resp.StatusCode == http.StatusTooManyRequests {
+		return nil, watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("turnstile: HTTP %d", resp.StatusCode)), ErrUnavailable
+	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, ErrInvalid
+		return nil, watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("turnstile: HTTP %d", resp.StatusCode)), ErrInvalid
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil || len(body) > maxResponseBytes {
-		return nil, ErrInvalid
+		return nil, errors.New("turnstile: unreadable answer"), ErrInvalid
 	}
 
 	var parsed siteVerifyResponse
 	if err := json.Unmarshal(body, &parsed); err != nil {
-		return nil, ErrInvalid
+		return nil, errors.New("turnstile: unreadable answer"), ErrInvalid
 	}
 	if !parsed.Success {
-		return nil, ErrInvalid
+		switch {
+		case slices.Contains(parsed.ErrorCodes, "invalid-input-secret"), slices.Contains(parsed.ErrorCodes, "missing-input-secret"):
+			return nil, watch.As(watch.Credentials, errors.New("turnstile does not know TURNSTILE_SECRET_KEY")), ErrUnavailable
+		case slices.Contains(parsed.ErrorCodes, "internal-error"):
+			return nil, watch.As(watch.Unreachable, errors.New("turnstile: internal error")), ErrUnavailable
+		}
+		return nil, nil, ErrInvalid
 	}
 
 	result := &Result{Hostname: parsed.Hostname, Action: parsed.Action}
 	if ts, err := time.Parse(time.RFC3339, parsed.ChallengeTS); err == nil {
 		result.ChallengeTS = ts
 	}
-	return result, nil
+	return result, nil, nil
 }

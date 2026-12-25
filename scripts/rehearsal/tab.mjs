@@ -117,13 +117,17 @@ const before = people();
 route('old');
 await page.goto('http://app.mitlist.test/');
 await see(/What do you need/);
-// The live app makes its list on the visit and moves to it by itself; with a
-// screen reader on, the add line it brings along is deaf until the list is
-// opened again.
-for (let i = 0; i < 60 && !page.url().includes('/lists/'); i++) await sleep(500);
-await sleep(3000);
-await tap(/^Back$/);
-await step('the live app', 'tea');
+// A live app from before 1.2 makes its list on the visit and moves to it by
+// itself; with a screen reader on, the add line it brings along is deaf until
+// the list is opened again. A later one makes nothing for a visit alone: the
+// first line typed there starts it.
+let moved = false;
+for (let i = 0; i < 20 && !(moved = page.url().includes('/lists/')); i++) await sleep(500);
+if (moved) {
+  await sleep(3000);
+  await tap(/^Back$/);
+}
+await step('the live app', 'tea', moved);
 broken = [];
 
 route('new');

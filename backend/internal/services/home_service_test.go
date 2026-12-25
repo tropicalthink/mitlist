@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -37,10 +38,10 @@ func (f homeMealPlanReaderFunc) listMealPlansForMember(ctx context.Context, grou
 	return f(ctx, groupID, from, to)
 }
 
-type homeRecipeReaderFunc func(context.Context, uuid.UUID, uuid.UUID, []uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
+type homeRecipeReaderFunc func(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error)
 
-func (f homeRecipeReaderFunc) getRecipesForMember(ctx context.Context, userID, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
-	return f(ctx, userID, groupID, recipeIDs)
+func (f homeRecipeReaderFunc) recipesOfMealsForMember(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error) {
+	return f(ctx, userID, groupID, from, to)
 }
 
 func TestHomeServiceBuildsPartialSnapshot(t *testing.T) {
@@ -66,10 +67,11 @@ func TestHomeServiceBuildsPartialSnapshot(t *testing.T) {
 			require.Equal(t, date, to)
 			return []models.MealPlan{plan, {ID: uuid.New(), GroupID: group.ID, RecipeID: plan.RecipeID}}, nil
 		}),
-		homeRecipeReaderFunc(func(_ context.Context, userID, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
+		homeRecipeReaderFunc(func(_ context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error) {
 			require.Equal(t, user.ID, userID)
 			require.Equal(t, group.ID, groupID)
-			require.Equal(t, []uuid.UUID{soupID}, recipeIDs)
+			require.Equal(t, date, from)
+			require.Equal(t, date, to)
 			return map[uuid.UUID]*models.Recipe{soupID: recipe}, nil
 		}),
 	)
@@ -125,11 +127,11 @@ func TestHomeServiceReusesMembershipProofAndBatchesRecipes(t *testing.T) {
 	pinwallRepo := new(mocks.MockPinwallRepo)
 	mealPlanRepo := new(mocks.MockMealPlanRepo)
 	recipeRepo := new(mocks.MockRecipeRepo)
-	groupRepo.On("GetGroupByIDForUser", ctx, group.ID, user.ID).Return(group, nil).Once()
-	activityRepo.On("ListActivity", ctx, group.ID, models.ActivityQuery{Limit: 11}).Return([]models.ActivityEvent{}, nil).Once()
-	pinwallRepo.On("ListPostsByGroup", ctx, group.ID, 50, 0).Return([]models.PinwallPost{}, nil).Once()
-	mealPlanRepo.On("ListMealPlansByGroup", ctx, group.ID, date, date).Return(plans, nil).Once()
-	recipeRepo.On("GetReadableRecipesByIDs", ctx, []uuid.UUID{recipeID}, user.ID, group.ID).
+	groupRepo.On("GetGroupByIDForUser", mock.Anything, group.ID, user.ID).Return(group, nil).Once()
+	activityRepo.On("ListActivity", mock.Anything, group.ID, models.ActivityQuery{Limit: 11}).Return([]models.ActivityEvent{}, nil).Once()
+	pinwallRepo.On("ListPostsByGroup", mock.Anything, group.ID, 50, 0).Return([]models.PinwallPost{}, nil).Once()
+	mealPlanRepo.On("ListMealPlansByGroup", mock.Anything, group.ID, date, date).Return(plans, nil).Once()
+	recipeRepo.On("GetReadableRecipesOfMeals", mock.Anything, user.ID, group.ID, date, date).
 		Return(map[uuid.UUID]*models.Recipe{recipeID: recipe}, nil).Once()
 
 	service := NewHomeService(

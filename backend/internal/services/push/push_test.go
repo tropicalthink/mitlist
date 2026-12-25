@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -43,9 +44,6 @@ func (r *stubAuthRepo) CreateOAuthAccount(_ context.Context, _ *models.OAuthAcco
 func (r *stubAuthRepo) GetOAuthByProviderID(_ context.Context, _, _ string) (*models.OAuthAccount, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) CreatePasswordResetToken(_ context.Context, _ *models.PasswordResetToken) error {
-	panic("not impl")
-}
 func (r *stubAuthRepo) GetPasswordResetToken(_ context.Context, _ string) (*models.PasswordResetToken, error) {
 	panic("not impl")
 }
@@ -65,12 +63,6 @@ func (r *stubAuthRepo) UpgradeGuestUnproven(_ context.Context, _ uuid.UUID, _, _
 func (r *stubAuthRepo) IsEmailUnproven(_ context.Context, _ uuid.UUID) (bool, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) CreateEmailClaim(_ context.Context, _ *models.EmailClaim, _ string, _ time.Time) error {
-	panic("not impl")
-}
-func (r *stubAuthRepo) RenewEmailClaim(_ context.Context, _ uuid.UUID, _, _ string, _ time.Time) (bool, error) {
-	panic("not impl")
-}
 func (r *stubAuthRepo) PendingClaims(_ context.Context, _ string) ([]models.EmailClaim, error) {
 	panic("not impl")
 }
@@ -80,7 +72,10 @@ func (r *stubAuthRepo) ConsumeEmailVerification(_ context.Context, _ string, _ u
 func (r *stubAuthRepo) ReserveLoginAttempt(_ context.Context, _ string, _ int, _ time.Duration) (bool, error) {
 	panic("not impl")
 }
-func (r *stubAuthRepo) ClearLoginAttempts(_ context.Context, _ string) error {
+func (r *stubAuthRepo) ReserveLoginAttempts(context.Context, ...repositories.LoginLimit) (bool, error) {
+	return true, nil
+}
+func (r *stubAuthRepo) ClearLoginAttempts(context.Context, ...string) error {
 	panic("not impl")
 }
 func (r *stubAuthRepo) CreatePushSubscription(_ context.Context, _ *models.PushSubscription) error {

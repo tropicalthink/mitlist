@@ -87,7 +87,7 @@ func TestAwayHandoffs_AnotherHandoverForgetsIt(t *testing.T) {
 	}
 	moved := *heir
 	moved.UserID = other.ID
-	require.NoError(t, repo.UpdateAssignment(context.Background(), &moved))
+	require.NoError(t, repo.UpdateAssignment(context.Background(), &moved, nil))
 	turn := w.currentAs(t, other, "&include=handoffs")[0].PendingAssignment
 	assert.Nil(t, turn.HandedFrom)
 	assert.Nil(t, turn.HandedReason)

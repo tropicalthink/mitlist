@@ -37,7 +37,7 @@ import (
 // look like afterwards, what a response reveals, and whether the server fails.
 
 type apiServer struct {
-	t       *testing.T
+	t       testing.TB
 	handler http.Handler
 	router  chi.Router
 	cnt     *container.Container
@@ -45,7 +45,10 @@ type apiServer struct {
 	n       int
 }
 
-func newAPIServer(t *testing.T) *apiServer {
+func newAPIServer(t *testing.T) *apiServer { return newAPIServerWith(t, nil) }
+
+// newAPIServerWith builds a server whose settings change may alter.
+func newAPIServerWith(t *testing.T, change func(*config.Config)) *apiServer {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -67,6 +70,9 @@ func newAPIServer(t *testing.T) *apiServer {
 		MaxFileSizeBytes:         10 << 20,
 		MaxStoragePerGroupGB:     10,
 	}
+	if change != nil {
+		change(cfg)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	pcfg, err := pgxpool.ParseConfig(url)
@@ -83,8 +89,14 @@ func newAPIServer(t *testing.T) *apiServer {
 		}
 		t.Skipf("test database unavailable: %v", err)
 	}
+	require.NoError(t, db.RunMigrations(cfg, logger.New("test", logger.WithLevel("error"))))
+	return serveAPI(t, cfg, pool)
+}
+
+// serveAPI is the API as main builds it, on pool.
+func serveAPI(t testing.TB, cfg *config.Config, pool *pgxpool.Pool) *apiServer {
+	t.Helper()
 	log := logger.New("test", logger.WithLevel("error"))
-	require.NoError(t, db.RunMigrations(cfg, log))
 	cnt := container.New(cfg, pool, log)
 	runner := jobs.NewRunnerWithDispatcher(pool, cnt.NotificationService(), log)
 	srv := server.New(cfg, cnt, runner)
@@ -895,6 +907,67 @@ func TestScopedCredentialReachesOnlyItsHousehold(t *testing.T) {
 	for _, p := range problems {
 		t.Error(p)
 	}
+}
+
+// TestConnectionWithoutMoneySeesNone reads every route with the connection
+// the app makes for Home Assistant when "Include financial data" is off: no
+// answer may name an expense, a bill or a payment, whatever it is mixed with.
+func TestConnectionWithoutMoneySeesNone(t *testing.T) {
+	s := newAPIServer(t)
+	a := s.seed(t, "AlphaSecret")
+	connect := func(scopes ...string) string {
+		for _, domain := range []string{"groups", "lists", "chores", "calendar", "recipes", "pinwall", "notifications", "groceries", "activity", "attachments"} {
+			scopes = append(scopes, domain+":read")
+		}
+		r := s.do("POST", "/api/v1/auth/integration-credentials", map[string]any{
+			"name": "Home Assistant", "group_ids": []string{a.ids["group"]}, "scopes": scopes,
+		}, a.ownerTok)
+		require.Less(t, r.status, 300, string(r.body))
+		token, _ := r.json()["token"].(string)
+		require.NotEmpty(t, token)
+		return token
+	}
+	// The amount as a number of its own: a line's tag or time may hold the
+	// same digits.
+	money := regexp.MustCompile(`groceries and more|AlphaSecret rent|AlphaSecret receipt|"type":"settlement_|"type":"expense_|\b95000\b`)
+	today := time.Now().UTC()
+	q := url.Values{
+		"group_id": {a.ids["group"]}, "limit": {"100"}, "date": {today.Format(time.DateOnly)},
+		"from": {today.AddDate(0, 0, -30).Format(time.DateOnly)}, "to": {today.AddDate(0, 0, 60).Format(time.DateOnly)},
+		"include": {"expense_deleted,settlements,list_item_checked,chore_turns,pinwall_post_created,household,member_away,member_left,entries"},
+	}
+	read := func(token string) (routes, leaks map[string]string) {
+		routes, leaks = map[string]string{}, map[string]string{}
+		for _, rt := range s.routes(t) {
+			if rt.method != "GET" || credentialRoutes.MatchString(rt.pattern) || selfEnding.MatchString(rt.pattern) || strings.HasSuffix(rt.pattern, "/events") {
+				continue
+			}
+			path, _ := a.fill(rt.pattern)
+			middleware.ResetLimit("ratelimit:user:" + a.owner.String())
+			r := s.do("GET", path+"?"+q.Encode(), nil, token)
+			if r.status != 200 {
+				continue
+			}
+			routes[rt.pattern] = path
+			if word := money.Find(r.body); word != nil {
+				leaks[rt.pattern] = string(word)
+			}
+		}
+		return routes, leaks
+	}
+
+	// The person's own app first: nothing it was answered may be kept and
+	// handed to their connection.
+	_, own := read(a.ownerTok)
+	require.Contains(t, own, "/api/v1/calendar")
+	routes, leaks := read(connect())
+	require.Empty(t, leaks, "money sent to a connection without the finance right")
+	for _, mixed := range []string{"/api/v1/calendar", "/api/v1/activity", "/api/v1/notifications", "/api/v1/groups/{id}/home", "/api/v1/groups/{id}/weekly-summary"} {
+		require.Contains(t, routes, mixed, "still answered, without the money")
+	}
+	_, seen := read(connect("finance:read"))
+	require.Contains(t, seen, "/api/v1/calendar", "the finance right brings it back")
+	require.Contains(t, seen, "/api/v1/activity")
 }
 
 // Who moved in first decides (D-82): a member who moved in after the owner

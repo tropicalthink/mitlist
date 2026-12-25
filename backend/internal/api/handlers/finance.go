@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -34,28 +35,28 @@ func (h *FinanceHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/finance/export/csv", h.ExportExpensesCSV)
 	r.Get("/finance/settlements", h.ListSettlements)
 	r.Get("/finance/former-households", h.ListFormerHouseholds)
-	r.Post("/finance/settlements", h.CreateGroupSettlement)
-	r.Post("/finance/settlements/{id}/confirm", h.ConfirmSettlement)
-	r.Post("/finance/settlements/{id}/decline", h.DeclineSettlement)
-	r.Delete("/finance/settlements/{id}", h.DeleteSettlement)
-	r.Post("/expenses", h.CreateExpense)
+	r.Post("/finance/settlements", middleware.Hasty(h.CreateGroupSettlement))
+	r.Post("/finance/settlements/{id}/confirm", middleware.Hasty(h.ConfirmSettlement))
+	r.Post("/finance/settlements/{id}/decline", middleware.Hasty(h.DeclineSettlement))
+	r.Delete("/finance/settlements/{id}", middleware.Hasty(h.DeleteSettlement))
+	r.Post("/expenses", middleware.Hasty(h.CreateExpense))
 	r.Get("/expenses", h.ListExpenses)
 	r.Get("/expenses/{id}", h.GetExpense)
-	r.Patch("/expenses/{id}", h.UpdateExpense)
-	r.Delete("/expenses/{id}", h.DeleteExpense)
-	r.Post("/expenses/{id}/splits", h.CreateSplit)
+	r.Patch("/expenses/{id}", middleware.Hasty(h.UpdateExpense))
+	r.Delete("/expenses/{id}", middleware.Hasty(h.DeleteExpense))
+	r.Post("/expenses/{id}/splits", middleware.Hasty(h.CreateSplit))
 	r.Get("/expenses/{id}/splits", h.ListExpenseSplits)
-	r.Patch("/expenses/{id}/splits/{split_id}", h.UpdateSplit)
-	r.Delete("/expenses/{id}/splits/{split_id}", h.DeleteSplit)
-	r.Post("/recurring-expenses", h.CreateRecurringExpense)
+	r.Patch("/expenses/{id}/splits/{split_id}", middleware.Hasty(h.UpdateSplit))
+	r.Delete("/expenses/{id}/splits/{split_id}", middleware.Hasty(h.DeleteSplit))
+	r.Post("/recurring-expenses", middleware.Hasty(h.CreateRecurringExpense))
 	r.Get("/recurring-expenses", h.ListRecurringExpenses)
 	r.Get("/recurring-expenses/{id}", h.GetRecurringExpense)
-	r.Patch("/recurring-expenses/{id}", h.UpdateRecurringExpense)
-	r.Delete("/recurring-expenses/{id}", h.DeleteRecurringExpense)
+	r.Patch("/recurring-expenses/{id}", middleware.Hasty(h.UpdateRecurringExpense))
+	r.Delete("/recurring-expenses/{id}", middleware.Hasty(h.DeleteRecurringExpense))
 }
 
 func (h *FinanceHandler) userID(r *http.Request) (uuid.UUID, bool) {
-	user, ok := api.UserFromContext(r.Context())
+	user, ok := readerFromContext(r)
 	if !ok {
 		return uuid.Nil, false
 	}
@@ -266,7 +267,7 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := h.service.GetExpense(r.Context(), userID, id)
+	existing, err := h.service.OpenExpense(r.Context(), userID, id)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -279,7 +280,7 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 	if req.ExpectedUpdatedAt != nil &&
 		existing.UpdatedAt.Truncate(time.Second).
 			After(req.ExpectedUpdatedAt.Truncate(time.Second)) {
-		h.respondExpenseConflict(w, r, userID, existing)
+		h.respondExpenseConflict(w, r, userID, &existing.Expense)
 		return
 	}
 
@@ -319,7 +320,7 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		newSplits = splitInputs(*req.Splits)
 	}
 
-	if err := h.service.UpdateExpenseWithSplitMode(r.Context(), userID, existing, req.SplitMode, newSplits); err != nil {
+	if err := h.service.UpdateExpense(r.Context(), userID, existing, req.SplitMode, newSplits); err != nil {
 		if !errors.Is(err, repositories.ErrExpenseChanged) {
 			api.RespondError(w, err)
 			return
@@ -333,7 +334,7 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 		h.respondExpenseConflict(w, r, userID, current)
 		return
 	}
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, &existing.Expense)
 }
 
 // respondExpenseConflict answers an edit made on an older version with the
@@ -521,24 +522,20 @@ func (h *FinanceHandler) UpdateSplit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := h.service.GetSplit(r.Context(), userID, splitID)
+	expenseID, _ := uuid.Parse(chi.URLParam(r, "id")) // the split says which it is
+	split, err := h.service.UpdateSplit(r.Context(), userID, expenseID, splitID, func(split *models.Split) {
+		if req.UserID != nil {
+			split.UserID = *req.UserID
+		}
+		if req.Amount != nil {
+			split.Amount = *req.Amount
+		}
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-
-	if req.UserID != nil {
-		existing.UserID = *req.UserID
-	}
-	if req.Amount != nil {
-		existing.Amount = *req.Amount
-	}
-
-	if err := h.service.UpdateSplit(r.Context(), userID, existing); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, split)
 }
 
 // DeleteSplit DELETE /api/v1/expenses/{id}/splits/{split_id}
@@ -855,7 +852,7 @@ func (h *FinanceHandler) UpdateRecurringExpense(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	existing, err := h.service.GetRecurringExpense(r.Context(), userID, id)
+	existing, err := h.service.OpenRecurringExpense(r.Context(), userID, id)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -896,24 +893,11 @@ func (h *FinanceHandler) UpdateRecurringExpense(w http.ResponseWriter, r *http.R
 		existing.SplitInputs = req.SplitInputs
 	}
 
-	re := &models.RecurringExpense{
-		ID:          id,
-		PayerID:     existing.PayerID,
-		Amount:      existing.Amount,
-		Description: existing.Description,
-		Category:    existing.Category,
-		Currency:    existing.Currency,
-		Frequency:   existing.Frequency,
-		NextDue:     existing.NextDue,
-		IsActive:    existing.IsActive,
-		SplitMode:   existing.SplitMode,
-		SplitInputs: existing.SplitInputs,
-	}
-	if err := h.service.UpdateRecurringExpense(r.Context(), userID, re); err != nil {
+	if err := h.service.UpdateRecurringExpense(r.Context(), userID, existing); err != nil {
 		api.RespondError(w, err)
 		return
 	}
-	api.RespondJSON(w, http.StatusOK, re)
+	api.RespondJSON(w, http.StatusOK, &existing.RecurringExpense)
 }
 
 // DeleteRecurringExpense DELETE /api/v1/recurring-expenses/{id}

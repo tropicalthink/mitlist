@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"strings"
 	"time"
@@ -14,8 +15,10 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // maxNoteLength is the most characters a note's text holds, as the app's
@@ -45,9 +48,26 @@ func (s *PinwallService) SetMedia(m *PinwallMediaService) { s.media = m }
 // listWithMedia lists a household's posts with their photos. The photos are
 // best effort: without them a client asks per note, which beats no board.
 func (s *PinwallService) listWithMedia(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
-	posts, err := s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+	var posts []models.PinwallPost
+	var photos map[uuid.UUID][]models.Attachment
+	var noPhotos error
+	err := trip.Together(ctx,
+		func(ctx context.Context) (err error) {
+			posts, err = s.repo.ListPostsByGroup(ctx, groupID, limit, offset)
+			return err
+		},
+		func(ctx context.Context) error {
+			if s.media != nil {
+				photos, noPhotos = s.media.photosOfPage(ctx, groupID, limit, offset)
+			}
+			return nil
+		})
 	if err != nil || s.media == nil {
 		return posts, err
+	}
+	if noPhotos == nil && photos != nil {
+		s.media.setPostMedia(posts, photos)
+		return posts, nil
 	}
 	if err := s.media.fillPostMedia(ctx, posts); err != nil {
 		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("pinwall list without photos")
@@ -92,14 +112,11 @@ func (s *PinwallService) CreatePost(
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
 	}
-	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
-		return nil, err
-	}
-
 	// No text is fine: a note can be just a photo, attached once it exists.
 	content = strings.TrimSpace(content)
+	var wrong error
 	if utf8.RuneCountInString(content) > maxNoteLength {
-		return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
+		wrong = &api.ValidationError{Field: "content", Message: "content is too long"}
 	}
 
 	// A reminder time already past is kept: a note pinned offline reaches
@@ -124,6 +141,27 @@ func (s *PinwallService) CreatePost(
 		p.LinkedEntityType = &link.Type
 		p.LinkedEntityID = &link.ID
 	}
+	created := func(p *models.PinwallPost) (*models.PinwallPost, error) {
+		s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
+		// A new note has no photos: said here, the app does not ask for them.
+		p.Media = &[]models.PinwallPostMedia{}
+		return p, nil
+	}
+	if id := replay.Next(ctx, "note"); id != uuid.Nil && wrong == nil {
+		note := *p
+		note.ID = id
+		if err := s.repo.CreatePostAhead(ctx, &note); err == nil {
+			return created(&note)
+		} else if !errors.Is(err, trip.ErrWaits) {
+			return nil, err
+		}
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	if wrong != nil {
+		return nil, wrong
+	}
 	if done, err := createOnce(ctx, "note", &p.ID, func(id uuid.UUID) error {
 		made, err := s.repo.GetPostByID(ctx, id)
 		if err == nil {
@@ -137,10 +175,7 @@ func (s *PinwallService) CreatePost(
 	if err := s.repo.CreatePost(ctx, p); err != nil {
 		return nil, err
 	}
-	s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
-	// A new note has no photos: said here, the app does not ask for them.
-	p.Media = &[]models.PinwallPostMedia{}
-	return p, nil
+	return created(p)
 }
 
 func (s *PinwallService) ListPosts(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.PinwallPost, error) {
@@ -167,6 +202,12 @@ func (s *PinwallService) listPostsForMember(ctx context.Context, user *models.Us
 func (s *PinwallService) DeletePost(ctx context.Context, user *models.User, groupID, postID uuid.UUID) error {
 	if !user.IsActive || !user.IsVerified {
 		return &api.PermissionDeniedError{Message: "user is not active or verified"}
+	}
+	if err := s.repo.DeletePostAhead(ctx, user.ID, groupID, postID); err == nil {
+		s.publishPost("pinwall:post_deleted", groupID, postID, user.ID)
+		return nil
+	} else if !errors.Is(err, trip.ErrWaits) {
+		return err
 	}
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return err
@@ -220,6 +261,17 @@ func (s *PinwallService) UpdatePost(
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
 	}
+	edit, wrong := noteEdit(content, color, size, reminder)
+	if wrong == nil {
+		saved, err := s.repo.UpdatePostAhead(ctx, user.ID, groupID, postID, edit)
+		if err == nil {
+			s.publishPost("pinwall:post_updated", groupID, postID, user.ID)
+			return saved, nil
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return nil, err
+		}
+	}
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
@@ -235,67 +287,70 @@ func (s *PinwallService) UpdatePost(
 		return nil, &api.PermissionDeniedError{Message: "post does not belong to this group"}
 	}
 
-	newContent := existing.Content
-	if content != nil {
-		trimmed := strings.TrimSpace(*content)
-		if utf8.RuneCountInString(trimmed) > maxNoteLength {
-			return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
-		}
-		newContent = trimmed
+	if wrong != nil {
+		return nil, wrong
+	}
+	if edit.Content != nil {
+		existing.Content = *edit.Content
+	}
+	if edit.Color != nil {
+		existing.Color = orNil(*edit.Color)
+	}
+	if edit.Size != nil {
+		existing.Size = orNil(*edit.Size)
+	}
+	if reminder = edit.Reminder; reminder != nil && sameReminderTime(existing.RemindAt, reminder.At) {
+		reminder = nil
 	}
 
-	newColor := existing.Color
-	if color != nil {
-		v := strings.TrimSpace(*color)
-		if v == "" {
-			newColor = nil
-		} else if !models.ValidPinwallNoteColors[v] {
-			return nil, &api.ValidationError{Field: "color", Message: "unknown note color"}
-		} else {
-			newColor = &v
-		}
-	}
-
-	newSize := existing.Size
-	if size != nil {
-		v := strings.TrimSpace(*size)
-		if v == "" {
-			newSize = nil
-		} else if !models.ValidPinwallNoteSizes[v] {
-			return nil, &api.ValidationError{Field: "size", Message: "unknown note size"}
-		} else {
-			newSize = &v
-		}
-	}
-
-	if reminder != nil {
-		var at *time.Time
-		if reminder.At != nil {
-			t := reminder.At.UTC()
-			at = &t
-		}
-		if sameReminderTime(existing.RemindAt, at) {
-			reminder = nil
-		} else {
-			reminder = &models.PinwallReminderEdit{At: at}
-		}
-	}
-
-	if err := s.repo.UpdatePost(ctx, postID, newContent, newColor, newSize, reminder); err != nil {
+	if err := s.repo.UpdatePost(ctx, postID, existing.Content, existing.Color, existing.Size, reminder); err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "pinwall post", ID: postID.String()}
 		}
 		return nil, err
 	}
-	existing.Content = newContent
-	existing.Color = newColor
-	existing.Size = newSize
 	if reminder != nil {
 		existing.RemindAt = reminder.At
 		existing.ReminderSentAt = nil
 	}
 	s.publishPost("pinwall:post_updated", groupID, postID, user.ID)
 	return existing, nil
+}
+
+// noteEdit is an edit as it may be saved.
+func noteEdit(content, color, size *string, reminder *models.PinwallReminderEdit) (edit models.PinwallPostEdit, wrong error) {
+	trimmed := func(s *string) *string {
+		if s == nil {
+			return nil
+		}
+		t := strings.TrimSpace(*s)
+		return &t
+	}
+	edit = models.PinwallPostEdit{Content: trimmed(content), Color: trimmed(color), Size: trimmed(size)}
+	if edit.Content != nil && utf8.RuneCountInString(*edit.Content) > maxNoteLength {
+		return edit, &api.ValidationError{Field: "content", Message: "content is too long"}
+	}
+	if edit.Color != nil && *edit.Color != "" && !models.ValidPinwallNoteColors[*edit.Color] {
+		return edit, &api.ValidationError{Field: "color", Message: "unknown note color"}
+	}
+	if edit.Size != nil && *edit.Size != "" && !models.ValidPinwallNoteSizes[*edit.Size] {
+		return edit, &api.ValidationError{Field: "size", Message: "unknown note size"}
+	}
+	if reminder != nil {
+		edit.Reminder = &models.PinwallReminderEdit{}
+		if reminder.At != nil {
+			t := reminder.At.UTC()
+			edit.Reminder.At = &t
+		}
+	}
+	return edit, nil
+}
+
+func orNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 // UpdatePostPosition moves a note on the shared cork board. Any group member may
@@ -309,15 +364,26 @@ func (s *PinwallService) UpdatePostPosition(
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
 	}
-	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
-		return nil, err
-	}
 	// Guard against NaN/Inf and absurd coordinates. The board is a bounded
 	// logical space on the client; a generous cap here keeps the data sane
 	// without hard-coupling to the exact client dimensions.
 	const maxCoord = 1_000_000
-	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) ||
-		x < 0 || y < 0 || x > maxCoord || y > maxCoord {
+	placed := !(math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) ||
+		x < 0 || y < 0 || x > maxCoord || y > maxCoord)
+	if placed {
+		saved, err := s.repo.UpdatePostPositionAhead(ctx, user.ID, groupID, postID, x, y)
+		if err == nil {
+			s.publishPost("pinwall:post_moved", groupID, postID, user.ID)
+			return saved, nil
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return nil, err
+		}
+	}
+	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
+		return nil, err
+	}
+	if !placed {
 		return nil, &api.ValidationError{Field: "position", Message: "x and y must be finite, non-negative coordinates"}
 	}
 

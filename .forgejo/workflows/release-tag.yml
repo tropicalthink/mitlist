@@ -1,7 +1,7 @@
 # Tag every release. A release is the commit that changes `version:` in
 # frontend/pubspec.yaml ("chore(release): version X.Y.Z (build N)"); this
-# workflow gives it the annotated tag vX.Y.Z that RELEASING.md step 3 used to
-# ask for by hand, and that was easy to forget (v1.0.4 went out untagged).
+# workflow gives it the annotated tag vX.Y.Z, which was easy to forget by hand
+# (v1.0.4 went out untagged).
 #
 # - Idempotent: an existing tag is never moved. A build-only bump
 #   (1.0.4+15 -> 1.0.4+16) keeps the tag on the first build of that version.

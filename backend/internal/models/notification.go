@@ -46,6 +46,19 @@ const (
 	NotificationTypeMemberClaimYou = "member_claim_you"
 )
 
+// IsMoneyNotification reports whether a notification of this type is about
+// the household's money, which a connection without the finance right does not
+// get.
+func IsMoneyNotification(kind string) bool {
+	switch kind {
+	case NotificationTypeExpenseCreated, NotificationTypeRecurringExpenseCreated, NotificationTypeRecurringExpensePaused,
+		NotificationTypeSettlementRequested, NotificationTypeSettlementConfirmed, NotificationTypeSettlementDeclined,
+		NotificationTypeStayEnding:
+		return true
+	}
+	return false
+}
+
 // ActivityNotificationBatch is one interactive event queued for coalescing.
 // Events by the same actor, of the same type, in the same scope, are merged
 // into a single notification when the burst ends (see

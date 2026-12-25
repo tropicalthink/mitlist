@@ -23,7 +23,7 @@ func TestEventStream_IntegrationIsNotSomeoneHere(t *testing.T) {
 	t.Cleanup(func() { _, _ = testDB.Exec(context.Background(), "DELETE FROM integration_credentials") })
 	hub := sse.New()
 	groupRepo, userRepo, authRepo := newTestGroupRepo(), newTestUserRepo(), newTestAuthRepo()
-	userSvc := services.NewUserService(userRepo, authRepo, testJWT, newTestPasswordService(), &captureMailService{})
+	userSvc := services.NewUserService(userRepo, authRepo, testJWT, newTestPasswordService())
 	credentials := services.NewIntegrationCredentialService(repositories.NewIntegrationCredentialRepository(testDB), groupRepo)
 	r := chi.NewRouter()
 	r.Route("/api/v1", NewSSEHandler(hub, testJWT, userSvc, groupRepo, credentials).RegisterRoutes)

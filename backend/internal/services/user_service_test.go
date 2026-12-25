@@ -16,6 +16,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 func TestUserService_Register(t *testing.T) {
@@ -26,34 +27,32 @@ func TestUserService_Register(t *testing.T) {
 		authRepo := new(mocks.MockAuthRepo)
 		jwtSvc := new(mocks.MockJWTService)
 		passSvc := new(mocks.MockPasswordService)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewUserService(userRepo, authRepo, jwtSvc, passSvc, mailSvc)
+		svc := NewUserService(userRepo, authRepo, jwtSvc, passSvc)
+		letters := &fakeLetters{}
+		svc.SetLetters(letters)
 
-		userRepo.On("GetByEmail", ctx, "new@example.com").Return(nil, errors.New("user not found"))
+		userRepo.On("GetByEmail", mock.Anything, "new@example.com").Return(nil, errors.New("user not found"))
 		passSvc.On("Hash", "Password123!").Return("hashed", nil)
 		authRepo.On("ReserveLoginAttempt", ctx, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
-		authRepo.On("CreateEmailClaim", mock.Anything, mock.MatchedBy(func(c *models.EmailClaim) bool {
-			return c.Email == "new@example.com" && c.PasswordHash == "hashed" && c.FirstName == "New" && c.GuestID == nil
-		}), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
-		mailSvc.On("SendHTML", "new@example.com", "Verify your mitlist account", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 
-		user, _, err := svc.Register(ctx, RegisterInput{Email: "new@example.com", Password: "Password123!", FirstName: "New", LastName: "User"})
+		user, claimID, err := svc.Register(ctx, RegisterInput{Email: "new@example.com", Password: "Password123!", FirstName: "New", LastName: "User"})
 		require.NoError(t, err)
-		svc.Drain()
 		assert.Nil(t, user, "no account exists until the code is proven")
+		require.Len(t, letters.signUps, 1)
+		got := letters.signUps[0]
+		assert.True(t, got.wanted)
+		assert.Equal(t, models.EmailClaim{ID: claimID, Email: "new@example.com", PasswordHash: "hashed", FirstName: "New", LastName: "User"}, got.claim)
 		authRepo.AssertExpectations(t)
-		mailSvc.AssertExpectations(t)
 	})
 
 	t.Run("no email provider creates a verified, unproven account and sends nothing", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewUserService(userRepo, authRepo, new(mocks.MockJWTService), passSvc, mailSvc)
+		svc := NewUserService(userRepo, authRepo, new(mocks.MockJWTService), passSvc)
 		svc.SetEmailConfigured(false)
 
-		userRepo.On("GetByEmail", ctx, "new@example.com").Return(nil, errors.New("user not found"))
+		userRepo.On("GetByEmail", mock.Anything, "new@example.com").Return(nil, errors.New("user not found"))
 		passSvc.On("Hash", "Password123!").Return("hashed", nil)
 		authRepo.On("CreateUnprovenUser", ctx, mock.MatchedBy(func(u *models.User) bool {
 			return u.IsVerified && u.IsActive && !u.IsGuest && u.Email == "new@example.com"
@@ -62,20 +61,18 @@ func TestUserService_Register(t *testing.T) {
 		user, _, err := svc.Register(ctx, RegisterInput{Email: "New@Example.com", Password: "Password123!", FirstName: "New"})
 		require.NoError(t, err)
 		assert.True(t, user.IsVerified)
-		authRepo.AssertNotCalled(t, "CreateEmailClaim", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
-		mailSvc.AssertNotCalled(t, "SendHTML", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		authRepo.AssertExpectations(t)
 	})
 
 	t.Run("missing email or password", func(t *testing.T) {
-		svc := NewUserService(nil, nil, nil, nil, nil)
+		svc := NewUserService(nil, nil, nil, nil)
 		_, _, err := svc.Register(ctx, RegisterInput{Email: "", Password: ""})
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 	})
 
 	t.Run("password too short", func(t *testing.T) {
-		svc := NewUserService(nil, nil, nil, nil, nil)
+		svc := NewUserService(nil, nil, nil, nil)
 		_, _, err := svc.Register(ctx, RegisterInput{Email: "a@b.com", Password: "123"})
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
@@ -85,29 +82,29 @@ func TestUserService_Register(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewUserService(userRepo, authRepo, nil, passSvc, mailSvc)
+		svc := NewUserService(userRepo, authRepo, nil, passSvc)
+		letters := &fakeLetters{}
+		svc.SetLetters(letters)
 
 		existing := &models.User{Email: "existing@example.com", IsVerified: true}
-		userRepo.On("GetByEmail", ctx, "existing@example.com").Return(existing, nil)
+		userRepo.On("GetByEmail", mock.Anything, "existing@example.com").Return(existing, nil)
 		authRepo.On("ReserveLoginAttempt", ctx, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
 		passSvc.On("Hash", "Password123!").Return("hashed", nil)
 
 		user, _, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
 		require.NoError(t, err)
 		assert.Nil(t, user)
-		svc.Drain()
-		authRepo.AssertNotCalled(t, "CreateEmailClaim", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
-		mailSvc.AssertNotCalled(t, "SendHTML", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		require.Len(t, letters.signUps, 1, "written down like any other, so it takes as long")
+		assert.False(t, letters.signUps[0].wanted)
 	})
 
 	t.Run("email already registered without an email provider is a conflict", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		svc.SetEmailConfigured(false)
 
 		existing := &models.User{Email: "existing@example.com", IsVerified: true}
-		userRepo.On("GetByEmail", ctx, "existing@example.com").Return(existing, nil)
+		userRepo.On("GetByEmail", mock.Anything, "existing@example.com").Return(existing, nil)
 
 		_, _, err := svc.Register(ctx, RegisterInput{Email: "existing@example.com", Password: "Password123!"})
 		require.Error(t, err)
@@ -123,10 +120,10 @@ func TestUserService_Login(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		jwtSvc := new(mocks.MockJWTService)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, jwtSvc, passSvc, nil)
+		svc := NewUserService(userRepo, nil, jwtSvc, passSvc)
 
 		user := &models.User{ID: userID, Email: "test@example.com", PasswordHash: "hash", IsActive: true, IsVerified: true}
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
+		userRepo.On("GetByEmail", mock.Anything, "test@example.com").Return(user, nil)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 		jwtSvc.On("GenerateTokenPair", userID.String(), []string{}).Return("access", "refresh", nil)
 
@@ -140,9 +137,9 @@ func TestUserService_Login(t *testing.T) {
 	t.Run("invalid credentials", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, nil, passSvc, nil)
+		svc := NewUserService(userRepo, nil, nil, passSvc)
 
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(nil, errors.New("user not found"))
+		userRepo.On("GetByEmail", mock.Anything, "test@example.com").Return(nil, errors.New("user not found"))
 		passSvc.On("Compare", dummyPasswordHash, "Password123!").Return(false)
 
 		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "203.0.113.1")
@@ -154,10 +151,10 @@ func TestUserService_Login(t *testing.T) {
 	t.Run("wrong password", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, nil, passSvc, nil)
+		svc := NewUserService(userRepo, nil, nil, passSvc)
 
 		user := &models.User{ID: userID, Email: "test@example.com", PasswordHash: "hash", IsActive: true, IsVerified: true}
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
+		userRepo.On("GetByEmail", mock.Anything, "test@example.com").Return(user, nil)
 		passSvc.On("Compare", "hash", "wrongpassword").Return(false)
 
 		_, _, _, err := svc.Login(ctx, "test@example.com", "wrongpassword", "203.0.113.1")
@@ -169,10 +166,10 @@ func TestUserService_Login(t *testing.T) {
 	t.Run("inactive user", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, nil, passSvc, nil)
+		svc := NewUserService(userRepo, nil, nil, passSvc)
 
 		user := &models.User{ID: userID, Email: "test@example.com", PasswordHash: "hash", IsActive: false, IsVerified: true}
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
+		userRepo.On("GetByEmail", mock.Anything, "test@example.com").Return(user, nil)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 
 		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "203.0.113.1")
@@ -184,10 +181,10 @@ func TestUserService_Login(t *testing.T) {
 	t.Run("guessing spread over many clients meets the address cap", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
-		svc := NewUserService(userRepo, authRepo, nil, new(mocks.MockPasswordService), nil)
+		svc := NewUserService(userRepo, authRepo, nil, new(mocks.MockPasswordService))
 
-		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com|198.51.100.7", 5, 5*time.Minute).Return(true, nil)
-		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com", 30, 15*time.Minute).Return(false, nil)
+		authRepo.On("ReserveLoginAttempt", mock.Anything, "login:test@example.com|198.51.100.7", 5, 5*time.Minute).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", mock.Anything, "login:test@example.com", 30, 15*time.Minute).Return(false, nil)
 
 		_, _, _, err := svc.Login(ctx, "test@example.com", "Password123!", "198.51.100.7")
 		require.Error(t, err)
@@ -199,12 +196,12 @@ func TestUserService_Login(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, authRepo, nil, passSvc, nil)
+		svc := NewUserService(userRepo, authRepo, nil, passSvc)
 
-		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com|203.0.113.1", 5, 5*time.Minute).Return(true, nil)
-		authRepo.On("ReserveLoginAttempt", ctx, "login:test@example.com", 30, 15*time.Minute).Return(true, nil)
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(nil, errors.New("user not found"))
-		authRepo.On("PendingClaims", ctx, "test@example.com").Return([]models.EmailClaim{{ID: uuid.New(), PasswordHash: "other"}, {ID: uuid.New(), PasswordHash: "hash"}}, nil)
+		authRepo.On("ReserveLoginAttempt", mock.Anything, "login:test@example.com|203.0.113.1", 5, 5*time.Minute).Return(true, nil)
+		authRepo.On("ReserveLoginAttempt", mock.Anything, "login:test@example.com", 30, 15*time.Minute).Return(true, nil)
+		userRepo.On("GetByEmail", mock.Anything, "test@example.com").Return(nil, errors.New("user not found"))
+		authRepo.On("PendingClaims", mock.Anything, "test@example.com").Return([]models.EmailClaim{{ID: uuid.New(), PasswordHash: "other"}, {ID: uuid.New(), PasswordHash: "hash"}}, nil)
 		passSvc.On("Compare", "other", "Password123!").Return(false)
 		passSvc.On("Compare", "hash", "Password123!").Return(true)
 
@@ -219,26 +216,26 @@ func TestUserService_Login(t *testing.T) {
 
 }
 
-func TestUserService_ReactivateGuestForRefresh(t *testing.T) {
+func TestUserService_RefreshFor(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()
 
 	t.Run("locked guest", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
-		userRepo.On("GetByID", ctx, userID).Return(&models.User{ID: userID, IsGuest: true, IsActive: false}, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
+		userRepo.On("GetByID", mock.Anything, userID).Return(&models.User{ID: userID, IsGuest: true, IsActive: false}, nil)
 		userRepo.On("ReactivateGuest", ctx, userID).Return(nil)
 
-		require.NoError(t, svc.ReactivateGuestForRefresh(ctx, userID))
+		require.NoError(t, svc.RefreshFor(ctx, userID, func() error { return nil }))
 		userRepo.AssertExpectations(t)
 	})
 
 	t.Run("inactive registered account remains locked", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
-		userRepo.On("GetByID", ctx, userID).Return(&models.User{ID: userID, IsActive: false}, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
+		userRepo.On("GetByID", mock.Anything, userID).Return(&models.User{ID: userID, IsActive: false}, nil)
 
-		err := svc.ReactivateGuestForRefresh(ctx, userID)
+		err := svc.RefreshFor(ctx, userID, func() error { return nil })
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 		userRepo.AssertNotCalled(t, "ReactivateGuest", mock.Anything, mock.Anything)
@@ -250,7 +247,7 @@ func TestUserService_VerifyEmail(t *testing.T) {
 	userID := uuid.New()
 	authRepo := new(mocks.MockAuthRepo)
 	userRepo := new(mocks.MockUserRepo)
-	svc := NewUserService(userRepo, authRepo, nil, nil, nil)
+	svc := NewUserService(userRepo, authRepo, nil, nil)
 
 	authRepo.On("ConsumeEmailVerification", ctx, resetTokenHash("verification-code"), uuid.Nil).Return(userID, nil)
 	userRepo.On("GetByID", ctx, userID).Return(&models.User{ID: userID, Email: "verified@example.com", IsVerified: true}, nil)
@@ -266,7 +263,7 @@ func TestUserService_GetMe(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -278,7 +275,7 @@ func TestUserService_GetMe(t *testing.T) {
 
 	t.Run("not found", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		userRepo.On("GetByID", ctx, userID).Return(nil, errors.New("user not found"))
 
@@ -289,7 +286,7 @@ func TestUserService_GetMe(t *testing.T) {
 
 	t.Run("inactive user", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: false, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -302,7 +299,7 @@ func TestUserService_GetMe(t *testing.T) {
 
 	t.Run("unverified user", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: false}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -315,15 +312,16 @@ func TestUserService_GetMe(t *testing.T) {
 
 	t.Run("active guest refreshes last-seen activity", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true, IsGuest: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
-		userRepo.On("TouchGuestActivity", ctx, userID).Return(nil)
+		userRepo.On("TouchGuestActivity", mock.Anything, userID).Return(nil)
 
 		u, err := svc.GetMe(ctx, userID)
 		require.NoError(t, err)
 		assert.Equal(t, userID, u.ID)
+		require.True(t, safego.Wait(ctx))
 		userRepo.AssertExpectations(t)
 	})
 }
@@ -335,21 +333,22 @@ func TestUserService_GetMeForAccessToken(t *testing.T) {
 
 	t.Run("active access returns user", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
 			Return(user, true, nil)
-		userRepo.On("TouchActivity", ctx, userID).Return(nil)
+		userRepo.On("TouchActivity", mock.Anything, userID).Return(nil)
 
 		got, err := svc.GetMeForAccessToken(ctx, userID, "access-jti", issuedAt)
 		require.NoError(t, err)
+		require.True(t, safego.Wait(ctx))
 		assert.Same(t, user, got)
 		userRepo.AssertExpectations(t)
 	})
 
 	t.Run("recent activity skips the write", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		recent := time.Now().Add(-10 * time.Minute)
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true, LastActiveAt: &recent}
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
@@ -362,11 +361,11 @@ func TestUserService_GetMeForAccessToken(t *testing.T) {
 
 	t.Run("failed activity touch does not fail the request", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
 			Return(user, true, nil)
-		userRepo.On("TouchActivity", ctx, userID).Return(errors.New("write failed"))
+		userRepo.On("TouchActivity", mock.Anything, userID).Return(errors.New("write failed"))
 
 		got, err := svc.GetMeForAccessToken(ctx, userID, "access-jti", issuedAt)
 		require.NoError(t, err)
@@ -375,7 +374,7 @@ func TestUserService_GetMeForAccessToken(t *testing.T) {
 
 	t.Run("revoked access is rejected", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
 			Return(&models.User{ID: userID}, false, nil)
 
@@ -385,7 +384,7 @@ func TestUserService_GetMeForAccessToken(t *testing.T) {
 
 	t.Run("database errors remain visible", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		dbErr := errors.New("database unavailable")
 		userRepo.On("GetByAccessToken", ctx, userID, "access-jti", issuedAt).
 			Return(nil, false, dbErr)
@@ -401,7 +400,7 @@ func TestUserService_UpdateMe(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -416,7 +415,7 @@ func TestUserService_UpdateMe(t *testing.T) {
 
 	t.Run("stores a supported language", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		lang := "nl"
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -432,7 +431,7 @@ func TestUserService_UpdateMe(t *testing.T) {
 
 	t.Run("an empty language clears it", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		old := "de"
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true, Language: &old}
 		empty := ""
@@ -448,7 +447,7 @@ func TestUserService_UpdateMe(t *testing.T) {
 
 	t.Run("rejects an unsupported language before writing", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		lang := "it"
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -468,7 +467,7 @@ func TestUserService_DeleteMe(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -476,6 +475,18 @@ func TestUserService_DeleteMe(t *testing.T) {
 
 		err := svc.DeleteMe(ctx, userID)
 		require.NoError(t, err)
+	})
+
+	t.Run("one the database could not do leaves them signed in", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepo)
+		jwtSvc := new(mocks.MockJWTService)
+		jwtSvc.On("RevokeUserSessions", userID).Return(nil)
+		svc := NewUserService(userRepo, nil, jwtSvc, nil)
+		userRepo.On("GetByID", ctx, userID).Return(&models.User{ID: userID, IsActive: true, IsVerified: true, IsGuest: true}, nil)
+		userRepo.On("SoftDelete", ctx, userID).Return(nil, errors.New("too busy"))
+
+		require.Error(t, svc.DeleteMe(ctx, userID))
+		jwtSvc.AssertNotCalled(t, "RevokeUserSessions", userID)
 	})
 }
 
@@ -487,7 +498,7 @@ func TestUserService_ChangePassword(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, authRepo, nil, passSvc, nil)
+		svc := NewUserService(userRepo, authRepo, nil, passSvc)
 
 		user := &models.User{ID: userID, PasswordHash: "oldhash", IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -502,7 +513,7 @@ func TestUserService_ChangePassword(t *testing.T) {
 	t.Run("incorrect current password", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, nil, passSvc, nil)
+		svc := NewUserService(userRepo, nil, nil, passSvc)
 
 		user := &models.User{ID: userID, PasswordHash: "oldhash", IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -517,48 +528,45 @@ func TestUserService_ChangePassword(t *testing.T) {
 func TestUserService_RequestPasswordReset(t *testing.T) {
 	ctx := context.Background()
 
-	t.Run("success", func(t *testing.T) {
-		userRepo := new(mocks.MockUserRepo)
-		authRepo := new(mocks.MockAuthRepo)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewUserService(userRepo, authRepo, nil, nil, mailSvc)
-
-		user := &models.User{ID: uuid.New(), Email: "test@example.com", IsActive: true, IsVerified: true}
-		userRepo.On("GetByEmail", ctx, "test@example.com").Return(user, nil)
+	t.Run("asks for a code without looking at the address", func(t *testing.T) {
+		userRepo, authRepo := new(mocks.MockUserRepo), new(mocks.MockAuthRepo)
+		svc := NewUserService(userRepo, authRepo, nil, nil)
+		letters := &fakeLetters{}
+		svc.SetLetters(letters)
 		authRepo.On("ReserveLoginAttempt", ctx, mock.Anything, mock.Anything, emailCodeSendWindow).Return(true, nil)
-		authRepo.On("CreatePasswordResetToken", mock.Anything, mock.AnythingOfType("*models.PasswordResetToken")).Return(nil)
-		mailSvc.On("SendHTML", user.Email, "Reset your mitlist password", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 
-		err := svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7", "")
-		require.NoError(t, err)
-		svc.Drain()
-		authRepo.AssertExpectations(t)
-		mailSvc.AssertExpectations(t)
-	})
-
-	t.Run("email not found returns nil", func(t *testing.T) {
-		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
-
-		userRepo.On("GetByEmail", ctx, "missing@example.com").Return(nil, errors.New("user not found"))
-
-		err := svc.RequestPasswordReset(ctx, "missing@example.com", "198.51.100.7", "")
-		require.NoError(t, err)
+		require.NoError(t, svc.RequestPasswordReset(ctx, "Test@Example.com", "198.51.100.7", ""))
+		assert.Equal(t, []string{"test@example.com"}, letters.resets)
+		// Whether anyone has the address is found out after the answer.
+		userRepo.AssertNotCalled(t, "GetByEmail", mock.Anything, mock.Anything)
 	})
 
 	t.Run("throttled request sends nothing and says nothing", func(t *testing.T) {
-		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewUserService(userRepo, authRepo, nil, nil, mailSvc)
-
+		svc := NewUserService(new(mocks.MockUserRepo), authRepo, nil, nil)
+		letters := &fakeLetters{}
+		svc.SetLetters(letters)
 		authRepo.On("ReserveLoginAttempt", ctx, mock.Anything, mock.Anything, emailCodeSendWindow).Return(false, nil)
 
-		err := svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7", "")
-		require.NoError(t, err)
-		userRepo.AssertNotCalled(t, "GetByEmail", mock.Anything, mock.Anything)
-		mailSvc.AssertNotCalled(t, "SendHTML", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		require.NoError(t, svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7", ""))
+		assert.Empty(t, letters.resets)
 	})
+}
+
+// While no email can go out, everything that needs one says so before it
+// looks at the address: no repository is asked anything.
+func TestUserService_SaysWhenEmailIsDown(t *testing.T) {
+	ctx := context.Background()
+	svc := NewUserService(new(mocks.MockUserRepo), new(mocks.MockAuthRepo), nil, nil)
+	svc.SetLetters(&fakeLetters{down: true})
+	_, _, err := svc.Register(ctx, RegisterInput{Email: "a@example.com", Password: "Password123!"})
+	require.ErrorAs(t, err, new(*api.EmailDownError))
+	require.ErrorAs(t, svc.ResendEmailVerification(ctx, "a@example.com", "", "198.51.100.7", ""), new(*api.EmailDownError))
+	require.ErrorAs(t, svc.RequestPasswordReset(ctx, "a@example.com", "198.51.100.7", ""), new(*api.EmailDownError))
+	assert.True(t, svc.EmailDown())
+
+	svc.SetEmailConfigured(false)
+	assert.False(t, svc.EmailDown(), "a server without email has none to be down")
 }
 
 func TestUserService_ConfirmPasswordReset(t *testing.T) {
@@ -569,7 +577,7 @@ func TestUserService_ConfirmPasswordReset(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, authRepo, nil, passSvc, nil)
+		svc := NewUserService(userRepo, authRepo, nil, passSvc)
 
 		passSvc.On("Hash", "Newpassword12!").Return("newhash", nil)
 		authRepo.On("ConsumePasswordReset", ctx, resetTokenHash("abc"), "newhash").Return(userID, nil)
@@ -585,7 +593,7 @@ func TestUserService_ConfirmPasswordReset(t *testing.T) {
 	t.Run("token already used", func(t *testing.T) {
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(nil, authRepo, nil, passSvc, nil)
+		svc := NewUserService(nil, authRepo, nil, passSvc)
 
 		passSvc.On("Hash", "Newpassword12!").Return("newhash", nil)
 		authRepo.On("ConsumePasswordReset", ctx, resetTokenHash("used"), "newhash").Return(uuid.Nil, pgx.ErrNoRows)
@@ -598,7 +606,7 @@ func TestUserService_ConfirmPasswordReset(t *testing.T) {
 	t.Run("token expired", func(t *testing.T) {
 		authRepo := new(mocks.MockAuthRepo)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(nil, authRepo, nil, passSvc, nil)
+		svc := NewUserService(nil, authRepo, nil, passSvc)
 
 		passSvc.On("Hash", "Newpassword12!").Return("newhash", nil)
 		authRepo.On("ConsumePasswordReset", ctx, resetTokenHash("expired"), "newhash").Return(uuid.Nil, pgx.ErrNoRows)
@@ -616,7 +624,7 @@ func TestUserService_UpdateMeTellsTheHouseholds(t *testing.T) {
 	userID, home := uuid.New(), uuid.New()
 	hub, events := recordEvents(t)
 	userRepo := new(mocks.MockUserRepo)
-	svc := NewUserService(userRepo, nil, nil, nil, nil)
+	svc := NewUserService(userRepo, nil, nil, nil)
 	svc.SetHub(hub)
 	userRepo.On("GetByID", ctx, userID).Return(&models.User{
 		ID: userID, FirstName: "Happy", LastName: "Otter", IsActive: true, IsVerified: true,
@@ -644,7 +652,7 @@ func TestUserService_ClaimAccount(t *testing.T) {
 
 	t.Run("guest must use verified conversion", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsGuest: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -658,7 +666,7 @@ func TestUserService_ClaimAccount(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		jwtSvc := new(mocks.MockJWTService)
 		passSvc := new(mocks.MockPasswordService)
-		svc := NewUserService(userRepo, nil, jwtSvc, passSvc, nil)
+		svc := NewUserService(userRepo, nil, jwtSvc, passSvc)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -675,7 +683,7 @@ func TestUserService_ClaimAccount(t *testing.T) {
 
 	t.Run("already claimed", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
-		svc := NewUserService(userRepo, nil, nil, nil, nil)
+		svc := NewUserService(userRepo, nil, nil, nil)
 
 		user := &models.User{ID: userID, IsActive: true, IsVerified: true, PasswordHash: "hash", IsGuest: false}
 		userRepo.On("GetByID", ctx, userID).Return(user, nil)
@@ -698,7 +706,7 @@ func TestUserServicePushRegistrationInputCaps(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()
 	authRepo := new(mocks.MockAuthRepo)
-	svc := NewUserService(nil, authRepo, nil, nil, nil)
+	svc := NewUserService(nil, authRepo, nil, nil)
 
 	tooLongKey := strings.Repeat("k", 513)
 	err := svc.CreatePushSubscription(ctx, &models.PushSubscription{
@@ -722,24 +730,22 @@ func TestUserService_NoEmailProvider(t *testing.T) {
 
 	t.Run("password reset is refused, not faked", func(t *testing.T) {
 		authRepo := new(mocks.MockAuthRepo)
-		mailSvc := new(mocks.MockMailService)
-		svc := NewUserService(new(mocks.MockUserRepo), authRepo, nil, nil, mailSvc)
+		svc := NewUserService(new(mocks.MockUserRepo), authRepo, nil, nil)
 		svc.SetEmailConfigured(false)
 
 		err := svc.RequestPasswordReset(ctx, "someone@example.com", "198.51.100.7", "")
 		require.Error(t, err)
 		assert.ErrorIs(t, err, api.ErrEmailUnavailable)
-		authRepo.AssertNotCalled(t, "CreatePasswordResetToken", mock.Anything, mock.Anything)
 	})
 
 	t.Run("verification resend is a quiet no-op", func(t *testing.T) {
-		svc := NewUserService(new(mocks.MockUserRepo), new(mocks.MockAuthRepo), nil, nil, new(mocks.MockMailService))
+		svc := NewUserService(new(mocks.MockUserRepo), new(mocks.MockAuthRepo), nil, nil)
 		svc.SetEmailConfigured(false)
 		require.NoError(t, svc.ResendEmailVerification(ctx, "someone@example.com", "", "198.51.100.7", ""))
 	})
 
 	t.Run("email is assumed configured unless told otherwise", func(t *testing.T) {
-		assert.True(t, NewUserService(nil, nil, nil, nil, nil).EmailConfigured())
+		assert.True(t, NewUserService(nil, nil, nil, nil).EmailConfigured())
 	})
 }
 

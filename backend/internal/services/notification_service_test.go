@@ -172,7 +172,7 @@ func TestNotificationService_DispatchToGroup(t *testing.T) {
 			ID: listID.String(), GroupID: groupID.String(), ActorName: "Mina",
 			EntityName: "Groceries", ItemName: "Milk",
 		}
-		notifRepo.On("QueueListItemNotification", ctx, groupID, actorID, listID, "Mina", "Groceries", "Milk").Return(nil)
+		notifRepo.On("QueueListItemNotification", ctx, groupID, actorID, listID, "Mina", "Groceries", []string{"Milk"}).Return(nil)
 
 		err := svc.DispatchToGroup(ctx, groupID, actorID, models.NotificationTypeListItemAdded, "T", "B", payload)
 
@@ -400,7 +400,7 @@ func TestNotificationService_FlushDigests(t *testing.T) {
 	t.Run("one type in one group", func(t *testing.T) {
 		notificationRepo := new(mocks.MockNotificationRepo)
 		svc := NewNotificationService(notificationRepo, nil, nil, nil)
-		notificationRepo.On("FlushActivityNotificationBatches", ctx, userID, groupID, models.NotificationTypeExpenseCreated).Return(nil)
+		notificationRepo.On("FlushActivityNotificationBatches", mock.Anything, userID, groupID, models.NotificationTypeExpenseCreated).Return(nil)
 
 		require.NoError(t, svc.FlushActivityDigest(ctx, userID, groupID, models.NotificationTypeExpenseCreated))
 		notificationRepo.AssertExpectations(t)
@@ -419,7 +419,7 @@ func TestNotificationService_FlushDigests(t *testing.T) {
 	t.Run("everything of mine", func(t *testing.T) {
 		notificationRepo := new(mocks.MockNotificationRepo)
 		svc := NewNotificationService(notificationRepo, nil, nil, nil)
-		notificationRepo.On("FlushAllNotificationBatches", ctx, userID).Return(nil)
+		notificationRepo.On("FlushAllNotificationBatches", mock.Anything, userID).Return(nil)
 
 		require.NoError(t, svc.FlushAllDigests(ctx, userID))
 		notificationRepo.AssertExpectations(t)

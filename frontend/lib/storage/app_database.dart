@@ -72,6 +72,13 @@ class ListItemsTable extends Table {
   TextColumn get generatedExpenseId =>
       text().named('generated_expense_id').nullable()();
 
+  /// [ListItem.version] and [ListItem.tag] of the server's copy this row was
+  /// last written from (schema v27). A change made here takes the tag away
+  /// (the trigger in `_createListItemTagTrigger`), whoever writes it: a row
+  /// with one is as the server had it.
+  IntColumn get serverVersion => integer().named('server_version').nullable()();
+  IntColumn get serverTag => integer().named('server_tag').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
@@ -300,6 +307,10 @@ class ResponseCaches extends Table {
   TextColumn get bodyJson => text().named('body_json')();
   DateTimeColumn get updatedAt => dateTime().named('updated_at')();
 
+  /// The server's mark of this body: asked again with it, the server answers
+  /// "nothing changed" instead (`GatheredReads`).
+  TextColumn get etag => text().named('etag').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {cacheKey};
 }
@@ -508,7 +519,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   /// The things the app itself knows (lib/services/words/) and the shipped
   /// store layouts, under the household's own rows. Null in tests that need
@@ -517,6 +528,57 @@ class AppDatabase extends _$AppDatabase {
 
   void attachReference(GroceryReference reference) {
     _reference = reference;
+  }
+
+  /// Takes a list line's tag away when what it stands for is changed by
+  /// anything but the server's next copy, so no writer has to think of it.
+  Future<void> _createListItemTagTrigger() async {
+    const columns = [
+      'list_id',
+      'name',
+      'quantity',
+      'unit',
+      'checked',
+      'position',
+      'price_cents',
+      'note',
+      'for_meal_plan_id',
+      'for_chore_id',
+      'ticked_by_expense_id',
+      'generated_expense_id',
+    ];
+    await customStatement('''
+CREATE TRIGGER IF NOT EXISTS list_items_table_changed_here
+  AFTER UPDATE OF ${columns.join(', ')} ON list_items_table
+  WHEN new.server_tag IS NOT NULL AND new.server_tag IS old.server_tag
+    AND (${[for (final c in columns) 'new.$c IS NOT old.$c'].join(' OR ')})
+  BEGIN
+    UPDATE list_items_table SET server_tag = NULL WHERE id = new.id;
+  END;
+''');
+  }
+
+  /// What this device holds of each list of [groupId], as the server counts
+  /// it: the sum of its lines' tags (modulo 2^52). Only lists of which every
+  /// line is as the server had it.
+  Future<Map<String, int>> listTagSums(String groupId) async {
+    // In two halves: SQLite's sum ends at 2^63, a browser's numbers at 2^53.
+    final rows = await customSelect(
+      'SELECT i.list_id AS id, sum(i.server_tag >> 26) AS high, '
+      'sum(i.server_tag & 67108863) AS low '
+      'FROM list_items_table i JOIN lists_table l ON l.id = i.list_id '
+      'WHERE l.group_id = ? GROUP BY i.list_id '
+      'HAVING count(*) = count(i.server_tag)',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    const half = 67108864;
+    return {
+      for (final row in rows)
+        row.read<String>('id'):
+            ((row.read<int>('high') % half) * half + row.read<int>('low')) %
+                (half * half),
+    };
   }
 
   /// Creates all hot-query indexes.  Called from both onCreate and the v4
@@ -643,6 +705,7 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
         onCreate: (m) async {
           await m.createAll();
           await _createIndexes();
+          await _createListItemTagTrigger();
           // No item_aliases_fts: the household's own words are few and found by
           // a range scan (searchAliasPrefix).
         },
@@ -985,6 +1048,32 @@ FROM recipes_table;
                 !await hasColumn('list_items_table', 'generated_expense_id')) {
               await m.addColumn(
                   listItemsTable, listItemsTable.generatedExpenseId);
+            }
+          }
+          if (from < 27) {
+            // Which copy of the server's a list line is. Guarded like v19:
+            // migration tests build partial databases. Rows cached before
+            // read null until the next refresh.
+            final hasItems = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'list_items_table';",
+            ).get();
+            if (hasItems.isNotEmpty) {
+              if (!await hasColumn('list_items_table', 'server_version')) {
+                await m.addColumn(listItemsTable, listItemsTable.serverVersion);
+              }
+              if (!await hasColumn('list_items_table', 'server_tag')) {
+                await m.addColumn(listItemsTable, listItemsTable.serverTag);
+              }
+              await _createListItemTagTrigger();
+            }
+            final hasResponses = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'response_caches';",
+            ).get();
+            if (hasResponses.isNotEmpty &&
+                !await hasColumn('response_caches', 'etag')) {
+              await m.addColumn(responseCaches, responseCaches.etag);
             }
           }
         },
@@ -1954,6 +2043,7 @@ FROM recipes_table;
               listId: Value(server.listId),
               addedBy: Value(local.addedBy ?? server.addedBy),
               createdAt: Value(server.createdAt),
+              serverVersion: Value(server.version),
             ),
       ]);
       return;
@@ -1988,6 +2078,16 @@ FROM recipes_table;
             ? server.tickedByExpenseId ?? local?.tickedByExpenseId
             : null),
         generatedExpenseId: Value(server.generatedExpenseId),
+        serverVersion: Value(server.version),
+        // Not when the row keeps something the server did not say.
+        serverTag: Value(
+            server.priceCents == null && local?.priceCents != null ||
+                    server.note.isEmpty && (local?.note.isNotEmpty ?? false) ||
+                    keepPosition &&
+                        local != null &&
+                        local.position != server.position
+                ? null
+                : server.tag),
       )
     ]);
   }
@@ -2381,16 +2481,35 @@ FROM recipes_table;
         .getSingleOrNull();
   }
 
+  /// The kept bodies among [cacheKeys] that carry the server's mark.
+  Future<Map<String, ({String etag, String bodyJson})>> getMarkedResponses(
+      List<String> cacheKeys) async {
+    final rows = await (select(responseCaches)
+          ..where((t) => t.cacheKey.isIn(cacheKeys) & t.etag.isNotNull()))
+        .get();
+    return {
+      for (final row in rows)
+        row.cacheKey: (etag: row.etag!, bodyJson: row.bodyJson),
+    };
+  }
+
+  /// Said by the server to be what it still has: not the oldest to go.
+  Future<void> touchResponses(List<String> cacheKeys) =>
+      (update(responseCaches)..where((t) => t.cacheKey.isIn(cacheKeys)))
+          .write(ResponseCachesCompanion(updatedAt: Value(DateTime.now())));
+
   Future<void> upsertResponseCache({
     required String cacheKey,
     required int statusCode,
     required String bodyJson,
+    String? etag,
   }) async {
     await into(responseCaches).insert(
       ResponseCachesCompanion(
         cacheKey: Value(cacheKey),
         statusCode: Value(statusCode),
         bodyJson: Value(bodyJson),
+        etag: Value(etag),
         updatedAt: Value(DateTime.now()),
       ),
       mode: InsertMode.insertOrReplace,

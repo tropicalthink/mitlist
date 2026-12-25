@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 const (
@@ -33,6 +34,9 @@ var (
 	ErrDisabled = errors.New("firebase app check is disabled")
 	ErrMissing  = errors.New("firebase app check token is missing")
 	ErrInvalid  = errors.New("firebase app check token is invalid")
+	// ErrUnavailable: Google's keys could not be read. It says nothing about
+	// the token, so the caller tries again.
+	ErrUnavailable = errors.New("firebase app check keys could not be read")
 )
 
 // Claims contains the verified common App Check claims. AppID is copied from
@@ -176,14 +180,14 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Claims, error) {
 
 	keys, err := v.getKeys(ctx, false)
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, ErrUnavailable
 	}
 	if err = parse(keys); err != nil {
 		// A kid miss can be caused by Google's key rotation. Refresh once,
 		// bypassing the cache; never accept a token without a matching key.
 		keys, refreshErr := v.getKeys(ctx, true)
 		if refreshErr != nil {
-			return nil, ErrInvalid
+			return nil, ErrUnavailable
 		}
 		if err = parse(keys); err != nil {
 			return nil, ErrInvalid
@@ -202,6 +206,16 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (*Claims, error) {
 	return &claims, nil
 }
 
+// Watch has Google's keys read now and then, whether anyone needs them.
+func (v *Verifier) Watch() {
+	if v.Enabled() {
+		watch.Here().InUse(watch.AppCheck, time.Hour, func(ctx context.Context) error {
+			_, err := v.fetchKeys(ctx)
+			return err
+		})
+	}
+}
+
 func (v *Verifier) getKeys(ctx context.Context, force bool) (map[string]*rsa.PublicKey, error) {
 	now := v.now()
 	v.mu.Lock()
@@ -211,7 +225,12 @@ func (v *Verifier) getKeys(ctx context.Context, force bool) (map[string]*rsa.Pub
 		return keys, nil
 	}
 	v.mu.Unlock()
+	keys, err := v.fetchKeys(ctx)
+	watch.Note(watch.AppCheck, err)
+	return keys, err
+}
 
+func (v *Verifier) fetchKeys(ctx context.Context) (map[string]*rsa.PublicKey, error) {
 	fetchCtx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(fetchCtx, http.MethodGet, v.jwksURL, nil)
@@ -228,7 +247,7 @@ func (v *Verifier) getKeys(ctx context.Context, force bool) (map[string]*rsa.Pub
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("JWKS endpoint returned %s", resp.Status)
+		return nil, watch.As(watch.HTTPKind(resp.StatusCode), fmt.Errorf("JWKS endpoint returned %s", resp.Status))
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxJWKSBytes+1))
 	if err != nil || len(body) > maxJWKSBytes {

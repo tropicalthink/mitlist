@@ -122,7 +122,8 @@ class AppRun {
   /// The web app open in a second tab: an app of its own, in memory and
   /// towards the server, over the same database.
   /// ([AppDatabase.tabsShareDatabase] must be on.)
-  late final AppRun otherTab = AppRun._tab(this);
+  late final AppRun otherTab = _tab = AppRun._tab(this);
+  AppRun? _tab;
 
   late final Dio dio = Dio(BaseOptions(baseUrl: 'https://api.test/api/v1'))
     ..httpClientAdapter = _Network(this);
@@ -191,8 +192,12 @@ class _SlowDevice extends QueryInterceptor {
   }
 
   @override
-  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) =>
-      executor.ensureOpen(user);
+  Future<bool> ensureOpen(
+      QueryExecutor executor, QueryExecutorUser user) async {
+    // A transaction begins here.
+    await _run._whileAlive();
+    return executor.ensureOpen(user);
+  }
 
   @override
   Future<List<Map<String, Object?>>> runSelect(
@@ -361,6 +366,7 @@ class SyncScenario {
   /// Sends the server's events to the running app, late, and holds them back
   /// while there is no connection (the stream replays what it missed).
   void deliverEvents() {
+    if (server.tells) return _deliverContents();
     server.listeners.add((event) {
       Future<void> deliver() async {
         await wait(5 + timing.nextInt(400));
@@ -383,6 +389,73 @@ class SyncScenario {
       }
 
       unawaited(deliver());
+    });
+  }
+
+  /// The same from a server that says what its events are about: that is read
+  /// as the event leaves, and some time passes until the app has it. Now and
+  /// then the stream breaks and replays, starts over, or says a thing twice;
+  /// for some seeds, events overtake each other as well.
+  void _deliverContents() {
+    final inTurn = chance(0.6);
+    // Whether a housemate has the app open: else the app's own changes are
+    // told without contents.
+    final heardByOthers = chance(0.7);
+    Future<void>? before;
+    server.listeners.add((event) {
+      final run = device.run;
+      Future<void> deliver(AppRun run) async {
+        await wait(1 + timing.nextInt(60));
+        final mine = event.payload['client_id'] == run.client;
+        Map<String, dynamic>? contents() =>
+            mine && !heardByOthers ? null : event.contents();
+        var told = contents();
+        await wait(1 + timing.nextInt(340));
+        final fate = timing.nextInt(30);
+        if (weather.offline || fate == 0) {
+          do {
+            await wait(500);
+          } while (weather.offline);
+          // The replay says how things are by then.
+          told = contents();
+        }
+        void say(SseEvent event) {
+          if (!run.live.isClosed && run.alive) run.live.add(event);
+        }
+
+        if (fate == 1) {
+          note('  the live stream starts over');
+          say(const SseEvent(
+              type: SseEvent.resyncType,
+              groupId: SyncServer.groupId,
+              payload: {}));
+          return;
+        }
+        final heard = SseEvent(
+          type: event.type,
+          groupId: SyncServer.groupId,
+          order: event.order,
+          contents: told,
+          payload: {
+            ...event.payload,
+            // This process has one client id for all its runs.
+            if (event.payload.containsKey('client_id'))
+              'client_id': mine ? listSyncClientId : event.payload['client_id'],
+          },
+        );
+        note('  live: ${event.order} ${event.type} ${jsonEncode(told)}');
+        say(heard);
+        if (fate == 2) {
+          unawaited(wait(timing.nextInt(2000)).then((_) => say(heard)));
+        }
+      }
+
+      if (inTurn) {
+        before = (before ?? Future.value()).then((_) => deliver(device.run));
+      } else {
+        unawaited(deliver(run));
+      }
+      if (run._tab case final tab?) unawaited(deliver(tab));
     });
   }
 
@@ -409,7 +482,11 @@ class SyncScenario {
     device.raw.dispose();
     final failure = _failure;
     if (failure == null) return;
-    final from = _trace.length > 160 ? _trace.length - 160 : 0;
+    final from = _trace.length >
+            (int.tryParse(Platform.environment["FUZZ_TRACE"] ?? "") ?? 160)
+        ? _trace.length -
+            (int.tryParse(Platform.environment["FUZZ_TRACE"] ?? "") ?? 160)
+        : 0;
     // ignore: avoid_print
     print('--- seed $seed: what happened (last ${_trace.length - from})\n'
         '${_trace.skip(from).join('\n')}\n--- seed $seed: $failure');

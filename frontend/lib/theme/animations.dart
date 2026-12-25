@@ -57,11 +57,11 @@ class MitlistAnimations {
   // on. Long enough to register, short enough not to hold the door.
   static const Duration authSuccessHold = Duration(milliseconds: 250);
 
-  // A list row arriving with its screen's first content: each row fades and
-  // rises over [listItemEnter], the next one starts [listStagger] later, so a
-  // screen of rows is readable in about a quarter second.
-  static const Duration listItemEnter = Duration(milliseconds: 200);
-  static const Duration listStagger = Duration(milliseconds: 30);
+  // A list row settling with its screen's first content: readable from the
+  // first frame, it rises its last pixels over [listItemEnter], the next one
+  // starting [listStagger] later, so a screen of rows is still in about 0.3 s.
+  static const Duration listItemEnter = Duration(milliseconds: 180);
+  static const Duration listStagger = Duration(milliseconds: 10);
 
   // Plan 072's ink: a fresh mark's wet rim dries over this (a fade), then
   // nothing runs.
@@ -70,6 +70,11 @@ class MitlistAnimations {
   // A ticked line holds its place while the pen draws the tick and the
   // strike, then settles into the ticked group. Scaled by tempo.
   static const Duration inkSettleHold = Duration(milliseconds: 460);
+
+  // Ticked lines fold away together once the list has not been touched for
+  // this long: longer than the pause between two ticks of a quick shopper,
+  // so no line moves while the next one is being aimed at.
+  static const Duration inkFoldQuiet = Duration(milliseconds: 1200);
 
   // A housemate's first name beside their mark, for a moment.
   static const Duration inkArrivalName = Duration(milliseconds: 1800);

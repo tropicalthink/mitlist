@@ -103,7 +103,7 @@ func TestAuth_SessionIssuedRightAfterASignOutWorks(t *testing.T) {
 	requireStatus(t, rec, http.StatusOK)
 	parseJSONResponse(t, rec, &session)
 	require.Equal(t, http.StatusOK, me(session["access_token"]), "guest-convert's session")
-	require.Equal(t, http.StatusUnauthorized, me(before))
+	require.Equal(t, http.StatusOK, me(before), "the phone whose answer got lost stays signed in; the code ends it")
 	atStartOfSecond()
 	before = generateTestToken(guestID)
 	rec = execRequest(t, router, http.MethodPost, "/api/v1/auth/verify-email", map[string]any{"token": ms.verificationCodeFor(t, "convert@example.com")}, "")

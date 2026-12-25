@@ -47,13 +47,13 @@ func (h *NotificationHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/notifications", h.ListNotifications)
 	r.Get("/notifications/unread-count", h.CountUnreadNotifications)
 	r.Get("/notifications/{id}", h.GetNotification)
-	r.Patch("/notifications/{id}/read", h.MarkAsRead)
-	r.Patch("/notifications/read-all", h.MarkAllAsRead)
-	r.Delete("/notifications/{id}", h.DeleteNotification)
+	r.Patch("/notifications/{id}/read", middleware.Hasty(h.MarkAsRead))
+	r.Patch("/notifications/read-all", middleware.Hasty(h.MarkAllAsRead))
+	r.Delete("/notifications/{id}", middleware.Hasty(h.DeleteNotification))
 	r.Get("/notifications/preferences", h.GetPreferences)
-	r.Patch("/notifications/preferences", h.UpdatePreferences)
-	r.Post("/lists/{id}/notifications/flush", h.FlushListDigest)
-	r.Post("/notifications/flush", h.FlushActivityDigest)
+	r.Patch("/notifications/preferences", middleware.Hasty(h.UpdatePreferences))
+	r.Post("/lists/{id}/notifications/flush", middleware.Hasty(h.FlushListDigest))
+	r.Post("/notifications/flush", middleware.Hasty(h.FlushActivityDigest))
 }
 
 type flushActivityDigestRequest struct {
@@ -203,7 +203,7 @@ func (h *NotificationHandler) ListNotifications(w http.ResponseWriter, r *http.R
 	if notifications == nil {
 		notifications = []models.Notification{}
 	}
-	api.RespondJSON(w, http.StatusOK, notifications)
+	api.RespondJSON(w, http.StatusOK, notificationsFor(r, notifications))
 }
 
 func (h *NotificationHandler) GetNotification(w http.ResponseWriter, r *http.Request) {
@@ -224,7 +224,8 @@ func (h *NotificationHandler) GetNotification(w http.ResponseWriter, r *http.Req
 		api.RespondError(w, err)
 		return
 	}
-	if !middleware.CredentialAllowsGroup(r.Context(), n.GroupID) {
+	if !middleware.CredentialAllowsGroup(r.Context(), n.GroupID) ||
+		(models.IsMoneyNotification(n.Type) && !mayReadMoney(r)) {
 		api.RespondError(w, &api.PermissionDeniedError{Action: "access notification"})
 		return
 	}
@@ -380,22 +381,24 @@ func (h *NotificationHandler) UpdatePreferences(w http.ResponseWriter, r *http.R
 		api.RespondError(w, err)
 		return
 	}
-	applyBool := func(value *bool, target *bool) {
+	changed := []string{}
+	applyBool := func(value *bool, target *bool, name string) {
 		if value != nil {
 			*target = *value
+			changed = append(changed, name)
 		}
 	}
-	applyBool(req.ChoreDue, &pref.ChoreDue)
-	applyBool(req.ChoreDueDayOf, &pref.ChoreDueDayOf)
-	applyBool(req.ListItemAdded, &pref.ListItemAdded)
-	applyBool(req.ExpenseCreated, &pref.ExpenseCreated)
-	applyBool(req.MealPlanChanged, &pref.MealPlanChanged)
-	applyBool(req.WeeklyDigest, &pref.WeeklyDigest)
-	applyBool(req.PinwallReminder, &pref.PinwallReminder)
-	applyBool(req.PushEnabled, &pref.PushEnabled)
-	applyBool(req.EmailEnabled, &pref.EmailEnabled)
+	applyBool(req.ChoreDue, &pref.ChoreDue, "chore_due")
+	applyBool(req.ChoreDueDayOf, &pref.ChoreDueDayOf, "chore_due_day_of")
+	applyBool(req.ListItemAdded, &pref.ListItemAdded, "list_item_added")
+	applyBool(req.ExpenseCreated, &pref.ExpenseCreated, "expense_created")
+	applyBool(req.MealPlanChanged, &pref.MealPlanChanged, "meal_plan_changed")
+	applyBool(req.WeeklyDigest, &pref.WeeklyDigest, "weekly_digest")
+	applyBool(req.PinwallReminder, &pref.PinwallReminder, "pinwall_reminder")
+	applyBool(req.PushEnabled, &pref.PushEnabled, "push_enabled")
+	applyBool(req.EmailEnabled, &pref.EmailEnabled, "email_enabled")
 
-	if err := h.service.UpdatePreferences(r.Context(), userID, pref); err != nil {
+	if err := h.service.UpdatePreferences(r.Context(), userID, pref, changed...); err != nil {
 		api.RespondError(w, err)
 		return
 	}

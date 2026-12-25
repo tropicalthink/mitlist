@@ -47,6 +47,8 @@ List<ServerCheck> _all() {
             'version': '1.2.0',
             'latest': '1.3.0',
             'minutes': 12,
+            'why': 'credentials',
+            'job': 'chore-reminder',
           }))
       .toList();
   for (final mode in ['open', 'invite', 'closed']) {
@@ -133,7 +135,7 @@ void main() {
     testWidgets('has words for all the server can say: $locale',
         (tester) async {
       final all = _all();
-      expect(all.length, greaterThan(35));
+      expect(all.length, greaterThan(50));
       await show(tester, _Service([all]),
           locale: locale, textScale: 1.6, mode: ThemeMode.dark);
       expect(tester.takeException(), isNull);

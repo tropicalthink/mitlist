@@ -35,7 +35,7 @@ func (h *WidgetHandler) RegisterRoutes(r chi.Router) {
 }
 
 func (h *WidgetHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
-	user, ok := userFromContext(r)
+	user, ok := readerFromContext(r)
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return

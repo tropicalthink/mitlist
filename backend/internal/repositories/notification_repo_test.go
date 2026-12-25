@@ -50,10 +50,10 @@ func TestNotificationRepository_QueueListItemNotification(t *testing.T) {
 	groupID, actorID, listID := uuid.New(), uuid.New(), uuid.New()
 
 	mockDB.ExpectExec("INSERT INTO list_notification_batches").
-		WithArgs(groupID, actorID, listID, "Mina", "Groceries", "Milk", listNotificationBatchMaxNames).
+		WithArgs(groupID, actorID, listID, "Mina", "Groceries", []string{"Milk", "Eggs"}, listNotificationBatchMaxNames).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
-	err := repo.QueueListItemNotification(context.Background(), groupID, actorID, listID, "Mina", "Groceries", "Milk")
+	err := repo.QueueListItemNotification(context.Background(), groupID, actorID, listID, "Mina", "Groceries", []string{"Milk", "Eggs"})
 	require.NoError(t, err)
 	assert.NoError(t, mockDB.ExpectationsWereMet())
 }
@@ -111,12 +111,14 @@ func TestNotificationRepository_FlushAllNotificationBatches(t *testing.T) {
 	repo := NewNotificationRepository(mockDB)
 	actorID := uuid.New()
 
+	mockDB.ExpectBegin()
 	mockDB.ExpectExec("UPDATE list_notification_batches").
 		WithArgs(actorID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 2))
 	mockDB.ExpectExec("UPDATE activity_notification_batches").
 		WithArgs(actorID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mockDB.ExpectCommit()
 
 	err := repo.FlushAllNotificationBatches(context.Background(), actorID)
 	require.NoError(t, err)
@@ -444,7 +446,7 @@ func TestNotificationRepository_UpsertPreference(t *testing.T) {
 	gid := fixedUUID()
 
 	mock.ExpectQuery("INSERT INTO notification_preferences").
-		WithArgs(pgxmock.AnyArg(), uid, gid, true, true, true, true, true, true, true, true, true).
+		WithArgs(pgxmock.AnyArg(), uid, gid, true, true, true, true, true, true, true, true, true, []string(nil)).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "created_at", "updated_at"}).
 			AddRow(fixedUUID(), fixedTime(), fixedTime()))
 

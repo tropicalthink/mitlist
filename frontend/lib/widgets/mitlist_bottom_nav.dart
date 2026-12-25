@@ -165,6 +165,40 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
                         final slabWidth = cellWidth - inset * 2;
                         final slabHeight = barHeight - inset * 2;
 
+                        Widget row(Color contentColor, {required bool live}) {
+                          return Row(
+                            children: [
+                              for (var i = 0; i < count; i++)
+                                Expanded(
+                                  child: _NavCell(
+                                    item: widget.items[i],
+                                    contentColor: contentColor,
+                                    focused: _focusedIndex == i,
+                                    selected: i == widget.currentIndex,
+                                    disableAnimations: disableAnimations,
+                                    labelStyle: labelStyle,
+                                    labelScaler: scaler,
+                                    showLabel: showLabels,
+                                    outlineColor: focusColor,
+                                    onTap: live ? () => _handleTap(i) : null,
+                                    onFocusChanged: live
+                                        ? (has) => setState(
+                                              () => _focusedIndex =
+                                                  has ? i : null,
+                                            )
+                                        : null,
+                                  ),
+                                ),
+                            ],
+                          );
+                        }
+
+                        // Made once: while the slab slides only the slab and
+                        // the edge of the ink move, and the cells stay as
+                        // they are.
+                        final restRow = row(restColor, live: true);
+                        final inkRow = row(onSlabColor, live: false);
+
                         return TweenAnimationBuilder<double>(
                           tween: Tween<double>(
                               end: widget.currentIndex.toDouble()),
@@ -182,36 +216,6 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
                               slabHeight,
                             );
 
-                            Widget row(Color contentColor,
-                                {required bool live}) {
-                              return Row(
-                                children: [
-                                  for (var i = 0; i < count; i++)
-                                    Expanded(
-                                      child: _NavCell(
-                                        item: widget.items[i],
-                                        contentColor: contentColor,
-                                        focused: _focusedIndex == i,
-                                        selected: i == widget.currentIndex,
-                                        disableAnimations: disableAnimations,
-                                        labelStyle: labelStyle,
-                                        labelScaler: scaler,
-                                        showLabel: showLabels,
-                                        outlineColor: focusColor,
-                                        onTap:
-                                            live ? () => _handleTap(i) : null,
-                                        onFocusChanged: live
-                                            ? (has) => setState(
-                                                  () => _focusedIndex =
-                                                      has ? i : null,
-                                                )
-                                            : null,
-                                      ),
-                                    ),
-                                ],
-                              );
-                            }
-
                             return Stack(
                               children: [
                                 Positioned.fromRect(
@@ -224,7 +228,7 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
                                     ),
                                   ),
                                 ),
-                                row(restColor, live: true),
+                                restRow,
                                 // The same row again in ink, clipped to the slab.
                                 // Lerping a label's colour as the slab arrives leaves
                                 // it a mid-tone on orange for the length of the slide,
@@ -238,7 +242,7 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
                                     child: ExcludeSemantics(
                                       child: ClipRect(
                                         clipper: _RectClipper(slabRect),
-                                        child: row(onSlabColor, live: false),
+                                        child: inkRow,
                                       ),
                                     ),
                                   ),

@@ -1,107 +1,36 @@
-# mitlist — Frontend
+# The app
 
-Shared household coordination app. Flutter (Dart, Riverpod, go_router, Drift).
+Flutter for Android, iPhone and the web, from one codebase. Riverpod for state, go_router for routes, Drift (SQLite) for the copy on the device.
 
-## Setup
+## Run it
 
 ```bash
-cd frontend
+docker compose --profile dev up      # in the repository root: the database and the server
 flutter pub get
+flutter run
 ```
 
-Generated `*.g.dart` files are committed. To regenerate them, see "Regenerating
-generated code" in `AGENTS.md` (a temporary retrofit override is required).
+A debug build talks to `localhost:8000`. Everything else you can set is in [build settings](../docs/build-configuration.md).
 
-## Running
+## Check it
 
 ```bash
-flutter run                    # Run on connected device/emulator
-flutter run --release          # Release build
+dart analyze lib/
+flutter test test/<the files you touched>
 ```
 
-## Testing
+On Linux the tests need SQLite: `sudo apt install libsqlite3-dev`. After changing a Drift table, run `dart run build_runner build`; the generated files are committed. After changing the icon, run `node scripts/brand-icons.mjs` in `landing/`, then `dart run flutter_launcher_icons` here.
 
-### Prerequisites (Linux)
+## Where things are
 
-The test suite uses `NativeDatabase.memory()` (Drift/SQLite). On Linux the
-dynamic loader must be able to find `libsqlite3.so`. Install the dev package
-if it is not already present:
+| Folder in `lib/` | |
+| --- | --- |
+| `screens/`, `sheets/` | one folder per feature, and the bottom sheets |
+| `widgets/`, `theme/` | the design system: use its components and tokens, not raw Material |
+| `moments/` | motion and haptics |
+| `repositories/`, `storage/` | the local database and what waits to be sent |
+| `services/` | the API, the scanner, the words, notifications |
+| `providers/`, `models/` | Riverpod providers and data classes |
+| `l10n/` | five languages |
 
-```bash
-sudo apt install libsqlite3-dev   # Debian / Ubuntu
-```
-
-### Running tests
-
-```bash
-dart analyze lib/              # Static analysis
-flutter test                   # Run all tests
-flutter test --coverage        # With coverage
-```
-
-### Test patterns
-
-The test suite at `test/frontend_flows_test.dart` uses mocked services via Riverpod provider overrides:
-
-```dart
-await _pumpScreen(
-  tester,
-  child: const ChoresScreen(),
-  overrides: [
-    groupServiceProviderAsync.overrideWith((ref) async => fakeGroupService),
-    choreServiceProviderAsync.overrideWith((ref) async => fakeChoreService),
-  ],
-);
-```
-
-For screens with animations (shimmer, Lottie), use `_pumpAfter()` instead of `pumpAndSettle()`:
-
-```dart
-Future<void> _pumpAfter(WidgetTester tester) async {
-  for (var i = 0; i < 3; i++) await tester.pump(const Duration(milliseconds: 300));
-}
-```
-
-### Architecture
-
-```
-lib/
-  main.dart                     # Entry point
-  app.dart                      # MaterialApp.router, offline banner, error reporter
-  router.dart                   # GoRouter config (ShellRoute for bottom nav)
-  models/                       # Data classes with fromJson/toJson
-  services/                     # Dio API clients
-  providers/                    # Riverpod providers
-  repositories/                 # Drift + remote (offline-first)
-  screens/                      # One subfolder per feature
-  sheets/                       # Bottom sheet forms
-  widgets/                      # Design system components
-    hub/                        # Hub screen sub-widgets
-  theme/                        # Design tokens
-  utils/                        # Shared helpers
-  config/                       # API config, timeouts
-```
-
-### Key Libraries
-
-| Package | Purpose |
-|---------|---------|
-| `flutter_riverpod` | State management |
-| `go_router` | Declarative routing |
-| `drift` | Local SQLite caching |
-| `dio` | HTTP client |
-| `intl` | Date/number formatting |
-| `lottie` | Animated illustrations |
-| `qr_flutter` | QR code display |
-| `confetti` | Celebration effects |
-
-### Design Tokens
-
-- `mitlistColors` — Full palette in `theme/colors.dart`
-- `mitlistSpacing` — Spacing scale in `theme/spacing.dart`
-- `mitlistTypography` — Text styles in `theme/typography.dart`
-- `mitlistAnimations` — Duration/easing constants in `theme/animations.dart`
-- `mitlistShadows` — Shadow presets in `theme/shadows.dart`
-- `mitlistTheme` — Light/dark ThemeData in `theme/theme.dart`
-
-Always use these tokens instead of hardcoded values. See `AGENTS.md` for anti-patterns.
+[AGENTS.md](../AGENTS.md) has the rules behind them: how changes survive a lost connection, how the design system works, and what to avoid.

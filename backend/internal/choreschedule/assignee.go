@@ -2,6 +2,7 @@ package choreschedule
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -112,6 +113,12 @@ func (r DateRange) Contains(t time.Time) bool {
 	return !d.Before(Day(r.Start)) && !d.After(Day(r.End))
 }
 
+// AfterDay is every day after day: when someone whose last day it is is gone.
+func AfterDay(day time.Time) DateRange {
+	gone := day.AddDate(0, 0, 1)
+	return DateRange{Start: gone, End: gone.AddDate(100, 0, 0)}
+}
+
 // Presence is when a member could do chores: from the day they joined, less
 // their time away.
 type Presence struct {
@@ -133,6 +140,78 @@ type OpenTurn struct {
 	By     uuid.UUID
 	Due    time.Time
 	Points int
+}
+
+// Household is what fair picks in a household are made from, as it was read:
+// before anyone needs to know what day it is there (see Ledger).
+type Household struct {
+	Zone    string // its time zone
+	Members map[uuid.UUID]Presence
+	Away    []Holiday
+	Done    []Done
+	Open    []OpenTurn
+}
+
+// Has says whether id lives there now.
+func (h *Household) Has(id uuid.UUID) bool {
+	_, here := h.Members[id]
+	return here
+}
+
+// Holiday is time away of a member's.
+type Holiday struct {
+	Of   uuid.UUID
+	Days DateRange
+}
+
+// AwayOn is the household once user is away on days, instead of any time away
+// of theirs that had not ended by then.
+func (h *Household) AwayOn(user uuid.UUID, days DateRange) {
+	kept := h.Away[:0:0]
+	for _, a := range h.Away {
+		if a.Of == user && !a.Days.End.Before(days.Start) {
+			if !a.Days.Start.Before(days.Start) {
+				continue
+			}
+			a.Days.End = days.Start.AddDate(0, 0, -1)
+		}
+		kept = append(kept, a)
+	}
+	h.Away = append(kept, Holiday{Of: user, Days: days})
+}
+
+// LeavingOn is the household once user's last day in it is day.
+func (h *Household) LeavingOn(user uuid.UUID, day time.Time) {
+	if p, here := h.Members[user]; here {
+		p.Away = []DateRange{AfterDay(day)}
+		h.Members[user] = p
+	}
+}
+
+// ReadBack is how far back a Household has to be read for the ledger of today
+// or of any day of the week before it, wherever the household is.
+const ReadBack = FairnessWindowDays + 9
+
+// Ledger is the household's ledger for the window ending on today (a time in
+// its zone).
+func (h *Household) Ledger(today time.Time) *Ledger {
+	l := NewLedger(today)
+	for id, p := range h.Members {
+		l.Members[id] = Presence{Joined: p.Joined.In(today.Location()), Away: slices.Clone(p.Away)}
+	}
+	for _, a := range h.Away {
+		if p, ok := l.Members[a.Of]; ok && !a.Days.End.Before(l.First) {
+			p.Away = append(p.Away, a.Days)
+			l.Members[a.Of] = p
+		}
+	}
+	for _, d := range h.Done {
+		if !d.Day.Before(l.First) {
+			l.Done = append(l.Done, d)
+		}
+	}
+	l.Open = slices.Clone(h.Open)
+	return l
 }
 
 // Ledger is a household's recent work, the turns it has open and its

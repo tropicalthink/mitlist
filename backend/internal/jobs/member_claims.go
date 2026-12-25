@@ -22,13 +22,9 @@ type MemberClaims struct {
 
 // NewMemberClaims creates the job.
 func NewMemberClaims(db repositories.DBTX, hub *sse.Hub, log *logger.Logger) *MemberClaims {
-	groups := repositories.NewGroupRepository(db)
 	svc := services.NewMemberClaimService(repositories.NewMemberClaimRepository(db),
-		repositories.NewFinanceRepo(db), groups)
+		repositories.NewFinanceRepo(db), repositories.NewGroupRepository(db))
 	svc.SetHub(hub)
-	// A merge takes the guest out of the chore rotations here too.
-	svc.SetMemberOrderSyncer(services.NewChoreService(
-		repositories.NewChoreRepository(db), groups, repositories.NewListRepository(db)))
 	return &MemberClaims{db: db, service: svc, log: log}
 }
 

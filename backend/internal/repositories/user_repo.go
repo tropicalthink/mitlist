@@ -2,13 +2,17 @@ package repositories
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // UserRepository provides data access for users.
@@ -31,45 +35,36 @@ func (r *UserRepository) HasActiveAccount(ctx context.Context) (bool, error) {
 
 // Create inserts a new user and populates generated fields.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
+	return insertingUser(user).Run(ctx, r.db)
+}
+
+// CreateGuest creates a guest with their language and time zone ("" for
+// unknown), and opens their session, all or nothing.
+func (r *UserRepository) CreateGuest(ctx context.Context, user *models.User, timeZone string, session ...trip.Statement) error {
+	return trip.Save(ctx, r.db, append([]trip.Statement{insertingUser(user), {
+		SQL:  `UPDATE users SET language = $2, time_zone = NULLIF($3, '') WHERE id = $1`,
+		Args: []any{user.ID, user.Language, timeZone},
+	}}, session...)...)
+}
+
+func insertingUser(user *models.User) trip.Statement {
 	if user.ID == uuid.Nil {
 		user.ID = uuid.New()
 	}
 	now := time.Now().UTC()
 	user.CreatedAt = now
 	user.UpdatedAt = now
-
-	query := `
+	return trip.Statement{SQL: `
 		INSERT INTO users (id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
-	`
-	return r.db.QueryRow(ctx, query,
-		user.ID,
-		user.Email,
-		user.PasswordHash,
-		user.FirstName,
-		user.LastName,
-		user.AvatarURL,
-		user.IsActive,
-		user.IsVerified,
-		user.IsGuest,
-		user.TipsEmailsEnabled,
-		user.CreatedAt,
-		user.UpdatedAt,
-	).Scan(
-		&user.ID,
-		&user.Email,
-		&user.PasswordHash,
-		&user.FirstName,
-		&user.LastName,
-		&user.AvatarURL,
-		&user.IsActive,
-		&user.IsVerified,
-		&user.IsGuest,
-		&user.TipsEmailsEnabled,
-		&user.CreatedAt,
-		&user.UpdatedAt,
-	)
+	`,
+		Args: []any{user.ID, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.AvatarURL, user.IsActive,
+			user.IsVerified, user.IsGuest, user.TipsEmailsEnabled, user.CreatedAt, user.UpdatedAt},
+		Scan: func(row pgx.Row) error {
+			return row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName, &user.AvatarURL, &user.IsActive,
+				&user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt)
+		}}
 }
 
 // GetByID retrieves a user by ID, excluding soft-deleted records.
@@ -104,6 +99,22 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Use
 	return &user, nil
 }
 
+// accessStands is whether the access token $2, issued at $3, of a users row
+// still counts.
+const accessStands = `deleted_at IS NULL
+			AND is_active
+			AND auth_valid_after <= $3
+			AND NOT EXISTS (
+				SELECT 1 FROM auth_access_revocations r
+				WHERE r.jti = $2 AND r.expires_at > NOW()
+			)`
+
+// ProvesAccess is a statement that refuses unless GetByAccessToken would let
+// the user in, to change things too (services: active and verified).
+func (r *UserRepository) ProvesAccess(id uuid.UUID, jti string, issuedAt time.Time) trip.Statement {
+	return trip.Check(trip.ErrWaits, `EXISTS (SELECT 1 FROM users WHERE id = $1 AND is_verified AND `+accessStands+`)`, id, jti, issuedAt)
+}
+
 // GetByAccessToken loads a user and atomically evaluates the persistent access
 // token predicates that would otherwise require a separate database round trip.
 func (r *UserRepository) GetByAccessToken(
@@ -116,13 +127,12 @@ func (r *UserRepository) GetByAccessToken(
 		SELECT id, email, password_hash, first_name, last_name, avatar_url,
 			is_active, is_verified, is_guest, tips_emails_enabled, language, created_at, updated_at,
 			last_active_at,
-			deleted_at IS NULL
-			AND is_active
-			AND auth_valid_after <= $3
-			AND NOT EXISTS (
-				SELECT 1 FROM auth_access_revocations r
-				WHERE r.jti = $2 AND r.expires_at > NOW()
-			) AS access_active
+			` + accessStands + ` AS access_active,
+			ARRAY(
+				SELECT gm.group_id FROM group_memberships gm
+				WHERE gm.user_id = users.id AND ` + livesThere + `
+			) AS households,
+			guest_last_seen_at
 		FROM users
 		WHERE id = $1
 	`
@@ -144,6 +154,8 @@ func (r *UserRepository) GetByAccessToken(
 		&user.UpdatedAt,
 		&user.LastActiveAt,
 		&accessActive,
+		&user.Households,
+		&user.GuestLastSeenAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -282,7 +294,20 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // tokens stop working immediately, and revokes refresh sessions and recovery
 // credentials in the same transaction. The account leaves every household it
 // was in; the households it left are returned for the caller to tell.
-func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
+func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) (left []EndedMembership, err error) {
+	// It touches rows in every corner of a household, so a housemate saving
+	// something right then can end up waiting for it while it waits for them.
+	// The database breaks one off; the person who pressed Delete need not know.
+	for range 3 {
+		left, err = r.softDelete(ctx, id)
+		if pgErr := (*pgconn.PgError)(nil); !errors.As(err, &pgErr) || pgErr.Code != pgerrcode.DeadlockDetected {
+			break
+		}
+	}
+	return left, err
+}
+
+func (r *UserRepository) softDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -309,6 +334,7 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedM
 var personalDataQueries = []string{
 	`DELETE FROM auth_sessions WHERE user_id = ANY($1)`,
 	`DELETE FROM password_reset_tokens WHERE user_id = ANY($1)`,
+	`DELETE FROM letters WHERE user_id = ANY($1)`,
 	`DELETE FROM email_verification_tokens WHERE user_id = ANY($1)`,
 	`DELETE FROM oauth_accounts WHERE user_id = ANY($1)`,
 	`DELETE FROM oauth_handoffs WHERE user_id = ANY($1)`,
@@ -332,6 +358,11 @@ var personalDataQueries = []string{
 	`DELETE FROM chat_sessions WHERE user_id = ANY($1)`,
 	// When they were away from home (chore away mode).
 	`DELETE FROM member_away WHERE user_id = ANY($1)`,
+	// What the service's team said about them (internal/people). That somebody
+	// looked stays written down; why, which may name them, does not, except
+	// for the deletion itself.
+	`DELETE FROM people_labels WHERE user_id = ANY($1)`,
+	`UPDATE people_log SET why = '' WHERE person_id = ANY($1) AND action <> 'delete'`,
 	// Which floor or kitchen they lived in (sections, plans/064).
 	`DELETE FROM household_section_members WHERE user_id = ANY($1)`,
 	// Synced personal calendars (and their encrypted ICS links): the
@@ -353,6 +384,16 @@ var personalDataQueries = []string{
 // and the guest cleanup job both retire accounts through it. It returns how
 // many accounts it anonymized and the households they left.
 func AnonymizeAccounts(ctx context.Context, db DBTX, ids []uuid.UUID, now time.Time) (int64, []EndedMembership, error) {
+	// The households before the accounts. Whoever holds a household and then
+	// names one of its people (a list charged as an expense, on a connection
+	// of its own) waited for this, and this for them: ten seconds in which
+	// nobody could change anything there, and then both failed.
+	if _, err := db.Exec(ctx, `
+		SELECT 1 FROM groups
+		WHERE id IN (SELECT group_id FROM group_memberships WHERE left_at IS NULL AND user_id = ANY($1))
+		ORDER BY id FOR UPDATE`, ids); err != nil {
+		return 0, nil, fmt.Errorf("lock households: %w", err)
+	}
 	cmd, err := db.Exec(ctx, `
 		UPDATE users
 		SET email = 'deleted+' || id::text || '@deleted.invalid',
@@ -405,6 +446,27 @@ func (r *UserRepository) HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid
 }
 
 // SetTimeZone stores the IANA zone the user's device reported.
+// ProfileEdit is what goes with an edit of a person's profile.
+type ProfileEdit struct {
+	// Language says that user.Language is a new one, nil included.
+	Language bool
+	// TimeZone is their device's, nil when it was not said.
+	TimeZone *string
+}
+
+// UpdateProfile saves how a person is shown and what they chose, all or
+// nothing, and nothing else of them.
+func (r *UserRepository) UpdateProfile(ctx context.Context, user *models.User, with ProfileEdit) error {
+	user.UpdatedAt = time.Now().UTC()
+	return trip.Some(notFound("user"), `
+		UPDATE users
+		SET first_name = $2, last_name = $3, avatar_url = $4, tips_emails_enabled = $5, updated_at = $6,
+		    language = CASE WHEN $7 THEN $8 ELSE language END, time_zone = COALESCE($9, time_zone)
+		WHERE id = $1 AND deleted_at IS NULL`,
+		user.ID, user.FirstName, user.LastName, user.AvatarURL, user.TipsEmailsEnabled, user.UpdatedAt,
+		with.Language, user.Language, with.TimeZone).Run(ctx, r.db)
+}
+
 func (r *UserRepository) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
 	_, err := r.db.Exec(ctx, `UPDATE users SET time_zone = $2 WHERE id = $1 AND deleted_at IS NULL`, id, zone)
 	return err
@@ -440,6 +502,10 @@ func (r *UserRepository) TouchActivity(ctx context.Context, id uuid.UUID) error 
 	return err
 }
 
+// ErrGuestStaysOff means coming back does not wake this guest: they were
+// switched off by hand, or are past the grace period.
+var ErrGuestStaysOff = errors.New("guest is not eligible for reactivation")
+
 // ReactivateGuest unlocks a guest only during the recovery grace period. The
 // caller must already possess a valid refresh session; this method is not
 // exposed as a standalone unauthenticated recovery operation.
@@ -456,7 +522,7 @@ func (r *UserRepository) ReactivateGuest(ctx context.Context, id uuid.UUID) erro
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("guest is not eligible for reactivation")
+		return ErrGuestStaysOff
 	}
 	return nil
 }

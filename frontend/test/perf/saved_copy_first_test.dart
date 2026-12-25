@@ -87,7 +87,8 @@ class _MemoryStore implements ResponseCacheStore {
   Future<CachedResponseBody?> read(String key) async => rows[key];
 
   @override
-  Future<void> write(String key, int statusCode, String bodyJson) async {
+  Future<void> write(String key, int statusCode, String bodyJson,
+      {String? etag}) async {
     rows[key] = CachedResponseBody(
       statusCode: statusCode,
       bodyJson: bodyJson,

@@ -2,13 +2,13 @@ package services
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 type homeGroupReader interface {
@@ -28,12 +28,13 @@ type homeMealPlanReader interface {
 }
 
 type homeRecipeReader interface {
-	getRecipesForMember(context.Context, uuid.UUID, uuid.UUID, []uuid.UUID) (map[uuid.UUID]*models.Recipe, error)
+	recipesOfMealsForMember(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error)
 }
 
 // HomeService builds the data needed for the initial household screen in one
-// authenticated request. GroupService proves membership once; package-private
-// feature reads then reuse that proof while preserving their other rules.
+// authenticated request. GroupService proves membership once, beside the
+// package-private feature reads: what they read is given out only with that
+// proof, and they keep their other rules.
 type HomeService struct {
 	groups    homeGroupReader
 	activity  homeActivityReader
@@ -68,66 +69,53 @@ func (s *HomeService) GetSnapshot(
 	date time.Time,
 	activity models.ActivityIncludes,
 ) (*models.HomeSnapshot, error) {
-	group, err := s.groups.GetGroup(ctx, user.ID, groupID)
-	if err != nil {
-		return nil, err
-	}
-
 	snapshot := &models.HomeSnapshot{
-		Group:        group,
 		Activities:   make([]models.ActivityEvent, 0),
 		PinwallPosts: make([]models.PinwallPost, 0),
 		TodayMeals:   make([]models.HomeMeal, 0),
 	}
 
-	var wg sync.WaitGroup
-	// Each section fails alone, a panic included: outside the request's own
-	// goroutine one would take the server down.
-	section := func(name string, failed *bool, read func()) {
-		wg.Go(func() {
-			if err := safego.Run(name, read); err != nil {
+	reads := []func(context.Context) error{func(ctx context.Context) (err error) {
+		snapshot.Group, err = s.groups.GetGroup(ctx, user.ID, groupID)
+		return err
+	}}
+	// Each section fails alone, a panic included.
+	section := func(name string, failed *bool, read func(context.Context) error) {
+		reads = append(reads, func(ctx context.Context) error {
+			var err error
+			if panicked := safego.Run(name, func() { err = read(ctx) }); panicked != nil || err != nil {
 				*failed = true
 			}
+			return nil
 		})
 	}
-	section("home activity", &snapshot.ActivityError, func() {
-		page, sectionErr := s.activity.readActivityForMember(ctx, groupID, ActivityRead{Limit: 10, Include: activity})
-		if sectionErr != nil {
-			snapshot.ActivityError = true
-			return
+	section("home activity", &snapshot.ActivityError, func(ctx context.Context) error {
+		page, err := s.activity.readActivityForMember(ctx, groupID, ActivityRead{Limit: 10, Include: activity})
+		if err == nil {
+			snapshot.Activities = page.Events
 		}
-		snapshot.Activities = page.Events
+		return err
 	})
-	section("home pinwall", &snapshot.PinwallError, func() {
-		posts, sectionErr := s.pinwall.listPostsForMember(ctx, user, groupID, 50, 0)
-		if sectionErr != nil {
-			snapshot.PinwallError = true
-			return
+	section("home pinwall", &snapshot.PinwallError, func(ctx context.Context) error {
+		posts, err := s.pinwall.listPostsForMember(ctx, user, groupID, 50, 0)
+		if err == nil {
+			snapshot.PinwallPosts = posts
 		}
-		snapshot.PinwallPosts = posts
+		return err
 	})
-	section("home meals", &snapshot.TodayMealError, func() {
-		plans, sectionErr := s.mealPlans.listMealPlansForMember(ctx, groupID, date, date)
-		if sectionErr != nil {
-			snapshot.TodayMealError = true
-			return
-		}
-		recipeIDs := make([]uuid.UUID, 0, len(plans))
-		seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
-		for i := range plans {
-			id := plans[i].RecipeID
-			if id == nil {
-				continue
-			}
-			if _, seen := seenRecipes[*id]; seen {
-				continue
-			}
-			seenRecipes[*id] = struct{}{}
-			recipeIDs = append(recipeIDs, *id)
-		}
-		recipes, recipeErr := s.recipes.getRecipesForMember(ctx, user.ID, groupID, recipeIDs)
-		if recipeErr != nil {
-			recipes = nil
+	section("home meals", &snapshot.TodayMealError, func(ctx context.Context) error {
+		var plans []models.MealPlan
+		var recipes map[uuid.UUID]*models.Recipe
+		err := trip.Together(ctx, func(ctx context.Context) (err error) {
+			plans, err = s.mealPlans.listMealPlansForMember(ctx, groupID, date, date)
+			return err
+		}, func(ctx context.Context) error {
+			// Without their recipes the meals still show.
+			recipes, _ = s.recipes.recipesOfMealsForMember(ctx, user.ID, groupID, date, date)
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 		meals := make([]models.HomeMeal, len(plans))
 		for i := range plans {
@@ -137,8 +125,10 @@ func (s *HomeService) GetSnapshot(
 			}
 		}
 		snapshot.TodayMeals = meals
+		return nil
 	})
-	wg.Wait()
-
+	if err := trip.Together(ctx, reads...); err != nil {
+		return nil, err
+	}
 	return snapshot, nil
 }

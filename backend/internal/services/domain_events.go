@@ -9,6 +9,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // publishDomainEvent is the common service-side event boundary. Domain events
@@ -38,6 +39,17 @@ func publishDomainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, paylo
 	}
 }
 
+// accessEnds is the event that ends someone's streams and tells the
+// household: save goes with the change that ends their access, tell after it
+// (sse.Hub.Along).
+func accessEnds(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (save []trip.Statement, tell func()) {
+	event, ok := domainEvent(hub, eventType, groupID, payload)
+	if !ok {
+		return nil, func() {}
+	}
+	return hub.Along(event)
+}
+
 func domainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (sse.Event, bool) {
 	if hub == nil || groupID == uuid.Nil {
 		return sse.Event{}, false
@@ -55,11 +67,31 @@ func domainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[
 // leaving through the household.
 func PublishMembersLeft(hub *sse.Hub, left []repositories.EndedMembership) {
 	for _, m := range left {
-		payload := map[string]string{"user_id": m.UserID.String()}
-		publishDomainEvent(hub, "member:left", m.GroupID, payload)
-		// Their calendar shares with the household ended with the membership.
-		publishDomainEvent(hub, EventCalendarExternalChanged, m.GroupID, payload)
+		publishMemberGone(hub, "member:left", m.GroupID, map[string]string{"user_id": m.UserID.String()})
 	}
+}
+
+// publishMemberGone tells a household that someone no longer lives there, and
+// what went with them, as open screens read their own part again only for an
+// event about it: the calendars they shared, the turns housemates now have,
+// the dinners nobody cooks yet.
+func publishMemberGone(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) {
+	publishDomainEvent(hub, eventType, groupID, payload)
+	publishWentWith(hub, groupID, payload["user_id"])
+}
+
+// publishWentWith is publishMemberGone's news of what went with userID.
+func publishWentWith(hub *sse.Hub, groupID uuid.UUID, userID string) {
+	publishDomainEvent(hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID})
+	publishDomainEvent(hub, "chore:updated", groupID, map[string]string{"group_id": groupID.String()})
+	publishDomainEvent(hub, "meal_plan:updated", groupID, map[string]string{"group_id": groupID.String()})
+}
+
+// publishStay tells a household that a member's last day or time away changed.
+// Whose turn comes next depends on it, so chores are read again too.
+func publishStay(hub *sse.Hub, groupID, userID uuid.UUID) {
+	publishDomainEvent(hub, "member:stay_changed", groupID, map[string]string{"user_id": userID.String()})
+	publishDomainEvent(hub, "chore:updated", groupID, map[string]string{"group_id": groupID.String()})
 }
 
 type writerKey struct{}
@@ -80,7 +112,9 @@ func publishDomainEventFrom(ctx context.Context, hub *sse.Hub, eventType string,
 		payload["client_id"] = clientID
 	}
 	event, ok := domainEvent(hub, eventType, groupID, payload)
-	if !ok {
+	// A change that found nothing to write has not been let through by a write
+	// yet: it may be a repeat, or from someone signed out.
+	if !ok || trip.Permitted(ctx) != nil {
 		return
 	}
 	if held, _ := ctx.Value(deferredEventsKey{}).(*deferredEvents); held.hold(hub, event) {

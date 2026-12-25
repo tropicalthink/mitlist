@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -91,7 +92,7 @@ func TestRecipeRepo_GetRecipesByIDs(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestRecipeRepo_GetReadableRecipesByIDs(t *testing.T) {
+func TestRecipeRepo_GetReadableRecipesOfMeals(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewRecipeRepo(mock)
 	id := fixedUUID()
@@ -99,11 +100,13 @@ func TestRecipeRepo_GetReadableRecipesByIDs(t *testing.T) {
 	groupID := uuid.New()
 	rows := pgxmock.NewRows(recipeCols()).AddRow(recipeRow(id, userID)...)
 
-	mock.ExpectQuery("SELECT .* FROM recipes r WHERE r.id = ANY.*recipe_shares").
-		WithArgs([]uuid.UUID{id}, userID, groupID).
+	from := time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
+	to := from.AddDate(0, 0, 6)
+	mock.ExpectQuery("SELECT .* FROM recipes r WHERE r.id IN .*meal_plans.*recipe_shares").
+		WithArgs(userID, groupID, from, to).
 		WillReturnRows(rows)
 
-	recipes, err := repo.GetReadableRecipesByIDs(context.Background(), []uuid.UUID{id}, userID, groupID)
+	recipes, err := repo.GetReadableRecipesOfMeals(context.Background(), userID, groupID, from, to)
 	require.NoError(t, err)
 	require.Len(t, recipes, 1)
 	assert.Equal(t, "Pasta", recipes[id].Title)
@@ -221,13 +224,13 @@ func TestRecipeRepo_DeleteRecipe(t *testing.T) {
 	mock.ExpectExec("DELETE FROM recipe_steps WHERE recipe_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
-	mock.ExpectExec("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers'").
+	planID, reused, groupID := uuid.New(), uuid.New(), uuid.New()
+	mock.ExpectQuery("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers' RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-	planID, groupID := uuid.New(), uuid.New()
-	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id").
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}).AddRow(reused, groupID, models.MealKindLeftovers))
+	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id"}).AddRow(planID, groupID))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}).AddRow(planID, groupID, models.MealKindRecipe))
 	mock.ExpectExec("DELETE FROM recipes WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
@@ -235,9 +238,10 @@ func TestRecipeRepo_DeleteRecipe(t *testing.T) {
 
 	plans, err := repo.DeleteRecipe(context.Background(), id)
 	require.NoError(t, err)
-	require.Len(t, plans, 1)
-	assert.Equal(t, planID, plans[0].ID)
-	assert.Equal(t, groupID, plans[0].GroupID)
+	assert.Equal(t, []models.MealPlan{
+		{ID: reused, GroupID: groupID, Kind: models.MealKindLeftovers},
+		{ID: planID, GroupID: groupID, Kind: models.MealKindRecipe},
+	}, plans)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -253,15 +257,15 @@ func TestRecipeRepo_DeleteRecipe_NotFound(t *testing.T) {
 	mock.ExpectExec("DELETE FROM recipe_steps WHERE recipe_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
-	mock.ExpectExec("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers'").
+	mock.ExpectQuery("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers' RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id").
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}))
+	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id, kind").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id"}))
+		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id", "kind"}))
 	mock.ExpectExec("DELETE FROM recipes WHERE id = .*").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 
 	_, err := repo.DeleteRecipe(context.Background(), id)
@@ -602,7 +606,7 @@ func TestRecipeRepo_DeleteCollection_NotFound(t *testing.T) {
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 	mock.ExpectExec("DELETE FROM collections WHERE id = .*").
 		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 
 	err := repo.DeleteCollection(context.Background(), id)

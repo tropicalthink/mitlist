@@ -14,6 +14,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
 )
 
@@ -24,7 +25,7 @@ func TestGuestService_CreateGuestForIdentity_KeepsWhatThePersonBrought(t *testin
 	userRepo := new(mocks.MockUserRepo)
 	authRepo := new(mocks.MockAuthRepo)
 	jwtSvc := new(mocks.MockJWTService)
-	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, authRepo, nil)
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, authRepo)
 
 	authRepo.On("ReserveLoginAttempt", ctx, mock.Anything, mock.Anything, mock.Anything).Return(true, nil)
 	userRepo.On("Create", ctx, mock.MatchedBy(func(u *models.User) bool { return u.FirstName == "Sam" && u.IsGuest })).Return(nil)
@@ -84,7 +85,7 @@ func TestGuestService_CreateGuestForIdentity_HourlyAndDeviceBudgets(t *testing.T
 	t.Run("a spent device budget refuses", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
-		svc := NewGuestServiceWithAuth(userRepo, nil, nil, authRepo, nil)
+		svc := NewGuestServiceWithAuth(userRepo, nil, nil, authRepo)
 		svc.SetLimits(GuestLimits{PerIPHour: 10, PerDeviceDay: 5})
 		authRepo.On("ReserveLoginAttempt", ctx, guestQuotaKey("device", device), 5, 24*time.Hour).Return(false, nil)
 
@@ -96,7 +97,7 @@ func TestGuestService_CreateGuestForIdentity_HourlyAndDeviceBudgets(t *testing.T
 	t.Run("a spent hourly IP budget refuses", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)
-		svc := NewGuestServiceWithAuth(userRepo, nil, nil, authRepo, nil)
+		svc := NewGuestServiceWithAuth(userRepo, nil, nil, authRepo)
 		svc.SetLimits(GuestLimits{PerIPHour: 10, PerDeviceDay: 5})
 		// Not a UUID: no device budget is asked for at all.
 		authRepo.On("ReserveLoginAttempt", ctx, guestQuotaKey("ip-hour", "203.0.113.5"), 10, time.Hour).Return(false, nil)
@@ -118,6 +119,15 @@ func (c *countingLimits) ReserveLoginAttempt(_ context.Context, id string, limit
 	return c.counts[id] <= limit, nil
 }
 
+func (c *countingLimits) ReserveLoginAttempts(ctx context.Context, limits ...repositories.LoginLimit) (bool, error) {
+	for _, l := range limits {
+		if allowed, _ := c.ReserveLoginAttempt(ctx, l.Identifier, l.Limit, l.Window); !allowed {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // Phones behind one carrier address (carrier-grade NAT) each start a guest:
 // the per-install budget holds them, so the address's hourly limit for them
 // is looser than for requests without an install id, which still stop at
@@ -128,7 +138,7 @@ func TestGuestService_CreateGuestForIdentity_SharedAddress(t *testing.T) {
 	userRepo := new(mocks.MockUserRepo)
 	jwtSvc := new(mocks.MockJWTService)
 	limits := &countingLimits{MockAuthRepo: new(mocks.MockAuthRepo), counts: map[string]int{}}
-	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits, nil)
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits)
 	svc.SetLimits(GuestLimits{PerIPHour: 10, PerDeviceDay: 5, PerIPHourWithInstall: 50})
 	userRepo.On("Create", ctx, mock.AnythingOfType("*models.User")).Return(nil)
 	jwtSvc.On("GenerateTokenPair", mock.Anything, mock.Anything).Return("access", "refresh", nil)
@@ -165,7 +175,7 @@ func TestGuestService_CreateGuestForIdentity_SharedAddressDailyCeiling(t *testin
 	userRepo := new(mocks.MockUserRepo)
 	jwtSvc := new(mocks.MockJWTService)
 	limits := &countingLimits{MockAuthRepo: new(mocks.MockAuthRepo), counts: map[string]int{}}
-	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits, nil)
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits)
 	svc.SetLimits(GuestLimits{PerIPHour: 10, PerDeviceDay: 5})
 	userRepo.On("Create", ctx, mock.AnythingOfType("*models.User")).Return(nil)
 	jwtSvc.On("GenerateTokenPair", mock.Anything, mock.Anything).Return("access", "refresh", nil)
@@ -185,7 +195,7 @@ func TestGuestService_CreateGuestForIdentity_NoDeviceBudgetNoLooserAddress(t *te
 	userRepo := new(mocks.MockUserRepo)
 	jwtSvc := new(mocks.MockJWTService)
 	limits := &countingLimits{MockAuthRepo: new(mocks.MockAuthRepo), counts: map[string]int{}}
-	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits, nil)
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits)
 	svc.SetLimits(GuestLimits{PerIPHour: 10, PerIPHourWithInstall: 50})
 	userRepo.On("Create", ctx, mock.AnythingOfType("*models.User")).Return(nil)
 	jwtSvc.On("GenerateTokenPair", mock.Anything, mock.Anything).Return("access", "refresh", nil)

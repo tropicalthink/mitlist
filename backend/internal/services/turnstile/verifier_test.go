@@ -79,15 +79,23 @@ func TestVerifyRejectsUnsuccessfulAndMalformed(t *testing.T) {
 	}
 }
 
-func TestVerifyRejectsNon200(t *testing.T) {
+// Cloudflare being away is not a verdict on the person.
+func TestVerifyTellsAnOutageFromARefusal(t *testing.T) {
+	status := http.StatusInternalServerError
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusInternalServerError)
+		w.WriteHeader(status)
 	}))
-	defer srv.Close()
-
 	v := NewForTesting("shh", srv.URL, srv.Client())
+	if _, err := v.Verify(context.Background(), "client-token", ""); err != ErrUnavailable {
+		t.Fatalf("500: want ErrUnavailable, got %v", err)
+	}
+	status = http.StatusBadRequest
 	if _, err := v.Verify(context.Background(), "client-token", ""); err != ErrInvalid {
-		t.Fatalf("want ErrInvalid, got %v", err)
+		t.Fatalf("400: want ErrInvalid, got %v", err)
+	}
+	srv.Close()
+	if _, err := v.Verify(context.Background(), "client-token", ""); err != ErrUnavailable {
+		t.Fatalf("no answer: want ErrUnavailable, got %v", err)
 	}
 }
 

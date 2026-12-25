@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/api"
@@ -143,6 +145,42 @@ func TestSimultaneousJoinsCannotBothTakeTheLastFreeSeat(t *testing.T) {
 	count, err := repositories.NewBillingRepository(testDB).CountGroupMembers(ctx, house.ID)
 	require.NoError(t, err)
 	require.Equal(t, 2, count)
+}
+
+// More people join at once than the server has database connections: each held
+// one while the first in line needed a second, and nobody got in.
+func TestMorePeopleJoinAtOnceThanThereAreConnections(t *testing.T) {
+	clearTables(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	cfg := testDB.Config()
+	cfg.MaxConns = 4
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	require.NoError(t, err)
+	defer pool.Close()
+	houses, users := repositories.NewGroupRepository(pool), repositories.NewUserRepository(pool)
+	groups := services.NewGroupService(houses, users)
+	groups.SetMemberGate(services.NewBillingService(
+		repositories.NewBillingRepository(pool), houses, users, nil, nil, nil, services.BillingConfig{FreeMemberLimit: 100},
+	))
+	owner := createTestUser(t, "dorm-owner@example.com", "Password123!")
+	house := createGroceryTestGroup(t, owner.ID, "Dormitory")
+	invite, err := groups.InviteMember(ctx, owner.ID, house.ID, "member")
+	require.NoError(t, err)
+
+	errs, start := make(chan error, 12), make(chan struct{})
+	for i := range cap(errs) {
+		user := createTestUser(t, fmt.Sprintf("dorm-%d@example.com", i), "Password123!")
+		go func() {
+			<-start
+			_, err := groups.JoinGroup(ctx, user.ID, invite.Code)
+			errs <- err
+		}()
+	}
+	close(start)
+	for range cap(errs) {
+		assert.NoError(t, <-errs)
+	}
 }
 
 // A remembered delivery id only serves to spot a redelivery, and no provider

@@ -9,7 +9,6 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/pushrelay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
-	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services"
 	appstoresvc "github.com/mitlist-app/mitlist/internal/services/appstore"
 	fxsvc "github.com/mitlist-app/mitlist/internal/services/fx"
@@ -22,14 +21,18 @@ import (
 	pushservice "github.com/mitlist-app/mitlist/internal/services/push"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // Container owns application infrastructure and lazily-created singletons.
 type Container struct {
 	cfg    *config.Config
-	db     *pgxpool.Pool
+	db     *trip.DB
 	logger *logger.Logger
+
+	lettersOnce lettersOnce
 
 	passwordOnce    sync.Once
 	passwordService *passwordservice.Service
@@ -226,21 +229,25 @@ type Container struct {
 
 // New wires shared infrastructure into a dependency container.
 func New(cfg *config.Config, dbPool *pgxpool.Pool, log *logger.Logger) *Container {
-	return &Container{
-		cfg:    cfg,
-		db:     dbPool,
-		logger: log,
+	c := &Container{cfg: cfg, logger: log}
+	if dbPool != nil {
+		c.db = trip.New(dbPool)
 	}
+	return c
 }
 
-// Config returns the application configuration.
-func (c *Container) Config() *config.Config {
-	return c.cfg
-}
-
-// DB returns the PostgreSQL connection pool.
-func (c *Container) DB() *pgxpool.Pool {
+// DB returns the database as repositories use it: the pool, with queries that
+// can travel together.
+func (c *Container) DB() *trip.DB {
 	return c.db
+}
+
+// Pool returns the PostgreSQL connection pool itself.
+func (c *Container) Pool() *pgxpool.Pool {
+	if c.db == nil {
+		return nil
+	}
+	return c.db.Pool()
 }
 
 // Logger returns the application logger.
@@ -259,7 +266,7 @@ func (c *Container) Password() *passwordservice.Service {
 // JWT returns the singleton JWT service.
 func (c *Container) JWT() *jwtservice.Service {
 	c.jwtOnce.Do(func() {
-		c.jwtService = jwtservice.New(c.cfg, c.db)
+		c.jwtService = jwtservice.New(c.cfg, c.Pool())
 	})
 	return c.jwtService
 }
@@ -289,7 +296,8 @@ func (c *Container) PushRelay() *pushrelay.Client {
 		}
 		client, err := pushrelay.NewClient(c.cfg.PushRelayURL, c.cfg.SecretKey)
 		if err != nil {
-			c.logger.Error().Err(err).Msg("push relay is misconfigured; mobile push is off")
+			c.logger.Warn().Err(err).Msg("push relay is misconfigured; mobile push is off")
+			watch.Here().Broken(watch.PushRelay, err)
 			return
 		}
 		if c.cfg.FirebaseServiceAccount != "" || c.cfg.APNSKeyP8 != "" {
@@ -465,8 +473,8 @@ func (c *Container) ListItemAttachmentRepo() *repositories.ListItemAttachmentRep
 // UserService returns the singleton user service.
 func (c *Container) UserService() *services.UserService {
 	c.userServiceOnce.Do(func() {
-		c.userService = services.NewUserService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.Password(), c.Mail())
-		c.userService.SetFrontendURL(c.cfg.FrontendURL)
+		c.userService = services.NewUserService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.Password())
+		c.userService.SetLetters(c.Letters())
 		c.userService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.userService.SetBillingStopper(c.BillingService())
 		c.userService.SetHub(c.SSEHub())
@@ -499,7 +507,6 @@ func (c *Container) MemberClaimService() *services.MemberClaimService {
 	c.memberClaimOnce.Do(func() {
 		c.memberClaim = services.NewMemberClaimService(repositories.NewMemberClaimRepository(c.DB()), c.FinanceRepo(), c.GroupRepo())
 		c.memberClaim.SetHub(c.SSEHub())
-		c.memberClaim.SetMemberOrderSyncer(c.ChoreService())
 		c.memberClaim.SetDispatcher(c.NotificationService())
 	})
 	return c.memberClaim
@@ -512,9 +519,6 @@ func (c *Container) GroupService() *services.GroupService {
 		c.groupService.SetHub(c.SSEHub())
 		c.groupService.SetFiles(c.AttachmentService())
 		c.groupService.SetInviteGuessGuard(c.InviteGuessGuard())
-		// Chore rotations follow membership, so a chore created before
-		// someone joined still reaches them (plans/048 stage 1).
-		c.groupService.SetMemberOrderSyncer(c.ChoreService())
 		// "Moved out" tells the person asked about (D-82).
 		c.groupService.SetDispatcher(c.NotificationService())
 		// Only gate household growth when billing is actually configured; a
@@ -623,8 +627,9 @@ func (c *Container) AppleClient() *oauthclient.AppleClient {
 // GuestService returns the singleton guest service.
 func (c *Container) GuestService() *services.GuestService {
 	c.guestServiceOnce.Do(func() {
-		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo(), c.Mail())
-		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
+		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo())
+		c.guestService.SetLetters(c.Letters())
+		c.guestService.SetHub(c.SSEHub())
 		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.guestService.SetLimits(services.GuestLimits{
 			PerIPHour:            c.cfg.GuestCreateIPHourlyLimit,
@@ -640,6 +645,7 @@ func (c *Container) OAuthService() *services.OAuthService {
 	c.oauthServiceOnce.Do(func() {
 		c.oauthService = services.NewOAuthService(c.UserRepo(), c.AuthRepo(), c.JWT(), c.GoogleClient(), c.AppleClient())
 		c.oauthService.SetSignupPolicy(c.SignupPolicy())
+		c.oauthService.SetHub(c.SSEHub())
 	})
 	return c.oauthService
 }
@@ -678,7 +684,6 @@ func (c *Container) ChoreService() *services.ChoreService {
 		c.choreService = services.NewChoreService(c.ChoreRepo(), c.GroupRepo(), c.ListRepo())
 		c.choreService.SetHub(c.SSEHub())
 		c.choreService.SetCanonicalNameResolver(c.GroceryService().ResolveIngredientName)
-		c.choreService.SetTurnLog(c.ActivityRepo())
 	})
 	return c.choreService
 }
@@ -829,7 +834,9 @@ func (c *Container) WidgetRefreshNotifier() *services.WidgetRefreshNotifier {
 			client, err := pushservice.NewAPNSClient(c.cfg.APNSKeyP8, c.cfg.APNSKeyID, c.cfg.APNSTeamID, c.cfg.APNSBundleID, c.cfg.APNSSandbox)
 			if err != nil {
 				c.logger.Warn().Err(err).Msg("APNs is misconfigured; WidgetKit push is off")
+				watch.Here().Broken(watch.PushAPNs, err)
 			} else if client != nil {
+				client.Watch()
 				widgetKit = client
 			}
 		}
@@ -923,7 +930,8 @@ func (c *Container) SSEHub() *sse.Hub {
 		// local-only, while production instances get durable replay and
 		// PostgreSQL LISTEN/NOTIFY fan-out automatically.
 		if c.db != nil {
-			c.sseHub.SetStore(sse.NewPostgresStore(c.db, ""))
+			c.sseHub.SetDescriber(services.DescribeLists(c.ListRepo()))
+			c.sseHub.SetStore(sse.NewPostgresStore(c.Pool(), ""))
 		}
 	})
 	return c.sseHub
@@ -949,7 +957,7 @@ func (c *Container) GroceryService() *services.GroceryService {
 // FxService returns the singleton FX-rate advisory service.
 // The feature is opt-in: when FX_RATE_API_URL is empty the service is created
 // in "disabled" mode and no outbound calls are ever made. When it is set, the
-// feed is checked once at startup and a URL that serves no rates is logged.
+// feed is checked at startup and now and then (WatchServices).
 func (c *Container) FxService() *fxsvc.RateService {
 	c.fxServiceOnce.Do(func() {
 		enabled := c.cfg.FxRateAPIURL != ""
@@ -958,14 +966,6 @@ func (c *Container) FxService() *fxsvc.RateService {
 			provider = fxsvc.NewFrankfurterProvider(c.cfg.FxRateAPIURL, c.cfg.FxRateAPIKey)
 		}
 		c.fxService = fxsvc.NewRateService(provider, enabled)
-		if enabled {
-			safego.Go("check the exchange rate provider", func() {
-				if err := c.fxService.CheckProvider(context.Background()); err != nil {
-					c.logger.Error().Err(err).Str("fx_rate_api_url", c.cfg.FxRateAPIURL).
-						Msg("FX_RATE_API_URL serves no exchange rates, so every live rate reads as unavailable (for Frankfurter use https://api.frankfurter.dev/v1)")
-				}
-			})
-		}
 	})
 	return c.fxService
 }

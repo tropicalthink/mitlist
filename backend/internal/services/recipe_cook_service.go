@@ -10,6 +10,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // RecipeCookStore is the cooked history's storage.
@@ -18,7 +19,8 @@ type RecipeCookStore interface {
 	GetCook(ctx context.Context, id uuid.UUID) (*models.RecipeCook, error)
 	DeleteCook(ctx context.Context, id uuid.UUID) error
 	ListCooks(ctx context.Context, userID, groupID uuid.UUID, since time.Time, limit int) ([]models.RecipeCook, error)
-	CookStats(ctx context.Context, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]models.RecipeCookStats, error)
+	CookStats(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.RecipeCookStats, error)
+	CookStatsOfRecipe(ctx context.Context, recipeID uuid.UUID, asked *uuid.UUID) (models.RecipeCookStats, error)
 }
 
 // MealPlanLookup reads one planned meal.
@@ -175,33 +177,62 @@ func (s *RecipeCookService) List(ctx context.Context, userID, groupID uuid.UUID,
 	return s.cooks.ListCooks(ctx, userID, groupID, from, cookListLimit)
 }
 
-// AddStats fills in each recipe's cook_count and last_cooked_at for
-// groupID. The caller has proved userID may read groupID and the recipes.
-func (s *RecipeCookService) AddStats(ctx context.Context, groupID uuid.UUID, recipes []models.Recipe) error {
-	ids := make([]uuid.UUID, len(recipes))
-	for i := range recipes {
-		ids[i] = recipes[i].ID
-	}
-	stats, err := s.cooks.CookStats(ctx, groupID, ids)
-	if err != nil {
+// AddStats runs read, which proves the reader may read groupID and answers
+// recipes, and fills in each one's cook_count and last_cooked_at there.
+func (s *RecipeCookService) AddStats(ctx context.Context, groupID uuid.UUID, read func(context.Context) ([]models.Recipe, error)) ([]models.Recipe, error) {
+	var recipes []models.Recipe
+	var stats map[uuid.UUID]models.RecipeCookStats
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		recipes, err = read(ctx)
 		return err
+	}, func(ctx context.Context) (err error) {
+		stats, err = s.cooks.CookStats(ctx, groupID)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
 	for i := range recipes {
-		st, ok := stats[recipes[i].ID]
-		count := st.Count
-		recipes[i].CookCount = &count
-		if ok {
-			last := st.LastCookedAt.UTC()
-			recipes[i].LastCookedAt = &last
-		}
+		setCookStats(&recipes[i], stats[recipes[i].ID])
 	}
-	return nil
+	return recipes, nil
 }
 
-// StatsHousehold is the household a single recipe read counts cooks for:
+// AddRecipeStats is AddStats of one recipe, which read proves userID may open.
+func (s *RecipeCookService) AddRecipeStats(ctx context.Context, userID, recipeID uuid.UUID, asked *uuid.UUID, read func(context.Context) (*models.Recipe, error)) (*models.Recipe, error) {
+	var recipe *models.Recipe
+	var household *uuid.UUID
+	var stats models.RecipeCookStats
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		if recipe, err = read(ctx); err != nil {
+			return err
+		}
+		household, err = s.statsHousehold(ctx, userID, asked, recipe)
+		return err
+	}, func(ctx context.Context) (err error) {
+		stats, err = s.cooks.CookStatsOfRecipe(ctx, recipeID, asked)
+		return err
+	})
+	if err != nil || household == nil {
+		return recipe, err
+	}
+	counted := *recipe
+	setCookStats(&counted, stats)
+	return &counted, nil
+}
+
+func setCookStats(recipe *models.Recipe, stats models.RecipeCookStats) {
+	recipe.CookCount = &stats.Count
+	if stats.Count > 0 {
+		last := stats.LastCookedAt.UTC()
+		recipe.LastCookedAt = &last
+	}
+}
+
+// statsHousehold is the household a single recipe read counts cooks for:
 // the one asked for, which userID must belong to, else the household the
 // recipe is shared with when userID belongs to it, else none.
-func (s *RecipeCookService) StatsHousehold(ctx context.Context, userID uuid.UUID, asked *uuid.UUID, recipe *models.Recipe) (*uuid.UUID, error) {
+func (s *RecipeCookService) statsHousehold(ctx context.Context, userID uuid.UUID, asked *uuid.UUID, recipe *models.Recipe) (*uuid.UUID, error) {
 	if asked != nil {
 		if err := s.cookHousehold(ctx, userID, *asked); err != nil {
 			return nil, err

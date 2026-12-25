@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services/jwt"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // displayName returns a friendly name for a user, falling back to "A housemate"
@@ -28,6 +29,12 @@ type JWTService interface {
 	ValidateRefreshToken(token string) (*jwt.Claims, error)
 	RevokeRefreshToken(jti string) error
 	RevokeUserSessions(userID uuid.UUID) error
+}
+
+// sessionOpener is the JWTService whose sessions are rows of the database, so
+// that one can be opened together with its user.
+type sessionOpener interface {
+	OpenSession(userID string, roles []string) (opening trip.Statement, tokens func() (access, refresh string, err error), err error)
 }
 
 // PasswordService defines the interface for password hashing.

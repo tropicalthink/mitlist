@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // countingMemberships counts the household membership lookups list writes make.
@@ -45,9 +46,9 @@ func newListOpsRouter(t *testing.T, groups repositories.GroupRepo, hub *sse.Hub)
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(middleware.Idempotency(testDB))
+		r.Use(middleware.Idempotency(trip.New(testDB)))
 		h.RegisterRoutes(r)
-		NewListOpsHandler(h, "/api/v1", middleware.Idempotency(testDB)).RegisterRoutes(r)
+		NewListOpsHandler(h, "/api/v1", trip.New(testDB), middleware.Idempotency(trip.New(testDB))).RegisterRoutes(r)
 	})
 	return r
 }
@@ -208,7 +209,7 @@ func TestListOps_StopsAtAnOpToRetrySoNothingOvertakesIt(t *testing.T) {
 	assert.Equal(t, []string{"Oats"}, listItemNames(t, f.listID))
 }
 
-func TestListOps_LooksUpTheMembershipOncePerBatch(t *testing.T) {
+func TestListOps_LooksUpTheMembershipAtMostOncePerBatch(t *testing.T) {
 	f := newListOpsFixture(t, "ops-member@example.com")
 	groups := &countingMemberships{GroupRepo: newTestGroupRepo()}
 	router := newListOpsRouter(t, groups, nil)
@@ -220,7 +221,7 @@ func TestListOps_LooksUpTheMembershipOncePerBatch(t *testing.T) {
 	}, nil)
 
 	require.Len(t, results, 3)
-	assert.Equal(t, 1, groups.lookups)
+	assert.LessOrEqual(t, groups.lookups, 1, "it comes with the session check")
 }
 
 func TestListOps_RefusesSomeoneOutsideTheHousehold(t *testing.T) {
@@ -260,6 +261,32 @@ func TestListOps_EventsNameTheAppThatMadeTheChange(t *testing.T) {
 	untagged := readEventPayload(t, events)
 	_, named := untagged["client_id"]
 	assert.False(t, named)
+}
+
+// The lines a queued reorder names are all gone by now: it moves nothing, and a
+// repeat of it is no news to the household.
+func TestReorderSentAgain_IsNotToldAgain(t *testing.T) {
+	f := newListOpsFixture(t, "ops-reorder@example.com")
+	hub := sse.New()
+	events := hub.Subscribe(f.group.ID.String(), "")
+	defer hub.Unsubscribe(f.group.ID.String(), events)
+	routes := newListOpsRouter(t, newTestGroupRepo(), hub)
+	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, end := trip.Start(r.Context()) // as middleware.Session does
+		defer end()
+		routes.ServeHTTP(w, r.WithContext(ctx))
+	})
+	reorder := []map[string]any{{"method": http.MethodPost, "path": "/lists/" + f.listID.String() + "/reorder",
+		"idempotency_key": "reorder:gone", "body": map[string]any{"item_ids": []string{uuid.NewString()}}}}
+
+	require.Equal(t, http.StatusNoContent, sendListOps(t, router, f.token, reorder, nil)[0].Status)
+	readEventPayload(t, events)
+	require.Equal(t, http.StatusNoContent, sendListOps(t, router, f.token, reorder, nil)[0].Status)
+	select {
+	case raw := <-events:
+		t.Fatalf("told again: %s", raw)
+	case <-time.After(200 * time.Millisecond):
+	}
 }
 
 func readEventPayload(t *testing.T, events chan []byte) map[string]string {

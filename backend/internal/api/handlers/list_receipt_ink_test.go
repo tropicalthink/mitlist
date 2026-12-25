@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
@@ -123,9 +125,14 @@ func TestReceiptInk_TickNamesTheReceipt(t *testing.T) {
 	require.Nil(t, w.patchItem(t, open, map[string]any{"ticked_by_expense_id": w.expense}).TickedByExpenseID,
 		"an open line has no receipt")
 
-	finance, _ := newFinanceRouter(t)
+	finance, handler := newFinanceRouter(t)
+	hub := sse.New()
+	var told []string
+	hub.OnPublish(func(e sse.Event) { told = append(told, e.Type) })
+	handler.service.SetHub(hub)
 	rec = execRequest(t, finance, http.MethodDelete, "/api/v1/expenses/"+w.expense.String(), nil, w.token)
 	require.Less(t, rec.Code, 300, rec.Body.String())
+	require.Contains(t, told, "list:item_updated", "open lists still said which receipt ticked the line")
 	item, err := newTestListRepo().GetItemByID(context.Background(), milk)
 	require.NoError(t, err)
 	require.True(t, item.Checked)
@@ -202,36 +209,60 @@ func TestTripExpense_ChargesTheLinesWhenThePhoneHangsUp(t *testing.T) {
 	require.Equal(t, &expense.ID, charged)
 }
 
-// "Generate expense" records the expense, then marks what it charged. A phone
-// that hangs up in between must not leave the lines free: its next try would
-// charge them a second time.
+// "Generate expense" saves the expense with the marks on what it charged: a
+// phone that hangs up in between leaves neither, and its next try charges the
+// lines once.
 func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
 	w := newReceiptWorld(t)
 	price := 250
-	w.addItem(t, "Milk", &price)
+	milk := w.addItem(t, "Milk", &price)
+	finance := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
 	gone, hangUp := context.WithCancel(context.Background())
 	defer hangUp()
-	var made []uuid.UUID
-	create := func(int64) (uuid.UUID, error) {
-		made = append(made, w.createExpense(t, w.group.ID, nil))
-		hangUp()
-		return made[len(made)-1], nil
+	generate := func(ctx context.Context, meanwhile func()) (id uuid.UUID, created bool, err error) {
+		var made *models.Expense
+		err = newTestListRepo().GenerateExpenseOnce(ctx, w.listID, func(now repositories.ListCharge) (*models.Expense, []models.Split, error) {
+			if now.TotalCents == 0 && now.Last != nil {
+				id = *now.Last
+				return nil, nil, nil
+			}
+			meanwhile()
+			var splits []models.Split
+			made, splits, err = finance.EqualExpense(w.user.ID, now.TotalCents, now.Group, now.Members)
+			return made, splits, err
+		})
+		if made != nil {
+			id, created = made.ID, true
+		}
+		return id, created, err
 	}
-	_, _, _ = newTestListRepo().GenerateExpenseOnce(gone, w.listID, create)
+	expenses := func() (n int) {
+		require.NoError(t, testDB.QueryRow(context.Background(), `SELECT count(*) FROM expenses WHERE group_id = $1 AND amount = 250`, w.group.ID).Scan(&n))
+		return n
+	}
+	_, _, err := generate(gone, hangUp)
+	require.Error(t, err)
+	require.Zero(t, expenses())
 
-	id, created, err := newTestListRepo().GenerateExpenseOnce(context.Background(), w.listID, create)
+	id, created, err := generate(context.Background(), func() {})
 	require.NoError(t, err)
-	require.Len(t, made, 1, "the second try charged the same lines again")
+	require.True(t, created)
+	again, created, err := generate(context.Background(), func() { t.Error("nothing is left to charge") })
+	require.NoError(t, err)
 	require.False(t, created)
-	require.Equal(t, made[0], id)
+	require.Equal(t, id, again)
+	require.Equal(t, 1, expenses())
+	var charged *uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT generated_expense_id FROM list_items WHERE id = $1`, milk).Scan(&charged))
+	require.Equal(t, &id, charged)
 }
 
 // The list cards' preview reads its open items (it scans the item columns,
 // which the receipt ink added to).
-func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
+func TestOpenItemsOfNewestLists_ReadsTheItemColumns(t *testing.T) {
 	w := newReceiptWorld(t)
 	w.addItem(t, "Milk", nil)
-	open, err := newTestListRepo().OpenItemsOfGroupLists(context.Background(), w.group.ID, []uuid.UUID{w.listID}, 50, 5)
+	open, err := newTestListRepo().OpenItemsOfNewestLists(context.Background(), w.group.ID, 10, 50, 5)
 	require.NoError(t, err)
 	require.Len(t, open[w.listID].Items, 1)
 }
@@ -322,4 +353,78 @@ func TestChargedLines_AreSentAndAnnounced(t *testing.T) {
 	parseJSONResponse(t, rec, &trip)
 	require.Equal(t, map[uuid.UUID]any{milk: trip.ID.String()}, covered())
 	announced("a trip's expense")
+}
+
+// Someone unticks a line while a housemate's receipt is named on it: the open
+// line keeps no receipt, whichever of the two is saved first.
+func TestReceiptInk_UntickedAtTheSameMoment(t *testing.T) {
+	w := newReceiptWorld(t)
+	ctx := context.Background()
+	repo := newTestListRepo()
+	for _, untickFirst := range []bool{true, false} {
+		id := w.addItem(t, "Milk "+strconv.FormatBool(untickFirst), nil)
+		w.patchItem(t, id, map[string]any{"checked": true})
+		before, err := repo.GetItemByID(ctx, id)
+		require.NoError(t, err)
+		untick, named := *before, *before
+		untick.Checked, untick.CheckedBy = false, nil
+		named.TickedByExpenseID = &w.expense
+		steps := []*models.ListItem{&untick, &named}
+		if !untickFirst {
+			steps[0], steps[1] = steps[1], steps[0]
+		}
+		for _, after := range steps {
+			require.NoError(t, repo.UpdateItemFields(ctx, before, after))
+		}
+		item, err := repo.GetItemByID(ctx, id)
+		require.NoError(t, err)
+		require.False(t, item.Checked)
+		require.Nil(t, item.TickedByExpenseID)
+	}
+}
+
+// A line bought last time and wanted again (a recipe's or a week's shopping
+// opens it) is a fresh need: it kept last time's receipt while open, and the
+// expense that paid last time kept it out of the next one.
+func TestReceiptInk_WantedAgain(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 150
+	milk := w.addItem(t, "Milk", &price)
+	paid := w.createExpense(t, w.group.ID, []uuid.UUID{milk})
+	ticked := w.patchItem(t, milk, map[string]any{"checked": true, "ticked_by_expense_id": paid})
+	require.Equal(t, &paid, ticked.TickedByExpenseID)
+	require.Equal(t, &paid, ticked.GeneratedExpenseID)
+
+	added, _, err := newTestListRepo().AddAmounts(context.Background(), uuid.Nil, w.user.ID, w.listID,
+		[]models.ListItem{{Name: "milk", Quantity: 2, AddedBy: &w.user.ID}}, repositories.GroceryWords{}, func(*models.ListItem) error { return nil })
+	require.NoError(t, err)
+	require.Len(t, added, 1)
+	require.Equal(t, milk, added[0].Item.ID)
+	require.False(t, added[0].Item.Checked)
+	require.Nil(t, added[0].Item.TickedByExpenseID)
+	require.Nil(t, added[0].Item.GeneratedExpenseID)
+
+	// The server's own shopping list of a week opens it by UpdateItem.
+	bread := w.addItem(t, "Bread", &price)
+	paid = w.createExpense(t, w.group.ID, []uuid.UUID{bread})
+	again := w.patchItem(t, bread, map[string]any{"checked": true, "ticked_by_expense_id": paid})
+	again.Checked = false
+	require.NoError(t, newTestListRepo().UpdateItem(context.Background(), &again))
+	open, err := newTestListRepo().GetItemByID(context.Background(), bread)
+	require.NoError(t, err)
+	require.Nil(t, open.TickedByExpenseID)
+	require.Nil(t, open.GeneratedExpenseID)
+}
+
+// A chore's supplies went on lists with an amount of nothing, and ticking one
+// off was refused for it: the tick was lost.
+func TestList_TicksALineWithoutAnAmount(t *testing.T) {
+	w := newReceiptWorld(t)
+	soap := w.addItem(t, "Dish soap", nil)
+	_, err := testDB.Exec(context.Background(), `UPDATE list_items SET quantity = 0 WHERE id = $1`, soap)
+	require.NoError(t, err)
+	require.True(t, w.patchItem(t, soap, map[string]any{"checked": true}).Checked)
+	router, _ := newListRouter(t)
+	rec := execRequest(t, router, http.MethodPatch, "/api/v1/lists/"+w.listID.String()+"/items/"+soap.String(), map[string]any{"quantity": -1}, w.token)
+	requireStatus(t, rec, http.StatusBadRequest)
 }

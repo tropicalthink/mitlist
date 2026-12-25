@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/notifcopy"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 // MobileSender delivers to one Android or iOS device. An error that
@@ -69,6 +71,8 @@ func NewDirectFCM(projectID, serviceAccountJSON string) MobileSender {
 }
 
 type directFCM struct{ fcm *FCMClient }
+
+func (d directFCM) Watch() { d.fcm.Watch() }
 
 func (d directFCM) SendNotification(ctx context.Context, device models.DeviceToken, payload string) error {
 	return d.fcm.SendRetrying(ctx, notificationMessage(device, payload))
@@ -224,6 +228,10 @@ func (e *transientFCMError) Error() string {
 
 func (e *transientFCMError) Is(target error) bool { return target == ErrProviderUnavailable }
 
+func (e *transientFCMError) Unwrap() error {
+	return watch.As(watch.HTTPKind(e.status), errors.New("FCM is busy"))
+}
+
 // SendRetrying sends msg and tries once more after a transient failure.
 func (c *FCMClient) SendRetrying(ctx context.Context, msg FCMMessage) error {
 	err := c.Send(ctx, msg)
@@ -235,11 +243,15 @@ func (c *FCMClient) SendRetrying(ctx context.Context, msg FCMMessage) error {
 
 // credentials lazily initialises the Google credential from the service
 // account JSON.
-func (c *FCMClient) credentials(ctx context.Context) (*google.Credentials, error) {
+func (c *FCMClient) credentials(context.Context) (*google.Credentials, error) {
 	c.once.Do(func() {
-		c.creds, c.err = google.CredentialsFromJSON(
-			ctx,
+		c.creds, c.err = google.CredentialsFromJSONWithType(
+			// Not the first push's own context: the token source keeps it for
+			// good. And a client with a limit: Google not answering would hold
+			// up every push behind the one asking for a token.
+			context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Timeout: 10 * time.Second}),
 			[]byte(c.serviceAccount),
+			google.ServiceAccount,
 			"https://www.googleapis.com/auth/firebase.messaging",
 		)
 	})
@@ -249,14 +261,18 @@ func (c *FCMClient) credentials(ctx context.Context) (*google.Credentials, error
 // Send sends one prepared message and classifies failures: an unregistered
 // token is ErrDeviceUnregistered, a 429 or 5xx ErrProviderUnavailable.
 func (c *FCMClient) Send(ctx context.Context, msg FCMMessage) error {
+	return watched(watch.PushFCM, c.send(ctx, msg))
+}
+
+func (c *FCMClient) send(ctx context.Context, msg FCMMessage) error {
 	creds, err := c.credentials(ctx)
 	if err != nil {
-		return fmt.Errorf("FCM credentials: %w", err)
+		return watch.As(watch.Credentials, fmt.Errorf("FCM credentials: %w", err))
 	}
 
 	tok, err := creds.TokenSource.Token()
 	if err != nil {
-		return fmt.Errorf("FCM token: %w", err)
+		return tokenKind(fmt.Errorf("FCM token: %w", err))
 	}
 
 	body, err := json.Marshal(msg)
@@ -289,14 +305,22 @@ func (c *FCMClient) Send(ctx context.Context, msg FCMMessage) error {
 		}
 		_ = json.Unmarshal(responseBody, &providerError)
 		for _, detail := range providerError.Error.Details {
-			if detail.ErrorCode == "UNREGISTERED" {
+			switch detail.ErrorCode {
+			case "UNREGISTERED":
 				return &permanentFCMError{status: resp.StatusCode}
+			case "SENDER_ID_MISMATCH":
+				// A phone of another app or project, not our key.
+				return watch.As(watch.Recipient, fmt.Errorf("FCM HTTP %d %s", resp.StatusCode, detail.ErrorCode))
 			}
 		}
 		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
 			return &transientFCMError{status: resp.StatusCode}
 		}
-		return fmt.Errorf("FCM HTTP %d", resp.StatusCode)
+		kind := watch.HTTPKind(resp.StatusCode)
+		if resp.StatusCode == http.StatusBadRequest {
+			kind = watch.Recipient // this token, or this one message
+		}
+		return watch.As(kind, fmt.Errorf("FCM HTTP %d", resp.StatusCode))
 	}
 	return nil
 }

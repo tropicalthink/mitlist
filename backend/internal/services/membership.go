@@ -23,6 +23,9 @@ func isGroupMember(m *models.GroupMembership) bool {
 // api.ErrPermissionDenied) unless userID has role "admin" or "member" in
 // groupID. Other repository errors are propagated unchanged.
 func requireGroupMember(ctx context.Context, groups GroupMembershipChecker, groupID, userID uuid.UUID) error {
+	if api.CallerLivesIn(ctx, userID, groupID) {
+		return nil // read with the session, or answered only once it is
+	}
 	memo, _ := ctx.Value(membershipMemoKey{}).(*membershipMemo)
 	if memo.has(groupID, userID) {
 		return nil

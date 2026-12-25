@@ -1,32 +1,23 @@
-# mitlist documentation
+# Documentation
 
-This directory is the source for the launch documentation planned for
-`docs.mitlist.me`. Product instructions must match the five app locales (English,
-German, Spanish, French, and Dutch); infrastructure and contributor material may
-launch in English first.
+**Run it**
 
-## Launch information architecture
+- [Run mitlist yourself](SELF_HOSTING.md): install, https, updates, backups, every setting
+- [Home Assistant](https://github.com/tropicalthink/mitlist-home-assistant)
+- [What happens to your data](../PRIVACY.md)
 
-- Getting started: accounts, households, invitations, roles
-- Lists: shared lists, claims, shopping trips, stores, prices
-- Chores: schedules, rotation, supplies, reminders
-- Money: expenses, split modes, currencies, settlements, recurring expenses
-- Meals: recipes, imports, servings, meal plans, generated shopping lists
-- Calendar and pinwall: aggregate events, reminders, linked household items
-- Scanner: phones and browsers, review flow, on-device processing
-- Notifications: inbox, push, email, per-household preferences
-- Billing: four-person free limit, Premium, moving household coverage
-- Your data: export, account deletion, household deletion, retention
-- Mobile beta: TestFlight and Google Play access
-- Troubleshooting and known public-beta limitations
-- Self-hosting: install, configure, back up, restore, upgrade, monitor
-- API, Home Assistant, contributing, and security reporting
+**Understand it**
 
-## Publishing rules
+- [How mitlist reads](how-it-reads.md): the scanner, the words and how good they are
+- [Changelog](../CHANGELOG.md)
 
-1. Prefer source-backed behavior over aspirational copy.
-2. Mark platform differences explicitly.
-3. Do not promise complete offline behavior during public beta.
-4. Never publish secrets, host addresses, credentials, or sensitive topology.
-5. Changes to pricing, retention, providers, or contact addresses must also
-   update `landing/src/data/site.ts`, the legal pages, `PRIVACY.md`, and README.
+**Work on it**
+
+- [AGENTS.md](../AGENTS.md): how everything fits together
+- [The app](../frontend/README.md), [the server](../backend/README.md), [the website](../landing/README.md)
+- [Build settings](build-configuration.md) of the app
+- [Contracts](../contracts): what the app, the server, the widgets and the push relay promise each other
+- [People and numbers](people-and-numbers.md): what the team sees of the hosted service, and how to switch it on
+- [Release runbook](release-runbook.md) and [two-phone check](two-phone-check.md)
+
+A change to prices, retention, providers or contact addresses also goes into `landing/src/data/site.ts`, the legal pages, [PRIVACY.md](../PRIVACY.md) and the README.

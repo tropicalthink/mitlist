@@ -80,9 +80,9 @@ jobs:
           VERSION: ${{ steps.settings.outputs.version }}
         run: |
           set -eu
+          scripts/release_notes.sh "$VERSION" > notes.md
           gh release view "v$VERSION" >/dev/null 2>&1 ||
-            gh release create "v$VERSION" --verify-tag --title "mitlist $VERSION" \
-              --notes "To run it yourself: docs/SELF_HOSTING.md. Changes: CHANGELOG.md."
+            gh release create "v$VERSION" --verify-tag --title "mitlist $VERSION" --notes-file notes.md
           gh release upload "v$VERSION" --clobber \
             selfhost/install.sh selfhost/compose.yaml selfhost/mitlist
           gh release edit "v$VERSION" --latest

@@ -55,7 +55,7 @@ func credentialAuthHandler(t *testing.T, credential *models.IntegrationCredentia
 	userRepo := new(mocks.MockUserRepo)
 	userRepo.On("GetByID", mock.Anything, credential.UserID).Return(
 		&models.User{ID: credential.UserID, IsActive: true, IsVerified: true}, nil)
-	userSvc := services.NewUserService(userRepo, nil, nil, nil, nil)
+	userSvc := services.NewUserService(userRepo, nil, nil, nil)
 	credentialSvc := services.NewIntegrationCredentialService(&stubCredentialRepo{credential: credential}, nil)
 	jwtSvc := jwtservice.New(&config.Config{SecretKey: "test-secret-key-min-32-chars-long!!!", AccessTokenExpireMinutes: 60}, nil)
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })

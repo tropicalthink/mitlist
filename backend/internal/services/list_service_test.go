@@ -39,8 +39,8 @@ func TestListService_CreateList(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("CreateList", ctx, mock.AnythingOfType("*models.List")).Return(nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("CreateList", mock.Anything, mock.AnythingOfType("*models.List")).Return(nil)
 
 		list := &models.List{GroupID: groupID, Name: "Shopping"}
 		err := svc.CreateList(ctx, user, list)
@@ -59,7 +59,7 @@ func TestListService_CreateList(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(nil, groupRepo)
 
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		err := svc.CreateList(ctx, user, &models.List{GroupID: groupID, Name: ""})
 		require.Error(t, err)
@@ -78,8 +78,8 @@ func TestListService_GetList(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		l, err := svc.GetList(ctx, user, listID)
 		require.NoError(t, err)
@@ -90,7 +90,7 @@ func TestListService_GetList(t *testing.T) {
 		listRepo := new(mocks.MockListRepo)
 		svc := NewListService(listRepo, nil)
 
-		listRepo.On("GetListByID", ctx, listID).Return(nil, pgx.ErrNoRows)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.GetList(ctx, user, listID)
 		require.Error(t, err)
@@ -109,9 +109,9 @@ func TestListService_ListLists(t *testing.T) {
 		svc := NewListService(listRepo, groupRepo)
 
 		lid := uuid.New()
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("ListListsByGroup", ctx, groupID, 10, 0).Return([]models.List{{ID: lid}}, nil)
-		listRepo.On("ListCardsByListIDs", ctx, []uuid.UUID{lid}, listHubPreviewLines).
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("ListListsByGroup", mock.Anything, groupID, 10, 0).Return([]models.List{{ID: lid}}, nil)
+		listRepo.On("ListCardsByListIDs", mock.Anything, []uuid.UUID{lid}, listHubPreviewLines).
 			Return(map[uuid.UUID]models.ListCard{lid: {Preview: []string{"milk", "eggs"}, Items: 7}}, nil)
 
 		lists, err := svc.ListLists(ctx, user, groupID, 10, 0)
@@ -134,9 +134,9 @@ func TestListService_UpdateList(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID, Name: "Old"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("UpdateList", ctx, mock.AnythingOfType("*models.List")).Return(nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID, Name: "Old"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("UpdateList", mock.Anything, mock.AnythingOfType("*models.List")).Return(nil)
 
 		listType := "shopping"
 		l, err := svc.UpdateList(ctx, user, listID, "New", &listType)
@@ -157,9 +157,9 @@ func TestListService_SetListReminder(t *testing.T) {
 		svc := NewListService(listRepo, groupRepo)
 		remindAt := time.Now().Add(2 * time.Hour)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID, Name: "Groceries"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("SetListReminder", ctx, listID, mock.AnythingOfType("*time.Time")).Return(nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID, Name: "Groceries"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("SetListReminder", mock.Anything, listID, mock.AnythingOfType("*time.Time")).Return(nil)
 
 		l, err := svc.SetListReminder(ctx, user, listID, &remindAt)
 		require.NoError(t, err)
@@ -175,9 +175,9 @@ func TestListService_SetListReminder(t *testing.T) {
 		svc := NewListService(listRepo, groupRepo)
 		past := time.Now().Add(-time.Minute)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("SetListReminder", ctx, listID, mock.AnythingOfType("*time.Time")).Return(nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("SetListReminder", mock.Anything, listID, mock.AnythingOfType("*time.Time")).Return(nil)
 
 		l, err := svc.SetListReminder(ctx, user, listID, &past)
 		require.NoError(t, err)
@@ -192,9 +192,9 @@ func TestListService_SetListReminder(t *testing.T) {
 		svc := NewListService(listRepo, groupRepo)
 		existing := time.Now().Add(time.Hour)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID, RemindAt: &existing}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("SetListReminder", ctx, listID, (*time.Time)(nil)).Return(nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID, RemindAt: &existing}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("SetListReminder", mock.Anything, listID, (*time.Time)(nil)).Return(nil)
 
 		l, err := svc.SetListReminder(ctx, user, listID, nil)
 		require.NoError(t, err)
@@ -208,8 +208,8 @@ func TestListService_SetListReminder(t *testing.T) {
 		svc := NewListService(listRepo, groupRepo)
 		remindAt := time.Now().Add(time.Hour)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(nil, pgx.ErrNoRows)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.SetListReminder(ctx, user, listID, &remindAt)
 		require.Error(t, err)
@@ -228,9 +228,9 @@ func TestListService_DeleteList(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("HardDeleteList", ctx, listID).Return(nil, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("HardDeleteList", mock.Anything, listID).Return(nil, nil)
 
 		err := svc.DeleteList(ctx, user, listID)
 		require.NoError(t, err)
@@ -248,9 +248,9 @@ func TestListService_CreateItem(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("CreateItem", ctx, mock.AnythingOfType("*models.ListItem")).Return(nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("CreateItem", mock.Anything, mock.AnythingOfType("*models.ListItem")).Return(nil)
 
 		item := &models.ListItem{ListID: listID, Name: "Milk"}
 		err := svc.CreateItem(ctx, user, item)
@@ -262,8 +262,8 @@ func TestListService_CreateItem(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		item := &models.ListItem{ListID: listID, Name: ""}
 		err := svc.CreateItem(ctx, user, item)
@@ -284,9 +284,9 @@ func TestListService_GetItem(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetItemByID", ctx, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("GetItemByID", mock.Anything, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		item, err := svc.GetItem(ctx, user, itemID)
 		require.NoError(t, err)
@@ -306,15 +306,14 @@ func TestListService_UpdateItem(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetItemByID", ctx, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("UpdateItemFields", ctx, mock.AnythingOfType("*models.ListItem"), mock.AnythingOfType("*models.ListItem")).Return(nil)
+		listRepo.On("GetItemByID", mock.Anything, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("UpdateItemFields", mock.Anything, mock.AnythingOfType("*models.ListItem"), mock.AnythingOfType("*models.ListItem")).Return(nil)
 
-		item, err := svc.PatchItem(ctx, user, itemID, func(item *models.ListItem) error {
-			item.Name, item.Quantity = "Updated", 1
-			return nil
-		})
+		name, one := "Updated", 1.0
+		item, conflict, err := svc.PatchItem(ctx, user, listID, itemID, &models.ItemPatch{Name: &name, Quantity: &one})
+		assert.Nil(t, conflict)
 		require.NoError(t, err)
 		assert.Equal(t, "Updated", item.Name)
 		assert.Equal(t, listID, item.ListID)
@@ -333,12 +332,12 @@ func TestListService_DeleteItem(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetItemByID", ctx, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("SoftDeleteItem", ctx, itemID).Return(nil)
+		listRepo.On("GetItemByID", mock.Anything, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("SoftDeleteItem", mock.Anything, itemID).Return(nil)
 
-		err := svc.DeleteItem(ctx, user, itemID)
+		err := svc.DeleteItem(ctx, user, listID, itemID)
 		require.NoError(t, err)
 	})
 }
@@ -363,9 +362,9 @@ func TestListService_RestoreItem(t *testing.T) {
 
 	t.Run("restores a deleted item", func(t *testing.T) {
 		listRepo, groupRepo, svc := setup()
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("RestoreItem", ctx, listID, itemID).Return(&models.ListItem{ID: itemID, ListID: listID, Name: "Milk", Position: 3, Checked: true}, true, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("RestoreItem", mock.Anything, listID, itemID).Return(&models.ListItem{ID: itemID, ListID: listID, Name: "Milk", Position: 3, Checked: true}, true, nil)
 
 		item, err := svc.RestoreItem(ctx, user, listID, itemID)
 		require.NoError(t, err)
@@ -380,9 +379,9 @@ func TestListService_RestoreItem(t *testing.T) {
 
 	t.Run("an item that is not deleted comes back unchanged", func(t *testing.T) {
 		listRepo, groupRepo, svc := setup()
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("RestoreItem", ctx, listID, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, false, nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("RestoreItem", mock.Anything, listID, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, false, nil)
 
 		item, err := svc.RestoreItem(ctx, user, listID, itemID)
 		require.NoError(t, err)
@@ -392,9 +391,9 @@ func TestListService_RestoreItem(t *testing.T) {
 
 	t.Run("unknown item is not found", func(t *testing.T) {
 		listRepo, groupRepo, svc := setup()
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("RestoreItem", ctx, listID, itemID).Return(nil, false, pgx.ErrNoRows)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("RestoreItem", mock.Anything, listID, itemID).Return(nil, false, pgx.ErrNoRows)
 
 		_, err := svc.RestoreItem(ctx, user, listID, itemID)
 		require.Error(t, err)
@@ -403,7 +402,7 @@ func TestListService_RestoreItem(t *testing.T) {
 
 	t.Run("unknown list is not found", func(t *testing.T) {
 		listRepo, _, svc := setup()
-		listRepo.On("GetListByID", ctx, listID).Return(nil, pgx.ErrNoRows)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.RestoreItem(ctx, user, listID, itemID)
 		require.Error(t, err)
@@ -413,8 +412,8 @@ func TestListService_RestoreItem(t *testing.T) {
 
 	t.Run("non-member cannot restore", func(t *testing.T) {
 		listRepo, groupRepo, svc := setup()
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(nil, pgx.ErrNoRows)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(nil, pgx.ErrNoRows)
 
 		_, err := svc.RestoreItem(ctx, user, listID, itemID)
 		require.Error(t, err)
@@ -439,10 +438,10 @@ func TestListService_ClearItems(t *testing.T) {
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewListService(listRepo, groupRepo)
 
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	cleared := []uuid.UUID{uuid.New(), uuid.New()}
-	listRepo.On("SoftDeleteItemsByList", ctx, listID, true).Return(cleared, nil)
+	listRepo.On("SoftDeleteItemsByList", mock.Anything, listID, true).Return(cleared, nil)
 
 	deleted, err := svc.ClearItems(ctx, user, listID, true)
 	require.NoError(t, err)
@@ -460,9 +459,9 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewListService(listRepo, groupRepo)
 
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(add *models.ListItem) bool {
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("AddAmountByName", mock.Anything, mock.MatchedBy(func(add *models.ListItem) bool {
 		return add.ListID == listID && add.Name == "Milk" && add.Unit == "L" && add.Quantity == 3 && add.Note == "whole"
 	})).Return(&models.ListItem{
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 5, Unit: "L", Note: "whole",
@@ -483,10 +482,10 @@ func TestListService_AddItemAmount_CreatesWhenMissing(t *testing.T) {
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewListService(listRepo, groupRepo)
 
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	// A line made from it credits the adder.
-	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+	listRepo.On("AddAmountByName", mock.Anything, mock.MatchedBy(func(item *models.ListItem) bool {
 		return item.ListID == listID && item.Name == "Milk" && item.Quantity == 2 &&
 			item.AddedBy != nil && *item.AddedBy == user.ID
 	})).Return(&models.ListItem{ListID: listID, Name: "Milk", Quantity: 2, AddedBy: &user.ID}, true, nil)
@@ -509,9 +508,9 @@ func TestListService_RemoveItemAmount_DecrementsOrDeletes(t *testing.T) {
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewListService(listRepo, groupRepo)
 
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("RemoveAmountByName", ctx, listID, "Milk", "", 2.0).Return(&models.ListItem{
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("RemoveAmountByName", mock.Anything, listID, "Milk", "", 2.0).Return(&models.ListItem{
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2,
 	}, true, nil)
 
@@ -534,12 +533,12 @@ func TestListService_ReorderItems(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("ListItemsByList", ctx, listID, 10000, 0).Return([]models.ListItem{
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("ListItemsByList", mock.Anything, listID, 10000, 0).Return([]models.ListItem{
 			{ID: item1}, {ID: item2},
 		}, nil)
-		listRepo.On("BatchUpdateItemPositions", ctx, mock.AnythingOfType("[]models.ListItem")).Return(nil)
+		listRepo.On("BatchUpdateItemPositions", mock.Anything, mock.AnythingOfType("[]models.ListItem")).Return(nil)
 
 		err := svc.ReorderItems(ctx, user, listID, []uuid.UUID{item2, item1})
 		require.NoError(t, err)
@@ -552,10 +551,10 @@ func TestListService_ReorderItems(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewListService(listRepo, groupRepo)
 
-		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("ListItemsByList", ctx, listID, 10000, 0).Return([]models.ListItem{{ID: item1}}, nil)
-		listRepo.On("BatchUpdateItemPositions", ctx, []models.ListItem{{ID: item1, Position: 0}}).Return(nil)
+		listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+		listRepo.On("ListItemsByList", mock.Anything, listID, 10000, 0).Return([]models.ListItem{{ID: item1}}, nil)
+		listRepo.On("BatchUpdateItemPositions", mock.Anything, []models.ListItem{{ID: item1, Position: 0}}).Return(nil)
 
 		err := svc.ReorderItems(ctx, user, listID, []uuid.UUID{item2, item1})
 		require.NoError(t, err)
@@ -575,7 +574,7 @@ func TestListService_BulkCompleteItems(t *testing.T) {
 	home, cottage := uuid.New(), uuid.New()
 	homeList, cottageList := uuid.New(), uuid.New()
 
-	listRepo.On("BulkMarkItemsChecked", ctx, user.ID, itemIDs).Return([]repositories.CheckedItemRef{
+	listRepo.On("BulkMarkItemsChecked", mock.Anything, user.ID, itemIDs).Return([]repositories.CheckedItemRef{
 		{ItemID: itemIDs[0], ListID: homeList, GroupID: home},
 		{ItemID: itemIDs[1], ListID: cottageList, GroupID: cottage},
 	}, nil)
@@ -613,9 +612,9 @@ func TestListService_GetShoppingTrip_BatchesListAndItemQueries(t *testing.T) {
 		listID2: {{ID: uuid.New(), ListID: listID2, Name: "Screws"}},
 	}
 
-	listRepo.On("GetListsByIDs", ctx, listIDs).Return(lists, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("ListItemsByListIDs", ctx, listIDs).Return(itemsByList, nil)
+	listRepo.On("GetListsByIDs", mock.Anything, listIDs).Return(lists, nil)
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("ListItemsByListIDs", mock.Anything, listIDs).Return(itemsByList, nil)
 
 	result, err := svc.GetShoppingTrip(ctx, user, listIDs)
 	require.NoError(t, err)
@@ -641,11 +640,11 @@ func TestListService_AddItemsBatch(t *testing.T) {
 	groupRepo := new(mocks.MockGroupRepo)
 	svc := NewListService(listRepo, groupRepo)
 
-	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
+	listRepo.On("GetListByID", mock.Anything, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
+	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	milk := models.ListItem{ID: uuid.New(), ListID: listID, Name: "Milk", Unit: "L", Quantity: 3}
 	eggs := models.ListItem{ID: uuid.New(), ListID: listID, Name: "Eggs", Quantity: 6}
-	listRepo.On("AddAmounts", ctx, listID, mock.MatchedBy(func(adds []models.ListItem) bool {
+	listRepo.On("AddAmounts", mock.Anything, listID, mock.MatchedBy(func(adds []models.ListItem) bool {
 		return len(adds) == 2 && adds[0].Name == "Milk" && adds[0].Unit == "L" && adds[0].Quantity == 2 &&
 			adds[1].Name == "Eggs" && adds[1].Quantity == 6 && adds[1].Note == "From the recipe: Pancakes"
 	})).Return([]repositories.AddedAmount{{Item: milk}, {Item: eggs, Created: true}}, false, nil)
