@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:collection' show ListBase;
 import 'dart:convert';
 
 import 'package:dio/dio.dart' show DioException;
@@ -2219,25 +2220,41 @@ class FinanceRepository {
     );
   }
 
-  /// The shares a row holds, read once per text: Money reads every expense
-  /// of the household several times as it opens and again after each
-  /// change, and decoding 800 rows' shares took a frame or two each time.
+  /// The shares a row holds, one list per text: Money reads every expense of
+  /// the household several times as it opens and again after each change.
   static List<api.Split>? _splitsFrom(String? json) {
     if (json == null) return null;
     final known = _splitsRead[json];
     if (known != null || _splitsRead.containsKey(json)) return known;
-    List<api.Split>? splits;
-    try {
-      splits = List.unmodifiable([
-        for (final s in jsonDecode(json) as List)
-          api.Split.fromJson(s as Map<String, dynamic>),
-      ]);
-    } catch (_) {
-      splits = null;
-    }
     if (_splitsRead.length >= 4000) _splitsRead.clear();
-    return _splitsRead[json] = splits;
+    return _splitsRead[json] = json.startsWith('[') ? _KeptSplits(json) : null;
   }
 
   static final Map<String, List<api.Split>?> _splitsRead = {};
+}
+
+/// An expense's shares as its row keeps them, read when somebody asks: every
+/// start reads two years of expenses and shows a dozen.
+class _KeptSplits extends ListBase<api.Split> {
+  _KeptSplits(this._json);
+
+  final String _json;
+
+  late final List<api.Split> _splits = [
+    for (final s in jsonDecode(_json) as List)
+      api.Split.fromJson(s as Map<String, dynamic>),
+  ];
+
+  @override
+  int get length => _splits.length;
+
+  @override
+  api.Split operator [](int index) => _splits[index];
+
+  @override
+  set length(int _) => throw UnsupportedError('these are kept');
+
+  @override
+  void operator []=(int index, api.Split value) =>
+      throw UnsupportedError('these are kept');
 }

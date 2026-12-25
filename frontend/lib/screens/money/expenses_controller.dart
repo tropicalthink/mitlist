@@ -88,6 +88,43 @@ class ExpenseDisplay {
   bool get isConverted => fxRate != 1.0 || currency != baseCurrency;
 }
 
+/// An expense of the reader's household. What it means for them is worked out
+/// when its row shows: Money opens with two years of expenses and a dozen
+/// rows.
+class _SharedExpense extends ExpenseDisplay {
+  _SharedExpense(this._expense, this._reader,
+      {required super.payer, required super.baseCurrency})
+      : super(
+          id: _expense.id,
+          description: _expense.description,
+          amount: _expense.amount / 100.0,
+          baseAmount: _expense.baseAmount / 100.0,
+          fxRate: _expense.fxRate,
+          payerId: _expense.payerId,
+          payerIsMe: _expense.payerId == _reader,
+          currency: _expense.currency,
+          category: _expense.category,
+          date: _expense.date,
+          createdAt: _expense.createdAt,
+          notes: _expense.notes,
+        );
+
+  final Expense _expense;
+  final String? _reader;
+
+  @override
+  int? get myNetMinor => switch (_reader) {
+        final reader? => _expense.netFor(reader),
+        null => null,
+      };
+
+  @override
+  bool? get deletableByMe => switch (_reader) {
+        final reader? => _expense.deletableBy(reader),
+        null => null,
+      };
+}
+
 class ExpenseGroupDisplay {
   final String label;
   final List<ExpenseDisplay> expenses;
@@ -95,6 +132,20 @@ class ExpenseGroupDisplay {
 
   const ExpenseGroupDisplay(
       {required this.label, required this.expenses, required this.date});
+}
+
+/// The expenses of one day, put into words when its header shows.
+class _Day implements ExpenseGroupDisplay {
+  _Day(this.date, this._words);
+
+  @override
+  final DateTime date;
+  @override
+  final List<ExpenseDisplay> expenses = [];
+  final String Function(DateTime date) _words;
+
+  @override
+  late final String label = _words(date);
 }
 
 class SettlementSuggestionDisplay {
@@ -879,73 +930,47 @@ class ExpensesController extends ChangeNotifier {
     }
   }
 
-  ExpenseDisplay _mapExpense(Expense exp) {
-    return ExpenseDisplay(
-      id: exp.id,
-      description: exp.description,
-      amount: exp.amount / 100.0,
-      baseAmount: exp.baseAmount / 100.0,
-      fxRate: exp.fxRate,
-      baseCurrency: _groupCurrency,
-      payer: _userLabels[exp.payerId] ?? exp.payerId,
-      payerId: exp.payerId,
-      payerIsMe: exp.payerId == _currentUserId,
-      currency: exp.currency,
-      category: exp.category,
-      date: exp.date,
-      createdAt: exp.createdAt,
-      notes: exp.notes,
-      myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
-      deletableByMe:
-          _currentUserId == null ? null : exp.deletableBy(_currentUserId!),
-    );
-  }
+  ExpenseDisplay _mapExpense(Expense exp) => _SharedExpense(
+        exp,
+        _currentUserId,
+        payer: _userLabels[exp.payerId] ?? exp.payerId,
+        baseCurrency: _groupCurrency,
+      );
 
   void _rebuildTimelineGroups(AppLocalizations l10n) {
     final now = DateTime.now();
-
-    final timelineMap = <String, List<ExpenseDisplay>>{};
-    // Once per day, not per expense: two years of them open with the tab.
-    final labels = <(int, int, int), String>{};
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = addDays(today, -1);
     // The skeleton, not a pattern: German writes "8. Dezember".
-    final thisYear = DateFormat.MMMMd(), older = DateFormat.yMMMMd();
+    late final thisYear = DateFormat.MMMMd(), older = DateFormat.yMMMMd();
+    // Today and yesterday stand first, over what is dated ahead.
+    int rank(DateTime date) => switch (date) {
+          _ when _isOn(today, date) => 0,
+          _ when _isOn(yesterday, date) => 1,
+          _ => 2,
+        };
+    String words(DateTime date) => switch (rank(date)) {
+          0 => l10n.expenseToday,
+          1 => l10n.expenseYesterday,
+          _ => (date.year == now.year ? thisYear : older).format(date),
+        };
+
+    final days = <(int, int, int), _Day>{};
     for (final exp in _timelineExpenses) {
       final date = exp.date;
-      final label = labels[(date.year, date.month, date.day)] ??=
-          _dateLabel(date, now, l10n, thisYear: thisYear, older: older);
-      timelineMap.putIfAbsent(label, () => []);
-      timelineMap[label]!.add(exp);
+      (days[(date.year, date.month, date.day)] ??= _Day(date, words))
+          .expenses
+          .add(exp);
     }
-
-    _timelineGroups = timelineMap.entries
-        .map((e) => ExpenseGroupDisplay(
-              label: e.key,
-              expenses: e.value,
-              date: e.value.first.date,
-            ))
-        .toList();
-    _timelineGroups.sort((a, b) {
-      final order = [l10n.expenseToday, l10n.expenseYesterday];
-      final ai = order.indexOf(a.label);
-      final bi = order.indexOf(b.label);
-      if (ai >= 0 && bi >= 0) return ai.compareTo(bi);
-      if (ai >= 0) return -1;
-      if (bi >= 0) return 1;
-      return b.date.compareTo(a.date);
-    });
+    _timelineGroups = days.values.toList()
+      ..sort((a, b) {
+        final first = rank(a.date).compareTo(rank(b.date));
+        return first != 0 ? first : b.date.compareTo(a.date);
+      });
   }
 
-  /// [thisYear] and [older] write a day of this year and one before it.
-  static String _dateLabel(DateTime date, DateTime now, AppLocalizations l10n,
-      {required DateFormat thisYear, required DateFormat older}) {
-    final today = DateTime(now.year, now.month, now.day);
-    final d = DateTime(date.year, date.month, date.day);
-    if (d == today) return l10n.expenseToday;
-    if (d == addDays(today, -1)) {
-      return l10n.expenseYesterday;
-    }
-    return (date.year == now.year ? thisYear : older).format(date);
-  }
+  static bool _isOn(DateTime day, DateTime date) =>
+      date.day == day.day && date.month == day.month && date.year == day.year;
 
   // ---- Mutations (throw on failure) -----------------------------------------
 
