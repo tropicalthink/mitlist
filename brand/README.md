@@ -30,7 +30,7 @@ Everything in this folder is made from one drawing, `tools/drawing.mjs`. Change 
 
 - The name is always **mitlist**: lowercase, one word, also at the start of a sentence and in a title (decision D-116). The first dot of the drawn name is the squirrel's orange.
 - The line is **The trick to living together.** (decision D-118). It stands under the name or as a headline, with its full stop. "With a trick." only explains the name and is never the line.
-- In the other languages the line is written anew, never translated word for word: each plays with its own word the way the name does in German. German "List zum Mitleben." (the owner's), and as drafts Spanish "Lista para convivir.", French "Vivre ensemble, avec astuce.", Dutch "De lijst met een list."
+- In the other languages the line is written anew, never translated word for word: each plays with its own word the way the name does in German. German "List zum Mitleben.", Spanish "Lista para convivir.", French "Vivre ensemble, avec astuce.", Dutch "De lijst met een list." (decisions D-120 and D-121).
 
 ## Colours and type
 
