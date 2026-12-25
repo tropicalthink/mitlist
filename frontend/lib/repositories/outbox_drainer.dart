@@ -340,6 +340,10 @@ class OutboxDrainer {
   /// order; an op it leaves to its handler first sends what was gathered
   /// before it.
   ///
+  /// [prepare] runs once the ops of this pass are known and before any goes
+  /// out: what it settles in the queue holds for all of them, as one queued
+  /// meanwhile waits for the next pass.
+  ///
   /// [onSecondAnswer] hears of each op a handler finished that had gone out
   /// before: the answer may be the one the server gave the first time, so
   /// what it is about must be read again ([ServerAnswers.readAgain]).
@@ -350,6 +354,7 @@ class OutboxDrainer {
     Duration minBackoff = const Duration(seconds: 5),
     bool Function(OutboxOp op)? where,
     OutboxBatch<T>? batch,
+    Future<void> Function()? prepare,
     Future<void> Function(OutboxOp op)? onSecondAnswer,
   }) async {
     var queue = await _db.getOutboxBatchByTypes(types,
@@ -357,6 +362,7 @@ class OutboxDrainer {
     final full = where == null && queue.length >= limit;
     if (where != null) queue = queue.where(where).toList();
     if (queue.isEmpty) return false;
+    await prepare?.call();
 
     final gathered = <T>[];
     final gatheredOps = <OutboxOp>[];

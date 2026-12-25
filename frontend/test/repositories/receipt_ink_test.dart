@@ -40,6 +40,22 @@ class _DiesOnce extends AppDatabase {
   }
 }
 
+/// Lets something else write as a pass of the outbox begins.
+class _Interrupted extends AppDatabase {
+  _Interrupted()
+      : super(drift.DatabaseConnection(NativeDatabase.memory(),
+            closeStreamsSynchronously: true));
+  Future<void> Function()? meanwhile;
+
+  @override
+  Future<List<OutboxOp>> getFailedOutboxOps({int maxAttempts = 10}) async {
+    final then = meanwhile;
+    meanwhile = null;
+    await then?.call();
+    return super.getFailedOutboxOps(maxAttempts: maxAttempts);
+  }
+}
+
 class _ListService extends FakeListService {
   @override
   Future<ItemList> getList(String id) async => ItemList(
@@ -154,6 +170,53 @@ void main() {
       await repo.drainOutboxOnce();
       expect(remote.updateItemCalls.single.req.toJson(),
           {'ticked_by_expense_id': _expense});
+    });
+
+    test('a receipt saved in the moment the outbox begins to send', () async {
+      await db.close();
+      final slow = _Interrupted();
+      db = slow;
+      repo = ListRepository(db: db, remote: remote, autoSync: false)
+        ..receiptInkLookup = () async => receiptInk;
+      final id = await onServer('Butter');
+      final finance = FakeFinanceService()..serverExpenseId = _expense;
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      slow.meanwhile = () async {
+        final local =
+            await money.createExpenseOfflineFirst(CreateExpenseRequest(
+          groupId: 'g1',
+          payerId: 'me',
+          amount: 450,
+          baseAmount: 450,
+          description: 'Corner shop',
+          date: DateTime.utc(2026, 12, 20),
+        ));
+        await repo.completeItemsOfflineFirst({
+          _listId: [id]
+        }, tickedByExpenseId: local.id);
+      };
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.single.req.toJson(),
+          isNot(contains('ticked_by_expense_id')),
+          reason: 'the server does not know that expense yet');
+
+      await money.drainOutboxOnce();
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.last.req.toJson(),
+          {'ticked_by_expense_id': _expense});
+    });
+
+    test('a line ticked after its expense synced names it as the server does',
+        () async {
+      final id = await onServer('Butter');
+      db.noteSyncedId('44444444-4444-4444-8444-444444444444', _expense);
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: '44444444-4444-4444-8444-444444444444');
+      expect((await byId(id)).tickedByExpenseId, _expense);
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.single.req.toJson()['ticked_by_expense_id'],
+          _expense);
     });
 
     test('an app killed as the expense syncs still links the line later',

@@ -151,6 +151,31 @@ void main() {
     expect(remote.updateItemCalls, isEmpty);
   });
 
+  test('a screen that still says the id a meal or chore had here', () async {
+    // They synced while the recipe and the chore's supplies stood open.
+    db
+      ..noteSyncedId('local-meal-3', _meal)
+      ..noteSyncedId('local-chore-3', _chore);
+    await repo.createItemOfflineFirst(
+        _listId,
+        const CreateListItemRequest(
+            name: 'Coriander', forMealPlanId: 'local-meal-3'));
+    await repo.addItemAmountOfflineFirst(_listId,
+        name: 'Limes', amount: 2, forMealPlanId: 'local-meal-3');
+    await repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'Sponge'));
+    await repo.updateItemOfflineFirst(_listId, (await row('Sponge')).id,
+        const UpdateListItemRequest(forChoreId: 'local-chore-3'));
+    expect((await row('Coriander')).forMealPlanId, _meal);
+    expect((await row('Limes')).forMealPlanId, _meal);
+    expect((await row('Sponge')).forChoreId, _chore);
+
+    await repo.drainOutboxOnce();
+    expect(remote.createItemCalls.first.req.forMealPlanId, _meal);
+    expect(remote.addItemAmountCalls.single.req.forMealPlanId, _meal);
+    expect(remote.updateItemCalls.single.req.forChoreId, _chore);
+  });
+
   test('a link-only edit is not sent to a server without links', () async {
     links = false;
     final item = await repo.createItemOfflineFirst(

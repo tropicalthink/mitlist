@@ -305,6 +305,12 @@ class ListRepository {
       (isLocalListId(listId) ? SyncedListIds.find(listId) : null) ??
       listId;
 
+  /// What a line names (its meal, its chore, the expense of its receipt) by
+  /// the id it has now: a screen opened before that synced still says the
+  /// one it had on this device, and nothing queued would ever point such a
+  /// line at the server's. Asked in the transaction that writes the line.
+  String? _knownNow(String? id) => _db.syncedIds[id] ?? id;
+
   /// Op types whose payload targets one list through its `listId`. A list's
   /// own create orders ahead of all of them, and deleting the list drops them.
   static const List<String> _listScopedOpTypes = [
@@ -1187,6 +1193,8 @@ class ListRepository {
     late final ListItem local;
     await _db.transaction(() async {
       listId = resolveListId(listId);
+      final forMealPlanId = _knownNow(req.forMealPlanId);
+      final forChoreId = _knownNow(req.forChoreId);
       // Read once and reused for both the append position and the list-card
       // preview. The new row appends one past the highest local position so
       // it lands at the bottom and does not jump when the create syncs.
@@ -1209,8 +1217,8 @@ class ListRepository {
         addedBy: addedBy,
         createdAt: now,
         updatedAt: now,
-        forMealPlanId: req.forMealPlanId,
-        forChoreId: req.forChoreId,
+        forMealPlanId: forMealPlanId,
+        forChoreId: forChoreId,
       );
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromLocalItems(listId);
@@ -1227,8 +1235,8 @@ class ListRepository {
           if (req.priceCents != null) 'priceCents': req.priceCents,
           if (req.canonicalItemId != null)
             'canonicalItemId': req.canonicalItemId,
-          if (req.forMealPlanId != null) 'forMealPlanId': req.forMealPlanId,
-          if (req.forChoreId != null) 'forChoreId': req.forChoreId,
+          if (forMealPlanId != null) 'forMealPlanId': forMealPlanId,
+          if (forChoreId != null) 'forChoreId': forChoreId,
         },
         idempotencyKey: 'createItem:$tempId',
         entityType: 'listItem',
@@ -1288,6 +1296,8 @@ class ListRepository {
     String? tempId;
     await _db.transaction(() async {
       listId = resolveListId(listId);
+      forMealPlanId = _knownNow(forMealPlanId);
+      forChoreId = _knownNow(forChoreId);
       final existingRows = await _db.getItemsByListOnce(listId);
       // The first open line of the name, as the server picks
       // (GetOpenItemByListNameUnit): a ticked one was bought, so an amount
@@ -1469,6 +1479,7 @@ class ListRepository {
       }
       existingRow = row;
       existing = _toListItem(row);
+      req = req.pointingAt(_knownNow);
       patched = req.applyTo(existing, at: clock.now());
       await _db.upsertListItemsRows([_toListItemsRow(patched)]);
       // The list card previews the first open names by position; a note or an
@@ -2538,7 +2549,6 @@ class ListRepository {
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
     await _askItemLinks();
-    await _withholdUnsendableLinks();
     _widgetAddsQueued = {
       for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
     };
@@ -2572,6 +2582,7 @@ class ListRepository {
     final more = await OutboxDrainer(_db).drain<_QueuedListOp>(
       where: where,
       batch: OutboxBatch(take: _takeListOp, send: _sendListOps),
+      prepare: _withholdUnsendableLinks,
       types: const [
         'createList',
         ..._listScopedOpTypes,
@@ -3272,7 +3283,9 @@ class ListRepository {
         _linksUntold.clear();
       });
 
-  /// Before a pass sends anything: a link a queued op cannot send now (its
+  /// Once a pass knows its ops and before it sends any (done sooner, a line
+  /// queued in between went out naming an expense only this device knew, and
+  /// lost its receipt): a link a queued op cannot send now (its
   /// meal or chore exists only on this device, or the server does not take
   /// links) comes off the op for good while the op has never gone out, so
   /// its body never changes under its idempotency key. The line keeps the

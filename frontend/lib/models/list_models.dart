@@ -443,6 +443,23 @@ class UpdateListItemRequest {
     return m;
   }
 
+  /// This edit with what it names (a meal, a chore, a receipt's expense) by
+  /// the ids [now] gives.
+  UpdateListItemRequest pointingAt(String? Function(String? id) now) =>
+      UpdateListItemRequest(
+        name: name,
+        quantity: quantity,
+        unit: unit,
+        note: note,
+        priceCents: priceCents,
+        checked: checked,
+        position: position,
+        expectedUpdatedAt: expectedUpdatedAt,
+        forMealPlanId: now(forMealPlanId),
+        forChoreId: now(forChoreId),
+        tickedByExpenseId: now(tickedByExpenseId),
+      );
+
   /// [item] with this edit applied, as the device stores it: a rename drops
   /// the canonical link, which no longer describes the words.
   ListItem applyTo(ListItem item, {required DateTime at}) => ListItem(
