@@ -56,6 +56,13 @@ class _Server implements RecipeService {
   }
 
   @override
+  Future<Recipe> createRecipeRaw(Map<String, dynamic> recipe,
+      {String? idempotencyKey}) async {
+    if (offline) throw _offline();
+    return _recipe('server-${recipe['title']}');
+  }
+
+  @override
   Future<void> deleteCookRaw(
     String recipeId,
     String cookId, {
@@ -218,6 +225,35 @@ void main() {
     await later.drainOutboxOnce();
     expect(server.cooks.keys, [kept.id]);
     expect((await later.loadCooks('g1')).cooks.single.id, kept.id);
+  });
+
+  // On a server without cooks, a cook of a recipe written offline waits with
+  // the server's id of it: by the time the server is updated, nothing here
+  // knows what the device's own id became, and the cook would be dropped as
+  // one of a deleted recipe.
+  test('a cook of a recipe written offline outlives the update of the server',
+      () async {
+    server.old = true;
+    await repo.loadCooks('g1');
+    server.offline = true;
+    final recipe = await repo
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Soup'));
+    db.noteSyncedId('local-dinner', 'dinner');
+    await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: recipe.id, mealPlanId: 'local-dinner');
+    server.offline = false;
+    await repo.drainOutboxOnce();
+
+    // Weeks later, on an app started many times since.
+    server.old = false;
+    RecipeRepository.startAnew();
+    db.syncedIds.clear();
+    final later = RecipeRepository(db: db, remote: server, autoSync: false);
+    await later.loadCooks('g1');
+    await later.drainOutboxOnce();
+    final cook = server.cooks.values.single;
+    expect(cook.recipeId, 'server-Soup');
+    expect(cook.mealPlanId, 'dinner');
   });
 
   // Written, cooked and deleted before anything was sent: nothing goes to

@@ -1124,7 +1124,9 @@ class RecipeRepository {
   static String keptCooksKey(String groupId) => 'recipe_cooks_kept:$groupId';
 
   /// Records that [groupId] cooked [recipeId], shown at once and sent when it
-  /// can be. The same [id] recorded again is still one cook.
+  /// can be. The same [id] recorded again is still one cook. It is queued for
+  /// a server without a cooked history too: the queue is what gives it the
+  /// server's ids of a recipe or meal made on this device.
   Future<api.RecipeCook> recordCookOfflineFirst({
     required String groupId,
     required String recipeId,
@@ -1148,11 +1150,6 @@ class RecipeRepository {
               : MealPlanRepository.resolveId(
                   _db.syncedIds[mealPlanId] ?? mealPlanId),
         );
-    if (!_serverHasCooks) {
-      final cook = build();
-      await _keepCooks(groupId, [cook]);
-      return cook;
-    }
     // Named by the ids the recipe and the meal have as it is written.
     final cook = await _db.transaction(() async {
       final cook = build();
@@ -1263,7 +1260,11 @@ class RecipeRepository {
     final gone = {for (final c in takenBack) c.id};
     bool inWindow(api.RecipeCook c) =>
         since == null || !c.cookedAt.isBefore(since);
-    final local = [...queued, ...kept].where(inWindow).toList();
+    // One the app was closed on between keeping it and taking it out of the
+    // queue is in both.
+    final local = {
+      for (final c in [...kept, ...queued].where(inWindow)) c.id: c
+    }.values.toList();
     final localIds = {for (final c in local) c.id};
     return HouseholdCooks(
       groupId: groupId,
@@ -1315,20 +1316,28 @@ class RecipeRepository {
         body = {...body, 'meal_plan_id': resolved};
       }
     }
+    // Kept as it would be sent, by the server's ids: the update that brings a
+    // cooked history may be weeks away, and by then nothing here knows what
+    // the ids this device made became.
+    Future<void> keep() async {
+      final kept = api.RecipeCook.fromJson({...body, 'recipe_id': recipeId});
+      await _keepCooks(kept.groupId, [kept]);
+    }
+
     try {
-      await _remote.recordCookRaw(
-        recipeId,
-        body,
-        idempotencyKey: op.idempotencyKey,
-      );
+      if (_serverHasCooks) {
+        await _remote.recordCookRaw(
+          recipeId,
+          body,
+          idempotencyKey: op.idempotencyKey,
+        );
+      } else {
+        await keep();
+      }
     } catch (e) {
       if (_noCookRoute(e)) {
         _serverHasCooks = false;
-        final kept = api.RecipeCook.fromJson({
-          ...cook.cast<String, dynamic>(),
-          'recipe_id': recipeId,
-        });
-        await _keepCooks(kept.groupId, [kept]);
+        await keep();
       } else if (_statusOf(e) != 404) {
         rethrow;
       }
@@ -1420,7 +1429,7 @@ class RecipeRepository {
   }
 
   Future<List<api.RecipeCook>> _keptCooks(String groupId) async {
-    return _readKept(await SharedPreferences.getInstance(), groupId);
+    return _readKept(await AppMemory.preferences(), groupId);
   }
 
   static List<api.RecipeCook> _readKept(
@@ -1441,7 +1450,7 @@ class RecipeRepository {
   }
 
   Future<void> _keepCooks(String groupId, List<api.RecipeCook> cooks) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AppMemory.preferences();
     // Read and written without a wait in between, so of two cooks kept at
     // once neither is written over.
     final kept = {for (final c in _readKept(prefs, groupId)) c.id: c};
@@ -1458,7 +1467,7 @@ class RecipeRepository {
 
   /// Removes [cook] from the kept ones; whether it was there.
   Future<bool> _unkeepCook(api.RecipeCook cook) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AppMemory.preferences();
     final kept = _readKept(prefs, cook.groupId);
     final rest = [
       for (final c in kept)

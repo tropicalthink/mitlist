@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 /// What one running app keeps in memory beside its database: the ids the
 /// server gave to things made on this device, its name on list requests. A
 /// real app has one such memory, the process's, empty when the app starts.
@@ -17,7 +19,18 @@ abstract final class AppMemory {
     return (memory[key] ??= make()) as T;
   }
 
-  /// A zone whose code has a memory of its own, empty.
-  static Zone fork() =>
-      Zone.current.fork(zoneValues: {_key: <Object, Object>{}});
+  /// The device's settings, for code without a provider to ask: the
+  /// process's, or those [fork] was given.
+  static Future<SharedPreferences> preferences() async =>
+      (Zone.current[_settings] as SharedPreferences?) ??
+      await SharedPreferences.getInstance();
+  static const _settings = #mitlistAppSettings;
+
+  /// A zone whose code has a memory of its own, empty, and [preferences] of
+  /// its own: another phone's.
+  static Zone fork({SharedPreferences? preferences}) =>
+      Zone.current.fork(zoneValues: {
+        _key: <Object, Object>{},
+        if (preferences != null) _settings: preferences,
+      });
 }
