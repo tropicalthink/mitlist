@@ -521,13 +521,14 @@ func (f *follower) check() {
 	}
 }
 
-// onlyOf keeps the rows of one household.
+// onlyOf keeps the rows of one household: what someone keeps for themselves,
+// or has elsewhere, is news to nobody.
 func onlyOf(household string, raw []byte) []byte {
 	var rows []map[string]any
 	if json.Unmarshal(raw, &rows) != nil {
 		return raw
 	}
-	rows = slices.DeleteFunc(rows, func(row map[string]any) bool { return row["group_id"] != nil && row["group_id"] != household })
+	rows = slices.DeleteFunc(rows, func(row map[string]any) bool { return row["group_id"] != household })
 	kept, _ := json.Marshal(rows)
 	return kept
 }
