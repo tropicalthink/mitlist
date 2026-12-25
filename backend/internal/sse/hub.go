@@ -23,14 +23,18 @@ type Event struct {
 	// ID is a globally ordered, durable stream cursor. It is encoded as a
 	// string on the wire so clients can persist it without numeric precision
 	// loss (notably JavaScript's 53-bit integer limit).
-	ID        string          `json:"id,omitempty"`
-	Version   int             `json:"version,omitempty"`
-	Origin    string          `json:"origin,omitempty"`
-	Time      time.Time       `json:"time,omitempty"`
-	Type      string          `json:"type"`
-	GroupID   string          `json:"group_id"`
-	Payload   json.RawMessage `json:"payload"`
-	Transient bool            `json:"-"`
+	ID      string          `json:"id,omitempty"`
+	Version int             `json:"version,omitempty"`
+	Origin  string          `json:"origin,omitempty"`
+	Time    time.Time       `json:"time,omitempty"`
+	Type    string          `json:"type"`
+	GroupID string          `json:"group_id"`
+	Payload json.RawMessage `json:"payload"`
+	// Contents is what the event is about as it is while it is sent, for the
+	// apps that can take it from there instead of asking (SetDescriber). It is
+	// never stored: the log keeps what changed, not what people wrote.
+	Contents  any  `json:"contents,omitempty"`
+	Transient bool `json:"-"`
 }
 
 // EventSchemaVersion is the version of the JSON envelope, independent from
@@ -115,6 +119,7 @@ type Hub struct {
 	posting     bool
 	observersMu sync.RWMutex
 	observers   []func(Event)
+	describer   Describer
 	// shopping is who is on a shopping trip in each household (shopping.go).
 	shopping *shoppingBoard
 	// sharing tells the other nodes of the trips said to this one.
@@ -133,6 +138,61 @@ func (h *Hub) OnPublish(fn func(Event)) {
 	h.observersMu.Lock()
 	h.observers = append(h.observers, fn)
 	h.observersMu.Unlock()
+}
+
+// Describer sets the Contents of the events it knows how to, which are in the
+// order they are sent in.
+type Describer func(ctx context.Context, events []*Event) error
+
+// SetDescriber has describe complete events on their way to open apps. It is
+// called before serving requests.
+func (h *Hub) SetDescriber(describe Describer) { h.describer = describe }
+
+// Describe completes the events that anyone but the app that made the change
+// hears of: listening says who has a stream open there (heardBeside). When it
+// cannot be done the events go out as they are, and the apps ask.
+func (h *Hub) Describe(ctx context.Context, events []Event, listening func(groupID, writer string) bool) {
+	if h.describer == nil {
+		return
+	}
+	var heard []*Event
+	for i := range events {
+		if e := &events[i]; !e.Transient && listening(e.GroupID, writer(e)) {
+			heard = append(heard, e)
+		}
+	}
+	if len(heard) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, persistTimeout)
+	defer cancel()
+	if err := h.describer(ctx, heard); err != nil {
+		for _, e := range heard {
+			e.Contents = nil
+		}
+	}
+}
+
+// writer is the app that made the change event tells of, if it said so.
+func writer(event *Event) string {
+	var by struct {
+		ClientID string `json:"client_id"`
+	}
+	_ = json.Unmarshal(event.Payload, &by)
+	return by.ClientID
+}
+
+// heardBeside reports whether anyone has groupID open here in another app
+// than writer, which shows its own change already.
+func (h *Hub) heardBeside(groupID, writer string) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for _, c := range h.clients[groupID] {
+		if !c.unseen && (writer == "" || c.app != writer) {
+			return true
+		}
+	}
+	return false
 }
 
 // These limits are deliberately small: an SSE stream is a long-lived
@@ -160,6 +220,8 @@ type client struct {
 	presenceDelta bool
 	// unseen: the stream is not its person being here (an integration).
 	unseen bool
+	// app is the install that listens (SubscribeOptions.App).
+	app string
 }
 
 // SubscribeOptions are what a stream asked for when it opened.
@@ -172,6 +234,8 @@ type SubscribeOptions struct {
 	// listening for the household's changes is not; it counts toward the
 	// person's stream limit but not toward who is online.
 	Unseen bool
+	// App is the client id the app names its own changes with.
+	App string
 }
 
 // PresenceDeltaType carries who came online and who went since the last
@@ -225,16 +289,31 @@ func (h *Hub) SetStore(store Store) {
 				if !open {
 					return
 				}
-				_ = safego.Run("relay a live event", func() {
-					switch event.Type {
-					case NodePresenceType:
-						h.applyNodePresence(event)
-					case NodeShoppingType:
-						h.applyNodeShopping(event)
+				// What is here already goes with it, and is described at once.
+				events := []Event{event}
+				for more := true; more && len(events) < relayBatch; {
+					select {
+					case event, open = <-ch:
+						if more = open; open {
+							events = append(events, event)
+						}
 					default:
-						h.deliver(event)
+						more = false
 					}
-				})
+				}
+				_ = safego.Run("describe live events", func() { h.Describe(ctx, events, h.heardBeside) })
+				for _, event := range events {
+					_ = safego.Run("relay a live event", func() {
+						switch event.Type {
+						case NodePresenceType:
+							h.applyNodePresence(event)
+						case NodeShoppingType:
+							h.applyNodeShopping(event)
+						default:
+							h.deliver(event)
+						}
+					})
+				}
 			}
 		}
 	})
@@ -340,6 +419,9 @@ type Frame struct {
 	Wire []byte
 	// JSON is the event itself, a part of Wire.
 	JSON []byte
+	// Thin is Wire without the event's contents, for the streams of
+	// connections: they read what their scopes let them.
+	Thin []byte
 }
 
 // NewFrame makes event's frame. Transient events and those of old servers
@@ -357,6 +439,15 @@ func NewFrame(event Event) (*Frame, error) {
 	f.Wire = append(append(f.Wire, "data: "...), data...)
 	f.JSON = f.Wire[len(f.Wire)-len(data):]
 	f.Wire = append(f.Wire, "\n\n"...)
+	f.Thin = f.Wire
+	if event.Contents != nil {
+		event.Contents = nil
+		thin, err := NewFrame(event)
+		if err != nil {
+			return nil, err
+		}
+		f.Thin = thin.Wire
+	}
 	if event.Type == "member:removed" || event.Type == "member:left" {
 		f.Former = formerMember(event)
 	}
@@ -439,7 +530,7 @@ func (h *Hub) join(groupID, userID, ip string, enforceLimits bool, opts Subscrib
 	if h.clients[groupID] == nil {
 		h.clients[groupID] = make(map[Listener]client)
 	}
-	h.clients[groupID][l] = client{userID: userID, ip: ip, presenceDelta: opts.PresenceDelta, unseen: opts.Unseen}
+	h.clients[groupID][l] = client{userID: userID, ip: ip, presenceDelta: opts.PresenceDelta, unseen: opts.Unseen, app: opts.App}
 	if userID != "" {
 		h.users[userID]++
 		h.presenceChangedLocked(groupID)
@@ -623,6 +714,7 @@ func (h *Hub) publish(events []Event) {
 		// receiving the update.
 		h.persist(events)
 	}
+	h.Describe(context.Background(), events, h.heardBeside)
 	for _, event := range events {
 		h.deliver(event)
 		h.observersMu.RLock()

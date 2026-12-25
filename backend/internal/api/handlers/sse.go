@@ -124,6 +124,9 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		PresenceDelta: r.URL.Query().Get("presence") == "delta",
 		Unseen:        middleware.IsIntegrationCredential(r.Context()),
 	}
+	if app := r.Header.Get(listOpsClientHeader); validListOpsClientID.MatchString(app) {
+		subscribeOpts.App = app
+	}
 	var wants func(string) bool
 	if subscribeOpts.Unseen {
 		wants = credentialEvents(r.Context())
@@ -171,6 +174,10 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 		api.RespondError(w, replayErr)
 		return
+	}
+
+	if !subscribeOpts.Unseen {
+		h.hub.Describe(r.Context(), replay, func(_, writer string) bool { return writer == "" || writer != subscribeOpts.App })
 	}
 
 	w.Header().Set("Content-Type", "text/event-stream")

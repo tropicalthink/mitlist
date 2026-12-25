@@ -568,7 +568,7 @@ func releasingHolds(ended []EndedMembership) []trip.Statement {
 	}
 	return []trip.Statement{{SQL: `
 		UPDATE list_items li
-		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
+		SET claimed_by = NULL, claimed_at = NULL, ` + touched("li") + `
 		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
 		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id`, Args: []any{groupIDs, userIDs}},
 		{SQL: `

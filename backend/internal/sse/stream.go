@@ -94,7 +94,11 @@ func (s *Stream) Hear(f *Frame) bool {
 	s.mu.Lock()
 	_, again := s.replayed[f.ID]
 	s.mu.Unlock()
-	if !again && (s.wants == nil || s.wants(f.Type)) && !s.Say(f.Wire) {
+	wire := f.Wire
+	if s.wants != nil {
+		wire = f.Thin
+	}
+	if !again && (s.wants == nil || s.wants(f.Type)) && !s.Say(wire) {
 		return false
 	}
 	// The household's own events say when this person stops being a member.

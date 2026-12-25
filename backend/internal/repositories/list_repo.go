@@ -195,8 +195,11 @@ func (r *ListRepository) listCards(ctx context.Context, listIDs string, perList 
 
 // UpdateList updates a list.
 func (r *ListRepository) UpdateList(ctx context.Context, list *models.List) error {
-	query := `UPDATE lists SET name = $1, type = $2, updated_at = NOW() WHERE id = $3`
-	_, err := r.pool.Exec(ctx, query, list.Name, list.Type, list.ID)
+	query := `UPDATE lists SET name = $1, type = $2, ` + touched("lists") + ` WHERE id = $3 RETURNING updated_at`
+	err := r.pool.QueryRow(ctx, query, list.Name, list.Type, list.ID).Scan(&list.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
 	return err
 }
 
@@ -204,7 +207,7 @@ func (r *ListRepository) UpdateList(ctx context.Context, list *models.List) erro
 // pending delivery state is reset so a rescheduled reminder fires again and a
 // claimed-but-undelivered reminder is released.
 func (r *ListRepository) SetListReminder(ctx context.Context, id uuid.UUID, remindAt *time.Time) error {
-	query := `UPDATE lists SET remind_at = $1, reminder_sent_at = NULL, reminder_claimed_at = NULL, updated_at = NOW() WHERE id = $2`
+	query := `UPDATE lists SET remind_at = $1, reminder_sent_at = NULL, reminder_claimed_at = NULL, ` + touched("lists") + ` WHERE id = $2`
 	_, err := r.pool.Exec(ctx, query, remindAt, id)
 	return err
 }
@@ -260,11 +263,11 @@ func (r *ListRepository) HardDeleteList(ctx context.Context, id uuid.UUID) (orph
 func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.UUID, archived bool) error {
 	var query string
 	if archived {
-		query = `UPDATE lists l SET archived_at = NOW(), updated_at = NOW() WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
+		query = `UPDATE lists l SET archived_at = NOW(), ` + touched("l") + ` WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
 	} else {
 		// A reminder whose time passed while the list was archived counts as
 		// gone: restoring the list must not send it for a time long past.
-		query = `UPDATE lists l SET archived_at = NULL, updated_at = NOW(),
+		query = `UPDATE lists l SET archived_at = NULL, ` + touched("l") + `,
 			reminder_sent_at = CASE WHEN l.remind_at <= NOW() AND l.reminder_sent_at IS NULL THEN NOW() ELSE l.reminder_sent_at END,
 			reminder_claimed_at = CASE WHEN l.remind_at <= NOW() AND l.reminder_sent_at IS NULL THEN NULL ELSE l.reminder_claimed_at END
 			WHERE l.id = $1 AND EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND gm.left_at IS NULL AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3)))`
@@ -442,7 +445,7 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 	}
 	rows, err := r.pool.Query(ctx, `
 		UPDATE list_items li
-		SET checked = true, updated_at = NOW(),
+		SET checked = true, `+touched("li")+`,
 		    checked_at = CASE WHEN li.checked THEN li.checked_at ELSE NOW() END,
 		    checked_by = CASE WHEN li.checked THEN li.checked_by ELSE $1 END
 		FROM lists l
@@ -467,11 +470,25 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 }
 
 // listItemColumns are the list_items columns listItemFields scans, in order.
-const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by, ticked_by_expense_id, generated_expense_id`
+// itemTag stands for the whole row as it is stored: whatever writes to a line,
+// a foreign key's ON DELETE too, changes it. An app sums the tags of the lines
+// it holds of a list to say which state of it that is (ListStates). It
+// fits the numbers of a browser.
+const itemTag = "(hash_record_extended(list_items, 0) & 4503599627370495)"
+
+// touched is updated_at of a line, li or list_items, that is written to: now,
+// but always later than it was, also when the change that came first was
+// saved by a transaction that began last. An app that hears of two changes of
+// a line keeps the later one by it.
+func touched(line string) string {
+	return "updated_at = GREATEST(NOW(), " + line + ".updated_at + interval '1 microsecond')"
+}
+
+const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by, ticked_by_expense_id, generated_expense_id, ` + itemTag
 
 // listItemFields are the scan destinations of listItemColumns in i.
 func listItemFields(i *models.ListItem) []any {
-	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy, &i.TickedByExpenseID, &i.GeneratedExpenseID}
+	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy, &i.TickedByExpenseID, &i.GeneratedExpenseID, &i.Tag}
 }
 
 // GetItemByID retrieves a list item by its ID.
@@ -556,7 +573,7 @@ func (r *ListRepository) OpenItemsOfNewestLists(ctx context.Context, groupID uui
 	out := make(map[uuid.UUID]models.OpenListItems, newest)
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id,
-			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, generated_expense_id, open_count
+			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, generated_expense_id, 0::bigint AS tag, open_count
 		FROM (
 			SELECT live.*,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
@@ -629,7 +646,7 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	// change.
 	// A tick records who ticked and when, for the household feed; an untick
 	// clears both.
-	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, updated_at = NOW(),
+	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, ` + touched("list_items") + `,
 		checked_at = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_at ELSE NOW() END,
 		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END,
 		ticked_by_expense_id = CASE WHEN $6 AND checked THEN ticked_by_expense_id END
@@ -707,7 +724,7 @@ func updatingItem(before, after *models.ListItem) trip.Statement {
 		args = append(args, after.TickedByExpenseID)
 		sets = append(sets, "ticked_by_expense_id = "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
 	}
-	sets = append(sets, "updated_at = NOW()")
+	sets = append(sets, touched("list_items"))
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
 	return trip.Statement{SQL: query, Args: args, Scan: func(row pgx.Row) error {
 		err := row.Scan(listItemFields(after)...)
@@ -846,7 +863,7 @@ func topUpSets(amount, note, canonical, mealPlan, chore string) string {
 		canonical_item_id = coalesce(canonical_item_id, ` + canonical + `),
 		for_meal_plan_id = coalesce(for_meal_plan_id, ` + ownMealPlan(mealPlan+"::uuid", "list_items.list_id") + `),
 		for_chore_id = coalesce(for_chore_id, ` + ownChore(chore+"::uuid", "list_items.list_id") + `),
-		updated_at = NOW()`
+		` + touched("list_items")
 }
 
 // AddedAmount is the line one add of AddAmounts went onto, or made (Created).
@@ -1092,10 +1109,10 @@ func (r *ListRepository) RemoveAmountByName(ctx context.Context, listID uuid.UUI
 	}
 	if existing.Quantity <= amount {
 		return existing, true, trip.Finish(ctx, tx, trip.Statement{
-			SQL: `UPDATE list_items SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, Args: []any{existing.ID}})
+			SQL: `UPDATE list_items SET deleted_at = NOW(), ` + touched("list_items") + ` WHERE id = $1`, Args: []any{existing.ID}})
 	}
 	return existing, false, trip.Finish(ctx, tx, trip.Statement{
-		SQL:  `UPDATE list_items SET quantity = quantity - $2, updated_at = NOW() WHERE id = $1 RETURNING ` + listItemColumns,
+		SQL:  `UPDATE list_items SET quantity = quantity - $2, ` + touched("list_items") + ` WHERE id = $1 RETURNING ` + listItemColumns,
 		Args: []any{existing.ID, amount},
 		Scan: func(row pgx.Row) error { return row.Scan(listItemFields(existing)...) }})
 }
@@ -1115,20 +1132,7 @@ func (r *ListRepository) SoftDeleteItemsByID(ctx context.Context, ids []uuid.UUI
 	if len(ids) == 0 {
 		return nil
 	}
-	now := time.Now().UTC()
-	placeholders := ""
-	for i := range ids {
-		if i > 0 {
-			placeholders += ","
-		}
-		placeholders += fmt.Sprintf("$%d", i+3)
-	}
-	query := fmt.Sprintf(`UPDATE list_items SET deleted_at = $1, updated_at = $2 WHERE id IN (%s) AND deleted_at IS NULL`, placeholders)
-	args := []any{now, now}
-	for _, id := range ids {
-		args = append(args, id)
-	}
-	_, err := r.pool.Exec(ctx, query, args...)
+	_, err := r.pool.Exec(ctx, `UPDATE list_items SET deleted_at = NOW(), `+touched("list_items")+` WHERE id = ANY($1) AND deleted_at IS NULL`, ids)
 	return err
 }
 
@@ -1141,7 +1145,7 @@ func (r *ListRepository) RestoreItem(ctx context.Context, listID, id uuid.UUID) 
 	scan := func(row pgx.Row) error {
 		return row.Scan(listItemFields(&i)...)
 	}
-	err := scan(r.pool.QueryRow(ctx, `UPDATE list_items SET deleted_at = NULL, updated_at = NOW() WHERE id = $1 AND list_id = $2 AND deleted_at IS NOT NULL RETURNING `+listItemColumns, id, listID))
+	err := scan(r.pool.QueryRow(ctx, `UPDATE list_items SET deleted_at = NULL, `+touched("list_items")+` WHERE id = $1 AND list_id = $2 AND deleted_at IS NOT NULL RETURNING `+listItemColumns, id, listID))
 	if err == nil {
 		return &i, true, nil
 	}
@@ -1157,9 +1161,8 @@ func (r *ListRepository) RestoreItem(ctx context.Context, listID, id uuid.UUID) 
 // SoftDeleteItemsByList marks all or checked items in a list as deleted and
 // returns their ids.
 func (r *ListRepository) SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error) {
-	now := time.Now().UTC()
-	query := `UPDATE list_items SET deleted_at = $1, updated_at = $2 WHERE list_id = $3 AND deleted_at IS NULL AND ($4 = false OR checked = true) RETURNING id`
-	rows, err := r.pool.Query(ctx, query, now, now, listID, onlyChecked)
+	rows, err := r.pool.Query(ctx, `UPDATE list_items SET deleted_at = NOW(), `+touched("list_items")+`
+		WHERE list_id = $1 AND deleted_at IS NULL AND ($2 = false OR checked = true) RETURNING id`, listID, onlyChecked)
 	if err != nil {
 		return nil, err
 	}
@@ -1194,7 +1197,7 @@ func (r *ListRepository) BatchUpdateItemPositions(ctx context.Context, items []m
 // ClaimItem sets the claimed_by user on an unchecked list item.
 func (r *ListRepository) ClaimItem(ctx context.Context, listID, id, userID uuid.UUID) error {
 	res, err := r.pool.Exec(ctx, `
-		UPDATE list_items li SET claimed_by = $1, claimed_at = NOW(), updated_at = NOW()
+		UPDATE list_items li SET claimed_by = $1, claimed_at = NOW(), `+touched("li")+`
 		WHERE li.id = $2 AND li.list_id = $3 AND li.deleted_at IS NULL AND li.checked = false
 		AND EXISTS (
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
@@ -1216,7 +1219,7 @@ func (r *ListRepository) ClaimItem(ctx context.Context, listID, id, userID uuid.
 // UnclaimItem clears the claimed_by on a list item.
 func (r *ListRepository) UnclaimItem(ctx context.Context, listID, id, actorID uuid.UUID) error {
 	res, err := r.pool.Exec(ctx, `
-		UPDATE list_items li SET claimed_by = NULL, claimed_at = NULL, updated_at = NOW()
+		UPDATE list_items li SET claimed_by = NULL, claimed_at = NULL, `+touched("li")+`
 		WHERE li.id = $1 AND li.list_id = $2 AND li.deleted_at IS NULL
 		AND EXISTS (
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
