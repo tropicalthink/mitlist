@@ -94,7 +94,6 @@ func TestGuestService_ConvertGuest(t *testing.T) {
 			return c.Email == "new@example.com" && c.PasswordHash == "hash" && c.GuestID != nil && *c.GuestID == guestID
 		}), mock.AnythingOfType("string"), mock.AnythingOfType("time.Time")).Return(nil)
 		mailSvc.On("SendHTML", "new@example.com", "Verify your mitlist account", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
-		jwtSvc.On("RevokeUserSessions", guestID).Return(nil)
 		jwtSvc.On("GenerateTokenPair", guestID.String(), mock.Anything).Return("access", "refresh", nil)
 
 		conv, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "Password123!", "Test", "User", "")

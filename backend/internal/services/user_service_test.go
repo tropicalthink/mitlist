@@ -477,6 +477,18 @@ func TestUserService_DeleteMe(t *testing.T) {
 		err := svc.DeleteMe(ctx, userID)
 		require.NoError(t, err)
 	})
+
+	t.Run("one the database could not do leaves them signed in", func(t *testing.T) {
+		userRepo := new(mocks.MockUserRepo)
+		jwtSvc := new(mocks.MockJWTService)
+		jwtSvc.On("RevokeUserSessions", userID).Return(nil)
+		svc := NewUserService(userRepo, nil, jwtSvc, nil, nil)
+		userRepo.On("GetByID", ctx, userID).Return(&models.User{ID: userID, IsActive: true, IsVerified: true, IsGuest: true}, nil)
+		userRepo.On("SoftDelete", ctx, userID).Return(nil, errors.New("too busy"))
+
+		require.Error(t, svc.DeleteMe(ctx, userID))
+		jwtSvc.AssertNotCalled(t, "RevokeUserSessions", userID)
+	})
 }
 
 func TestUserService_ChangePassword(t *testing.T) {

@@ -703,11 +703,9 @@ func (s *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
 	if !user.IsVerified {
 		return &api.ValidationError{Message: "account is not verified"}
 	}
-	if s.jwt != nil {
-		if err := s.jwt.RevokeUserSessions(userID); err != nil {
-			return err
-		}
-	}
+	// Deleting ends every session with the account. Ended before, a deletion
+	// the database then could not do left a guest signed out of an account
+	// they have no other way into.
 	left, err := s.userRepo.SoftDelete(ctx, userID)
 	if err != nil {
 		return err

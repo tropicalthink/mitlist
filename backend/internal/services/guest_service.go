@@ -337,10 +337,9 @@ func (s *GuestService) ConvertGuest(ctx context.Context, guestID uuid.UUID, emai
 	if err := sendVerificationEmail(s.mailService, email, rawToken, s.frontendURL, emailLanguage(user.Language, requestLanguage)); err != nil {
 		return nil, fmt.Errorf("send guest verification email: %w", err)
 	}
-	if err := s.jwtService.RevokeUserSessions(user.ID); err != nil {
-		return nil, fmt.Errorf("revoke guest sessions: %w", err)
-	}
-
+	// The guest stays signed in as they are until the code is proven, which
+	// ends their sessions itself: were they ended here and this answer lost on
+	// the way, the phone would be signed out of the only way in.
 	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), []string{"guest"})
 	if err != nil {
 		return nil, fmt.Errorf("generate tokens: %w", err)
