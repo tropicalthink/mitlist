@@ -183,7 +183,7 @@ Round two:
 ## The guard
 
 - `TestRoundTripsPerRoute` runs with the ordinary tests (about 80 s) and fails when a route asks more often than `cmd/api/testdata/round_trips.txt` says, or has no line there. `UPDATE_ROUND_TRIPS=1` rewrites the file.
-- `TestSpeed` fails on a route over 50 ms (p50) or 100 ms (p99) far, unless `overTheBar` names it with its own limit and reason. Keep its Postgres in memory (`docker run --tmpfs /var/lib/postgresql/data`). It is a tool to run by hand on a quiet machine, not in CI: on this busy laptop the first full run missed one limit, the second seven (all by less than 11 ms p50, but the hundred adds at 110), with the same code. A rerun of the seven missed two; those two then got the limits of their own that the table above shows.
+- `TestSpeed` fails on a route over 50 ms (p50) or 100 ms (p99) far, unless `overTheBar` names it with its own limit and reason. Keep its Postgres in memory (`docker run --tmpfs /var/lib/postgresql/data`). It is a tool to run by hand on a quiet machine, not in CI: on this busy laptop the first full run missed one limit, the second seven (by up to 12 ms p50, the hundred adds by 30), with the same code. A rerun of the seven missed two; those two then got the limits of their own that the table above shows.
 
 ## Found on the way
 
