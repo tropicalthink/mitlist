@@ -46,7 +46,7 @@ func (h *OAuthHandler) WithSignupInvite(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cookie, err := r.Cookie(oauthInviteCookieName); err == nil && cookie.Value != "" {
 			ctx := services.WithSignupInvite(r.Context(), cookie.Value)
-			r = r.WithContext(services.WithClientIP(ctx, middleware.ExtractIP(r)))
+			r = r.WithContext(services.WithClientIP(ctx, middleware.LimitAddress(r)))
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -529,6 +529,12 @@ func (h *OAuthHandler) completeRedirectFlow(
 	}
 
 	finalRedirectURI, err := h.finalRedirectURI(r)
+	// The start only keeps an address from the allowlist. It is checked again
+	// here: whatever the browser hands back, the sign-in is never sent on to
+	// an address that is not ours.
+	if err == nil && !h.allowsRedirect(provider, finalRedirectURI) {
+		err = &api.ValidationError{Field: "redirect_uri", Message: "redirect URI not allowed"}
+	}
 	if err != nil {
 		clearAll()
 		api.RespondError(w, err)
@@ -549,7 +555,7 @@ func (h *OAuthHandler) completeRedirectFlow(
 		// Someone changing their mind is no news; anything else is the way in
 		// being set up wrongly at the provider.
 		if providerError != "access_denied" && providerError != "user_cancelled_authorize" {
-			watch.Tried(oauthGate(provider), middleware.ExtractIP(r), false)
+			watch.Tried(oauthGate(provider), middleware.LimitAddress(r), false)
 			watch.Count(string(oauthGate(provider)), "failed")
 			log.Warn().Str("provider", provider).Str("error", providerError).Msg("the provider refused a sign-in")
 		}
@@ -588,6 +594,13 @@ func (h *OAuthHandler) completeRedirectFlow(
 		h.redirectWithHandoff(finalRedirectURI, provider, handoff, back),
 		http.StatusFound,
 	)
+}
+
+func (h *OAuthHandler) allowsRedirect(provider, redirectURI string) bool {
+	if provider == "apple" {
+		return h.appleClient.AllowRedirect(redirectURI)
+	}
+	return h.googleClient.AllowRedirect(redirectURI)
 }
 
 func (h *OAuthHandler) finalRedirectURI(r *http.Request) (string, error) {

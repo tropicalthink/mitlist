@@ -11,6 +11,7 @@ import (
 )
 
 var blockedIPNetworks = mustParseCIDRs(
+	"0.0.0.0/8",
 	"100.64.0.0/10",
 	"192.0.0.0/24",
 	"192.0.2.0/24",
@@ -19,6 +20,14 @@ var blockedIPNetworks = mustParseCIDRs(
 	"203.0.113.0/24",
 	"240.0.0.0/4",
 	"2001:db8::/32",
+	// IPv6 forms that carry an IPv4 address inside (IPv4-compatible, NAT64,
+	// 6to4, Teredo): where one is routed, it leads to that IPv4 address,
+	// which this list would not see.
+	"::/96",
+	"64:ff9b::/96",
+	"64:ff9b:1::/48",
+	"2002::/16",
+	"2001::/32",
 )
 
 type ValidatedURL struct {

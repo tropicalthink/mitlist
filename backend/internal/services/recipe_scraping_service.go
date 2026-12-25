@@ -370,6 +370,11 @@ func (s *RecipeScrapingService) fetchViaFlareSolverr(ctx context.Context, target
 	if strings.TrimSpace(final) == "" {
 		final = targetURL
 	}
+	// The browser follows redirects by itself. What it ended on must be a
+	// public page like the one it was sent to; anything else is not read.
+	if _, err := security.ValidateAndResolveURL(ctx, final); err != nil {
+		return "", "", fmt.Errorf("flaresolverr ended on a page that is not allowed")
+	}
 	return fr.Solution.Response, final, nil
 }
 
