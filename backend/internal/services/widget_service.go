@@ -113,7 +113,7 @@ type widgetGroupReader interface {
 
 type widgetListReader interface {
 	ListListsWithoutPreviews(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset int) ([]models.List, error)
-	OpenItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
+	OpenItemsOfNewestLists(ctx context.Context, user *models.User, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 }
 
 type widgetChoreReader interface {
@@ -229,14 +229,9 @@ func (s *WidgetService) household(ctx context.Context, user *models.User, group 
 		return err
 	}, func(ctx context.Context) (err error) {
 		lists, err = s.lists.ListListsWithoutPreviews(ctx, user, group.ID, widgetMaxLists, 0)
-		if err != nil {
-			return err
-		}
-		listIDs := make([]uuid.UUID, len(lists))
-		for i, list := range lists {
-			listIDs[i] = list.ID
-		}
-		items, err = s.lists.OpenItemsOfLists(ctx, user, group.ID, listIDs, widgetItemFetchLimit, widgetMaxItemsPerList)
+		return err
+	}, func(ctx context.Context) (err error) {
+		items, err = s.lists.OpenItemsOfNewestLists(ctx, user, group.ID, widgetMaxLists, widgetItemFetchLimit, widgetMaxItemsPerList)
 		return err
 	}, func(ctx context.Context) (err error) {
 		current, err = s.chores.ListCurrentChores(ctx, user, group.ID, widgetChoreFetchLimit, 0, 1)

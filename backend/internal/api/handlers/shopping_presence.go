@@ -25,8 +25,8 @@ func NewShoppingPresenceHandler(service *services.ShoppingPresenceService) *Shop
 
 // RegisterRoutes mounts PUT and DELETE /shopping/now.
 func (h *ShoppingPresenceHandler) RegisterRoutes(r chi.Router) {
-	r.Put("/shopping/now", h.Shop)
-	r.Delete("/shopping/now", h.Done)
+	r.Put("/shopping/now", middleware.Hasty(h.Shop))
+	r.Delete("/shopping/now", middleware.Hasty(h.Done))
 }
 
 // Shop handles PUT /api/v1/shopping/now with {"group_id", "list_ids"}: the

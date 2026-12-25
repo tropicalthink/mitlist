@@ -111,12 +111,14 @@ func TestNotificationRepository_FlushAllNotificationBatches(t *testing.T) {
 	repo := NewNotificationRepository(mockDB)
 	actorID := uuid.New()
 
+	mockDB.ExpectBegin()
 	mockDB.ExpectExec("UPDATE list_notification_batches").
 		WithArgs(actorID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 2))
 	mockDB.ExpectExec("UPDATE activity_notification_batches").
 		WithArgs(actorID, pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mockDB.ExpectCommit()
 
 	err := repo.FlushAllNotificationBatches(context.Background(), actorID)
 	require.NoError(t, err)

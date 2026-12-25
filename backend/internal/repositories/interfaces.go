@@ -180,13 +180,13 @@ type ListRepo interface {
 	GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error)
 	ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error)
 	ListItemsByListIDs(ctx context.Context, listIDs []uuid.UUID) (map[uuid.UUID][]models.ListItem, error)
-	OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
+	OpenItemsOfNewestLists(ctx context.Context, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 	UpdateItem(ctx context.Context, item *models.ListItem) error
 	UpdateItemFields(ctx context.Context, before, after *models.ListItem) error
 	ChangeItemsAhead(ctx context.Context, by uuid.UUID, changes []*ItemChange, first ...trip.Statement) (map[uuid.UUID]models.List, error)
 	AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error)
 	AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, words GroceryWords, check func(*models.ListItem) error) (added []AddedAmount, again bool, err error)
-	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error)
+	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64, may func(*models.List) error) (*models.ListItem, bool, error)
 	HardDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error)
@@ -312,7 +312,7 @@ type RecipeRepoIface interface {
 	GetReadableRecipesOfMeals(ctx context.Context, userID, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID]*models.Recipe, error)
 	ListRecipes(ctx context.Context, userID uuid.UUID, filter RecipeFilter) ([]models.Recipe, error)
 	ListDistinctTags(ctx context.Context, userID uuid.UUID, groupID *uuid.UUID, limit int) ([]models.RecipeTagCount, error)
-	GetRecipeByShareToken(ctx context.Context, token string) (*models.Recipe, error)
+	GetSharedRecipe(ctx context.Context, token string) (*models.Recipe, []models.RecipeIngredient, []models.RecipeStep, error)
 	SetShareToken(ctx context.Context, recipeID uuid.UUID, token *string) error
 	ListRecipesByCollection(ctx context.Context, collectionID uuid.UUID, limit, offset int) ([]models.Recipe, error)
 	UpdateRecipe(ctx context.Context, rec *models.Recipe) error
@@ -321,6 +321,7 @@ type RecipeRepoIface interface {
 	CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error
 	ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error)
 	ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs []uuid.UUID) (map[uuid.UUID][]models.RecipeIngredient, error)
+	ListIngredientsOfMeals(ctx context.Context, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID][]models.RecipeIngredient, error)
 	UpdateIngredient(ctx context.Context, ing *models.RecipeIngredient) error
 	DeleteIngredient(ctx context.Context, id uuid.UUID) error
 	CreateStep(ctx context.Context, step *models.RecipeStep) error

@@ -152,6 +152,12 @@ type Household struct {
 	Open    []OpenTurn
 }
 
+// Has says whether id lives there now.
+func (h *Household) Has(id uuid.UUID) bool {
+	_, here := h.Members[id]
+	return here
+}
+
 // Holiday is time away of a member's.
 type Holiday struct {
 	Of   uuid.UUID

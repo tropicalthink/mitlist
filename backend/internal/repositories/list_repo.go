@@ -144,8 +144,13 @@ func (r *ListRepository) ListCardsOfPage(ctx context.Context, groupID uuid.UUID,
 	if limit <= 0 {
 		limit = 50
 	}
-	return r.listCards(ctx, `ARRAY(SELECT id FROM lists WHERE group_id = $2 AND archived_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $3 OFFSET $4)`,
+	return r.listCards(ctx, `ARRAY(`+pageOfLists("$2", "$3", "$4")+`)`,
 		perList, groupID, limit, offset)
+}
+
+// pageOfLists is, in SQL, the ids of the lists ListListsByGroup answers with.
+func pageOfLists(group, limit, offset string) string {
+	return `SELECT id FROM lists WHERE group_id = ` + group + ` AND archived_at IS NULL ORDER BY created_at DESC, id DESC LIMIT ` + limit + ` OFFSET ` + offset
 }
 
 // listCards reads the cards of the lists that listIDs, an SQL array over the
@@ -541,15 +546,13 @@ func (r *ListRepository) ListItemsByList(ctx context.Context, listID uuid.UUID, 
 	return items, nil
 }
 
-// OpenItemsOfGroupLists returns, for each of listIDs that belongs to groupID,
-// its first show open (unchecked) items in list order (position, then id)
-// and how many open items are among its first window live items: what a
-// list preview shows, without reading the items it would skip.
-func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
-	out := make(map[uuid.UUID]models.OpenListItems, len(listIDs))
-	if len(listIDs) == 0 {
-		return out, nil
-	}
+// OpenItemsOfNewestLists returns, for each of the household's newest lists
+// (the first page of ListListsByGroup), its first show open (unchecked) items
+// in list order (position, then id) and how many open items are among its
+// first window live items: what a list preview shows, without reading the
+// items it would skip.
+func (r *ListRepository) OpenItemsOfNewestLists(ctx context.Context, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	out := make(map[uuid.UUID]models.OpenListItems, newest)
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id,
 			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, generated_expense_id, open_count
@@ -563,14 +566,13 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 				       li.for_meal_plan_id, li.for_chore_id, li.generated_expense_id,
 				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
 				FROM list_items li
-				JOIN lists l ON l.id = li.list_id
-				WHERE li.list_id = ANY($1) AND l.group_id = $2 AND li.deleted_at IS NULL
+				WHERE li.list_id = ANY(ARRAY(`+pageOfLists("$2", "$1", "0")+`)) AND li.deleted_at IS NULL
 			) live
 			WHERE live.rn <= $3 AND NOT live.checked
 		) open
 		WHERE open_rn <= $4
 		ORDER BY list_id, open_rn
-	`, listIDs, groupID, window, show)
+	`, newest, groupID, window, show)
 	if err != nil {
 		return nil, err
 	}
@@ -748,11 +750,14 @@ func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name
 		return nil, err
 	}
 	var i models.ListItem
-	err := tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+openItemOfName+` ORDER BY position ASC LIMIT 1 FOR UPDATE`, listID, name, unit).Scan(listItemFields(&i)...)
-	if err != nil {
+	if err := openItemForUpdate(ctx, tx, listID, name, unit, &i); err != nil {
 		return nil, err
 	}
 	return &i, nil
+}
+
+func openItemForUpdate(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string, item *models.ListItem) error {
+	return tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+openItemOfName+` ORDER BY position ASC LIMIT 1 FOR UPDATE`, listID, name, unit).Scan(listItemFields(item)...)
 }
 
 func lockItemName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string) error {
@@ -1054,18 +1059,34 @@ func amountAlreadyAdded(ctx context.Context, tx pgx.Tx, add *models.ListItem) (*
 }
 
 // RemoveAmountByName takes amount off the open line of name and unit on
-// listID, deleting the line when that leaves nothing (deleted).
-// pgx.ErrNoRows when there is no such line.
-func (r *ListRepository) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {
-	tx, err := r.pool.Begin(ctx)
+// listID, deleting the line when that leaves nothing (deleted). may is asked
+// first, with the list; its error answers instead. pgx.ErrNoRows when there is
+// no such list (may was not asked) or no such line.
+func (r *ListRepository) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64, may func(*models.List) error) (*models.ListItem, bool, error) {
+	var list *models.List
+	existing := new(models.ListItem)
+	var none error
+	tx, err := hold(ctx, r.pool, []trip.Statement{lockingItemName(listID, name, unit)}, func(tx pgx.Tx) []func(context.Context) error {
+		return []func(context.Context) error{func(ctx context.Context) (err error) {
+			list, err = NewListRepository(tx).GetListByID(ctx, listID)
+			return err
+		}, func(ctx context.Context) error {
+			none = openItemForUpdate(ctx, tx, listID, name, unit, existing)
+			if errors.Is(none, pgx.ErrNoRows) {
+				return nil
+			}
+			return none
+		}}
+	})
 	if err != nil {
 		return nil, false, err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	existing, err := lockedOpenItemOfName(ctx, tx, listID, name, unit)
-	if err != nil {
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+	if err := may(list); err != nil {
 		return nil, false, err
+	}
+	if none != nil {
+		return nil, false, none
 	}
 	if existing.Quantity <= amount {
 		return existing, true, trip.Finish(ctx, tx, trip.Statement{

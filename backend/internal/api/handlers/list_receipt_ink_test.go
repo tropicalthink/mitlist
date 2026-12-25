@@ -253,10 +253,10 @@ func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
 
 // The list cards' preview reads its open items (it scans the item columns,
 // which the receipt ink added to).
-func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
+func TestOpenItemsOfNewestLists_ReadsTheItemColumns(t *testing.T) {
 	w := newReceiptWorld(t)
 	w.addItem(t, "Milk", nil)
-	open, err := newTestListRepo().OpenItemsOfGroupLists(context.Background(), w.group.ID, []uuid.UUID{w.listID}, 50, 5)
+	open, err := newTestListRepo().OpenItemsOfNewestLists(context.Background(), w.group.ID, 10, 50, 5)
 	require.NoError(t, err)
 	require.Len(t, open[w.listID].Items, 1)
 }

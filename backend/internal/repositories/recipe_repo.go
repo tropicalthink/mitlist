@@ -300,23 +300,32 @@ func (r *RecipeRepo) GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.R
 	return &rec, nil
 }
 
-// GetRecipeByShareToken resolves a share link. The token is the credential, so
-// this deliberately applies no ownership check — the caller is anonymous.
-func (r *RecipeRepo) GetRecipeByShareToken(ctx context.Context, token string) (*models.Recipe, error) {
-	row := r.pool.QueryRow(ctx, `
-		SELECT `+recipeColumns("")+`
-		FROM recipes
-		WHERE share_token = $1
-	`, token)
-
-	rec, err := scanRecipe(row)
-	if err != nil {
+// GetSharedRecipe resolves a share link to the recipe with what is in it. The
+// token is the credential, so nothing else is asked.
+func (r *RecipeRepo) GetSharedRecipe(ctx context.Context, token string) (rec *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep, err error) {
+	const shared = `(SELECT id FROM recipes WHERE share_token = $1)`
+	err = atOnce(ctx, r.pool, func(ctx context.Context) error {
+		found, err := scanRecipe(r.pool.QueryRow(ctx, `
+			SELECT `+recipeColumns("")+`
+			FROM recipes
+			WHERE share_token = $1
+		`, token))
 		if err == pgx.ErrNoRows {
-			return nil, notFound("recipe")
+			return notFound("recipe")
 		}
-		return nil, err
+		rec = &found
+		return err
+	}, func(ctx context.Context) (err error) {
+		ingredients, err = r.ingredientsOf(ctx, shared, token)
+		return err
+	}, func(ctx context.Context) (err error) {
+		steps, err = r.stepsOf(ctx, shared, token)
+		return err
+	})
+	if err != nil {
+		return nil, nil, nil, err
 	}
-	return &rec, nil
+	return rec, ingredients, steps, nil
 }
 
 // SetShareToken issues or revokes (token == nil) a recipe's share link.
@@ -564,12 +573,16 @@ func (r *RecipeRepo) CreateIngredient(ctx context.Context, ing *models.RecipeIng
 
 // ListIngredients returns all ingredients for a recipe ordered by position.
 func (r *RecipeRepo) ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error) {
+	return r.ingredientsOf(ctx, "$1", recipeID)
+}
+
+func (r *RecipeRepo) ingredientsOf(ctx context.Context, recipe string, arg any) ([]models.RecipeIngredient, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
-		WHERE recipe_id = $1
+		WHERE recipe_id = `+recipe+`
 		ORDER BY position ASC, id ASC
-	`, recipeID)
+	`, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -580,16 +593,29 @@ func (r *RecipeRepo) ListIngredients(ctx context.Context, recipeID uuid.UUID) ([
 
 // ListIngredientsByRecipeIDs returns ingredients grouped by recipe_id.
 func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs []uuid.UUID) (map[uuid.UUID][]models.RecipeIngredient, error) {
-	out := make(map[uuid.UUID][]models.RecipeIngredient)
 	if len(recipeIDs) == 0 {
-		return out, nil
+		return map[uuid.UUID][]models.RecipeIngredient{}, nil
 	}
+	return r.ingredientsByRecipe(ctx, "$1::uuid[]", recipeIDs)
+}
+
+// ListIngredientsOfMeals returns the ingredients of what the household's meals
+// of some days cook, by recipe. It says nothing about who may read them
+// (GetReadableRecipesOfMeals does).
+func (r *RecipeRepo) ListIngredientsOfMeals(ctx context.Context, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID][]models.RecipeIngredient, error) {
+	return r.ingredientsByRecipe(ctx, "ARRAY(SELECT recipe_id FROM meal_plans WHERE group_id = $1 AND date >= $2 AND date <= $3)", groupID, from, to)
+}
+
+// ingredientsByRecipe reads the ingredients of the recipes that recipes, an
+// SQL array over args, names.
+func (r *RecipeRepo) ingredientsByRecipe(ctx context.Context, recipes string, args ...any) (map[uuid.UUID][]models.RecipeIngredient, error) {
+	out := make(map[uuid.UUID][]models.RecipeIngredient)
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
-		WHERE recipe_id = ANY($1)
+		WHERE recipe_id = ANY(`+recipes+`)
 		ORDER BY recipe_id ASC, position ASC, id ASC
-	`, recipeIDs)
+	`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list ingredients by recipe ids: %w", err)
 	}
@@ -650,12 +676,16 @@ func (r *RecipeRepo) CreateStep(ctx context.Context, step *models.RecipeStep) er
 
 // ListSteps returns all steps for a recipe ordered by position.
 func (r *RecipeRepo) ListSteps(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeStep, error) {
+	return r.stepsOf(ctx, "$1", recipeID)
+}
+
+func (r *RecipeRepo) stepsOf(ctx context.Context, recipe string, arg any) ([]models.RecipeStep, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, recipe_id, name, description, position
 		FROM recipe_steps
-		WHERE recipe_id = $1
+		WHERE recipe_id = `+recipe+`
 		ORDER BY position ASC, id ASC
-	`, recipeID)
+	`, arg)
 	if err != nil {
 		return nil, err
 	}

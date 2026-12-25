@@ -10,6 +10,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // ShoppingPresenceService tells a household who is on a shopping trip right
@@ -35,17 +36,16 @@ const maxShoppingLists = 50
 // not seen yet (a list made offline), is left out. With none left the trip
 // ends.
 func (s *ShoppingPresenceService) Shop(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID) error {
-	if err := s.check(ctx, user, groupID); err != nil {
-		return err
-	}
-	if s.hub == nil {
-		return nil
-	}
 	if len(listIDs) > maxShoppingLists {
 		listIDs = listIDs[:maxShoppingLists]
 	}
 	var ids []string
-	if len(listIDs) > 0 {
+	err := trip.Together(ctx, func(ctx context.Context) error {
+		return s.check(ctx, user, groupID)
+	}, func(ctx context.Context) error {
+		if s.hub == nil || len(listIDs) == 0 {
+			return nil
+		}
 		lists, err := s.listRepo.GetListsByIDs(ctx, listIDs)
 		if err != nil {
 			return fmt.Errorf("failed to get lists: %w", err)
@@ -55,6 +55,14 @@ func (s *ShoppingPresenceService) Shop(ctx context.Context, user *models.User, g
 				ids = append(ids, l.ID.String())
 			}
 		}
+		return nil
+	})
+	if err != nil || s.hub == nil {
+		return err
+	}
+	// The hub tells the household at once.
+	if err := trip.Permitted(ctx); err != nil {
+		return err
 	}
 	s.hub.SetShopping(groupID.String(), user.ID.String(), ids)
 	return nil
@@ -65,9 +73,13 @@ func (s *ShoppingPresenceService) Done(ctx context.Context, user *models.User, g
 	if err := s.check(ctx, user, groupID); err != nil {
 		return err
 	}
-	if s.hub != nil {
-		s.hub.EndShopping(groupID.String(), user.ID.String())
+	if s.hub == nil {
+		return nil
 	}
+	if err := trip.Permitted(ctx); err != nil {
+		return err
+	}
+	s.hub.EndShopping(groupID.String(), user.ID.String())
 	return nil
 }
 

@@ -116,6 +116,8 @@ type Hub struct {
 	observers   []func(Event)
 	// shopping is who is on a shopping trip in each household (shopping.go).
 	shopping *shoppingBoard
+	// sharing tells the other nodes of the trips said to this one.
+	sharing safego.Lanes
 	// shown is each household's online users as its streams last saw them,
 	// what the next presence delta is counted from. Guarded by mu.
 	shown map[string]map[string]struct{}
@@ -575,7 +577,9 @@ func (h *Hub) forgetShoppingOfDeletedGroup(event Event) {
 	if event.Type != "group:deleted" {
 		return
 	}
-	h.shareShoppingEnds(event.GroupID, h.shopping.dropGroup(event.GroupID)...)
+	for _, userID := range h.shopping.dropGroup(event.GroupID) {
+		h.shareShopping(event.GroupID, ShoppingTrip{UserID: userID})
+	}
 }
 
 // endShoppingOfFormerMember ends the trip of someone whose membership the
@@ -591,7 +595,7 @@ func (h *Hub) endShoppingOfFormerMember(event Event) {
 		if h.shopping.end(event.GroupID, left.UserID) {
 			h.publishShopping(event.GroupID)
 		}
-		h.shareShoppingEnds(event.GroupID, left.UserID)
+		h.shareShopping(event.GroupID, ShoppingTrip{UserID: left.UserID})
 	}
 }
 

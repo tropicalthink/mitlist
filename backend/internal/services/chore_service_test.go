@@ -152,10 +152,10 @@ func TestChoreService_AddSuppliesToListLinksCanonicalItems(t *testing.T) {
 		Return(&models.GroupMembership{Role: "member"}, nil)
 	listRepo.On("GetListByID", mock.Anything, listID).
 		Return(&models.List{ID: listID, GroupID: groupID}, nil)
-	listRepo.On("CreateItem", mock.Anything, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.Name == "Dish soap" &&
-			item.CanonicalItemID != nil &&
-			*item.CanonicalItemID == canonicalID
+	listRepo.On("CreateItems", mock.Anything, mock.MatchedBy(func(items []models.ListItem) bool {
+		return len(items) == 1 && items[0].Name == "Dish soap" &&
+			items[0].CanonicalItemID != nil &&
+			*items[0].CanonicalItemID == canonicalID
 	})).Return(nil)
 
 	err := svc.AddSuppliesToList(ctx, user, choreID, listID)

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // NotificationRepository provides data access for notifications and preferences.
@@ -644,21 +645,19 @@ func (r *NotificationRepository) FlushActivityNotificationBatches(ctx context.Co
 // background, which ends whatever editing session was open. Same updated_at
 // caveat as the narrower flushes.
 func (r *NotificationRepository) FlushAllNotificationBatches(ctx context.Context, actorID uuid.UUID) error {
-	if _, err := r.db.Exec(ctx, `
+	err := trip.Save(ctx, r.db, trip.Statement{SQL: `
 		UPDATE list_notification_batches
 		SET deliver_after = NOW()
 		WHERE actor_id = $1 AND claimed_at IS NULL
 		  AND ($2::uuid[] IS NULL OR EXISTS (SELECT 1 FROM lists l WHERE l.id = list_id AND l.group_id = ANY($2)))
-	`, actorID, groupScopeArg(ctx)); err != nil {
-		return fmt.Errorf("flush all list notification batches: %w", err)
-	}
-	if _, err := r.db.Exec(ctx, `
+	`, Args: []any{actorID, groupScopeArg(ctx)}}, trip.Statement{SQL: `
 		UPDATE activity_notification_batches
 		SET deliver_after = NOW()
 		WHERE actor_id = $1 AND claimed_at IS NULL
 		  AND ($2::uuid[] IS NULL OR group_id = ANY($2))
-	`, actorID, groupScopeArg(ctx)); err != nil {
-		return fmt.Errorf("flush all activity notification batches: %w", err)
+	`, Args: []any{actorID, groupScopeArg(ctx)}})
+	if err != nil {
+		return fmt.Errorf("flush all notification batches: %w", err)
 	}
 	return nil
 }

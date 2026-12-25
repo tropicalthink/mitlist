@@ -65,12 +65,18 @@ func (m *MockRecipeRepo) ListDistinctTags(ctx context.Context, userID uuid.UUID,
 	return nil, args.Error(1)
 }
 
-func (m *MockRecipeRepo) GetRecipeByShareToken(ctx context.Context, token string) (*models.Recipe, error) {
+func (m *MockRecipeRepo) GetSharedRecipe(ctx context.Context, token string) (*models.Recipe, []models.RecipeIngredient, []models.RecipeStep, error) {
 	args := m.Called(ctx, token)
-	if r := args.Get(0); r != nil {
-		return r.(*models.Recipe), args.Error(1)
-	}
-	return nil, args.Error(1)
+	recipe, _ := args.Get(0).(*models.Recipe)
+	ingredients, _ := args.Get(1).([]models.RecipeIngredient)
+	steps, _ := args.Get(2).([]models.RecipeStep)
+	return recipe, ingredients, steps, args.Error(3)
+}
+
+func (m *MockRecipeRepo) ListIngredientsOfMeals(ctx context.Context, groupID uuid.UUID, from, to time.Time) (map[uuid.UUID][]models.RecipeIngredient, error) {
+	args := m.Called(ctx, groupID, from, to)
+	ingredients, _ := args.Get(0).(map[uuid.UUID][]models.RecipeIngredient)
+	return ingredients, args.Error(1)
 }
 
 func (m *MockRecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, token *string) error {

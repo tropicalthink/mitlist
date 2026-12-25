@@ -51,10 +51,10 @@ func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/recipes/{id}", h.GetRecipe)
 	r.Patch("/recipes/{id}", middleware.Hasty(h.UpdateRecipe))
 	r.Delete("/recipes/{id}", middleware.Hasty(h.DeleteRecipe))
-	r.Post("/recipes/{id}/share", h.ShareRecipe)
-	r.Post("/recipes/{id}/share-link", h.CreateShareLink)
-	r.Delete("/recipes/{id}/share-link", h.RevokeShareLink)
-	r.Post("/shared-recipes/{token}/save", h.SaveSharedRecipe)
+	r.Post("/recipes/{id}/share", middleware.Hasty(h.ShareRecipe))
+	r.Post("/recipes/{id}/share-link", middleware.Hasty(h.CreateShareLink))
+	r.Delete("/recipes/{id}/share-link", middleware.Hasty(h.RevokeShareLink))
+	r.Post("/shared-recipes/{token}/save", middleware.Hasty(h.SaveSharedRecipe))
 	r.Get("/recipes/{id}/ingredients", h.GetRecipeIngredients)
 	r.Get("/recipes/{id}/steps", h.GetRecipeSteps)
 	r.Post("/recipes/{id}/add-to-list", middleware.Hasty(h.AddToList))
@@ -952,27 +952,22 @@ func (h *RecipeHandler) UpdateCollection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	existing, err := h.service.GetCollection(r.Context(), userID, id)
+	collection, err := h.service.UpdateCollection(r.Context(), userID, id, func(c *models.Collection) {
+		if req.Name != nil {
+			c.Name = *req.Name
+		}
+		if req.MakePrivate {
+			c.GroupID = nil
+		} else if req.GroupID != nil {
+			c.GroupID = req.GroupID
+		}
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
 
-	if req.Name != nil {
-		existing.Name = *req.Name
-	}
-	if req.MakePrivate {
-		existing.GroupID = nil
-	} else if req.GroupID != nil {
-		existing.GroupID = req.GroupID
-	}
-
-	if err := h.service.UpdateCollection(r.Context(), userID, existing); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, collection)
 }
 
 func (h *RecipeHandler) DeleteCollection(w http.ResponseWriter, r *http.Request) {

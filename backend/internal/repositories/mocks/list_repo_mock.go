@@ -138,7 +138,15 @@ func (m *MockListRepo) AddAmounts(ctx context.Context, batch, userID, listID uui
 	return added, args.Bool(1), args.Error(2)
 }
 
-func (m *MockListRepo) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {
+// RemoveAmountByName asks may with the list GetListByID is told to answer.
+func (m *MockListRepo) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64, may func(*models.List) error) (*models.ListItem, bool, error) {
+	list, err := m.GetListByID(ctx, listID)
+	if err != nil {
+		return nil, false, err
+	}
+	if err := may(list); err != nil {
+		return nil, false, err
+	}
 	args := m.Called(ctx, listID, name, unit, amount)
 	if i := args.Get(0); i != nil {
 		return i.(*models.ListItem), args.Bool(1), args.Error(2)
@@ -162,8 +170,8 @@ func (m *MockListRepo) ListItemsByListIDs(ctx context.Context, listIDs []uuid.UU
 	return nil, args.Error(1)
 }
 
-func (m *MockListRepo) OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
-	args := m.Called(ctx, groupID, listIDs, window, show)
+func (m *MockListRepo) OpenItemsOfNewestLists(ctx context.Context, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+	args := m.Called(ctx, groupID, newest, window, show)
 	if i := args.Get(0); i != nil {
 		return i.(map[uuid.UUID]models.OpenListItems), args.Error(1)
 	}

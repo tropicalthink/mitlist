@@ -233,7 +233,7 @@ func (s *ListService) GetList(ctx context.Context, user *models.User, listID uui
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
+	list, err := s.listByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
@@ -641,18 +641,18 @@ func (s *ListService) ListItems(ctx context.Context, user *models.User, listID u
 	return items, nil
 }
 
-// OpenItemsOfLists returns the first show open items of each of the
-// household's lists in listIDs and how many open items are among its first
-// window items, keyed by list id, checking membership once. A list id that is
-// not the household's gets nothing.
-func (s *ListService) OpenItemsOfLists(ctx context.Context, user *models.User, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
+// OpenItemsOfNewestLists returns the first show open items of each of the
+// household's newest lists, those ListListsWithoutPreviews answers with, and
+// how many open items are among its first window items, keyed by list id,
+// checking membership once.
+func (s *ListService) OpenItemsOfNewestLists(ctx context.Context, user *models.User, groupID uuid.UUID, newest, window, show int) (map[uuid.UUID]models.OpenListItems, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
 	if err := s.requireMembership(ctx, user.ID, groupID); err != nil {
 		return nil, err
 	}
-	return s.listRepo.OpenItemsOfGroupLists(ctx, groupID, listIDs, window, show)
+	return s.listRepo.OpenItemsOfNewestLists(ctx, groupID, newest, window, show)
 }
 
 // ClearItems removes all active items, or only checked items, from a list.
@@ -863,23 +863,22 @@ func (s *ListService) RemoveItemAmount(ctx context.Context, user *models.User, l
 	if amount <= 0 {
 		return nil, false, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return nil, false, fmt.Errorf("failed to get list: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return nil, false, err
-	}
-
 	// Taken off in place, waiting for other adds and removals of the name.
-	item, removed, err := s.listRepo.RemoveAmountByName(ctx, listID, name, unit, amount)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, false, nil
-		}
+	var list *models.List
+	var refused error
+	item, removed, err := s.listRepo.RemoveAmountByName(ctx, listID, name, unit, amount, func(l *models.List) error {
+		list = l
+		refused = s.requireMembership(ctx, user.ID, l.GroupID)
+		return refused
+	})
+	switch {
+	case refused != nil:
+		return nil, false, refused
+	case errors.Is(err, pgx.ErrNoRows) && list == nil:
+		return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, false, nil
+	case err != nil:
 		return nil, false, fmt.Errorf("failed to remove item: %w", err)
 	}
 	if removed {

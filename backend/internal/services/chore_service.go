@@ -923,9 +923,11 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 		assignment.DueDate = &normalized
 	}
 	if assigneeID != nil {
-		assignee, err := memberNamed(ctx, s.groupRepo, chore.GroupID, *assigneeID)
-		if err != nil {
-			return err
+		assignee := *assigneeID
+		if t.householdErr != nil || !t.household.Has(assignee) {
+			if assignee, err = memberNamed(ctx, s.groupRepo, chore.GroupID, assignee); err != nil {
+				return err
+			}
 		}
 		assignment.UserID = assignee
 	}
@@ -1657,48 +1659,51 @@ func (s *ChoreService) AddSuppliesToList(ctx context.Context, user *models.User,
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
 	}
-	chore, err := s.choreRepo.GetChoreByID(ctx, choreID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return &api.NotFoundError{Resource: "chore", ID: choreID.String()}
+	var chore *models.Chore
+	var list *models.List
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		if chore, err = s.choreRepo.GetChoreByID(ctx, choreID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return &api.NotFoundError{Resource: "chore", ID: choreID.String()}
+			}
+			return fmt.Errorf("failed to get chore: %w", err)
 		}
-		return fmt.Errorf("failed to get chore: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
+		return s.requireMembership(ctx, user.ID, chore.GroupID)
+	}, func(ctx context.Context) (err error) {
+		if list, err = s.listRepo.GetListByID(ctx, listID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return &api.NotFoundError{Resource: "list", ID: listID.String()}
+			}
+			return fmt.Errorf("failed to get list: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
 		return err
-	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return fmt.Errorf("failed to get list: %w", err)
 	}
 	if list.GroupID != chore.GroupID {
 		return &api.ValidationError{Field: "list_id", Message: "list does not belong to same group"}
 	}
 
-	for _, supply := range chore.Supplies {
-		if supply == "" {
-			continue
-		}
+	supplies := slices.DeleteFunc(slices.Clone(chore.Supplies), func(supply string) bool { return supply == "" })
+	links := s.resolveCanonical.all(ctx, chore.GroupID, supplies)
+	items := make([]models.ListItem, len(supplies))
+	for i, supply := range supplies {
 		// The line says which chore it is for (plans/072 threads).
-		item := &models.ListItem{
-			ListID:     listID,
-			Name:       supply,
-			Checked:    false,
-			AddedBy:    &user.ID,
-			ForChoreID: &choreID,
+		items[i] = models.ListItem{
+			ListID:          listID,
+			Name:            supply,
+			Checked:         false,
+			AddedBy:         &user.ID,
+			CanonicalItemID: links[i],
+			ForChoreID:      &choreID,
 		}
-		if s.resolveCanonical != nil {
-			if canonicalID, resolveErr := s.resolveCanonical(ctx, chore.GroupID, supply); resolveErr == nil {
-				item.CanonicalItemID = canonicalID
-			}
-		}
-		if err := s.listRepo.CreateItem(ctx, item); err != nil {
-			return fmt.Errorf("failed to create list item for supply %s: %w", supply, err)
-		}
-		publishListItemEvent(s.hub, "list:item_created", list.GroupID, listID, item.ID)
+	}
+	if err := s.listRepo.CreateItems(ctx, items); err != nil {
+		return fmt.Errorf("failed to create list items for supplies: %w", err)
+	}
+	for i := range items {
+		publishListItemEvent(s.hub, "list:item_created", list.GroupID, listID, items[i].ID)
 	}
 	return nil
 }
