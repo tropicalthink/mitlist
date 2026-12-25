@@ -13,6 +13,7 @@ import '../services/recipe_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
+import '../utils/app_memory.dart';
 import '../utils/household_cooks.dart';
 import '../utils/recipe_match.dart';
 import 'meal_plan_repository.dart' show MealPlanRepository;
@@ -108,10 +109,13 @@ class RecipeRepository {
   /// Temp id → server id for recipes and cookbooks whose create synced this
   /// session. A screen opened on the temp id (the detail page of a recipe
   /// made offline) keeps that id after the sync replaced the row; every read
-  /// and write here resolves through these first. Static because the
-  /// repository is rebuilt with its provider, while the screens outlive that.
-  static final Map<String, String> _syncedRecipeIds = {};
-  static final Map<String, String> _syncedCollectionIds = {};
+  /// and write here resolves through these first. The app's, not this
+  /// repository's, which is rebuilt with its provider while the screens
+  /// outlive that.
+  static Map<String, String> get _syncedRecipeIds =>
+      AppMemory.of(#syncedRecipeIds, () => <String, String>{});
+  static Map<String, String> get _syncedCollectionIds =>
+      AppMemory.of(#syncedCollectionIds, () => <String, String>{});
 
   /// A new start of the app, in a test that has several.
   @visibleForTesting
@@ -212,6 +216,13 @@ class RecipeRepository {
       );
       final remote = await _withoutTwins(listed);
       await _cacheSkippingPending(remote, asked);
+      if (groupId != null &&
+          offset == 0 &&
+          tags.isEmpty &&
+          search.isEmpty &&
+          listed.length < limit) {
+        await _forgetGone(groupId, listed, asked);
+      }
       final pending = await _pending();
 
       final merged = <api.Recipe>[];
@@ -1454,6 +1465,34 @@ class RecipeRepository {
         ];
         if (rows.isEmpty) return;
         await _db.upsertRecipesRows(rows);
+      });
+
+  /// [listed] is all of [groupId]'s kitchen: a recipe kept here that is not
+  /// in it was deleted by a housemate, or is no longer shared. Left in the
+  /// saved copy, it would be offered again whenever the kitchen opens
+  /// without the server (and for a moment each time it opens with it).
+  Future<void> _forgetGone(
+          String groupId, List<api.Recipe> listed, Asked asked) =>
+      _db.transaction(() async {
+        final there = {for (final r in listed) r.id};
+        final pending = await _pending();
+        final answered = {
+          for (final op in _answers.answeredWhile(asked, recipeOpTypes))
+            if (op.entityId case final id?) resolveRecipeId(id),
+        };
+        final gone = [
+          for (final r in await getRecipesOnce())
+            if (!there.contains(r.id) &&
+                _visible(r, groupId, const []) &&
+                !pending.creates.containsKey(r.id) &&
+                !pending.touched.contains(r.id) &&
+                !answered.contains(r.id) &&
+                _answers.takes(_answerKey(r.id), asked))
+              r.id,
+        ];
+        if (gone.isEmpty) return;
+        await (_db.delete(_db.recipesTable)..where((t) => t.id.isIn(gone)))
+            .go();
       });
 
   static String _answerKey(String recipeId) => 'recipe:$recipeId';
