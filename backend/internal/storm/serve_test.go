@@ -74,6 +74,12 @@ func TestServe(t *testing.T) {
 		rw.Header().Set("Content-Type", "application/json")
 		_, _ = rw.Write(out)
 	})
+	// Runs ?sql= as it is: time that passes for one person alone (a guest
+	// nobody has seen for hours).
+	mux.HandleFunc("/exec", func(rw http.ResponseWriter, r *http.Request) {
+		_, err := w.db.Exec(r.Context(), r.URL.Query().Get("sql"))
+		say(rw, err)
+	})
 	// What the servers wrote to their logs since the last ask.
 	mux.HandleFunc("/logs", func(rw http.ResponseWriter, _ *http.Request) {
 		for _, n := range w.nodes {

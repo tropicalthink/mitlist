@@ -138,6 +138,11 @@ class World {
               as List)
           .cast<Map<String, dynamic>>();
 
+  /// Changes the database past the API: time that passes for one person
+  /// alone.
+  Future<void> exec(String sql) =>
+      _tell('/exec?sql=${Uri.encodeQueryComponent(sql)}');
+
   /// Moves the clock of the database and both servers.
   Future<void> clock(DateTime at) => _tell(
       '/clock?at=${Uri.encodeQueryComponent(at.toUtc().toIso8601String())}');

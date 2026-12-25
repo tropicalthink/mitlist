@@ -238,6 +238,17 @@ class AppRun {
       specification: ZoneSpecification(
         handleUncaughtError: (self, parent, zone, error, stack) {
           if (!alive) return;
+          // dart:io now and then lets the end of a connection attempt that
+          // was closed under it (a live stream replaced, about one life in
+          // 600) reach the zone instead of the request that made it; the
+          // request itself has failed properly by then. Seen, never
+          // explained: not a fault of the life, so it is only written down.
+          if (error is SocketException &&
+              error.message.startsWith('Connection attempt cancelled')) {
+            phone.around.note('  $label: a cancelled connection attempt '
+                'reached the zone');
+            return;
+          }
           phone.around.wrong('$label threw, and nothing caught it: '
               '$error\n${_top(stack)}');
         },

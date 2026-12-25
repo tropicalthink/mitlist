@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart' show RequestOptions;
+import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
 import 'package:mitlist/models/group_models.dart';
@@ -16,6 +17,7 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/household_departure_provider.dart';
 import 'package:mitlist/providers/household_live_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/meal_plan_provider.dart';
@@ -49,6 +51,11 @@ enum Mix {
 
   /// The live stream cut, replayed, and too old to replay.
   live,
+
+  /// People come and go: someone leaves, is removed and let back in, signs
+  /// out and in again, and a guest who lost their phone comes back as
+  /// someone new and says "that was me".
+  people,
 }
 
 const _kinds = {
@@ -124,6 +131,24 @@ class Person {
   /// Lives in the household, as the server has it.
   bool member = false;
 
+  /// The how-manieth to move in: whoever came first may remove who came
+  /// after.
+  int joined = 0;
+
+  /// Their account's address, so they can sign out and in again; a guest
+  /// has none.
+  String? email;
+  bool signedOut = false;
+
+  /// Their phone is gone for good.
+  bool lost = false;
+
+  /// Who removed them, while that can be undone.
+  Person? removedBy;
+
+  /// The run of the app that last had the household open.
+  AppRun? satIn;
+
   /// The app is open on their phone, signed in, in the household.
   Seat? seat;
 }
@@ -168,8 +193,11 @@ class Seat {
         lists = await app.read(listRepositoryProvider.future);
         final sse = app.read(sseServiceProvider);
         // The tab bar: chores and money, whichever tab is open.
-        app.listen(householdLiveProvider(g), (_, __) {});
-        app.listen(householdCooksProvider(g), (_, __) {});
+        _closing.add(app.listen(householdLiveProvider(g), (_, __) {}).close);
+        _closing.add(app.listen(householdCooksProvider(g), (_, __) {}).close);
+        // Read once after sign-in: the app moves off a household that is no
+        // longer this person's.
+        app.listen(householdDepartureProvider, (_, __) {});
         // Home's notes.
         board.attachSse(sse, g);
         // Home and the lists tab: the household's lists and their lines.
@@ -178,7 +206,7 @@ class Seat {
         // household's name are read again by their screens, on the events
         // each names (utils/live_events.dart).
         final again = CoalescedRefresh<String>(_read);
-        sse.events.listen((event) {
+        final heard = sse.events.listen((event) {
           if (event.groupId != g) return;
           if (Life._wireAll) {
             life.note('    ${run.label} hears ${event.type}');
@@ -190,6 +218,7 @@ class Seat {
             again.schedule('household');
           }
         });
+        _closing.add(heard.cancel);
         for (final tab in const [
           'money', 'bills', 'chores', 'recipes', 'meals', 'notes', //
           'household', 'list',
@@ -199,6 +228,17 @@ class Seat {
         return true;
       }) ??
       false;
+
+  final List<void Function()> _closing = [];
+
+  /// The household's screens are gone (signed out): what kept them in step
+  /// goes with them, and is built again by the next sign-in.
+  void close() {
+    for (final close in _closing) {
+      close();
+    }
+    _closing.clear();
+  }
 
   Future<void> _read(String what) async {
     try {
@@ -784,7 +824,11 @@ class Life implements Surroundings {
   }
 
   Future<bool> _deleteExpense(Seat s) async {
-    final rows = await _expenses(s);
+    // Delete is offered to whoever added it or has money in it (D-82).
+    final rows = [
+      for (final e in await _expenses(s))
+        if (e.deletableBy(s.me) == true) e
+    ];
     if (rows.isEmpty) return false;
     final e = pick(rows);
     ended(named(e.description)!, s);
@@ -902,7 +946,10 @@ class Life implements Surroundings {
   }
 
   Future<bool> _deleteBill(Seat s) async {
-    final rows = await _bills(s);
+    final rows = [
+      for (final b in await _bills(s))
+        if (b.deletableBy(s.me) == true) b
+    ];
     if (rows.isEmpty) return false;
     final b = pick(rows);
     ended(named(b.description)!, s);
@@ -1404,11 +1451,392 @@ class Life implements Surroundings {
 
   Future<void> _sit(Person p) async {
     final seat = Seat(this, p, p.phone.run);
-    if (await seat.open()) p.seat = seat;
+    if (await seat.open()) {
+      p
+        ..seat = seat
+        ..satIn = seat.run;
+    }
   }
 
   Future<void> _pause(int most) =>
       Future<void>.delayed(Duration(milliseconds: plan.nextInt(most + 1)));
+
+  // --------------------------------------------------------------- people
+
+  static const _password = 'storm-Passw0rd-9!';
+  int _movedIn = 0;
+  bool _cameBack = false;
+
+  Person _personOf(AppRun run) =>
+      people.firstWhere((p) => identical(p.phone, run.phone));
+
+  /// [p] opens the app for the first time: as a guest, or with an account
+  /// they can sign out of and into again.
+  Future<void> _arrives(Person p, {required bool guest}) async {
+    final run = p.phone.run;
+    await run.start();
+    final id = await run.does('starting', () async {
+      if (guest) {
+        await run.auth.createGuest(firstName: p.name);
+      } else {
+        p.email = 'storm.${DateTime.now().microsecondsSinceEpoch}.${p.n}'
+            '@example.com';
+        final made = await run.auth.register(RegisterRequest(
+            email: p.email!,
+            password: _password,
+            firstName: p.name,
+            lastName: 'Storm'));
+        if (made.session == null) {
+          throw StateError('this server wants a code sent by mail');
+        }
+      }
+      run.app.read(authStateProvider.notifier).state = true;
+      return (run.auth.cachedMe ?? await run.auth.getMe()).id;
+    });
+    if (id == null) throw StateError('${p.name} could not start');
+    p.id = id;
+  }
+
+  /// [p] moves in, invited by [host].
+  Future<bool> _movesIn(Person p, Person host) async {
+    final from = host.phone.run, run = p.phone.run;
+    final invite = await from.does('inviting', () async {
+      final service = await from.app.read(groupServiceProviderAsync.future);
+      return service.inviteMember(g, const InviteMemberRequest(role: 'member'));
+    },
+        mayFail:
+            p.joined == 0 && _movedIn > 0 && g.isNotEmpty && things.length > 1);
+    if (invite == null) return false;
+    final joined = await run.does('joining', () async {
+      final service = await run.app.read(groupServiceProviderAsync.future);
+      await service.joinGroup(JoinGroupRequest(code: invite.code));
+      return true;
+    });
+    if (joined != true) return false;
+    p
+      ..member = true
+      ..joined = ++_movedIn;
+    return true;
+  }
+
+  /// Who lives there is the server's to say: a leave whose answer was lost
+  /// still happened.
+  Future<void> _whoLivesHere() async {
+    for (final asker in people) {
+      if (!asker.member || asker.signedOut || asker.id.isEmpty) continue;
+      final answer = await ask(asker, 'GET', '/groups/$g/members');
+      if (!answer.ok) continue;
+      final lives = {
+        for (final row in answer.rows)
+          if (row['left_at'] == null) row['user_id'] as String
+      };
+      for (final p in people) {
+        if (p.member && !lives.contains(p.id)) {
+          note('  ${p.name} no longer lives there');
+          p
+            ..member = false
+            ..seat = null;
+        } else if (!p.member && lives.contains(p.id)) {
+          note('  ${p.name} lives there again');
+          p.member = true;
+        }
+      }
+      return;
+    }
+  }
+
+  /// What [phone] had not sent is refused from now on, or its phone is
+  /// gone: it may have arrived or not.
+  void _unsureAllOf(Phone phone) {
+    for (final thing in things.values) {
+      if (thing.writers.contains(phone)) thing.unsure = true;
+    }
+  }
+
+  /// Someone is no longer who an expense, a payment, a repeating expense or
+  /// a chore still on its way names: the server may refuse it for that, and
+  /// that is not timing alone.
+  void _unsureOfThoseNamingPeople() {
+    for (final thing in things.values) {
+      if (thing.writers.isNotEmpty &&
+          const {'expense', 'payment', 'bill', 'chore'}.contains(thing.kind)) {
+        thing.unsure = true;
+      }
+    }
+  }
+
+  Future<void> _peopleChange() async {
+    switch (plan.nextInt(8)) {
+      case 0 || 1:
+        await _leaves();
+      case 2 || 3:
+        await _removed();
+      case 4:
+        await _letBackIn();
+      case 5 || 6:
+        await _signsOut();
+      case 7:
+        await _thatWasMe();
+    }
+  }
+
+  /// The seats whose phone has a network: who would remove a housemate, or
+  /// leave, with the offline bar on screen?
+  List<Seat> get _reaching => [
+        for (final s in seats)
+          if (s.person.phone.online) s
+      ];
+
+  Future<void> _leaves() async {
+    final at = _reaching;
+    if (living.length <= 2 || at.isEmpty) return;
+    final s = pick(at), p = s.person;
+    say(s, 'leaves the household');
+    // They went to its settings for that, and leaving a screen sends what
+    // was done on it.
+    await s.run.does('sending the changes of a visit',
+        () => s.run.coordinator.flushSession(reason: 'storm: to the settings'),
+        mayFail: true);
+    await s.run.does('leaving the household',
+        () => s.run.app.read(leaveHouseholdProvider)(g, p.id),
+        mayFail: true);
+    await _whoLivesHere();
+    if (!p.member) _unsureOfThoseNamingPeople();
+  }
+
+  Future<void> _removed() async {
+    if (living.length <= 2) return;
+    final pairs = [
+      for (final s in _reaching)
+        for (final other in living)
+          if (other.joined > s.person.joined) (s, other)
+    ];
+    if (pairs.isEmpty) return;
+    final (s, gone) = pick(pairs);
+    say(s, 'removes ${gone.name}');
+    await s.run.does('removing someone', () async {
+      final service = await s.run.app.read(groupServiceProviderAsync.future);
+      await service.removeMember(g, gone.id);
+    }, mayFail: true);
+    await _whoLivesHere();
+    if (gone.member) return;
+    gone.removedBy = s.person;
+    _unsureAllOf(gone.phone);
+    _unsureOfThoseNamingPeople();
+  }
+
+  Future<void> _letBackIn() async {
+    final out = [
+      for (final p in people)
+        if (!p.member &&
+            !p.lost &&
+            p.removedBy?.seat != null &&
+            p.removedBy!.phone.online)
+          p
+    ];
+    if (out.isEmpty) return;
+    final p = pick(out), by = p.removedBy!.seat!;
+    say(by, 'lets ${p.name} back in');
+    await by.run.does('undoing a removal', () async {
+      final service = await by.run.app.read(groupServiceProviderAsync.future);
+      await service.restoreMember(g, p.id);
+    }, mayFail: true);
+    await _whoLivesHere();
+    if (!p.member) return;
+    p.removedBy = null;
+    await _comesBack(p);
+  }
+
+  /// Someone who lives there again opens the app, which reads their
+  /// households.
+  Future<void> _comesBack(Person p) async {
+    if (p.signedOut) return;
+    if (p.phone.run.alive) await p.phone.kill();
+    final run = await p.phone.open();
+    // What they had not sent when they were removed was refused since, or
+    // goes out now: the life no longer says what became of it.
+    for (final op
+        in p.phone.select('SELECT entity_id, payload_json FROM outbox_ops')) {
+      for (final thing
+          in _about(op['entity_id'] as String?, op['payload_json'] as String)) {
+        thing.unsure = true;
+      }
+    }
+    final failed = await run.does(
+            'reading failed changes', () => run.db.getFailedOutboxOps()) ??
+        const <OutboxOp>[];
+    for (final op in failed) {
+      await run.does('discarding a failed change',
+          () => run.coordinator.discardFailedOp(op.id));
+    }
+    await _sit(p);
+  }
+
+  Future<void> _signsOut() async {
+    final able = [
+      for (final s in _reaching)
+        if (s.person.email != null) s
+    ];
+    if (able.isEmpty) return;
+    final s = pick(able), p = s.person, run = s.run;
+    // The account page sends what is queued first, and keeps the person
+    // while something still waits.
+    await run.does('sending what is queued',
+        () => run.coordinator.flushSession(reason: 'storm: signing out'),
+        mayFail: true);
+    final waiting = p.phone
+        .select('SELECT COUNT(*) AS c FROM outbox_ops')
+        .first['c'] as int;
+    if (waiting != 0 || run.underWay != 0) {
+      say(s, 'would sign out, but changes are still waiting');
+      return;
+    }
+    say(s, 'signs out');
+    s.close();
+    await run.does('signing out', () async {
+      await run.auth.logout();
+      run.app.read(authStateProvider.notifier).state = false;
+      await run.db.clearAllUserData();
+    });
+    p
+      ..seat = null
+      ..signedOut = true;
+  }
+
+  Future<void> _signsIn(Person p) async {
+    if (!p.phone.online) return;
+    // On the app as it was left, or opened anew.
+    if (!p.phone.run.alive || plan.nextBool()) {
+      if (p.phone.run.alive) await p.phone.kill();
+      await p.phone.open();
+    }
+    final run = p.phone.run;
+    note('${p.name} signs in again (${run.label})');
+    final ok = await run.does('signing in', () async {
+      await run.auth.login(LoginRequest(email: p.email!, password: _password));
+      run.app.read(authStateProvider.notifier).state = true;
+      return true;
+    }, mayFail: true);
+    if (ok != true) return;
+    p.signedOut = false;
+    if (p.member) await _sit(p);
+  }
+
+  /// A guest loses their phone, comes back as a new guest on a new one and
+  /// says the lost one was them; a housemate says so too, and everything
+  /// the lost one did is the new one's.
+  Future<void> _thatWasMe() async {
+    if (_cameBack || living.length < 3) return;
+    final guests = [
+      for (final p in living)
+        if (p.email == null && !p.lost && p != people.first) p
+    ];
+    if (guests.isEmpty) return;
+    final lost = guests.first;
+    final others = [
+      for (final s in seats)
+        if (s.person != lost && s.person.phone.online) s
+    ];
+    if (others.isEmpty) return;
+    _cameBack = true;
+    note('${lost.name} loses their phone');
+    if (lost.phone.run.alive) await lost.phone.kill();
+    lost
+      ..lost = true
+      ..seat = null;
+    _unsureAllOf(lost.phone);
+    // Hours pass, for them alone: after two the server takes a guest for
+    // lost.
+    await world.exec('UPDATE users SET guest_last_seen_at = '
+        "now() - interval '3 hours' WHERE id = '${lost.id}'");
+    final back = Person(
+        people.length, Phone(this, people.length + 1, node: people.length));
+    people.add(back);
+    await _arrives(back, guest: true);
+    if (!await _movesIn(back, pick(others).person)) return;
+    note('${back.name} is ${lost.name} on a new phone, and says so');
+    final run = back.phone.run;
+    await run.does('saying "that was me"', () async {
+      final service = await run.app.read(groupServiceProviderAsync.future);
+      await service.claimMember(g, lost.id);
+    }, mayFail: true);
+    final yes = pick(others);
+    say(yes, 'says it is them');
+    await yes.run.does('saying who someone is', () async {
+      final service = await yes.run.app.read(groupServiceProviderAsync.future);
+      await service.confirmMemberClaim(g, lost.id);
+    }, mayFail: true);
+    await _whoLivesHere();
+    if (!lost.member) {
+      back.joined = lost.joined;
+      for (final thing in things.values) {
+        if (thing.by == lost.id) thing.by = back.id;
+      }
+      _unsureOfThoseNamingPeople();
+    }
+    await _sit(back);
+  }
+
+  /// Nobody who no longer lives there is shown the household, by the server
+  /// or by their own phone. Of its money they still read what they are in.
+  Future<void> _formerSeeNothing() async {
+    for (final p in people) {
+      if (p.member || p.lost || p.signedOut || p.joined == 0) continue;
+      final at = 'group_id=$g';
+      for (final path in [
+        '/lists?$at',
+        '/lists/$listId/items',
+        '/chores/current?$at',
+        '/pinwall/posts?$at',
+        '/recurring-expenses?$at',
+        '/meal-plans?$at&from=${day(0)}&to=${day(days - 1)}',
+        '/recipes/cooks?$at',
+      ]) {
+        final answer = await ask(p, 'GET', path);
+        if (answer.ok && answer.rows.isNotEmpty) {
+          wrong('${p.name} no longer lives there, and the server still '
+              'answers them GET $path: $answer');
+        }
+      }
+      final expenses = await ask(p, 'GET', '/expenses?$at&limit=100');
+      for (final e in expenses.ok ? expenses.rows : const <Map>[]) {
+        final shares = e['splits'];
+        final theirs = e['payer_id'] == p.id ||
+            e['created_by'] == p.id ||
+            shares is List &&
+                shares.any((s) => s is Map && s['user_id'] == p.id);
+        if (!theirs) {
+          wrong('${p.name} no longer lives there, and is told of an expense '
+              'they have no part in: ${jsonEncode(e)}');
+        }
+      }
+      final payments =
+          await ask(p, 'GET', '/finance/settlements?$at&limit=100');
+      for (final s in payments.ok ? payments.rows : const <Map>[]) {
+        if (s['from_user_id'] != p.id && s['to_user_id'] != p.id) {
+          wrong('${p.name} no longer lives there, and is told of a payment '
+              'between others: ${jsonEncode(s)}');
+        }
+      }
+      // Their phone, where the app was open on the household.
+      final run = p.phone.run;
+      if (!run.alive || !identical(p.satIn, run)) continue;
+      final until = DateTime.now().add(const Duration(seconds: 10));
+      while (true) {
+        final still = await run.does(
+            'reading the households',
+            () async => (await run.app.read(groupRepositoryProvider.future))
+                .getCachedGroup(g));
+        if (still == null) break;
+        if (DateTime.now().isAfter(until)) {
+          wrong('${run.label} still shows the household, where ${p.name} '
+              'no longer lives');
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
+  }
 
   // ----------------------------------------------------------------- life
 
@@ -1419,7 +1847,18 @@ class Life implements Surroundings {
         note('—— round $round ——');
         for (var step = 0; step < steps && faults.isEmpty; step++) {
           for (final p in living) {
-            if (p.phone.killed && plan.nextInt(3) == 0) await _reopen(p);
+            if (p.phone.killed &&
+                !p.lost &&
+                !p.signedOut &&
+                plan.nextInt(3) == 0) {
+              await _reopen(p);
+            }
+          }
+          if (mix == Mix.people) {
+            for (final p in [...people]) {
+              if (p.signedOut && plan.nextInt(4) == 0) await _signsIn(p);
+            }
+            if (plan.nextInt(5) == 0) await _peopleChange();
           }
           if (plan.nextInt(4) == 0) await _weather();
           final at = seats;
@@ -1453,21 +1892,16 @@ class Life implements Surroundings {
   }
 
   Future<void> _begin() async {
-    final count = 2 + plan.nextInt(2);
+    final count = (mix == Mix.people ? 3 : 2) + plan.nextInt(2);
     for (var i = 0; i < count; i++) {
       people.add(Person(i, Phone(this, i + 1, node: i)));
     }
     for (final p in people) {
-      final run = p.phone.run;
-      await run.start();
-      final id = await run.does('starting as a guest', () async {
-        await run.auth.createGuest(firstName: p.name);
-        run.app.read(authStateProvider.notifier).state = true;
-        return (run.auth.cachedMe ?? await run.auth.getMe()).id;
-      });
-      if (id == null) throw StateError('${p.name} could not start');
-      p.id = id;
+      // Where people come and go, the second is a guest (who can lose their
+      // phone) and the others have accounts (which they can sign out of).
+      await _arrives(p, guest: mix != Mix.people || p.n == 1);
       if (p == people.first) {
+        final run = p.phone.run;
         final home = await run.does('making the household', () async {
           final service = await run.app.read(groupServiceProviderAsync.future);
           return service.createGroup(const CreateGroupRequest(
@@ -1475,20 +1909,12 @@ class Life implements Surroundings {
         });
         g = home!.id;
         things['h0'] = Thing('h0');
-      } else {
-        final first = people.first.phone.run;
-        final invite = await first.does('inviting', () async {
-          final service =
-              await first.app.read(groupServiceProviderAsync.future);
-          return service.inviteMember(
-              g, const InviteMemberRequest(role: 'member'));
-        });
-        await run.does('joining', () async {
-          final service = await run.app.read(groupServiceProviderAsync.future);
-          return service.joinGroup(JoinGroupRequest(code: invite!.code));
-        });
+        p
+          ..member = true
+          ..joined = ++_movedIn;
+      } else if (!await _movesIn(p, people.first)) {
+        throw StateError('${p.name} could not move in');
       }
-      p.member = true;
     }
     final list = await ask(people.first, 'POST', '/lists',
         body: {'group_id': g, 'name': 'Groceries', 'type': 'shopping'});
@@ -1516,7 +1942,22 @@ class Life implements Surroundings {
       phone.diesOnAnswer = 0;
       phone.latency = 3;
       phone.cursorExpires = false;
-      if (p.member && (phone.killed || !phone.run.alive)) await _reopen(p);
+      if (p.member &&
+          !p.lost &&
+          !p.signedOut &&
+          (phone.killed || !phone.run.alive)) {
+        await _reopen(p);
+      }
+    }
+    for (final p in [...people]) {
+      if (p.signedOut) await _signsIn(p);
+      if (p.member &&
+          !p.lost &&
+          !p.signedOut &&
+          p.seat == null &&
+          p.phone.run.alive) {
+        await _sit(p);
+      }
     }
     // Minutes pass: an app that thought the server gone has asked again by
     // now (it does at least every two minutes).
@@ -1535,6 +1976,7 @@ class Life implements Surroundings {
     if (truth == null) return;
     _nothingLost(truth);
     _refusalsExplained();
+    await _formerSeeNothing();
     // The life and the server agree from here.
     for (final thing in things.values) {
       final rows =
@@ -1544,8 +1986,16 @@ class Life implements Surroundings {
       thing.open
         ..clear()
         ..add(thing.v);
-      thing.writers.clear();
-      thing.unsure = false;
+      // A phone that is not here (its person was removed, or left) may
+      // still hold what they did to it, and send it when they are back: an
+      // answer to a payment is theirs to give even then (D-82).
+      final away = thing.writers
+          .where((phone) => !seats.any((s) => s.person.phone == phone))
+          .toSet();
+      thing.writers
+        ..clear()
+        ..addAll(away);
+      thing.unsure = away.isNotEmpty;
     }
     _refusals.clear();
   }
@@ -1576,10 +2026,20 @@ class Life implements Surroundings {
         unawaited(run.does('sending what is queued',
             () => run.coordinator.flushSession(reason: 'storm: quiet'),
             mayFail: true));
-        waiting += s.person.phone
-            .select('SELECT COUNT(*) AS c FROM outbox_ops '
-                'WHERE attempt_count < 10')
-            .first['c'] as int;
+        final ops = s.person.phone.select(
+            'SELECT entity_id, attempt_count, payload_json FROM outbox_ops');
+        final refused = {
+          for (final op in ops)
+            if ((op['attempt_count'] as int) >= 10) op['entity_id']
+        }.whereType<String>();
+        // A change to something whose create the server refused waits with
+        // it, for the person to send both again or drop them.
+        waiting += ops
+            .where((op) =>
+                (op['attempt_count'] as int) < 10 &&
+                !refused
+                    .any((id) => (op['payload_json'] as String).contains(id)))
+            .length;
         waiting += run.underWay;
       }
       if (waiting == 0) return;
@@ -1610,13 +2070,36 @@ class Life implements Surroundings {
   static bool _changedUnder(Thing t) =>
       t.gone || t.unsure || t.writers.length > 1;
 
-  /// No change was given up on, unless what it was about is gone.
+  /// No change was given up on, unless what it was about is gone. The
+  /// person drops each; what waited on one (a note about an expense the
+  /// server refused) then goes out without it.
   Future<void> _noneGivenUp() async {
+    var dropped = false;
     for (final s in seats) {
-      final failed = await s.run.does(
-              'reading failed changes', () => s.run.db.getFailedOutboxOps()) ??
-          const <OutboxOp>[];
-      for (final op in failed) {
+      final seen = <String>{};
+      while (true) {
+        final failed = await s.run.does('reading failed changes',
+                () => s.run.db.getFailedOutboxOps()) ??
+            const <OutboxOp>[];
+        // Its create first: what waits on it is sent again once it is gone.
+        // What others wait on first: dropping it sends them on without it.
+        bool waits(OutboxOp op) => failed.any((other) =>
+            other.id != op.id &&
+            other.entityId != null &&
+            op.payloadJson.contains(other.entityId!) &&
+            op.entityId != other.entityId);
+        OutboxOp? op;
+        for (final next in [
+          ...failed.where((op) => !waits(op)),
+          ...failed.where(waits),
+        ]) {
+          if (seen.add(next.id)) {
+            op = next;
+            break;
+          }
+        }
+        if (op == null) break;
+        final opId = op.id;
         final why = [
           for (final t in _about(op.entityId, op.payloadJson))
             if (_changedUnder(t)) t.tag
@@ -1629,9 +2112,11 @@ class Life implements Surroundings {
               '(${why.join(', ')} changed under it): ${op.lastError}');
         }
         await s.run.does('discarding a failed change',
-            () => s.run.coordinator.discardFailedOp(op.id));
+            () => s.run.coordinator.discardFailedOp(opId));
+        dropped = true;
       }
     }
+    if (dropped && faults.isEmpty) await _sendEverything();
   }
 
   static Map<String, List<String>> _byKind(List<Shown> rows) {
@@ -1667,7 +2152,9 @@ class Life implements Surroundings {
           }
         }
       }
-      if (differences.isEmpty) return truth ?? await held(living.first);
+      if (differences.isEmpty) {
+        return truth ?? await held(living.firstWhere((p) => !p.lost));
+      }
       if (DateTime.now().isAfter(until)) {
         differences.forEach(wrong);
         return null;
@@ -1740,6 +2227,9 @@ class Life implements Surroundings {
   /// changed under it.
   void _refusalsExplained() {
     for (final r in _refusals) {
+      // Who may remove or let back whom depends on who is there by then,
+      // and someone who no longer lives there is refused for that.
+      if (r.what.contains('/members') || !_personOf(r.run).member) continue;
       if (_about(null, '${r.what} ${r.sent}').any(_changedUnder)) continue;
       wrong('the server refused what ${r.run.label} sent, and nothing had '
           'changed under it: ${r.what} ${r.sent} -> ${r.status} ${r.said}');
