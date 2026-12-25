@@ -89,7 +89,7 @@ POST /api/v1/collections | let through -> recipes:write | 401 -> deleted signed-
 GET /api/v1/email/assets/{filename} | 404 -> others
 GET /api/v1/email/unsubscribe | 400 -> others
 POST /api/v1/email/unsubscribe | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
-GET /api/v1/events | 401 -> deleted signed-out | 200 (unasked 400) -> member guest groups:read | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
+GET /api/v1/events | 401 -> deleted signed-out | 200 ids (unasked 400) -> member guest groups:read | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/events | 400 -> deleted signed-out | 202 -> former removed merged guest-elsewhere stranger | let through -> others
 DELETE /api/v1/expenses/{id}/receipts/{attachment_id} | let through -> finance:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/expenses/{id}/receipts | 200 (unasked 403) -> finance:read | 200 (unasked 400) -> member guest | 401 -> deleted signed-out | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
@@ -155,6 +155,7 @@ DELETE /api/v1/lists/items/{id}/photos/{attachment_id} | let through -> lists:wr
 GET /api/v1/lists/items/{id}/photos | 404 (unasked 403) -> lists:read | 401 -> deleted signed-out | 404 (unasked 400) -> member guest | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/lists/items/{id}/photos | let through -> lists:write | 401 -> deleted signed-out | 400 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/lists/ops | let through -> lists:write | 401 -> deleted signed-out | 200 -> former removed merged guest-elsewhere stranger | no right -> others
+GET /api/v1/lists/sync | 200 later,lines,list,recipe (unasked 403) -> lists:read | 200 later,lines,list,recipe (unasked 400) -> member guest | 401 -> deleted signed-out | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/lists/{id}/archive | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/lists/{id}/cost-summary | 200 (unasked 403) -> lists:read | 200 -> member guest | 401 -> deleted signed-out | 403 -> others
 POST /api/v1/lists/{id}/generate-expense | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
@@ -214,6 +215,7 @@ GET /api/v1/pinwall/posts | 200 later,note (unasked 403) -> pinwall:read | 200 l
 POST /api/v1/pinwall/posts | let through -> pinwall:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/products | 200 pantry (unasked 403) -> lists:read | 200 pantry (unasked 400) -> member guest | 401 -> deleted signed-out | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/products | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+POST /api/v1/reads | 401 -> deleted signed-out | 400 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/recipes/clip | let through -> recipes:write | 401 -> deleted signed-out | 400 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/recipes/cooks | 200 ids (unasked 403) -> recipes:read | 200 ids (unasked 400) -> member guest | 401 -> deleted signed-out | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
 GET /api/v1/recipes/tags | 200 (unasked 403) -> recipes:read | 200 -> member guest | 401 -> deleted signed-out | 403 (unasked 200) -> former removed merged guest-elsewhere stranger | 403 -> others

@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -183,13 +185,20 @@ func (s *apiServer) connection(t *testing.T, a *household, scope string) caller 
 func (s *apiServer) peek(path, token string) reply {
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
 	defer cancel()
-	req := httptest.NewRequest("GET", path, nil).WithContext(ctx)
+	// The stream takes the connection over, so there has to be one.
+	server := httptest.NewServer(s.handler)
+	defer server.Close()
+	req, _ := http.NewRequestWithContext(ctx, "GET", server.URL+path, nil)
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	rec := httptest.NewRecorder()
-	s.handler.ServeHTTP(rec, req)
-	return reply{rec.Code, rec.Body.Bytes()}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return reply{0, []byte(err.Error())}
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body) // up to the moment it leaves
+	return reply{res.StatusCode, body}
 }
 
 func TestWhoSeesWhat(t *testing.T) {
@@ -264,6 +273,31 @@ func TestWhoSeesWhat(t *testing.T) {
 				got[answer] = append(got[answer], c.name)
 				if with.status >= 500 && with.status != 503 || bare.status >= 500 && bare.status != 503 {
 					t.Errorf("GET %s by %s: %d, %d %s", path, c.name, with.status, bare.status, trunc(with.body))
+				}
+				if own, ok := strings.CutPrefix(path, "/api/v1"); ok && !strings.HasSuffix(path, "/events") {
+					calm()
+					// Asked along with others (POST /reads) it is the same question.
+					r := s.do("POST", "/api/v1/reads", map[string]any{"reads": []any{map[string]any{"path": own + "?" + q}}}, c.token)
+					var gathered struct {
+						Answers []struct {
+							Status int
+							Body   json.RawMessage
+						}
+					}
+					_ = json.Unmarshal(r.body, &gathered)
+					switch {
+					case r.status == 401 || r.status == 403:
+						if among := slices.ContainsFunc(reading, func(p caller) bool { return p.name == c.name }) && with.status == 200 && c.token != "" && r.status == 401; among {
+							t.Errorf("GET %s by %s through /reads: %d %s", path, c.name, r.status, trunc(r.body))
+						}
+					case len(gathered.Answers) != 1:
+						t.Errorf("GET %s by %s through /reads: %d %s", path, c.name, r.status, trunc(r.body))
+					case gathered.Answers[0].Status != with.status || a.kindsIn(path+q, gathered.Answers[0].Body) != a.kindsIn(path+q, with.body):
+						// Some reads are only for themselves: a file, an account's own doors.
+						if alone := gathered.Answers[0]; alone.Status != 406 && (alone.Status != 404 && alone.Status != 405 || len(alone.Body) > 0) {
+							t.Errorf("GET %s by %s: %d %s, but %d %s through /reads", path, c.name, with.status, trunc(with.body), gathered.Answers[0].Status, trunc(gathered.Answers[0].Body))
+						}
+					}
 				}
 				if strings.Contains(kinds, "later") && slices.ContainsFunc(leavers, func(l caller) bool { return l.name == c.name }) {
 					t.Errorf("GET %s tells %s what came after they left: %s", path, c.name, trunc(with.body))
