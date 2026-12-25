@@ -27,6 +27,15 @@
 //	STORM_SHRINK=0          report a failure as it is, without looking for a shorter life
 //	STORM_TAIL=60           how much of a failing life is printed (25 lines); STORM_LOG=1 prints all of it as it happens
 //	STORM_TALLY=1           how often each route gave each answer
+//	STORM_AGAIN=10          TestPhonesOnOneList only: each seed so many times
+//
+// TestPhonesOnOneList (phones_test.go) is the other half: four phones at the
+// same few lines at once, in batches (POST /lists/ops) and one by one, over
+// both servers, with answers lost and requests sent twice, and someone removed
+// or signed out halfway. Run it after touching repositories/list_ahead.go,
+// internal/trip or the idempotency record:
+//
+//	MITLIST_STORM=1 STORM_SEEDS=1-300 TEST_DATABASE_URL=... go test ./internal/storm -run Phones -count=1 -timeout 2h
 //
 // A failing life prints the line that lives it again. The crowd mixes do
 // several things at the same moment: the same seed asks the same, but the order
