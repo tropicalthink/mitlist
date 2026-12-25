@@ -125,6 +125,9 @@ class SseService {
   final bool Function() _isKnownOffline;
   final Random _random;
   final SseConnection Function(Duration connectTimeout) _open;
+
+  /// Told whether an attempt reached the server at all.
+  final void Function(bool reachable)? _evidence;
   final StreamController<SseEvent> _controller =
       StreamController<SseEvent>.broadcast();
 
@@ -182,15 +185,19 @@ class SseService {
   /// [isKnownOffline] is the connectivity verdict; while it holds, the
   /// service makes no attempts until [wake] or [reconnect]. [open] makes the
   /// connection of one attempt: the platform's own unless a test brings its
-  /// network.
+  /// network. [evidence] hears whether each attempt reached the server:
+  /// with nothing else asking, the stream is the only one to notice that it
+  /// is gone, and its own retries wait up to a minute after it is back.
   SseService([
     TokenStore? tokenStore,
     TokenRefreshCoordinator? refreshCoordinator,
     bool Function()? isKnownOffline,
     Random? random,
     SseConnection Function(Duration connectTimeout)? open,
+    void Function(bool reachable)? evidence,
   ])  : _tokenStore = tokenStore ?? SecureTokenStore.shared,
         _open = open ?? _platformConnection,
+        _evidence = evidence,
         _refreshCoordinator =
             refreshCoordinator ?? TokenRefreshCoordinator.shared,
         _isKnownOffline = isKnownOffline ?? _never,
@@ -359,6 +366,7 @@ class SseService {
         listSyncClientHeader: listSyncClientId,
       }).timeout(_connectTimeout + _responseTimeout);
       answered = true;
+      _evidence?.call(true);
       final status = response.status;
       if (status == 401) return const _Unauthorized();
       if (status == 403 && response.mime == 'application/json') {
@@ -415,6 +423,10 @@ class SseService {
       // A connect error, a timeout (connect, first answer, read-idle), or
       // the connection closed under the stream.
       _log.w('SSE disconnected: $e');
+      // Not when this service closed the attempt itself.
+      if (!answered && _isCurrent(gen) && identical(_connection, client)) {
+        _evidence?.call(false);
+      }
       if (cursor != null && !answered && client.cursorMayBeRefusedUnread) {
         // Start over from now; the new stream resyncs once.
         _cursors.remove(groupId);
@@ -499,6 +511,16 @@ class SseService {
       _connection?.close();
     }
     wake();
+  }
+
+  /// A read that a live event asked for never reached the server, and
+  /// nothing asks again (ConnectivityService.onReadsMissed): every live
+  /// screen reads once more. The stream itself stays as it is.
+  void readAgain() {
+    final groupId = _currentGroupId;
+    if (groupId == null || _disposed || _suspended) return;
+    _emit(SseEvent(
+        type: SseEvent.resyncType, groupId: groupId, payload: const {}));
   }
 
   /// Call on app resume. After [suspend] this opens the stream again, and

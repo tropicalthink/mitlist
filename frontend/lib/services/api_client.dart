@@ -181,11 +181,16 @@ class ForeignAnswerInterceptor extends Interceptor {
 /// so background sync waits as long as the server asked.
 class ReachabilityInterceptor extends Interceptor {
   ReachabilityInterceptor(this._report,
-      {void Function(Duration wait)? onRetryAfter})
-      : _onRetryAfter = onRetryAfter;
+      {void Function(Duration wait)? onRetryAfter,
+      void Function()? onReadMissed})
+      : _onRetryAfter = onRetryAfter,
+        _onReadMissed = onReadMissed;
 
   final void Function({required bool reachable}) _report;
   final void Function(Duration wait)? _onRetryAfter;
+
+  /// A GET got no answer at all, for whatever reason but being cancelled.
+  final void Function()? _onReadMissed;
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
@@ -204,7 +209,14 @@ class ReachabilityInterceptor extends Interceptor {
       final wait =
           status == 429 || status == 503 ? retryAfterOf(response) : null;
       if (wait != null) _onRetryAfter?.call(wait);
-    } else if (err.type == DioExceptionType.connectionError ||
+      handler.next(err);
+      return;
+    }
+    if (err.requestOptions.method == 'GET' &&
+        err.type != DioExceptionType.cancel) {
+      _onReadMissed?.call();
+    }
+    if (err.type == DioExceptionType.connectionError ||
         err.type == DioExceptionType.connectionTimeout ||
         // A captive portal breaking the TLS handshake.
         err.type == DioExceptionType.badCertificate) {
@@ -402,6 +414,8 @@ Dio createApiClient([
           .reportRequestOutcome(reachable: reachable),
       onRetryAfter: (wait) =>
           ref.read(connectivityServiceProvider).reportRetryAfter(wait),
+      onReadMissed: () =>
+          ref.read(connectivityServiceProvider).reportReadMissed(),
     ));
     dio.interceptors.add(ResponseCacheInterceptor(
       store: () => DriftResponseCacheStore(ref.read(appDatabaseProvider)),

@@ -580,7 +580,8 @@ class Life implements Surroundings {
     return thing == null || thing.gone ? null : thing;
   }
 
-  void say(Seat s, String what) => note('${s.person.name} (${s.run.label}) $what');
+  void say(Seat s, String what) =>
+      note('${s.person.name} (${s.run.label}) $what');
 
   // ---------------------------------------------------------------- steps
 
@@ -678,10 +679,7 @@ class Life implements Surroundings {
         () => s.money.recordSettlementOfflineFirst(
             groupId: g,
             req: CreateSettlementRequest(
-                groupId: g,
-                fromUserId: s.me,
-                toUserId: to,
-                amount: 5000 + t.n),
+                groupId: g, fromUserId: s.me, toUserId: to, amount: 5000 + t.n),
             createdBy: s.me));
     return true;
   }
@@ -741,16 +739,18 @@ class Life implements Surroundings {
     await s.run.does(
         'adding a repeating expense',
         () => s.money
-                .createRecurringExpenseOfflineFirst(CreateRecurringExpenseRequest(
-                    groupId: g,
-                    payerId: s.me,
-                    amount: t.cents,
-                    description: t.text,
-                    currency: 'EUR',
-                    nextDue:
-                        DateTime.now().toUtc().add(const Duration(days: 20)),
-                    splitMode: 'equal',
-                    splitInputs: [
+                .createRecurringExpenseOfflineFirst(
+                    CreateRecurringExpenseRequest(
+                        groupId: g,
+                        payerId: s.me,
+                        amount: t.cents,
+                        description: t.text,
+                        currency: 'EUR',
+                        nextDue: DateTime.now()
+                            .toUtc()
+                            .add(const Duration(days: 20)),
+                        splitMode: 'equal',
+                        splitInputs: [
                   for (final id in livingIds) RecurringSplitInput(userId: id)
                 ])));
     return true;
@@ -1046,7 +1046,8 @@ class Life implements Surroundings {
     }
     final t = born('n', s);
     if (of != null) t.links['link'] = of;
-    say(s, 'pins the note ${t.text}${of == null ? '' : ' about the $type $of'}');
+    say(s,
+        'pins the note ${t.text}${of == null ? '' : ' about the $type $of'}');
     await s.run.does(
         'pinning a note',
         () => s.board.createPostOfflineFirst(g,
@@ -1115,7 +1116,6 @@ class Life implements Surroundings {
         mayFail: true));
     return true;
   }
-
 
   // -------------------------------------------------------------- weather
 
@@ -1313,6 +1313,16 @@ class Life implements Surroundings {
       phone.cursorExpires = false;
       if (p.member && (phone.killed || !phone.run.alive)) await _reopen(p);
     }
+    // Minutes pass: an app that thought the server gone has asked again by
+    // now (it does at least every two minutes).
+    for (final s in seats) {
+      await s.run.does(
+          'asking whether the server is there',
+          () => s.run.app
+              .read(connectivityServiceProvider)
+              .isOnline(forceProbe: true),
+          mayFail: true);
+    }
     await _sendEverything();
     if (faults.isNotEmpty) return;
     await _noneGivenUp();
@@ -1370,9 +1380,9 @@ class Life implements Surroundings {
       if (waiting == 0) return;
       if (DateTime.now().isAfter(until)) {
         for (final s in seats) {
-          for (final op in s.person.phone.select(
-              'SELECT type, entity_id, attempt_count, last_error, '
-              'payload_json FROM outbox_ops')) {
+          for (final op in s.person.phone
+              .select('SELECT type, entity_id, attempt_count, last_error, '
+                  'payload_json FROM outbox_ops')) {
             wrong('${s.run.label} still has ${op['type']} of '
                 '${_id(op['entity_id'] as String?)} queued after 45 quiet '
                 'seconds (${op['attempt_count']} tries): '
@@ -1398,8 +1408,8 @@ class Life implements Surroundings {
   /// No change was given up on, unless what it was about is gone.
   Future<void> _noneGivenUp() async {
     for (final s in seats) {
-      final failed = await s.run.does('reading failed changes',
-              () => s.run.db.getFailedOutboxOps()) ??
+      final failed = await s.run.does(
+              'reading failed changes', () => s.run.db.getFailedOutboxOps()) ??
           const <OutboxOp>[];
       for (final op in failed) {
         final why = [

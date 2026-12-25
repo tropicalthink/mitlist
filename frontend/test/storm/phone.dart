@@ -28,6 +28,7 @@ import 'package:mitlist/services/app_check_service.dart'
     show AppCheckTokenProvider;
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/connectivity_service.dart';
+import 'package:mitlist/services/live_follows_network.dart';
 import 'package:mitlist/services/outbox_coordinator.dart';
 import 'package:mitlist/services/sse_connection.dart';
 import 'package:mitlist/services/sse_service.dart';
@@ -131,11 +132,9 @@ class Radio implements Connectivity {
   @override
   Future<List<ConnectivityResult>> checkConnectivity() async => _now;
   @override
-  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
-      _changes.stream;
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => _changes.stream;
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _NoProof implements AppCheckTokenProvider, TurnstileTokenProvider {
@@ -245,9 +244,9 @@ class AppRun {
       ),
     );
     zone = guarded.run(AppMemory.fork);
-    final executor = NativeDatabase.opened(phone.raw,
-            closeUnderlyingOnClose: false)
-        .interceptWith(_Gate(this));
+    final executor =
+        NativeDatabase.opened(phone.raw, closeUnderlyingOnClose: false)
+            .interceptWith(_Gate(this));
     db = AppDatabase(
         DatabaseConnection(executor, closeStreamsSynchronously: true));
     app = zone.run(() => ProviderContainer(overrides: [
@@ -265,6 +264,7 @@ class AppRun {
               },
               debounce: const Duration(milliseconds: 20),
               recoveryInterval: const Duration(milliseconds: 400),
+              readAgainInterval: const Duration(milliseconds: 300),
               random: Random(number),
             );
             ref.onDispose(service.dispose);
@@ -284,13 +284,16 @@ class AppRun {
               Random(number),
               (timeout) =>
                   _LiveWire(this, SseConnection(connectTimeout: timeout)),
+              (reachable) => ref
+                  .read(connectivityServiceProvider)
+                  .reportRequestOutcome(reachable: reachable),
             );
             ref.onDispose(service.dispose);
             return service;
           }),
           authServiceProviderAsync.overrideWith((ref) async =>
-              AuthService.forTest(ref.read(dioProvider), phone.prefs,
-                  phone.tokens,
+              AuthService.forTest(
+                  ref.read(dioProvider), phone.prefs, phone.tokens,
                   wipeLocalData: localDataWipe(ref),
                   appCheck: const _NoProof(),
                   turnstile: const _NoProof(),
@@ -381,16 +384,8 @@ class AppRun {
         final signedIn = await auth.bootstrapSession();
         app.read(authStateProvider.notifier).state = signedIn;
         coordinator = await app.read(outboxCoordinatorProvider.future);
-        var wasOffline = false;
-        app.read(connectivityServiceProvider).onStatusChange.listen((online) {
-          if (!online) {
-            wasOffline = true;
-            return;
-          }
-          final sse = app.read(sseServiceProvider);
-          wasOffline ? sse.backOnline() : sse.renew();
-          wasOffline = false;
-        });
+        LiveFollowsNetwork(app.read(connectivityServiceProvider),
+            () => app.read(sseServiceProvider));
       });
 
   /// The network takes this run's live streams away.
@@ -577,8 +572,8 @@ class _LiveWire implements SseConnection {
           retryAfter: null,
           body: Stream.empty());
     }
-    final node = Uri.parse(phone.around.world
-        .nodes[phone.node % phone.around.world.nodes.length]);
+    final node = Uri.parse(
+        phone.around.world.nodes[phone.node % phone.around.world.nodes.length]);
     final answer = await _real.open(
         uri.replace(host: node.host, port: node.port),
         {...headers, 'X-Forwarded-For': phone.around.world.address()});

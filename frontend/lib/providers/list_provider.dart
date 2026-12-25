@@ -20,6 +20,11 @@ final sseServiceProvider = Provider<SseService>((ref) {
     null,
     null,
     () => ref.read(connectivityServiceProvider).isKnownOffline,
+    null,
+    null,
+    (reachable) => ref
+        .read(connectivityServiceProvider)
+        .reportRequestOutcome(reachable: reachable),
   );
   ref.onDispose(svc.dispose);
   return svc;

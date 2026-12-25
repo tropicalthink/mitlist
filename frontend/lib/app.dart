@@ -33,6 +33,7 @@ import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
 import 'services/invite_door.dart';
+import 'services/live_follows_network.dart';
 import 'services/product_events.dart';
 import 'services/words/words.dart';
 import 'widgets/focus_ring.dart';
@@ -58,8 +59,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   StreamSubscription? _fcmSub;
   StreamSubscription? _fcmTapSub;
-  StreamSubscription<bool>? _connectivitySub;
-  bool _wasOffline = false;
+  LiveFollowsNetwork? _liveFollowsNetwork;
   bool _wasPaused = false;
   bool _deferredInitDone = false;
   Future<void> _languageReport = Future.value();
@@ -74,16 +74,9 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     // The live-update stream backs off up to a minute while the network is
     // gone, and one that was open may be dead without knowing it: a fresh one
     // as soon as the network is back.
-    _connectivitySub =
-        ref.read(connectivityServiceProvider).onStatusChange.listen((online) {
-      if (!online) {
-        _wasOffline = true;
-        return;
-      }
-      final sse = ref.read(sseServiceProvider);
-      _wasOffline ? sse.backOnline() : sse.renew();
-      _wasOffline = false;
-    });
+    _liveFollowsNetwork = LiveFollowsNetwork(
+        ref.read(connectivityServiceProvider),
+        () => ref.read(sseServiceProvider));
     unawaited(InviteDoor(ref).open());
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
@@ -295,7 +288,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   void dispose() {
     _fcmSub?.cancel();
     _fcmTapSub?.cancel();
-    _connectivitySub?.cancel();
+    _liveFollowsNetwork?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     if (kIsWeb) _screenReaderPage.stop();
     super.dispose();
