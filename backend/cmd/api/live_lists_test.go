@@ -528,12 +528,23 @@ func TestLiveContract(t *testing.T) {
 	g := h.ids["group"]
 	hears := s.listen(t, web, g, h.memTk, "app-member", "")
 	var events []json.RawMessage
+	var list string
+	// Only news of the contract's own list: on a busy machine the last
+	// changes of the seed are still on their way to a stream opened after them.
 	do := func(method, path string, body any) reply {
 		r := s.doAs("app-owner", method, path, body, h.ownerTok)
-		events = append(events, oneOrder(t, []byte(hears.next().raw)))
-		return r
+		if list == "" {
+			list = idOf(t, r, "list")
+		}
+		for {
+			ev := hears.next()
+			if ev.Payload["list_id"] == list {
+				events = append(events, oneOrder(t, []byte(ev.raw)))
+				return r
+			}
+		}
 	}
-	list := idOf(t, do("POST", "/lists", map[string]any{"group_id": g, "name": "Groceries", "type": "shopping"}), "list")
+	do("POST", "/lists", map[string]any{"group_id": g, "name": "Groceries", "type": "shopping"})
 	milk := idOf(t, do("POST", "/lists/"+list+"/items", map[string]any{"name": "Milk", "quantity": 1, "unit": "l", "note": ""}), "item")
 	bread := idOf(t, do("POST", "/lists/"+list+"/items", map[string]any{"name": "Bread", "quantity": 2, "unit": "", "note": "rye", "price_cents": 320}), "item")
 	do("PATCH", "/lists/"+list+"/items/"+milk, map[string]any{"checked": true})
