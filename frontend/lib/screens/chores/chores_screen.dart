@@ -79,6 +79,7 @@ import '../../utils/connection_trouble.dart';
 import '../../utils/silent_failure.dart';
 import '../../utils/thread_ledger.dart';
 import '../../moments/re_ink_host.dart';
+import '../../widgets/app_refresh.dart';
 
 enum _ChoreMenuAction { starter, howItSplits, away, manageZones }
 
@@ -2145,8 +2146,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         groupId: _groupId,
         feature: RippleFeature.chores,
         ready: !_isLoading,
-        child: RefreshIndicator(
-          color: Theme.of(context).colorScheme.primary,
+        child: AppRefresh(
           onRefresh: _onRefresh,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),

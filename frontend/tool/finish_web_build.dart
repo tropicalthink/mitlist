@@ -238,7 +238,9 @@ List<List<Object>> _filesToSave(Directory web) {
       'scan_worker.dart.js',
       'manifest.json',
       'favicon.png',
+      'favicon-32.png',
       'icons/Icon-192.png',
+      'icons/badge-96.png',
     ])
       File('${web.path}/$name'),
   ].whereType<File>();

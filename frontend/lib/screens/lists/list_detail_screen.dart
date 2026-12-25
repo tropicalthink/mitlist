@@ -75,6 +75,7 @@ import 'list_undo_stack.dart' show ListUndoStep, listItemWithId;
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
+import '../../widgets/app_refresh.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -2464,8 +2465,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Widget _buildBody() {
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: _runLoad,
       child: _buildBodyContent(),
     );

@@ -28,6 +28,8 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class CookbooksScreen extends ConsumerStatefulWidget {
   const CookbooksScreen({super.key});
@@ -156,8 +158,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
   }
 
   Widget _buildBody() {
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: _load,
       child: _buildBodyContent(),
     );
@@ -419,13 +420,10 @@ class _CookbookCard extends StatelessWidget {
             ),
           ),
           if (isSubmitting)
-            SizedBox(
+            const SizedBox(
               width: MitlistSpacing.space5,
               height: MitlistSpacing.space5,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: colorScheme.primary,
-              ),
+              child: AppSpinner(size: AppSpinnerSize.sm),
             )
           else if (canChange)
             PopupMenuButton<_CookbookMenuAction>(

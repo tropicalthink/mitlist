@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"net/netip"
+	"net/url"
 	"strings"
 )
 
@@ -46,6 +48,7 @@ type emailData struct {
 	SeriesTotal    int
 	HeroURL        string
 	HeroAlt        string
+	MarkURL        string
 	ButtonLabel    string
 	ButtonURL      string
 	UnsubscribeURL string
@@ -82,13 +85,13 @@ var emailTemplate = template.Must(template.New("onboarding-email").Parse(`<!DOCT
     <td align="center" class="wrap" style="padding:36px 16px 44px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 
-        <!-- Wordmark -->
+        <!-- The squirrel, from the server's own web app, and the name. Without pictures, or without a web address, the name stands alone. -->
         <tr>
           <td style="padding:0 0 18px 2px;font-family:'Space Grotesk',Helvetica,Arial,sans-serif;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td style="width:14px;height:14px;background:#f97316;border:2px solid #1a1714;font-size:0;line-height:0;">&nbsp;</td>
-                <td style="padding-left:10px;font-family:'Space Grotesk',Helvetica,Arial,sans-serif;font-size:24px;line-height:24px;font-weight:700;letter-spacing:-0.03em;color:#1a1714;">mitlist</td>
+                {{if .MarkURL}}<td width="40" style="width:40px;padding-right:10px;font-size:0;line-height:0;"><img src="{{.MarkURL}}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:9px;"></td>{{end}}
+                <td style="font-family:'Space Grotesk',Helvetica,Arial,sans-serif;font-size:24px;line-height:24px;font-weight:700;letter-spacing:-0.03em;color:#1a1714;">mitlist</td>
               </tr>
             </table>
           </td>
@@ -231,6 +234,7 @@ func Render(step Step, language, firstName string, links Links) Email {
 		SeriesTotal:    len(Steps),
 		HeroURL:        links.HeroURL,
 		HeroAlt:        step.HeroAlt,
+		MarkURL:        MarkURL(links.AppURL),
 		ButtonLabel:    step.CTALabel,
 		ButtonURL:      buttonURL,
 		UnsubscribeURL: links.UnsubscribeURL,
@@ -255,6 +259,41 @@ func Render(step Step, language, firstName string, links Links) Email {
 // speaks too.
 func UnsubscribeURL(publicAPIURL, apiPrefix, token, language string) string {
 	return fmt.Sprintf("%s/v1/email/unsubscribe?token=%s&lang=%s", joinURL(publicAPIURL, apiPrefix), token, languageFor(language))
+}
+
+// MarkURL is where a mail finds the squirrel: the icon every web build of the
+// app serves, at the server's own web address, so a self-host shows its own
+// copy. It is the icon on its paper ground, which stays what it is where a
+// mail client turns the rest dark.
+//
+// Empty, and the mail carries the name alone, without a web address or with
+// one a mail service cannot reach from outside (a self-host at home: an
+// address in the house, a name without a dot, .local): most mail is read
+// through the mail service's own servers, which would show a broken picture.
+func MarkURL(appURL string) string {
+	u, err := url.Parse(strings.TrimSpace(appURL))
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || !reachableFromOutside(u.Hostname()) {
+		return ""
+	}
+	return joinURL(u.Scheme+"://"+u.Host+u.Path, "/icons/Icon-192.png")
+}
+
+func reachableFromOutside(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if ip, err := netip.ParseAddr(host); err == nil {
+		ip = ip.Unmap()
+		carrier := netip.MustParsePrefix("100.64.0.0/10") // also what Tailscale hands out
+		return !(ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || carrier.Contains(ip))
+	}
+	if !strings.Contains(host, ".") {
+		return false
+	}
+	for _, home := range []string{".local", ".localhost", ".lan", ".internal", ".home.arpa"} {
+		if strings.HasSuffix(host, home) {
+			return false
+		}
+	}
+	return true
 }
 
 // HeroURL is the public, cacheable static illustration used by one series step.

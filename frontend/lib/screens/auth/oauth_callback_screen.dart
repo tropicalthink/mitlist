@@ -14,6 +14,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/friendly_error.dart';
 import '../../l10n/app_localizations.dart';
 import 'auth_error_messages.dart';
+import '../../widgets/spinner.dart';
 
 class OAuthCallbackScreen extends ConsumerStatefulWidget {
   const OAuthCallbackScreen({
@@ -205,7 +206,7 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
         child: Padding(
           padding: const EdgeInsets.all(MitlistSpacing.md),
           child: _error == null
-              ? const CircularProgressIndicator()
+              ? const AppSpinner.page()
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

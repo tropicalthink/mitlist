@@ -21,6 +21,7 @@ import '../../widgets/hub/activity_wall.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 /// Lines per page of the whole feed.
 const activityFeedPageSize = 30;
@@ -183,7 +184,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
       ),
       body: _loading
           ? const Center(child: AppSpinner())
-          : RefreshIndicator(
+          : AppRefresh(
               onRefresh: _load,
               child: _body(context, l10n, roster),
             ),

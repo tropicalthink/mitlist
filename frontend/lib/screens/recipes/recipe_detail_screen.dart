@@ -48,6 +48,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/app_refresh.dart';
 
 enum _RecipeMenuAction { edit, addToCookbook, delete }
 
@@ -547,7 +548,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ),
       );
     }
-    return RefreshIndicator(
+    return AppRefresh(
       onRefresh: _load,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),

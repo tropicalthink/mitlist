@@ -167,7 +167,7 @@
       }
     }
   },
-  "welcomeTagline": "Tu hogar, organizado.",
+  "welcomeTagline": "Lista para convivir.",
   "@welcomeTagline": {
     "description": "Subtitle under the app name on the welcome screen"
   },

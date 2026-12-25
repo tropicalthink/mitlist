@@ -223,7 +223,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get homeAssistantReadWrite => 'Lezen en schrijven';
 
   @override
-  String get welcomeTagline => 'Jullie huishouden, overzichtelijk.';
+  String get welcomeTagline => 'De lijst met een list.';
 
   @override
   String get welcomeSignIn => 'Inloggen';

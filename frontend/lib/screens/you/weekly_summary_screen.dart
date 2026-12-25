@@ -15,6 +15,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/app_refresh.dart';
 
 /// The household's week in review, opened from the weekly digest notification.
 ///
@@ -37,8 +38,7 @@ class WeeklySummaryScreen extends ConsumerWidget {
         l10n.weeklySummaryTitle,
         showStandardActions: false,
       ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      body: AppRefresh(
         onRefresh: () async {
           ref.invalidate(weeklySummaryProvider(groupId));
           try {
