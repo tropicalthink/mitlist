@@ -33,7 +33,7 @@ await write("src/data/squirrel.ts", made + [
 
 // The feature-request site (feedback/) is a project of its own, so it gets the lockup as a file of its own.
 await write("../feedback/src/lib/lockup.ts", made + `export const lockup = { box: ${text(K.LOCKUPBOX)}, art: ${text(K.lockup("currentColor", either))} };\n`
-  + `/** The squirrel alone: small beside a notice, and the trick (the acorn behind its back, an empty paw) for a page that is not there. */\nexport const squirrel = { box: ${text(K.BOX)}, small: ${text(K.small())}, trick: ${text(K.trick())} };\n`);
+  + `/** The squirrel alone: the whole drawing for the front page, small beside a notice, and the trick (the acorn behind its back, an empty paw) for a page that is not there. */\nexport const squirrel = { box: ${text(K.BOX)}, full: ${text(K.mark())}, small: ${text(K.small())}, trick: ${text(K.trick())} };\n`);
 
 // The acting squirrel is brand/tools/stage.js as it is, made a function the page calls when it has time.
 const open = "(() => {", close = "})();";

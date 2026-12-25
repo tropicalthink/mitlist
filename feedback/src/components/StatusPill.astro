@@ -10,7 +10,7 @@ const { status, withHint = false } = Astro.props;
 const meta = STATUS[status];
 ---
 
-<span class:list={["pill", meta.className]} title={withHint ? meta.hint : undefined}>
-  <span class="dot" aria-hidden="true"></span>
+<span class="state" title={withHint ? meta.hint : undefined}>
+  <span class={`dot dot--${status}`} aria-hidden="true"></span>
   {meta.label}
 </span>

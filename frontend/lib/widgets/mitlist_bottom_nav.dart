@@ -30,7 +30,7 @@ class MitlistNavItem {
 
 /// The app's bottom navigation.
 ///
-/// The selection is a rounded primary slab that *slides* to the tab you
+/// The selection is a rounded pale slab of the accent that *slides* to the tab you
 /// picked, so the thing that tells you where you are is continuous rather
 /// than teleporting between tints. Like a chip, the slab is rounded; the bar
 /// itself is a plain surface under a hairline.
@@ -89,10 +89,11 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
     final disableAnimations =
         MediaQuery.of(context).disableAnimations || !widget.animate;
 
-    // The slab carries the accent as a fill, so it needs the shade that keeps
-    // ink legible on it in each mode (light 6.3:1, dark 8.4:1).
-    final slabColor = Theme.of(context).colorScheme.primary;
-    final onSlabColor = Theme.of(context).colorScheme.onPrimary;
+    // Pale, not the solid accent: the label on it is small and should be the
+    // easiest in the bar to read (13:1; on the solid orange it was 6.4:1),
+    // and the solid fill is for a screen's one main button.
+    final slabColor = colorScheme.primaryFixed;
+    final onSlabColor = colorScheme.onPrimaryFixed;
 
     final barColor =
         isDark ? MitlistColors.neutral900 : MitlistColors.surfacePrimary;

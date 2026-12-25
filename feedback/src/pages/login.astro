@@ -36,11 +36,10 @@ const callbackUrl = new URL("/auth/callback", Astro.url).toString();
 const anyOAuth = providers.google || providers.apple;
 ---
 
-<Layout title="Sign in" description="Sign in with your mitlist account to vote, post, and comment on the feedback board.">
-  <section class="wrap login">
-    <header class="login__head">
-      <span class="stamp">Sign in</span>
-      <h1 class="h1">Same account as the app.</h1>
+<Layout title="Sign in" description="Sign in with your mitlist account to vote, post, and comment on the feedback board." ask="none">
+  <section class="wrap top login">
+    <header>
+      <h1 class="h1">Same account as the app</h1>
       <p class="lead">
         Reading the board is open to everyone. To upvote, post, or comment, sign in with the mitlist
         account you use in the app, so your votes here and there are the same votes.
@@ -50,10 +49,10 @@ const anyOAuth = providers.google || providers.apple;
     {message && <p class="notice notice--error" role="alert">{message}</p>}
     {providersError && <p class="notice notice--error">Could not check which sign-in methods are available right now.</p>}
 
-    <div class="panel login__panel">
+    <div class="login__doors">
       {
         anyOAuth && (
-          <div class="panel__body login__oauth">
+          <div class="login__oauth">
             {providers.google && (
               <a class="btn login__provider" href={oauthStartUrl("google", callbackUrl)} rel="nofollow">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -81,7 +80,7 @@ const anyOAuth = providers.google || providers.apple;
         providers.password && (
           <form class="login__form" method="post" action="/api/auth/login">
             {anyOAuth && <p class="login__or meta">or with email and password</p>}
-            <div class="panel__body login__fields">
+            <div class="login__fields">
               <input type="hidden" name="next" value={next} />
               <div class="field">
                 <label class="field__label" for="email">Email</label>
@@ -104,9 +103,7 @@ const anyOAuth = providers.google || providers.apple;
 
       {
         !providers.password && !anyOAuth && (
-          <div class="panel__body">
-            <p class="lead">No sign-in method is available right now.</p>
-          </div>
+          <p class="lead">No sign-in method is available right now.</p>
         )
       }
     </div>
@@ -120,39 +117,43 @@ const anyOAuth = providers.google || providers.apple;
 
 <style>
   .login {
-    max-width: 30rem;
-    padding-top: clamp(2rem, 1.5rem + 2vw, 3.2rem);
+    max-width: 34rem;
     display: grid;
-    gap: 1.5rem;
+    gap: 1.75rem;
   }
-  .login__head .stamp {
-    margin-bottom: 1rem;
-  }
-  .login__head .h1 {
-    margin-bottom: 0.7rem;
+  .login__doors {
+    display: grid;
+    gap: 1.25rem;
   }
   .login__oauth {
     display: grid;
-    gap: 0.7rem;
-  }
-  .login__provider {
-    width: 100%;
-    padding-block: 0.8rem;
+    gap: 0.75rem;
   }
   .login__provider svg {
     width: 1.25rem;
     height: 1.25rem;
     stroke: none;
   }
+  .login__form {
+    margin: 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+  /* The words stand in the line between the two ways in. */
   .login__or {
-    text-align: center;
-    padding: 0.4rem 1rem 0;
-    border-top: var(--border);
-    margin-top: -0.1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .login__or::before,
+  .login__or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--hairline);
   }
   .login__fields {
     display: grid;
-    gap: 1rem;
+    gap: 1.1rem;
   }
   .login__foot {
     display: flex;
@@ -160,12 +161,5 @@ const anyOAuth = providers.google || providers.apple;
     align-items: center;
     gap: 1rem;
     flex-wrap: wrap;
-    padding: 0.9rem 1rem;
-    border-top: var(--border);
-    background: var(--paper-2);
-  }
-  .login__foot a,
-  .login__note a {
-    color: var(--ink);
   }
 </style>

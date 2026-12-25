@@ -43,10 +43,10 @@ class _AppRefreshState extends State<AppRefresh> with TickerProviderStateMixin {
   static const _allTheWay = 0.25, _enough = 1 / 1.5;
 
   /// How far it is pulled, 0 to 1.
-  late final _pulled = AnimationController(vsync: this);
+  late final AnimationController _pulled;
 
   /// Going away after the refresh, 0 to 1.
-  late final _leaving = AnimationController(vsync: this);
+  late final AnimationController _leaving;
 
   /// Turns the tail stands at while a finger holds it; null: it spins.
   final _held = ValueNotifier<double?>(null);
@@ -59,6 +59,15 @@ class _AppRefreshState extends State<AppRefresh> with TickerProviderStateMixin {
   bool get _inHand =>
       _status == RefreshIndicatorStatus.drag ||
       _status == RefreshIndicatorStatus.armed;
+
+  // Made here and not at their first use: on a page nobody pulled that would
+  // be [dispose], where it is too late to ask for a ticker.
+  @override
+  void initState() {
+    super.initState();
+    _pulled = AnimationController(vsync: this);
+    _leaving = AnimationController(vsync: this);
+  }
 
   void _onStatus(RefreshIndicatorStatus? status) {
     _status = status;
