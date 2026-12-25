@@ -269,7 +269,7 @@ func (p *resident) headers(req *http.Request) {
 	if p.access != "" {
 		req.Header.Set("Authorization", "Bearer "+p.access)
 	}
-	if req.Method != http.MethodGet {
+	if req.Method != http.MethodGet && !strings.HasSuffix(req.URL.Path, "/reads") {
 		req.Header.Set("Idempotency-Key", uuid.NewString())
 	}
 	if req.Method != http.MethodGet || !oldApp {
@@ -677,7 +677,7 @@ func (w *town) run(ctx context.Context, at int, d time.Duration) step {
 	}
 	opens := float64(at) / visit.Seconds()
 	if !oldApp {
-		w.warm(int(opens * (30 + d.Seconds()) * 1.2))
+		w.warm(min(int(opens*(30+d.Seconds())), len(w.people)-at-300))
 	}
 	often(opens, func() {
 		select {
