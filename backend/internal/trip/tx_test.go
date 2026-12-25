@@ -2,6 +2,7 @@ package trip_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -222,4 +223,99 @@ func TestUnhurriedWritesDoNotWaitForTheDisk(t *testing.T) {
 	defer func() { _ = tx.Rollback(ctx) }()
 	require.NoError(t, tx.QueryRow(ctx, "SELECT current_setting('synchronous_commit')").Scan(&in))
 	require.Equal(t, "off", in)
+}
+
+func TestWhatIsSavedInOneTripIsSavedOrRefusedAsAWhole(t *testing.T) {
+	db, wire := far(t)
+	ctx := context.Background()
+	table := notes(t, db)
+	gone, none := errors.New("gone"), errors.New("none")
+	insert := func(n int) trip.Statement {
+		return trip.Statement{SQL: "INSERT INTO " + table + " VALUES ($1)", Args: []any{n}}
+	}
+	there := func(n int) trip.Statement {
+		return trip.Check(gone, "EXISTS (SELECT 1 FROM "+table+" WHERE n = $1)", n)
+	}
+	change := func(n int) trip.Statement {
+		return trip.Some(none, "UPDATE "+table+" SET n = n WHERE n = $1", n)
+	}
+	var read int
+	reading := insert(3)
+	reading.SQL += " RETURNING n * 10"
+	reading.Scan = func(row pgx.Row) error { return row.Scan(&read) }
+
+	require.NoError(t, trip.Save(ctx, db, insert(1), there(1), change(1)))
+	wire.Reset()
+	require.NoError(t, trip.Save(ctx, db, insert(2), there(2), change(2)))
+	require.Equal(t, 1, wire.Count().Flights)
+	require.NoError(t, trip.Save(ctx, db, reading))
+	require.Equal(t, 30, read)
+	require.Equal(t, 3, count(t, db, table))
+
+	require.ErrorIs(t, trip.Save(ctx, db, insert(4), there(99), insert(5)), gone)
+	require.ErrorIs(t, trip.Save(ctx, db, insert(4), change(99), insert(5)), none)
+	err := trip.Save(ctx, db, insert(4), there(4), insert(1))
+	require.Error(t, err, "a taken key")
+	require.NotErrorIs(t, err, gone)
+	require.Equal(t, 3, count(t, db, table), "nothing of what was refused is there")
+
+	// Owed, the next statement or the commit tells.
+	tx, err := db.Begin(ctx)
+	require.NoError(t, err)
+	require.NoError(t, trip.Owe(ctx, tx, insert(4), there(99)))
+	require.ErrorIs(t, tx.QueryRow(ctx, "SELECT 1").Scan(&read), gone)
+	require.NoError(t, tx.Rollback(ctx))
+	tx, err = db.Begin(ctx)
+	require.NoError(t, err)
+	require.NoError(t, trip.Owe(ctx, tx, insert(4), change(99)))
+	require.ErrorIs(t, tx.Commit(ctx), none)
+	require.NoError(t, tx.Rollback(ctx))
+	require.Equal(t, 3, count(t, db, table))
+
+	// The same on a transaction that is not a DB's.
+	plain, err := db.Pool().Begin(ctx)
+	require.NoError(t, err)
+	require.ErrorIs(t, trip.Finish(ctx, plain, insert(4), there(99)), gone)
+	require.NoError(t, plain.Rollback(ctx))
+}
+
+func TestReadsTravelTogetherWithinATransaction(t *testing.T) {
+	db, wire := far(t)
+	ctx := context.Background()
+	table := notes(t, db)
+	_, err := db.Exec(ctx, "INSERT INTO "+table+" VALUES (1), (2)")
+	require.NoError(t, err)
+	run := func() {
+		tx, err := db.Begin(ctx)
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(ctx) }()
+		var a, b, c int
+		require.NoError(t, trip.Later(ctx, tx, "INSERT INTO "+table+" VALUES (3)"))
+		require.NoError(t, trip.TogetherIn(ctx, tx,
+			func(ctx context.Context) error {
+				return tx.QueryRow(ctx, "SELECT n FROM "+table+" WHERE n = 1 FOR UPDATE").Scan(&a)
+			},
+			func(ctx context.Context) error {
+				return tx.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&b)
+			},
+			func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 7").Scan(&c) }))
+		require.Equal(t, []int{1, 3, 7}, []int{a, b, c}, "and see what the transaction wrote")
+	}
+	run()
+	wire.Reset()
+	run()
+	require.Equal(t, 2, wire.Count().Flights, "the reads, the rollback")
+
+	// The caller hears what broke it, not what the others were told.
+	tx, err := db.Begin(ctx)
+	require.NoError(t, err)
+	var n int
+	err = trip.TogetherIn(ctx, tx,
+		func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 1").Scan(&n) },
+		func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 1 / 0").Scan(&n) },
+		func(ctx context.Context) error { return tx.QueryRow(ctx, "SELECT 1").Scan(&n) })
+	var said *pgconn.PgError
+	require.ErrorAs(t, err, &said)
+	require.NoError(t, tx.Rollback(ctx))
+	require.Equal(t, 2, count(t, db, table))
 }

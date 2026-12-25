@@ -21,8 +21,11 @@ type DBTX interface {
 // atOnce runs reads that do not need each other, together where db lets them
 // travel together and one after another on a transaction.
 func atOnce(ctx context.Context, db DBTX, reads ...func(context.Context) error) error {
-	if _, ok := db.(*trip.DB); ok {
+	switch db := db.(type) {
+	case *trip.DB:
 		return trip.Together(ctx, reads...)
+	case pgx.Tx:
+		return trip.TogetherIn(ctx, db, reads...)
 	}
 	for _, read := range reads {
 		if err := read(ctx); err != nil {

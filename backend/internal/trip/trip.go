@@ -67,7 +67,7 @@ func relaxed(ctx context.Context, pool *pgxpool.Pool, sql string, args []any) (p
 	b := &pgx.Batch{}
 	b.Queue(relax)
 	b.Queue(sql, args...)
-	return lastOf(pool.SendBatch(ctx, b), 1)
+	return lastOf(pool.SendBatch(ctx, b), []Statement{{SQL: relax}})
 }
 
 func (d *DB) Begin(ctx context.Context) (pgx.Tx, error) {
