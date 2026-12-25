@@ -56,11 +56,15 @@ export const WORDBOX = '0 0 380 102', LOCKUPBOX = '0 0 902 256';
 const dot = f => '<circle fill="' + f + '" cx="10" cy="13" r="11.5"/>';
 export const wordmark = (ink = C.ink) => [[0, 'm'], [115, 'i', C.fur], [144, 't'], [201, 'l'], [234, 'i', ink], [262, 's'], [331, 't']]
   .map(([x, k, d]) => '<g transform="translate(' + x + ' 0)">' + F.path(L[k], ink) + (d ? dot(d) : '') + '</g>').join('');
-export const lockup = (ink = C.ink) => mark() + '<g transform="translate(284 80.1) scale(1.62)">' + wordmark(ink) + '</g>';
+// Under 40 px high the lockup takes the small squirrel: lockup(ink, small()).
+export const lockup = (ink = C.ink, art = mark()) => art + '<g transform="translate(284 80.1) scale(1.62)">' + wordmark(ink) + '</g>';
 
 // ---- cut from paper: for a hero or a poster, from about 200 px up (smaller, its shadows turn to mud)
 export const PAPERBOX = '0 0 1000 1000';
-export const paper = (hiding = false) => '<defs>' + P.filters() + '</defs>' + (hiding ? P.paperStill(1) : P.paperStill(0, P.alone));
+export const paper = (hiding = false) => '<defs>' + P.filters() + '</defs>' + paperSheets(hiding);
+// The same sheets without their filters, for a page that already holds them (stage().defs): the still drawing a hero shows
+// until its script starts, and keeps without script or with reduced motion. It is the acting squirrel's first pose.
+export const paperSheets = (hiding = false) => (hiding ? P.paperStill(1) : P.paperStill(0, P.alone));
 // The paper squirrel that acts: come from the right and the acorn is gone, come from the left and you catch it.
 // defs goes into an <svg width="0" height="0"> once per page, sheets into an element with id "stage", script after both.
 export const stage = () => ({

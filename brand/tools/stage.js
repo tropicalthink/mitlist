@@ -41,7 +41,7 @@
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) catchIt(); }
   });
   const put = (el, key, val) => { if (el.getAttribute(key) !== String(val)) el.setAttribute(key, val); };
-  let raf;
+  let raf, shown = true;
   function frame(now) {
     cancelAnimationFrame(raf);
     const dt = Math.min(.09, (now - last) / 1000); last = now; t += dt;
@@ -154,8 +154,13 @@
     set(behind ? 'nutB' : 'nutF', ax - HEAD.x, ay - HEAD.y + hop + nib, angle + wob);
     set('armF', 0, hop + nib); set('armN', behind ? -x * 3 * (u - .74) : 0, hop + nib);
     if (L.word) L.word.el.style.transform = 'translate3d(' + (x * 3 * px).toFixed(2) + 'px,' + (y * 2 * px).toFixed(2) + 'px,0)';
-    if (!still) raf = requestAnimationFrame(frame);
+    if (!still && shown) raf = requestAnimationFrame(frame);
   }
+  // Out of sight it rests: nothing is worked out or drawn until it is back on the screen.
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
+    const was = shown; shown = e.isIntersecting;
+    if (shown && !was) { cancelAnimationFrame(raf); last = performance.now(); frame(last); }
+  }).observe(stage);
   const updateStill = () => { if (media.matches && !fixed) frame(performance.now()); };
   media.addEventListener('change', () => frame(performance.now()));
   addEventListener('resize', () => { if (media.matches || fixed) frame(performance.now()); });
