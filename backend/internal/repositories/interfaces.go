@@ -403,17 +403,17 @@ type ExternalCalendarRepo interface {
 	ListConnections(ctx context.Context, userID uuid.UUID) ([]models.CalendarConnection, error)
 	CreateICSConnection(ctx context.Context, c *models.CalendarConnection, cal *models.ExternalCalendar, events []models.ExternalEvent) error
 	CreateDeviceConnection(ctx context.Context, c *models.CalendarConnection) error
-	UpdateConnectionName(ctx context.Context, id, userID uuid.UUID, name string) (bool, error)
-	DeleteConnection(ctx context.Context, id, userID uuid.UUID) (bool, error)
+	RenameConnection(ctx context.Context, id, userID uuid.UUID, name string) (*models.CalendarConnection, error)
+	DeleteConnection(ctx context.Context, id, userID uuid.UUID) ([]uuid.UUID, error)
 	GetCalendar(ctx context.Context, id, userID uuid.UUID) (*models.ExternalCalendar, error)
 	ListCalendarIDs(ctx context.Context, connID uuid.UUID) ([]uuid.UUID, error)
 	ListShareGroupsForConnection(ctx context.Context, connID uuid.UUID) ([]uuid.UUID, error)
 	ListShareGroupsForCalendar(ctx context.Context, calendarID uuid.UUID) ([]uuid.UUID, error)
-	ReplaceShares(ctx context.Context, calendarID uuid.UUID, shares []models.CalendarShare) error
-	SetOverride(ctx context.Context, userID, calendarID uuid.UUID, externalUID string, visibility *string) error
+	ReplaceShares(ctx context.Context, calendarID, userID uuid.UUID, shares []models.CalendarShare) (*models.ExternalCalendar, error)
+	SetOverride(ctx context.Context, userID, calendarID uuid.UUID, externalUID string, visibility *string) ([]uuid.UUID, error)
 	ListOverrides(ctx context.Context, userID uuid.UUID) ([]models.EventOverride, error)
 	ReplaceCalendarEvents(ctx context.Context, connID, calendarID uuid.UUID, events []models.ExternalEvent, hash *string) error
-	DeviceSync(ctx context.Context, connID, userID uuid.UUID, calendars []models.ExternalCalendar, events []DeviceSyncEvent, hash string, syncedAt time.Time) error
+	DeviceSync(ctx context.Context, connID, userID uuid.UUID, calendars []models.ExternalCalendar, events []DeviceSyncEvent, hash string, syncedAt time.Time) (*models.CalendarConnection, []uuid.UUID, error)
 	RecordSyncResult(ctx context.Context, id uuid.UUID, rec ICSSyncRecord) error
 	ClaimAttempt(ctx context.Context, id uuid.UUID, now time.Time, minGap time.Duration) (bool, error)
 	ListDueICSConnections(ctx context.Context, now time.Time, limit int) ([]models.CalendarConnection, error)

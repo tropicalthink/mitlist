@@ -55,14 +55,16 @@ func (m *MockExternalCalendarRepo) CreateDeviceConnection(ctx context.Context, c
 	return m.Called(ctx, c).Error(0)
 }
 
-func (m *MockExternalCalendarRepo) UpdateConnectionName(ctx context.Context, id, userID uuid.UUID, name string) (bool, error) {
+func (m *MockExternalCalendarRepo) RenameConnection(ctx context.Context, id, userID uuid.UUID, name string) (*models.CalendarConnection, error) {
 	args := m.Called(ctx, id, userID, name)
-	return args.Bool(0), args.Error(1)
+	c, _ := args.Get(0).(*models.CalendarConnection)
+	return c, args.Error(1)
 }
 
-func (m *MockExternalCalendarRepo) DeleteConnection(ctx context.Context, id, userID uuid.UUID) (bool, error) {
+func (m *MockExternalCalendarRepo) DeleteConnection(ctx context.Context, id, userID uuid.UUID) ([]uuid.UUID, error) {
 	args := m.Called(ctx, id, userID)
-	return args.Bool(0), args.Error(1)
+	groups, _ := args.Get(0).([]uuid.UUID)
+	return groups, args.Error(1)
 }
 
 func (m *MockExternalCalendarRepo) GetCalendar(ctx context.Context, id, userID uuid.UUID) (*models.ExternalCalendar, error) {
@@ -97,12 +99,16 @@ func (m *MockExternalCalendarRepo) ListShareGroupsForCalendar(ctx context.Contex
 	return nil, args.Error(1)
 }
 
-func (m *MockExternalCalendarRepo) ReplaceShares(ctx context.Context, calendarID uuid.UUID, shares []models.CalendarShare) error {
-	return m.Called(ctx, calendarID, shares).Error(0)
+func (m *MockExternalCalendarRepo) ReplaceShares(ctx context.Context, calendarID, userID uuid.UUID, shares []models.CalendarShare) (*models.ExternalCalendar, error) {
+	args := m.Called(ctx, calendarID, userID, shares)
+	c, _ := args.Get(0).(*models.ExternalCalendar)
+	return c, args.Error(1)
 }
 
-func (m *MockExternalCalendarRepo) SetOverride(ctx context.Context, userID, calendarID uuid.UUID, externalUID string, visibility *string) error {
-	return m.Called(ctx, userID, calendarID, externalUID, visibility).Error(0)
+func (m *MockExternalCalendarRepo) SetOverride(ctx context.Context, userID, calendarID uuid.UUID, externalUID string, visibility *string) ([]uuid.UUID, error) {
+	args := m.Called(ctx, userID, calendarID, externalUID, visibility)
+	groups, _ := args.Get(0).([]uuid.UUID)
+	return groups, args.Error(1)
 }
 
 func (m *MockExternalCalendarRepo) ListOverrides(ctx context.Context, userID uuid.UUID) ([]models.EventOverride, error) {
@@ -117,8 +123,11 @@ func (m *MockExternalCalendarRepo) ReplaceCalendarEvents(ctx context.Context, co
 	return m.Called(ctx, connID, calendarID, events, hash).Error(0)
 }
 
-func (m *MockExternalCalendarRepo) DeviceSync(ctx context.Context, connID, userID uuid.UUID, calendars []models.ExternalCalendar, events []repositories.DeviceSyncEvent, hash string, syncedAt time.Time) error {
-	return m.Called(ctx, connID, userID, calendars, events, hash, syncedAt).Error(0)
+func (m *MockExternalCalendarRepo) DeviceSync(ctx context.Context, connID, userID uuid.UUID, calendars []models.ExternalCalendar, events []repositories.DeviceSyncEvent, hash string, syncedAt time.Time) (*models.CalendarConnection, []uuid.UUID, error) {
+	args := m.Called(ctx, connID, userID, calendars, events, hash, syncedAt)
+	c, _ := args.Get(0).(*models.CalendarConnection)
+	groups, _ := args.Get(1).([]uuid.UUID)
+	return c, groups, args.Error(2)
 }
 
 func (m *MockExternalCalendarRepo) RecordSyncResult(ctx context.Context, id uuid.UUID, rec repositories.ICSSyncRecord) error {

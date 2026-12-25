@@ -31,15 +31,15 @@ func (h *ExternalCalendarHandler) RegisterRoutes(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(requireInteractiveSession)
 		r.Get("/calendar/external/connections", h.ListConnections)
-		r.Post("/calendar/external/connections", h.CreateConnection)
-		r.Patch("/calendar/external/connections/{id}", h.RenameConnection)
-		r.Delete("/calendar/external/connections/{id}", h.DeleteConnection)
+		r.Post("/calendar/external/connections", middleware.Hasty(h.CreateConnection))
+		r.Patch("/calendar/external/connections/{id}", middleware.Hasty(h.RenameConnection))
+		r.Delete("/calendar/external/connections/{id}", middleware.Hasty(h.DeleteConnection))
 		r.Post("/calendar/external/connections/{id}/sync", h.SyncConnection)
-		r.Put("/calendar/external/connections/{id}/device-sync", h.DeviceSync)
-		r.Put("/calendar/external/calendars/{id}/shares", h.ReplaceShares)
+		r.Put("/calendar/external/connections/{id}/device-sync", middleware.Hasty(h.DeviceSync))
+		r.Put("/calendar/external/calendars/{id}/shares", middleware.Hasty(h.ReplaceShares))
 		r.Get("/calendar/external/events/mine", h.ListMyEvents)
 		r.Get("/calendar/external/overrides", h.ListOverrides)
-		r.Put("/calendar/external/overrides", h.SetOverride)
+		r.Put("/calendar/external/overrides", middleware.Hasty(h.SetOverride))
 	})
 }
 
