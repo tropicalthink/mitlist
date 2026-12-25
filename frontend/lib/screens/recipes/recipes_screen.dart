@@ -21,6 +21,7 @@ import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/on_screen.dart';
 import '../../utils/format_number.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
@@ -106,7 +107,7 @@ enum _SortOption { newest, oldest, az, mostCooked }
 
 enum _FilterOption { all, household, private }
 
-class _RecipesScreenState extends ConsumerState<RecipesScreen> {
+class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
   static const int _pageLimit = 50;
 
   bool _hasHousehold = true;
@@ -209,6 +210,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           ? _ViewState.empty
           : _ViewState.loaded;
     });
+  }
+
+  @override
+  void cameOnScreen() {
+    if (!_householdChangedWhileHidden) return;
+    _householdChangedWhileHidden = false;
+    _loadKitchen();
   }
 
   void _activateTabIfNeeded() {
@@ -728,18 +736,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _activateTabIfNeeded();
     });
     // A household switch reloads this tab now only while it is on screen;
-    // a hidden tab (kept alive by the shell with tickers off) reloads when it
-    // is shown again.
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && _householdChangedWhileHidden) {
-      _householdChangedWhileHidden = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadKitchen();
-      });
-    }
+    // a hidden tab reloads when it is shown again ([cameOnScreen]).
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
       if (previous == next || !_tabLoadStarted) return;
-      if (visible) {
+      if (onScreen) {
         _loadKitchen();
       } else {
         _householdChangedWhileHidden = true;

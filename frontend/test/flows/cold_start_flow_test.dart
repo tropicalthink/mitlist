@@ -1057,8 +1057,10 @@ void main() {
   });
 
   // A tap on a tab once built every tab again, twice, and the bar again in
-  // each frame of the slide: 1,847 widgets, 134 a frame, then 1,747 more.
-  testWidgets('a tap on a tab builds that tab once, and the slide nothing',
+  // each frame of the slide: 1,847 widgets, 134 a frame, then 1,747 more. And
+  // the tab being left and the one arrived at were built whole in the frame of
+  // the tap, for asking in `build` whether they are on screen (OnScreen).
+  testWidgets('a tap back to a tab builds no tab, and the slide nothing',
       (tester) async {
     final phone = _Phone();
     await phone.open(tester);
@@ -1073,11 +1075,23 @@ void main() {
       await tap(tab);
       await phone.settle(tester);
     }
+    const screens = {
+      'Home': 'HouseholdHubScreen',
+      'Chores': 'ChoresScreen',
+      'Kitchen': 'RecipesScreen',
+      'Money': 'ExpensesScreen',
+      'Lists': 'ListsScreen',
+    };
     for (final tab in tabs) {
       final builds = BuildCounter()..start();
       await tap(tab);
       await tester.pump();
-      expect(builds.total, lessThan(1000), reason: '$tab: ${builds.top()}');
+      expect(builds.total, lessThan(400), reason: '$tab: ${builds.top()}');
+      expect({
+        for (final name in screens.values) name: builds.of(name)
+      }, {
+        for (final name in screens.values) name: 0
+      }, reason: 'every tab is still as it was left');
       for (var frame = 1; frame < 16; frame++) {
         builds.start();
         await tester.pump(const Duration(milliseconds: 16));
@@ -1086,6 +1100,11 @@ void main() {
       }
       builds.stop();
       await phone.settle(tester);
+      expect(
+          find
+              .byWidgetPredicate((w) => '${w.runtimeType}' == screens[tab])
+              .hitTestable(),
+          findsOneWidget);
     }
     await phone.close(tester);
   });

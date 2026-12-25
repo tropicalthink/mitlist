@@ -57,6 +57,7 @@ import '../../sheets/group_settings_sheet.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/live_events.dart';
 import '../../utils/member_names.dart';
+import '../../utils/on_screen.dart';
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
@@ -80,7 +81,8 @@ class HouseholdHubScreen extends ConsumerStatefulWidget {
   ConsumerState<HouseholdHubScreen> createState() => _HouseholdHubScreenState();
 }
 
-class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
+class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
+    with OnScreen {
   /// The calendar button: the shared calendars tour starts there.
   final _calendarButtonKey = GlobalKey(debugLabel: 'hub-calendar-button');
   bool _isLoading = true;
@@ -135,14 +137,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
           onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
     }
     if (!event.changesFeed) return;
-    if (_visible) {
+    if (onScreen) {
       _feedLive.schedule(groupId);
     } else {
       _feedOwed = true;
     }
   }
 
-  bool _visible = true;
   bool _feedOwed = false;
   late final CoalescedRefresh<String> _feedLive = CoalescedRefresh(
     (groupId) async {
@@ -154,11 +155,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   );
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _visible = TickerMode.valuesOf(context).enabled;
+  void cameOnScreen() {
     final groupId = _resolvedGroupId;
-    if (_visible && _feedOwed && groupId != null) {
+    if (_feedOwed && groupId != null) {
       _feedOwed = false;
       _feedLive.schedule(groupId);
     }

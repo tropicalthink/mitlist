@@ -45,6 +45,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/member_names.dart';
 import '../../utils/member_stays.dart';
+import '../../utils/on_screen.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
@@ -89,7 +90,7 @@ class ChoresScreen extends ConsumerStatefulWidget {
   ConsumerState<ChoresScreen> createState() => _ChoresScreenState();
 }
 
-class _ChoresScreenState extends ConsumerState<ChoresScreen> {
+class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   bool _isLoading = true;
   bool _hasError = false;
   bool _refreshFailed = false;
@@ -205,6 +206,19 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       if (saved != null) setState(() => _filterMe = saved);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
+  }
+
+  @override
+  void cameOnScreen() {
+    if (!_householdChangedWhileHidden) return;
+    _householdChangedWhileHidden = false;
+    _loadChores();
+  }
+
+  /// Leaving the tab puts "Your turns are yours again." away.
+  @override
+  void leftScreen() {
+    if (_awayBackLine != null) setState(() => _awayBackLine = null);
   }
 
   void _activateTabIfNeeded() {
@@ -1958,24 +1972,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       _activateTabIfNeeded();
     });
     // A household switch reloads this tab now only while it is the one on
-    // screen; a hidden tab (the shell keeps it alive with tickers off)
-    // reloads when it is shown again.
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && _householdChangedWhileHidden) {
-      _householdChangedWhileHidden = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadChores();
-      });
-    }
-    // Leaving the tab puts "Your turns are yours again." away.
-    if (!visible && _awayBackLine != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _awayBackLine = null);
-      });
-    }
+    // screen; a hidden tab reloads when it is shown again ([cameOnScreen]).
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
       if (previous == next) return;
-      if (visible) {
+      if (onScreen) {
         _loadChores();
       } else {
         _householdChangedWhileHidden = true;
@@ -2235,7 +2235,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     ready: !_isLoading &&
                         _members.isNotEmpty &&
                         _awayReadFor == _groupId,
-                    visible: visible,
                     wordsFor: (r) => _rippleWords(r, l10n),
                     onTold: (r) {
                       if (mounted) setState(() => _rippleShown = r);

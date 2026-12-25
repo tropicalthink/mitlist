@@ -20,6 +20,7 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/member_stays.dart';
+import '../../utils/on_screen.dart';
 import '../../providers/app_link_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../utils/app_link_intent.dart';
@@ -72,7 +73,7 @@ class ExpensesScreen extends ConsumerStatefulWidget {
   ConsumerState<ExpensesScreen> createState() => _ExpensesScreenState();
 }
 
-class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
+class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
   late ExpensesController _controller;
 
   int _selectedTab = 0; // 0 = Timeline, 1 = Settlements
@@ -289,6 +290,38 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// last open. The balance rolls from where it was before it to where it
   /// is, and the shop is named under it, once. Nothing when the expense
   /// did not move the person's balance or is not loaded here.
+  @override
+  void cameOnScreen() {
+    if (_householdChangedWhileHidden) {
+      _householdChangedWhileHidden = false;
+      _controller.load(AppLocalizations.of(context)!);
+    }
+    _lookForShopOnce();
+  }
+
+  @override
+  void leftScreen() {
+    _shopLooked = false;
+    if (_threadNote != null) setState(() => _threadNote = null);
+  }
+
+  /// Threads (plan 072): a shop's expense is looked for once a visit, once
+  /// the balance is read; leaving the tab puts the thread's words away
+  /// ([leftScreen]).
+  void _lookForShopOnce() {
+    if (!onScreen ||
+        _shopLooked ||
+        _controller.isLoading ||
+        !_controller.balanceKnown ||
+        _controller.errorMessage != null ||
+        _controller.groupId == null) {
+      return;
+    }
+    _shopLooked = true;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => unawaited(_lookForShop()));
+  }
+
   Future<void> _lookForShop() async {
     final gid = _controller.groupId;
     final me = _controller.currentUserId;
@@ -568,7 +601,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         groupId: groupId,
         feature: RippleFeature.money,
         ready: _recurringLoaded,
-        visible: TickerMode.valuesOf(context).enabled,
         icon: 'repeat',
         wordsFor: _rippleWords,
       ),
@@ -881,42 +913,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     ref.listen<PendingExpenseDraft?>(pendingExpenseDraftProvider,
         (previous, next) => _openLinkedDraft(next));
     // A household switch reloads this tab now only while it is the one on
-    // screen; a hidden tab (the shell keeps it alive with tickers off)
-    // reloads when it is shown again.
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && _householdChangedWhileHidden) {
-      _householdChangedWhileHidden = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _controller.load(AppLocalizations.of(context)!);
-      });
-    }
+    // screen; a hidden tab reloads when it is shown again ([cameOnScreen]).
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
       if (previous == next) return;
-      if (visible) {
+      if (onScreen) {
         _controller.load(AppLocalizations.of(context)!);
       } else {
         _householdChangedWhileHidden = true;
       }
     });
-    // Threads (plan 072): a shop's expense is looked for once a visit, once
-    // the balance is read; leaving the tab puts the thread's words away.
-    if (!visible && (_shopLooked || _threadNote != null)) {
-      _shopLooked = false;
-      if (_threadNote != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) setState(() => _threadNote = null);
-        });
-      }
-    } else if (visible &&
-        !_shopLooked &&
-        !_controller.isLoading &&
-        _controller.balanceKnown &&
-        _controller.errorMessage == null &&
-        _controller.groupId != null) {
-      _shopLooked = true;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => unawaited(_lookForShop()));
-    }
+    _lookForShopOnce();
 
     final l10n = AppLocalizations.of(context)!;
 
