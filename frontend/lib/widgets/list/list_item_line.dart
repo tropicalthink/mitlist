@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -565,6 +567,114 @@ class ListItemLine extends ConsumerWidget {
     }
 
     return body;
+  }
+}
+
+/// How high a line is before it is built: a jump over lines nobody saw yet
+/// (`FarReorderableList`) lands where the list has them, and the scrollbar
+/// stands where it would had every one been scrolled past. Says what
+/// [ListItemLine.build] lays out; test/widgets/list/list_line_ruler_test.dart
+/// holds the two together.
+class ListLineRuler {
+  ListLineRuler(
+    this._context, {
+    required this.width,
+    required this.showPicture,
+    required this.currency,
+  });
+
+  final BuildContext _context;
+  final double width;
+  final bool showPicture;
+  final String currency;
+
+  late final _l10n = AppLocalizations.of(_context)!;
+  late final _locale = Localizations.maybeLocaleOf(_context);
+  late final _scaler = MediaQuery.textScalerOf(_context);
+  late final _maxLines = InkStrikeText.linesFor(_context);
+  late final _factsRoom = MediaQuery.sizeOf(_context).width * 0.4;
+  late final _name = _style(Theme.of(_context).textTheme.bodyLarge);
+  late final _detail = _style(Theme.of(_context).textTheme.bodySmall);
+  late final _nameLine = _measure('x', _name, double.infinity).height;
+  late final _detailLine = _measure('x', _detail, double.infinity).height;
+  late final _picture = showPicture ? ItemIcon.boxWidth(_context) : 0.0;
+
+  TextStyle _style(TextStyle? style) => DefaultTextStyle.of(_context)
+      .style
+      .merge((style ?? const TextStyle()).copyWith(height: 1.3));
+
+  double heightOf(
+    ListItem item, {
+    bool photo = false,
+    bool failed = false,
+    String? forMeal,
+  }) {
+    // Only its words and details say how high it is.
+    final line = ListItemLine(
+      item: item,
+      onToggle: (_) {},
+      onEdit: () {},
+      currency: currency,
+      claimed: item.claimedBy != null,
+    );
+    final room = width -
+        MitlistSpacing.sm -
+        MitlistSpacing.md -
+        MitlistSpacing.space11 -
+        _picture -
+        (photo ? 44 : 0) -
+        (failed ? MitlistSpacing.sm + 18 : 0);
+    var height = _nameLine;
+    if (_mayWrap(item.name, _name, room - MitlistSpacing.sm - _factsRoom)) {
+      final facts = line.facts(locale: _locale?.toString());
+      final free = facts == null
+          ? room
+          : room -
+              MitlistSpacing.sm -
+              math.min(
+                  _factsRoom, _measure(facts, _detail, double.infinity).width);
+      height = _measure(item.name, _name, free).height;
+    }
+    final details = failed
+        ? _l10n.listItemFailedSave
+        : line.details(_l10n, forMeal: forMeal);
+    if (details != null) {
+      height += 2 +
+          (_mayWrap(details, _detail, room)
+              ? _measure(details, _detail, room).height
+              : _detailLine);
+    }
+    return math.max(MitlistSpacing.space11, height + 2 * MitlistSpacing.sm);
+  }
+
+  /// Whether [text] could need more than one line. Most names are far from
+  /// it, and laying one out to see costs more than all else here.
+  bool _mayWrap(String text, TextStyle style, double room) {
+    var ems = 0.0;
+    for (var i = 0; i < text.length; i++) {
+      final unit = text.codeUnitAt(i);
+      if (unit == 0x0a) return true;
+      ems += unit >= 0x250
+          ? 1.4
+          : unit < 0x5b || unit == 0x6d || unit == 0x77 || unit > 0x7f
+              ? 1
+              : 0.65;
+    }
+    return ems * _scaler.scale(style.fontSize ?? 14) > room;
+  }
+
+  Size _measure(String text, TextStyle style, double room) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: _maxLines,
+      ellipsis: '…',
+      locale: _locale,
+      textDirection: Directionality.of(_context),
+      textScaler: _scaler,
+    )..layout(maxWidth: math.max(0, room));
+    final size = painter.size;
+    painter.dispose();
+    return size;
   }
 }
 
