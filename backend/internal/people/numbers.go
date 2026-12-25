@@ -168,8 +168,8 @@ func (n *Numbers) Of(ctx context.Context, d time.Time) ([]Metric, error) {
 	m.count("People", "people_quiet", "Gone quiet", is[Quiet])
 	m.count("People", "people_spam", "Likely spam", is[Spam])
 	m.count("People", "people_ours", "Ours and tests", is[Ours]+is[Test])
-	m.count("People", "accounts", "With an account", len(people)-guests)
-	m.count("People", "guests", "Guests", guests)
+	m.count("People", "accounts", "With an account, spam left out", len(people)-guests)
+	m.count("People", "guests", "Guests, spam left out", guests)
 
 	m.people(people)
 	if err := n.homes(ctx, m, people, end); err != nil {

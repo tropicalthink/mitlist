@@ -137,15 +137,15 @@ func judge(s *Signals, now time.Time) Verdict {
 	// What speaks for somebody looking in, or gone.
 	switch {
 	case away >= quietAfterLook:
-		say(Quiet, "Last seen %s", ago(away))
+		say(Quiet, "Last seen %s", ago(now, s.LastSeen))
 	case age >= earlyFor:
-		say(Trying, "Last seen %s", ago(away))
+		say(Trying, "Last seen %s", ago(now, s.LastSeen))
 	}
 	if s.DaysSeen <= 1 && age >= day {
 		say(Quiet, "Never came back after the first day")
 	}
 	if age < earlyFor {
-		say(Early, "Started %s", ago(age))
+		say(Early, "Started %s", ago(now, s.Created))
 	}
 
 	// What speaks for a test.
@@ -252,12 +252,13 @@ func things(n int) string {
 	return fmt.Sprintf("%d things", n)
 }
 
-func ago(d time.Duration) string {
-	switch days := int(d / day); {
-	case d < time.Hour:
+// ago counts by the calendar, as the page's other dates do.
+func ago(now, at time.Time) string {
+	switch days := int(now.UTC().Truncate(day).Sub(at.UTC().Truncate(day)) / day); {
+	case now.Sub(at) < time.Hour:
 		return "within the last hour"
-	case d < day:
-		return "within the last day"
+	case days == 0:
+		return "today"
 	case days == 1:
 		return "yesterday"
 	default:
