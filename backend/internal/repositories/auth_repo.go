@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // AuthRepository provides data access for auth-related entities.
@@ -414,22 +416,54 @@ func releaseUnprovenHolder(ctx context.Context, tx pgx.Tx, claim *models.EmailCl
 // ReserveLoginAttempt atomically consumes one attempt from a database-backed
 // fixed window, so throttling remains effective across API replicas.
 func (r *AuthRepository) ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error) {
-	var allowed bool
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO auth_login_limits (identifier, attempt_count, window_started_at)
-		VALUES ($1, 1, NOW())
-		ON CONFLICT (identifier) DO UPDATE SET
-			attempt_count = CASE
-				WHEN auth_login_limits.window_started_at <= NOW() - make_interval(secs => $2) THEN 1
-				ELSE auth_login_limits.attempt_count + 1
-			END,
-			window_started_at = CASE
-				WHEN auth_login_limits.window_started_at <= NOW() - make_interval(secs => $2) THEN NOW()
-				ELSE auth_login_limits.window_started_at
-			END
-		RETURNING attempt_count <= $3
-	`, identifier, int(window.Seconds()), limit).Scan(&allowed)
-	return allowed, err
+	return r.ReserveLoginAttempts(ctx, LoginLimit{identifier, limit, window})
+}
+
+// LoginLimit is how many attempts identifier has in a window.
+type LoginLimit struct {
+	Identifier string
+	Limit      int
+	Window     time.Duration
+}
+
+// ReserveLoginAttempts consumes one attempt of each limit, in order, and none
+// after one that is spent, which it reports. The counts are not waited for to
+// reach the disk: a server that dies forgets the last few.
+func (r *AuthRepository) ReserveLoginAttempts(ctx context.Context, limits ...LoginLimit) (bool, error) {
+	allowed := make([]bool, len(limits))
+	count := make([]trip.Statement, 0, len(limits)+1)
+	count = append(count, trip.Statement{SQL: `SET LOCAL synchronous_commit = off`})
+	var before []string
+	var most []int32
+	for i, l := range limits {
+		count = append(count, trip.Statement{SQL: `
+			INSERT INTO auth_login_limits (identifier, attempt_count, window_started_at)
+			SELECT $1, 1, NOW() WHERE NOT EXISTS (
+				SELECT 1 FROM unnest($4::text[], $5::int[]) AS b(identifier, most)
+				JOIN auth_login_limits l ON l.identifier = b.identifier WHERE l.attempt_count > b.most)
+			ON CONFLICT (identifier) DO UPDATE SET
+				attempt_count = CASE
+					WHEN auth_login_limits.window_started_at <= NOW() - make_interval(secs => $2) THEN 1
+					ELSE auth_login_limits.attempt_count + 1
+				END,
+				window_started_at = CASE
+					WHEN auth_login_limits.window_started_at <= NOW() - make_interval(secs => $2) THEN NOW()
+					ELSE auth_login_limits.window_started_at
+				END
+			RETURNING attempt_count <= $3`,
+			Args: []any{l.Identifier, int(l.Window.Seconds()), l.Limit, slices.Clone(before), slices.Clone(most)},
+			Rows: func(rows pgx.Rows) error {
+				for rows.Next() { // none after one that is spent
+					if err := rows.Scan(&allowed[i]); err != nil {
+						return err
+					}
+				}
+				return rows.Err()
+			}})
+		before, most = append(before, l.Identifier), append(most, int32(l.Limit))
+	}
+	err := trip.Save(ctx, r.db, count...)
+	return err == nil && !slices.Contains(allowed, false), err
 }
 
 // AttemptsSpent reports, without spending one, whether the identifier's
@@ -447,8 +481,8 @@ func (r *AuthRepository) AttemptsSpent(ctx context.Context, identifier string, l
 	return spent, err
 }
 
-func (r *AuthRepository) ClearLoginAttempts(ctx context.Context, identifier string) error {
-	_, err := r.db.Exec(ctx, `DELETE FROM auth_login_limits WHERE identifier = $1`, identifier)
+func (r *AuthRepository) ClearLoginAttempts(ctx context.Context, identifiers ...string) error {
+	_, err := r.db.Exec(ctx, `DELETE FROM auth_login_limits WHERE identifier = ANY($1)`, identifiers)
 	return err
 }
 
@@ -477,15 +511,7 @@ func (r *AuthRepository) CreatePushSubscription(ctx context.Context, sub *models
 	}
 	now := time.Now().UTC()
 	sub.CreatedAt = now
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockPushRegistrationOwner(ctx, tx, sub.UserID); err != nil {
-		return err
-	}
-	query := `
+	return trip.Save(ctx, r.db, lockingPushRegistrationOwner(sub.UserID), trip.Statement{SQL: `
 		INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (endpoint) DO UPDATE SET
@@ -493,20 +519,10 @@ func (r *AuthRepository) CreatePushSubscription(ctx context.Context, sub *models
 			p256dh = EXCLUDED.p256dh,
 			auth = EXCLUDED.auth,
 			created_at = EXCLUDED.created_at
-		RETURNING id, created_at
-	`
-	err = tx.QueryRow(ctx, query,
-		sub.ID,
-		sub.UserID,
-		sub.Endpoint,
-		sub.P256dh,
-		sub.Auth,
-		sub.CreatedAt,
-	).Scan(&sub.ID, &sub.CreatedAt)
-	if err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `
+		RETURNING id, created_at`,
+		Args: []any{sub.ID, sub.UserID, sub.Endpoint, sub.P256dh, sub.Auth, sub.CreatedAt},
+		Scan: func(row pgx.Row) error { return row.Scan(&sub.ID, &sub.CreatedAt) },
+	}, trip.Statement{SQL: `
 		DELETE FROM push_subscriptions
 		WHERE user_id = $1
 		  AND id NOT IN (
@@ -515,10 +531,7 @@ func (r *AuthRepository) CreatePushSubscription(ctx context.Context, sub *models
 			ORDER BY created_at DESC, id DESC
 			LIMIT $2
 		)
-	`, sub.UserID, MaxPushSubscriptionsPerUser); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	`, Args: []any{sub.UserID, MaxPushSubscriptionsPerUser}})
 }
 
 // ListPushSubscriptionsByUser returns all push subscriptions for a user.
@@ -605,15 +618,8 @@ func (r *AuthRepository) DeletePushSubscription(ctx context.Context, id uuid.UUI
 // SaveDeviceToken upserts an FCM device token for a user. relayKey is the
 // install's push relay key, or nil; registering again without one clears it.
 func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, platform, token string, relayKey []byte) (*models.DeviceToken, error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockPushRegistrationOwner(ctx, tx, userID); err != nil {
-		return nil, err
-	}
-	query := `
+	var dt models.DeviceToken
+	err := trip.Save(ctx, r.db, lockingPushRegistrationOwner(userID), trip.Statement{SQL: `
 		INSERT INTO device_tokens (user_id, platform, token, relay_key)
 		VALUES ($1, $2, $3, $4)
 		ON CONFLICT (token) DO UPDATE SET
@@ -621,16 +627,12 @@ func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, 
 			platform = EXCLUDED.platform,
 			relay_key = EXCLUDED.relay_key,
 			created_at = NOW()
-		RETURNING id, user_id, platform, token, created_at, relay_key
-	`
-	var dt models.DeviceToken
-	err = tx.QueryRow(ctx, query, userID, platform, token, relayKey).Scan(
-		&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey,
-	)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(ctx, `
+		RETURNING id, user_id, platform, token, created_at, relay_key`,
+		Args: []any{userID, platform, token, relayKey},
+		Scan: func(row pgx.Row) error {
+			return row.Scan(&dt.ID, &dt.UserID, &dt.Platform, &dt.Token, &dt.CreatedAt, &dt.RelayKey)
+		},
+	}, trip.Statement{SQL: `
 		DELETE FROM device_tokens
 		WHERE user_id = $1
 		  AND id NOT IN (
@@ -639,10 +641,8 @@ func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, 
 			ORDER BY created_at DESC, id DESC
 			LIMIT $2
 		)
-	`, userID, MaxDeviceTokensPerUser); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(ctx); err != nil {
+	`, Args: []any{userID, MaxDeviceTokensPerUser}})
+	if err != nil {
 		return nil, err
 	}
 	return &dt, nil
@@ -650,12 +650,10 @@ func (r *AuthRepository) SaveDeviceToken(ctx context.Context, userID uuid.UUID, 
 
 // Serialize registration/pruning for a user so parallel requests cannot each
 // observe the same pre-prune set and leave more than the configured cap.
-func lockPushRegistrationOwner(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
-	var lockedID uuid.UUID
-	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, userID).Scan(&lockedID); err != nil {
-		return fmt.Errorf("lock push registration owner: %w", err)
-	}
-	return nil
+func lockingPushRegistrationOwner(userID uuid.UUID) trip.Statement {
+	var id uuid.UUID
+	return trip.Exactly(fmt.Errorf("lock push registration owner: %w", pgx.ErrNoRows), 1, oneRow(&id),
+		`SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, userID)
 }
 
 // ListDeviceTokensByUser returns all device tokens for a user.

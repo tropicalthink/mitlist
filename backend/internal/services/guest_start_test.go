@@ -14,6 +14,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/repositories/mocks"
 )
 
@@ -116,6 +117,15 @@ type countingLimits struct {
 func (c *countingLimits) ReserveLoginAttempt(_ context.Context, id string, limit int, _ time.Duration) (bool, error) {
 	c.counts[id]++
 	return c.counts[id] <= limit, nil
+}
+
+func (c *countingLimits) ReserveLoginAttempts(ctx context.Context, limits ...repositories.LoginLimit) (bool, error) {
+	for _, l := range limits {
+		if allowed, _ := c.ReserveLoginAttempt(ctx, l.Identifier, l.Limit, l.Window); !allowed {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // Phones behind one carrier address (carrier-grade NAT) each start a guest:

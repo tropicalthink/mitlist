@@ -415,21 +415,26 @@ const (
 func (s *UserService) Login(ctx context.Context, email, password, clientIP string) (*models.User, string, string, error) {
 	email = validation.NormalizeEmail(email)
 	clientKey, addressKey := "login:"+email+"|"+clientIP, "login:"+email
-	if s.authRepo != nil {
-		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, clientKey, loginAttemptsPerClient, loginClientWindow)
-		if err == nil && allowed {
-			allowed, err = s.authRepo.ReserveLoginAttempt(ctx, addressKey, loginAttemptsPerAddress, loginAddressWindow)
+	var user *models.User
+	var err error // of reading the user, who may not be there
+	if refused := trip.Together(ctx, func(ctx context.Context) error {
+		if s.authRepo == nil {
+			return nil
 		}
-		if err != nil {
-			return nil, "", "", err
+		allowed, err := s.authRepo.ReserveLoginAttempts(ctx,
+			repositories.LoginLimit{Identifier: clientKey, Limit: loginAttemptsPerClient, Window: loginClientWindow},
+			repositories.LoginLimit{Identifier: addressKey, Limit: loginAttemptsPerAddress, Window: loginAddressWindow})
+		if err == nil && !allowed {
+			return &api.ValidationError{Message: "too many attempts, please wait and try again"}
 		}
-		if !allowed {
-			return nil, "", "", &api.ValidationError{Message: "too many attempts, please wait and try again"}
+		return err
+	}, func(ctx context.Context) error {
+		if user, err = s.userRepo.GetByEmail(ctx, email); err != nil && !isNotFound(err) {
+			return err
 		}
-	}
-	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil && !isNotFound(err) {
-		return nil, "", "", err
+		return nil
+	}); refused != nil {
+		return nil, "", "", refused
 	}
 	if err != nil || !user.IsVerified {
 		// No account owns the address yet. The password may be the one chosen
@@ -453,15 +458,16 @@ func (s *UserService) Login(ctx context.Context, email, password, clientIP strin
 		return nil, "", "", &api.ValidationError{Message: "account is inactive"}
 	}
 
-	if s.authRepo != nil {
-		for _, key := range []string{clientKey, addressKey} {
-			if err := s.authRepo.ClearLoginAttempts(ctx, key); err != nil {
-				return nil, "", "", err
-			}
+	var access, refresh string
+	if err := trip.Together(ctx, func(ctx context.Context) error {
+		if s.authRepo == nil {
+			return nil
 		}
-	}
-	access, refresh, err := s.jwt.GenerateTokenPair(user.ID.String(), []string{})
-	if err != nil {
+		return s.authRepo.ClearLoginAttempts(trip.Unhurried(ctx), clientKey, addressKey)
+	}, func(ctx context.Context) (err error) {
+		trip.Pause(ctx, func() { access, refresh, err = s.jwt.GenerateTokenPair(user.ID.String(), []string{}) })
+		return err
+	}); err != nil {
 		return nil, "", "", err
 	}
 
@@ -577,13 +583,22 @@ func (s *UserService) touch(ctx context.Context, id uuid.UUID, note func(context
 	})
 }
 
-// ReactivateGuestForRefresh unlocks an inactive guest after the JWT layer has
-// confirmed possession of a live, unrevoked refresh session. The refresh
-// endpoint calls this before rotating that session, so a locked guest can
-// return without an email-based account-recovery flow while an expired guest
-// remains permanently unavailable after cleanup.
-func (s *UserService) ReactivateGuestForRefresh(ctx context.Context, userID uuid.UUID) error {
-	user, err := s.userRepo.GetByID(ctx, userID)
+// RefreshFor rotates userID's refresh session with rotate, which proves they
+// hold a live one, and unlocks an inactive guest: a locked guest can return
+// without an email-based account-recovery flow, while an expired guest remains
+// permanently unavailable after cleanup. Who they are is read meanwhile.
+func (s *UserService) RefreshFor(ctx context.Context, userID uuid.UUID, rotate func() error) error {
+	var user *models.User
+	var err error
+	if refused := trip.Together(ctx, func(ctx context.Context) (err error) {
+		trip.Pause(ctx, func() { err = rotate() })
+		return err
+	}, func(ctx context.Context) error {
+		user, err = s.userRepo.GetByID(ctx, userID)
+		return nil
+	}); refused != nil {
+		return refused
+	}
 	if err != nil {
 		if isNotFound(err) {
 			return api.ErrUnauthorized

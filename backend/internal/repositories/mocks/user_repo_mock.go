@@ -41,6 +41,23 @@ func (m *MockUserRepo) ProvesAccess(uuid.UUID, string, time.Time) trip.Statement
 	return trip.Statement{}
 }
 
+// CreateGuest is an expected Create, and SetLanguage and SetTimeZone where the
+// guest has them.
+func (m *MockUserRepo) CreateGuest(ctx context.Context, user *models.User, timeZone string, _ ...trip.Statement) error {
+	if err := m.Create(ctx, user); err != nil {
+		return err
+	}
+	if user.Language != nil {
+		if err := m.SetLanguage(ctx, user.ID, user.Language); err != nil {
+			return err
+		}
+	}
+	if timeZone != "" {
+		return m.SetTimeZone(ctx, user.ID, timeZone)
+	}
+	return nil
+}
+
 func (m *MockUserRepo) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	args := m.Called(ctx, email)
 	if u := args.Get(0); u != nil {

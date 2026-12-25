@@ -508,24 +508,27 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	// The rotation alone decides whether the token refreshes: under the
 	// session's row lock it tells a retry from a replay and revokes the family
 	// on a replay, which a check in front of it would answer 401 first.
-	access, refresh, err := h.jwtService.RotateRefreshToken(refreshCredential(r, req.RefreshToken))
+	credential := refreshCredential(r, req.RefreshToken)
+	claims, err := h.jwtService.ParseRefreshToken(credential)
 	if err != nil {
-		respondRefreshError(w, err)
+		respondRefreshError(w, jwtservice.ErrInvalidToken)
 		return
 	}
-	claims, err := h.jwtService.ParseRefreshToken(refresh)
+	userID, err := uuid.Parse(claims.Subject)
 	if err != nil {
-		respondRefreshError(w, err)
+		respondRefreshError(w, jwtservice.ErrInvalidToken)
 		return
 	}
 	// A locked guest may return only by presenting a still-valid refresh
-	// session, which the rotation just proved. Normal inactive accounts are
-	// not reactivated here.
-	if userID, parseErr := uuid.Parse(claims.Subject); parseErr == nil {
-		if err := h.userService.ReactivateGuestForRefresh(r.Context(), userID); err != nil {
-			respondRefreshError(w, err)
-			return
-		}
+	// session, which the rotation proves. Normal inactive accounts are not
+	// reactivated here.
+	var access, refresh string
+	if err := h.userService.RefreshFor(r.Context(), userID, func() (err error) {
+		access, refresh, err = h.jwtService.RotateRefreshToken(credential)
+		return err
+	}); err != nil {
+		respondRefreshError(w, err)
+		return
 	}
 	tokenResponseUntil(w, r, http.StatusOK, nil, access, refresh, h.rememberedUntil(refresh))
 }

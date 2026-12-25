@@ -32,45 +32,36 @@ func (r *UserRepository) HasActiveAccount(ctx context.Context) (bool, error) {
 
 // Create inserts a new user and populates generated fields.
 func (r *UserRepository) Create(ctx context.Context, user *models.User) error {
+	return insertingUser(user).Run(ctx, r.db)
+}
+
+// CreateGuest creates a guest with their language and time zone ("" for
+// unknown), and opens their session, all or nothing.
+func (r *UserRepository) CreateGuest(ctx context.Context, user *models.User, timeZone string, session ...trip.Statement) error {
+	return trip.Save(ctx, r.db, append([]trip.Statement{insertingUser(user), {
+		SQL:  `UPDATE users SET language = $2, time_zone = NULLIF($3, '') WHERE id = $1`,
+		Args: []any{user.ID, user.Language, timeZone},
+	}}, session...)...)
+}
+
+func insertingUser(user *models.User) trip.Statement {
 	if user.ID == uuid.Nil {
 		user.ID = uuid.New()
 	}
 	now := time.Now().UTC()
 	user.CreatedAt = now
 	user.UpdatedAt = now
-
-	query := `
+	return trip.Statement{SQL: `
 		INSERT INTO users (id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
-	`
-	return r.db.QueryRow(ctx, query,
-		user.ID,
-		user.Email,
-		user.PasswordHash,
-		user.FirstName,
-		user.LastName,
-		user.AvatarURL,
-		user.IsActive,
-		user.IsVerified,
-		user.IsGuest,
-		user.TipsEmailsEnabled,
-		user.CreatedAt,
-		user.UpdatedAt,
-	).Scan(
-		&user.ID,
-		&user.Email,
-		&user.PasswordHash,
-		&user.FirstName,
-		&user.LastName,
-		&user.AvatarURL,
-		&user.IsActive,
-		&user.IsVerified,
-		&user.IsGuest,
-		&user.TipsEmailsEnabled,
-		&user.CreatedAt,
-		&user.UpdatedAt,
-	)
+	`,
+		Args: []any{user.ID, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.AvatarURL, user.IsActive,
+			user.IsVerified, user.IsGuest, user.TipsEmailsEnabled, user.CreatedAt, user.UpdatedAt},
+		Scan: func(row pgx.Row) error {
+			return row.Scan(&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName, &user.AvatarURL, &user.IsActive,
+				&user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt)
+		}}
 }
 
 // GetByID retrieves a user by ID, excluding soft-deleted records.

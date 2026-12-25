@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -58,9 +59,24 @@ func (m *MockAuthRepo) ReserveLoginAttempt(ctx context.Context, identifier strin
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *MockAuthRepo) ClearLoginAttempts(ctx context.Context, identifier string) error {
-	args := m.Called(ctx, identifier)
-	return args.Error(0)
+// ReserveLoginAttempts spends one limit after the other, each an expected
+// ReserveLoginAttempt.
+func (m *MockAuthRepo) ReserveLoginAttempts(ctx context.Context, limits ...repositories.LoginLimit) (bool, error) {
+	for _, l := range limits {
+		if allowed, err := m.ReserveLoginAttempt(ctx, l.Identifier, l.Limit, l.Window); err != nil || !allowed {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+func (m *MockAuthRepo) ClearLoginAttempts(ctx context.Context, identifiers ...string) error {
+	for _, identifier := range identifiers {
+		if err := m.Called(ctx, identifier).Error(0); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (m *MockAuthRepo) CreateOAuthHandoff(ctx context.Context, codeHash string, userID uuid.UUID, expiresAt time.Time) error {

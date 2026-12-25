@@ -12,6 +12,7 @@ import (
 
 // UserRepo is the interface for user repository operations.
 type UserRepo interface {
+	CreateGuest(ctx context.Context, user *models.User, timeZone string, session ...trip.Statement) error
 	Create(ctx context.Context, user *models.User) error
 	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
 	GetByAccessToken(ctx context.Context, id uuid.UUID, jti string, issuedAt time.Time) (*models.User, bool, error)
@@ -48,7 +49,8 @@ type AuthRepo interface {
 	PendingClaims(ctx context.Context, email string) ([]models.EmailClaim, error)
 	ConsumeEmailVerification(ctx context.Context, tokenHash string, claimID uuid.UUID) (uuid.UUID, error)
 	ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)
-	ClearLoginAttempts(ctx context.Context, identifier string) error
+	ReserveLoginAttempts(ctx context.Context, limits ...LoginLimit) (bool, error)
+	ClearLoginAttempts(ctx context.Context, identifiers ...string) error
 	CreatePushSubscription(ctx context.Context, sub *models.PushSubscription) error
 	ListPushSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.PushSubscription, error)
 	ListPushSubscriptionsByUserIDs(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID][]models.PushSubscription, error)
