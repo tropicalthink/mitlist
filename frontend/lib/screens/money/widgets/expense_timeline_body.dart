@@ -213,8 +213,8 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
       // When any row needs the amounts under its words (German, large text),
       // every row takes that shape, so the column reads evenly.
       final rowWidth = constraints.maxWidth - 2 * MitlistSpacing.md;
-      final stacked = groups.any((g) =>
-          g.expenses.any((e) => _fit.needsStacking(context, e, rowWidth)));
+      final stacked = _fit.anyNeedsStacking(
+          context, groups.expand((g) => g.expenses), rowWidth);
       return RefreshIndicator(
         color: Theme.of(context).colorScheme.primary,
         onRefresh: widget.onRefresh,
@@ -417,7 +417,8 @@ class _ExpenseRow extends ConsumerWidget {
   final VoidCallback onTap;
 
   /// The amounts go under the words instead of beside them; decided for
-  /// the whole list ([needsStacking]), so every row has the same shape.
+  /// the whole list ([_RowFit.anyNeedsStacking]), so every row has the same
+  /// shape.
   final bool stacked;
 
   const _ExpenseRow({
@@ -626,11 +627,18 @@ class _RowFit {
     _answers.clear();
   }
 
-  /// Whether [expense] does not fit as words beside amounts in a row
+  /// Whether any of [expenses] does not fit as words beside amounts in a row
   /// [rowWidth] wide (inside its padding): its category would not fit beside
-  /// the amount side, or what the reader owes would not fit in it.
-  bool needsStacking(
-      BuildContext context, ExpenseDisplay expense, double rowWidth) {
+  /// the amount side, or what the reader owes would not fit in it. The text
+  /// setting is looked up once for all of them, not once for each.
+  bool anyNeedsStacking(BuildContext context, Iterable<ExpenseDisplay> expenses,
+      double rowWidth) {
+    _settle(context);
+    return expenses.any((e) => _answer(context, e, rowWidth));
+  }
+
+  /// Forgets what was measured in another text setting.
+  void _settle(BuildContext context) {
     final setting = (
       MediaQuery.textScalerOf(context),
       Theme.of(context).textTheme.bodySmall,
@@ -644,6 +652,9 @@ class _RowFit {
       forget();
     }
     if (_answers.length > 4000) _answers.clear();
+  }
+
+  bool _answer(BuildContext context, ExpenseDisplay expense, double rowWidth) {
     return _answers[(
       expense.category,
       expense.myNetMinor,
