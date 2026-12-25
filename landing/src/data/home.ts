@@ -81,7 +81,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       monthlyAmount: "€3.99",
       yearlyAmount: "€29.99"
     },
-    finalTitle: "Bring the household together."
+    finalTitle: "One shared place for the life you manage together."
   },
   de: {
     metaTitle: "Gemeinsame Einkaufsliste, Putzplan & Kosten teilen | mitlist",
@@ -139,7 +139,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       monthlyAmount: "3,99 €",
       yearlyAmount: "29,99 €"
     },
-    finalTitle: "Bring deinen Haushalt zusammen."
+    finalTitle: "Ein gemeinsamer Ort für alles, was du mit deinem Haushalt organisierst."
   },
   es: {
     metaTitle: "Lista de la compra compartida, tareas y gastos | mitlist",
@@ -197,7 +197,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       monthlyAmount: "3,99 €",
       yearlyAmount: "29,99 €"
     },
-    finalTitle: "Reúne a tu hogar."
+    finalTitle: "Un lugar compartido para todo lo que organizas con tu hogar."
   },
   fr: {
     metaTitle: "Liste de courses partagée, tâches et dépenses | mitlist",
@@ -255,7 +255,7 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       monthlyAmount: "3,99 €",
       yearlyAmount: "29,99 €"
     },
-    finalTitle: "Rassemble ton foyer."
+    finalTitle: "Un espace commun pour tout ce que tu organises avec ton foyer."
   },
   nl: {
     metaTitle: "Gedeelde boodschappenlijst, taken en kosten | mitlist",
@@ -313,6 +313,6 @@ export const homeCopy: Record<SiteLanguage, HomeCopy> = {
       monthlyAmount: "€ 3,99",
       yearlyAmount: "€ 29,99"
     },
-    finalTitle: "Breng je huishouden samen."
+    finalTitle: "Eén gedeelde plek voor alles wat je met je huishouden regelt."
   }
 };
