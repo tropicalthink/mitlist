@@ -28,6 +28,20 @@ func (m *MockFinanceRepo) GetExpenseByID(ctx context.Context, id uuid.UUID) (*mo
 	return nil, args.Error(1)
 }
 
+func (m *MockFinanceRepo) ExpenseHousehold(ctx context.Context, expenseID uuid.UUID) (*models.Group, []models.GroupMembership, error) {
+	return household(m.Called(ctx, expenseID))
+}
+
+func (m *MockFinanceRepo) RecurringExpenseHousehold(ctx context.Context, id uuid.UUID) (*models.Group, []models.GroupMembership, error) {
+	return household(m.Called(ctx, id))
+}
+
+func household(args mock.Arguments) (*models.Group, []models.GroupMembership, error) {
+	group, _ := args.Get(0).(*models.Group)
+	members, _ := args.Get(1).([]models.GroupMembership)
+	return group, members, args.Error(2)
+}
+
 func (m *MockFinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error) {
 	args := m.Called(ctx, groupID, limit, offset)
 	if e := args.Get(0); e != nil {

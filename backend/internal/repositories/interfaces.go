@@ -267,6 +267,7 @@ type ChoreRepo interface {
 type FinanceRepoIface interface {
 	CreateExpense(ctx context.Context, e *models.Expense) error
 	GetExpenseByID(ctx context.Context, id uuid.UUID) (*models.Expense, error)
+	ExpenseHousehold(ctx context.Context, expenseID uuid.UUID) (*models.Group, []models.GroupMembership, error)
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	// ListExpensesInvolving is ListExpensesByGroup kept to what userID paid
 	// or shares (a former member's own money, D-82).
@@ -287,6 +288,7 @@ type FinanceRepoIface interface {
 	DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error
 	CreateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error
 	GetRecurringExpenseByID(ctx context.Context, id uuid.UUID) (*models.RecurringExpense, error)
+	RecurringExpenseHousehold(ctx context.Context, id uuid.UUID) (*models.Group, []models.GroupMembership, error)
 	ListRecurringExpenses(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.RecurringExpense, error)
 	ListRecurringExpensesByDateRange(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.RecurringExpense, error)
 	ListExpensesByDateRange(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.Expense, error)

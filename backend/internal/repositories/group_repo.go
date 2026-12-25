@@ -77,10 +77,11 @@ func (r *GroupRepository) GetGroupByID(ctx context.Context, id uuid.UUID) (*mode
 	return &g, nil
 }
 
-const groupByID = `
+const groupByID = groupRow + ` WHERE id = $1`
+
+const groupRow = `
 	SELECT id, name, description, currency, chore_zones, created_by, created_at, updated_at, household_time_zone(id)
-	FROM groups
-	WHERE id = $1`
+	FROM groups`
 
 func scanGroup(row pgx.Row, g *models.Group) error {
 	return row.Scan(&g.ID, &g.Name, &g.Description, &g.Currency, &g.ChoreZones, &g.CreatedBy, &g.CreatedAt, &g.UpdatedAt, &g.TimeZone)
@@ -753,13 +754,17 @@ const newestOpenList = `
 
 // ListMembershipsByGroup returns the active memberships for a group, ordered by user_id for determinism.
 func (r *GroupRepository) ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error) {
-	query := `
+	return listMemberships(ctx, r.pool, `$1`, groupID)
+}
+
+// listMemberships reads who lives in the household group names, an SQL
+// expression of arg.
+func listMemberships(ctx context.Context, db DBTX, group string, arg uuid.UUID) ([]models.GroupMembership, error) {
+	rows, err := db.Query(ctx, `
 		SELECT id, group_id, user_id, role, joined_at
 		FROM group_memberships
-		WHERE group_id = $1 AND left_at IS NULL
-		ORDER BY user_id ASC
-	`
-	rows, err := r.pool.Query(ctx, query, groupID)
+		WHERE group_id = `+group+` AND left_at IS NULL
+		ORDER BY user_id ASC`, arg)
 	if err != nil {
 		return nil, err
 	}

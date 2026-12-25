@@ -152,6 +152,18 @@ type RecurringExpense struct {
 	// ("Make it repeat" on the 31st: first charge the 30th, then the 31st
 	// again). Set on create only; empty, the first charge's day.
 	AnchorDay *int `json:"anchor_day,omitempty"`
+	// Read is the rule's schedule as it was read, for an edit made from it;
+	// nil when nobody read it.
+	Read *RecurringSchedule `json:"-"`
+}
+
+// RecurringSchedule is when a repeating expense is next charged, and what
+// that is worked out from.
+type RecurringSchedule struct {
+	NextDue   time.Time
+	AnchorDay *int
+	IsActive  bool
+	TimeZone  string // the household's
 }
 
 // ExpenseCategory groups expenses by category.

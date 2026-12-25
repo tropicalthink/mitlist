@@ -1347,73 +1347,74 @@ func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (tot
 	return totalCents, equalShareCents, userContributions, nil
 }
 
-// GenerateExpenseOnce charges listID's priced items that no expense covers
-// yet: expenseOf makes the expense from their total and who lives in groupID,
-// the list's household, now, and it is saved with the items marked, or
-// neither is. With nothing new to charge it answers the list's last generated
-// expense, still recorded, with created false, and does not call expenseOf.
-// The list's row and those items are held meanwhile, so a second generate from
-// another phone waits for the first and finds its expense, and an item added
-// meanwhile is left for the next generate. Deleting an expense frees its items
-// (ON DELETE SET NULL).
-func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID, groupID uuid.UUID,
-	expenseOf func(totalCents int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error),
-) (expenseID uuid.UUID, created bool, err error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return uuid.Nil, false, err
-	}
-	defer tx.Rollback(ctx)
+// ListCharge is what a list's next expense is made from, as it is while the
+// list, its uncharged priced items and its household are held.
+type ListCharge struct {
+	List       models.List
+	TotalCents int64      // of the priced items that no expense covers yet
+	Last       *uuid.UUID // the list's last generated expense, still recorded
+	Group      *models.Group
+	Members    []models.GroupMembership
+}
 
+// GenerateExpenseOnce charges listID's priced items that no expense covers
+// yet in the expense decide makes of them, which is saved with the items
+// marked, or neither is. decide also says whether the caller may, and answers
+// no expense when there is nothing to save. pgx.ErrNoRows when the list is
+// gone. A second generate from another phone waits for the first and finds its
+// expense, and an item added meanwhile is left for the next generate. Deleting
+// an expense frees its items (ON DELETE SET NULL).
+func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, decide func(ListCharge) (*models.Expense, []models.Split, error)) error {
+	var charge ListCharge
+	var items []uuid.UUID
 	// The household before its list, as leaving takes them; held, its people
 	// and its currency stay as they are read here.
-	if err := trip.Later(ctx, tx, `SELECT 1 FROM groups WHERE id = $1 FOR SHARE`, groupID); err != nil {
-		return uuid.Nil, false, err
-	}
-	var last *uuid.UUID
-	var items []uuid.UUID
-	var total int64
-	var group *models.Group
-	var members []models.GroupMembership
-	err = atOnce(ctx, tx, func(ctx context.Context) error {
-		return tx.QueryRow(ctx, `SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE`, listID).Scan(&last)
-	}, func(ctx context.Context) error {
-		rows, err := tx.Query(ctx, `
-			SELECT id, price_cents FROM list_items
-			WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL
-			  AND generated_expense_id IS NULL
-			FOR UPDATE
-		`, listID)
-		if err != nil {
-			return err
-		}
-		var id uuid.UUID
-		var price int64
-		_, err = pgx.ForEachRow(rows, []any{&id, &price}, func() error {
-			items = append(items, id)
-			total += price
-			return nil
+	const its = `(SELECT group_id FROM lists WHERE id = $1)`
+	tx, err := hold(ctx, r.pool, []trip.Statement{{SQL: `SELECT 1 FROM groups WHERE id = ` + its + ` FOR SHARE`, Args: []any{listID}}},
+		func(tx pgx.Tx) []func(context.Context) error {
+			return []func(context.Context) error{func(ctx context.Context) error {
+				return tx.QueryRow(ctx, `SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE`, listID).Scan(&charge.Last)
+			}, func(ctx context.Context) error {
+				list, err := NewListRepository(tx).GetListByID(ctx, listID)
+				if err == nil {
+					charge.List = *list
+				}
+				return err
+			}, func(ctx context.Context) error {
+				rows, err := tx.Query(ctx, `
+					SELECT id, price_cents FROM list_items
+					WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL
+					  AND generated_expense_id IS NULL
+					FOR UPDATE
+				`, listID)
+				if err != nil {
+					return err
+				}
+				var id uuid.UUID
+				var price int64
+				_, err = pgx.ForEachRow(rows, []any{&id, &price}, func() error {
+					items = append(items, id)
+					charge.TotalCents += price
+					return nil
+				})
+				return err
+			}, func(ctx context.Context) error {
+				charge.Group = new(models.Group)
+				return scanGroup(tx.QueryRow(ctx, groupRow+` WHERE id = `+its, listID), charge.Group)
+			}, func(ctx context.Context) (err error) {
+				charge.Members, err = listMemberships(ctx, tx, its, listID)
+				return err
+			}}
 		})
-		return err
-	}, func(ctx context.Context) (err error) {
-		group, err = NewGroupRepository(tx).GetGroupByID(ctx, groupID)
-		return err
-	}, func(ctx context.Context) (err error) {
-		members, err = NewGroupRepository(tx).ListMembershipsByGroup(ctx, groupID)
-		return err
-	})
 	if err != nil {
-		return uuid.Nil, false, err
+		return err
 	}
-	if total == 0 && last != nil {
-		return *last, false, nil
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+	expense, splits, err := decide(charge)
+	if err != nil || expense == nil {
+		return err
 	}
-	expense, splits, err := expenseOf(total, group, members)
-	if err != nil {
-		return uuid.Nil, false, err
-	}
-	save := insertingExpense(expense, splits)
-	return expense.ID, true, trip.Finish(ctx, tx, append(save,
+	return trip.Finish(ctx, tx, append(insertingExpense(expense, splits),
 		trip.Statement{SQL: `UPDATE list_items SET generated_expense_id = $2 WHERE id = ANY($1)`, Args: []any{items, expense.ID}},
 		trip.Statement{SQL: `UPDATE lists SET generated_expense_id = $2 WHERE id = $1`, Args: []any{listID, expense.ID}})...)
 }

@@ -52,8 +52,7 @@ type expenseCreator interface {
 // generatedExpenseGuard charges each priced list item in one expense
 // (repositories.ListRepository.GenerateExpenseOnce).
 type generatedExpenseGuard interface {
-	GenerateExpenseOnce(ctx context.Context, listID, groupID uuid.UUID,
-		expenseOf func(totalCents int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error)) (uuid.UUID, bool, error)
+	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, decide func(repositories.ListCharge) (*models.Expense, []models.Split, error)) error
 }
 
 // SetExpenses injects the finance service that records a list's expense.
@@ -1130,45 +1129,46 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, false, err
 	}
-	list, err := s.listRepo.GetListByID(ctx, listID)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
-		}
-		return nil, false, fmt.Errorf("failed to get list: %w", err)
-	}
-	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return nil, false, err
-	}
 	guard, ok := s.listRepo.(generatedExpenseGuard)
 	if s.expenses == nil || !ok {
 		return nil, false, fmt.Errorf("generate expense: no finance service")
 	}
-	id, created, err := guard.GenerateExpenseOnce(ctx, listID, list.GroupID, func(totalCents int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error) {
-		if totalCents == 0 {
+	var charge repositories.ListCharge
+	err = guard.GenerateExpenseOnce(ctx, listID, func(now repositories.ListCharge) (*models.Expense, []models.Split, error) {
+		charge = now
+		if err := s.requireMembership(ctx, user.ID, now.List.GroupID); err != nil {
+			return nil, nil, err
+		}
+		if now.TotalCents == 0 {
+			if now.Last != nil {
+				return nil, nil, nil
+			}
 			return nil, nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
 		}
-		e, splits, err := s.expenses.EqualExpense(user.ID, totalCents, group, members)
+		e, splits, err := s.expenses.EqualExpense(user.ID, now.TotalCents, now.Group, now.Members)
 		if err != nil {
 			return nil, nil, err
 		}
 		e.Category = "groceries"
 		e.Description = description
 		if e.Description == "" {
-			e.Description = "Shopping: " + list.Name
+			e.Description = "Shopping: " + now.List.Name
 		}
 		expense = e
 		return e, splits, nil
 	})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
+		}
 		return nil, false, err
 	}
-	if created {
+	if expense != nil {
 		s.expenses.ExpenseCreated(ctx, user.ID, expense)
-		publishListItemsCharged(ctx, s.hub, list.GroupID, listID)
+		publishListItemsCharged(ctx, s.hub, charge.List.GroupID, listID)
 		return expense, true, nil
 	}
-	expense, err = s.expenses.GetExpense(ctx, user.ID, id)
+	expense, err = s.expenses.GetExpense(ctx, user.ID, *charge.Last)
 	if err != nil {
 		return nil, false, err
 	}

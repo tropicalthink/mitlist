@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
@@ -212,12 +213,22 @@ func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
 	finance := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
 	gone, hangUp := context.WithCancel(context.Background())
 	defer hangUp()
-	generate := func(ctx context.Context, meanwhile func()) (uuid.UUID, bool, error) {
-		return newTestListRepo().GenerateExpenseOnce(ctx, w.listID, w.group.ID,
-			func(total int64, group *models.Group, members []models.GroupMembership) (*models.Expense, []models.Split, error) {
-				meanwhile()
-				return finance.EqualExpense(w.user.ID, total, group, members)
-			})
+	generate := func(ctx context.Context, meanwhile func()) (id uuid.UUID, created bool, err error) {
+		var made *models.Expense
+		err = newTestListRepo().GenerateExpenseOnce(ctx, w.listID, func(now repositories.ListCharge) (*models.Expense, []models.Split, error) {
+			if now.TotalCents == 0 && now.Last != nil {
+				id = *now.Last
+				return nil, nil, nil
+			}
+			meanwhile()
+			var splits []models.Split
+			made, splits, err = finance.EqualExpense(w.user.ID, now.TotalCents, now.Group, now.Members)
+			return made, splits, err
+		})
+		if made != nil {
+			id, created = made.ID, true
+		}
+		return id, created, err
 	}
 	expenses := func() (n int) {
 		require.NoError(t, testDB.QueryRow(context.Background(), `SELECT count(*) FROM expenses WHERE group_id = $1 AND amount = 250`, w.group.ID).Scan(&n))

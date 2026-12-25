@@ -421,8 +421,8 @@ func TestFinanceRepo_GetRecurringExpenseByID(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "group_id", "payer_id", "amount", "description", "category", "currency", "frequency", "next_due", "is_active", "created_at", "split_mode", "split_inputs", "split_everyone"}).
-		AddRow(id, fixedUUID(), fixedUUID(), 1000, "Rent", "housing", "USD", "monthly", fixedTime(), true, fixedTime(), "payer_only", "[]", false)
+	rows := pgxmock.NewRows([]string{"id", "group_id", "payer_id", "amount", "description", "category", "currency", "frequency", "next_due", "is_active", "created_at", "split_mode", "split_inputs", "split_everyone", "anchor_day", "time_zone"}).
+		AddRow(id, fixedUUID(), fixedUUID(), 1000, "Rent", "housing", "USD", "monthly", fixedTime(), true, fixedTime(), "payer_only", "[]", false, nil, "UTC")
 
 	mock.ExpectQuery("SELECT .* FROM recurring_expenses WHERE id = .*").
 		WithArgs(id).
@@ -431,6 +431,7 @@ func TestFinanceRepo_GetRecurringExpenseByID(t *testing.T) {
 	re, err := repo.GetRecurringExpenseByID(context.Background(), id)
 	require.NoError(t, err)
 	assert.Equal(t, id, re.ID)
+	assert.Equal(t, &models.RecurringSchedule{NextDue: fixedTime(), IsActive: true, TimeZone: "UTC"}, re.Read)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -479,13 +480,41 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}).AddRow(fixedTime(), nil, true, "UTC"))
 	mock.ExpectQuery("UPDATE recurring_expenses").
-		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id, fixedTime(), pgxmock.AnyArg(), true).
 		WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
 	mock.ExpectCommit()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
 	err := repo.UpdateRecurringExpense(context.Background(), re)
 	require.NoError(t, err)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+// An edit saves what was decided from the schedule it was read with, and
+// decides again under a lock when the job charged the rule meanwhile.
+func TestFinanceRepo_UpdateRecurringExpense_ChargedMeanwhile(t *testing.T) {
+	mock := newMockDB(t)
+	repo := NewFinanceRepo(mock)
+	id, read, moved := fixedUUID(), time.Now().Add(-time.Minute), time.Now().AddDate(0, 1, 0)
+	args := func(from time.Time) []any {
+		return []any{fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", from.UTC(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id, from, pgxmock.AnyArg(), true}
+	}
+
+	mock.ExpectBegin()
+	expectHousehold(mock)
+	mock.ExpectQuery("UPDATE recurring_expenses").WithArgs(args(read)...).WillReturnError(&pgconn.PgError{Code: pgerrcode.DivisionByZero})
+	mock.ExpectRollback()
+	mock.ExpectBegin()
+	expectHousehold(mock)
+	mock.ExpectQuery("SELECT next_due, .* FOR UPDATE").WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}).AddRow(moved, nil, true, "UTC"))
+	mock.ExpectQuery("UPDATE recurring_expenses").WithArgs(args(moved)...).WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
+	mock.ExpectCommit()
+
+	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly",
+		NextDue: read, IsActive: true, Read: &models.RecurringSchedule{NextDue: read, IsActive: true, TimeZone: "UTC"}}
+	require.NoError(t, repo.UpdateRecurringExpense(context.Background(), re))
+	assert.True(t, moved.Equal(re.NextDue), "the charged period is not charged again")
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

@@ -152,6 +152,36 @@ func (r *FinanceRepo) GetExpenseByID(ctx context.Context, id uuid.UUID) (*models
 	return &e, nil
 }
 
+// ExpenseHousehold reads the household an expense is in, and who lives there,
+// without being told which one it is, so that it is asked for together with
+// the expense. Nobody has checked yet who may see it.
+func (r *FinanceRepo) ExpenseHousehold(ctx context.Context, expenseID uuid.UUID) (*models.Group, []models.GroupMembership, error) {
+	return r.householdOf(ctx, "expenses", expenseID)
+}
+
+// RecurringExpenseHousehold is ExpenseHousehold for a repeating expense.
+func (r *FinanceRepo) RecurringExpenseHousehold(ctx context.Context, id uuid.UUID) (*models.Group, []models.GroupMembership, error) {
+	return r.householdOf(ctx, "recurring_expenses", id)
+}
+
+func (r *FinanceRepo) householdOf(ctx context.Context, table string, id uuid.UUID) (*models.Group, []models.GroupMembership, error) {
+	its := `(SELECT group_id FROM ` + table + ` WHERE id = $1)`
+	var group models.Group
+	var members []models.GroupMembership
+	err := atOnce(ctx, r.pool,
+		func(ctx context.Context) error {
+			return scanGroup(r.pool.QueryRow(ctx, groupRow+` WHERE id = `+its, id), &group)
+		},
+		func(ctx context.Context) (err error) {
+			members, err = listMemberships(ctx, r.pool, its, id)
+			return err
+		})
+	if err != nil {
+		return nil, nil, err
+	}
+	return &group, members, nil
+}
+
 // ListExpensesByGroup returns paginated expenses for a group.
 func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error) {
 	limit = clampLimit(limit)
@@ -673,20 +703,23 @@ func splitsEveryoneLivingSQL(group, mode, inputs string) string {
 func (r *FinanceRepo) GetRecurringExpenseByID(ctx context.Context, id uuid.UUID) (*models.RecurringExpense, error) {
 	row := r.pool.QueryRow(ctx, `
 		SELECT id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at,
-		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone
+		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone,
+		       anchor_day, household_time_zone(group_id)
 		FROM recurring_expenses
 		WHERE id = $1
 	`, id)
 
-	var re models.RecurringExpense
+	re := models.RecurringExpense{Read: &models.RecurringSchedule{}}
 	var splitInputsJSON string
-	err := row.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Currency, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.SplitMode, &splitInputsJSON, &re.SplitEveryone)
+	err := row.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Currency, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.SplitMode, &splitInputsJSON, &re.SplitEveryone,
+		&re.Read.AnchorDay, &re.Read.TimeZone)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
 		}
 		return nil, err
 	}
+	re.Read.NextDue, re.Read.IsActive = re.NextDue, re.IsActive
 	if err := json.Unmarshal([]byte(splitInputsJSON), &re.SplitInputs); err != nil {
 		re.SplitInputs = []models.RecurringSplitInput{}
 	}
@@ -771,9 +804,49 @@ func (r *FinanceRepo) ListRecurringExpensesByDateRange(ctx context.Context, grou
 // next_due left in the past moves to the first period at or after now, on
 // the rule's own day.
 //
-// The row is locked while deciding, so a charge by the job lands wholly
-// before or after. re.NextDue is set to the stored value.
+// What it decides from is re.Read, and a charge by the job lands wholly before
+// or after: when the rule has moved on since re was read, or nobody read it,
+// it is read again under a lock. re.NextDue is set to the stored value.
 func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error {
+	household := holdHousehold(re.GroupID, "", recurringPeople(re)...)
+	if re.Read != nil {
+		update, err := updateRecurring(re, *re.Read)
+		if err != nil {
+			return err
+		}
+		if err := trip.Save(ctx, r.pool, append(household, update)...); !errors.Is(err, errRuleMoved) {
+			return err
+		}
+	}
+	var now models.RecurringSchedule
+	tx, err := hold(ctx, r.pool, household, func(tx pgx.Tx) []func(context.Context) error {
+		return []func(context.Context) error{func(ctx context.Context) error {
+			return tx.QueryRow(ctx, `
+				SELECT next_due, anchor_day, is_active, household_time_zone(group_id)
+				FROM recurring_expenses WHERE id = $1 FOR UPDATE`, re.ID).Scan(&now.NextDue, &now.AnchorDay, &now.IsActive, &now.TimeZone)
+		}}
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
+	}
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // rollback after commit is a no-op
+	update, err := updateRecurring(re, now)
+	if err != nil {
+		return err
+	}
+	return trip.Finish(ctx, tx, update)
+}
+
+// errRuleMoved: a repeating expense was charged, paused or edited between its
+// read and its write.
+var errRuleMoved = errors.New("the repeating expense moved on since it was read")
+
+// updateRecurring writes re over the schedule it was read with, errRuleMoved
+// when that is no longer the rule's.
+func updateRecurring(re *models.RecurringExpense, read models.RecurringSchedule) (trip.Statement, error) {
 	if re.SplitMode == "" {
 		re.SplitMode = "payer_only"
 	}
@@ -782,72 +855,50 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 	}
 	splitInputsJSON, err := json.Marshal(re.SplitInputs)
 	if err != nil {
-		return fmt.Errorf("marshal split_inputs: %w", err)
-	}
-
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin tx: %w", err)
-	}
-	defer tx.Rollback(ctx)
-	if err := trip.Owe(ctx, tx, holdHousehold(re.GroupID, "", recurringPeople(re)...)...); err != nil {
-		return err
-	}
-
-	var stored time.Time
-	var anchorDay *int
-	var wasActive bool
-	var zone string
-	err = tx.QueryRow(ctx, `
-		SELECT next_due, anchor_day, is_active, household_time_zone(group_id)
-		FROM recurring_expenses WHERE id = $1 FOR UPDATE
-	`, re.ID).Scan(&stored, &anchorDay, &wasActive, &zone)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
-	}
-	if err != nil {
-		return err
+		return trip.Statement{}, fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
 	now := time.Now()
 	// The rule's day of the month is a day of the household's calendar.
-	nextDue := stored.In(householdtime.Location(zone))
+	nextDue, anchorDay := read.NextDue.In(householdtime.Location(read.TimeZone)), read.AnchorDay
 	switch {
-	case re.NextDue.After(now) && !re.NextDue.Equal(stored):
+	case re.NextDue.After(now) && !re.NextDue.Equal(read.NextDue):
 		nextDue, anchorDay = re.NextDue, nil
-	case re.IsActive && !wasActive && nextDue.Before(now):
+	case re.IsActive && !read.IsActive && nextDue.Before(now):
 		day := nextDue.Day()
 		if anchorDay != nil {
 			day = *anchorDay
 		}
 		for nextDue.Before(now) {
 			if nextDue, err = recurringschedule.Next(re.Frequency, nextDue, day); err != nil {
-				return err
+				return trip.Statement{}, err
 			}
 		}
 		anchorDay = &day
 	}
 
+	saved := oneRow(&re.SplitEveryone)
 	// A rule that split between everyone stays so while it is still an
 	// equal split between the same people: an older app sends back the
 	// people it was saved with, who may not include a newcomer.
-	err = trip.Finish(ctx, tx, trip.Statement{SQL: `
+	return trip.Exactly(errRuleMoved, 1, func(rows pgx.Rows) error {
+		if err := saved(rows); err != nil {
+			return err
+		}
+		re.NextDue = nextDue
+		return nil
+	}, `
 		UPDATE recurring_expenses
 		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
 		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb,
-		    split_everyone = ` + splitsEveryoneLivingSQL("recurring_expenses.group_id", "$10", "$11") + `
+		    split_everyone = `+splitsEveryoneLivingSQL("recurring_expenses.group_id", "$10", "$11")+`
 		      OR (split_everyone AND $10 IN ('equal', 'evenly')
 		          AND (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements(recurring_expenses.split_inputs) x)
 		            = (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements($11::jsonb) x))
-		WHERE id = $12
-		RETURNING split_everyone
-	`, Args: []any{re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID},
-		Scan: func(row pgx.Row) error { return row.Scan(&re.SplitEveryone) }})
-	if err != nil {
-		return err
-	}
-	re.NextDue = nextDue
-	return nil
+		WHERE id = $12 AND next_due = $13 AND anchor_day IS NOT DISTINCT FROM $14 AND is_active = $15
+		RETURNING split_everyone`,
+		re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID,
+		read.NextDue, read.AnchorDay, read.IsActive), nil
 }
 
 // DeleteRecurringExpense removes a recurring expense by ID.
