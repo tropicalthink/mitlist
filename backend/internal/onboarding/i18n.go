@@ -52,7 +52,7 @@ var chromeCopies = map[string]chromeCopy{
 	},
 	"de": {
 		Greeting:           "Hallo %s.",
-		Tagline:            "Der Trick fürs Zusammenleben.",
+		Tagline:            "List zum Mitleben.",
 		Unsubscribe:        "Abmelden",
 		UnsubscribeLink:    "melde dich ab",
 		AccountNote:        "Konto-E-Mails wie das Zurücksetzen deines Passworts kommen weiterhin an.",
@@ -64,7 +64,7 @@ var chromeCopies = map[string]chromeCopy{
 	},
 	"es": {
 		Greeting:           "Hola, %s.",
-		Tagline:            "El truco para convivir.",
+		Tagline:            "Lista para convivir.",
 		Unsubscribe:        "Darse de baja",
 		UnsubscribeLink:    "date de baja",
 		AccountNote:        "Los correos de la cuenta, como el de restablecer la contraseña, seguirán llegando.",
@@ -76,7 +76,7 @@ var chromeCopies = map[string]chromeCopy{
 	},
 	"fr": {
 		Greeting:           "Bonjour %s.",
-		Tagline:            "L’astuce pour vivre ensemble.",
+		Tagline:            "Vivre ensemble, avec astuce.",
 		Unsubscribe:        "Se désabonner",
 		UnsubscribeLink:    "désabonne-toi",
 		AccountNote:        "Les e-mails liés au compte, comme la réinitialisation du mot de passe, arrivent toujours.",
@@ -88,7 +88,7 @@ var chromeCopies = map[string]chromeCopy{
 	},
 	"nl": {
 		Greeting:           "Hoi %s.",
-		Tagline:            "De truc van samenwonen.",
+		Tagline:            "De lijst met een list.",
 		Unsubscribe:        "Afmelden",
 		UnsubscribeLink:    "meld je dan af",
 		AccountNote:        "Account-e-mails, zoals een wachtwoordreset, komen gewoon aan.",

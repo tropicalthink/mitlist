@@ -42,10 +42,10 @@ export const site = {
 /** The line under the name (brand/README.md, D-118). German, Spanish, French and Dutch are drafts until the owner says yes. */
 export const line: Record<SiteLanguage, string> = {
   en: "The trick to living together.",
-  de: "Der Trick fürs Zusammenleben.",
-  es: "El truco para convivir.",
-  fr: "L’astuce pour vivre ensemble.",
-  nl: "De truc van samenwonen.",
+  de: "List zum Mitleben.",
+  es: "Lista para convivir.",
+  fr: "Vivre ensemble, avec astuce.",
+  nl: "De lijst met een list.",
 };
 
 /** Privacy policy and terms exist in English and German (binding); other languages link the English text. */
