@@ -44,3 +44,9 @@ regexes = [
   '''SECRET_KEY:\s*test[-_a-z0-9]+''',
   '''"(secret|another)-key-of-at-least-32-characters"''',
 ]
+
+[[allowlists]]
+description = "The people door's contract vector: one signed request made with a throwaway key that exists only in this file, so the server and Staffroom check the same bytes (reviewed 2026-12-25)"
+paths = [
+  '''^contracts/people-door\.json$''',
+]
