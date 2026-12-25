@@ -170,6 +170,11 @@ func (r *IntegrationCredentialRepository) ReplaceWidgetCredential(ctx context.Co
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The person first, as deleting their account takes them: the other way
+	// round the two would wait for each other.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, credential.UserID); err != nil {
+		return fmt.Errorf("hold the widget's owner: %w", err)
+	}
 	// The device's WidgetKit push token belongs to the install, not to one
 	// credential, so it moves to the new row.
 	var pushToken *string

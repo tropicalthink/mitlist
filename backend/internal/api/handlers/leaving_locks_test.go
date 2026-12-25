@@ -95,3 +95,34 @@ func TestChargingAList_DoesNotHoldUpWhoeverAddsToIt(t *testing.T) {
 	})
 	require.ErrorIs(t, err, stop)
 }
+
+// The phone renews its widget's access while its owner deletes the account:
+// neither holds what the other still needs.
+func TestDeletingAnAccount_WhileTheWidgetRenewsItsAccess(t *testing.T) {
+	w := newSeniorityWorld(t)
+	ctx := context.Background()
+	repo := repositories.NewIntegrationCredentialRepository(testDB)
+	until := time.Now().Add(time.Hour)
+	renew := func(hash string) error {
+		return repo.ReplaceWidgetCredential(ctx, &models.IntegrationCredential{
+			UserID: w.carol.ID, Name: "widget", Kind: repositories.CredentialKindWidget, TokenPrefix: "ml_int_x",
+			GroupIDs: []uuid.UUID{w.group.ID}, Scopes: []string{"lists:read"}, DeviceID: "carols-phone", ExpiresAt: &until,
+		}, hash)
+	}
+	require.NoError(t, renew(uuid.NewString()))
+
+	deleting, err := testDB.Begin(ctx)
+	require.NoError(t, err)
+	defer deleting.Rollback(ctx)
+	_, err = deleting.Exec(ctx, "SELECT 1 FROM users WHERE id = $1 FOR UPDATE", w.carol.ID)
+	require.NoError(t, err)
+	renewed := make(chan error, 1)
+	go func() { renewed <- renew(uuid.NewString()) }()
+	time.Sleep(300 * time.Millisecond)
+	_, err = deleting.Exec(ctx, "SET LOCAL lock_timeout = '500ms'")
+	require.NoError(t, err)
+	_, err = deleting.Exec(ctx, "UPDATE integration_credentials SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", w.carol.ID)
+	assert.NoError(t, err)
+	_ = deleting.Rollback(ctx)
+	require.NoError(t, <-renewed)
+}
