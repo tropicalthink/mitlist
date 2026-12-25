@@ -913,7 +913,6 @@ func (r *FinanceRepo) DeleteRecurringExpense(ctx context.Context, id uuid.UUID) 
 	return nil
 }
 
-// GetSplitByID retrieves a split by its ID.
 // GetGroupBalanceAggregates returns per-user aggregate balance components for a
 // group using a single SQL query instead of loading every row into memory.
 //
@@ -930,50 +929,26 @@ func (r *FinanceRepo) DeleteRecurringExpense(ctx context.Context, id uuid.UUID) 
 //	Total = Paid - Owed
 func (r *FinanceRepo) GetGroupBalanceAggregates(ctx context.Context, groupID uuid.UUID) ([]models.BalanceAggregate, error) {
 	rows, err := r.pool.Query(ctx, `
-		WITH expense_paid AS (
-			SELECT payer_id AS user_id, SUM(base_amount) AS total
-			FROM expenses
-			WHERE group_id = $1
-			GROUP BY payer_id
-		),
-		-- The household's splits through idx_splits_group_user.
-		split_owed AS (
-			SELECT user_id, SUM(amount) AS total
-			FROM splits
-			WHERE group_id = $1
-			GROUP BY user_id
-		),
-		settled_out AS (
-			SELECT from_user_id AS user_id, SUM(amount) AS total
-			FROM settlements
-			WHERE group_id = $1 AND status = 'confirmed'
-			GROUP BY from_user_id
-		),
-		settled_in AS (
-			SELECT to_user_id AS user_id, SUM(amount) AS total
-			FROM settlements
-			WHERE group_id = $1 AND status = 'confirmed'
-			GROUP BY to_user_id
-		),
-		-- Everyone who paid, owes, or took part in a confirmed settlement.
-		all_users AS (
-			SELECT user_id FROM expense_paid
-			UNION SELECT user_id FROM split_owed
-			UNION SELECT user_id FROM settled_out
-			UNION SELECT user_id FROM settled_in
-		)
-		SELECT
-			u.user_id,
-			COALESCE(ep.total, 0) AS expense_paid,
-			COALESCE(so.total, 0) AS split_owed,
-			COALESCE(sout.total, 0) AS settled_out,
-			COALESCE(sin.total, 0) AS settled_in
-		FROM all_users u
-		LEFT JOIN expense_paid ep   ON ep.user_id   = u.user_id
-		LEFT JOIN split_owed so     ON so.user_id    = u.user_id
-		LEFT JOIN settled_out sout  ON sout.user_id  = u.user_id
-		LEFT JOIN settled_in  sin   ON sin.user_id   = u.user_id
-		ORDER BY u.user_id ASC
+		SELECT user_id,
+			COALESCE(SUM(expense_paid), 0), COALESCE(SUM(split_owed), 0),
+			COALESCE(SUM(settled_out), 0), COALESCE(SUM(settled_in), 0)
+		FROM (
+			SELECT payer_id AS user_id, SUM(base_amount) AS expense_paid,
+				NULL::numeric AS split_owed, NULL::numeric AS settled_out, NULL::numeric AS settled_in
+			FROM expenses WHERE group_id = $1 GROUP BY payer_id
+			UNION ALL
+			-- The household's splits through idx_splits_group_user.
+			SELECT user_id, NULL, SUM(amount), NULL, NULL
+			FROM splits WHERE group_id = $1 GROUP BY user_id
+			UNION ALL
+			SELECT from_user_id, NULL, NULL, SUM(amount), NULL
+			FROM settlements WHERE group_id = $1 AND status = 'confirmed' GROUP BY from_user_id
+			UNION ALL
+			SELECT to_user_id, NULL, NULL, NULL, SUM(amount)
+			FROM settlements WHERE group_id = $1 AND status = 'confirmed' GROUP BY to_user_id
+		) AS parts
+		GROUP BY user_id
+		ORDER BY user_id
 	`, groupID)
 	if err != nil {
 		return nil, err

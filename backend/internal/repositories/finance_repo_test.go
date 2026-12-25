@@ -647,7 +647,7 @@ func TestFinanceRepo_GetGroupBalanceAggregates(t *testing.T) {
 		AddRow(userA, int64(10000), int64(5000), int64(0), int64(0)).
 		AddRow(userB, int64(0), int64(5000), int64(0), int64(0))
 
-	mock.ExpectQuery("split_owed AS").
+	mock.ExpectQuery("AS split_owed").
 		WithArgs(gid).
 		WillReturnRows(rows)
 

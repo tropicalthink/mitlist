@@ -347,7 +347,7 @@ func TestFinanceService_CreateSettlement(t *testing.T) {
 		fromUserID := uuid.New()
 		toUserID := uuid.New()
 
-		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, mock.Anything).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		settlement := &models.Settlement{GroupID: groupID, FromUserID: fromUserID, ToUserID: toUserID, Amount: 100}
 		err := svc.CreateSettlement(ctx, userID, settlement)
@@ -359,7 +359,7 @@ func TestFinanceService_CreateSettlement(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(nil, groupRepo)
 
-		groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", mock.Anything, groupID, mock.Anything).Return(&models.GroupMembership{Role: "member"}, nil)
 
 		err := svc.CreateSettlement(ctx, userID, &models.Settlement{GroupID: groupID, Amount: 0})
 		require.Error(t, err)

@@ -1268,7 +1268,16 @@ func checkSplitSet(expense *models.Expense, splits []models.Split) error {
 // Someone who has left may record a payment of their own there too (D-82):
 // they keep their money in the household.
 func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID, settlement *models.Settlement) error {
-	if _, err := s.readAccess(ctx, settlement.GroupID, userID); err != nil {
+	settlement.CreatedBy = userID
+	var counterpartyLeft bool
+	var unknown error
+	if err := trip.Together(ctx, func(ctx context.Context) error {
+		_, err := s.readAccess(ctx, settlement.GroupID, userID)
+		return err
+	}, func(ctx context.Context) error {
+		counterpartyLeft, unknown = s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
+		return nil
+	}); err != nil {
 		return err
 	}
 	if err := checkAmount(settlement.Amount); err != nil {
@@ -1280,7 +1289,6 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	if userID != settlement.FromUserID && userID != settlement.ToUserID {
 		return &api.ValidationError{Message: "only the payer or the receiver can record a settlement"}
 	}
-	settlement.CreatedBy = userID
 	if done, err := createOnce(ctx, "settlement", &settlement.ID, func(id uuid.UUID) error {
 		made, err := s.financeRepo.GetSettlementByID(ctx, id)
 		if err == nil {
@@ -1291,11 +1299,11 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	}); done || err != nil {
 		return err
 	}
-	counterpartyLeft, err := s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
-	if err != nil {
-		return err
+	if unknown != nil {
+		return unknown
 	}
 	if counterpartyLeft {
+		var err error
 		if counterpartyLeft, err = s.followMerge(ctx, settlement); err != nil {
 			return err
 		}
