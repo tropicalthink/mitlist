@@ -98,11 +98,14 @@
 
   // ---- What is on the list -------------------------------------------------
 
-  var KEPT = 'flutter.cold_start_pending_lines';
+  var KEPT = 'flutter.cold_start_pending_lines', TYPED = 'mitlist_first_list_typed';
   var state = {lines: [], ticked: [], text: '', back: false, edit: null, act: null};
   try {
     var kept = saved('cold_start_pending_lines');
     if (Array.isArray(kept)) state.lines = kept.map(String);
+    // Half a word, when the page was loaded again (Retry, or a new version).
+    state.text = sessionStorage.getItem(TYPED) || '';
+    sessionStorage.removeItem(TYPED);
   } catch (_) {}
 
   // Kept with every change: whoever closes the tab now finds them next time.
@@ -645,6 +648,9 @@
     }
     app(snapshot(true));
   }
+  addEventListener('pagehide', function () {
+    try { if (list && input.value) sessionStorage.setItem(TYPED, input.value); } catch (_) {}
+  });
   var composing = false, held = false;
   addEventListener('compositionstart', function () { composing = true; }, true);
   addEventListener('compositionend', function () { composing = false; touched = Date.now(); }, true);
