@@ -272,8 +272,8 @@ var _ = register("people", 6, "an outsider tries", func(h *home, r *rand.Rand) {
 		}
 	}
 	p, ok := pick(r, out)
-	if !ok || strings.HasPrefix(c.path, "/finance/settlements") {
-		return // someone who left settles what is left
+	if !ok || strings.HasPrefix(c.path, "/finance/settlements") || strings.HasPrefix(c.path, "/shared-recipes/") {
+		return // someone who left settles what is left, and a shared recipe is for whoever has its link
 	}
 	w := refused
 	if strings.HasSuffix(c.path, "/stay") || strings.HasSuffix(c.path, "/moved-out") || c.path == "/lists/ops" || c.path == "/shopping/complete" {
