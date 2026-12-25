@@ -270,7 +270,12 @@ func TestReorderSentAgain_IsNotToldAgain(t *testing.T) {
 	hub := sse.New()
 	events := hub.Subscribe(f.group.ID.String(), "")
 	defer hub.Unsubscribe(f.group.ID.String(), events)
-	router := newListOpsRouter(t, newTestGroupRepo(), hub)
+	routes := newListOpsRouter(t, newTestGroupRepo(), hub)
+	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, end := trip.Start(r.Context()) // as middleware.Session does
+		defer end()
+		routes.ServeHTTP(w, r.WithContext(ctx))
+	})
 	reorder := []map[string]any{{"method": http.MethodPost, "path": "/lists/" + f.listID.String() + "/reorder",
 		"idempotency_key": "reorder:gone", "body": map[string]any{"item_ids": []string{uuid.NewString()}}}}
 
