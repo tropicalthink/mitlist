@@ -45,6 +45,9 @@ import (
 //	MITLIST_SPEED_OUT     a JSON report
 //	MITLIST_SPEED_COMMIT  what a commit waits for the other server (10ms)
 //	MITLIST_SPEED_LOAD    for TestSpeedUnderLoad: requests a second ("50,150")
+//
+// Keep that Postgres's data in memory (docker run --tmpfs
+// /var/lib/postgresql/data): one read from a busy disk is a route's p99.
 
 // speedRig is the API on a wire of one length.
 type speedRig struct {
@@ -242,8 +245,11 @@ var overTheBar = map[string]struct {
 }{
 	"POST /auth/register":                               {450, 700, "hashes a password (bcrypt, cost 12), which is meant to take long"},
 	"POST /auth/login":                                  {450, 700, "checks a password (bcrypt, cost 12), which is meant to take long"},
+	"POST /lists/ops (10)":                              {70, 110, "ten changes that build on each other, so written one after another"},
+	"POST /lists/ops (100 ticks)":                       {70, 110, "ticks a hundred lines, with their events and retry records"},
 	"POST /lists/ops (100 creates)":                     {80, 150, "writes a hundred lines, their events and their retry records"},
 	"POST /groups/{id}/members/{user_id}/claim/confirm": {80, 150, "rewrites everything a guest ever did in the household"},
+	"DELETE /groups/{id}/members/{user_id}":             {70, 120, "ends the stay in some twelve statements: turns, rotations, claims, dinners, calendars, invites"},
 	"DELETE /groups/{id}":                               {150, 250, "looks through every notification for the household's: they have no index on group_id"},
 }
 
@@ -814,6 +820,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 		require.NoError(t, err)
 	})
 	add("POST /events", "", func() any {
+		middleware.ResetLimit("ratelimit:events:user:" + h.owner.String())
 		return map[string]any{"install_id": uuid.NewString(), "events": []map[string]any{{"name": "signup_completed", "occurred_at": time.Now().UTC().Format(time.RFC3339)}}}
 	}, nil)
 	add("POST /attachments/upload-intent", "", is(map[string]any{"group_id": g, "purpose": "pinwall", "filename": "a.jpg", "content_type": "image/jpeg", "byte_size": 1000}), nil)
