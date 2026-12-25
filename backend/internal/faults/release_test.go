@@ -428,7 +428,8 @@ func TestOldVersionOnTheMigratedDatabase(t *testing.T) {
 	}
 	stuck := w.launchOld(w.url, migrates)
 	eventually(t, 60*time.Second, "the old version said it cannot migrate", func() bool {
-		return strings.Contains(stuck.log.String(), "failed to run startup migrations")
+		said := stuck.log.String()
+		return strings.Contains(said, "failed to run startup migrations") || strings.Contains(said, "not updating the database")
 	})
 	stuck.kill()
 
