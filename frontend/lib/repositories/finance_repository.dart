@@ -1478,27 +1478,65 @@ class FinanceRepository {
           if (ready == null) return;
           await _syncCreateExpense(op.id, ready, op.idempotencyKey);
         },
-        'updateExpense': (op, payload) =>
-            _syncUpdateExpense(op.id, payload, op.idempotencyKey),
-        'deleteExpense': (op, payload) =>
-            _syncDeleteExpense(op.id, payload, op.idempotencyKey),
+        'updateExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createExpense', payload['expenseId'])) {
+            return;
+          }
+          await _syncUpdateExpense(op.id, payload, op.idempotencyKey);
+        },
+        'deleteExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createExpense', payload['expenseId'])) {
+            return;
+          }
+          await _syncDeleteExpense(op.id, payload, op.idempotencyKey);
+        },
         'createSettlement': (op, payload) =>
             _syncCreateSettlement(op.id, payload, op.idempotencyKey),
-        'cancelSettlement': (op, payload) =>
-            _syncCancelSettlement(op.id, payload, op.idempotencyKey),
+        'cancelSettlement': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createSettlement', payload['settlementId'])) {
+            return;
+          }
+          await _syncCancelSettlement(op.id, payload, op.idempotencyKey);
+        },
         'respondSettlement': (op, payload) =>
             _syncRespondSettlement(op.id, payload, op.idempotencyKey),
         'createRecurringExpense': (op, payload) =>
             _syncCreateRecurring(op.id, payload, op.idempotencyKey),
-        'updateRecurringExpense': (op, payload) =>
-            _syncUpdateRecurring(op.id, payload, op.idempotencyKey),
-        'deleteRecurringExpense': (op, payload) =>
-            _syncDeleteRecurring(op.id, payload, op.idempotencyKey),
+        'updateRecurringExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createRecurringExpense', payload['id'])) {
+            return;
+          }
+          await _syncUpdateRecurring(op.id, payload, op.idempotencyKey);
+        },
+        'deleteRecurringExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createRecurringExpense', payload['id'])) {
+            return;
+          }
+          await _syncDeleteRecurring(op.id, payload, op.idempotencyKey);
+        },
       },
       onSecondAnswer: _readAgain,
     );
     await _refreshDirtySummaries();
   }
+
+  /// [op] changes something whose create is still in the outbox, which is
+  /// only reached when the server refused that create for good (a create
+  /// that may yet go through is sent first, and stops the run when it
+  /// fails). Sent now, [op] would name the thing by an id only this device
+  /// knows, and the server's "not found" would read as "a housemate deleted
+  /// it" and take it off this device, while its create still waits for the
+  /// person's Retry. So it is parked beside the create, and Retry sends
+  /// both in order.
+  Future<bool> _waitsForCreate(
+          OutboxOp op, String createType, Object? id) async =>
+      id is String &&
+      await waitsForQueuedCreate(_db, op, createType: createType, entityId: id);
 
   /// Reads what [op], answered on a second try, is about.
   Future<void> _readAgain(OutboxOp op) async {
