@@ -9,10 +9,13 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/middleware"
 )
 
 // rowsOf reads what a query finds, one line of JSON a row.
@@ -41,7 +44,10 @@ func said(a reply, drop ...string) string {
 			for _, key := range append([]string{"created_at", "updated_at", "checked_at", "request_id"}, drop...) {
 				delete(v, key)
 			}
-			for _, one := range v {
+			for key, one := range v {
+				if at, err := time.Parse(time.RFC3339, fmt.Sprint(one)); err == nil {
+					v[key] = at.UTC()
+				}
 				clean(one)
 			}
 		case []any:
@@ -240,4 +246,241 @@ func TestItemChangesEveryWayAreTheSame(t *testing.T) {
 		}
 	}
 	require.Equal(t, before, table(lists[0]))
+}
+
+// Expenses, notes and dinners sent with a key are saved in one round trip
+// when all is well with them, and step by step without one: both leave and
+// answer the same, whoever asks for whatever.
+func TestEverydayWritesBothWaysAreTheSame(t *testing.T) {
+	far, near := twoServers(t)
+	h := far.seed(t, "Both"+uuid.NewString()[:6])
+	far.cnt.SSEHub().Close()
+	ctx := context.Background()
+	stranger, strangerTok := near.user(t, "Stranger")
+	elsewhere := idOf(t, near.do("POST", v1+"/groups", map[string]any{"name": "Elsewhere", "currency": "EUR"}, strangerTok), "household")
+	g := h.ids["group"]
+	gone, goneTok := near.user(t, "Gone")
+	code, _ := near.do("POST", v1+"/groups/"+g+"/members", map[string]any{"role": "member"}, h.ownerTok).json()["code"].(string)
+	require.Equal(t, 200, near.do("POST", v1+"/groups/join", map[string]any{"code": code}, goneTok).status)
+	recipe := func(token string, group any, visibility string) string {
+		return idOf(t, near.do("POST", v1+"/recipes", map[string]any{"title": "Stew", "group_id": group, "visibility": visibility, "ingredients": []any{}, "steps": []any{}}, token), "recipe")
+	}
+	recipes := []any{recipe(h.ownerTok, g, "household"), recipe(h.memTk, nil, "private"), recipe(strangerTok, elsewhere, "household"), uuid.New(), nil}
+	require.Less(t, near.do("DELETE", v1+"/groups/"+g+"/members/"+gone.String(), nil, h.ownerTok).status, 300)
+
+	seed := int64(runs("MITLIST_WAYS_SEED", 1))
+	rng := rand.New(rand.NewSource(seed))
+	pick := func(of ...any) any { return of[rng.Intn(len(of))] }
+	people := []any{h.owner, h.owner, h.member, h.member, gone, stranger}
+	tokens := []any{h.ownerTok, h.ownerTok, h.memTk, h.memTk, strangerTok, goneTok}
+
+	// twins are the same thing made each way.
+	type twins [2]string
+	made := map[string][]twins{}
+	aTwin := func(kind string) twins {
+		if n := len(made[kind]); n > 0 && rng.Intn(8) > 0 {
+			return made[kind][rng.Intn(n)]
+		}
+		no := uuid.NewString()
+		return twins{no, no}
+	}
+	rows := map[string]string{
+		"expense": `SELECT e.payer_id, e.amount, e.base_amount, e.fx_rate, e.description, e.category, e.currency, e.notes, e.created_by,
+				(SELECT jsonb_agg(jsonb_build_array(s.user_id, s.amount, s.is_settled) ORDER BY s.user_id) FROM splits s WHERE s.expense_id = e.id AND s.group_id = e.group_id) AS shares,
+				NULL AS deleted FROM expenses e WHERE e.id = $1
+			UNION ALL SELECT d.payer_id, d.amount, NULL, NULL, d.description, NULL, d.currency, NULL, d.deleted_by, NULL, 'gone' FROM expense_deletions d WHERE d.expense_id = $1`,
+		"note": `SELECT user_id, content, color, size, remind_at, reminder_sent_at, linked_entity_type, linked_entity_id, pos_x, pos_y FROM pinwall_posts WHERE id = $1`,
+		"meal": `SELECT date, slot, kind, recipe_id, note, servings, cook_user_id, created_by FROM meal_plans WHERE id = $1`,
+	}
+	soon := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second).Format(time.RFC3339)
+	sameYear := func(s string) string { return strings.ReplaceAll(s, "2028-01-", "2027-01-") }
+	saved := 0
+	for round := range runs("MITLIST_WAYS_ROUNDS", 150) {
+		for _, id := range []uuid.UUID{h.owner, h.member, stranger, gone} {
+			middleware.ResetLimit("ratelimit:user:" + id.String())
+		}
+		middleware.ResetLimit("ratelimit:ip:127.0.0.1")
+		kind := pick("expense", "note", "meal").(string)
+		token := pick(tokens...).(string)
+		body := map[string]any{}
+		some := func(key string, of ...any) {
+			if rng.Intn(3) == 0 {
+				body[key] = pick(of...)
+			}
+		}
+		path := map[string]string{"expense": "/expenses", "note": "/pinwall/posts", "meal": "/meal-plans"}[kind]
+		method, about := http.MethodPost, twins{}
+		switch rng.Intn(5) {
+		case 0:
+			method, about = http.MethodDelete, aTwin(kind)
+		case 1, 2:
+			if about = aTwin(kind); kind == "expense" {
+				method = http.MethodDelete // an edit has one way only
+			} else if method = http.MethodPatch; kind == "note" {
+				method = http.MethodPut
+			}
+		}
+		switch {
+		case method == http.MethodDelete:
+			body = nil
+		case kind == "expense":
+			body = map[string]any{"group_id": pick(g, g, g, g, elsewhere), "payer_id": pick(people...), "amount": pick(900, 1000, 1, 0, -5, 100000000000000),
+				"currency": pick("EUR", "EUR", "EUR", "USD", ""), "description": pick("Taxi", "", "Pizza")}
+			some("fx_rate", 1.25)
+			some("category", "transport")
+			some("notes", "Milk 2.50")
+			switch rng.Intn(3) {
+			case 0:
+				body["split_user_ids"] = []any{pick(people...), h.owner}
+			case 1:
+				body["split_mode"], body["splits"] = "shares", []map[string]any{{"user_id": h.owner, "shares": 2}, {"user_id": pick(people...), "shares": 1}}
+			}
+		case kind == "note":
+			body["group_id"] = pick(g, g, g, g, g, elsewhere)
+			some("color", "mint", "", "nocolour")
+			some("remind_at", soon, soon, "2020-01-01T10:00:00Z", nil)
+			if method == http.MethodPost {
+				body["content"] = pick("Hello", "  spaced ", "", strings.Repeat("y", 2001))
+				if rng.Intn(3) == 0 {
+					body["linked_entity_type"], body["linked_entity_id"] = "list", pick(h.ids["list"], uuid.New())
+				}
+				break
+			}
+			if rng.Intn(4) == 0 {
+				path, body = path+"/%s/position", map[string]any{"group_id": body["group_id"], "x": pick(12.5, 0, -1), "y": pick(3, 2000000)}
+				method = http.MethodPatch
+				break
+			}
+			some("content", "Changed", " ", strings.Repeat("y", 2001))
+			some("size", "large", "", "nosize")
+		case kind == "meal":
+			some("kind", "recipe", "leftovers", "out", "feast")
+			some("recipe_id", recipes...)
+			some("note", "with rice", "  ", strings.Repeat("z", 201))
+			some("servings", 2, 0, 500)
+			some("cook_user_id", people...)
+			some("slot", "lunch", "")
+			some("date", "2027-01-05", "soon")
+			if method == http.MethodPost {
+				body["group_id"], body["date"] = pick(g, g, g, g, elsewhere), pick("2027-01-05", "2027-01-06")
+			}
+		}
+		if about != (twins{}) && !strings.Contains(path, "%s") {
+			path += "/%s"
+		}
+		var told [2]string
+		var ids twins
+		for way, key := range []string{uuid.NewString(), ""} {
+			p := path
+			if about != (twins{}) {
+				p = fmt.Sprintf(path, about[way])
+			}
+			var send any
+			if body != nil {
+				// A household has one meal of a kind a day and slot: the twins
+				// are a year apart.
+				if date, ok := body["date"].(string); ok && way == 1 {
+					body["date"] = strings.Replace(date, "2027", "2028", 1)
+				}
+				send = body
+			}
+			a := far.send(method, v1+p, send, token, key)
+			told[way] = sameYear(said(a, "id", "expense_id"))
+			ids[way], _ = a.json()["id"].(string)
+			if a.status < 300 {
+				saved++
+			}
+		}
+		say := fmt.Sprintf("seed %d round %d: %s %s %v", seed, round, method, path, body)
+		require.Equal(t, told[1], told[0], say)
+		if method == http.MethodPost && told[0][0] == '2' {
+			about = ids
+			made[kind] = append(made[kind], ids)
+		}
+		if about != (twins{}) {
+			require.Equal(t, sameYear(near.rowsOf(t, rows[kind], about[1])), near.rowsOf(t, rows[kind], about[0]), say)
+		}
+	}
+	require.Greater(t, saved, 40, "changes that were saved")
+	var n int
+	require.NoError(t, near.pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM expenses WHERE group_id = $1) + (SELECT count(*) FROM pinwall_posts WHERE group_id = $1) + (SELECT count(*) FROM meal_plans WHERE group_id = $1)", elsewhere).Scan(&n))
+	t.Log(n, "things in the other household, all by its own member")
+	if problems := moneyProblems(t, near, g); len(problems) > 0 {
+		t.Fatal(problems)
+	}
+}
+
+// A connection that may see one household of its person's changes nothing in
+// their others, with a key as little as without.
+func TestAConnectionWritesOnlyToItsHouseholds(t *testing.T) {
+	far, _ := twoServers(t)
+	h := far.seed(t, "Narrow"+uuid.NewString()[:6])
+	far.cnt.SSEHub().Close()
+	home := func(name string) (group, list, item, note, expense, meal, recipe string) {
+		group = idOf(t, far.do("POST", v1+"/groups", map[string]any{"name": name, "currency": "EUR"}, h.ownerTok), "household")
+		list = idOf(t, far.do("POST", v1+"/lists", map[string]any{"group_id": group, "name": "Food", "type": "shopping"}, h.ownerTok), "list")
+		item = idOf(t, far.do("POST", v1+"/lists/"+list+"/items", map[string]any{"name": "Salt", "quantity": 1}, h.ownerTok), "item")
+		note = idOf(t, far.do("POST", v1+"/pinwall/posts", map[string]any{"group_id": group, "content": "Hello"}, h.ownerTok), "note")
+		expense = idOf(t, far.do("POST", v1+"/expenses", map[string]any{"group_id": group, "payer_id": h.owner, "amount": 900, "currency": "EUR", "description": "Taxi", "split_user_ids": []any{h.owner}}, h.ownerTok), "expense")
+		recipe = idOf(t, far.do("POST", v1+"/recipes", map[string]any{"title": "Stew", "group_id": group, "visibility": "household", "ingredients": []any{}, "steps": []any{}}, h.ownerTok), "recipe")
+		meal = idOf(t, far.do("POST", v1+"/meal-plans", map[string]any{"group_id": group, "date": "2027-02-01", "slot": "dinner", "recipe_id": recipe}, h.ownerTok), "meal")
+		return
+	}
+	for _, name := range []string{"Shut", "Open"} {
+		group, list, item, note, expense, meal, recipe := home(name)
+		seen := group
+		if name == "Shut" {
+			seen = h.ids["group"]
+		}
+		token, _ := far.do("POST", v1+"/auth/integration-credentials", map[string]any{"name": "HA", "group_ids": []string{seen},
+			"scopes": []string{"lists:write", "pinwall:write", "finance:write", "recipes:write", "calendar:read"}}, h.ownerTok).json()["token"].(string)
+		require.NotEmpty(t, token)
+		leaves := func() string {
+			out := ""
+			for _, table := range []string{"lists", "pinwall_posts", "expenses", "meal_plans"} {
+				out += far.rowsOf(t, "SELECT * FROM "+table+" WHERE group_id = $1 ORDER BY id", group)
+			}
+			return out + far.rowsOf(t, "SELECT * FROM list_items WHERE list_id = $1 ORDER BY id", list)
+		}
+		before := leaves()
+		for _, key := range []bool{true, false} {
+			for _, c := range []struct {
+				method, path string
+				body         any
+			}{
+				{"POST", "/lists/" + list + "/items", map[string]any{"name": "Oil", "quantity": 1}},
+				{"POST", "/lists/" + list + "/items/add", map[string]any{"name": "Salt", "amount": 1}},
+				{"PATCH", "/lists/" + list + "/items/" + item, map[string]any{"checked": true}},
+				{"DELETE", "/lists/" + list + "/items/" + item, nil},
+				{"POST", "/lists/ops", map[string]any{"ops": []any{map[string]any{"key": uuid.NewString(), "method": "PATCH",
+					"path": "/lists/" + list + "/items/" + item, "body": map[string]any{"checked": true}}}}},
+				{"POST", "/pinwall/posts", map[string]any{"group_id": group, "content": "Hi"}},
+				{"PUT", "/pinwall/posts/" + note, map[string]any{"group_id": group, "content": "Changed"}},
+				{"PUT", "/pinwall/posts/" + note + "/position", map[string]any{"group_id": group, "x": 0.5, "y": 0.5}},
+				{"DELETE", "/pinwall/posts/" + note, nil},
+				{"POST", "/expenses", map[string]any{"group_id": group, "payer_id": h.owner, "amount": 900, "currency": "EUR", "description": "Bus", "split_user_ids": []any{h.owner}}},
+				{"DELETE", "/expenses/" + expense, nil},
+				{"POST", "/meal-plans", map[string]any{"group_id": group, "date": "2027-02-02", "slot": "dinner", "recipe_id": recipe}},
+				{"PATCH", "/meal-plans/" + meal, map[string]any{"servings": 3}},
+				{"DELETE", "/meal-plans/" + meal, nil},
+			} {
+				send := ""
+				if key {
+					send = uuid.NewString()
+				}
+				r := far.send(c.method, v1+c.path+"?group_id="+seen, c.body, token, send)
+				if name == "Shut" {
+					if c.path != "/lists/ops" {
+						require.Contains(t, []int{http.StatusForbidden, http.StatusNotFound}, r.status, "%s %s: %s", c.method, c.path, r.body)
+					}
+					require.Equal(t, before, leaves(), "%s %s", c.method, c.path)
+				} else if key {
+					t.Log(c.method, c.path, r.status, string(r.body)[:min(len(r.body), 160)]) // the ones it may do are done
+				}
+			}
+		}
+		if name == "Open" {
+			require.NotEqual(t, before, leaves())
+		}
+	}
 }

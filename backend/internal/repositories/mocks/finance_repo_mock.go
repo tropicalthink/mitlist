@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -203,4 +204,14 @@ func (m *MockFinanceRepo) ListSettlementsInvolving(ctx context.Context, groupID,
 		return s.([]models.Settlement), args.Error(1)
 	}
 	return nil, args.Error(1)
+}
+
+// The mock has no database to send anything ahead to.
+
+func (m *MockFinanceRepo) CreateExpenseAhead(context.Context, uuid.UUID, *models.Expense, []models.Split) error {
+	return trip.ErrWaits
+}
+
+func (m *MockFinanceRepo) DeleteExpenseAhead(context.Context, uuid.UUID, uuid.UUID) (uuid.UUID, []uuid.UUID, error) {
+	return uuid.Nil, nil, trip.ErrWaits
 }

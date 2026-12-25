@@ -18,6 +18,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/internal/trip"
@@ -205,7 +206,39 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	return orOnceMore(func() error { return s.createExpense(ctx, userID, expense, splitMode, splitInputs) })
 }
 
+// createExpenseAhead makes an expense in the household's own currency between
+// people who live there, which nearly every one is, in one round trip. Whether
+// it is one the database says (trip.ErrWaits).
+func (s *FinanceService) createExpenseAhead(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, splitInputs []ExpenseSplitInput) error {
+	made := *expense
+	if made.ID = replay.Next(ctx, "expense"); made.ID == uuid.Nil || made.Currency == "" || checkAmount(made.Amount) != nil {
+		return trip.ErrWaits
+	}
+	made.BaseCurrency, made.BaseAmount, made.FxRate = made.Currency, made.Amount, 1
+	splits, err := buildSplits(made.BaseAmount, made.PayerID, splitMode, splitInputs)
+	if err != nil {
+		return trip.ErrWaits
+	}
+	addedBy(&made, userID)
+	if err := s.financeRepo.CreateExpenseAhead(ctx, userID, &made, splits); err != nil {
+		return err
+	}
+	made.Splits = splits
+	*expense = made
+	s.ExpenseCreated(ctx, userID, expense)
+	return nil
+}
+
+func addedBy(expense *models.Expense, userID uuid.UUID) {
+	if expense.CreatedBy == nil && userID != expense.PayerID {
+		expense.CreatedBy = &userID
+	}
+}
+
 func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, splitInputs []ExpenseSplitInput) error {
+	if err := s.createExpenseAhead(ctx, userID, expense, splitMode, splitInputs); !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
 	var members []models.GroupMembership
 	err := trip.Together(ctx,
 		func(ctx context.Context) error { return s.requireMember(ctx, expense.GroupID, userID) },
@@ -250,10 +283,7 @@ func (s *FinanceService) createExpense(ctx context.Context, userID uuid.UUID, ex
 	}); done || err != nil {
 		return err
 	}
-	if expense.CreatedBy == nil && userID != expense.PayerID {
-		creator := userID
-		expense.CreatedBy = &creator
-	}
+	addedBy(expense, userID)
 	if err := s.financeRepo.CreateExpenseWithSplits(ctx, expense, splits); err != nil {
 		if errors.Is(err, repositories.ErrHouseholdCurrencyChanged) {
 			return &api.ConflictError{Message: "the household currency just changed; add the expense again"}
@@ -959,10 +989,17 @@ func rescaleSplits(splits []models.Split, newTotal int64) ([]models.Split, error
 // payer, or someone in its split) may, and so may whoever added it (D-82);
 // the feed keeps the deletion (D-76).
 func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uuid.UUID) error {
-	var existing *models.Expense
 	// The list lines it covered are free again once it is gone.
-	var freed []uuid.UUID
-	err := trip.Together(ctx,
+	groupID, freed, err := s.financeRepo.DeleteExpenseAhead(ctx, userID, expenseID)
+	if err == nil {
+		s.publishFinanceEvent("expense:deleted", groupID, expenseID, "expense_id")
+		publishListItemsCharged(ctx, s.hub, groupID, freed...)
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
+	var existing *models.Expense
+	err = trip.Together(ctx,
 		func(ctx context.Context) (err error) {
 			existing, err = s.financeRepo.GetExpenseByID(ctx, expenseID)
 			return err

@@ -47,10 +47,6 @@ func (c *ItemChange) Sayable() bool {
 // trip.ErrWaits says that nothing was saved: a check refused, and the
 // ordinary way is to say which. first goes before everything else.
 func (r *ListRepository) ChangeItemsAhead(ctx context.Context, by uuid.UUID, changes []*ItemChange, first ...trip.Statement) (map[uuid.UUID]models.List, error) {
-	db, ok := r.pool.(*trip.DB)
-	if !ok || !trip.Travels(ctx) {
-		return nil, trip.ErrWaits
-	}
 	var listIDs []uuid.UUID
 	for _, c := range changes {
 		if !slices.Contains(listIDs, c.ListID) {
@@ -70,8 +66,7 @@ func (r *ListRepository) ChangeItemsAhead(ctx context.Context, by uuid.UUID, cha
 	}, `
 		SELECT l.id, l.group_id, l.name, l.type, l.archived_at, l.remind_at, l.reminder_sent_at, l.created_at, l.updated_at
 		FROM lists l
-		WHERE l.id = ANY($1) AND EXISTS (SELECT 1 FROM group_memberships gm
-			WHERE gm.group_id = l.group_id AND gm.user_id = $2 AND `+livesThere+`)`, listIDs, by))
+		WHERE l.id = ANY($1) AND `+livesIn("$2", "l.group_id"), listIDs, by))
 	for len(changes) > 0 {
 		alike := changes[:alikeItemChanges(changes)]
 		changes = changes[len(alike):]
@@ -86,7 +81,7 @@ func (r *ListRepository) ChangeItemsAhead(ctx context.Context, by uuid.UUID, cha
 			all = append(all, deletingItems(alike))
 		}
 	}
-	return lists, db.Ahead(ctx, all...)
+	return lists, ahead(ctx, r.pool, all...)
 }
 
 // alikeItemChanges counts the changes changes starts with that one statement

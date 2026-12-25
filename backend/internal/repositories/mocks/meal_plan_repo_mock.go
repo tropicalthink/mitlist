@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/mock"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/trip"
 )
 
 // MockMealPlanRepo is a mock implementation of repositories.MealPlanRepoIface.
@@ -44,4 +45,18 @@ func (m *MockMealPlanRepo) UpdateMealPlan(ctx context.Context, mp *models.MealPl
 func (m *MockMealPlanRepo) DeleteMealPlan(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
 	return args.Error(0)
+}
+
+// The mock has no database to send anything ahead to.
+
+func (m *MockMealPlanRepo) CreateMealPlanAhead(context.Context, uuid.UUID, *models.MealPlan) error {
+	return trip.ErrWaits
+}
+
+func (m *MockMealPlanRepo) UpdateMealPlanAhead(context.Context, uuid.UUID, uuid.UUID, models.MealPlanPatch) (*models.MealPlan, error) {
+	return nil, trip.ErrWaits
+}
+
+func (m *MockMealPlanRepo) DeleteMealPlanAhead(context.Context, uuid.UUID, uuid.UUID) (*models.MealPlan, error) {
+	return nil, trip.ErrWaits
 }

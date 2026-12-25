@@ -186,49 +186,23 @@ func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	existing, err := h.service.GetMealPlan(r.Context(), user, id)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-
+	patch := models.MealPlanPatch{Slot: req.Slot, Kind: req.Kind, RecipeID: req.RecipeID, Note: req.Note, Servings: req.Servings, CookUserID: req.CookUserID}
 	if req.Date != nil {
 		date, err := time.Parse("2006-01-02", *req.Date)
 		if err != nil {
 			api.RespondError(w, &api.ValidationError{Field: "date", Message: "invalid date format"})
 			return
 		}
-		existing.Date = date
-	}
-	if req.Slot != nil {
-		existing.Slot = *req.Slot
-	}
-	switch {
-	case req.Kind != nil:
-		existing.Kind = *req.Kind
-		existing.RecipeID = req.RecipeID
-		existing.Note = req.Note
-	default:
-		if req.RecipeID != nil {
-			existing.RecipeID = req.RecipeID
-		}
-		if req.Note != nil {
-			existing.Note = req.Note
-		}
-	}
-	if req.Servings != nil {
-		existing.Servings = *req.Servings
-	}
-	if req.CookUserID != nil {
-		existing.CookUserID = req.CookUserID
+		patch.Date = &date
 	}
 
-	if err := h.service.UpdateMealPlan(r.Context(), user, existing); err != nil {
+	mp, err := h.service.PatchMealPlan(r.Context(), user, id, patch)
+	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
 
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, mp)
 }
 
 func (h *MealPlanHandler) DeleteMealPlan(w http.ResponseWriter, r *http.Request) {

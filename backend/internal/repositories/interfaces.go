@@ -211,6 +211,9 @@ type MealPlanRepoIface interface {
 	ListMealPlansByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.MealPlan, error)
 	UpdateMealPlan(ctx context.Context, mp *models.MealPlan) error
 	DeleteMealPlan(ctx context.Context, id uuid.UUID) error
+	CreateMealPlanAhead(ctx context.Context, by uuid.UUID, mp *models.MealPlan) error
+	UpdateMealPlanAhead(ctx context.Context, by, id uuid.UUID, patch models.MealPlanPatch) (*models.MealPlan, error)
+	DeleteMealPlanAhead(ctx context.Context, by, id uuid.UUID) (*models.MealPlan, error)
 }
 
 // TemplateRepo is the interface for template repository operations.
@@ -292,6 +295,8 @@ type FinanceRepoIface interface {
 	GetSplitByID(ctx context.Context, id uuid.UUID) (*models.Split, error)
 	GetSettlementByID(ctx context.Context, id uuid.UUID) (*models.Settlement, error)
 	CreateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error
+	CreateExpenseAhead(ctx context.Context, by uuid.UUID, e *models.Expense, splits []models.Split) error
+	DeleteExpenseAhead(ctx context.Context, by, id uuid.UUID) (groupID uuid.UUID, freed []uuid.UUID, err error)
 	UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error
 	GetGroupBalanceAggregates(ctx context.Context, groupID uuid.UUID) ([]models.BalanceAggregate, error)
 }
@@ -371,6 +376,10 @@ type PinwallRepo interface {
 	DeletePost(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	UpdatePostPosition(ctx context.Context, id uuid.UUID, x, y float64) error
 	UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string, reminder *models.PinwallReminderEdit) error
+	CreatePostAhead(ctx context.Context, p *models.PinwallPost) error
+	UpdatePostAhead(ctx context.Context, by, groupID, id uuid.UUID, edit models.PinwallPostEdit) (*models.PinwallPost, error)
+	UpdatePostPositionAhead(ctx context.Context, by, groupID, id uuid.UUID, x, y float64) (*models.PinwallPost, error)
+	DeletePostAhead(ctx context.Context, by, groupID, id uuid.UUID) error
 }
 
 // CalendarPinwallRepo lists pinwall reminders for calendar aggregation.

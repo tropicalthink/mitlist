@@ -111,9 +111,7 @@ func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expense
 
 // ListsChargedIn answers the lists with an item that expenseID covers.
 func (r *FinanceRepo) ListsChargedIn(ctx context.Context, expenseID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := r.pool.Query(ctx, `
-		SELECT DISTINCT list_id FROM list_items WHERE generated_expense_id = $1 AND deleted_at IS NULL
-	`, expenseID)
+	rows, err := r.pool.Query(ctx, listsChargedIn, expenseID)
 	if err != nil {
 		return nil, err
 	}
@@ -354,19 +352,17 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID
 		return nil, err
 	}
 
-	err = trip.Later(ctx, tx, `DELETE FROM splits WHERE expense_id = $1`, id)
+	err = trip.Later(ctx, tx, deleteSplits, id)
 	if err != nil {
 		return nil, err
 	}
 
-	err = trip.Later(ctx, tx, `
-		INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by)
-		SELECT id, group_id, description, amount, currency, payer_id, created_at, $2 FROM expenses WHERE id = $1`, id, deletedBy)
+	err = trip.Later(ctx, tx, noteExpenseDeleted, id, deletedBy)
 	if err != nil {
 		return nil, err
 	}
 
-	cmd, err := tx.Exec(ctx, `DELETE FROM expenses WHERE id = $1`, id)
+	cmd, err := tx.Exec(ctx, deleteExpense, id)
 	if err != nil {
 		return nil, err
 	}
@@ -981,6 +977,46 @@ func (r *FinanceRepo) GetSettlementByID(ctx context.Context, id uuid.UUID) (*mod
 	}
 	return &s, nil
 }
+
+// CreateExpenseAhead is CreateExpenseWithSplits for by, together with what has
+// to hold for it (see ahead): by and everyone in it live there, and the
+// household counts in e.BaseCurrency.
+func (r *FinanceRepo) CreateExpenseAhead(ctx context.Context, by uuid.UUID, e *models.Expense, splits []models.Split) error {
+	people := expensePeople(e, splits)
+	statements := append([]trip.Statement{liveIn(e.GroupID, append(people, by)...)}, holdHousehold(e.GroupID, e.BaseCurrency, people...)...)
+	return ahead(ctx, r.pool, append(statements, insertingExpense(e, splits)...)...)
+}
+
+// DeleteExpenseAhead is DeleteExpense of one without receipts by someone who
+// lives there and added it, or whose money is in it, together with what has to
+// hold for it (see ahead). It answers with its household and the lists whose
+// lines it covered.
+func (r *FinanceRepo) DeleteExpenseAhead(ctx context.Context, by, id uuid.UUID) (groupID uuid.UUID, freed []uuid.UUID, err error) {
+	return groupID, freed, ahead(ctx, r.pool,
+		trip.Exactly(trip.ErrWaits, 1, oneRow(&groupID), `
+			SELECT e.group_id FROM expenses e
+			WHERE e.id = $1 AND `+livesIn("$2", "e.group_id")+`
+				AND (e.created_by = $2 OR e.payer_id = $2 OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = e.id AND s.user_id = $2))
+				AND NOT EXISTS (SELECT 1 FROM expense_attachments a WHERE a.expense_id = e.id)
+			FOR UPDATE OF e`, id, by),
+		trip.Statement{SQL: listsChargedIn, Args: []any{id}, Rows: func(rows pgx.Rows) (err error) {
+			freed, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			return err
+		}},
+		trip.Statement{SQL: deleteSplits, Args: []any{id}},
+		trip.Statement{SQL: noteExpenseDeleted, Args: []any{id, by}},
+		trip.Statement{SQL: deleteExpense, Args: []any{id}})
+}
+
+const (
+	listsChargedIn = `
+		SELECT DISTINCT list_id FROM list_items WHERE generated_expense_id = $1 AND deleted_at IS NULL`
+	deleteSplits       = `DELETE FROM splits WHERE expense_id = $1`
+	noteExpenseDeleted = `
+		INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by)
+		SELECT id, group_id, description, amount, currency, payer_id, created_at, $2 FROM expenses WHERE id = $1`
+	deleteExpense = `DELETE FROM expenses WHERE id = $1`
+)
 
 // CreateExpenseWithSplits inserts an expense and its splits atomically.
 func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split) error {

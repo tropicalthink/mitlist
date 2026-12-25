@@ -12,8 +12,10 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/replay"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/internal/trip"
 	"github.com/mitlist-app/mitlist/pkg/parsing"
 )
 
@@ -126,6 +128,9 @@ func (s *MealPlanService) readableRecipe(ctx context.Context, userID, recipeID u
 
 // CreateMealPlan creates a new meal plan.
 func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User, mp *models.MealPlan) error {
+	if err := s.createMealPlanAhead(ctx, user, mp); !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
 	if err := s.requireMembership(ctx, user.ID, mp.GroupID); err != nil {
 		return err
 	}
@@ -137,12 +142,7 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 			return err
 		}
 	}
-	if mp.Slot == "" {
-		mp.Slot = "dinner"
-	}
-	if mp.Servings == 0 {
-		mp.Servings = 1
-	}
+	mealDefaults(mp)
 	if done, err := createOnce(ctx, "meal plan", &mp.ID, func(id uuid.UUID) error {
 		made, err := s.mealPlanRepo.GetMealPlanByID(ctx, id)
 		if err == nil {
@@ -160,9 +160,71 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if err := s.mealPlanRepo.CreateMealPlan(ctx, mp); err != nil {
 		return err
 	}
-	publishDomainEvent(s.hub, "meal_plan:created", mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
-	s.notifyChanged(ctx, user.ID, mp)
+	s.tell(ctx, "meal_plan:created", user, mp)
 	return nil
+}
+
+func mealDefaults(mp *models.MealPlan) {
+	if mp.Slot == "" {
+		mp.Slot = "dinner"
+	}
+	if mp.Servings == 0 {
+		mp.Servings = 1
+	}
+}
+
+// createMealPlanAhead makes a meal in one round trip where nothing about it
+// has to be looked up first (trip.ErrWaits).
+func (s *MealPlanService) createMealPlanAhead(ctx context.Context, user *models.User, mp *models.MealPlan) error {
+	meal := *mp
+	meal.CreatedBy = &user.ID
+	if meal.ID = replay.Next(ctx, "meal plan"); meal.ID == uuid.Nil || validateMealEntry(&meal) != nil {
+		return trip.ErrWaits
+	}
+	if mealDefaults(&meal); checkServings(meal.Servings) != nil {
+		return trip.ErrWaits
+	}
+	if err := s.mealPlanRepo.CreateMealPlanAhead(ctx, user.ID, &meal); err != nil {
+		return err
+	}
+	*mp = meal
+	s.tell(ctx, "meal_plan:created", user, mp)
+	return nil
+}
+
+// tell says what user did to a meal.
+func (s *MealPlanService) tell(ctx context.Context, event string, user *models.User, mp *models.MealPlan) {
+	publishDomainEvent(s.hub, event, mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
+	s.notifyChanged(ctx, user.ID, mp)
+}
+
+// PatchMealPlan makes an edit of a meal and answers with it.
+func (s *MealPlanService) PatchMealPlan(ctx context.Context, user *models.User, id uuid.UUID, patch models.MealPlanPatch) (*models.MealPlan, error) {
+	// What the edit sets is checked by itself, on a meal that is fine.
+	alone := models.MealPlan{Kind: models.MealKindLeftovers, Servings: 1}
+	patch.Apply(&alone)
+	if validateMealEntry(&alone) == nil && checkServings(alone.Servings) == nil {
+		checked := patch
+		if patch.Kind != nil {
+			checked.Kind, checked.RecipeID = &alone.Kind, alone.RecipeID
+		}
+		if checked.Note = alone.Note; checked.Note == nil && patch.Note != nil {
+			checked.Note = new(string) // nothing but spaces: no note
+		}
+		mp, err := s.mealPlanRepo.UpdateMealPlanAhead(ctx, user.ID, id, checked)
+		if err == nil {
+			s.tell(ctx, "meal_plan:updated", user, mp)
+		}
+		if !errors.Is(err, trip.ErrWaits) {
+			return mp, err
+		}
+	}
+	mp, err := s.GetMealPlan(ctx, user, id)
+	if err != nil {
+		return nil, err
+	}
+	patch.Apply(mp)
+	return mp, s.UpdateMealPlan(ctx, user, mp)
 }
 
 // validatePlan refuses a plan that serves nobody or is cooked by someone
@@ -207,9 +269,16 @@ func validateMealEntry(mp *models.MealPlan) error {
 	return nil
 }
 
-func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
-	if mp.Servings <= 0 || mp.Servings > maxPlanServings {
+func checkServings(n int) error {
+	if n <= 0 || n > maxPlanServings {
 		return &api.ValidationError{Field: "servings", Message: fmt.Sprintf("servings must be between 1 and %d", maxPlanServings)}
+	}
+	return nil
+}
+
+func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
+	if err := checkServings(mp.Servings); err != nil {
+		return err
 	}
 	if mp.CookUserID != nil {
 		cook, err := memberNamed(ctx, s.groupRepo, mp.GroupID, *mp.CookUserID)
@@ -292,7 +361,14 @@ func (s *MealPlanService) UpdateMealPlan(ctx context.Context, user *models.User,
 
 // DeleteMealPlan removes a meal plan.
 func (s *MealPlanService) DeleteMealPlan(ctx context.Context, user *models.User, mealPlanID uuid.UUID) error {
-	mp, err := s.mealPlanRepo.GetMealPlanByID(ctx, mealPlanID)
+	mp, err := s.mealPlanRepo.DeleteMealPlanAhead(ctx, user.ID, mealPlanID)
+	if err == nil {
+		s.tell(ctx, "meal_plan:deleted", user, mp)
+	}
+	if !errors.Is(err, trip.ErrWaits) {
+		return err
+	}
+	mp, err = s.mealPlanRepo.GetMealPlanByID(ctx, mealPlanID)
 	if err != nil {
 		if err.Error() == "meal plan not found" {
 			return api.ErrNotFound
