@@ -21,7 +21,12 @@ const (
 	TokenTypeAccess  = "access"
 	TokenTypeRefresh = "refresh"
 
-	refreshTokenLifetime = 7 * 24 * time.Hour
+	// A session lasts a year from its last use. An account's used to end after
+	// a week away, so a household that skipped a week had to sign in again,
+	// and a guest who saved their account stayed signed in for less long than
+	// before. A browser that was not asked to remember keeps the week
+	// (handlers.AuthHandler.Refresh).
+	refreshTokenLifetime = 365 * 24 * time.Hour
 	guestRefreshLifetime = 365 * 24 * time.Hour
 	sessionTimeout       = 5 * time.Second
 
