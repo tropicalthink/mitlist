@@ -172,6 +172,29 @@ void main() {
           {'ticked_by_expense_id': _expense});
     });
 
+    test('a tick sent before the server could be asked gets its receipt after',
+        () async {
+      final id = await onServer('Milk');
+      // Opened again, without an answer yet.
+      receiptInk = null;
+      repo = ListRepository(db: db, remote: remote, autoSync: false)
+        ..receiptInkLookup = () async => receiptInk;
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: _expense);
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.single.req.toJson(),
+          isNot(contains('ticked_by_expense_id')),
+          reason: 'the tick never waits for it');
+
+      receiptInk = true;
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.last.req.toJson(),
+          {'ticked_by_expense_id': _expense});
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls, hasLength(2));
+    });
+
     test('a receipt saved in the moment the outbox begins to send', () async {
       await db.close();
       final slow = _Interrupted();

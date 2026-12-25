@@ -3261,27 +3261,40 @@ class ListRepository {
       );
 
   /// Lines whose add goes out without a link the server could know, because
-  /// it had not said that it takes links.
-  final Set<String> _linksUntold = {};
+  /// it had not said that it takes links, and ticks that go without their
+  /// receipt because it had not said that it keeps those.
+  final Set<String> _linksUntold = {}, _receiptsUntold = {};
 
-  /// The server takes links after all: it is told those of [_linksUntold].
-  Future<void> _tellLinks() => _db.transaction(() async {
-        for (final id in _linksUntold.map(resolveItemId)) {
+  /// The server takes links, or receipts, after all: it is told [untold].
+  Future<void> _tellLinks(Set<String> untold) => _db.transaction(() async {
+        for (final id in untold.map(resolveItemId)) {
           final row = await (_db.select(_db.listItemsTable)
                 ..where((t) => t.id.equals(id)))
               .getSingleOrNull();
           if (row == null) continue;
           final patch = {
-            if (row.forMealPlanId case final meal? when isApiUuid(meal))
-              'for_meal_plan_id': meal,
-            if (row.forChoreId case final chore? when isApiUuid(chore))
-              'for_chore_id': chore,
+            if (identical(untold, _receiptsUntold)) ...{
+              if (row.tickedByExpenseId case final receipt?
+                  when await _serverMayKnow(receipt))
+                'ticked_by_expense_id': receipt,
+            } else ...{
+              if (row.forMealPlanId case final meal? when isApiUuid(meal))
+                'for_meal_plan_id': meal,
+              if (row.forChoreId case final chore? when isApiUuid(chore))
+                'for_chore_id': chore,
+            },
           };
           if (patch.isEmpty) continue;
           await _enqueueLink(_db, listId: row.listId, itemId: id, patch: patch);
         }
-        _linksUntold.clear();
+        untold.clear();
       });
+
+  /// An expense saved on this device has an id shaped like the server's: it
+  /// is still local while its create is queued.
+  Future<bool> _serverMayKnow(String expenseId) async =>
+      isApiUuid(expenseId) &&
+      await _db.pendingOpCountForEntity('createExpense', expenseId) == 0;
 
   /// Once a pass knows its ops and before it sends any (done sooner, a line
   /// queued in between went out naming an expense only this device knew, and
@@ -3326,17 +3339,16 @@ class ListRepository {
           if (patch is! Map) continue;
           var changed = withhold(
               patch, const ['for_meal_plan_id', 'for_chore_id'], op.entityId);
-          // A tick's receipt (plans/072 thread 3), the same way. An expense
-          // saved on this device has an id shaped like the server's: it is
-          // still local while its create is queued.
-          final receipt = patch['ticked_by_expense_id'];
-          if (receipt is String &&
-              !(_receiptInk &&
-                  isApiUuid(receipt) &&
-                  await _db.pendingOpCountForEntity('createExpense', receipt) ==
-                      0)) {
-            patch.remove('ticked_by_expense_id');
-            changed = true;
+          // A tick's receipt (plans/072 thread 3), the same way.
+          if (patch['ticked_by_expense_id'] case final String receipt) {
+            final known = await _serverMayKnow(receipt);
+            if (!known || !_receiptInk) {
+              if (known && op.entityId != null) {
+                _receiptsUntold.add(op.entityId!);
+              }
+              patch.remove('ticked_by_expense_id');
+              changed = true;
+            }
           }
           if (changed) await _db.setOutboxPayload(op.id, payload!);
         }
@@ -3350,14 +3362,17 @@ class ListRepository {
       } catch (_) {
         // Unknown: links wait on the device, the lines go out without them.
       }
-      if (_itemLinks && _linksUntold.isNotEmpty) await _tellLinks();
+      if (_itemLinks && _linksUntold.isNotEmpty) await _tellLinks(_linksUntold);
     }
     final receipts = receiptInkLookup;
     if (receipts != null && !_receiptInk) {
       try {
         _receiptInk = await receipts() == true;
       } catch (_) {
-        // Unknown: the receipt stays on the device.
+        // Unknown: the receipt waits on the device, the tick goes without.
+      }
+      if (_receiptInk && _receiptsUntold.isNotEmpty) {
+        await _tellLinks(_receiptsUntold);
       }
     }
   }

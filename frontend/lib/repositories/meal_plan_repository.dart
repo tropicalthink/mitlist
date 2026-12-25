@@ -195,9 +195,10 @@ class MealPlanRepository {
   /// Production hook for the sync session; see [_afterLocalWrite].
   final void Function()? _onLocalWrite;
 
-  /// Whether the server takes leftovers and eating out (`meal_plan_entries`);
-  /// null when it could not be asked. Without it, the server is taken to.
-  final Future<bool?> Function()? _entriesSupported;
+  /// Whether the server takes leftovers and eating out (`meal_plan_entries`).
+  /// Throws when it cannot be asked now, and the meal waits. Without it, the
+  /// server is taken to.
+  final Future<bool> Function()? _entriesSupported;
 
   /// What [OutboxOp.lastError] holds for a meal the server cannot save: a
   /// leftovers or eating-out night queued for a server too old to take it.
@@ -249,7 +250,7 @@ class MealPlanRepository {
     Uuid? uuid,
     bool autoSync = true,
     void Function()? onLocalWrite,
-    Future<bool?> Function()? entriesSupported,
+    Future<bool> Function()? entriesSupported,
   })  : _db = db,
         _remote = remote,
         _uuid = uuid ?? const Uuid(),

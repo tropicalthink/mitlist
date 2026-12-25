@@ -97,24 +97,11 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
   repo.purchasePeerLinksLookup =
       () => ref.read(purchasePeerLinksProvider.future);
   // What a line is for goes only to a server that takes it (plans/072).
-  var askedAgain = false;
-  repo.itemLinksLookup = () async {
-    bool? links(Map<String, dynamic>? answer) =>
-        answer == null ? null : answer['item_links'] == true;
-    final known = links(await ref.read(serverProvidersAnswerProvider.future));
-    if (known == true || (known == false && askedAgain)) return known;
-    // Asked before the server was updated: ask once more this run. Never
-    // answered (the app opened offline): ask at each sync until it does.
-    if (known == false) askedAgain = true;
-    return links(await ref.refresh(serverProvidersAnswerProvider.future));
-  };
+  // Asked at each sync until the server answers.
+  repo.itemLinksLookup = () => serverTakes(ref, 'item_links');
   // Which receipt ticked a line goes only to a server that keeps it
   // (plans/072 thread 3).
-  repo.receiptInkLookup = () async =>
-      switch (await ref.read(serverProvidersAnswerProvider.future)) {
-        null => null,
-        final answer => answer['receipt_ink'] == true,
-      };
+  repo.receiptInkLookup = () => serverTakes(ref, 'receipt_ink');
   ref.onDispose(repo.dispose);
   return repo;
 });

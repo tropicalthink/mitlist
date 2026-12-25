@@ -1,7 +1,9 @@
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/api_level.dart';
 import '../services/api_client.dart';
+import '../services/response_cache_interceptor.dart';
 
 /// Which sign-in methods the backend offers. `password` covers the whole
 /// email + password surface: login, registration, reset and change-password.
@@ -56,12 +58,60 @@ final serverProvidersAnswerProvider = FutureProvider<Map<String, dynamic>?>((
     final response = await dio.get('/oauth/providers');
     final data = response.data;
     final answer = data is Map ? data.cast<String, dynamic>() : null;
+    if (response.extra[ResponseCacheInterceptor.fromCacheExtra] != true) {
+      ref.read(_saidProvider).answer = answer;
+    }
     ServerFit.current = ServerFit.of(answer);
     return answer;
   } catch (_) {
     return null;
   }
 });
+
+/// What the server itself answered to `/oauth/providers` in this run of the
+/// app, not a copy saved in an earlier one.
+class _Said {
+  Map<String, dynamic>? answer;
+  Future<Map<String, dynamic>>? asking;
+}
+
+final _saidProvider = Provider<_Said>((ref) {
+  ref.watch(dioProvider); // Another server, another answer.
+  return _Said();
+});
+
+/// Whether the server takes what [feature] names in its answer to
+/// `/oauth/providers`: for a change that is given up, or goes out without
+/// something for good, where it does not. What the app knows may be an answer
+/// it saved before the server was updated, so only a yes is taken from that,
+/// and a no from the server itself: the one it gave in this run, or with
+/// [now] the one it gives now. Throws when it cannot be asked.
+Future<bool> serverTakes(Ref ref, String feature, {bool now = false}) async {
+  final known = await ref.read(serverProvidersAnswerProvider.future);
+  if (known?[feature] == true) return true;
+  final said = ref.read(_saidProvider);
+  if (said.answer case final answer? when !now) return answer[feature] == true;
+  final answer = await (said.asking ??= () async {
+    try {
+      final response = await ref.read(dioProvider).get('/oauth/providers',
+          options: Options(
+              extra: {ResponseCacheInterceptor.liveOnlyExtra: true},
+              // One without even this route takes nothing.
+              validateStatus: (status) =>
+                  status == 404 ||
+                  status != null && status >= 200 && status < 300));
+      final data = response.data;
+      return said.answer =
+          data is Map ? data.cast<String, dynamic>() : const {};
+    } finally {
+      said.asking = null;
+    }
+  }());
+  final takes = answer[feature] == true;
+  // Updated meanwhile: the screens offer what it can do now.
+  if (takes) ref.invalidate(serverProvidersAnswerProvider);
+  return takes;
+}
 
 /// Whether the app or the server is behind the other.
 final serverFitProvider = Provider<ServerFit>((ref) =>
