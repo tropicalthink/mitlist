@@ -105,6 +105,29 @@ func (s *Service) SendToUserReach(userID uuid.UUID, payload string) (int, error)
 	return 0, errors.Join(deliveryErrors...)
 }
 
+// HaveDevices says which of userIDs have a browser or phone a push can go to.
+func (s *Service) HaveDevices(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	have := map[uuid.UUID]bool{}
+	browsers, err := s.authRepo.ListPushSubscriptionsByUserIDs(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for id := range browsers {
+		have[id] = true
+	}
+	if s.mobile == nil {
+		return have, nil
+	}
+	phones, err := s.authRepo.ListDeviceTokensByUserIDs(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for id := range phones {
+		have[id] = true
+	}
+	return have, nil
+}
+
 // BroadcastToGroup broadcasts a push notification to all members of a group.
 func (s *Service) BroadcastToGroup(groupID uuid.UUID, payload string) error {
 	return s.broadcastExcluding(groupID, uuid.Nil, payload)
