@@ -137,7 +137,9 @@ func toppingUp(c *ItemChange) []trip.Statement {
 	return []trip.Statement{
 		lockingItemName(line.ListID, line.Name, line.Unit),
 		trip.Check(trip.ErrWaits, `NOT EXISTS (SELECT 1 FROM list_items WHERE `+openItemOfName+` AND quantity + $4 > $5)`, append(name, line.Quantity, c.Max)...),
-		{SQL: `UPDATE list_items SET ` + topUpSets("$4", "$5", "$6", "$7", "$8") + ` WHERE id = (` + open + `) RETURNING ` + listItemColumns,
+		// The line once more beside its id: another phone may just be ticking
+		// or deleting it, which this waits for.
+		{SQL: `UPDATE list_items SET ` + topUpSets("$4", "$5", "$6", "$7", "$8") + ` WHERE id = (` + open + `) AND ` + openItemOfName + ` RETURNING ` + listItemColumns,
 			Args: append(name, line.Quantity, line.Note, line.CanonicalItemID, line.ForMealPlanID, line.ForChoreID),
 			Rows: readItems([]*ItemChange{c})},
 		insert,
