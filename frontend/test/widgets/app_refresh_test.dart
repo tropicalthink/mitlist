@@ -53,6 +53,12 @@ void main() {
     expect(find.byType(BrandSpinner), findsNothing);
   });
 
+  testWidgets('a page nobody pulled goes away without a word', (tester) async {
+    await open(tester);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the tail turns with the pull: once round when it is all the way',
       (tester) async {
     final page = await open(tester);

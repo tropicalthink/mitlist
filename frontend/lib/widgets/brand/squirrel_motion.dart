@@ -45,11 +45,8 @@ class SquirrelMotion extends StatefulWidget {
 
 class _SquirrelMotionState extends State<SquirrelMotion>
     with TickerProviderStateMixin {
-  late final _at = AnimationController(vsync: this);
-  late final _in = AnimationController(
-    vsync: this,
-    duration: MitlistAnimations.micro,
-  )..addStatusListener((_) => setState(() {}));
+  late final AnimationController _at;
+  late final AnimationController _in;
 
   SquirrelFilm? _film;
   bool _asked = false;
@@ -57,6 +54,16 @@ class _SquirrelMotionState extends State<SquirrelMotion>
 
   /// A tap that came before the trick could play.
   bool _owed = false;
+
+  // Made here and not at their first use: where the film never came that would
+  // be [dispose], where it is too late to ask for a ticker.
+  @override
+  void initState() {
+    super.initState();
+    _at = AnimationController(vsync: this);
+    _in = AnimationController(vsync: this, duration: MitlistAnimations.micro)
+      ..addStatusListener((_) => setState(() {}));
+  }
 
   @override
   void didChangeDependencies() {
