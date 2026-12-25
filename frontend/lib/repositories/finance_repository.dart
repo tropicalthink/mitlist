@@ -123,14 +123,15 @@ class FinanceRepository {
         offset == 0 ? await _db.getExpensesByGroupOnce(groupId) : null;
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
-    final expenses = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listExpenses(groupId, limit: limit, offset: offset));
-    api.FinanceSummary? summary;
-    if (offset == 0) {
+    final answers = await Future.wait<Object>([
+      ResponseCacheInterceptor.liveOnly(
+          () => _remote.listExpenses(groupId, limit: limit, offset: offset)),
       // An unchanged summary is still written: one row, and it lays the
       // server's figures back over any optimistic ones a refused op left.
-      summary = await _remote.getFinanceSummary(groupId);
-    }
+      if (offset == 0) _remote.getFinanceSummary(groupId),
+    ]);
+    final expenses = answers.first as List<api.Expense>;
+    final summary = offset == 0 ? answers.last as api.FinanceSummary : null;
     // The server's answer is the one this device last applied, and nothing
     // was written here since: applying it again would change nothing.
     final unchanged = offset == 0 &&

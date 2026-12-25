@@ -13,6 +13,7 @@ import 'providers/outbox_provider.dart';
 import 'services/api_client.dart' show dioProvider;
 import 'services/canonical_display.dart' show setGroceryDisplayLang;
 import 'services/device_time_zone.dart';
+import 'services/dio_platform.dart' show renewServerConnections;
 import 'services/server_language_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/account_provider.dart';
@@ -59,6 +60,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   StreamSubscription? _fcmTapSub;
   StreamSubscription<bool>? _connectivitySub;
   bool _wasOffline = false;
+  bool _wasPaused = false;
   bool _deferredInitDone = false;
   Future<void> _languageReport = Future.value();
 
@@ -302,6 +304,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      _wasPaused = true;
       // Nothing in the background reads live updates (widgets get pushes),
       // and an open stream wakes the phone for every keep-alive. Resume
       // reopens it and replays what was missed.
@@ -329,6 +332,9 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       ref.read(homeWidgetsControllerProvider).valueOrNull?.onPaused();
     }
     if (state == AppLifecycleState.resumed) {
+      // The OS takes a paused app's connections away without telling it.
+      if (_wasPaused) renewServerConnections();
+      _wasPaused = false;
       // Whatever the connectivity service believes right now was learned before
       // we lost the foreground, when the OS may have been holding our network
       // down. Clear it first so the drain below decides on a fresh probe.
