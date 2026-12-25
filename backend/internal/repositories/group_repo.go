@@ -568,9 +568,9 @@ func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMember
 	if _, err := db.Exec(ctx, `
 		UPDATE meal_plans mp
 		SET cook_user_id = NULL, updated_at = now()
-		FROM unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
-		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id
-		  AND mp.date >= (now() AT TIME ZONE household_time_zone(mp.group_id))::date`, groupIDs, userIDs); err != nil {
+		FROM (SELECT DISTINCT group_id, user_id, (now() AT TIME ZONE household_time_zone(group_id))::date AS today
+		      FROM unnest($1::uuid[], $2::uuid[]) AS u(group_id, user_id)) e
+		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id AND mp.date >= e.today`, groupIDs, userIDs); err != nil {
 		return fmt.Errorf("release former members' dinners: %w", err)
 	}
 	return nil

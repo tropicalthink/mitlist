@@ -82,7 +82,7 @@ func LoadRotationContext(ctx context.Context, db DBTX, groupID uuid.UUID, today 
 	open := func(ctx context.Context) error {
 		rows, err := db.Query(ctx, `
 			SELECT ca.chore_id, ca.user_id,
-				(COALESCE(ca.due_date, NOW()) AT TIME ZONE household_time_zone(c.group_id))::date,
+				(COALESCE(ca.due_date, NOW()) AT TIME ZONE `+householdtime.SQL("$1")+`)::date,
 				COALESCE(c.effort, $2)::INTEGER
 			FROM chore_assignments ca
 			INNER JOIN chores c ON c.id = ca.chore_id
@@ -107,7 +107,7 @@ func LoadRotationContext(ctx context.Context, db DBTX, groupID uuid.UUID, today 
 	done := func(ctx context.Context) error {
 		rows, err := db.Query(ctx, `
 			SELECT cc.completed_by,
-				(cc.completed_at AT TIME ZONE household_time_zone(c.group_id))::date,
+				(cc.completed_at AT TIME ZONE `+householdtime.SQL("$1")+`)::date,
 				SUM(COALESCE(c.effort, $3))::INTEGER
 			FROM chore_completions cc
 			INNER JOIN chore_assignments ca ON ca.id = cc.assignment_id
