@@ -53,6 +53,10 @@ abstract class Surroundings {
   void note(String line);
   void wrong(String what);
 
+  /// Every request of an app, as it leaves the phone: whether it gets
+  /// anywhere is the network's to say.
+  void leaves(AppRun run, RequestOptions options, List<Uint8List>? body);
+
   /// Every answer of a server, as it leaves it.
   void heard(AppRun run, RequestOptions options, List<Uint8List>? body,
       int status, Uint8List answer);
@@ -511,6 +515,7 @@ class _Wire implements HttpClientAdapter {
     final random = around.timing;
     final body = await requestStream?.toList();
     await _run.whileAlive();
+    around.leaves(_run, options, body);
     if (!phone.online) _gone(options, 'storm: no network');
     final write = options.method != 'GET';
     final what = '${options.method} ${options.uri.path}';

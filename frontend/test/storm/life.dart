@@ -627,8 +627,26 @@ class Life implements Surroundings {
   static final _wire =
       _wireAll || Platform.environment['APP_STORM_WIRE'] == '1';
 
-  /// Every id a server's answer held.
+  /// Every id a server's answer held, and what [leaves] adds.
   final Set<String> _given = {};
+
+  /// A cook's id is the phone's own and stays its id on the server. Once
+  /// its record has left the phone the server may know it, whether or not
+  /// an answer came, or the request got anywhere: taking that cook back then
+  /// has to name it, and a server that never heard of it says so and nothing
+  /// is lost. Taking back one whose record never left still names an id the
+  /// server cannot know.
+  @override
+  void leaves(AppRun run, RequestOptions options, List<Uint8List>? body) {
+    if (options.method != 'POST' ||
+        body == null ||
+        !options.uri.path.endsWith('/cooks')) {
+      return;
+    }
+    final cook =
+        _json(utf8.decode([for (final b in body) ...b], allowMalformed: true));
+    if (cook case {'id': final String id}) _given.add(id);
+  }
 
   static Object? _json(String text) {
     try {
