@@ -8,7 +8,8 @@ import 'dart:io';
 ///
 /// APP_STORM_WORLD names the file of a world that already stands (see
 /// TestServe); without it one is started here, which needs Go and
-/// TEST_DATABASE_URL, and ended with the test.
+/// TEST_DATABASE_URL, and ended with the test. APP_STORM_OLD_WORLD names one
+/// that stands on an older release (STORM_OLD).
 class World {
   World._(this.nodes, this.control, this._process, this._file);
 
@@ -18,9 +19,13 @@ class World {
   final File? _file;
   final HttpClient _http = HttpClient()..maxConnectionsPerHost = 64;
 
-  static Future<World> open() async {
+  /// The release a self-host may still run, and the newest app meets there.
+  static const oldRelease = 'v1.0.5';
+
+  /// [old]: a world on the server of [oldRelease], until [upgrade].
+  static Future<World> open({bool old = false}) async {
     final env = Platform.environment;
-    final standing = env['APP_STORM_WORLD'];
+    final standing = env[old ? 'APP_STORM_OLD_WORLD' : 'APP_STORM_WORLD'];
     if (standing != null && standing.isNotEmpty) {
       return _read(File(standing), null, null);
     }
@@ -40,6 +45,7 @@ class World {
       workingDirectory: env['APP_STORM_BACKEND'] ?? '../backend',
       environment: {
         'MITLIST_STORM': '1',
+        if (old) 'STORM_OLD': oldRelease,
         'STORM_SERVE': file.path,
         'STORM_SERVE_PARENT': '$pid',
       },
@@ -150,6 +156,13 @@ class World {
   /// Runs a job now, on one of the servers.
   Future<void> job(String name, {int node = 0}) =>
       _tell('/job?node=$node&name=$name');
+
+  /// The older servers end, and this checkout's stand in their place, on the
+  /// same database.
+  Future<void> upgrade() => _tell('/upgrade');
+
+  /// Everything begins again: an empty database, on the older servers.
+  Future<void> renew() => _tell('/renew');
 
   /// What the servers logged since this was last asked.
   Future<String> logs() => _tell('/logs');

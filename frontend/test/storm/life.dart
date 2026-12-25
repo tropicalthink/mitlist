@@ -61,6 +61,11 @@ enum Mix {
   /// sending, reading and hearing the live stream for itself, opened,
   /// closed and reloaded at any moment. With the bad network, too.
   tabs,
+
+  /// A self-host that was not updated: all rounds but the last are lived on
+  /// the server of World.oldRelease, with the bad network, and then the
+  /// server is updated under the open apps.
+  old,
 }
 
 const _kinds = {
@@ -240,12 +245,7 @@ class Seat {
           }
         });
         _closing.add(heard.cancel);
-        for (final tab in const [
-          'money', 'bills', 'chores', 'recipes', 'meals', 'notes', //
-          'household', 'list',
-        ]) {
-          unawaited(_read(tab));
-        }
+        unawaited(readAll());
         return true;
       }) ??
       false;
@@ -260,6 +260,15 @@ class Seat {
     }
     _closing.clear();
   }
+
+  /// Every tab, read from the server.
+  Future<void> readAll() => Future.wait([
+        for (final tab in const [
+          'money', 'bills', 'chores', 'recipes', 'meals', 'notes', //
+          'household', 'list',
+        ])
+          run.inside(() => _read(tab)),
+      ]);
 
   Future<void> _read(String what) async {
     try {
@@ -355,7 +364,7 @@ class Seat {
 }
 
 /// One made-up household, from its first day until the last quiet moment.
-class Life implements Surroundings {
+class Life extends Surroundings {
   Life(this.world, this.seed, this.mix, {this.rounds = 3, this.steps = 14})
       : plan = Random(seed),
         timing = Random(seed ^ 0x5bd1e995);
@@ -373,6 +382,33 @@ class Life implements Surroundings {
 
   /// The days meals are planned on.
   static const days = 28;
+
+  /// The server is an older one, until [upgraded].
+  late bool old = mix == Mix.old;
+
+  /// The runs that were open while it was: what such a run has learned of
+  /// the server's features it may keep to until the app is opened again.
+  final Set<AppRun> _metTheOld = {};
+
+  /// Lines whose dinner or chore, and lines whose receipt, were said to an
+  /// older server, or by a run that takes this one for it. Such a server
+  /// has no place for either, so they stay on the phone that said them, for
+  /// good: they are asked of nobody else.
+  final Set<String> _forUntold = {}, _receiptUntold = {};
+  bool _untold(Seat s) => old || _metTheOld.contains(s.run);
+
+  /// Dinners eaten out that an older server cannot save. The phone keeps
+  /// each as a failed change, and its person sends it again once the server
+  /// was updated.
+  final Set<String> _outUnsaved = {};
+
+  /// What an older server has no place for at all: the phones keep it.
+  bool _keptBack(String kind, String tag) =>
+      old && (kind == 'cook' || _outUnsaved.contains(tag));
+
+  /// On an older server the household has an admin, whoever made it, and
+  /// some things are theirs alone.
+  bool _may(Seat s) => !old || s.person == people.first;
 
   final List<String> story = [];
   final List<String> faults = [];
@@ -425,8 +461,13 @@ class Life implements Surroundings {
       for (final s in e.splits ?? const <Split>[])
         '${who(s.userId)} ${s.amount}'
     ]..sort();
-    return _named('expense', e.description, e.id,
-        '${e.amount} paid by ${who(e.payerId)}, split ${splits.join(', ')}',
+    return _named(
+        'expense',
+        e.description,
+        e.id,
+        '${e.amount} paid by ${who(e.payerId)}'
+            // The list of an older server does not say it.
+            '${old ? '' : ', split ${splits.join(', ')}'}',
         cents: e.amount);
   }
 
@@ -506,18 +547,21 @@ class Life implements Surroundings {
       held.contains(id) ? id : null;
 
   /// A line of the shopping list, and what it is for.
-  Shown? ofLine(ListItem i, Set<String> held) => _named(
-          'line',
-          i.name,
-          i.id,
-          '${i.checked ? 'ticked' : 'open'} for the meal ${_id(_there(i.forMealPlanId, held))}, '
-              'the chore ${_id(_there(i.forChoreId, held))}, by the receipt '
-              '${_id(i.tickedByExpenseId)}',
-          links: {
-            'meal': i.forMealPlanId,
-            'chore': i.forChoreId,
-            'receipt': i.tickedByExpenseId,
-          });
+  Shown? ofLine(ListItem i, Set<String> held) {
+    final tag = named(i.name)?.tag;
+    final untold = _forUntold.contains(tag);
+    final meal = untold ? null : i.forMealPlanId;
+    final chore = untold ? null : i.forChoreId;
+    final receipt = _receiptUntold.contains(tag) ? null : i.tickedByExpenseId;
+    return _named(
+        'line',
+        i.name,
+        i.id,
+        '${i.checked ? 'ticked' : 'open'} for the meal ${_id(_there(meal, held))}, '
+            'the chore ${_id(_there(chore, held))}, by the receipt '
+            '${_id(receipt)}',
+        links: {'meal': meal, 'chore': chore, 'receipt': receipt});
+  }
 
   Shown? ofHome(Group h) => _named('household', h.name, h.id, h.currency);
 
@@ -574,8 +618,9 @@ class Life implements Surroundings {
       for (final r in await rows('/recipes?$at&limit=100'))
         ofRecipe(Recipe.fromJson(r)),
       for (final m in dinners) ofMeal(m),
-      for (final c in await rows('/recipes/cooks?$at'))
-        ofCook(RecipeCook.fromJson(c), there),
+      if (!old)
+        for (final c in await rows('/recipes/cooks?$at'))
+          ofCook(RecipeCook.fromJson(c), there),
       for (final n in await rows('/pinwall/posts?$at&limit=100'))
         ofNote(PinwallPost.fromJson(n)),
       for (final i in await rows('/lists/$listId/items?limit=500'))
@@ -625,7 +670,10 @@ class Life implements Surroundings {
       note('    ${run.label} > $what $sent -> $status '
           '${said().length > 300 ? said().substring(0, 300) : said()}');
     }
-    if (status >= 500 && status != 503) {
+    if (status >= 500 && status != 503 && old) {
+      // Nobody mends that server any more: the app has to live with it.
+      note('  the older server answered $status to $what: ${said()}');
+    } else if (status >= 500 && status != 503) {
       wrong('the server answered $status to $what: ${said()}');
     } else if (status >= 400 &&
         options.method != 'GET' &&
@@ -841,7 +889,7 @@ class Life implements Surroundings {
   Future<bool> _addExpense(Seat s) async {
     if (count('expense') >= 30) return false;
     final t = born('x', s);
-    final payer = pick(livingIds);
+    final payer = _may(s) ? pick(livingIds) : s.me;
     say(s, 'adds the expense ${t.text}, paid by ${who(payer)}');
     await s.run.does(
         'adding an expense',
@@ -868,7 +916,11 @@ class Life implements Surroundings {
         () => s.money.updateExpenseOfflineFirst(
             e.id,
             UpdateExpenseRequest(
-                description: t.text, amount: t.cents, baseAmount: t.cents)));
+                description: t.text,
+                amount: t.cents,
+                // The form leaves it out where the server does not say
+                // expense_split_edit.
+                baseAmount: _untold(s) ? null : t.cents)));
     return true;
   }
 
@@ -876,7 +928,7 @@ class Life implements Surroundings {
     // Delete is offered to whoever added it or has money in it (D-82).
     final rows = [
       for (final e in await _expenses(s))
-        if (e.deletableBy(s.me) == true) e
+        if (old ? _may(s) : e.deletableBy(s.me) == true) e
     ];
     if (rows.isEmpty) return false;
     final e = pick(rows);
@@ -997,7 +1049,7 @@ class Life implements Surroundings {
   Future<bool> _deleteBill(Seat s) async {
     final rows = [
       for (final b in await _bills(s))
-        if (b.deletableBy(s.me) == true) b
+        if (old ? _may(s) : b.deletableBy(s.me) == true) b
     ];
     if (rows.isEmpty) return false;
     final b = pick(rows);
@@ -1018,11 +1070,15 @@ class Life implements Surroundings {
             groupId: g,
             name: t.text,
             frequency: 'weekly',
+            effort: _effort(t),
             rotationType: 'round-robin',
             startDate: DateTime.now().toUtc(),
             assignmentConfig: livingIds)));
     return true;
   }
+
+  /// How much work a chore is, which an older server refuses.
+  int? _effort(Thing t) => mix == Mix.old ? 1 + t.v % 3 : null;
 
   Future<List<CurrentChore>> _chores(Seat s) async => [
         for (final c in await s.current)
@@ -1037,8 +1093,8 @@ class Life implements Surroundings {
     say(s, 'renames the chore "${c.chore.name}" to ${t.text}');
     await s.run.does(
         'renaming a chore',
-        () => s.chores
-            .updateOfflineFirst(c.chore, UpdateChoreRequest(name: t.text)));
+        () => s.chores.updateOfflineFirst(
+            c.chore, UpdateChoreRequest(name: t.text, effort: _effort(t))));
     return true;
   }
 
@@ -1141,6 +1197,7 @@ class Life implements Surroundings {
     final Recipe? r = rows.isEmpty || plan.nextInt(6) == 0 ? null : pick(rows);
     final t = born('m', s, n: _nextDay++, v: 2);
     if (r != null) t.links['recipe'] = named(r.title)!.tag;
+    if (r == null && _untold(s)) _outUnsaved.add(t.tag);
     say(s, 'plans ${r == null ? 'eating out' : '"${r.title}"'} on day ${t.n}');
     await s.run.does(
         'planning a meal',
@@ -1274,7 +1331,8 @@ class Life implements Surroundings {
       }
     }
     final t = born('n', s);
-    if (of != null) t.links['link'] = of;
+    // An older server knows no link: the note goes up without.
+    if (of != null && !old) t.links['link'] = of;
     say(s,
         'pins the note ${t.text}${of == null ? '' : ' about the $type $of'}');
     await s.run.does(
@@ -1344,7 +1402,11 @@ class Life implements Surroundings {
       }
     }
     final t = born('l', s);
-    if (of != null) t.links[meal != null ? 'meal' : 'chore'] = of;
+    if (_untold(s)) {
+      _forUntold.add(t.tag);
+    } else if (of != null) {
+      t.links[meal != null ? 'meal' : 'chore'] = of;
+    }
     say(s,
         'puts ${t.text} on the list${of == null ? '' : ' for the $what $of'}');
     await s.run.does(
@@ -1370,7 +1432,11 @@ class Life implements Surroundings {
     final line = pick(open), l = named(line.name)!;
     final x = born('x', s);
     _ticked.add(l.tag);
-    l.links['receipt'] = x.tag;
+    if (_untold(s)) {
+      _receiptUntold.add(l.tag);
+    } else {
+      l.links['receipt'] = x.tag;
+    }
     _touch(l, s);
     say(s, 'scans a receipt (${x.text}) that ticks ${l.tag}');
     await s.run.does('adding a receipt and ticking its line', () async {
@@ -1398,6 +1464,7 @@ class Life implements Surroundings {
   String listId = '';
 
   Future<bool> _renameHome(Seat s) async {
+    if (!_may(s)) return false;
     final t = things['h0']!;
     wrote(t, s);
     say(s, 'renames the household to ${t.text}');
@@ -1426,7 +1493,8 @@ class Life implements Surroundings {
     if (at.isEmpty) return;
     final s = pick(at), phone = s.person.phone;
     if (mix == Mix.tabs && plan.nextInt(3) == 0) return _tabs(s.person);
-    switch (plan.nextInt(mix == Mix.bad || mix == Mix.tabs ? 14 : 9)) {
+    final bad = const {Mix.bad, Mix.tabs, Mix.old}.contains(mix);
+    switch (plan.nextInt(bad ? 14 : 9)) {
       case 0:
         note('${phone.name} loses its network');
         phone.radio.set(false);
@@ -1915,14 +1983,14 @@ class Life implements Surroundings {
       // Their phone, where the app was open on the household.
       final run = p.phone.run;
       if (!run.alive || !identical(p.satIn, run)) continue;
-      final until = DateTime.now().add(const Duration(seconds: 10));
+      final patience = Patience(this, const Duration(seconds: 10));
       while (true) {
         final still = await run.does(
             'reading the households',
             () async => (await run.app.read(groupRepositoryProvider.future))
                 .getCachedGroup(g));
         if (still == null) break;
-        if (DateTime.now().isAfter(until)) {
+        if (patience.over) {
           wrong('${run.label} still shows the household, where ${p.name} '
               'no longer lives');
           break;
@@ -1947,59 +2015,97 @@ class Life implements Surroundings {
   Future<void> live() async {
     try {
       await _begin();
-      for (var round = 1; round <= rounds && faults.isEmpty; round++) {
-        note('—— round $round ——');
-        for (var step = 0; step < steps && faults.isEmpty; step++) {
-          _deadAreGone();
-          for (final p in living) {
-            if (p.phone.killed &&
-                !p.lost &&
-                !p.signedOut &&
-                plan.nextInt(3) == 0) {
-              await _reopen(p);
-            }
-          }
-          if (mix == Mix.people) {
-            for (final p in [...people]) {
-              if (p.signedOut && plan.nextInt(4) == 0) await _signsIn(p);
-            }
-            if (plan.nextInt(5) == 0) await _peopleChange();
-          }
-          if (plan.nextInt(4) == 0) await _weather();
-          final at = seats;
-          if (at.isEmpty) continue;
-          final s = pick(at);
-          _touched.clear();
-          final both = [
-            for (final other in at)
-              if (identical(other.person, s.person)) other
-          ];
-          if (both.length > 1 && plan.nextInt(3) == 0) {
-            note('both tabs of ${s.person.name} at once:');
-            _racers = {};
-            await Future.wait([for (final tab in both) _does(tab)]);
-            _racers = null;
-          } else {
-            await _does(s);
-          }
-          // Killed while it was written: written or not.
-          for (final seat in both) {
-            if (seat.run.alive) continue;
-            note('  ${seat.run.label} died in the middle of that');
-            seat.person.rises(seat.run);
-            if (seat.person.seat == null) seat.person.phone.killed = true;
-            _unsureOf(seat.person.phone);
-          }
-          await _pause(mix == Mix.calm ? 30 : 60);
-        }
-        await _quiet();
-      }
+      await _rounds(1, rounds);
     } catch (e, st) {
       wrong('the life itself broke: $e\n$st');
     } finally {
-      for (final p in people) {
-        p.phone.dispose();
+      ends();
+    }
+  }
+
+  /// Every round but the last, on an older server. The apps stay open.
+  Future<void> livesOnTheOld() async {
+    try {
+      await _begin();
+      await _rounds(1, rounds - 1);
+    } catch (e, st) {
+      wrong('the life itself broke: $e\n$st');
+    }
+  }
+
+  /// The last round, on the server that took the older one's place.
+  Future<void> upgraded() async {
+    try {
+      if (faults.isNotEmpty) return;
+      note('—— the server was updated ——');
+      old = false;
+      _metTheOld.addAll([for (final p in people) ...p.phone.pages]);
+      await _rounds(rounds, rounds);
+    } catch (e, st) {
+      wrong('the life itself broke: $e\n$st');
+    } finally {
+      ends();
+    }
+  }
+
+  bool _ended = false;
+
+  /// Every phone is put away.
+  void ends() {
+    if (_ended) return;
+    _ended = true;
+    for (final p in people) {
+      p.phone.dispose();
+    }
+  }
+
+  Future<void> _rounds(int first, int last) async {
+    for (var round = first; round <= last && faults.isEmpty; round++) {
+      note('—— round $round ——');
+      for (var step = 0; step < steps && faults.isEmpty; step++) {
+        _deadAreGone();
+        for (final p in living) {
+          if (p.phone.killed &&
+              !p.lost &&
+              !p.signedOut &&
+              plan.nextInt(3) == 0) {
+            await _reopen(p);
+          }
+        }
+        if (mix == Mix.people) {
+          for (final p in [...people]) {
+            if (p.signedOut && plan.nextInt(4) == 0) await _signsIn(p);
+          }
+          if (plan.nextInt(5) == 0) await _peopleChange();
+        }
+        if (plan.nextInt(4) == 0) await _weather();
+        final at = seats;
+        if (at.isEmpty) continue;
+        final s = pick(at);
+        _touched.clear();
+        final both = [
+          for (final other in at)
+            if (identical(other.person, s.person)) other
+        ];
+        if (both.length > 1 && plan.nextInt(3) == 0) {
+          note('both tabs of ${s.person.name} at once:');
+          _racers = {};
+          await Future.wait([for (final tab in both) _does(tab)]);
+          _racers = null;
+        } else {
+          await _does(s);
+        }
+        // Killed while it was written: written or not.
+        for (final seat in both) {
+          if (seat.run.alive) continue;
+          note('  ${seat.run.label} died in the middle of that');
+          seat.person.rises(seat.run);
+          if (seat.person.seat == null) seat.person.phone.killed = true;
+          _unsureOf(seat.person.phone);
+        }
+        await _pause(mix == Mix.calm ? 30 : 60);
       }
+      await _quiet();
     }
   }
 
@@ -2098,10 +2204,13 @@ class Life implements Surroundings {
       if (p.member &&
           !p.lost &&
           !p.signedOut &&
-          (phone.killed || !phone.run.alive)) {
+          (phone.killed ||
+              !phone.run.alive ||
+              !old && _metTheOld.contains(phone.run))) {
         await _reopen(p);
       }
     }
+    if (mix == Mix.old && !old) await _sendsWhatWaited();
     for (final p in [...people]) {
       if (p.signedOut) await _signsIn(p);
       if (p.member &&
@@ -2132,6 +2241,7 @@ class Life implements Surroundings {
     await _formerSeeNothing();
     // The life and the server agree from here.
     for (final thing in things.values) {
+      if (_keptBack(thing.kind, thing.tag)) continue;
       final rows =
           truth.where((r) => r.tag == thing.tag && r.kind == thing.kind);
       thing.gone = rows.isEmpty;
@@ -2162,8 +2272,23 @@ class Life implements Surroundings {
     _refusals.clear();
   }
 
+  /// The updated server takes what the older one could not: an app opened
+  /// again sends the cooks it kept as soon as it has read the cooks, and a
+  /// dinner eaten out when its person says so, among the failed changes.
+  Future<void> _sendsWhatWaited() async {
+    for (final s in seats) {
+      await s.cooked;
+      await s.run.does(
+          'sending failed changes again', () => s.run.coordinator.retryFailed(),
+          mayFail: true);
+    }
+  }
+
+  static bool _tooNew(String? error) =>
+      error?.contains(MealPlanRepository.entriesUnsupportedError) ?? false;
+
   Future<void> _sendEverything() async {
-    final until = DateTime.now().add(const Duration(seconds: 45));
+    final patience = Patience(this, const Duration(seconds: 45));
     while (true) {
       var waiting = 0;
       for (final s in seats) {
@@ -2208,18 +2333,18 @@ class Life implements Surroundings {
         waiting += run.underWay;
       }
       if (waiting == 0) return;
-      if (DateTime.now().isAfter(until)) {
+      if (patience.over) {
         for (final s in seats) {
           for (final op in s.person.phone
               .select('SELECT type, entity_id, attempt_count, last_error, '
                   'payload_json FROM outbox_ops')) {
             wrong('${s.run.label} still has ${op['type']} of '
-                '${_id(op['entity_id'] as String?)} queued after 45 quiet '
-                'seconds (${op['attempt_count']} tries): '
+                '${_id(op['entity_id'] as String?)} queued, and does not '
+                'send it (${op['attempt_count']} tries): '
                 '${op['last_error']} ${op['payload_json']}');
           }
         }
-        if (faults.isEmpty) wrong('requests are still under way after 45 s');
+        if (faults.isEmpty) wrong('requests are still under way');
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -2258,6 +2383,8 @@ class Life implements Surroundings {
                     !op.type.startsWith('create')
                 : op.payloadJson.contains(other.entityId!)));
         for (final op in failed.where((op) => !waits(op))) {
+          // Its person keeps it until the server is updated.
+          if (old && _tooNew(op.lastError)) continue;
           final why = [
             for (final t in _about(op.entityId, op.payloadJson))
               if (_changedUnder(t)) t.tag
@@ -2292,14 +2419,23 @@ class Life implements Surroundings {
   /// Every screen shows what the server has, on its own. Answers the
   /// server's rows.
   Future<List<Shown>?> _screensAgree() async {
-    final until = DateTime.now().add(const Duration(seconds: 15));
-    while (true) {
+    final patience = Patience(this, const Duration(seconds: 15));
+    for (var looks = 1;; looks++) {
       final differences = <String>[];
       List<Shown>? truth;
+      if (old) {
+        // Its live news says less than what the screens of today listen to:
+        // here people pull to refresh.
+        await Future.wait([for (final s in seats) s.readAll()]);
+      }
       for (final s in seats) {
         final server = await held(s.person);
         truth ??= server;
-        final has = _byKind(server), shows = _byKind(await s.shown());
+        final has = _byKind(server),
+            shows = _byKind([
+              for (final row in await s.shown())
+                if (!_keptBack(row.kind, row.tag)) row
+            ]);
         for (final kind in {...has.keys, ...shows.keys}) {
           final h = [...?has[kind]], sh = [...?shows[kind]];
           for (final row in [...sh]) {
@@ -2317,7 +2453,8 @@ class Life implements Surroundings {
       if (differences.isEmpty) {
         return truth ?? await held(living.firstWhere((p) => !p.lost));
       }
-      if (DateTime.now().isAfter(until)) {
+      // On an older server each look is a request.
+      if (old ? looks > 25 : patience.over) {
         differences.forEach(wrong);
         // What each phone still holds says why.
         for (final s in seats) {
@@ -2361,7 +2498,7 @@ class Life implements Surroundings {
     }
     for (final thing in things.values) {
       final found = rows[thing.tag]?.first;
-      if (thing.unsure) continue;
+      if (thing.unsure || _keptBack(thing.kind, thing.tag)) continue;
       if (thing.gone) {
         if (found != null) {
           wrong('the ${thing.kind} ${thing.tag} was deleted and is back: '
@@ -2410,6 +2547,9 @@ class Life implements Surroundings {
   /// The server refuses nothing a phone sends, unless what it was about
   /// changed under it.
   void _refusalsExplained() {
+    // From an older server the app learns by a refusal what it does not
+    // take. A change it then gave up on is found by [_noneGivenUp].
+    if (old) return;
     for (final r in _refusals) {
       // Who may remove or let back whom depends on who is there by then,
       // and someone who no longer lives there is refused for that.

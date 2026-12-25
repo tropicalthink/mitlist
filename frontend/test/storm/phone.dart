@@ -1,3 +1,5 @@
+// ignore_for_file: implementation_imports, invalid_use_of_internal_member
+// (drift's own table of watched queries, which two tabs share by message)
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -17,11 +19,8 @@ import 'package:drift/drift.dart'
         TransactionExecutor,
         ApplyInterceptor;
 import 'package:drift/native.dart';
-// ignore: implementation_imports
 import 'package:drift/src/runtime/executor/stream_queries.dart'
-    // ignore: invalid_use_of_internal_member
-    show
-        StreamQueryStore;
+    show StreamQueryStore;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mitlist/config/api_config.dart';
 import 'package:mitlist/providers/auth_provider.dart';
@@ -59,6 +58,9 @@ abstract class Surroundings {
   void note(String line);
   void wrong(String what);
 
+  /// How often a request left a phone or was over. See [Patience].
+  int moves = 0;
+
   /// Every request of an app, as it leaves the phone: whether it gets
   /// anywhere is the network's to say.
   void leaves(AppRun run, RequestOptions options, List<Uint8List>? body);
@@ -66,6 +68,28 @@ abstract class Surroundings {
   /// Every answer of a server, as it leaves it.
   void heard(AppRun run, RequestOptions options, List<Uint8List>? body,
       int status, Uint8List answer);
+}
+
+/// How long is waited for what must come by itself. It is counted from the
+/// last request of any phone, not from the start: a slow machine gets the
+/// time it takes, and phones that ask for nothing more are not waited for.
+class Patience {
+  Patience(this._around, this._still) : _seen = _around.moves;
+  final Surroundings _around;
+  final Duration _still;
+  final _whole = Stopwatch()..start();
+  final _quiet = Stopwatch()..start();
+  int _seen;
+
+  /// Whether nothing moved for that long, or things go round without an end.
+  bool get over {
+    if (_around.moves != _seen) {
+      _seen = _around.moves;
+      _quiet.reset();
+    }
+    return _quiet.elapsed > _still ||
+        _whole.elapsed > const Duration(minutes: 5);
+  }
 }
 
 /// The preferences of one phone. The app's own singleton is one for the whole
@@ -225,9 +249,6 @@ class Phone {
   /// The app was killed and not opened since.
   bool killed = false;
 
-  /// An older server answers: it knows none of the newer fields.
-  bool old = false;
-
   bool get online => radio.up && reaches;
 
   String get name => web ? 'browser $number' : 'phone $number';
@@ -318,7 +339,8 @@ class AppRun {
         },
       ),
     );
-    zone = guarded.run(AppMemory.fork);
+    final prefs = phone.web ? PagePrefs(phone.prefs) : phone.prefs;
+    zone = guarded.run(() => AppMemory.fork(preferences: prefs));
     _connection = tabOf?._connection ??
         NativeDatabase.opened(phone.raw, closeUnderlyingOnClose: false);
     db = AppDatabase(DatabaseConnection(_connection.interceptWith(_gate),
@@ -366,10 +388,7 @@ class AppRun {
             return service;
           }),
           authServiceProviderAsync.overrideWith((ref) async =>
-              AuthService.forTest(
-                  ref.read(dioProvider),
-                  phone.web ? PagePrefs(phone.prefs) : phone.prefs,
-                  phone.tokens,
+              AuthService.forTest(ref.read(dioProvider), prefs, phone.tokens,
                   wipeLocalData: localDataWipe(ref),
                   appCheck: const _NoProof(),
                   turnstile: const _NoProof(),
@@ -436,14 +455,17 @@ class AppRun {
         if (!done.isCompleted) done.completeError(e, st);
       }
     }));
+    final patience = Patience(phone.around, const Duration(seconds: 40));
+    final watch = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (done.isCompleted || !patience.over) return;
+      phone.around.wrong('$label: $what does not end');
+      done.complete(null);
+    });
     try {
       return await Future.any<T?>([
         done.future,
         _died.future.then((_) => null),
-      ]).timeout(const Duration(seconds: 40));
-    } on TimeoutException {
-      phone.around.wrong('$label: $what did not end in 40 s');
-      return null;
+      ]);
     } catch (e, st) {
       if (!alive) return null;
       if (mayFail) {
@@ -452,6 +474,8 @@ class AppRun {
         phone.around.wrong('$label: $what threw $e\n${_top(st)}');
       }
       return null;
+    } finally {
+      watch.cancel();
     }
   }
 
@@ -503,7 +527,6 @@ class AppRun {
 
 /// What one tab writes, the database's worker tells the other tabs, whose
 /// watched queries then read again.
-// ignore: invalid_use_of_internal_member
 class _Told extends StreamQueryStore {
   _Told(this._run) : super(closeStreamsSynchronously: true);
   final AppRun _run;
@@ -627,6 +650,7 @@ class _Wire implements HttpClientAdapter {
     final write = options.method != 'GET';
     final what = '${options.method} ${options.uri.path}';
     _run.underWay++;
+    around.moves++;
     try {
       await _run._travel();
       if (!phone.online) _gone(options, 'storm: no network');
@@ -683,6 +707,7 @@ class _Wire implements HttpClientAdapter {
       );
     } finally {
       _run.underWay--;
+      around.moves++;
     }
   }
 }

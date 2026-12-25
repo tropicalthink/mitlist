@@ -22,6 +22,11 @@ import (
 //
 //	MITLIST_STORM=1 STORM_SERVE=/tmp/world.json TEST_DATABASE_URL=... go test ./internal/storm -run 'TestServe$' -count=1 -timeout 0
 //
+// With STORM_OLD=v1.0.5 it stands on that release's server, as a self-host
+// that was not updated does. /upgrade puts this checkout's in its place, on
+// the same database, and /renew begins again: an empty database, the old
+// server.
+//
 // It ends when /stop is asked, when the file is taken away, or when the
 // process STORM_SERVE_PARENT names is gone.
 func TestServe(t *testing.T) {
@@ -29,7 +34,20 @@ func TestServe(t *testing.T) {
 	if file == "" {
 		t.Skip("set STORM_SERVE to a file to keep a world open")
 	}
-	w := newWorld(t)
+	var w *world
+	if os.Getenv("STORM_OLD") == "" {
+		w = newWorld(t)
+	} else {
+		bin, err := oldAPIBinary()
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Built now: nobody waits for it in the middle of a life.
+		if _, err := apiBinary(); err != nil {
+			t.Fatal(err)
+		}
+		w = newWorldOf(t, os.Getenv("TEST_DATABASE_URL"), bin)
+	}
 	w.reset(time.Now())
 	stop := make(chan struct{}, 1)
 	mux := http.NewServeMux()
@@ -85,6 +103,25 @@ func TestServe(t *testing.T) {
 		for _, n := range w.nodes {
 			_, _ = io.WriteString(rw, n.log.take())
 		}
+	})
+	mux.HandleFunc("/upgrade", func(rw http.ResponseWriter, _ *http.Request) {
+		bin, err := apiBinary()
+		if err == nil {
+			w.relaunch(bin)
+		}
+		say(rw, err)
+	})
+	mux.HandleFunc("/renew", func(rw http.ResponseWriter, r *http.Request) {
+		bin, err := oldAPIBinary()
+		if err != nil {
+			say(rw, err)
+			return
+		}
+		w.stopNodes()
+		w.db.Close()
+		w.drop()
+		w.found()
+		w.relaunch(bin)
 	})
 	mux.HandleFunc("/stop", func(http.ResponseWriter, *http.Request) {
 		select {
