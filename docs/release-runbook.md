@@ -30,7 +30,15 @@ touch .disabled
 Push the infra commit. After two minutes, on both:
 
 - [ ] `grep image: compose.yml` shows `NEW`, and `docker compose ps` still shows `OLD`.
+- [ ] With a new secret: a held server does not decrypt it, so do that by hand, as the server would:
+
+  ```bash
+  export SOPS_AGE_KEY_FILE=/opt/tropicalthink/secrets/age.key
+  sops -d secrets.sops.env > .env.new && chmod 0600 .env.new && mv .env.new .env
+  ```
+
 - [ ] `docker compose pull` finishes.
+- [ ] `docker compose run --rm --no-deps -e RUN_MIGRATIONS_ON_STARTUP=false backend -check-config` says `config ok` (on anansi `./preflight.sh` does it).
 
 ## 3. First server (fuwuqier)
 
