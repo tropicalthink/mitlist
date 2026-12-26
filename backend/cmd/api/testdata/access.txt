@@ -66,6 +66,7 @@ POST /api/v1/chores/{id}/add-supplies-to-list | let through -> chores:write | 40
 GET /api/v1/chores/{id}/assignments | 200 ids (unasked 403) -> chores:read | 200 ids -> member guest | 401 -> deleted signed-out | 403 -> others
 POST /api/v1/chores/{id}/complete | 401 -> deleted signed-out | let through -> chores:write widget | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/chores/{id}/details | 200 chore (unasked 403) -> chores:read | 200 chore -> member guest | 401 -> deleted signed-out | 403 -> others
+POST /api/v1/chores/{id}/offer | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 PATCH /api/v1/chores/{id}/pending | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/chores/{id}/rotate | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/chores/{id}/skip | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
