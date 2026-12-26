@@ -12,6 +12,7 @@ import '../../utils/chore_turn.dart';
 import '../../utils/chore_words.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/member_badge.dart';
+import 'chore_lines.dart';
 
 // The rows under the note: what comes up, and what was done.
 
@@ -228,7 +229,7 @@ class ChoreDoneRow extends StatelessWidget {
         ],
       ),
     );
-    return _Hairline(
+    return RuledRow(
       child: Row(
         children: [
           Expanded(
@@ -330,47 +331,12 @@ class _HeartButtonState extends State<_HeartButton> {
       child: SizedBox.square(
         dimension: MitlistSpacing.space11,
         child: Stack(
-          alignment: Alignment.center,
+          // Its edge on the line's, as the badges and hearts of other rows.
+          alignment: Alignment.centerRight,
           children: [
             InkHeart(ink: empty),
             if (widget.given) InkHeart(ink: widget.ink, writes: _writes),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The day a group of what was done stands under.
-class ChoreDayHead extends StatelessWidget {
-  const ChoreDayHead({super.key, required this.day});
-
-  final DateTime day;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final ago = daysBetween(day, DateTime.now());
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.space4,
-        MitlistSpacing.md,
-        MitlistSpacing.space1,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(
-          toBeginningOfSentenceCase(ago <= 0
-              ? l10n.momentDayToday
-              : ago == 1
-                  ? l10n.expenseYesterday
-                  : ago < 7
-                      ? DateFormat.EEEE(l10n.localeName).format(day)
-                      : DateFormat.MMMd(l10n.localeName).format(day)),
-          style: theme.textTheme.titleSmall
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
       ),
     );
@@ -389,7 +355,7 @@ class _Row extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => _Hairline(
+  Widget build(BuildContext context) => RuledRow(
         child: AppTap(
           ink: true,
           label: label,
@@ -402,29 +368,6 @@ class _Row extends StatelessWidget {
               child: Row(children: children),
             ),
           ),
-        ),
-      );
-}
-
-/// A row as wide as the words above it, on a line of its own.
-class _Hairline extends StatelessWidget {
-  const _Hairline({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-          ),
-          child: child,
         ),
       );
 }

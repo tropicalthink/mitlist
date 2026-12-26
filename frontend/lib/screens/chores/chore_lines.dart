@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
+import '../../widgets/link_row.dart';
 import '../../widgets/skeleton.dart';
 
 // What stands round the note and the rows of the Chores tab.
@@ -24,99 +23,14 @@ class ChoreFoldHead extends StatelessWidget {
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppTap(
-      ink: true,
-      expanded: open,
-      onTap: onToggle,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  '$title · $count',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.xs),
-              AppIcon(
-                name: open ? 'chevronUp' : 'chevronDown',
-                size: 16,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => RuledRow(
+        child: LinkRow(
+          label: title,
+          value: '$count',
+          expanded: open,
+          onTap: onToggle,
         ),
-      ),
-    );
-  }
-}
-
-/// Quiet notice shown when a background refresh fails but saved chores are
-/// still on screen, so the person knows they may be old and can try again.
-class ChoreStaleNotice extends StatelessWidget {
-  const ChoreStaleNotice({
-    super.key,
-    required this.message,
-    required this.retryLabel,
-    required this.onRetry,
-  });
-
-  final String message;
-  final String retryLabel;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.secondaryContainer,
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.sm,
-        MitlistSpacing.sm,
-        MitlistSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          AppIcon(
-            name: 'arrowPath',
-            size: 16,
-            color: colorScheme.onSecondaryContainer,
-          ),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSecondaryContainer,
-                  ),
-            ),
-          ),
-          const SizedBox(width: MitlistSpacing.sm),
-          AppButton(
-            text: retryLabel,
-            size: AppButtonSize.sm,
-            variant: AppButtonVariant.ghost,
-            onPressed: onRetry,
-          ),
-        ],
-      ),
-    );
-  }
+      );
 }
 
 /// A line under the sentences of the note, in the note's own voice: who is
@@ -201,7 +115,31 @@ class ChoreNoteSkeleton extends StatelessWidget {
                   ),
                 ),
               ),
+            for (var i = 0; i < 4; i++) const RowSkeleton(leading: 0),
           ],
+        ),
+      );
+}
+
+/// A row as wide as the words above it, on a line of its own.
+class RuledRow extends StatelessWidget {
+  const RuledRow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+          ),
+          child: child,
         ),
       );
 }

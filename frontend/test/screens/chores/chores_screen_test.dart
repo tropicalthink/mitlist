@@ -8,6 +8,7 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/screens/chores/chore_rows.dart';
 import 'package:mitlist/utils/chore_day.dart' show dateOnly;
 import 'package:mitlist/utils/chore_turn.dart' show doneNow;
+import 'package:mitlist/widgets/day_heading.dart';
 
 import 'support/chores_harness.dart';
 
@@ -855,7 +856,7 @@ void main() {
         ],
         reason: 'four weeks back, no further',
       );
-      expect(find.byType(ChoreDayHead), findsNWidgets(3));
+      expect(find.byType(DayHeading), findsNWidgets(3));
       expect(find.textContaining(RegExp('%|×')), findsNothing);
       // A row opens its chore.
       await tester.tap(find.text('Bins'));

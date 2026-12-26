@@ -21,10 +21,11 @@ import '../widgets/app_button.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/chip.dart';
+import '../widgets/day_heading.dart';
+import '../widgets/link_row.dart';
 import '../widgets/chores/chore_parts.dart';
 import '../widgets/chores/person_chip.dart';
 import '../widgets/member_search.dart';
-import '../widgets/quiet_action_row.dart';
 import 'chore_creation_sheet.dart';
 
 /// Opens a chore's turn wherever a chore is shown: all of it is on the
@@ -246,7 +247,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
             )),
           ),
         if (parts.isNotEmpty || _firstPart) ...[
-          _Label(l10n.choreDetailSubtasks),
+          ListHeading(l10n.choreDetailSubtasks),
           ChoreParts(
             parts: parts,
             people: people,
@@ -256,7 +257,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
           ChorePartField(autofocus: _firstPart, onAdd: widget.onAddPart),
         ],
         if (turn.chore.supplies.isNotEmpty) ...[
-          _Label(l10n.choreDetailSupplies),
+          ListHeading(l10n.choreDetailSupplies),
           Text(l10n.choreSuppliesRunOut, style: muted),
           const SizedBox(height: MitlistSpacing.sm),
           Wrap(
@@ -292,36 +293,41 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
             said: l10n.choreTurnDidItBy,
             onTap: widget.onDone,
           ),
-        _Label(l10n.choreTurnPlanLabel),
+        ListHeading(l10n.choreTurnPlanLabel),
         Text(_plan(l10n), style: muted),
         const SizedBox(height: MitlistSpacing.xs),
-        QuietActionRow(
+        LinkRow(
           icon: 'pencil',
-          text: l10n.choreEditTitle,
+          label: l10n.choreEditTitle,
+          chevron: false,
           onTap: widget.onEdit,
         ),
         if (parts.isEmpty && !_firstPart)
-          QuietActionRow(
+          LinkRow(
             icon: 'plus',
-            text: l10n.choreDetailNewSubtask,
+            label: l10n.choreDetailNewSubtask,
+            chevron: false,
             onTap: () => setState(() => _firstPart = true),
           ),
         if (!putAway && turn.chore.frequency != 'none')
-          QuietActionRow(
+          LinkRow(
             icon: 'archiveBox',
-            text: l10n.chorePutAwayAction,
+            label: l10n.chorePutAwayAction,
+            chevron: false,
             onTap: () => widget.onPlanned(false),
           ),
         if (turn.last != null)
-          QuietActionRow(
+          LinkRow(
             icon: 'arrowUturnLeft',
-            text: l10n.choreDetailUndoLast,
+            label: l10n.choreDetailUndoLast,
+            chevron: false,
             onTap: widget.onUndo,
           ),
-        QuietActionRow(
+        LinkRow(
           icon: 'trash',
-          text: l10n.choreDetailDeleteTitleDialog,
-          destructive: true,
+          label: l10n.choreDetailDeleteTitleDialog,
+          chevron: false,
+          color: theme.colorScheme.error,
           onTap: _confirmDelete,
         ),
       ],
@@ -338,7 +344,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     final l10n = AppLocalizations.of(context)!;
     final people = widget.people;
     return [
-      _Label(label),
+      ListHeading(label),
       // With a search where a dozen or more live.
       HouseholdPeopleList(
         wrap: true,
@@ -415,17 +421,15 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     ];
     if (days.isEmpty) return const [];
     return [
-      _Label(turn.isNow ? l10n.choreTurnNotToday : l10n.choreTurnOtherDay),
+      ListHeading(turn.isNow ? l10n.choreTurnNotToday : l10n.choreTurnOtherDay),
       Wrap(
         spacing: MitlistSpacing.sm,
         runSpacing: MitlistSpacing.sm,
         children: [
           for (final (label, day) in days)
-            AppButton(
-              variant: AppButtonVariant.outline,
-              color: AppButtonColor.neutral,
-              text: label,
-              onPressed: () => widget.onMove(day),
+            AppChip(
+              label: label,
+              onSelected: (_) => widget.onMove(day),
             ),
         ],
       ),
@@ -472,24 +476,6 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     );
     if (yes == true && mounted) widget.onDelete();
   }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(
-          top: MitlistSpacing.lg,
-          bottom: MitlistSpacing.sm,
-        ),
-        child: Semantics(
-          header: true,
-          child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-        ),
-      );
 }
 
 /// What the household wrote down about it, between two lines.

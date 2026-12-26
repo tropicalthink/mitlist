@@ -54,6 +54,7 @@ import '../../utils/ripples.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/silent_failure.dart';
 import '../../utils/thread_ledger.dart';
+import '../../widgets/add_button.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -62,8 +63,8 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/chores/chore_note_view.dart';
 import '../../widgets/chores/chore_parts.dart';
+import '../../widgets/day_heading.dart';
 import '../../widgets/empty_state.dart';
-import '../../widgets/fitting_title.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/moving_rows.dart';
@@ -389,17 +390,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       }).catchError((Object e) {
         _logger.w('Background chores refresh failed', error: e);
         if (!mounted) return;
-        final offline = isConnectionTrouble(e);
         setState(() {
           // Offline is not news: the app-wide banner already says so, and the
           // cache is all there is to show.
-          if (!offline) _refreshFailed = true;
-          // Nothing cached and nothing fetched: stop the skeleton. Offline
-          // that is an empty tab the user can still add to; a server error
-          // gets the retry state.
+          if (!isConnectionTrouble(e)) _refreshFailed = true;
+          // Never read here, and it did not come: that is not a home without
+          // chores.
           if (_isLoading) {
             _isLoading = false;
-            _hasError = !offline;
+            _hasError = true;
           }
         });
       }));
@@ -1469,23 +1468,14 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final ready =
         _hasHousehold && !_isLoading && !_hasError && _groupId != null;
     return Scaffold(
-      appBar: MitlistAppBar(
-        // Smaller where large text and the buttons leave it too little room.
-        title: FittingTitle(l10n.choreAppBarTitle, style: null, maxLines: 1),
+      appBar: MitlistAppBar.titleText(
+        l10n.choreAppBarTitle,
         showHousehold: true,
-        actions: [
-          // Not a button floating over the chores: it would stand on the very
-          // turns people come to press.
-          if (ready) ...[
-            IconButton(
-              icon: const AppIcon(name: 'plus'),
-              tooltip: l10n.choreAddChore,
-              onPressed: _addChore,
-            ),
-            _menu(l10n),
-          ],
-        ],
+        actions: [if (ready) _menu(l10n)],
       ),
+      floatingActionButton: _hasHousehold && !_isLoading && _groupId != null
+          ? AddButton(label: l10n.choreAddChore, onPressed: _addChore)
+          : null,
       body: ReInkHost(
         groupId: _groupId,
         feature: RippleFeature.chores,
@@ -1525,7 +1515,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
               else
                 ..._page(l10n),
               const SliverToBoxAdapter(
-                child: SizedBox(height: MitlistSpacing.xl),
+                child: SizedBox(height: MitlistSpacing.fabClearance),
               ),
             ],
           ),
@@ -1550,18 +1540,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         itemBuilder: (context) => [
           PopupMenuItem(
             value: _ChoreMenuAction.starter,
-            child: _MenuRow(icon: 'listBullet', text: l10n.choreStarterOpen),
+            child: Text(l10n.choreStarterOpen),
           ),
           // Only on a server with away mode, and with someone to pass turns
           // to.
           if (_away != null && _people.names.length > 1)
             PopupMenuItem(
               value: _ChoreMenuAction.away,
-              child: _MenuRow(icon: 'calendarDays', text: l10n.choreAwayMenu),
+              child: Text(l10n.choreAwayMenu),
             ),
           PopupMenuItem(
             value: _ChoreMenuAction.manageZones,
-            child: _MenuRow(icon: 'squares2x2', text: l10n.choreManageZones),
+            child: Text(l10n.choreManageZones),
           ),
         ],
       );
@@ -1603,22 +1593,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         if (zone == null || t.chore.category == zone) t,
     ];
     return [
-      if (_refreshFailed)
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            MitlistSpacing.md,
-            MitlistSpacing.sm,
-            MitlistSpacing.md,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: ChoreStaleNotice(
-              message: l10n.choreRefreshFailed,
-              retryLabel: l10n.commonRetry,
-              onRetry: _refreshQuietly,
-            ),
-          ),
-        ),
       SteadySliver(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -1785,6 +1759,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   /// What the household should know beside the chores: one line each, only
   /// while there is something to say.
   List<Widget> _quietLines(AppLocalizations l10n) => [
+        if (_refreshFailed)
+          ChoreNoteLine(
+            text: l10n.choreRefreshFailed,
+            yes: l10n.commonRetry,
+            onYes: _refreshQuietly,
+          ),
         // Every turn of the week done (plan 072, Closed): one ink line in the
         // hand that finished it, one line.
         if (_weekClosing case final closing?)
@@ -1972,10 +1952,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     DateTime? day;
     for (final one in done) {
       if (one.time.on != day) {
+        final first = day == null;
         final on = day = one.time.on;
         rows.add((
           id: 'day-${on.toIso8601String()}',
-          build: () => ChoreDayHead(day: on),
+          build: () => Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                child: DayHeading(on, first: first),
+              ),
         ));
       }
       // Done twice on one day, and an older server names no turn.
@@ -2010,28 +1995,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _rows[id] = (from, row);
     return row;
   }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.icon, required this.text});
-
-  final String icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          AppIcon(
-            name: icon,
-            size: 18,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          const SizedBox(width: MitlistSpacing.sm),
-          Flexible(
-            child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      );
 }
 
 /// What the rows under the note show, and where in the home.
