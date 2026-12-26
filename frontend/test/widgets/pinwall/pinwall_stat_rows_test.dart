@@ -72,7 +72,7 @@ Future<void> _pump(
   await tester.pump();
 }
 
-CurrentChore _overdueChore({
+CurrentChore _waitingChore({
   String id = 'chore-1',
   DateTime? due,
   bool mine = true,
@@ -93,7 +93,7 @@ CurrentChore _overdueChore({
         id: 'assignment-1',
         choreId: id,
         userId: 'user-1',
-        dueDate: due ?? _now.subtract(const Duration(days: 2)),
+        dueDate: due ?? DateTime.now().subtract(const Duration(days: 2)),
         status: 'pending',
         assignedAt: _now,
         completedAt: null,
@@ -204,7 +204,7 @@ void main() {
   });
 
   group('PinwallChoresStatRow', () {
-    testWidgets('tile style shows the count and the overdue caption',
+    testWidgets('tile style shows how many are on you, and that they are due',
         (tester) async {
       await _pump(
         tester,
@@ -214,14 +214,14 @@ void main() {
           ink: _ink,
           muted: _muted,
         ),
-        chores: [_overdueChore()],
+        chores: [_waitingChore()],
       );
 
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('1 overdue'), findsOneWidget);
+      expect(find.text('due'), findsOneWidget);
     });
 
-    testWidgets('indexCard style splits count and overdue subtitle',
+    testWidgets('indexCard style splits the count and its words',
         (tester) async {
       await _pump(
         tester,
@@ -231,16 +231,17 @@ void main() {
           ink: _ink,
           muted: _muted,
         ),
-        chores: [_overdueChore()],
+        chores: [_waitingChore()],
       );
 
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('1 overdue'), findsOneWidget);
+      expect(find.text('due'), findsOneWidget);
     });
   });
 
   group('PinwallChoresStatRow counts only what is on the caller', () {
-    testWidgets('a flatmate\'s overdue chore is not on you', (tester) async {
+    testWidgets('one that has waited for weeks is whoever\'s by now',
+        (tester) async {
       await _pump(
         tester,
         const PinwallChoresStatRow(
@@ -249,14 +250,32 @@ void main() {
           ink: _ink,
           muted: _muted,
         ),
-        chores: [_overdueChore(mine: false)],
+        chores: [
+          _waitingChore(due: DateTime.now().subtract(const Duration(days: 20))),
+        ],
+      );
+
+      expect(find.text('0'), findsOneWidget);
+    });
+
+    testWidgets('a flatmate\'s chore is not on you', (tester) async {
+      await _pump(
+        tester,
+        const PinwallChoresStatRow(
+          groupId: _groupId,
+          style: PinwallStatRowStyle.tile,
+          ink: _ink,
+          muted: _muted,
+        ),
+        chores: [_waitingChore(mine: false)],
       );
 
       expect(find.text('0'), findsOneWidget);
       expect(find.text('Nothing on you'), findsOneWidget);
     });
 
-    testWidgets('due today and overdue both count', (tester) async {
+    testWidgets('one of today and one that has waited both count',
+        (tester) async {
       final now = DateTime.now();
       await _pump(
         tester,
@@ -267,17 +286,16 @@ void main() {
           muted: _muted,
         ),
         chores: [
-          _overdueChore(),
-          _overdueChore(
+          _waitingChore(),
+          _waitingChore(
             id: 'chore-2',
             due: DateTime(now.year, now.month, now.day, 12),
           ),
         ],
       );
 
-      // Both count; the caption leads with the overdue one.
       expect(find.text('2'), findsOneWidget);
-      expect(find.text('1 overdue'), findsOneWidget);
+      expect(find.text('due'), findsOneWidget);
     });
   });
 
