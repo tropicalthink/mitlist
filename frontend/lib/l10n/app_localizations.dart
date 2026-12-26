@@ -16077,6 +16077,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not be checked right now.'**
   String get serverCheckUnknown;
+
+  /// Outbox op label: thank a housemate for a chore they did
+  ///
+  /// In en, this message translates to:
+  /// **'Say thanks'**
+  String get outboxOpThankForChore;
 }
 
 class _AppLocalizationsDelegate

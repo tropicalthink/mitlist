@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class Chore {
   final String id;
   final String groupId;
@@ -434,10 +436,21 @@ class CurrentChore {
   /// The times it was done in the last five weeks, oldest first: by whom, on
   /// which day. Null from a server that does not tell them; one that does
   /// also takes "Ben did it" and answers to its [offer]s.
-  final List<({String by, DateTime on})>? marks;
+  final List<TimeDone>? marks;
 
   /// The one change to the household's plan worth offering the reader now.
   final ChoreOffer? offer;
+
+  /// Its subtasks in order, ticked for the turn that is open; null while
+  /// they are not known (an older server tells them one chore at a time).
+  final List<ChoreSubtask>? subtasks;
+
+  /// The household's read brings the subtasks: every phone sees a tick as it
+  /// is made, who made it, and a new turn starts with them all to do.
+  final bool sharesSubtasks;
+
+  /// How many of its subtasks are ticked.
+  int get ticked => subtasks?.where((s) => s.completed).length ?? 0;
 
   /// The current turn is still to do: not done, and not skipped (a skip
   /// queued offline marks the cached turn before the server passes it on).
@@ -454,15 +467,24 @@ class CurrentChore {
       pendingAssignment == null || turnOpen ? lastAssignment?.id : null;
 
   /// The same chore with [turn] as the one it is on.
-  CurrentChore withTurn(ChoreAssignment turn) => CurrentChore(
+  CurrentChore withTurn(ChoreAssignment turn) => _with(turn: turn);
+
+  /// The same chore with [subtasks].
+  CurrentChore withSubtasks(List<ChoreSubtask> subtasks) =>
+      _with(subtasks: subtasks);
+
+  CurrentChore _with({ChoreAssignment? turn, List<ChoreSubtask>? subtasks}) =>
+      CurrentChore(
         chore: chore,
-        pendingAssignment: turn,
+        pendingAssignment: turn ?? pendingAssignment,
         lastAssignment: lastAssignment,
         dueStatus: dueStatus,
         assignedToMe: assignedToMe,
         nextAssigneeUserId: nextAssigneeUserId,
         marks: marks,
         offer: offer,
+        subtasks: subtasks ?? this.subtasks,
+        sharesSubtasks: sharesSubtasks,
       );
 
   const CurrentChore({
@@ -474,6 +496,8 @@ class CurrentChore {
     this.nextAssigneeUserId,
     this.marks,
     this.offer,
+    this.subtasks,
+    this.sharesSubtasks = false,
   });
 
   factory CurrentChore.fromJson(Map<String, dynamic> json) => CurrentChore(
@@ -494,9 +518,7 @@ class CurrentChore {
         marks: switch (json['marks']) {
           final List<dynamic> marks => [
               for (final m in marks.whereType<Map>())
-                if ((m['by'], DateTime.tryParse('${m['on']}'))
-                    case (final String by, final DateTime on))
-                  (by: by, on: on),
+                if (TimeDone.read(m) case final done?) done,
             ],
           _ => null,
         },
@@ -505,7 +527,76 @@ class CurrentChore {
             ChoreOffer.fromJson(offer.cast<String, dynamic>()),
           _ => null,
         },
+        subtasks: switch (json['subtasks']) {
+          final List<dynamic> all => [
+              for (final (i, s) in all.whereType<Map>().indexed)
+                ChoreSubtask.fromJson({
+                  'chore_id': (json['chore'] as Map)['id'],
+                  'position': i,
+                  ...s.cast<String, dynamic>(),
+                }),
+            ]..sort((a, b) => a.position.compareTo(b.position)),
+          _ => null,
+        },
+        sharesSubtasks: json['subtasks'] is List && json['own_subtasks'] != true,
       );
+}
+
+/// One time a chore was done: by whom, on which day.
+@immutable
+class TimeDone {
+  const TimeDone({
+    required this.by,
+    required this.on,
+    this.turnId,
+    this.turnOf,
+    this.thanks = const [],
+  });
+
+  static TimeDone? read(Map<dynamic, dynamic> json) =>
+      switch ((json['by'], DateTime.tryParse('${json['on']}'))) {
+        (final String by, final DateTime on) => TimeDone(
+            by: by,
+            on: on,
+            turnId: json['id'] as String?,
+            turnOf: json['for'] as String?,
+            thanks: [...?(json['thanks'] as List?)?.whereType<String>()],
+          ),
+        _ => null,
+      };
+
+  final String by;
+  final DateTime on;
+
+  /// The turn that was done; null from a server that does not name it.
+  final String? turnId;
+
+  /// Whose turn it was, when somebody else did it.
+  final String? turnOf;
+
+  /// Who said thanks for it.
+  final List<String> thanks;
+
+  Map<String, dynamic> toJson() => {
+        'by': by,
+        'on': on.toIso8601String().substring(0, 10),
+        if (turnId != null) 'id': turnId,
+        if (turnOf != null) 'for': turnOf,
+        if (thanks.isNotEmpty) 'thanks': thanks,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is TimeDone &&
+      other.by == by &&
+      other.on == on &&
+      other.turnId == turnId &&
+      other.turnOf == turnOf &&
+      listEquals(other.thanks, thanks);
+
+  @override
+  int get hashCode =>
+      Object.hash(by, on, turnId, turnOf, Object.hashAll(thanks));
 }
 
 class ChoreStats {
@@ -620,8 +711,11 @@ class ChoreSubtask {
   final String title;
   final bool completed;
   final int position;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+
+  /// Who ticked it for the turn that is open and when, while it is ticked;
+  /// null from an older server.
+  final String? tickedBy;
+  final DateTime? tickedAt;
 
   const ChoreSubtask({
     required this.id,
@@ -629,8 +723,8 @@ class ChoreSubtask {
     required this.title,
     this.completed = false,
     this.position = 0,
-    required this.createdAt,
-    required this.updatedAt,
+    this.tickedBy,
+    this.tickedAt,
   });
 
   factory ChoreSubtask.fromJson(Map<String, dynamic> json) => ChoreSubtask(
@@ -639,28 +733,37 @@ class ChoreSubtask {
         title: json['title'] as String,
         completed: json['completed'] as bool? ?? false,
         position: json['position'] as int? ?? 0,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        updatedAt: DateTime.parse(json['updated_at'] as String),
+        tickedBy: json['ticked_by'] as String?,
+        tickedAt: switch (json['ticked_at']) {
+          final String at => DateTime.tryParse(at)?.toLocal(),
+          _ => null,
+        },
       );
 
-  ChoreSubtask copyWith({
-    String? id,
-    String? choreId,
-    String? title,
-    bool? completed,
-    int? position,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-  }) =>
-      ChoreSubtask(
-        id: id ?? this.id,
-        choreId: choreId ?? this.choreId,
-        title: title ?? this.title,
-        completed: completed ?? this.completed,
-        position: position ?? this.position,
-        createdAt: createdAt ?? this.createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
+  /// As the device keeps it beside its chore.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'position': position,
+        if (completed) 'completed': true,
+        if (completed && tickedBy != null) 'ticked_by': tickedBy,
+        if (completed && tickedAt != null)
+          'ticked_at': tickedAt!.toUtc().toIso8601String(),
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChoreSubtask &&
+      other.id == id &&
+      other.title == title &&
+      other.completed == completed &&
+      other.position == position &&
+      other.tickedBy == tickedBy &&
+      other.tickedAt == tickedAt;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, title, completed, position, tickedBy, tickedAt);
 }
 
 class CreateSubtaskRequest {

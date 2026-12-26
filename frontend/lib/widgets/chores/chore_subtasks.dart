@@ -66,7 +66,14 @@ class _ChoreSubtasksState extends State<ChoreSubtasks> {
     setState(() {
       _subtasks = [
         for (final s in _subtasks)
-          s.id == subtask.id ? s.copyWith(completed: done) : s,
+          s.id == subtask.id
+              ? ChoreSubtask(
+                  id: s.id,
+                  choreId: s.choreId,
+                  title: s.title,
+                  completed: done,
+                )
+              : s,
       ];
     });
     widget.onToggle(subtask.id, done);
@@ -92,14 +99,10 @@ class _ChoreSubtasksState extends State<ChoreSubtasks> {
     setState(() {
       _saving = false;
       if (id == null) return;
-      final now = DateTime.now();
       _subtasks.add(ChoreSubtask(
         id: id,
         choreId: widget.choreId,
         title: title,
-        completed: false,
-        createdAt: now,
-        updatedAt: now,
       ));
       _title.clear();
       _adding = false;

@@ -94,6 +94,8 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'createChoreSubtask':
     case 'updateChoreSubtask':
     case 'deleteChoreSubtask':
+    case 'orderChoreSubtasks':
+    case 'thankChore':
       return OutboxOpDomain.chores;
     case 'createRecipe':
     case 'updateRecipe':
@@ -125,7 +127,7 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     'shoppingLocation' =>
       OutboxOpDomain.list,
     'expense' || 'settlement' || 'recurringExpense' => OutboxOpDomain.money,
-    'chore' || 'choreSubtask' => OutboxOpDomain.chores,
+    'chore' || 'choreSubtask' || 'choreTurn' => OutboxOpDomain.chores,
     'recipe' || 'mealPlan' || 'cookbook' => OutboxOpDomain.recipes,
     'pinwallPost' => OutboxOpDomain.pinboard,
     'groceryPurchase' => OutboxOpDomain.telemetry,
@@ -213,7 +215,10 @@ String outboxOpLabel(
     'updateChore' || 'answerChoreOffer' => l10n.outboxOpUpdateChore,
     'deleteChore' => l10n.outboxOpDeleteChore,
     'createChoreSubtask' => l10n.outboxOpAddSubtask,
-    'updateChoreSubtask' => l10n.outboxOpUpdateSubtask,
+    'updateChoreSubtask' ||
+    'orderChoreSubtasks' =>
+      l10n.outboxOpUpdateSubtask,
+    'thankChore' => l10n.outboxOpThankForChore,
     'deleteChoreSubtask' => l10n.outboxOpDeleteSubtask,
     'createPinwallPost' => l10n.sheetFailedChangesOpCreatePinwallPost,
     'deletePinwallPost' => l10n.sheetFailedChangesOpDeletePinwallPost,

@@ -10695,4 +10695,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'Ließ sich gerade nicht prüfen.';
+
+  @override
+  String get outboxOpThankForChore => 'Danke sagen';
 }

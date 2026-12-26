@@ -67,7 +67,7 @@ CurrentChore _chore({
       nextAssigneeUserId: next,
       marks: did == null
           ? null
-          : [for (final (by, ago) in did) (by: by, on: dateOnly(_day(-ago)))],
+          : [for (final (by, ago) in did) TimeDone(by: by, on: dateOnly(_day(-ago)))],
     );
 
 ChoreTurn _turn(CurrentChore c) => ChoreTurn.of(c, me: 'me', now: _now);
@@ -119,7 +119,7 @@ void main() {
       expect(done.holder, 'ana');
       expect(done.mine, isFalse);
       expect(done.ahead, 7);
-      expect(done.last, (by: 'me', on: dateOnly(_now)));
+      expect((done.last!.by, done.last!.on), ('me', dateOnly(_now)));
     });
 
     test('covering a housemate is not a turn on top of one\'s own', () {
@@ -274,6 +274,7 @@ void main() {
       dueStatus: 'due_today',
       assignedToMe: true,
     );
-    expect(choreLastDone(c, me: 'me'), (by: 'ben', on: dateOnly(_day(-8))));
+    final last = choreLastDone(c, me: 'me')!;
+    expect((last.by, last.on), ('ben', dateOnly(_day(-8))));
   });
 }

@@ -6043,5 +6043,6 @@
   "serverSignupClosed": "Niemand nieuw kan er een maken.",
   "serverCheckOn": "Aan.",
   "serverCheckOff": "Uit.",
-  "serverCheckUnknown": "Kon nu niet worden gecontroleerd."
+  "serverCheckUnknown": "Kon nu niet worden gecontroleerd.",
+  "outboxOpThankForChore": "Bedanken"
 }

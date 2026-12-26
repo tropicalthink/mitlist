@@ -15,7 +15,6 @@ import '../utils/chore_rhythm_label.dart';
 import '../utils/chore_turn.dart';
 import '../utils/chore_words.dart';
 import '../utils/friendly_error.dart';
-import '../utils/silent_failure.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_dialog.dart';
@@ -45,12 +44,7 @@ Future<void> openChoreTurn(
 }) async {
   final actions = ChoreActions(context, ref, groupId: groupId, people: people);
   final repo = await ref.read(choreRepositoryProvider.future);
-  var subtasks = const <ChoreSubtask>[];
-  try {
-    subtasks = await repo.getCachedSubtasks(turn.id);
-  } catch (e, st) {
-    reportSilentFailure(e, st);
-  }
+  final subtasks = turn.current.subtasks ?? const <ChoreSubtask>[];
   if (!context.mounted) return;
 
   void failed(String message) {
@@ -98,23 +92,26 @@ Future<void> openChoreTurn(
         subtasks: ChoreSubtasks(
           choreId: turn.id,
           subtasks: subtasks,
-          later: repo
-              .loadSubtasks(turn.id)
-              .then<List<ChoreSubtask>?>((s) => s)
-              .onError((_, __) => null),
+          later: turn.current.sharesSubtasks
+              ? null
+              : repo
+                  .readSubtasks(turn.chore)
+                  .then((_) => repo.getCachedChore(groupId, turn.id))
+                  .then((c) => c?.subtasks)
+                  .onError((_, __) => null),
           onToggle: (id, done) => repo
-              .toggleSubtaskOfflineFirst(turn.id, id, done)
+              .tickSubtaskOfflineFirst(turn.chore, id, done, me: people.me)
               .onError((_, __) => failed(l10n.choreFailedUpdateSubtask)),
           onAdd: (title) async {
             try {
-              return (await repo.addSubtaskOfflineFirst(turn.id, title)).id;
+              return await repo.addSubtaskOfflineFirst(turn.chore, title);
             } catch (_) {
               failed(l10n.choreFailedAddSubtask);
               return null;
             }
           },
           onDelete: (id) => repo
-              .deleteSubtaskOfflineFirst(turn.id, id)
+              .deleteSubtaskOfflineFirst(turn.chore, id)
               .onError((Object e, _) => failed(friendlyErrorMessage(e, l10n))),
         ),
       );

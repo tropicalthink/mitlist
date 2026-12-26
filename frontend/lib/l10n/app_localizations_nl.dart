@@ -10660,4 +10660,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'Kon nu niet worden gecontroleerd.';
+
+  @override
+  String get outboxOpThankForChore => 'Bedanken';
 }

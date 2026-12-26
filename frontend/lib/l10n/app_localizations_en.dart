@@ -10574,4 +10574,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'Could not be checked right now.';
+
+  @override
+  String get outboxOpThankForChore => 'Say thanks';
 }

@@ -8,6 +8,7 @@ import '../repositories/meal_plan_repository.dart';
 import '../services/calendar_service.dart';
 import '../services/sse_service.dart';
 import '../services/tabs_ahead.dart';
+import '../utils/live_events.dart';
 import 'list_provider.dart' show appDatabaseProvider, sseServiceProvider;
 
 final calendarServiceProviderAsync =
@@ -112,7 +113,7 @@ bool _changesCalendar(SseEvent event) {
       type.startsWith('meal_plan:') ||
       // A planned recipe's name is on its day.
       type == 'recipe:updated' ||
-      (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
+      event.changesChores ||
       type.startsWith('expense:') ||
       type.startsWith('recurring_expense:') ||
       // A list's reminder is on the calendar.

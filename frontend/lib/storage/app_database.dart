@@ -1649,11 +1649,26 @@ FROM recipes_table;
       // leaves a phantom the server will never have and the user can never
       // remove.
       case 'chore':
-        await _spliceFromBlobCaches(
-          entityId,
-          idOf: (entry) =>
-              entry['chore'] is Map ? entry['chore']['id'] as String? : null,
-        );
+        await _dropFromChores((entries) {
+          final before = entries.length;
+          entries.removeWhere((e) =>
+              e is Map &&
+              e['chore'] is Map &&
+              (e['chore'] as Map)['id'] == entityId);
+          return entries.length != before;
+        });
+      case 'choreSubtask':
+        await _dropFromChores((entries) {
+          var dropped = false;
+          for (final entry in entries) {
+            final subtasks = entry is Map ? entry['subtasks'] : null;
+            if (subtasks is! List) continue;
+            final before = subtasks.length;
+            subtasks.removeWhere((s) => s is Map && s['id'] == entityId);
+            dropped = dropped || subtasks.length != before;
+          }
+          return dropped;
+        });
       case 'settlement':
         await _spliceFromSettlementsCaches(entityId);
       case 'pinwallPost':
@@ -1704,21 +1719,17 @@ FROM recipes_table;
   /// Removes any entry identified by [idOf] == [entityId] from every cached
   /// current-chores blob. Group-agnostic: the outbox op carries only the entity
   /// id, and a household count is small enough to scan.
-  Future<void> _spliceFromBlobCaches(
-    String entityId, {
-    required String? Function(Map entry) idOf,
-  }) async {
+  /// Takes something out of every household's cached chores; [drop] says
+  /// whether it was there.
+  Future<void> _dropFromChores(bool Function(List<dynamic> entries) drop) async {
     final rows = await select(currentChoresCaches).get();
     for (final row in rows) {
       try {
         final decoded = jsonDecode(row.choresJson);
-        if (decoded is! List) continue;
-        final kept =
-            decoded.where((e) => !(e is Map && idOf(e) == entityId)).toList();
-        if (kept.length == decoded.length) continue;
+        if (decoded is! List || !drop(decoded)) continue;
         await upsertCurrentChores(
           groupId: row.groupId,
-          choresJson: jsonEncode(kept),
+          choresJson: jsonEncode(decoded),
         );
       } catch (_) {
         // Best-effort cleanup; a later refresh reconciles.

@@ -124,7 +124,7 @@ CurrentChore rhythmChore(
     nextAssigneeUserId: who == null ? null : next,
     marks: did == null
         ? null
-        : [for (final (by, ago) in did) (by: by, on: day(-ago))],
+        : [for (final (by, ago) in did) TimeDone(by: by, on: day(-ago))],
     offer: offer,
   );
 }

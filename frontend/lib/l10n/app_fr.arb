@@ -6043,5 +6043,6 @@
   "serverSignupClosed": "Personne d’autre ne peut en créer.",
   "serverCheckOn": "Activé.",
   "serverCheckOff": "Désactivé.",
-  "serverCheckUnknown": "Impossible à vérifier pour l’instant."
+  "serverCheckUnknown": "Impossible à vérifier pour l’instant.",
+  "outboxOpThankForChore": "Dire merci"
 }

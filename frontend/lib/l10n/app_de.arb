@@ -3204,5 +3204,6 @@
   "serverSignupClosed": "Niemand Neues kann eins anlegen.",
   "serverCheckOn": "An.",
   "serverCheckOff": "Aus.",
-  "serverCheckUnknown": "Ließ sich gerade nicht prüfen."
+  "serverCheckUnknown": "Ließ sich gerade nicht prüfen.",
+  "outboxOpThankForChore": "Danke sagen"
 }

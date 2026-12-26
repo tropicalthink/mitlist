@@ -76,9 +76,6 @@ ChorePlace chorePlaceOf(CurrentChore c, DateTime now) => placeOfTurn(
       now: now,
     );
 
-/// One time a chore was done: by whom, on which day.
-typedef TimeDone = ({String by, DateTime on});
-
 /// The times [c] was done that the app knows of, oldest first, one done here
 /// and not sent yet included. Without a server that tells them it is the
 /// last one alone. [me] stands for whoever did it on this device.
@@ -86,8 +83,16 @@ List<TimeDone> choreTimesDone(CurrentChore c, {required String me}) {
   TimeDone? of(ChoreAssignment? turn) {
     final at = turn?.completedAt;
     if (at == null || turn!.status.toLowerCase() != 'completed') return null;
-    final by = turn.completedBy ?? turn.userId;
-    return (by: by.isEmpty ? me : by, on: dateOnly(at));
+    final by = switch (turn.completedBy ?? turn.userId) {
+      '' => me,
+      final id => id,
+    };
+    return TimeDone(
+      by: by,
+      on: dateOnly(at),
+      turnId: turn.id.startsWith('local-') ? null : turn.id,
+      turnOf: turn.userId.isEmpty || turn.userId == by ? null : turn.userId,
+    );
   }
 
   final marks = [...?c.marks];

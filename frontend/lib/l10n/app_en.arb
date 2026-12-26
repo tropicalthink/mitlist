@@ -13373,5 +13373,9 @@
   "serverCheckUnknown": "Could not be checked right now.",
   "@serverCheckUnknown": {
     "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
+  },
+  "outboxOpThankForChore": "Say thanks",
+  "@outboxOpThankForChore": {
+    "description": "Outbox op label: thank a housemate for a chore they did"
   }
 }

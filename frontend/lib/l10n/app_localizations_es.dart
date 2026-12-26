@@ -10655,4 +10655,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'No se pudo comprobar ahora.';
+
+  @override
+  String get outboxOpThankForChore => 'Dar las gracias';
 }
