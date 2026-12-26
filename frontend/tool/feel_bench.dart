@@ -1432,6 +1432,6 @@ Future<void> _main() async {
 /// What a whole run may cost at most (all parts, the launch counted apart), on
 /// a laptop with nothing else to do.
 const _limits = <String, num>{
-  'framesOver32Ours': 9,
+  'framesOver32Ours': 7,
   'worstWorkMs': 32,
 };
