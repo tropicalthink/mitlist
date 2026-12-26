@@ -75,7 +75,7 @@ ChoreTurn _turn(CurrentChore c) => ChoreTurn.of(c, me: 'me', now: _now);
 ChorePeople _people([List<String> living = const ['me', 'ana', 'ben']]) =>
     ChorePeople(
       me: 'me',
-      names: const {'me': 'Max', 'ana': 'Ana Silva', 'ben': 'Ben'},
+      fullNames: const {'me': 'Max', 'ana': 'Ana Silva', 'ben': 'Ben'},
       living: living,
     );
 

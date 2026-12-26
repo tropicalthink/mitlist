@@ -443,10 +443,6 @@
   "@choreWhoEveryone": {
     "description": "Who-picker: whole household rotates"
   },
-  "choreWhoNoOne": "No one",
-  "@choreWhoNoOne": {
-    "description": "Who-picker: chore stays unassigned"
-  },
   "choreWhoAlways": "Always {name}",
   "@choreWhoAlways": {
     "description": "Who-picker hint: single fixed owner",
@@ -640,10 +636,6 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneNone": "No zone",
-  "@choreCreationZoneNone": {
-    "description": "Zone summary line value when a chore has no zone"
-  },
   "choreCreationZoneManageHint": "Long-press a zone to remove it",
   "@choreCreationZoneManageHint": {
     "description": "Hint under the zone chips in the chore creation sheet"
@@ -663,70 +655,6 @@
   },
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationRepeatsLabel": "Repeats",
-  "@choreCreationRepeatsLabel": {
-    "description": "Label for recurrence selector"
-  },
-  "choreCreationRecurrenceNone": "None",
-  "@choreCreationRecurrenceNone": {
-    "description": "No recurrence option"
-  },
-  "choreCreationRecurrenceHourly": "Hourly",
-  "@choreCreationRecurrenceHourly": {
-    "description": "Hourly recurrence option"
-  },
-  "choreCreationRecurrenceDaily": "Daily",
-  "@choreCreationRecurrenceDaily": {
-    "description": "Daily recurrence option"
-  },
-  "choreCreationRecurrenceWeekly": "Weekly",
-  "@choreCreationRecurrenceWeekly": {
-    "description": "Weekly recurrence option"
-  },
-  "choreCreationRecurrenceMonthly": "Monthly",
-  "@choreCreationRecurrenceMonthly": {
-    "description": "Monthly recurrence option"
-  },
-  "choreCreationRecurrenceYearly": "Yearly",
-  "@choreCreationRecurrenceYearly": {
-    "description": "Yearly recurrence option"
-  },
-  "choreCreationRecurrenceAdaptive": "Adaptive",
-  "@choreCreationRecurrenceAdaptive": {
-    "description": "Adaptive recurrence option"
-  },
-  "choreCreationHintNone": "A one-time chore. It won't come back on its own.",
-  "@choreCreationHintNone": {
-    "description": "Description of no recurrence"
-  },
-  "choreCreationHintHourly": "Comes back every set number of hours.",
-  "@choreCreationHintHourly": {
-    "description": "Description of hourly recurrence"
-  },
-  "choreCreationHintDaily": "Comes back every set number of days.",
-  "@choreCreationHintDaily": {
-    "description": "Description of daily recurrence"
-  },
-  "choreCreationHintWeekly": "Comes back each week on the days you pick.",
-  "@choreCreationHintWeekly": {
-    "description": "Description of weekly recurrence"
-  },
-  "choreCreationHintMonthly": "Comes back monthly on the same date.",
-  "@choreCreationHintMonthly": {
-    "description": "Description of monthly recurrence"
-  },
-  "choreCreationHintYearly": "Comes back yearly on the same date.",
-  "@choreCreationHintYearly": {
-    "description": "Description of yearly recurrence"
-  },
-  "choreCreationHintAdaptive": "Comes back based on when it was last done, not the calendar.",
-  "@choreCreationHintAdaptive": {
-    "description": "Description of adaptive recurrence"
-  },
-  "choreCreationIntervalHint": "1",
-  "@choreCreationIntervalHint": {
-    "description": "Default interval value hint"
   },
   "choreCreationMoreOptions": "More options",
   "@choreCreationMoreOptions": {
@@ -767,10 +695,6 @@
   "choreCreationAssignHintRandom": "Picks someone at random each time.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationAssignHintNone": "Stays unassigned. Anyone in the household can pick it up.",
-  "@choreCreationAssignHintNone": {
-    "description": "Description of no-assignee option"
   },
   "choreCreationLogWhenDone": "Log when done, don't tick off",
   "@choreCreationLogWhenDone": {
@@ -10147,7 +10071,7 @@
   "@choreWhichDay": {
     "description": "Over the weekdays a weekly chore is due on"
   },
-  "choreCollectionDay": "Collected on",
+  "choreCollectionDay": "Put out on",
   "@choreCollectionDay": {
     "description": "Over the weekdays when the bins are collected"
   },
@@ -10210,6 +10134,10 @@
   "choreDoneByOther": "Already done by",
   "@choreDoneByOther": {
     "description": "Heading over one button per housemate: press a name when they already did it"
+  },
+  "choreEveryHowMany": "Every how many",
+  "@choreEveryHowMany": {
+    "description": "Screen reader name of the field for the number in \"Every 3 weeks\""
   },
   "expenseEditTitle": "Edit expense",
   "@expenseEditTitle": {

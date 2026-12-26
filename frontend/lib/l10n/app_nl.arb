@@ -444,76 +444,11 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneNone": "Geen zone",
   "choreCreationZoneManageHint": "Houd een zone ingedrukt om hem te verwijderen",
   "choreCreationRemoveZoneTitle": "Zone verwijderen?",
   "choreCreationRemoveZoneBody": "{zone} wordt niet meer aangeboden bij een nieuw klusje. Klusjes die al in deze zone staan, houden hem.",
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationRepeatsLabel": "Herhaalt",
-  "@choreCreationRepeatsLabel": {
-    "description": "Label for recurrence selector"
-  },
-  "choreCreationRecurrenceNone": "Geen",
-  "@choreCreationRecurrenceNone": {
-    "description": "No recurrence option"
-  },
-  "choreCreationRecurrenceHourly": "Elk uur",
-  "@choreCreationRecurrenceHourly": {
-    "description": "Hourly recurrence option"
-  },
-  "choreCreationRecurrenceDaily": "Dagelijks",
-  "@choreCreationRecurrenceDaily": {
-    "description": "Daily recurrence option"
-  },
-  "choreCreationRecurrenceWeekly": "Wekelijks",
-  "@choreCreationRecurrenceWeekly": {
-    "description": "Weekly recurrence option"
-  },
-  "choreCreationRecurrenceMonthly": "Maandelijks",
-  "@choreCreationRecurrenceMonthly": {
-    "description": "Monthly recurrence option"
-  },
-  "choreCreationRecurrenceYearly": "Jaarlijks",
-  "@choreCreationRecurrenceYearly": {
-    "description": "Yearly recurrence option"
-  },
-  "choreCreationRecurrenceAdaptive": "Adaptief",
-  "@choreCreationRecurrenceAdaptive": {
-    "description": "Adaptive recurrence option"
-  },
-  "choreCreationHintNone": "Een eenmalig klusje. Het komt niet vanzelf terug.",
-  "@choreCreationHintNone": {
-    "description": "Description of no recurrence"
-  },
-  "choreCreationHintHourly": "Komt terug na het aantal uren dat je instelt.",
-  "@choreCreationHintHourly": {
-    "description": "Description of hourly recurrence"
-  },
-  "choreCreationHintDaily": "Komt terug na het aantal dagen dat je instelt.",
-  "@choreCreationHintDaily": {
-    "description": "Description of daily recurrence"
-  },
-  "choreCreationHintWeekly": "Komt elke week terug op de dagen die je kiest.",
-  "@choreCreationHintWeekly": {
-    "description": "Description of weekly recurrence"
-  },
-  "choreCreationHintMonthly": "Komt maandelijks terug op dezelfde datum.",
-  "@choreCreationHintMonthly": {
-    "description": "Description of monthly recurrence"
-  },
-  "choreCreationHintYearly": "Komt jaarlijks terug op dezelfde datum.",
-  "@choreCreationHintYearly": {
-    "description": "Description of yearly recurrence"
-  },
-  "choreCreationHintAdaptive": "Komt terug op basis van wanneer het voor het laatst is gedaan, niet op vaste data.",
-  "@choreCreationHintAdaptive": {
-    "description": "Description of adaptive recurrence"
-  },
-  "choreCreationIntervalHint": "1",
-  "@choreCreationIntervalHint": {
-    "description": "Default interval value hint"
   },
   "choreCreationMoreOptions": "Meer opties",
   "@choreCreationMoreOptions": {
@@ -554,10 +489,6 @@
   "choreCreationAssignHintRandom": "Kiest elke keer willekeurig iemand.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationAssignHintNone": "Wordt aan niemand toegewezen. Iedereen in het huishouden kan het oppakken.",
-  "@choreCreationAssignHintNone": {
-    "description": "Description of no-assignee option"
   },
   "choreCreationLogWhenDone": "Noteren wanneer gedaan, niet afvinken",
   "@choreCreationLogWhenDone": {
@@ -4921,7 +4852,6 @@
   "choreWhoAlways": "Altijd {name}",
   "choreWhoAmongSelected": "Wisselt tussen de {count} mensen die je koos.",
   "choreWhoEveryone": "Iedereen",
-  "choreWhoNoOne": "Niemand",
   "choreWhoOrderLabel": "Volgorde",
   "expenseCategoryDining": "Uit eten",
   "expenseCategoryEntertainment": "Vrije tijd",
@@ -5585,7 +5515,7 @@
   "choreHowOften": "Hoe vaak",
   "choreOtherRhythm": "Ander ritme",
   "choreWhichDay": "Dag",
-  "choreCollectionDay": "Opgehaald op",
+  "choreCollectionDay": "Buiten zetten op",
   "choreDidTimes": "{chore} ×{times}",
   "choreWhyGivenAway": "Jij was aan de beurt, nu is het {name}.",
   "choreAxisWeeks": "{weeks, plural, =1{1 week geleden} other{{weeks} weken geleden}}",
@@ -5595,6 +5525,7 @@
   "choreAroundTitle": "In huis",
   "choreGiveTo": "Geef door aan",
   "choreDoneByOther": "Al gedaan door",
+  "choreEveryHowMany": "Om de hoeveel",
   "expenseEditTitle": "Uitgave bewerken",
   "expenseEditAction": "Bewerken",
   "expenseEditSaved": "Uitgave bijgewerkt",

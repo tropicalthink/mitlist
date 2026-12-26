@@ -444,76 +444,11 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneNone": "Aucune zone",
   "choreCreationZoneManageHint": "Appuie longuement sur une zone pour la supprimer",
   "choreCreationRemoveZoneTitle": "Supprimer la zone ?",
   "choreCreationRemoveZoneBody": "{zone} ne sera plus proposée lors de la création d’une tâche. Les tâches qui l’utilisent déjà la conservent.",
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationRepeatsLabel": "Répétition",
-  "@choreCreationRepeatsLabel": {
-    "description": "Label for recurrence selector"
-  },
-  "choreCreationRecurrenceNone": "Aucune",
-  "@choreCreationRecurrenceNone": {
-    "description": "No recurrence option"
-  },
-  "choreCreationRecurrenceHourly": "Toutes les heures",
-  "@choreCreationRecurrenceHourly": {
-    "description": "Hourly recurrence option"
-  },
-  "choreCreationRecurrenceDaily": "Quotidienne",
-  "@choreCreationRecurrenceDaily": {
-    "description": "Daily recurrence option"
-  },
-  "choreCreationRecurrenceWeekly": "Hebdomadaire",
-  "@choreCreationRecurrenceWeekly": {
-    "description": "Weekly recurrence option"
-  },
-  "choreCreationRecurrenceMonthly": "Mensuelle",
-  "@choreCreationRecurrenceMonthly": {
-    "description": "Monthly recurrence option"
-  },
-  "choreCreationRecurrenceYearly": "Annuelle",
-  "@choreCreationRecurrenceYearly": {
-    "description": "Yearly recurrence option"
-  },
-  "choreCreationRecurrenceAdaptive": "Adaptative",
-  "@choreCreationRecurrenceAdaptive": {
-    "description": "Adaptive recurrence option"
-  },
-  "choreCreationHintNone": "Une tâche ponctuelle. Elle ne reviendra pas toute seule.",
-  "@choreCreationHintNone": {
-    "description": "Description of no recurrence"
-  },
-  "choreCreationHintHourly": "Revient toutes les X heures.",
-  "@choreCreationHintHourly": {
-    "description": "Description of hourly recurrence"
-  },
-  "choreCreationHintDaily": "Revient tous les X jours.",
-  "@choreCreationHintDaily": {
-    "description": "Description of daily recurrence"
-  },
-  "choreCreationHintWeekly": "Revient chaque semaine les jours que tu choisis.",
-  "@choreCreationHintWeekly": {
-    "description": "Description of weekly recurrence"
-  },
-  "choreCreationHintMonthly": "Revient chaque mois à la même date.",
-  "@choreCreationHintMonthly": {
-    "description": "Description of monthly recurrence"
-  },
-  "choreCreationHintYearly": "Revient chaque année à la même date.",
-  "@choreCreationHintYearly": {
-    "description": "Description of yearly recurrence"
-  },
-  "choreCreationHintAdaptive": "Revient en fonction de la dernière fois qu'elle a été faite, pas du calendrier.",
-  "@choreCreationHintAdaptive": {
-    "description": "Description of adaptive recurrence"
-  },
-  "choreCreationIntervalHint": "1",
-  "@choreCreationIntervalHint": {
-    "description": "Default interval value hint"
   },
   "choreCreationMoreOptions": "Plus d'options",
   "@choreCreationMoreOptions": {
@@ -554,10 +489,6 @@
   "choreCreationAssignHintRandom": "Choisit quelqu'un au hasard à chaque fois.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationAssignHintNone": "Reste sans attribution. N'importe qui dans le foyer peut la prendre.",
-  "@choreCreationAssignHintNone": {
-    "description": "Description of no-assignee option"
   },
   "choreCreationLogWhenDone": "Noter quand c'est fait, sans cocher",
   "@choreCreationLogWhenDone": {
@@ -4921,7 +4852,6 @@
   "choreWhoAlways": "Toujours {name}",
   "choreWhoAmongSelected": "Tourne entre les {count} personnes que tu as choisies.",
   "choreWhoEveryone": "Tout le monde",
-  "choreWhoNoOne": "Personne",
   "choreWhoOrderLabel": "Ordre",
   "expenseCategoryDining": "Restaurants",
   "expenseCategoryEntertainment": "Divertissement",
@@ -5585,7 +5515,7 @@
   "choreHowOften": "Fréquence",
   "choreOtherRhythm": "Autre rythme",
   "choreWhichDay": "Jour",
-  "choreCollectionDay": "Collecte le",
+  "choreCollectionDay": "À sortir le",
   "choreDidTimes": "{chore} ×{times}",
   "choreWhyGivenAway": "C’était ton tour, maintenant c’est celui de {name}.",
   "choreAxisWeeks": "{weeks, plural, =1{il y a 1 sem.} other{il y a {weeks} sem.}}",
@@ -5595,6 +5525,7 @@
   "choreAroundTitle": "Dans la maison",
   "choreGiveTo": "Passer le tour à",
   "choreDoneByOther": "Déjà fait par",
+  "choreEveryHowMany": "Tous les combien",
   "expenseEditTitle": "Modifier la dépense",
   "expenseEditAction": "Modifier",
   "expenseEditSaved": "Dépense mise à jour",

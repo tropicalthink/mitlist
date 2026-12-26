@@ -21,10 +21,11 @@ import '../widgets/app_button.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/chip.dart';
+import '../widgets/chores/person_chip.dart';
 import '../widgets/chores/chore_rhythm.dart';
 import '../widgets/chores/chore_subtasks.dart';
 import '../widgets/chores/rhythm_strip.dart';
-import '../widgets/member_badge.dart';
+import '../widgets/member_search.dart';
 import '../widgets/quiet_action_row.dart';
 import 'chore_creation_sheet.dart';
 
@@ -326,23 +327,20 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     final people = widget.people;
     return [
       _Label(label),
-      Wrap(
+      // With a search where a dozen or more live.
+      HouseholdPeopleList(
+        wrap: true,
         spacing: MitlistSpacing.sm,
-        runSpacing: MitlistSpacing.sm,
-        children: [
-          for (final id in ids)
-            AppChip(
-              label: people.called(l10n, id),
-              semanticLabel: said(people.called(l10n, id)),
-              leadingSize: MitlistSpacing.space6,
-              leading: MemberBadge(
-                userId: id,
-                initials: people.initials(id),
-                roster: people.names.keys,
-              ),
-              onSelected: (_) => onTap(id),
-            ),
+        people: [
+          for (final id in ids) (id: id, name: people.fullNames[id] ?? ''),
         ],
+        first: ids.take(1),
+        itemBuilder: (context, id) => PersonChip(
+          id: id,
+          people: people,
+          semanticLabel: said(people.called(l10n, id)),
+          onTap: () => onTap(id),
+        ),
       ),
     ];
   }

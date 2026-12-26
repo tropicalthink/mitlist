@@ -43,6 +43,8 @@ class AppChip extends StatelessWidget {
 
     final body = Container(
       height: MitlistSpacing.space11,
+      // "Mo" is as easy to hit as "Monday".
+      constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.space3),
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -57,6 +59,7 @@ class AppChip extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (leading != null) ...[
             SizedBox(

@@ -46,7 +46,13 @@ void main() {
   test('weekly chores are spread over the coming week, from tomorrow', () {
     final plan = ChoreStarter.build(
       groupId: groupId,
-      chosen: ChoreStarter.preselected,
+      chosen: const [
+        ...ChoreStarter.preselected,
+        'mop',
+        'laundry',
+        'towels',
+        'recycling',
+      ],
       lang: 'en',
       existingZones: const [],
       today: today,

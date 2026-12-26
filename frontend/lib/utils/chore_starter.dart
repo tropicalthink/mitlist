@@ -19,19 +19,10 @@ class ChoreStarter {
     ChoreRoom.pets,
   ];
 
-  /// Ticked when the page opens: what nearly every shared home does. The
-  /// rest is one tap away, so a first look is a short list, not a chore
-  /// chart.
-  static const preselected = {
-    'dishes',
-    'bins',
-    'kitchen',
-    'bathroom',
-    'vacuum',
-    'mop',
-    'sheets',
-    'laundry',
-  };
+  /// Ticked when the page opens: the four that nearly every shared home
+  /// takes turns at. What is planned and never done is what makes a home give
+  /// chores up, so the rest is added by whoever misses it.
+  static const preselected = {'bins', 'kitchen', 'bathroom', 'vacuum'};
 
   /// The starter chores of [room], in catalog order.
   static List<ChoreKind> kindsIn(ChoreRoom room) => [

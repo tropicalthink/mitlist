@@ -350,9 +350,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreWhoEveryone => 'Everyone';
 
   @override
-  String get choreWhoNoOne => 'No one';
-
-  @override
   String choreWhoAlways(String name) {
     return 'Always $name';
   }
@@ -533,9 +530,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreCreationZoneLabel => 'Zone';
 
   @override
-  String get choreCreationZoneNone => 'No zone';
-
-  @override
   String get choreCreationZoneManageHint => 'Long-press a zone to remove it';
 
   @override
@@ -545,57 +539,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String choreCreationRemoveZoneBody(String zone) {
     return '$zone will no longer be offered when adding a chore. Chores already in it keep it.';
   }
-
-  @override
-  String get choreCreationRepeatsLabel => 'Repeats';
-
-  @override
-  String get choreCreationRecurrenceNone => 'None';
-
-  @override
-  String get choreCreationRecurrenceHourly => 'Hourly';
-
-  @override
-  String get choreCreationRecurrenceDaily => 'Daily';
-
-  @override
-  String get choreCreationRecurrenceWeekly => 'Weekly';
-
-  @override
-  String get choreCreationRecurrenceMonthly => 'Monthly';
-
-  @override
-  String get choreCreationRecurrenceYearly => 'Yearly';
-
-  @override
-  String get choreCreationRecurrenceAdaptive => 'Adaptive';
-
-  @override
-  String get choreCreationHintNone =>
-      'A one-time chore. It won\'t come back on its own.';
-
-  @override
-  String get choreCreationHintHourly => 'Comes back every set number of hours.';
-
-  @override
-  String get choreCreationHintDaily => 'Comes back every set number of days.';
-
-  @override
-  String get choreCreationHintWeekly =>
-      'Comes back each week on the days you pick.';
-
-  @override
-  String get choreCreationHintMonthly => 'Comes back monthly on the same date.';
-
-  @override
-  String get choreCreationHintYearly => 'Comes back yearly on the same date.';
-
-  @override
-  String get choreCreationHintAdaptive =>
-      'Comes back based on when it was last done, not the calendar.';
-
-  @override
-  String get choreCreationIntervalHint => '1';
 
   @override
   String get choreCreationMoreOptions => 'More options';
@@ -630,10 +573,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get choreCreationAssignHintRandom =>
       'Picks someone at random each time.';
-
-  @override
-  String get choreCreationAssignHintNone =>
-      'Stays unassigned. Anyone in the household can pick it up.';
 
   @override
   String get choreCreationLogWhenDone => 'Log when done, don\'t tick off';
@@ -8189,7 +8128,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreWhichDay => 'Day';
 
   @override
-  String get choreCollectionDay => 'Collected on';
+  String get choreCollectionDay => 'Put out on';
 
   @override
   String choreDidTimes(String chore, num times) {
@@ -8236,6 +8175,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreDoneByOther => 'Already done by';
+
+  @override
+  String get choreEveryHowMany => 'Every how many';
 
   @override
   String get expenseEditTitle => 'Edit expense';

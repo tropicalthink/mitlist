@@ -13,10 +13,10 @@ import 'member_names.dart';
 class ChorePeople {
   ChorePeople({
     required this.me,
-    required Map<String, String> names,
+    required this.fullNames,
     this.living = const [],
     this.former = const {},
-  }) : names = shortMemberNames(names);
+  }) : names = shortMemberNames(fullNames);
 
   /// The household's [members], as [me] sees them.
   factory ChorePeople.of(
@@ -25,7 +25,7 @@ class ChorePeople {
   }) =>
       ChorePeople(
         me: me,
-        names: {for (final m in members) m.userId: m.displayName},
+        fullNames: {for (final m in members) m.userId: m.displayName},
         living: [
           for (final m in members)
             if (m.isActive && m.userId == me) m.userId,
@@ -38,9 +38,10 @@ class ChorePeople {
         },
       );
 
-  static final none = ChorePeople(me: null, names: const {});
+  static final none = ChorePeople(me: null, fullNames: const {});
 
   final String? me;
+  final Map<String, String> fullNames;
   final Map<String, String> names;
 
   /// Who lives there now, the reader first.

@@ -716,12 +716,6 @@ abstract class AppLocalizations {
   /// **'Everyone'**
   String get choreWhoEveryone;
 
-  /// Who-picker: chore stays unassigned
-  ///
-  /// In en, this message translates to:
-  /// **'No one'**
-  String get choreWhoNoOne;
-
   /// Who-picker hint: single fixed owner
   ///
   /// In en, this message translates to:
@@ -926,12 +920,6 @@ abstract class AppLocalizations {
   /// **'Zone'**
   String get choreCreationZoneLabel;
 
-  /// Zone summary line value when a chore has no zone
-  ///
-  /// In en, this message translates to:
-  /// **'No zone'**
-  String get choreCreationZoneNone;
-
   /// Hint under the zone chips in the chore creation sheet
   ///
   /// In en, this message translates to:
@@ -949,102 +937,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{zone} will no longer be offered when adding a chore. Chores already in it keep it.'**
   String choreCreationRemoveZoneBody(String zone);
-
-  /// Label for recurrence selector
-  ///
-  /// In en, this message translates to:
-  /// **'Repeats'**
-  String get choreCreationRepeatsLabel;
-
-  /// No recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get choreCreationRecurrenceNone;
-
-  /// Hourly recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'Hourly'**
-  String get choreCreationRecurrenceHourly;
-
-  /// Daily recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'Daily'**
-  String get choreCreationRecurrenceDaily;
-
-  /// Weekly recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'Weekly'**
-  String get choreCreationRecurrenceWeekly;
-
-  /// Monthly recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly'**
-  String get choreCreationRecurrenceMonthly;
-
-  /// Yearly recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'Yearly'**
-  String get choreCreationRecurrenceYearly;
-
-  /// Adaptive recurrence option
-  ///
-  /// In en, this message translates to:
-  /// **'Adaptive'**
-  String get choreCreationRecurrenceAdaptive;
-
-  /// Description of no recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'A one-time chore. It won\'t come back on its own.'**
-  String get choreCreationHintNone;
-
-  /// Description of hourly recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'Comes back every set number of hours.'**
-  String get choreCreationHintHourly;
-
-  /// Description of daily recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'Comes back every set number of days.'**
-  String get choreCreationHintDaily;
-
-  /// Description of weekly recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'Comes back each week on the days you pick.'**
-  String get choreCreationHintWeekly;
-
-  /// Description of monthly recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'Comes back monthly on the same date.'**
-  String get choreCreationHintMonthly;
-
-  /// Description of yearly recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'Comes back yearly on the same date.'**
-  String get choreCreationHintYearly;
-
-  /// Description of adaptive recurrence
-  ///
-  /// In en, this message translates to:
-  /// **'Comes back based on when it was last done, not the calendar.'**
-  String get choreCreationHintAdaptive;
-
-  /// Default interval value hint
-  ///
-  /// In en, this message translates to:
-  /// **'1'**
-  String get choreCreationIntervalHint;
 
   /// Toggle to show more chore options
   ///
@@ -1105,12 +997,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Picks someone at random each time.'**
   String get choreCreationAssignHintRandom;
-
-  /// Description of no-assignee option
-  ///
-  /// In en, this message translates to:
-  /// **'Stays unassigned. Anyone in the household can pick it up.'**
-  String get choreCreationAssignHintNone;
 
   /// Toggle to log without marking complete
   ///
@@ -13003,7 +12889,7 @@ abstract class AppLocalizations {
   /// Over the weekdays when the bins are collected
   ///
   /// In en, this message translates to:
-  /// **'Collected on'**
+  /// **'Put out on'**
   String get choreCollectionDay;
 
   /// In a line of what somebody did: a chore done more than once
@@ -13059,6 +12945,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Already done by'**
   String get choreDoneByOther;
+
+  /// Screen reader name of the field for the number in "Every 3 weeks"
+  ///
+  /// In en, this message translates to:
+  /// **'Every how many'**
+  String get choreEveryHowMany;
 
   /// Title of the expense sheet opened on a saved expense
   ///

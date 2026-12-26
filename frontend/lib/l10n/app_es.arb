@@ -444,76 +444,11 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zona",
-  "choreCreationZoneNone": "Sin zona",
   "choreCreationZoneManageHint": "Mantén pulsada una zona para quitarla",
   "choreCreationRemoveZoneTitle": "¿Quitar zona?",
   "choreCreationRemoveZoneBody": "{zone} ya no aparecerá al añadir una tarea. Las tareas que ya la usan la conservan.",
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationRepeatsLabel": "Se repite",
-  "@choreCreationRepeatsLabel": {
-    "description": "Label for recurrence selector"
-  },
-  "choreCreationRecurrenceNone": "Ninguna",
-  "@choreCreationRecurrenceNone": {
-    "description": "No recurrence option"
-  },
-  "choreCreationRecurrenceHourly": "Cada hora",
-  "@choreCreationRecurrenceHourly": {
-    "description": "Hourly recurrence option"
-  },
-  "choreCreationRecurrenceDaily": "Diaria",
-  "@choreCreationRecurrenceDaily": {
-    "description": "Daily recurrence option"
-  },
-  "choreCreationRecurrenceWeekly": "Semanal",
-  "@choreCreationRecurrenceWeekly": {
-    "description": "Weekly recurrence option"
-  },
-  "choreCreationRecurrenceMonthly": "Mensual",
-  "@choreCreationRecurrenceMonthly": {
-    "description": "Monthly recurrence option"
-  },
-  "choreCreationRecurrenceYearly": "Anual",
-  "@choreCreationRecurrenceYearly": {
-    "description": "Yearly recurrence option"
-  },
-  "choreCreationRecurrenceAdaptive": "Adaptativa",
-  "@choreCreationRecurrenceAdaptive": {
-    "description": "Adaptive recurrence option"
-  },
-  "choreCreationHintNone": "Una tarea única. No volverá por sí sola.",
-  "@choreCreationHintNone": {
-    "description": "Description of no recurrence"
-  },
-  "choreCreationHintHourly": "Vuelve cada cierto número de horas.",
-  "@choreCreationHintHourly": {
-    "description": "Description of hourly recurrence"
-  },
-  "choreCreationHintDaily": "Vuelve cada cierto número de días.",
-  "@choreCreationHintDaily": {
-    "description": "Description of daily recurrence"
-  },
-  "choreCreationHintWeekly": "Vuelve cada semana en los días que elijas.",
-  "@choreCreationHintWeekly": {
-    "description": "Description of weekly recurrence"
-  },
-  "choreCreationHintMonthly": "Vuelve cada mes en la misma fecha.",
-  "@choreCreationHintMonthly": {
-    "description": "Description of monthly recurrence"
-  },
-  "choreCreationHintYearly": "Vuelve cada año en la misma fecha.",
-  "@choreCreationHintYearly": {
-    "description": "Description of yearly recurrence"
-  },
-  "choreCreationHintAdaptive": "Vuelve según cuándo se hizo por última vez, no según el calendario.",
-  "@choreCreationHintAdaptive": {
-    "description": "Description of adaptive recurrence"
-  },
-  "choreCreationIntervalHint": "1",
-  "@choreCreationIntervalHint": {
-    "description": "Default interval value hint"
   },
   "choreCreationMoreOptions": "Más opciones",
   "@choreCreationMoreOptions": {
@@ -554,10 +489,6 @@
   "choreCreationAssignHintRandom": "Elige a alguien al azar cada vez.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationAssignHintNone": "Queda sin asignar. Cualquiera del hogar puede hacerla.",
-  "@choreCreationAssignHintNone": {
-    "description": "Description of no-assignee option"
   },
   "choreCreationLogWhenDone": "Anotar cuándo se hace, sin tachar",
   "@choreCreationLogWhenDone": {
@@ -4921,7 +4852,6 @@
   "choreWhoAlways": "Siempre {name}",
   "choreWhoAmongSelected": "Rota entre las {count} personas que elegiste.",
   "choreWhoEveryone": "Todos",
-  "choreWhoNoOne": "Nadie",
   "choreWhoOrderLabel": "Orden",
   "expenseCategoryDining": "Restaurantes",
   "expenseCategoryEntertainment": "Ocio",
@@ -5585,7 +5515,7 @@
   "choreHowOften": "Cada cuánto",
   "choreOtherRhythm": "Otro ritmo",
   "choreWhichDay": "Día",
-  "choreCollectionDay": "Se recoge el",
+  "choreCollectionDay": "Sacar el",
   "choreDidTimes": "{chore} ×{times}",
   "choreWhyGivenAway": "Te tocaba a ti, ahora le toca a {name}.",
   "choreAxisWeeks": "{weeks, plural, =1{hace 1 sem.} other{hace {weeks} sem.}}",
@@ -5595,6 +5525,7 @@
   "choreAroundTitle": "En casa",
   "choreGiveTo": "Pasárselo a",
   "choreDoneByOther": "Ya lo hizo",
+  "choreEveryHowMany": "Cada cuántos",
   "expenseEditTitle": "Editar gasto",
   "expenseEditAction": "Editar",
   "expenseEditSaved": "Gasto actualizado",

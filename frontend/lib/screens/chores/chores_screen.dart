@@ -57,6 +57,7 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/chores/person_chip.dart';
 import '../../widgets/fitting_title.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -904,6 +905,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     // The reader first: "You" is the quickest yes.
     active.sortBy<num>((m) => m.userId == me ? 0 : 1);
     final solo = active.length < 2;
+    final people = ChorePeople.of(_members, me: me);
     return TabIntroLine(
       key: const ValueKey('chores-tab-intro'),
       text: solo ? l10n.tabIntroChoresSolo : l10n.tabIntroChoresTurns,
@@ -929,19 +931,16 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
               runSpacing: MitlistSpacing.sm,
               children: [
                 for (final m in active)
-                  AppChip(
+                  PersonChip(
                     key: ValueKey('chores-tab-intro-${m.userId}'),
-                    label: m.userId == me
-                        ? l10n.activityYou
-                        : _firstName(m.displayName) ?? m.displayName,
-                    onSelected: _introSaving
-                        ? null
-                        : (_) => _startRotation(
-                              scope,
-                              first: m,
-                              active: active,
-                              me: me,
-                            ),
+                    id: m.userId,
+                    people: people,
+                    onTap: () => _startRotation(
+                      scope,
+                      first: m,
+                      active: active,
+                      me: me,
+                    ),
                   ),
               ],
             ),

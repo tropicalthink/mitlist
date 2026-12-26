@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -104,8 +103,9 @@ void main() {
     expect(find.text('Least done'), findsNothing);
     expect(find.text('Alphabetical'), findsNothing);
 
-    await tester.tap(find.text('Change'));
+    await tester.tap(find.text('More options'));
     await tester.pumpAndSettle();
+    expect(find.text('Alphabetical'), findsNothing);
     await tester.tap(find.text('Least done'));
     await tester.pumpAndSettle();
     expect(find.text('Goes to whoever has done it least.'), findsOneWidget);
@@ -124,19 +124,24 @@ void main() {
     await _pump(tester);
     await tester.tap(find.text('Sam'));
     await tester.pumpAndSettle();
-    expect(find.text('Change'), findsNothing);
+    expect(find.text('Sam always does this one.'), findsOneWidget);
+    await tester.tap(find.text('More options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order'), findsNothing);
   });
 
-  testWidgets('a German label wider than its column stays on one line',
-      (tester) async {
-    await _pump(tester, locale: const Locale('de'), width: 360);
-    await tester.tap(find.text('Ändern'));
+  testWidgets('it can wait for whoever gets to it', (tester) async {
+    final repo = await _pump(tester, locale: const Locale('de'), width: 360);
+    await tester.tap(find.text('Wer dazu kommt'));
     await tester.pumpAndSettle();
-
-    final order =
-        tester.renderObject<RenderParagraph>(find.text('Reihenfolge'));
-    final who = tester.renderObject<RenderParagraph>(find.text('Wer'));
-    expect(order.size.height, who.size.height,
-        reason: '"Reihenfolge" broke into two lines in the 56dp label column');
+    await tester.enterText(find.byType(TextField).first, 'Regal aufräumen');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Aufgabe hinzufügen'));
+    await tester.tap(find.text('Aufgabe hinzufügen'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(repo.lastCreate?.assignmentType, 'no-assignment');
+    expect(repo.lastCreate?.assignmentConfig, isEmpty);
   });
 }
