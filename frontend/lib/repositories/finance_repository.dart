@@ -1938,6 +1938,9 @@ class FinanceRepository {
     }
     _summaryDirty.add(updated.groupId);
     await _db.transaction(() async {
+      // Settled by another tab that sent it too. A later edit answered in the
+      // same second does not look newer below.
+      if (await _db.getOutboxOpById(opId) == null) return;
       await _db.deleteOutboxOp(opId);
       // Deleted since, here or (a refresh says) by a housemate, or read again
       // since in a newer version: this answer brings nothing back.
@@ -2048,6 +2051,9 @@ class FinanceRepository {
       return;
     }
     await _db.transaction(() async {
+      // Another tab sent it too and has gone on: a later edit may be answered
+      // by now, and this one would put the rule back to before it.
+      if (await _db.getOutboxOpById(opId) == null) return;
       await _editRecurringCache(
           groupId,
           (items) => [

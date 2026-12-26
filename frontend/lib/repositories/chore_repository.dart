@@ -1451,7 +1451,10 @@ class ChoreRepository {
   ///
   /// A Done or Skip refused that way never happened, so the undo queued
   /// after it is dropped too: sent, it would take back the housemate's.
-  Future<void> _sendUnlessGone(OutboxOp op, Future<Object?> Function() send,
+  ///
+  /// False when [op] had left the queue by the time it was answered: another
+  /// tab sent it too, and what is shown here may be newer than this answer.
+  Future<bool> _sendUnlessGone(OutboxOp op, Future<Object?> Function() send,
       {bool staleTurnIsDone = false}) async {
     try {
       await send();
@@ -1468,12 +1471,17 @@ class ChoreRepository {
         await _dropUndoAfter(op);
       }
     }
-    await _db.deleteOutboxOp(op.id);
+    final wasQueued = await _db.transaction(() async {
+      final queued = await _db.getOutboxOpById(op.id) != null;
+      await _db.deleteOutboxOp(op.id);
+      return queued;
+    });
     // The pass ends with what the server now holds, a change a refusal had
     // taken off screen before a Retry included.
     if (_decodePayload(op.payloadJson)?['groupId'] case final String groupId) {
       _refreshAfterDrain.add(groupId);
     }
+    return wasQueued;
   }
 
   /// Deletes the first undo of [op]'s chore queued after it.
@@ -1729,11 +1737,12 @@ class ChoreRepository {
           final id = await _targetId(
               op, payload['subtaskId'] as String, 'createChoreSubtask');
           if (id == null) return;
-          await _sendUnlessGone(
+          final wasQueued = await _sendUnlessGone(
               op,
               () => _remote.updateSubtask(id,
                   completed: payload['completed'] == true,
                   idempotencyKey: op.idempotencyKey));
+          if (!wasQueued) return;
           await _db.transaction(() async {
             // A tick queued since goes on showing until it lands itself.
             if (await _subtaskChangeQueued(payload['subtaskId'], id)) return;
