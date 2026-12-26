@@ -49,6 +49,33 @@ ExpenseDisplay _expense(String id, String category, {int? myNet = -1820}) =>
       myNetMinor: myNet,
     );
 
+/// One whose share is worked out when somebody asks, as Money's own are.
+class _Asked extends ExpenseDisplay {
+  _Asked(this.net, this.by, {double base = 54.6})
+      : super(
+          id: 'asked',
+          description: 'Wocheneinkauf',
+          amount: 54.6,
+          baseAmount: base,
+          fxRate: 1,
+          baseCurrency: 'EUR',
+          payer: 'Jonas',
+          currency: 'EUR',
+          category: 'groceries',
+          date: DateTime(2026, 1, 2),
+          createdAt: DateTime(2026, 1, 2),
+        );
+
+  final int net;
+  final Set<_Asked> by;
+
+  @override
+  int? get myNetMinor {
+    by.add(this);
+    return net;
+  }
+}
+
 Future<void> _pumpRows(WidgetTester tester, String language,
     {double scale = 1, List<ExpenseDisplay>? expenses}) async {
   await tester.binding.setSurfaceSize(const Size(360, 900));
@@ -230,6 +257,34 @@ void main() {
       }
     });
   }
+
+  testWidgets('of 800 expenses only the ones that show work out their share',
+      (tester) async {
+    final asked = <_Asked>{};
+    await _pumpRows(tester, 'en', expenses: [
+      for (var i = 0; i < 800; i++) _Asked((i.isEven ? -1 : 1) * 1820, asked),
+    ]);
+    final shown = find.byKey(const ValueKey('expense-row-share')).evaluate();
+    expect(shown, isNotEmpty);
+    // The rows on the screen and the few a list builds beyond it. The limit
+    // only goes down.
+    expect(asked.length, lessThanOrEqualTo(24),
+        reason: '${asked.length} of 800 were asked, ${shown.length} show');
+  });
+
+  testWidgets('a share that fits stays beside the words, however large the sum',
+      (tester) async {
+    Future<bool> beside(int net) async {
+      await _pumpRows(tester, 'en',
+          expenses: [_Asked(net, {}, base: 9876543210.12)]);
+      final share = find.byKey(const ValueKey('expense-row-share'));
+      final words = find.text('Wocheneinkauf');
+      return tester.getRect(share).left > tester.getRect(words).left + 60;
+    }
+
+    expect(await beside(-1820), isTrue);
+    expect(await beside(-987654321012), isFalse);
+  });
 
   testWidgets('800 expenses are measured by shape, and once', (tester) async {
     List<ExpenseDisplay> history() => [

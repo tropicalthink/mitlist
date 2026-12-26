@@ -613,6 +613,7 @@ class _RowFit {
   Object? _setting;
   final _widths = <String, double>{};
   final _answers = <(String, int?, String, double), bool>{};
+  final _fitsAnyShare = <(String, int, String, double), bool>{};
 
   /// How many times words were laid out to measure them (tests hold it).
   static int measured = 0;
@@ -621,6 +622,7 @@ class _RowFit {
   void forget() {
     _widths.clear();
     _answers.clear();
+    _fitsAnyShare.clear();
   }
 
   /// Whether any of [expenses] does not fit as words beside amounts in a row
@@ -651,15 +653,29 @@ class _RowFit {
   }
 
   bool _answer(BuildContext context, ExpenseDisplay expense, double rowWidth) {
-    return _answers[(
+    // Nobody's share is more than the whole expense, and a sum with as many
+    // figures is as wide: where that fits, the share need not be worked out,
+    // which for two years of expenses took most of Money's first frame.
+    final figures = (expense.baseAmount.abs() * 100).round().toString().length;
+    final fits = _fitsAnyShare[(
       expense.category,
-      expense.myNetMinor,
+      figures,
       expense.baseCurrency,
       rowWidth,
-    )] ??= _measure(context, expense, rowWidth);
+    )] ??= [-1, 1].every((side) => !_measure(context, expense, rowWidth,
+        net: side * (math.pow(10, figures).toInt() - 1)));
+    if (fits) return false;
+    final net = expense.myNetMinor;
+    return _answers[(
+      expense.category,
+      net,
+      expense.baseCurrency,
+      rowWidth,
+    )] ??= _measure(context, expense, rowWidth, net: net);
   }
 
-  bool _measure(BuildContext context, ExpenseDisplay expense, double rowWidth) {
+  bool _measure(BuildContext context, ExpenseDisplay expense, double rowWidth,
+      {required int? net}) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final amountMax = rowWidth * _ExpenseRow._amountShare;
@@ -677,7 +693,8 @@ class _RowFit {
           _count(() => _widthOf(context, label, textTheme.bodySmall));
       if (width > textWidth) return true;
     }
-    final share = _ShareLine.of(context, expense)?.shape;
+    final share =
+        _ShareLine.saying(context, net, currency: expense.baseCurrency)?.shape;
     if (share == null) return false;
     final width =
         _widths['s${share.text}'] ??= _count(() => share.width(context));
@@ -749,12 +766,14 @@ class _ShareLine extends StatelessWidget {
   final String amount;
   final bool owes;
 
-  static _ShareLine? of(BuildContext context, ExpenseDisplay expense) {
-    final net = expense.myNetMinor;
+  static _ShareLine? of(BuildContext context, ExpenseDisplay expense) =>
+      saying(context, expense.myNetMinor, currency: expense.baseCurrency);
+
+  static _ShareLine? saying(BuildContext context, int? net,
+      {required String currency}) {
     if (net == null || net == 0) return null;
     final l10n = AppLocalizations.of(context)!;
-    final amount = formatExpenseCurrency(net.abs() / 100.0,
-        currency: expense.baseCurrency);
+    final amount = formatExpenseCurrency(net.abs() / 100.0, currency: currency);
     final owes = net < 0;
     return _ShareLine._(
       owes ? l10n.expenseRowYouOwe(amount) : l10n.expenseRowYouLent(amount),

@@ -19,6 +19,7 @@ import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
+import 'package:mitlist/services/first_list_page.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/guest_check.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
@@ -160,6 +161,35 @@ class _Lists implements ListRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// The list drawn in HTML before the app was there (web/first_list.js).
+class _Page implements FirstListPage {
+  _Page(this.state);
+
+  @override
+  FirstListState? state;
+  void Function(FirstListState)? _heard;
+  bool isReady = false;
+  int left = 0;
+
+  /// What was typed on it after it said the last word, before it was gone.
+  FirstListState? late;
+
+  void say(FirstListState now) => _heard!(state = now);
+
+  @override
+  void listen(void Function(FirstListState state) changed) => _heard = changed;
+
+  @override
+  void ready() => isReady = true;
+
+  @override
+  Future<void> leave() async {
+    left++;
+    if (late case final late?) say(late);
+    state = null;
+  }
+}
+
 typedef _Setup = ({
   ProviderContainer container,
   _Auth auth,
@@ -173,6 +203,7 @@ Future<_Setup> _pump(
   Locale locale = const Locale('en'),
   bool inBrowser = false,
   Exception? refusal,
+  FirstListPage? page,
 }) async {
   await tester.binding.setSurfaceSize(const Size(360, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -181,6 +212,7 @@ Future<_Setup> _pump(
   final lists = _Lists();
   final container = ProviderContainer(overrides: [
     coldStartWaitsProvider.overrideWithValue(inBrowser),
+    firstListPageProvider.overrideWithValue(page),
     serverProvidersAnswerProvider.overrideWith((ref) async => server),
     authServiceProviderAsync.overrideWith((ref) async => auth),
     groupServiceProviderAsync.overrideWith((ref) async => groups),
@@ -444,6 +476,107 @@ void main() {
       }
       expect(find.byKey(const ValueKey('cold-start-line-0')), findsOneWidget);
       expect(find.byKey(const ValueKey('cold-start-line-1')), findsNothing);
+      await _end(tester);
+    });
+  });
+
+  group('the list drawn before the app was there', () {
+    const server = {'guest_start': true, 'guest': true};
+    TextEditingValue typed(WidgetTester tester) =>
+        _composer(tester).controller.value;
+
+    List<bool> ticks(WidgetTester tester) => [
+          for (final line
+              in tester.widgetList<ListItemLine>(find.byType(ListItemLine)))
+            line.item.checked,
+        ];
+
+    testWidgets('goes on as it was left, moving nothing', (tester) async {
+      final page = _Page(const FirstListState(
+        lines: ['Milk', '2 kg potatoes'],
+        ticked: {0},
+      ));
+      final setup =
+          await _pump(tester, server: server, inBrowser: true, page: page);
+
+      // The same behind it, without taking the keyboard from it.
+      expect(find.byType(ListItemLine), findsNWidgets(2));
+      expect(ticks(tester), [true, false]);
+      expect(page.isReady, isTrue);
+      expect(_composer(tester).focusNode.hasFocus, isFalse);
+      expect(setup.auth.guestsAsked, 0);
+
+      // Written on meanwhile.
+      page.say(const FirstListState(
+          lines: ['Milk', '2 kg potatoes', 'Eggs'], text: 'tom'));
+      await tester.pump();
+      expect(find.byType(ListItemLine), findsNWidgets(3));
+      expect(ticks(tester), [false, false, false]);
+      expect(find.text('Tomatoes'), findsOneWidget);
+      expect(page.left, 0);
+
+      page.late = const FirstListState(
+          lines: ['Milk', '2 kg potatoes', 'Eggs'],
+          text: 'toma',
+          selection: TextSelection.collapsed(offset: 2),
+          focused: true,
+          last: true);
+      page.say(const FirstListState(
+          lines: ['Milk', '2 kg potatoes', 'Eggs'],
+          text: 'tom',
+          selection: TextSelection.collapsed(offset: 3),
+          focused: true,
+          last: true));
+      await tester.pump();
+      await tester.pump();
+      expect(page.left, 1);
+      expect(_composer(tester).focusNode.hasFocus, isTrue);
+      expect(typed(tester).text, 'toma');
+      expect(typed(tester).selection.baseOffset, 2);
+      // Now the account and the list are made, and the lines kept till then.
+      await tester.pump(const Duration(seconds: 1));
+      expect(setup.auth.guestsAsked, 1);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList(ColdStartLines.key),
+          ['Milk', '2 kg potatoes', 'Eggs']);
+      await _end(tester);
+    });
+
+    testWidgets('a look alone still makes nothing', (tester) async {
+      final page = _Page(const FirstListState(focused: true));
+      final setup =
+          await _pump(tester, server: server, inBrowser: true, page: page);
+      page.say(const FirstListState(focused: true, last: true));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(page.left, 1);
+      expect(_composer(tester).focusNode.hasFocus, isTrue);
+      expect(setup.auth.guestsAsked, 0);
+      await _end(tester);
+    });
+
+    testWidgets('Sign in asked for there opens here', (tester) async {
+      final page = _Page(const FirstListState());
+      final setup =
+          await _pump(tester, server: server, inBrowser: true, page: page);
+      page.say(const FirstListState(
+          lines: ['Milk'], act: FirstListAct.signIn, last: true));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('LOGIN'), findsOneWidget);
+      expect(setup.auth.guestsAsked, 0);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList(ColdStartLines.key), ['Milk']);
+      await _end(tester);
+    });
+
+    testWidgets('gives way where the app opens on something else',
+        (tester) async {
+      final page = _Page(const FirstListState());
+      await _pump(tester, server: {'guest': true}, inBrowser: true, page: page);
+      expect(find.byType(ColdStartScreen), findsNothing);
+      expect(page.left, greaterThan(0));
       await _end(tester);
     });
   });

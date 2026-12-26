@@ -138,7 +138,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       return;
     }
     _tabLoadStarted = true;
-    ref.read(grocerySeedProvider);
     _loadLists();
   }
 

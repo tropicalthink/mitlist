@@ -3,6 +3,8 @@ Future<bool> reloadIfAppUpdated() async => false;
 
 void sayAppCannotStart() {}
 
+void keepWaitingPage(bool on) {}
+
 Future<void> whenBrowserIsIdle() async {}
 
 Future<void> saveAppForOffline() async {}

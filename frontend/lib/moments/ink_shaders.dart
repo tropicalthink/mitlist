@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
+
+import '../utils/when_quiet.dart';
 
 /// Plan 072's three shaders, loaded after the first frame when the screen
 /// is idle (law 7: start-up untouched), and the paper grain baked from one
@@ -38,15 +39,9 @@ abstract final class InkShaders {
   /// pieces from now on (law 7, graceful down).
   static void degrade() => _degraded = true;
 
-  /// Loads the shaders once the first frame is up and the app is idle.
-  static void warmWhenIdle() {
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      SchedulerBinding.instance.scheduleTask<void>(
-        () => unawaited(warm()),
-        Priority.idle,
-      );
-    });
-  }
+  /// Loads the shaders once the first screen has settled: baking the paper
+  /// takes the renderer a frame.
+  static void warmWhenIdle() => WhenQuiet(() => unawaited(warm()));
 
   /// Loads the shaders and bakes the grain. Safe to call again; never
   /// throws (a renderer without shaders keeps the plain pieces).

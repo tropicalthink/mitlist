@@ -24,6 +24,9 @@ class MitlistTypography {
   }) {
     return TextStyle(
       fontFamily: family,
+      // Every face is in the app. Flutter's own list for desktops of what may
+      // be installed would be looked up in the system for each new style.
+      fontFamilyFallback: const [],
       fontSize: size,
       fontWeight: weight,
       height: height,

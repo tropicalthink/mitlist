@@ -44,10 +44,11 @@ final householdCooksProvider = FutureProvider.autoDispose
   });
   ref.onDispose(live.cancel);
   final repo = await ref.watch(recipeRepositoryProvider.future);
-  return repo.loadCooks(
-    groupId,
-    since: DateTime.now().subtract(const Duration(days: 365)),
-  );
+  // From midnight, so that asking again asks the same thing: what is kept of
+  // the last answer serves until this one, and offline.
+  final now = DateTime.now();
+  return repo.loadCooks(groupId,
+      since: DateTime(now.year, now.month, now.day - 365));
 });
 
 /// The active household's cooks; empty without one.

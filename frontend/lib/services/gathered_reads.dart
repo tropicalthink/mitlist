@@ -47,6 +47,24 @@ class GatheredReads implements HttpClientAdapter {
 
   static const _path = '/reads';
 
+  static const Symbol _aheadZoneKey = #mitlistReadAhead;
+
+  /// How long what was read ahead stands for the first who asks: the person
+  /// opens Money a moment after its answers came in, and nothing changed.
+  static const aheadStands = Duration(seconds: 30);
+
+  /// What [ahead] has just read, by cache key.
+  static final Map<String, DateTime> _readAhead = {};
+
+  /// Runs [body] for a screen nobody has opened yet. When it is opened soon
+  /// after, its own reads of the same are answered with what is kept here,
+  /// once, and go to no server.
+  static Future<T> ahead<T>(Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_aheadZoneKey: true});
+
+  /// Something changed, here or at a housemate's: the server is asked again.
+  static void forgetAhead() => _readAhead.clear();
+
   /// The server's API that [options] asks, when it can go with others.
   static String? _apiOf(RequestOptions options) {
     if (options.method != 'GET' || options.responseType != ResponseType.json) {
@@ -81,6 +99,9 @@ class GatheredReads implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) {
     final api = _apiOf(options);
+    // A read that goes over POST changes nothing; whatever else does may
+    // change any answer.
+    if (options.method != 'GET') forgetAhead();
     if (api == null || _without.contains(api)) {
       return _inner.fetch(options, requestStream, cancelFuture);
     }
@@ -94,7 +115,8 @@ class GatheredReads implements HttpClientAdapter {
         unawaited(_send(opened));
       });
     }
-    final read = _Read(options, requestStream, cancelFuture);
+    final read = _Read(options, requestStream, cancelFuture,
+        ahead: Zone.current[_aheadZoneKey] == true);
     open.reads.add(read);
     return read.answer.future;
   }
@@ -106,6 +128,7 @@ class GatheredReads implements HttpClientAdapter {
     ];
     try {
       final kept = await _keptFor(reads);
+      reads.removeWhere((read) => _answeredAhead(read, kept[read.key]));
       if (reads.isEmpty) return;
       if (reads.length == 1 && kept.isEmpty) return await _alone(reads.single);
       await _together(gathering.api, reads, kept);
@@ -114,6 +137,27 @@ class GatheredReads implements HttpClientAdapter {
         read.fail(e, st);
       }
     }
+  }
+
+  /// Answers [read] with [copy] when that was read ahead a moment ago.
+  bool _answeredAhead(_Read read, SavedAnswer? copy) {
+    if (read.ahead) return false;
+    final at = _readAhead.remove(read.key);
+    if (at == null || copy == null) return false;
+    if (DateTime.now().difference(at) > aheadStands) return false;
+    if (read.options.headers['If-None-Match'] case final String mark) {
+      if (mark != copy.etag) return false;
+      read.complete(ReadBody(null, 304, {
+        'etag': [mark],
+      }));
+      return true;
+    }
+    read.complete(ReadBody(jsonDecode(copy.bodyJson), 200, {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+      'etag': [copy.etag],
+    })
+      ..extra = {unchangedExtra: true});
+    return true;
   }
 
   Future<Map<String, SavedAnswer>> _keptFor(List<_Read> reads) async {
@@ -220,6 +264,9 @@ class GatheredReads implements HttpClientAdapter {
         if (retryAfter != null) 'retry-after': [retryAfter],
       };
       final copy = kept[read.key];
+      if (read.ahead && etag != null && status < 400) {
+        _readAhead[read.key] = DateTime.now();
+      }
       if (status == 304 &&
           copy != null &&
           !read.options.headers.containsKey('If-None-Match')) {
@@ -301,7 +348,8 @@ class _Gathering {
 }
 
 class _Read {
-  _Read(this.options, this.requestStream, this.cancelFuture) {
+  _Read(this.options, this.requestStream, this.cancelFuture,
+      {required this.ahead}) {
     unawaited(cancelFuture?.then((_) {
       cancelled = true;
       _finish();
@@ -311,6 +359,9 @@ class _Read {
   final RequestOptions options;
   final Stream<Uint8List>? requestStream;
   final Future<void>? cancelFuture;
+
+  /// For a screen nobody has opened yet ([GatheredReads.ahead]).
+  final bool ahead;
   final Completer<ResponseBody> answer = Completer();
   final Completer<void> _over = Completer();
   bool cancelled = false;

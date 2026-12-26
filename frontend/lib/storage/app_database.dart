@@ -703,13 +703,16 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
+        // One transaction: on their own the tables and indexes are forty
+        // commits, and Firefox waits for the disk at each one. Not our own
+        // [transaction], which reads what other tabs said in one of them.
+        onCreate: (m) => super.transaction(() async {
           await m.createAll();
           await _createIndexes();
           await _createListItemTagTrigger();
           // No item_aliases_fts: the household's own words are few and found by
           // a range scan (searchAliasPrefix).
-        },
+        }),
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             // SQLite can't change column types in-place; rebuild list_items_table.
@@ -2165,8 +2168,13 @@ FROM recipes_table;
     });
   }
 
-  Future<void> clearExpensesForGroup(String groupId) async {
-    await (delete(expensesTable)..where((t) => t.groupId.equals(groupId))).go();
+  Future<void> deleteExpensesByIds(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await batch((b) {
+      for (final id in ids) {
+        b.deleteWhere(expensesTable, (t) => t.id.equals(id));
+      }
+    });
   }
 
   Stream<FinanceSummary?> watchFinanceSummary(String groupId) {

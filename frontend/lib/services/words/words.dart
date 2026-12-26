@@ -26,15 +26,23 @@ String? lettersFor(String text) {
 }
 
 class Words {
-  Words(this.list,
-      {this.model, this.sureOfCategory = 0.98, this.likeEnough = 0.75});
+  Words(WordList list,
+      {this.model, this.sureOfCategory = 0.98, this.likeEnough = 0.75})
+      : _list = (() => list);
+
+  Words._shipped()
+      : _list = (() => WordList.shipped),
+        sureOfCategory = 0.98,
+        likeEnough = 0.75;
 
   /// The app's own. Its list is there at once; [model] and the kept names come
   /// with [loadWords] (word_assets.dart), and until then a word the list does
   /// not have is one nobody knows.
-  static final shipped = Words(WordList.shipped);
+  static final shipped = Words._shipped();
 
-  final WordList list;
+  /// Read when first asked for: a launch onto Home asks for no word.
+  late final WordList list = _list();
+  final WordList Function() _list;
   WordModel? model;
 
   /// From how sure on a guess is said, tuned on test/fixtures/words_bar_tune.
@@ -146,12 +154,18 @@ class Words {
     }
   }
 
-  /// Works out where things lie a little at a time, so the first [nearest]
-  /// costs no frame.
+  /// Works out where things lie a little at a time, so neither the first
+  /// [nearest] nor this costs a frame.
   Future<void> warm() async {
+    final slice = Stopwatch();
     while (model != null && _placed < list.things.length) {
-      _place(model!, _placed + 40);
-      await Future<void>.delayed(const Duration(milliseconds: 4));
+      slice
+        ..reset()
+        ..start();
+      while (_placed < list.things.length && slice.elapsedMilliseconds < 2) {
+        _place(model!, _placed + 4);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 6));
     }
   }
 

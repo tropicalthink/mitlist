@@ -50,14 +50,27 @@ Future<bool> reloadIfAppUpdated() async {
 @JS('mitlistStuck')
 external JSFunction? get _stuck;
 
+@JS('mitlistWaits')
+external JSFunction? get _waits;
+
+var _waiting = 0;
+
+/// Keeps the page's own waiting view (web/index.html) over the app, or lets it
+/// go: once for each who asked for it (widgets/nothing_to_show_yet.dart).
+void keepWaitingPage(bool on) {
+  _waiting += on ? 1 : -1;
+  _waits?.callAsFunction(null, (_waiting > 0).toJS);
+}
+
 /// The app cannot draw its first frame: the page says so and offers a retry
 /// (web/invite_page.js).
 void sayAppCannotStart() => _stuck?.callAsFunction();
 
-/// The browser's next idle moment, at most two seconds away; never while the
-/// invite page (web/invite_page.js) is up, as what Join needs goes first.
+/// The browser's next idle moment, at most two seconds away; never while a page
+/// drawn before the app (web/invite_page.js, web/first_list.js) is up, as what
+/// takes its place goes first.
 Future<void> whenBrowserIsIdle() async {
-  while (web.document.getElementById('invite') != null) {
+  while (web.document.querySelector('#invite, #first-list') != null) {
     await Future<void>.delayed(const Duration(milliseconds: 500));
   }
   final done = Completer<void>();
