@@ -1166,12 +1166,6 @@ abstract class AppLocalizations {
   /// **'Newest'**
   String get recipeSortNewest;
 
-  /// Sort by oldest
-  ///
-  /// In en, this message translates to:
-  /// **'Oldest'**
-  String get recipeSortOldest;
-
   /// Sort alphabetically
   ///
   /// In en, this message translates to:
@@ -1273,12 +1267,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{visible} of {total, plural, =1{{total} recipe} other{{total} recipes}}'**
   String recipeCountLabel(num visible, num total);
-
-  /// Filter chip: all recipes
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get recipeFilterAll;
 
   /// Filter chip: shared recipes
   ///
@@ -9827,18 +9815,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Plan the week} =1{{count} meal this week} other{{count} meals this week}}'**
   String recipeQuickMealPlanDesc(num count);
 
-  /// Chip that opens the sort picker, showing the active sort
-  ///
-  /// In en, this message translates to:
-  /// **'Sort: {label}'**
-  String recipeSortChip(String label);
-
-  /// Clears search, scope and tag filters
-  ///
-  /// In en, this message translates to:
-  /// **'Clear filters'**
-  String get recipeFiltersClear;
-
   /// Toggle on the cookbook form
   ///
   /// In en, this message translates to:
@@ -13052,8 +13028,8 @@ abstract class AppLocalizations {
   /// Row at the top of the Money timeline that opens the repeating expenses
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}'**
-  String repeatingRow(int count);
+  /// **'Repeating'**
+  String get repeatingRow;
 
   /// A receipt line shared by everyone in the split (large households)
   ///
@@ -15956,6 +15932,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 older list} other{{count} older lists}}'**
   String listOlder(int count);
+
+  /// At the end of the Repeating row: how many repeating expenses the household has
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String repeatingBills(int count);
 }
 
 class _AppLocalizationsDelegate

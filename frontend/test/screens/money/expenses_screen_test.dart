@@ -1030,7 +1030,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    expect(find.text('Repeating · 2 bills'), findsOneWidget);
+    expect(find.text('2 bills'), findsOneWidget);
     // The unlabelled icon is gone.
     expect(find.byTooltip('Repeating'), findsNothing);
 
@@ -1041,7 +1041,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Repeating · 3 bills'), findsOneWidget);
+    expect(find.text('3 bills'), findsOneWidget);
   });
 
   testWidgets('Settle up records the suggested payment to the housemate',

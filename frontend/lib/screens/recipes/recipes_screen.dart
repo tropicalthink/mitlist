@@ -16,25 +16,18 @@ import '../../providers/recipe_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/tabs_ahead.dart';
 import '../../services/group_id_validator.dart';
-import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/on_screen.dart';
-import '../../utils/format_number.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
 import '../../services/sse_service.dart' show SseEvent;
 import '../../widgets/alert.dart';
-import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
-import '../../widgets/attachment_image.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
@@ -45,6 +38,10 @@ import '../../widgets/tab_intro_line.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
+import '../../widgets/recipe_row.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/app_divider.dart';
+import '../../utils/recipe_minutes.dart';
 
 class RecipesScreen extends ConsumerStatefulWidget {
   const RecipesScreen({super.key});
@@ -104,7 +101,7 @@ class _Recipe {
 
 enum _ViewState { loading, error, empty, loaded }
 
-enum _SortOption { newest, oldest, az, mostCooked }
+enum _SortOption { newest, az, mostCooked }
 
 enum _FilterOption { all, household, private }
 
@@ -393,7 +390,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     result.sort((a, b) {
       return switch (_sort) {
         _SortOption.newest => b.updatedAt.compareTo(a.updatedAt),
-        _SortOption.oldest => a.updatedAt.compareTo(b.updatedAt),
         _SortOption.az => a.title.toLowerCase().compareTo(
               b.title.toLowerCase(),
             ),
@@ -715,22 +711,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     if (hadTags) unawaited(_reloadRecipes());
   }
 
-  Future<void> _pickSort() async {
-    final l10n = AppLocalizations.of(context)!;
-    final picked = await showAppBottomSheet<_SortOption>(
-      context: context,
-      title: l10n.recipeSortLabel,
-      body: _SortPicker(current: _sort),
-    );
-    if (picked != null && mounted) {
-      setState(() => _sort = picked);
-    }
-  }
-
   String _sortLabel(AppLocalizations l10n, _SortOption option) =>
       switch (option) {
         _SortOption.newest => l10n.recipeSortNewest,
-        _SortOption.oldest => l10n.recipeSortOldest,
         _SortOption.az => l10n.recipeSortAZ,
         _SortOption.mostCooked => l10n.recipeSortMostCooked,
       };
@@ -777,6 +760,30 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          // How the recipes stand, where the lists keep it, too.
+          if (_viewState == _ViewState.loaded && _needsFindingTools)
+            PopupMenuButton<_SortOption>(
+              icon: const AppIcon(name: 'ellipsisVertical'),
+              tooltip: l10n.recipeSortLabel,
+              onSelected: (option) => setState(() => _sort = option),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  enabled: false,
+                  child: Text(
+                    l10n.recipeSortLabel,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+                for (final option in _SortOption.values)
+                  CheckedPopupMenuItem(
+                    value: option,
+                    checked: _sort == option,
+                    child: Text(_sortLabel(l10n, option)),
+                  ),
+              ],
+            ),
+        ],
       ),
       body: _buildBody(intro: showIntro ? introScope : null),
       // The no-household and empty-kitchen states carry their own button; one
@@ -820,6 +827,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     final cooked = {for (final r in _recipes) r.id: _tally(r).count};
     final favouriteId = houseFavourite(cooked);
     final footerCount = _isLoadingMore || _loadMoreErrorMessage != null ? 1 : 0;
+    final pictures = _recipes.any((r) => r.imageUrl?.isNotEmpty ?? false);
 
     return AppRefresh(
       onRefresh: _loadKitchen,
@@ -832,14 +840,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 MitlistSpacing.md,
-                MitlistSpacing.md,
-                MitlistSpacing.md,
                 MitlistSpacing.sm,
+                MitlistSpacing.md,
+                0,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _QuickActions(
+                  _KitchenLinks(
                     collectionCount: _collections.length,
                     showCookbooks:
                         _needsFindingTools || _collections.isNotEmpty,
@@ -851,14 +859,20 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
                   // recipes to look for one; a short kitchen is read at a
                   // glance.
                   if (_needsFindingTools) ...[
-                    const SizedBox(height: MitlistSpacing.md),
-                    _buildSearchField(),
                     const SizedBox(height: MitlistSpacing.sm),
-                    _buildFilterRow(),
-                    if (_availableTags.isNotEmpty) ...[
-                      const SizedBox(height: MitlistSpacing.sm),
-                      _buildTagRow(),
-                    ],
+                    _buildSearchField(),
+                    if (_filterChips() case final chips when chips.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          child: Row(
+                            spacing: MitlistSpacing.sm,
+                            children: chips,
+                          ),
+                        ),
+                      ),
                   ],
                   // Only a narrowed list needs counting.
                   if (visible.length != _recipes.length) ...[
@@ -892,16 +906,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md,
-                0,
-                MitlistSpacing.md,
-                // Room for the floating "Add recipe" button.
-                MitlistSpacing.xxl + MitlistSpacing.xl,
-              ),
-              sliver: SliverList.separated(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+              sliver: SliverList.builder(
                 itemCount: visible.length + footerCount,
-                separatorBuilder: (_, __) => const SizedBox.shrink(),
                 itemBuilder: (context, index) {
                   if (index >= visible.length) {
                     return _buildLoadMoreFooter();
@@ -909,22 +917,22 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
                   final recipe = visible[index];
                   return ListEntrance(
                     index: index,
-                    child: _RecipeCard(
-                      recipe: recipe,
-                      favourite: _cooks.isFavourite(recipe.id),
-                      wear: patinaLevel(
-                          cooked[recipe.id] ?? _tally(recipe).count),
-                      houseFavourite: recipe.id == favouriteId,
-                      cookCount: _sort == _SortOption.mostCooked
-                          ? _tally(recipe).count
-                          : 0,
-                      onTap: () => _openRecipeDetail(recipe),
-                      onAddToList: () => RecipeAddToListSheet.show(
-                        context,
-                        recipeId: recipe.id,
-                        recipeTitle: recipe.title,
-                        recipeServings: recipe.servings,
+                    child: RecipeRow(
+                      title: recipe.title,
+                      titleStyled: PatinaTitle(
+                        recipe.title,
+                        // The house favourite is marked like the most cooked.
+                        level: recipe.id == favouriteId
+                            ? 2
+                            : patinaLevel(
+                                cooked[recipe.id] ?? _tally(recipe).count),
+                        seed: patinaSeed(recipe.id),
+                        style: RecipeRow.titleStyle(context),
                       ),
+                      imageUrl: recipe.imageUrl,
+                      showsPicture: pictures,
+                      about: _about(recipe),
+                      onTap: () => _openRecipeDetail(recipe),
                     ),
                   );
                 },
@@ -951,106 +959,59 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     );
   }
 
-  /// Scope chips (all / shared / private) and the sort chip share a row: they
-  /// are the two controls that change *which* recipes are listed and in what
-  /// order, so they belong together and next to the list they act on.
-  Widget _buildFilterRow() {
+  /// What narrows the list, in one line that scrolls: shared or private where
+  /// the kitchen holds both, then the tags of the whole library, the picked
+  /// ones first and the rest most used first.
+  List<Widget> _filterChips() {
     final l10n = AppLocalizations.of(context)!;
-    // Shared and Private only filter when the kitchen holds both kinds;
-    // with every recipe shared they were three chips that changed nothing.
     final shared = _recipes.where((r) => r.isSharedWithHousehold).length;
     final mixed = shared > 0 && shared < _recipes.length;
-    final filters = <_FilterOption, String>{
-      if (mixed || _filter != _FilterOption.all) ...{
-        _FilterOption.all: l10n.recipeFilterAll,
-        _FilterOption.household: l10n.recipeFilterShared,
-        _FilterOption.private: l10n.recipeFilterPrivate,
-      },
-    };
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          for (final entry in filters.entries) ...[
-            AppChip(
-              label: entry.value,
-              selected: _filter == entry.key,
-              onSelected: (_) => setState(() => _filter = entry.key),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-          ],
-          AppChip(
-            label: l10n.recipeSortChip(_sortLabel(l10n, _sort)),
-            leading: const AppIcon(name: 'tune'),
-            selected: false,
-            onSelected: (_) => _pickSort(),
-          ),
-          if (_hasActiveFilters) ...[
-            const SizedBox(width: MitlistSpacing.sm),
-            AppChip(
-              label: l10n.recipeFiltersClear,
-              leading: const AppIcon(name: 'xMark'),
-              selected: false,
-              onSelected: (_) => _resetFilters(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// The tag filter: one horizontally scrolling line, never taller than a
-  /// single chip row.
-  ///
-  /// Tags come from the server across the whole library, not just the loaded
-  /// page, so "Desserts" finds every dessert rather than the ones that happen
-  /// to be in the first 50 rows. The scraper already fills these from
-  /// schema.org recipeCategory/recipeCuisine/keywords, so most clipped recipes
-  /// arrive pre-tagged.
-  Widget _buildTagRow() {
-    // Selected tags lead the line so an active filter always has its chip in
-    // reach to turn off; the rest keep the server's most-used-first order.
-    final ordered = <RecipeTagCount>[
+    final tags = <RecipeTagCount>[
       ..._availableTags.where((t) => _selectedTags.contains(t.tag)),
       ..._availableTags.where((t) => !_selectedTags.contains(t.tag)),
     ];
-
-    final colorScheme = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          // A muted tag glyph marks this row as the tag filter, so it doesn't
-          // read as a second copy of the scope chips above it.
-          AppIcon(
-            name: 'tagOutline',
-            size: MitlistSpacing.space4,
-            color: colorScheme.onSurfaceVariant,
+    return [
+      if (mixed || _filter != _FilterOption.all)
+        for (final (option, label) in [
+          (_FilterOption.household, l10n.recipeFilterShared),
+          (_FilterOption.private, l10n.recipeFilterPrivate),
+        ])
+          AppChip(
+            label: label,
+            leading: _filter == option ? const AppIcon(name: 'xMark') : null,
+            selected: _filter == option,
+            onSelected: (_) => setState(
+                () => _filter = _filter == option ? _FilterOption.all : option),
           ),
-          const SizedBox(width: MitlistSpacing.sm),
-          for (var i = 0; i < ordered.length; i++) ...[
-            if (i > 0) const SizedBox(width: MitlistSpacing.sm),
-            if (_selectedTags.contains(ordered[i].tag))
-              // Active tags carry an × so it's obvious a tap removes them.
-              AppChip(
-                label: '${ordered[i].tag} · ${ordered[i].count}',
-                leading: const AppIcon(name: 'xMark'),
-                selected: true,
-                onSelected: (_) => _toggleTag(ordered[i].tag),
-              )
-            else
-              AppChip(
-                label: '${ordered[i].tag} · ${ordered[i].count}',
-                selected: false,
-                onSelected: (_) => _toggleTag(ordered[i].tag),
-              ),
-          ],
-        ],
-      ),
-    );
+      for (final tag in tags)
+        AppChip(
+          label: tag.tag,
+          // A picked one carries an ×: a press takes it away again.
+          leading: _selectedTags.contains(tag.tag)
+              ? const AppIcon(name: 'xMark')
+              : null,
+          selected: _selectedTags.contains(tag.tag),
+          onSelected: (_) => _toggleTag(tag.tag),
+        ),
+    ];
+  }
+
+  /// One line about a recipe: what the household says about it first, then
+  /// time and servings. A tag only when the search found it by that.
+  String _about(_Recipe recipe) {
+    final l10n = AppLocalizations.of(context)!;
+    final query = _searchQuery.trim().toLowerCase();
+    final count = _sort == _SortOption.mostCooked ? _tally(recipe).count : 0;
+    return [
+      if (_cooks.isFavourite(recipe.id)) l10n.recipeFavourite,
+      if (count > 0) l10n.recipeCookedCount(count),
+      // Shared is what a household kitchen holds by default.
+      if (!recipe.isSharedWithHousehold) l10n.recipeDetailPrivateLabel,
+      if (recipe.totalMinutes > 0) recipeMinutes(recipe.totalMinutes, l10n),
+      if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),
+      if (query.isNotEmpty && !recipe.title.toLowerCase().contains(query))
+        ...recipe.tags.where((t) => t.toLowerCase().contains(query)),
+    ].join(' · ');
   }
 
   Widget _buildCountLine(int visibleCount) {
@@ -1153,7 +1114,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
                     // meals in it (eating out, leftovers, a recipe since
                     // deleted) keeps its way in.
                     if (weekPlanned) ...[
-                      _QuickActions(
+                      _KitchenLinks(
                         collectionCount: _collections.length,
                         showCookbooks: _collections.isNotEmpty,
                         groupId: _groupId,
@@ -1197,77 +1158,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
   }
 }
 
-/// Sort options as a picker sheet rather than an overflow menu: the choice is
-/// a view control and belongs where the view is, not behind three dots.
-class _SortPicker extends StatelessWidget {
-  final _SortOption current;
-
-  const _SortPicker({required this.current});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final options = <(_SortOption, String)>[
-      (_SortOption.newest, l10n.recipeSortNewest),
-      (_SortOption.oldest, l10n.recipeSortOldest),
-      (_SortOption.az, l10n.recipeSortAZ),
-      (_SortOption.mostCooked, l10n.recipeSortMostCooked),
-    ];
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (option, label) in options)
-          Padding(
-            padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-            child: AppCard(
-              variant: AppCardVariant.outlined,
-              padding: AppCardPadding.md,
-              interactive: true,
-              onTap: () => Navigator.of(context).pop(option),
-              selected: option == current,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: option == current
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (option == current)
-                    AppIcon(
-                        name: 'check',
-                        color: MitlistTones.of(context).primaryText),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The two places the kitchen leads to besides a recipe. Tiles, not icon
-/// buttons: cookbooks and the meal plan were the two most-missed features when
-/// they hid behind an unlabelled grid icon.
-class _QuickActions extends ConsumerWidget {
+/// The two places the kitchen leads to besides a recipe: the week, and the
+/// cookbooks once there is something to sort.
+class _KitchenLinks extends ConsumerWidget {
   final int collectionCount;
-
-  /// Cookbooks sort a kitchen that has grown; before that the tile only
-  /// leads to an empty page.
   final bool showCookbooks;
   final String? groupId;
   final VoidCallback onCookbooks;
   final VoidCallback onMealPlan;
 
-  const _QuickActions({
+  const _KitchenLinks({
     required this.collectionCount,
     required this.showCookbooks,
     required this.groupId,
@@ -1278,95 +1178,31 @@ class _QuickActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final mealPlansAsync = isValidGroupId(groupId)
-        ? ref.watch(weekMealPlansSummaryProvider(groupId!))
-        : null;
-    final mealCount = mealPlansAsync?.whenOrNull(
-          data: (plans) => plans.length,
-        ) ??
-        0;
-
-    return Row(
+    final mealCount = isValidGroupId(groupId)
+        ? ref
+                .watch(weekMealPlansSummaryProvider(groupId!))
+                .valueOrNull
+                ?.length ??
+            0
+        : 0;
+    return Column(
       children: [
-        if (showCookbooks) ...[
-          Expanded(
-            child: _QuickActionTile(
-              icon: 'squares2x2',
-              title: l10n.recipeQuickCookbooks,
-              subtitle: l10n.recipeQuickCookbooksDesc(collectionCount),
-              onTap: onCookbooks,
-            ),
-          ),
-          const SizedBox(width: MitlistSpacing.sm),
-        ],
-        Expanded(
-          child: _QuickActionTile(
-            icon: 'calendarDays',
-            title: l10n.recipeQuickMealPlan,
-            subtitle: l10n.recipeQuickMealPlanDesc(mealCount),
-            onTap: groupId == null ? null : onMealPlan,
-          ),
+        LinkRow(
+          icon: 'calendarDays',
+          title: l10n.recipeQuickMealPlan,
+          value: l10n.recipeQuickMealPlanDesc(mealCount),
+          onTap: groupId == null ? null : onMealPlan,
         ),
-      ],
-    );
-  }
-}
-
-class _QuickActionTile extends StatelessWidget {
-  final String icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  const _QuickActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      interactive: onTap != null,
-      animated: true,
-      onTap: onTap,
-      child: Row(
-        children: [
-          AppIcon(
-              name: icon,
-              size: 22,
-              color: MitlistTones.of(context).primaryText),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+        if (showCookbooks) ...[
+          const AppDivider(),
+          LinkRow(
+            icon: 'squares2x2',
+            title: l10n.recipeQuickCookbooks,
+            value: l10n.recipeQuickCookbooksDesc(collectionCount),
+            onTap: onCookbooks,
           ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -1393,157 +1229,6 @@ class _LoadingListBody extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _RecipeCard extends StatelessWidget {
-  final _Recipe recipe;
-  final VoidCallback? onTap;
-  final VoidCallback? onAddToList;
-
-  /// Cooked often lately (plans/064): said first, in words.
-  final bool favourite;
-
-  /// How often it was cooked, said when the kitchen is sorted by it; 0 says
-  /// nothing.
-  final int cookCount;
-
-  /// The row's wear (plan 072 patina): 0 new, 1 used, 2 well used.
-  final int wear;
-
-  /// The one the house cooks most: underlined twice, like the most cooked.
-  final bool houseFavourite;
-
-  const _RecipeCard({
-    required this.recipe,
-    this.onTap,
-    this.onAddToList,
-    this.favourite = false,
-    this.cookCount = 0,
-    this.wear = 0,
-    this.houseFavourite = false,
-  });
-
-  static const double _thumb = MitlistSpacing.space14;
-
-  /// A photo when the recipe has one; no grey placeholder box when it has
-  /// none, so a kitchen without photos reads as a clean list.
-  Widget? _thumbnail(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final hasImage = recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty;
-    if (!hasImage) return null;
-
-    return Semantics(
-      label: l10n.recipeImageSemantics(recipe.title),
-      child: AttachmentImage(
-        cacheKey: recipe.imageUrl!,
-        url: recipe.imageUrl!,
-        width: _thumb,
-        height: _thumb,
-        fit: BoxFit.cover,
-        cacheWidth:
-            (_thumb * MediaQuery.devicePixelRatioOf(context) * 1.5).round(),
-        placeholder: Container(
-          width: _thumb,
-          height: _thumb,
-          color: colorScheme.surfaceContainerHighest,
-        ),
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: _thumb,
-          height: _thumb,
-          color: colorScheme.surfaceContainerHighest,
-        ),
-      ),
-    );
-  }
-
-  /// Time and servings, then tags; "Only you" only on a private recipe,
-  /// since shared is what a household kitchen holds by default.
-  String _metaLine(AppLocalizations l10n) {
-    final parts = <String>[
-      if (favourite) l10n.recipeFavourite,
-      if (cookCount > 0) l10n.recipeCookedCount(cookCount),
-      if (!recipe.isSharedWithHousehold) l10n.recipeDetailPrivateLabel,
-      if (recipe.totalMinutes > 0) l10n.recipeMinLabel(recipe.totalMinutes),
-      if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),
-      if (recipe.ratingValue > 0 && recipe.ratingCount > 0)
-        l10n.recipeRatingLabel(
-            formatDecimal(recipe.ratingValue, minDecimals: 1, maxDecimals: 1),
-            recipe.ratingCount),
-    ];
-    return parts.join(' · ');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final muted = theme.textTheme.bodySmall
-        ?.copyWith(color: colorScheme.onSurfaceVariant);
-    final thumbnail = _thumbnail(context);
-    final meta = _metaLine(l10n);
-    final Widget row = Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: colorScheme.outlineVariant),
-        ),
-      ),
-      child: Row(
-        children: <Widget>[
-          if (thumbnail != null) ...[
-            // The title beside it says whose picture it is.
-            ExcludeSemantics(child: thumbnail),
-            const SizedBox(width: MitlistSpacing.md),
-          ],
-          Expanded(
-            child: TapWords(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  PatinaTitle(
-                    recipe.title,
-                    // The house favourite is marked like the most cooked.
-                    level: houseFavourite ? 2 : wear,
-                    seed: patinaSeed(recipe.id),
-                    style: theme.textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w500),
-                  ),
-                  if (meta.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(meta,
-                        style: muted,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
-                  ],
-                  if (recipe.tags.isNotEmpty)
-                    Text(
-                      recipe.tags.join(', '),
-                      style: muted,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.recipeAddToList,
-            icon: AppIcon(
-              name: 'shoppingCartOutline',
-              size: 20,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            onPressed: onAddToList,
-          ),
-        ],
-      ),
-    );
-    return AppTapAround(ink: true, onTap: onTap, child: row);
   }
 }
 

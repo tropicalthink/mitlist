@@ -602,10 +602,6 @@
   "@recipeSortNewest": {
     "description": "Sort by newest"
   },
-  "recipeSortOldest": "Oudste",
-  "@recipeSortOldest": {
-    "description": "Sort by oldest"
-  },
   "recipeSortAZ": "A-Z",
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
@@ -651,10 +647,6 @@
         "type": "num"
       }
     }
-  },
-  "recipeFilterAll": "Alle",
-  "@recipeFilterAll": {
-    "description": "Filter chip: all recipes"
   },
   "recipeFilterShared": "Gedeeld",
   "@recipeFilterShared": {
@@ -4692,8 +4684,6 @@
   "recipeQuickCookbooksDesc": "{count, plural, =0{Groepeer je recepten} =1{{count} kookboek} other{{count} kookboeken}}",
   "recipeQuickMealPlan": "Maaltijdplanning",
   "recipeQuickMealPlanDesc": "{count, plural, =0{Plan de week} =1{{count} maaltijd deze week} other{{count} maaltijden deze week}}",
-  "recipeSortChip": "Sortering: {label}",
-  "recipeFiltersClear": "Filters wissen",
   "cookbooksShareWithHousehold": "Delen met huishouden",
   "cookbooksShareWithHouseholdDesc": "Iedereen in {name} kan dit kookboek zien en aanvullen.",
   "cookbooksPersonalDesc": "Alleen jij kunt dit kookboek zien.",
@@ -5418,7 +5408,7 @@
   "monthSpendingNothing": "Niets uitgegeven in {month}",
   "monthSpendingPrevious": "Vorige maand",
   "monthSpendingNext": "Volgende maand",
-  "repeatingRow": "{count, plural, =1{Terugkerend · 1 rekening} other{Terugkerend · {count} rekeningen}}",
+  "repeatingRow": "Terugkerend",
   "splitByItemEveryone": "Iedereen",
   "splitByItemSomeMore": "{names} +{more}",
   "repeatOfferMonthly": "De laatste tijd elke maand toegevoegd",
@@ -5901,5 +5891,6 @@
   "serverCheckOff": "Uit.",
   "serverCheckUnknown": "Kon nu niet worden gecontroleerd.",
   "listSortLastUsed": "Laatst gebruikt",
-  "listOlder": "{count, plural, =1{1 oudere lijst} other{{count} oudere lijsten}}"
+  "listOlder": "{count, plural, =1{1 oudere lijst} other{{count} oudere lijsten}}",
+  "repeatingBills": "{count, plural, =1{1 rekening} other{{count} rekeningen}}"
 }

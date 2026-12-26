@@ -808,10 +808,6 @@
   "@recipeSortNewest": {
     "description": "Sort by newest"
   },
-  "recipeSortOldest": "Oldest",
-  "@recipeSortOldest": {
-    "description": "Sort by oldest"
-  },
   "recipeSortAZ": "A-Z",
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
@@ -912,10 +908,6 @@
         "type": "num"
       }
     }
-  },
-  "recipeFilterAll": "All",
-  "@recipeFilterAll": {
-    "description": "Filter chip: all recipes"
   },
   "recipeFilterShared": "Shared",
   "@recipeFilterShared": {
@@ -7663,19 +7655,6 @@
       }
     }
   },
-  "recipeSortChip": "Sort: {label}",
-  "@recipeSortChip": {
-    "description": "Chip that opens the sort picker, showing the active sort",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeFiltersClear": "Clear filters",
-  "@recipeFiltersClear": {
-    "description": "Clears search, scope and tag filters"
-  },
   "cookbooksShareWithHousehold": "Share with household",
   "@cookbooksShareWithHousehold": {
     "description": "Toggle on the cookbook form"
@@ -10042,8 +10021,8 @@
   "@monthSpendingPrevious": {"description":"Tooltip"},
   "monthSpendingNext": "Next month",
   "@monthSpendingNext": {"description":"Tooltip"},
-  "repeatingRow": "{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}",
-  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}},
+  "repeatingRow": "Repeating",
+  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses"},
   "splitByItemEveryone": "Everyone",
   "@splitByItemEveryone": {"description":"A receipt line shared by everyone in the split (large households)"},
   "splitByItemSomeMore": "{names} +{more}",
@@ -13033,5 +13012,7 @@
   "listSortLastUsed": "Last used",
   "@listSortLastUsed": {"description":"Lists page, sort: the list somebody last did something on first"},
   "listOlder": "{count, plural, =1{1 older list} other{{count} older lists}}",
-  "@listOlder": {"description":"Lists page: a row that unfolds the lists nobody has used for two months","placeholders":{"count":{"type":"int"}}}
+  "@listOlder": {"description":"Lists page: a row that unfolds the lists nobody has used for two months","placeholders":{"count":{"type":"int"}}},
+  "repeatingBills": "{count, plural, =1{1 bill} other{{count} bills}}",
+  "@repeatingBills": {"description":"At the end of the Repeating row: how many repeating expenses the household has","placeholders":{"count":{"type":"int"}}}
 }

@@ -25,6 +25,7 @@ import 'package:mitlist/widgets/app_bottom_sheet.dart';
 
 import '../../support/a11y.dart';
 import '../../support/fakes.dart';
+import '../../support/meal_plan.dart';
 
 // plans/064 B: the picker suggests what this household cooks and says why;
 // one tap fills the empty dinners and one Undo takes exactly those back.
@@ -180,7 +181,7 @@ void main() {
   testWidgets('the picker suggests what the house cooks, and says why',
       (tester) async {
     await _open(tester);
-    await tester.tap(find.text('Add meal').first);
+    await tester.tap(dayAdds.first);
     await _settle(tester);
 
     expect(find.text('Suggested'), findsOneWidget);
@@ -216,7 +217,7 @@ void main() {
   testWidgets('leftovers and eating out fit a small German phone',
       (tester) async {
     await _open(tester, smallGerman: true);
-    await tester.tap(find.text('Mahlzeit hinzufügen').first);
+    await tester.tap(dayAdds.first);
     await _settle(tester);
     expect(_inSheet('Auswärts essen'), findsOneWidget);
     expect(_inSheet('Reste'), findsOneWidget);
@@ -226,7 +227,7 @@ void main() {
   testWidgets('searching shows matches by tag, without suggestions',
       (tester) async {
     await _open(tester);
-    await tester.tap(find.text('Add meal').first);
+    await tester.tap(dayAdds.first);
     await _settle(tester);
     await tester.enterText(find.byType(TextField), 'mexican');
     await _settle(tester);
@@ -334,7 +335,7 @@ void main() {
     expect(find.text('Freie Abendessen füllen'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
 
-    await tester.tap(find.text('Mahlzeit hinzufügen').first);
+    await tester.tap(dayAdds.first);
     await _settle(tester);
     expect(find.text('Vorschläge'), findsOneWidget);
     expect(find.text('Meist jede Woche'), findsOneWidget);

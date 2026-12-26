@@ -12,8 +12,6 @@ import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
-import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/list_entrance.dart';
@@ -22,6 +20,8 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
+import '../../widgets/recipe_row.dart';
+import '../../utils/recipe_minutes.dart';
 
 class CookbookDetailScreen extends ConsumerStatefulWidget {
   final String collectionId;
@@ -281,8 +281,10 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
           padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
           child: ListEntrance(
             index: index - 1,
-            child: _RecipeRow(
+            child: _CookbookRecipe(
               recipe: r,
+              showsPicture:
+                  _recipes.any((r) => r.imageUrl?.isNotEmpty ?? false),
               isSubmitting: _submittingId == r.id,
               onOpen: () => _openRecipe(r),
               onRemove: () => _removeRecipe(r),
@@ -337,14 +339,16 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
   }
 }
 
-class _RecipeRow extends StatelessWidget {
+class _CookbookRecipe extends StatelessWidget {
   final Recipe recipe;
+  final bool showsPicture;
   final bool isSubmitting;
   final VoidCallback onOpen;
   final VoidCallback onRemove;
 
-  const _RecipeRow({
+  const _CookbookRecipe({
     required this.recipe,
+    required this.showsPicture,
     required this.isSubmitting,
     required this.onOpen,
     required this.onRemove,
@@ -353,7 +357,7 @@ class _RecipeRow extends StatelessWidget {
   String _metaLine(AppLocalizations l10n) {
     final parts = <String>[];
     final minutes = recipe.totalMinutes;
-    if (minutes > 0) parts.add(l10n.recipeMinLabel(minutes));
+    if (minutes > 0) parts.add(recipeMinutes(minutes, l10n));
     if (recipe.servings > 0) parts.add(l10n.recipeServesLabel(recipe.servings));
     if (!recipe.isSharedWithHousehold) parts.add(l10n.recipeDetailPrivateLabel);
     return parts.join(' · ');
@@ -362,122 +366,30 @@ class _RecipeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
-    return PlainRow(
+    return RecipeRow(
+      title: recipe.title,
+      imageUrl: recipe.imageUrl,
+      showsPicture: showsPicture,
+      about: _metaLine(l10n),
       onTap: isSubmitting ? null : onOpen,
-      child: Row(
-        children: [
-          if (hasImage) ...[
-            ExcludeSemantics(
-              child: RecipeThumbnail(
-                imageUrl: recipe.imageUrl,
-                title: recipe.title,
-                size: MitlistSpacing.space14,
+      trailing: isSubmitting
+          ? const Padding(
+              padding: EdgeInsets.all(MitlistSpacing.space3),
+              child: SizedBox(
+                width: MitlistSpacing.space5,
+                height: MitlistSpacing.space5,
+                child: AppSpinner(size: AppSpinnerSize.sm),
               ),
-            ),
-            const SizedBox(width: MitlistSpacing.md),
-          ],
-          Expanded(
-            child: TapWords(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    recipe.title,
-                    style: theme.textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w500),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: MitlistSpacing.space1),
-                  Text(
-                    _metaLine(l10n),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (isSubmitting)
-            const SizedBox(
-              width: MitlistSpacing.space5,
-              height: MitlistSpacing.space5,
-              child: AppSpinner(size: AppSpinnerSize.sm),
             )
-          else
-            IconButton(
+          : IconButton(
               icon: AppIcon(
                 name: 'minusCircleOutline',
                 size: 20,
-                color: colorScheme.onSurfaceVariant,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               tooltip: l10n.cookbookRemoveRecipe,
               onPressed: onRemove,
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Square recipe thumbnail with the same placeholder and error treatment the
-/// kitchen list uses, so a recipe looks the same wherever it is listed.
-class RecipeThumbnail extends StatelessWidget {
-  final String? imageUrl;
-  final String title;
-  final double size;
-
-  const RecipeThumbnail({
-    super.key,
-    required this.imageUrl,
-    required this.title,
-    this.size = MitlistSpacing.space16,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final url = imageUrl;
-
-    Widget placeholder(String icon) => Container(
-          width: size,
-          height: size,
-          color: colorScheme.surfaceContainerHighest,
-          alignment: Alignment.center,
-          child: AppIcon(name: icon, color: colorScheme.onSurfaceVariant),
-        );
-
-    if (url == null || url.isEmpty) {
-      return placeholder('restaurantOutline');
-    }
-
-    return Semantics(
-      label: l10n.recipeImageSemantics(title),
-      child: Image.network(
-        url,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        cacheWidth:
-            (size * MediaQuery.devicePixelRatioOf(context) * 1.5).round(),
-        loadingBuilder: (context, child, progress) => progress == null
-            ? child
-            : Container(
-                width: size,
-                height: size,
-                color: colorScheme.surfaceContainerHighest,
-              ),
-        errorBuilder: (_, __, ___) => placeholder('imageNotSupportedOutline'),
-      ),
     );
   }
 }

@@ -49,6 +49,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
+import '../../utils/recipe_minutes.dart';
 
 enum _RecipeMenuAction { edit, addToCookbook, delete }
 
@@ -584,16 +585,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       if (recipe.prepTime > 0)
         _Fact(
             label: l10n.recipeDetailPrep,
-            value: l10n.recipeMinLabel(recipe.prepTime)),
+            value: recipeMinutes(recipe.prepTime, l10n)),
       if (recipe.cookTime > 0)
         _Fact(
             label: l10n.recipeDetailCook,
-            value: l10n.recipeMinLabel(recipe.cookTime)),
+            value: recipeMinutes(recipe.cookTime, l10n)),
       // The source's own total, not prep plus cook: many pages give only it.
       if (recipe.totalTime > 0)
         _Fact(
             label: l10n.recipeDetailTotal,
-            value: l10n.recipeMinLabel(recipe.totalTime)),
+            value: recipeMinutes(recipe.totalTime, l10n)),
     ];
 
     return Column(

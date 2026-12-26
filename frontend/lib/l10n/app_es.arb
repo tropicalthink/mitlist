@@ -602,10 +602,6 @@
   "@recipeSortNewest": {
     "description": "Sort by newest"
   },
-  "recipeSortOldest": "Más antiguas",
-  "@recipeSortOldest": {
-    "description": "Sort by oldest"
-  },
   "recipeSortAZ": "A-Z",
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
@@ -651,10 +647,6 @@
         "type": "num"
       }
     }
-  },
-  "recipeFilterAll": "Todas",
-  "@recipeFilterAll": {
-    "description": "Filter chip: all recipes"
   },
   "recipeFilterShared": "Compartidas",
   "@recipeFilterShared": {
@@ -4692,8 +4684,6 @@
   "recipeQuickCookbooksDesc": "{count, plural, =0{Agrupa tus recetas} =1{{count} recetario} other{{count} recetarios}}",
   "recipeQuickMealPlan": "Plan de comidas",
   "recipeQuickMealPlanDesc": "{count, plural, =0{Planifica la semana} =1{{count} comida esta semana} other{{count} comidas esta semana}}",
-  "recipeSortChip": "Orden: {label}",
-  "recipeFiltersClear": "Borrar filtros",
   "cookbooksShareWithHousehold": "Compartir con el hogar",
   "cookbooksShareWithHouseholdDesc": "Todos en {name} pueden ver este recetario y añadirle recetas.",
   "cookbooksPersonalDesc": "Solo tú puedes ver este recetario.",
@@ -5418,7 +5408,7 @@
   "monthSpendingNothing": "Nada gastado en {month}",
   "monthSpendingPrevious": "Mes anterior",
   "monthSpendingNext": "Mes siguiente",
-  "repeatingRow": "{count, plural, =1{Recurrente · 1 factura} other{Recurrente · {count} facturas}}",
+  "repeatingRow": "Recurrente",
   "splitByItemEveryone": "Todos",
   "splitByItemSomeMore": "{names} +{more}",
   "repeatOfferMonthly": "Añadido cada mes últimamente",
@@ -5901,5 +5891,6 @@
   "serverCheckOff": "Desactivado.",
   "serverCheckUnknown": "No se pudo comprobar ahora.",
   "listSortLastUsed": "Último uso",
-  "listOlder": "{count, plural, =1{1 lista anterior} other{{count} listas anteriores}}"
+  "listOlder": "{count, plural, =1{1 lista anterior} other{{count} listas anteriores}}",
+  "repeatingBills": "{count, plural, =1{1 factura} other{{count} facturas}}"
 }

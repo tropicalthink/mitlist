@@ -17,14 +17,12 @@ import '../../utils/friendly_error.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
-import '../../widgets/plain_row.dart';
-import 'cookbook_detail_screen.dart' show RecipeThumbnail;
+import '../../widgets/recipe_row.dart';
 
 /// Full-screen picker for filing recipes into a cookbook.
 ///
@@ -290,6 +288,8 @@ class _CookbookAddRecipesScreenState
                     final alreadyIn = widget.excludedRecipeIds.contains(r.id);
                     return _PickRow(
                       recipe: r,
+                      showsPicture:
+                          visible.any((r) => r.imageUrl?.isNotEmpty ?? false),
                       selected: _selectedIds.contains(r.id),
                       alreadyIn: alreadyIn,
                       onTap:
@@ -305,12 +305,14 @@ class _CookbookAddRecipesScreenState
 
 class _PickRow extends StatelessWidget {
   final Recipe recipe;
+  final bool showsPicture;
   final bool selected;
   final bool alreadyIn;
   final VoidCallback? onTap;
 
   const _PickRow({
     required this.recipe,
+    required this.showsPicture,
     required this.selected,
     required this.alreadyIn,
     required this.onTap,
@@ -319,70 +321,28 @@ class _PickRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final String? subtitle = alreadyIn
-        ? l10n.cookbookAddRecipesAlreadyIn
-        : (recipe.isSharedWithHousehold ? null : l10n.recipeDetailPrivateLabel);
-    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
-
     return Opacity(
       opacity: alreadyIn ? 0.55 : 1,
-      child: PlainRow(
-        onTap: onTap,
-        child: Row(
-          children: [
-            // The row is the tick box; the square only shows it.
-            ExcludeFocus(
-              child: ExcludeSemantics(
-                child: AnimatedCheckToggle(
-                  value: selected || alreadyIn,
-                  onChanged: onTap == null ? null : (_) => onTap!(),
-                ),
-              ),
+      child: RecipeRow(
+        title: recipe.title,
+        imageUrl: recipe.imageUrl,
+        showsPicture: showsPicture,
+        about: alreadyIn
+            ? l10n.cookbookAddRecipesAlreadyIn
+            : recipe.isSharedWithHousehold
+                ? ''
+                : l10n.recipeDetailPrivateLabel,
+        checked: selected || alreadyIn,
+        // The row is the tick box; the square only shows it.
+        leading: ExcludeFocus(
+          child: ExcludeSemantics(
+            child: AnimatedCheckToggle(
+              value: selected || alreadyIn,
+              onChanged: onTap == null ? null : (_) => onTap!(),
             ),
-            const SizedBox(width: MitlistSpacing.md),
-            if (hasImage) ...[
-              ExcludeSemantics(
-                child: RecipeThumbnail(
-                  imageUrl: recipe.imageUrl,
-                  title: recipe.title,
-                  size: MitlistSpacing.space12,
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-            ],
-            Expanded(
-              child: TapWords(
-                checked: selected || alreadyIn,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      recipe.title,
-                      style: theme.textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w500),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: MitlistSpacing.space1),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
+        onTap: onTap,
       ),
     );
   }

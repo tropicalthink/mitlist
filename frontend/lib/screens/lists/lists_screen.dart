@@ -1266,13 +1266,22 @@ double _estimateCardExtent(
   const cardPadding = MitlistSpacing.md * 2;
   const titleLineHeight = 19.2; // titleMedium 16 × 1.2
   const previewLineHeight = 16.2; // bodySmall 12 × 1.35
-  const countHeight = 14.0;
+  const countHeight = 16.0;
 
   // Rough character budget per title line at the card's inner width.
   final titleWidth = columnWidth - cardPadding;
   final titleCharsPerLine = (titleWidth / (16 * 0.52)).floor().clamp(6, 200);
-  final titleLines =
-      (list.name.length / titleCharsPerLine).ceil().clamp(1, 3).toDouble();
+  // A word that is too long for a line is written smaller, never broken.
+  var titleLines = 1;
+  var onLine = 0;
+  for (final word in list.name.split(' ')) {
+    if (onLine > 0 && onLine + 1 + word.length > titleCharsPerLine) {
+      titleLines++;
+      onLine = 0;
+    }
+    onLine += (onLine > 0 ? 1 : 0) + word.length;
+  }
+  titleLines = titleLines.clamp(1, 3);
 
   final previewCount = list.itemPreview
       .map((s) => s.trim())

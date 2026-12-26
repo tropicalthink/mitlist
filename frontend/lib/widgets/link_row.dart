@@ -13,6 +13,7 @@ class LinkRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.value,
     this.trailing,
     this.expanded,
     this.padding = EdgeInsets.zero,
@@ -23,6 +24,10 @@ class LinkRow extends StatelessWidget {
   final String icon;
   final String title;
   final String? subtitle;
+
+  /// A few words at the row's end, before the chevron ("5 bills"); under the
+  /// title where the two do not fit side by side.
+  final String? value;
 
   /// A button of the row's own, in the chevron's place.
   final Widget? trailing;
@@ -39,22 +44,32 @@ class LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
+    final small = theme.textTheme.bodySmall?.copyWith(color: muted);
+    final name = Text(
+      title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodyLarge,
+    );
     final words = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodyLarge,
-        ),
+        if (value == null)
+          name
+        else
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: MitlistSpacing.space3,
+            children: [name, Text(value!, style: small)],
+          ),
         if (subtitle != null)
           Text(
             subtitle!,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            style: small,
           ),
       ],
     );

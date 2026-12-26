@@ -164,7 +164,6 @@
   "recipeSearchHint": "Rezept, Tag, Zutat",
   "recipeSortLabel": "Rezepte sortieren",
   "recipeSortNewest": "Neueste",
-  "recipeSortOldest": "Älteste",
   "recipeSortAZ": "A-Z",
   "recipeSortMostCooked": "Am häufigsten gekocht",
   "recipeFavourite": "Favorit",
@@ -182,7 +181,6 @@
   "recipeNoMatchDesc": "Versuch eine andere Suche oder einen anderen Filter.",
   "recipeShowAllRecipes": "Alle Rezepte anzeigen",
   "recipeCountLabel": "{visible} von {total, plural, =1{{total} Rezept} other{{total} Rezepten}}",
-  "recipeFilterAll": "Alle",
   "recipeFilterShared": "Geteilt",
   "recipeFilterPrivate": "Privat",
   "recipeImageSemantics": "Bild von {title}",
@@ -1983,8 +1981,6 @@
   "recipeQuickCookbooksDesc": "{count, plural, =0{Rezepte gruppieren} =1{{count} Kochbuch} other{{count} Kochbücher}}",
   "recipeQuickMealPlan": "Essensplan",
   "recipeQuickMealPlanDesc": "{count, plural, =0{Woche planen} =1{{count} Mahlzeit diese Woche} other{{count} Mahlzeiten diese Woche}}",
-  "recipeSortChip": "Sortierung: {label}",
-  "recipeFiltersClear": "Filter zurücksetzen",
   "cookbooksShareWithHousehold": "Mit Haushalt teilen",
   "cookbooksShareWithHouseholdDesc": "Alle in {name} können dieses Kochbuch sehen und ergänzen.",
   "cookbooksPersonalDesc": "Nur du kannst dieses Kochbuch sehen.",
@@ -2701,7 +2697,7 @@
   "monthSpendingNothing": "Nichts ausgegeben im {month}",
   "monthSpendingPrevious": "Vorheriger Monat",
   "monthSpendingNext": "Nächster Monat",
-  "repeatingRow": "{count, plural, =1{Wiederkehrend · 1 Rechnung} other{Wiederkehrend · {count} Rechnungen}}",
+  "repeatingRow": "Wiederkehrend",
   "splitByItemEveryone": "Alle",
   "splitByItemSomeMore": "{names} +{more}",
   "repeatOfferMonthly": "Zuletzt jeden Monat eingetragen",
@@ -3184,5 +3180,6 @@
   "serverCheckOff": "Aus.",
   "serverCheckUnknown": "Ließ sich gerade nicht prüfen.",
   "listSortLastUsed": "Zuletzt benutzt",
-  "listOlder": "{count, plural, =1{1 ältere Liste} other{{count} ältere Listen}}"
+  "listOlder": "{count, plural, =1{1 ältere Liste} other{{count} ältere Listen}}",
+  "repeatingBills": "{count, plural, =1{1 Rechnung} other{{count} Rechnungen}}"
 }

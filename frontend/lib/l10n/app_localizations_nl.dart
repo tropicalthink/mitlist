@@ -673,9 +673,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeSortNewest => 'Nieuwste';
 
   @override
-  String get recipeSortOldest => 'Oudste';
-
-  @override
   String get recipeSortAZ => 'A-Z';
 
   @override
@@ -770,9 +767,6 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$visible van $_temp0';
   }
-
-  @override
-  String get recipeFilterAll => 'Alle';
 
   @override
   String get recipeFilterShared => 'Gedeeld';
@@ -6147,14 +6141,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String recipeSortChip(String label) {
-    return 'Sortering: $label';
-  }
-
-  @override
-  String get recipeFiltersClear => 'Filters wissen';
-
-  @override
   String get cookbooksShareWithHousehold => 'Delen met huishouden';
 
   @override
@@ -8338,15 +8324,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get monthSpendingNext => 'Volgende maand';
 
   @override
-  String repeatingRow(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Terugkerend · $count rekeningen',
-      one: 'Terugkerend · 1 rekening',
-    );
-    return '$_temp0';
-  }
+  String get repeatingRow => 'Terugkerend';
 
   @override
   String get splitByItemEveryone => 'Iedereen';
@@ -10568,6 +10546,17 @@ class AppLocalizationsNl extends AppLocalizations {
       locale: localeName,
       other: '$count oudere lijsten',
       one: '1 oudere lijst',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatingBills(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rekeningen',
+      one: '1 rekening',
     );
     return '$_temp0';
   }

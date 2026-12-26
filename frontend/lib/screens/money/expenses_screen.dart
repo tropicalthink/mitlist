@@ -605,7 +605,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
           key: const ValueKey('money-repeating-row'),
           icon: 'repeat',
           padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          title: l10n.repeatingRow(_recurringCount),
+          title: l10n.repeatingRow,
+          value: l10n.repeatingBills(_recurringCount),
           onTap: _openRecurring,
         ),
     ];
