@@ -8,7 +8,7 @@ import '../providers/finance_provider.dart';
 import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../theme/spacing.dart';
 import 'link_row.dart';
-import 'settings_list.dart';
+import 'row_group.dart';
 
 /// The households the reader left where their money still is (D-82); none
 /// on a server without `household_seniority`.
@@ -32,12 +32,12 @@ class FormerHouseholdsCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-      child: SettingsSection(
+      child: RowGroup(
         title: l10n.formerHouseholdsSection,
         children: [
           for (final h in former)
             LinkRow(
-              icon: 'homeOutline',
+              icon: 'home',
               label: l10n.formerMoneyTitle(h.name),
               onTap: () => context.pushNamed(
                 'formerHouseholdMoney',

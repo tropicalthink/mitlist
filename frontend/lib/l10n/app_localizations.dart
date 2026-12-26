@@ -4190,12 +4190,6 @@ abstract class AppLocalizations {
   /// **'{hours}h'**
   String notificationsTimeHours(int hours);
 
-  /// AppBar title for notification preferences
-  ///
-  /// In en, this message translates to:
-  /// **'Notification preferences'**
-  String get notifPrefAppBarTitle;
-
   /// Error when preferences fail to load
   ///
   /// In en, this message translates to:
@@ -13683,12 +13677,6 @@ abstract class AppLocalizations {
   /// **'{actorName} says this guest account in {groupName} was theirs. If it\'s yours, open mitlist and it stays yours.'**
   String notificationMemberClaimYouBody(String actorName, String groupName);
 
-  /// Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it
-  ///
-  /// In en, this message translates to:
-  /// **'Split among everyone living here'**
-  String get recurringSplitEveryone;
-
   /// Home feed: one person added several things to a list in a row, shown as one line
   ///
   /// In en, this message translates to:
@@ -15884,6 +15872,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set last day'**
   String get memberStayMenu;
+
+  /// Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Push and email'**
+  String get notifPrefAppBarTitle;
 }
 
 class _AppLocalizationsDelegate

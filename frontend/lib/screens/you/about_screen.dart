@@ -28,7 +28,7 @@ import '../../widgets/brand/brand_mark.dart';
 import '../../widgets/brand/squirrel_act.dart';
 import '../../widgets/brand/squirrel_motion.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import '../../widgets/link_row.dart';
 
 /// About and support (/you/about): Premium and the supporter pack where this
@@ -53,7 +53,7 @@ class AboutScreen extends ConsumerWidget {
           const _PremiumCard(),
           const _SupporterCard(),
           if (FeedbackConfig.isConfigured) ...[
-            SettingsSection(
+            RowGroup(
               title: l10n.featureBoardBannerTitle,
               children: [
                 LinkRow(
@@ -72,7 +72,7 @@ class AboutScreen extends ConsumerWidget {
             ),
             const SizedBox(height: MitlistSpacing.lg),
           ],
-          SettingsSection(
+          RowGroup(
             title: l10n.accountAboutSection,
             children: [
               LinkRow(

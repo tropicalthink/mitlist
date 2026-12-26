@@ -2375,7 +2375,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 child: AppButton(
                   key: const ValueKey('list-start-shopping'),
                   text: l10n.listDetailStartShopping,
-                  icon: const AppIcon(name: 'shoppingCartOutline'),
+                  icon: const AppIcon(name: 'shoppingCart'),
                   // One solid button on the screen: the share line's, while
                   // it is up.
                   variant: _householdAsk == HouseholdAsk.share

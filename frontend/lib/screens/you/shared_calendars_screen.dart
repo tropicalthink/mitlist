@@ -35,7 +35,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/day_heading.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import '../../widgets/link_row.dart';
 
 /// What the owner picks for a calendar in one household: the first choice
@@ -1395,7 +1395,7 @@ class _AddCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SettingsSection(
+    return RowGroup(
       title: l10n.sharedCalendarsAdd,
       children: [
         if (showPhone)

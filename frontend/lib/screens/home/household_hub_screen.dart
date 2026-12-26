@@ -744,7 +744,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                 },
               ),
               actionTile(
-                iconName: 'keyOutline',
+                iconName: 'key',
                 label: l10n.hubJoinHousehold,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -770,7 +770,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                 },
               ),
               actionTile(
-                iconName: 'cog6ToothOutline',
+                iconName: 'cog6Tooth',
                 label: l10n.hubHouseholdSettings,
                 onTap: () {
                   Navigator.of(sheetContext).pop();

@@ -29,7 +29,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import 'account_leaving.dart';
 import 'delete_account_body.dart';
 import '../../widgets/link_row.dart';
@@ -297,7 +297,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
         children: [
           // Everything the person may take with them; the household's
           // expenses and calendar only with a household.
-          SettingsSection(
+          RowGroup(
             title: l10n.accountExportRow,
             children: [
               LinkRow(
@@ -308,7 +308,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
               ),
               if (groupId != null) ...[
                 LinkRow(
-                  icon: 'banknotesOutline',
+                  icon: 'banknotes',
                   label: l10n.accountExportExpenses,
                   value: 'CSV',
                   onTap: busy ? null : () => _exportExpenses(groupId),
@@ -326,7 +326,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
           // that can send them.
           if (events.isAvailable && _userId != null) ...[
             const SizedBox(height: MitlistSpacing.lg),
-            SettingsSection(
+            RowGroup(
               children: [
                 LinkRow(
                   icon: 'chartBar',
@@ -345,7 +345,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
           // Samples are kept as files, which a browser does not have.
           if (!kIsWeb) ...[
             const SizedBox(height: MitlistSpacing.lg),
-            SettingsSection(
+            RowGroup(
               title: l10n.accountAdvancedRow,
               children: [
                 LinkRow(
@@ -371,7 +371,7 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                 ),
                 if (_ocrTrainingSamples > 0)
                   LinkRow(
-                    icon: 'trashOutline',
+                    icon: 'trash',
                     label: l10n.accountOcrTrainingClear,
                     onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
                   ),

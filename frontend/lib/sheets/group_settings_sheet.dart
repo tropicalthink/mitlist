@@ -20,7 +20,7 @@ import '../providers/presence_provider.dart';
 import '../providers/section_provider.dart';
 import '../utils/calendar_days.dart';
 import '../widgets/app_bottom_sheet.dart';
-import '../widgets/settings_list.dart';
+import '../widgets/row_group.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_button.dart';
@@ -845,7 +845,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ),
           _buildMembersSection(),
           const SizedBox(height: MitlistSpacing.lg),
-          _buildSettingsSection(),
+          _buildRowGroup(),
           const SizedBox(height: MitlistSpacing.lg),
           _buildDangerZone(),
         ],
@@ -862,7 +862,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// The household's details, one row each with what it is set to. Products
   /// and shops are the household in use's (their pages read it), so they
   /// show on its settings only.
-  Widget _buildSettingsSection() {
+  Widget _buildRowGroup() {
     final l10n = AppLocalizations.of(context)!;
     final group = _group;
     final may = _mayAdminister;
@@ -874,10 +874,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         : null;
     final storage = _storageUsage;
 
-    return SettingsSection(
+    return RowGroup(
       children: [
         LinkRow(
-          icon: 'homeOutline',
+          icon: 'home',
           label: l10n.commonName,
           value: group?.name,
           subtitle: description.isEmpty ? null : description,
@@ -1092,7 +1092,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         if (shownFormer.isNotEmpty) ...[
           LinkRow(
             key: const ValueKey('members-former'),
-            icon: 'userGroupOutline',
+            icon: 'userGroup',
             label: l10n.sheetGroupSettingsFormerMembersLabel,
             value: '${former.length}',
             expanded: formerOpen,

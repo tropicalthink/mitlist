@@ -431,7 +431,7 @@ class _HouseholdActions extends StatelessWidget {
       children: [
         row('plus', l10n.groupsCreateHousehold, onCreate),
         Divider(height: 1, color: scheme.outlineVariant),
-        row('keyOutline', l10n.groupsJoinWithCode, onJoin),
+        row('key', l10n.groupsJoinWithCode, onJoin),
       ],
     );
   }

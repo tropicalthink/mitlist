@@ -3235,10 +3235,6 @@
       }
     }
   },
-  "notifPrefAppBarTitle": "Notification preferences",
-  "@notifPrefAppBarTitle": {
-    "description": "AppBar title for notification preferences"
-  },
   "notifPrefFailedLoad": "Failed to load notification preferences.",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
@@ -10741,8 +10737,6 @@
       }
     }
   },
-  "recurringSplitEveryone": "Split among everyone living here",
-  "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"},
   "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list}",
   "@activityAddedManyToList": {"description":"Home feed: one person added several things to a list in a row, shown as one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"}}},
   "activityTickedOff": "Ticked off {name} on {list}",
@@ -12953,5 +12947,7 @@
   "memberMenuLabel": "More about {name}",
   "@memberMenuLabel": {"description":"Tooltip and spoken name of the menu at the end of a housemate's row in household settings","placeholders":{"name":{"type":"String"}}},
   "memberStayMenu": "Set last day",
-  "@memberStayMenu": {"description":"In the menu of a row in household settings: when this person moves out"}
+  "@memberStayMenu": {"description":"In the menu of a row in household settings: when this person moves out"},
+  "notifPrefAppBarTitle": "Push and email",
+  "@notifPrefAppBarTitle": {"description":"Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox."}
 }

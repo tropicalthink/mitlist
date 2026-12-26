@@ -78,7 +78,7 @@ import '../../widgets/day_heading.dart';
         color: MitlistTones.of(context).primaryText
       ),
     CalendarEventType.chore => (
-        icon: Icons.cleaning_services,
+        icon: Icons.cleaning_services_outlined,
         color: cs.secondary
       ),
     CalendarEventType.recurringExpense => (
@@ -1620,7 +1620,7 @@ class _WeekDay extends StatelessWidget {
           children: [
             WeekDayHead(
               date: day,
-              mark: isSelected ? 'userGroupOutline' : null,
+              mark: isSelected ? 'userGroup' : null,
               selected: onSelect == null ? null : isSelected,
               onSelect: onSelect,
               selectHint: l10n.calendarWhosAroundSelectDay,

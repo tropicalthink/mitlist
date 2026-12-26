@@ -7,15 +7,15 @@ import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_button_pair.dart';
-import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
-import '../../../widgets/app_tap.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/member_badge.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
 import 'expense_timeline_body.dart';
 import '../../../widgets/app_refresh.dart';
+import '../../../widgets/link_row.dart';
+import '../../../widgets/row_group.dart';
 
 /// The Settlements tab: settlements awaiting the user's confirmation,
 /// suggested payments to close open balances, the user's own pending
@@ -116,8 +116,8 @@ class ExpenseSettlementsBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (needsMyResponse.isNotEmpty) ...[
-              _SectionTitle(l10n.expenseSettlementNeedsYou),
-              _Rows(
+              RowGroup(
+                title: l10n.expenseSettlementNeedsYou,
                 children: [
                   for (final s in needsMyResponse)
                     _arriving(
@@ -137,15 +137,10 @@ class ExpenseSettlementsBody extends StatelessWidget {
             if (stayLine case final line?) _StayLine(text: line),
             // With nothing to suggest while a balance is open, a payment is
             // on its way: neither a heading over nothing nor "All settled".
-            if (suggestions.isNotEmpty || settled)
-              _SectionTitle(
-                l10n.expenseSuggestedPaymentsTitle,
-                detail: suggestions.isEmpty
-                    ? null
-                    : l10n.expenseSuggestedPaymentsDesc,
-              ),
             if (suggestions.isNotEmpty)
-              _Rows(
+              RowGroup(
+                title: l10n.expenseSuggestedPaymentsTitle,
+                about: l10n.expenseSuggestedPaymentsDesc,
                 children: [
                   for (final s in suggestions)
                     _SuggestionRow(
@@ -167,8 +162,8 @@ class ExpenseSettlementsBody extends StatelessWidget {
             if (awaitingOthers.isNotEmpty) ...[
               if (suggestions.isNotEmpty || settled)
                 const SizedBox(height: MitlistSpacing.lg),
-              _SectionTitle(l10n.expenseSettlementWaiting),
-              _Rows(
+              RowGroup(
+                title: l10n.expenseSettlementWaiting,
                 children: [
                   for (final s in awaitingOthers)
                     _WaitingSettlementRow(
@@ -181,8 +176,8 @@ class ExpenseSettlementsBody extends StatelessWidget {
             ],
             if (recentSettlements.isNotEmpty) ...[
               const SizedBox(height: MitlistSpacing.lg),
-              _SectionTitle(l10n.expenseSettlementHistory),
-              _Rows(
+              RowGroup(
+                title: l10n.expenseSettlementHistory,
                 children: [
                   for (final s in recentSettlements)
                     _arriving(
@@ -221,63 +216,6 @@ String settlementSentence(AppLocalizations l10n, SettlementDisplay s) {
   if (s.toIsMe) return l10n.expenseSettlementPaidYou(s.fromLabel);
   if (s.fromIsMe) return l10n.expenseSettlementYouPaid(s.toLabel);
   return l10n.expenseSettlementRow(s.fromLabel, s.toLabel);
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.title, {this.detail});
-
-  final String title;
-  final String? detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: textTheme.titleMedium),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: MitlistSpacing.space1),
-            Text(
-              detail!,
-              style: textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Rows on one plain surface, divided by hairlines.
-class _Rows extends StatelessWidget {
-  const _Rows({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final divider = Theme.of(context).colorScheme.outlineVariant;
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.none,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: divider),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 TextStyle? _amountStyle(BuildContext context, {Color? color}) =>
@@ -319,10 +257,7 @@ class _SuggestionRow extends StatelessWidget {
       container: true,
       label: '$sentence, $amount',
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: MitlistSpacing.md,
-          vertical: MitlistSpacing.sm,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           children: [
             MemberBadge(
@@ -389,12 +324,7 @@ class _PendingApprovalRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.space3,
-        MitlistSpacing.md,
-        MitlistSpacing.space3,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.space3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -464,12 +394,7 @@ class _WaitingSettlementRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.sm,
-        MitlistSpacing.xs,
-        MitlistSpacing.sm,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
         children: [
           Expanded(
@@ -532,10 +457,7 @@ class _ResolvedSettlementRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final confirmed = settlement.status == SettlementStatus.confirmed;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: MitlistSpacing.md,
-        vertical: MitlistSpacing.sm,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       child: Row(
         children: [
           Expanded(
@@ -593,15 +515,11 @@ class _BalancesSection extends StatelessWidget {
     final sortedBalances = [...balances]
       ..sort((a, b) => b.amount.abs().compareTo(a.amount.abs()));
 
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.none,
-      child: _BalancesExpandableBody(
-        sortedBalances: sortedBalances,
-        openCount: balances.where((b) => b.amount != 0).length,
-        balanceColor: _balanceColor,
-        currency: currency,
-      ),
+    return _BalancesExpandableBody(
+      sortedBalances: sortedBalances,
+      openCount: balances.where((b) => b.amount != 0).length,
+      balanceColor: _balanceColor,
+      currency: currency,
     );
   }
 }
@@ -634,53 +552,16 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
 
     return Column(
       children: [
-        AppTap(
-          onTap: () => setState(() => _expanded = !_expanded),
+        LinkRow(
+          label: l10n.expenseBalances,
+          value: l10n.expenseBalancesOpen(widget.openCount),
           expanded: _expanded,
-          child: Container(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space11),
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.expenseBalances,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                ),
-                Text(
-                  l10n.expenseBalancesOpen(widget.openCount),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                AnimatedRotation(
-                  turns: _expanded ? 0.5 : 0,
-                  duration: disableAnimations
-                      ? Duration.zero
-                      : MitlistAnimations.fast,
-                  curve: MitlistAnimations.easeMove,
-                  child: AppIcon(name: 'chevronDown', size: 18),
-                ),
-              ],
-            ),
-          ),
+          onTap: () => setState(() => _expanded = !_expanded),
         ),
-        Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
         AnimatedCrossFade(
           firstChild: const SizedBox.shrink(),
           secondChild: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              MitlistSpacing.md,
-              MitlistSpacing.sm,
-              MitlistSpacing.md,
-              MitlistSpacing.sm,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
             child: widget.sortedBalances.isEmpty
                 ? Text(
                     l10n.expenseNoBalances,

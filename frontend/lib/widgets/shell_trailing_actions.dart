@@ -35,7 +35,7 @@ class _NotificationAction extends ConsumerWidget {
     final count = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
     return IconButton(
       tooltip: count > 0 ? '$tooltip ($count)' : tooltip,
-      icon: CountBadge.over(const AppIcon(name: 'bellOutline'), count),
+      icon: CountBadge.over(const AppIcon(name: 'bell'), count),
       onPressed: () => context.pushNamed('notifications'),
     );
   }

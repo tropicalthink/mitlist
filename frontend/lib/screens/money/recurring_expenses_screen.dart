@@ -25,7 +25,6 @@ import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
@@ -38,6 +37,7 @@ import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
+import '../../widgets/app_divider.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -370,7 +370,12 @@ class _RecurringExpensesScreenState
         ),
       );
     }
-    final divider = Theme.of(context).colorScheme.outlineVariant;
+    // What comes next first; what is paused waits at the end.
+    final items = [
+      ..._items.where((i) => i.isActive).toList()
+        ..sort((a, b) => a.nextDue.compareTo(b.nextDue)),
+      ..._items.where((i) => !i.isActive),
+    ];
     // Without an admin (D-82) only someone in a repeating expense deletes
     // it; a person who cannot is not offered it.
     final seniority =
@@ -388,28 +393,18 @@ class _RecurringExpensesScreenState
         MitlistSpacing.fabClearance,
       ),
       children: [
-        AppCard(
-          variant: AppCardVariant.outlined,
-          padding: AppCardPadding.none,
-          child: Column(
-            children: [
-              for (var i = 0; i < _items.length; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: divider),
-                _RecurringRow(
-                  item: _items[i],
-                  payerName: _userLabels[_items[i].payerId] ?? '',
-                  formatFrequency: _formatFrequency,
-                  onEdit: () => _openSheet(existing: _items[i]),
-                  onToggle: () => _toggleActive(_items[i]),
-                  onDelete: mayDelete(_items[i])
-                      ? () => _deleteItem(_items[i].id)
-                      : null,
-                  isSubmitting: _submittingId == _items[i].id,
-                ),
-              ],
-            ],
+        for (final (i, item) in items.indexed) ...[
+          if (i > 0) const AppDivider(),
+          _RecurringRow(
+            item: item,
+            payerName: _userLabels[item.payerId] ?? '',
+            formatFrequency: _formatFrequency,
+            onEdit: () => _openSheet(existing: item),
+            onToggle: () => _toggleActive(item),
+            onDelete: mayDelete(item) ? () => _deleteItem(item.id) : null,
+            isSubmitting: _submittingId == item.id,
           ),
-        ),
+        ],
       ],
     );
   }
@@ -499,12 +494,7 @@ class _RecurringRow extends StatelessWidget {
       ink: true,
       onTap: isSubmitting ? null : onEdit,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          MitlistSpacing.md,
-          MitlistSpacing.sm,
-          MitlistSpacing.xs,
-          MitlistSpacing.sm,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           children: [
             Expanded(
@@ -544,13 +534,6 @@ class _RecurringRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(color: muted),
                     ),
-                    if (item.splitEveryone == true)
-                      Text(
-                        l10n.recurringSplitEveryone,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(color: muted),
-                      ),
                   ],
                 ),
               ),
@@ -612,7 +595,8 @@ class _RecurringRow extends StatelessWidget {
     if (diff == 0) return l10n.expenseToday;
     if (diff == 1) return l10n.recurringTomorrow;
     if (diff == -1) return l10n.expenseYesterday;
-    return d.year == today.year
+    // The year only where it could be another one.
+    return diff.abs() < 300
         ? DateFormat.MMMd().format(date)
         : DateFormat.yMMMd().format(date);
   }

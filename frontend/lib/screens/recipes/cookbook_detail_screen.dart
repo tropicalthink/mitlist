@@ -199,7 +199,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
       child: Row(
         children: [
           AppIcon(
-            name: shared ? 'userGroup' : 'keyOutline',
+            name: shared ? 'userGroup' : 'key',
             size: 16,
             color: colorScheme.onSurfaceVariant,
           ),

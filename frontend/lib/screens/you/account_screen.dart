@@ -44,7 +44,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/supporter_badge.dart';
 import '../../l10n/app_localizations.dart';
@@ -736,7 +736,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (!hasOAuth && !email) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: SettingsSection(
+      child: RowGroup(
         children: [
           LinkRow(
             icon: 'star',
@@ -761,12 +761,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// money, zones, products, shops) is in its settings.
   Widget _buildHouseholdSection(AppLocalizations l10n) {
     final active = _activeHousehold;
-    return SettingsSection(
+    return RowGroup(
       title: l10n.accountHouseholdSection,
       children: [
         if (active != null)
           LinkRow(
-            icon: 'homeOutline',
+            icon: 'home',
             label: active.name,
             value: active.memberCount == null
                 ? null
@@ -807,7 +807,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               LinkRow(
                 semanticsLabel: l10n.accountSwitchToHousehold(h.name),
                 selected: h.id == activeId,
-                icon: 'homeOutline',
+                icon: 'home',
                 label: h.name,
                 subtitle: h.memberCount == null
                     ? null
@@ -858,7 +858,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
             if (_households.isNotEmpty)
               (
-                icon: 'homeOutline',
+                icon: 'home',
                 label: l10n.integrationsTitle,
                 subtitle: l10n.homeAssistantTitle,
                 route: 'homeAssistantConnections',
@@ -902,13 +902,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// How the app behaves for this person, on this phone.
   Widget _buildPreferencesSection(AppLocalizations l10n) {
     final connections = _connections(l10n);
-    return SettingsSection(
+    return RowGroup(
       title: l10n.accountPreferencesSection,
       children: [
         // Settings first; the inbox itself is the bell on every tab.
         LinkRow(
-          icon: 'bellOutline',
+          icon: 'bell',
           label: l10n.accountNotificationsRow,
+          value: l10n.notifPrefAppBarTitle,
           onTap: () => context.pushNamed('notificationPreferences'),
         ),
         LinkRow(
@@ -948,7 +949,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// The account itself: its password, and its data (exports, what is
   /// shared with mitlist, deleting it).
   Widget _buildAccountSection(AppLocalizations l10n) {
-    return SettingsSection(
+    return RowGroup(
       title: l10n.accountAccountSection,
       children: [
         if (_accountKnown && !_isGuest && _hasPassword && _passwordAuthEnabled)
@@ -985,7 +986,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } else {
       value = version;
     }
-    return SettingsSection(
+    return RowGroup(
       children: [
         LinkRow(
           icon: 'informationCircle',

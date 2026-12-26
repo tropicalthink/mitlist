@@ -84,7 +84,7 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AppIcon(name: 'homeOutline'),
+                  const AppIcon(name: 'home'),
                   const SizedBox(width: MitlistSpacing.sm),
                   Expanded(
                     child: Text(

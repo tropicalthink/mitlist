@@ -785,8 +785,8 @@ void main() {
           of: find.ancestor(
               of: find.text(DateFormat.EEEE('en').format(day)),
               matching: find.byType(WeekDayHead)),
-          matching: find.byWidgetPredicate(
-              (w) => w is AppIcon && w.name == 'userGroupOutline'),
+          matching: find
+              .byWidgetPredicate((w) => w is AppIcon && w.name == 'userGroup'),
         );
     // Today selected (the default).
     expect(markOn(t), findsOneWidget);

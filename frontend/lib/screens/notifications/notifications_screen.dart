@@ -533,7 +533,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
                 color: Theme.of(context).colorScheme.error,
                 child: AppIcon(
-                  name: 'trashOutline',
+                  name: 'trash',
                   color: Theme.of(context).colorScheme.onError,
                 ),
               ),
@@ -562,7 +562,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 /// The icon for a notification type.
 String _typeIcon(String type) => switch (type) {
       'chore_due' || 'chore_due_day_of' => 'cleaningServices',
-      'list_item_added' || 'list_items_added_digest' => 'shoppingCartOutline',
+      'list_item_added' || 'list_items_added_digest' => 'shoppingCart',
       'expense_created' ||
       'recurring_expense_created' ||
       'recurring_expense_paused' =>
@@ -570,11 +570,11 @@ String _typeIcon(String type) => switch (type) {
       'settlement_requested' ||
       'settlement_confirmed' ||
       'settlement_declined' =>
-        'banknotesOutline',
-      'meal_plan_changed' => 'restaurantOutline',
+        'banknotes',
+      'meal_plan_changed' => 'restaurant',
       'weekly_digest' => 'chartBar',
       'pinwall_reminder' => 'pushPinOutline',
-      _ => 'bellOutline',
+      _ => 'bell',
     };
 
 /// One inbox row: what happened, in up to two lines, and one line of detail.

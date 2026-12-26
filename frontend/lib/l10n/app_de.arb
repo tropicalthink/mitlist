@@ -748,7 +748,6 @@
   "notificationsTimeNow": "jetzt",
   "notificationsTimeMinutes": "{minutes} Min.",
   "notificationsTimeHours": "{hours} Std.",
-  "notifPrefAppBarTitle": "Mitteilungen",
   "notifPrefFailedLoad": "Benachrichtigungseinstellungen konnten nicht geladen werden.",
   "notifPrefFailedSave": "Diese Einstellung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
   "notifPrefNoHouseholdDesc": "Tritt einem Haushalt bei oder erstelle einen, um Benachrichtigungseinstellungen zu konfigurieren.",
@@ -2806,7 +2805,6 @@
   "notificationMemberClaimBody": "{actorName} sagt, das Gastkonto {guestName} in {groupName} sei das eigene gewesen, auf einem anderen Handy. Sag in den Haushaltseinstellungen, ob das stimmt.",
   "notificationMemberClaimYouTitle": "Bist du das noch?",
   "notificationMemberClaimYouBody": "{actorName} sagt, dieses Gastkonto in {groupName} sei das eigene gewesen. Wenn es deins ist, öffne mitlist, dann bleibt es deins.",
-  "recurringSplitEveryone": "Geteilt durch alle, die hier wohnen",
   "activityAddedManyToList": "{count, plural, =1{1 Sache} other{{count} Sachen}} zu {list} hinzugefügt",
   "activityTickedOff": "{name} auf {list} abgehakt",
   "activityTickedOffMany": "{count, plural, =1{1 Sache} other{{count} Sachen}} auf {list} abgehakt",
@@ -3172,5 +3170,6 @@
   "repeatingBills": "{count, plural, =1{1 Rechnung} other{{count} Rechnungen}}",
   "accountExportExpenses": "Ausgaben",
   "memberMenuLabel": "Mehr zu {name}",
-  "memberStayMenu": "Letzten Tag festlegen"
+  "memberStayMenu": "Letzten Tag festlegen",
+  "notifPrefAppBarTitle": "Push und E-Mail"
 }

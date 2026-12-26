@@ -524,7 +524,7 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
                                   .colorScheme
                                   .surfaceContainerLow,
                               alignment: Alignment.center,
-                              child: const AppIcon(name: 'receiptLongOutline'),
+                              child: const AppIcon(name: 'receiptPercent'),
                             ),
                           ),
                           if (_removing)

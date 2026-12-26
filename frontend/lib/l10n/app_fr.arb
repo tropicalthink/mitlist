@@ -2456,10 +2456,6 @@
   "notificationsTimeNow": "à l’instant",
   "notificationsTimeMinutes": "{minutes} min",
   "notificationsTimeHours": "{hours} h",
-  "notifPrefAppBarTitle": "Réglages des alertes",
-  "@notifPrefAppBarTitle": {
-    "description": "AppBar title for notification preferences"
-  },
   "notifPrefFailedLoad": "Impossible de charger les préférences de notifications.",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
@@ -5480,7 +5476,6 @@
   "notificationMemberClaimBody": "{actorName} dit que le compte invité {guestName} dans {groupName} était le sien, sur un autre téléphone. Dis si c’est vrai dans les réglages du foyer.",
   "notificationMemberClaimYouTitle": "C’est encore toi ?",
   "notificationMemberClaimYouBody": "{actorName} dit que ce compte invité dans {groupName} était le sien. S’il est à toi, ouvre mitlist et il reste à toi.",
-  "recurringSplitEveryone": "Partagé entre tous ceux qui vivent ici",
   "activityAddedManyToList": "{count, plural, =1{1 article ajouté} other{{count} articles ajoutés}} à {list}",
   "activityTickedOff": "Coché sur {list} : {name}",
   "activityTickedOffMany": "{count, plural, =1{1 article coché} other{{count} articles cochés}} sur {list}",
@@ -5846,5 +5841,6 @@
   "repeatingBills": "{count, plural, =1{1 facture} other{{count} factures}}",
   "accountExportExpenses": "Dépenses",
   "memberMenuLabel": "Plus sur {name}",
-  "memberStayMenu": "Fixer le dernier jour"
+  "memberStayMenu": "Fixer le dernier jour",
+  "notifPrefAppBarTitle": "Push et e-mail"
 }

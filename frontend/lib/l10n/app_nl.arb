@@ -2456,10 +2456,6 @@
   "notificationsTimeNow": "nu",
   "notificationsTimeMinutes": "{minutes} m",
   "notificationsTimeHours": "{hours} u",
-  "notifPrefAppBarTitle": "Meldingsvoorkeuren",
-  "@notifPrefAppBarTitle": {
-    "description": "AppBar title for notification preferences"
-  },
   "notifPrefFailedLoad": "Meldingsvoorkeuren laden mislukt.",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
@@ -5480,7 +5476,6 @@
   "notificationMemberClaimBody": "{actorName} zegt dat het gastaccount {guestName} in {groupName} van hen was, op een andere telefoon. Zeg in de huishoudinstellingen of dat klopt.",
   "notificationMemberClaimYouTitle": "Ben jij dit nog?",
   "notificationMemberClaimYouBody": "{actorName} zegt dat dit gastaccount in {groupName} van hen was. Is het van jou, open dan mitlist en het blijft van jou.",
-  "recurringSplitEveryone": "Gedeeld door iedereen die hier woont",
   "activityAddedManyToList": "{count, plural, =1{1 ding} other{{count} dingen}} toegevoegd aan {list}",
   "activityTickedOff": "{name} afgevinkt op {list}",
   "activityTickedOffMany": "{count, plural, =1{1 ding} other{{count} dingen}} afgevinkt op {list}",
@@ -5846,5 +5841,6 @@
   "repeatingBills": "{count, plural, =1{1 rekening} other{{count} rekeningen}}",
   "accountExportExpenses": "Uitgaven",
   "memberMenuLabel": "Meer over {name}",
-  "memberStayMenu": "Laatste dag instellen"
+  "memberStayMenu": "Laatste dag instellen",
+  "notifPrefAppBarTitle": "Push en e-mail"
 }

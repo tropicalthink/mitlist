@@ -121,7 +121,7 @@ class RecipeThumbnail extends StatelessWidget {
       color: colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
       child: AppIcon(
-        name: 'restaurantOutline',
+        name: 'restaurant',
         size: MitlistSpacing.space5,
         color: colorScheme.onSurfaceVariant,
       ),

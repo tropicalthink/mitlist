@@ -212,6 +212,6 @@ void main() {
       _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out'),
     ]);
 
-    expect(find.byTooltip('Notification preferences'), findsOneWidget);
+    expect(find.byTooltip('Push and email'), findsOneWidget);
   });
 }

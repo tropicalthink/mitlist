@@ -1325,7 +1325,7 @@ void main() {
     await pumpMoney(
         tester, const ExpensesScreen(tab: 'settlements', tabItem: 's-1'));
 
-    expect(find.text('Suggested payments'), findsOneWidget);
+    expect(find.text('All settled up'), findsOneWidget);
   });
 
   testWidgets(
@@ -1334,12 +1334,12 @@ void main() {
     SharedPreferences.setMockInitialValues(
         {'current_group_id': groupId, 'expenses_selected_tab': 0});
     await pumpMoney(tester, const ExpensesScreen());
-    expect(find.text('Suggested payments'), findsNothing);
+    expect(find.text('All settled up'), findsNothing);
 
     await pumpMoney(
         tester, const ExpensesScreen(tab: 'settlements', tabItem: 's-1'));
 
-    expect(find.text('Suggested payments'), findsOneWidget);
+    expect(find.text('All settled up'), findsOneWidget);
   });
 
   // A pending settlement whose counterparty has left can still be answered:

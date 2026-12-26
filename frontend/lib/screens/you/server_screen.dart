@@ -13,7 +13,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
 
@@ -150,10 +150,10 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
       ),
       const SizedBox(height: MitlistSpacing.lg),
       if (needs.isNotEmpty) ...[
-        SettingsSection(children: [for (final c in needs) _CheckRow(c)]),
+        RowGroup(children: [for (final c in needs) _CheckRow(c)]),
         const SizedBox(height: MitlistSpacing.lg),
       ],
-      SettingsSection(children: [for (final c in rest) _CheckRow(c)]),
+      RowGroup(children: [for (final c in rest) _CheckRow(c)]),
       if (_check('backup') case final backup? when backup.code != 'off') ...[
         const SizedBox(height: MitlistSpacing.lg),
         AppButton(

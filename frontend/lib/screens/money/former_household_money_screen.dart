@@ -17,14 +17,13 @@ import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
-import '../../widgets/app_divider.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/former_households_card.dart'
     show formerHouseholdsProvider;
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/row_group.dart';
 
 /// What a former member still has of a household (D-82): their money. The
 /// expenses and payments they are in, what they owe or are owed and to
@@ -266,23 +265,6 @@ class _FormerHouseholdMoneyScreenState
     ];
     final dayFormat =
         DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag());
-    Widget label(String text) => Padding(
-          padding: const EdgeInsets.only(
-            left: MitlistSpacing.xs,
-            top: MitlistSpacing.md,
-            bottom: MitlistSpacing.sm,
-          ),
-          child: Semantics(
-            header: true,
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelLarge
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ),
-        );
     Widget row({
       required String title,
       String? detail,
@@ -333,114 +315,97 @@ class _FormerHouseholdMoneyScreenState
             ],
           ),
         );
-    List<Widget> rows(List<Widget> items) => [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const AppDivider(),
-            items[i],
-          ],
-        ];
-
     return [
       // Nothing to settle but a payment waiting: not settled yet, and the
       // payments below say so.
       if (mine.isNotEmpty || money.suggested.isEmpty)
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: mine.isEmpty
-                ? [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm),
-                      child: Text(l10n.expenseAllSettled,
-                          style: theme.textTheme.bodyLarge),
+        RowGroup(
+          children: mine.isEmpty
+              ? [
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                    child: Text(l10n.expenseAllSettled,
+                        style: theme.textTheme.bodyLarge),
+                  ),
+                ]
+              : [
+                  for (final r in mine)
+                    row(
+                      title: r.fromUserId == money.me
+                          ? l10n.expenseSuggestYouPay(r.toDisplayName)
+                          : l10n.expenseSuggestPaysYou(r.fromDisplayName),
+                      amount: _amount(r.amount),
+                      actions: [
+                        AppButton(
+                          key: ValueKey(
+                              'former-settle-${r.fromUserId}-${r.toUserId}'),
+                          text: l10n.expenseSettleUp,
+                          size: AppButtonSize.sm,
+                          variant: AppButtonVariant.outline,
+                          onPressed: _busy ? null : () => _settle(r, money),
+                        ),
+                      ],
                     ),
-                  ]
-                : rows([
-                    for (final r in mine)
-                      row(
-                        title: r.fromUserId == money.me
-                            ? l10n.expenseSuggestYouPay(r.toDisplayName)
-                            : l10n.expenseSuggestPaysYou(r.fromDisplayName),
-                        amount: _amount(r.amount),
-                        actions: [
-                          AppButton(
-                            key: ValueKey(
-                                'former-settle-${r.fromUserId}-${r.toUserId}'),
-                            text: l10n.expenseSettleUp,
-                            size: AppButtonSize.sm,
-                            variant: AppButtonVariant.outline,
-                            onPressed: _busy ? null : () => _settle(r, money),
-                          ),
-                        ],
-                      ),
-                  ]),
-          ),
+                ],
         ),
       if (toAnswer.isNotEmpty || waiting.isNotEmpty) ...[
-        label(l10n.formerMoneyPayments),
-        AppCard(
-          variant: AppCardVariant.outlined,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: rows([
-              for (final s in toAnswer)
-                row(
-                  title: s.fromUserId == money.me
-                      ? l10n.expenseSettlementYouPaid(name(s.toUserId))
-                      : l10n.expenseSettlementPaidYou(name(s.fromUserId)),
-                  detail: l10n.expenseSettlementNeedsYou,
-                  amount: _amount(s.amount),
-                  actions: [
-                    AppButton(
-                      text: l10n.expenseSettlementConfirmAction,
-                      size: AppButtonSize.sm,
-                      variant: AppButtonVariant.outline,
-                      onPressed: _busy ? null : () => _answer(s, confirm: true),
-                    ),
-                    AppButton(
-                      text: l10n.expenseSettlementDeclineAction,
-                      size: AppButtonSize.sm,
-                      variant: AppButtonVariant.ghost,
-                      onPressed:
-                          _busy ? null : () => _answer(s, confirm: false),
-                    ),
-                  ],
-                ),
-              for (final s in waiting)
-                row(
-                  title: s.fromUserId == money.me
-                      ? l10n.expenseSettlementYouPaid(name(s.toUserId))
-                      : l10n.expenseSettlementPaidYou(name(s.fromUserId)),
-                  detail: l10n.expenseSettlementWaiting,
-                  amount: _amount(s.amount),
-                ),
-            ]),
-          ),
+        const SizedBox(height: MitlistSpacing.lg),
+        RowGroup(
+          title: l10n.formerMoneyPayments,
+          children: [
+            for (final s in toAnswer)
+              row(
+                title: s.fromUserId == money.me
+                    ? l10n.expenseSettlementYouPaid(name(s.toUserId))
+                    : l10n.expenseSettlementPaidYou(name(s.fromUserId)),
+                detail: l10n.expenseSettlementNeedsYou,
+                amount: _amount(s.amount),
+                actions: [
+                  AppButton(
+                    text: l10n.expenseSettlementConfirmAction,
+                    size: AppButtonSize.sm,
+                    variant: AppButtonVariant.outline,
+                    onPressed: _busy ? null : () => _answer(s, confirm: true),
+                  ),
+                  AppButton(
+                    text: l10n.expenseSettlementDeclineAction,
+                    size: AppButtonSize.sm,
+                    variant: AppButtonVariant.ghost,
+                    onPressed: _busy ? null : () => _answer(s, confirm: false),
+                  ),
+                ],
+              ),
+            for (final s in waiting)
+              row(
+                title: s.fromUserId == money.me
+                    ? l10n.expenseSettlementYouPaid(name(s.toUserId))
+                    : l10n.expenseSettlementPaidYou(name(s.fromUserId)),
+                detail: l10n.expenseSettlementWaiting,
+                amount: _amount(s.amount),
+              ),
+          ],
         ),
       ],
       if (money.expenses.isNotEmpty) ...[
-        label(l10n.formerMoneyExpenses),
-        AppCard(
-          variant: AppCardVariant.outlined,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: rows([
-              for (final e in money.expenses)
-                row(
-                  title: e.description,
-                  detail: [
-                    dayFormat.format(e.date.toLocal()),
-                    if (e.netFor(money.me) case final net? when net < 0)
-                      l10n.expenseRowYouOwe(_amount(-net))
-                    else if (e.netFor(money.me) case final net? when net > 0)
-                      l10n.expenseRowYouLent(_amount(net)),
-                  ].join(' · '),
-                  amount: formatCurrency(e.amount, e.currency,
-                      locale: l10n.localeName),
-                ),
-            ]),
-          ),
+        const SizedBox(height: MitlistSpacing.lg),
+        RowGroup(
+          title: l10n.formerMoneyExpenses,
+          children: [
+            for (final e in money.expenses)
+              row(
+                title: e.description,
+                detail: [
+                  dayFormat.format(e.date.toLocal()),
+                  if (e.netFor(money.me) case final net? when net < 0)
+                    l10n.expenseRowYouOwe(_amount(-net))
+                  else if (e.netFor(money.me) case final net? when net > 0)
+                    l10n.expenseRowYouLent(_amount(net)),
+                ].join(' · '),
+                amount: formatCurrency(e.amount, e.currency,
+                    locale: l10n.localeName),
+              ),
+          ],
         ),
       ],
       const SizedBox(height: MitlistSpacing.xl),

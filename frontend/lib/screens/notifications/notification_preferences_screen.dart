@@ -21,14 +21,14 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 class NotificationPreferencesScreen extends ConsumerStatefulWidget {
   const NotificationPreferencesScreen({super.key, this.browserCannot});
@@ -107,7 +107,7 @@ class _NotificationPreferencesScreenState
             Row(
               children: [
                 AppIcon(
-                  name: 'bellOutline',
+                  name: 'bell',
                   size: 22,
                   color: MitlistTones.of(context).primaryText,
                 ),
@@ -284,106 +284,64 @@ class _NotificationPreferencesScreenState
     final emailOn =
         ref.watch(serverFeaturesProvider).valueOrNull?.email ?? true;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (_groupNames.length > 1)
-              Padding(
-                padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    groupName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
+    Widget toggle(String field, String label, bool value, [String? about]) {
+      final onChanged = cardSaving
+          ? null
+          : (bool v) => unawaited(_toggle(pref.groupId, field, v));
+      return _SwitchRow(
+          label: label, about: about, value: value, onChanged: onChanged);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_groupNames.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+            child: Semantics(
+              header: true,
+              child: Text(
+                groupName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            _PrefGroupLabel(l10n.notifPrefSectionHow),
-            _ToggleRow(
-              label: l10n.notifPrefPushNotifications,
-              value: pref.pushEnabled,
-              saving: _savingKeys['${pref.groupId}:push_enabled'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'push_enabled', v),
             ),
+          ),
+        RowGroup(
+          title: l10n.notifPrefSectionHow,
+          children: [
+            toggle('push_enabled', l10n.notifPrefPushNotifications,
+                pref.pushEnabled),
             if (emailOn)
-              _ToggleRow(
-                label: l10n.notifPrefEmailNotifications,
-                subtitle: l10n.notifPrefEmailNotificationsDesc,
-                value: pref.emailEnabled,
-                saving: _savingKeys['${pref.groupId}:email_enabled'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'email_enabled', v),
-              ),
-            // With no way to reach the person, what about is moot: it
-            // waits until push or email is on.
-            if (pref.pushEnabled || (emailOn && pref.emailEnabled)) ...[
-              const SizedBox(height: MitlistSpacing.sm),
-              Divider(color: Theme.of(context).colorScheme.outlineVariant),
-              const SizedBox(height: MitlistSpacing.sm),
-              _PrefGroupLabel(l10n.notifPrefSectionWhat),
-              _ToggleRow(
-                label: l10n.notifPrefChoreDueDayOf,
-                value: pref.choreDueDayOf,
-                saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'chore_due_day_of', v),
-              ),
-              _ToggleRow(
-                label: l10n.notifPrefListItemAdded,
-                value: pref.listItemAdded,
-                saving: _savingKeys['${pref.groupId}:list_item_added'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'list_item_added', v),
-              ),
-              _ToggleRow(
-                label: l10n.notifPrefExpenseCreated,
-                subtitle: l10n.notifPrefExpenseCreatedDesc,
-                value: pref.expenseCreated,
-                saving: _savingKeys['${pref.groupId}:expense_created'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'expense_created', v),
-              ),
-              _ToggleRow(
-                label: l10n.notifPrefMealPlanChanged,
-                value: pref.mealPlanChanged,
-                saving:
-                    _savingKeys['${pref.groupId}:meal_plan_changed'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'meal_plan_changed', v),
-              ),
-              _ToggleRow(
-                label: l10n.notifPrefWeeklyDigest,
-                value: pref.weeklyDigest,
-                saving: _savingKeys['${pref.groupId}:weekly_digest'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'weekly_digest', v),
-              ),
-              _ToggleRow(
-                label: l10n.notifPrefPinwallReminders,
-                subtitle: l10n.notifPrefPinwallRemindersDesc,
-                value: pref.pinwallReminder,
-                saving: _savingKeys['${pref.groupId}:pinwall_reminder'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'pinwall_reminder', v),
-              ),
-            ],
+              toggle('email_enabled', l10n.notifPrefEmailNotifications,
+                  pref.emailEnabled, l10n.notifPrefEmailNotificationsDesc),
           ],
         ),
-      ),
+        const SizedBox(height: MitlistSpacing.lg),
+        // With no way to reach the person, what about is moot: it waits
+        // until push or email is on.
+        if (pref.pushEnabled || (emailOn && pref.emailEnabled)) ...[
+          RowGroup(
+            title: l10n.notifPrefSectionWhat,
+            children: [
+              toggle('chore_due_day_of', l10n.notifPrefChoreDueDayOf,
+                  pref.choreDueDayOf),
+              toggle('list_item_added', l10n.notifPrefListItemAdded,
+                  pref.listItemAdded),
+              toggle('expense_created', l10n.notifPrefExpenseCreated,
+                  pref.expenseCreated, l10n.notifPrefExpenseCreatedDesc),
+              toggle('meal_plan_changed', l10n.notifPrefMealPlanChanged,
+                  pref.mealPlanChanged),
+              toggle('weekly_digest', l10n.notifPrefWeeklyDigest,
+                  pref.weeklyDigest),
+              toggle('pinwall_reminder', l10n.notifPrefPinwallReminders,
+                  pref.pinwallReminder, l10n.notifPrefPinwallRemindersDesc),
+            ],
+          ),
+          const SizedBox(height: MitlistSpacing.lg),
+        ],
+      ],
     );
   }
 
@@ -398,27 +356,13 @@ class _NotificationPreferencesScreenState
       body: _isLoading
           ? ListView(
               padding: const EdgeInsets.all(MitlistSpacing.md),
-              children: List.generate(
-                  3,
-                  (_) => Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: MitlistSpacing.md),
-                        child: AppCard(
-                          padding: AppCardPadding.md,
-                          child: const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppSkeleton(width: 120, height: 16),
-                              SizedBox(height: MitlistSpacing.md),
-                              AppSkeleton(width: double.infinity, height: 24),
-                              SizedBox(height: MitlistSpacing.sm),
-                              AppSkeleton(width: double.infinity, height: 24),
-                              SizedBox(height: MitlistSpacing.sm),
-                              AppSkeleton(width: double.infinity, height: 24),
-                            ],
-                          ),
-                        ),
-                      )),
+              children: [
+                const AppSkeleton(width: 160, height: 20),
+                for (var i = 0; i < 6; i++) ...const [
+                  SizedBox(height: MitlistSpacing.lg),
+                  AppSkeleton(width: double.infinity, height: 24),
+                ],
+              ],
             )
           : AppRefresh(
               onRefresh: _load,
@@ -524,124 +468,39 @@ class _TipsEmailCardState extends ConsumerState<_TipsEmailCard> {
     final enabled = _enabled;
     if (enabled == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.only(top: MitlistSpacing.md),
-      child: AppCard(
-        padding: AppCardPadding.md,
-        child: _ToggleRow(
-          label: l10n.accountTipsEmailsTitle,
-          subtitle: l10n.accountTipsEmailsDescription,
-          value: enabled,
-          saving: false,
-          onChanged: _busy ? null : _set,
-        ),
-      ),
+    return _SwitchRow(
+      label: l10n.accountTipsEmailsTitle,
+      about: l10n.accountTipsEmailsDescription,
+      value: enabled,
+      onChanged: _busy ? null : _set,
     );
   }
 }
 
-/// One switch: its label, and a line under it only where the label alone
-/// would not say what it covers.
-class _ToggleRow extends StatelessWidget {
-  final String label;
-  final String? subtitle;
-  final bool value;
-  final bool saving;
-  final ValueChanged<bool>? onChanged;
-
-  const _ToggleRow({
+/// One switch on a line of its own, worked by the whole line.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
     required this.label,
-    this.subtitle,
+    this.about,
     required this.value,
-    required this.saving,
     required this.onChanged,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final toggle = onChanged;
-    return AppTap(
-      ink: true,
-      onTap: saving || toggle == null ? null : () => toggle(!value),
-      toggled: value,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              if (saving)
-                Padding(
-                  padding: const EdgeInsets.all(MitlistSpacing.sm),
-                  child: SizedBox(
-                    width: MitlistSpacing.space4,
-                    height: MitlistSpacing.space4,
-                    child: AppSpinner(size: AppSpinnerSize.sm),
-                  ),
-                )
-              else
-                // Part of the row, which works it.
-                ExcludeFocus(
-                  child: ExcludeSemantics(
-                    child: Switch.adaptive(
-                      value: value,
-                      onChanged: onChanged,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+  final String label;
 
-/// The small heading over a group of switches: how to reach you, or what
-/// about.
-class _PrefGroupLabel extends StatelessWidget {
-  const _PrefGroupLabel(this.text);
-
-  final String text;
+  /// Only where the label alone would not say what it covers.
+  final String? about;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
+    final onChanged = this.onChanged;
+    return LinkRow(
+      label: label,
+      subtitle: about,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      trailing: Switch.adaptive(value: value, onChanged: onChanged),
     );
   }
 }

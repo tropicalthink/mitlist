@@ -2620,9 +2620,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Preferencias de avisos';
-
-  @override
   String get notifPrefFailedLoad =>
       'No se pudieron cargar las preferencias de notificaciones.';
 
@@ -8826,10 +8823,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get recurringSplitEveryone =>
-      'Dividido entre todos los que viven aquí';
-
-  @override
   String activityAddedManyToList(int count, String list) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10522,4 +10515,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get memberStayMenu => 'Fijar el último día';
+
+  @override
+  String get notifPrefAppBarTitle => 'Push y correo';
 }
