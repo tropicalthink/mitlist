@@ -2,7 +2,6 @@ import 'package:collection/collection.dart';
 
 import '../models/chore_models.dart';
 import 'calendar_days.dart';
-import 'chore_catalog.dart';
 import 'chore_next_due.dart';
 
 // What the Chores tab says, worked out from the household's chores: what is
@@ -228,12 +227,6 @@ Map<String, DateTime> spreadFromToday(
   }
   return days;
 }
-
-/// Whether [chore] is put out for somebody to fetch, on their day.
-bool isCollected(Chore chore) =>
-    chore.frequency == 'weekly' &&
-    chore.periodConfig.isNotEmpty &&
-    ChoreCatalog.guess(chore.name)?.kind?.id == 'bins';
 
 /// The weekday with the least planned on it, from tomorrow on: where a new
 /// weekly chore goes unless the person says another.

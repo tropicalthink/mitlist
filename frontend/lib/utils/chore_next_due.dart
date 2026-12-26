@@ -1,14 +1,41 @@
 import '../models/chore_models.dart';
+import 'calendar_days.dart';
+import 'chore_catalog.dart';
 
 /// When the turn after one finished at [from] falls due, by the server's own
 /// rule (`choreschedule.NextDueForRule`): the interval, the chosen weekdays,
 /// the start date and date-only chores all count, so what the app says
 /// matches the turn the server makes. Done before [turnDue] (the finished
 /// turn's own day), it counts from that day, as the server does, so a turn
-/// done early does not come back on its own day. Null for chores with no
+/// done early does not come back on its own day; and one done late does not
+/// come back a day or two after ([_justDone]). Null for chores with no
 /// schedule (none, manual, adaptive).
 DateTime? nextChoreDue(DateTime from, Chore chore, {DateTime? turnDue}) {
-  if (turnDue != null && turnDue.isAfter(from)) from = turnDue.toLocal();
+  if (turnDue == null) return _dueAfter(from, chore);
+  if (turnDue.isAfter(from)) return _dueAfter(turnDue.toLocal(), chore);
+  final due = _dueAfter(from, chore);
+  return due != null && _justDone(chore, from, due)
+      ? _dueAfter(due, chore)
+      : due;
+}
+
+/// Whether a turn on [due] comes too soon after the chore was done on
+/// [done]: a weekly one with a day of its own, less than half its time later
+/// (`choreschedule.JustDone`). What somebody comes to fetch keeps its day.
+bool _justDone(Chore chore, DateTime done, DateTime due) =>
+    chore.frequency == 'weekly' &&
+    chore.periodConfig.length == 1 &&
+    daysBetween(done, due) * 2 <
+        7 * (chore.periodInterval < 1 ? 1 : chore.periodInterval) &&
+    !isCollected(chore);
+
+/// Whether [chore] is put out for somebody to fetch, on their day.
+bool isCollected(Chore chore) =>
+    chore.frequency == 'weekly' &&
+    chore.periodConfig.isNotEmpty &&
+    ChoreCatalog.guess(chore.name)?.kind?.id == 'bins';
+
+DateTime? _dueAfter(DateTime from, Chore chore) {
   final interval = chore.periodInterval <= 0 ? 1 : chore.periodInterval;
   final start = chore.startDate?.toLocal();
   final base = start != null && from.isBefore(start) ? start : from;

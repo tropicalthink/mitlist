@@ -2,13 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/utils/chore_next_due.dart';
 
-Chore _chore(String frequency, {int interval = 1, DateTime? start}) => Chore(
+Chore _chore(String frequency,
+        {int interval = 1,
+        DateTime? start,
+        String name = 'Bills',
+        List<String> days = const []}) =>
+    Chore(
       id: 'c',
       groupId: 'g',
-      name: 'Bills',
+      name: name,
       rotationType: 'schedule',
       frequency: frequency,
       periodInterval: interval,
+      periodConfig: days,
       startDate: start,
       isActive: true,
       createdAt: DateTime(2026),
@@ -46,6 +52,37 @@ void main() {
     test('yearly from Feb 29', () {
       expect(nextChoreDue(DateTime(2028, 2, 29, 9), _chore('yearly')),
           DateTime(2029, 2, 28, 9));
+    });
+  });
+
+  // choreschedule.JustDone. The turn was Wednesday the 7th's.
+  group('done late', () {
+    final wednesday = DateTime(2027, 4, 7, 9);
+    DateTime? after(DateTime done, Chore chore) =>
+        nextChoreDue(done, chore, turnDue: wednesday);
+    final kitchen =
+        _chore('weekly', name: 'Clean the kitchen', days: ['wednesday']);
+
+    test('on Sunday, it is not due again on Wednesday', () {
+      expect(after(DateTime(2027, 4, 11, 20), kitchen)!.day, 21);
+    });
+
+    test('a day late, it keeps its day', () {
+      expect(after(DateTime(2027, 4, 8, 20), kitchen)!.day, 14);
+    });
+
+    test('the bins are fetched on Wednesday all the same', () {
+      final bins =
+          _chore('weekly', name: 'Take out the bins', days: ['wednesday']);
+      expect(after(DateTime(2027, 4, 11, 20), bins)!.day, 14);
+    });
+
+    test('twice a week is twice a week', () {
+      final twice = _chore('weekly', name: 'Vacuum', days: [
+        'monday',
+        'wednesday',
+      ]);
+      expect(after(DateTime(2027, 4, 11, 20), twice)!.day, 12);
     });
   });
 }
