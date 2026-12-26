@@ -8072,14 +8072,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String choreWhyRoundYou(String name) {
-    return 'Es geht reihum. Zuletzt war $name dran, jetzt du.';
-  }
-
-  @override
-  String get choreWhyRoundYouPlain => 'Es geht reihum, und jetzt bist du dran.';
-
-  @override
   String choreWhyRound(String name) {
     return 'Es geht reihum, und jetzt ist $name dran.';
   }
@@ -10698,4 +10690,157 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get outboxOpThankForChore => 'Danke sagen';
+
+  @override
+  String get choreNoteEmpty => 'Was ist zu Hause zu tun?';
+
+  @override
+  String choreNoteMine(String chores) {
+    return 'Heute bist du dran: $chores.';
+  }
+
+  @override
+  String choreNoteStill(String chores) {
+    return 'Du hast noch: $chores.';
+  }
+
+  @override
+  String choreNoteJust(String chores) {
+    return 'Nur noch: $chores.';
+  }
+
+  @override
+  String get choreNoteFinished => 'Für heute bist du fertig.';
+
+  @override
+  String get choreNoteNothing => 'Heute ist nichts für dich dabei.';
+
+  @override
+  String get choreNoteCalm => 'Heute ist nichts zu tun.';
+
+  @override
+  String choreNoteHas(String name, String chores) {
+    return '$name ist dran: $chores.';
+  }
+
+  @override
+  String choreNoteOn(String name, String chores) {
+    return '$name macht gerade: $chores.';
+  }
+
+  @override
+  String choreNoteDid(String name, String chores) {
+    return '$name hat erledigt: $chores.';
+  }
+
+  @override
+  String choreNoteFree(String name) {
+    return '$name hat heute nichts.';
+  }
+
+  @override
+  String choreNoteAnyone(String chores) {
+    return 'Wer mag: $chores.';
+  }
+
+  @override
+  String choreNoteAwayDay(int count, String name, String day, String chores) {
+    return '$name ist bis $day weg. Du übernimmst: $chores.';
+  }
+
+  @override
+  String choreNoteAwayDate(int count, String name, String date, String chores) {
+    return '$name ist bis $date weg. Du übernimmst: $chores.';
+  }
+
+  @override
+  String choreNoteOthers(int open, int done) {
+    return 'Alle anderen: $open offen, $done erledigt.';
+  }
+
+  @override
+  String choreNoteOthersOpen(int open) {
+    return 'Alle anderen: $open offen.';
+  }
+
+  @override
+  String get choreNoteOthersDone => 'Alle anderen sind fertig.';
+
+  @override
+  String get choreNoteOthersFree => 'Alle anderen haben heute nichts.';
+
+  @override
+  String choreNoteThanks(String name, String chores) {
+    return '$name sagt danke: $chores';
+  }
+
+  @override
+  String choreNoteAnd(String first, String last, String sound) {
+    return '$first und $last';
+  }
+
+  @override
+  String choreNoteMore(int count) {
+    return '$count weitere';
+  }
+
+  @override
+  String get choreNoteHint =>
+      'Tippen zum Abhaken. Ziehen zum Weitergeben. Halten für mehr.';
+
+  @override
+  String get choreNoteHintAlone => 'Tippen zum Abhaken. Halten für mehr.';
+
+  @override
+  String get choreThanks => 'Danke';
+
+  @override
+  String choreThanksFor(String name, String chore) {
+    return '$name danken für: $chore';
+  }
+
+  @override
+  String choreNoteParts(int done, int total) {
+    return '$done von $total Teilaufgaben erledigt';
+  }
+
+  @override
+  String choreNoteGive(String name) {
+    return 'An $name weitergeben';
+  }
+
+  @override
+  String get choreNoteOpen => 'Mehr';
+
+  @override
+  String get chorePiled => 'Da hat sich etwas angesammelt.';
+
+  @override
+  String choreDidFor(String name, String other) {
+    return '$name, für $other';
+  }
+
+  @override
+  String choreDidForYou(String name) {
+    return '$name, für dich';
+  }
+
+  @override
+  String choreYouDidFor(String other) {
+    return 'Du, für $other';
+  }
+
+  @override
+  String choreThanksFrom(String names) {
+    return 'Danke von $names';
+  }
+
+  @override
+  String get choreLatelyEmpty => 'Noch nichts.';
+
+  @override
+  String get choreWhyRoundYou => 'Es geht reihum, und jetzt bist du dran.';
+
+  @override
+  String get choreComingEmpty => 'Sonst steht nichts an.';
 }

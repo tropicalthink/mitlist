@@ -9788,19 +9788,6 @@
       }
     }
   },
-  "choreWhyRoundYou": "It goes round. {name} did it last time, so now it’s you.",
-  "@choreWhyRoundYou": {
-    "description": "Why a turn is the reader's: it goes round, and name did it before",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "choreWhyRoundYouPlain": "It goes round, and now it’s you.",
-  "@choreWhyRoundYouPlain": {
-    "description": "Why a turn is the reader's: it goes round"
-  },
   "choreWhyRound": "It goes round, and now it’s {name}.",
   "@choreWhyRound": {
     "description": "Why a turn is someone's: it goes round",
@@ -13377,5 +13364,307 @@
   "outboxOpThankForChore": "Say thanks",
   "@outboxOpThankForChore": {
     "description": "Outbox op label: thank a housemate for a chore they did"
+  },
+  "choreNoteEmpty": "What needs doing at your place?",
+  "@choreNoteEmpty": {
+    "description": "The note on the Chores tab of a household without chores; common chores to press stand under it."
+  },
+  "choreNoteMine": "You’ve got {chores} today.",
+  "@choreNoteMine": {
+    "description": "The note on the Chores tab: what is the reader’s today. {chores} is one or more chores by name (\"Take out the bins and Clean the kitchen\"), each a name somebody typed: keep a sentence that fits any name.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteStill": "You’ve still got {chores}.",
+  "@choreNoteStill": {
+    "description": "The same once the reader has done something today and more than one chore is left.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteJust": "Just {chores} left.",
+  "@choreNoteJust": {
+    "description": "The same once the reader has done something today and one chore is left.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteFinished": "That’s you done for today.",
+  "@choreNoteFinished": {
+    "description": "The note once the reader has done everything that was theirs today."
+  },
+  "choreNoteNothing": "Nothing for you today.",
+  "@choreNoteNothing": {
+    "description": "The note when nothing is the reader’s today, but something is a housemate’s or anyone’s."
+  },
+  "choreNoteCalm": "Nothing to do today.",
+  "@choreNoteCalm": {
+    "description": "The note when nobody has anything to do today."
+  },
+  "choreNoteHas": "{name}’s got {chores}.",
+  "@choreNoteHas": {
+    "description": "What a housemate has today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteOn": "{name}’s on {chores} now.",
+  "@choreNoteOn": {
+    "description": "A housemate is doing this chore right now (they have ticked the first of its subtasks).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteDid": "{name} did {chores}.",
+  "@choreNoteDid": {
+    "description": "What a housemate has done today. A \"Thanks\" button stands after it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteFree": "{name}’s got nothing today.",
+  "@choreNoteFree": {
+    "description": "A housemate has no chore today.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteAnyone": "Anyone can take {chores}.",
+  "@choreNoteAnyone": {
+    "description": "Chores that are nobody’s in particular, today.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteAwayDay": "{count, plural, =1{{name}’s away till {day}, so {chores} is with you.} other{{name}’s away till {day}, so {chores} are with you.}}",
+  "@choreNoteAwayDay": {
+    "description": "A housemate’s chores that are the reader’s while they are away. {day} is a weekday name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteAwayDate": "{count, plural, =1{{name}’s away till {date}, so {chores} is with you.} other{{name}’s away till {date}, so {chores} are with you.}}",
+  "@choreNoteAwayDate": {
+    "description": "The same with a date (\"30 Dec\") when it is a week or more away.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteOthers": "Everyone else: {open} to do, {done} done.",
+  "@choreNoteOthers": {
+    "description": "A big household: how many of the housemates’ chores of today are still to do and how many are done.",
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "choreNoteOthersOpen": "Everyone else: {open} to do.",
+  "@choreNoteOthersOpen": {
+    "description": "The same while none of them is done yet.",
+    "placeholders": {
+      "open": {
+        "type": "int"
+      }
+    }
+  },
+  "choreNoteOthersDone": "Everyone else is done.",
+  "@choreNoteOthersDone": {
+    "description": "The same once all of them are done."
+  },
+  "choreNoteOthersFree": "Everyone else has nothing today.",
+  "@choreNoteOthersFree": {
+    "description": "The same when none of them has a chore today."
+  },
+  "choreNoteThanks": "{name} says thanks for {chores}",
+  "@choreNoteThanks": {
+    "description": "A housemate has thanked the reader for a chore they did; a small drawn heart stands after it, so no full stop.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteAnd": "{first} and {last}",
+  "@choreNoteAnd": {
+    "description": "Joins the last two chores of a list; those before are joined with commas (\"A, B and C\"). {sound} is \"i\" when {last} begins with an i sound, which Spanish needs (\"y\" becomes \"e\"); other languages leave it out.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      },
+      "sound": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteMore": "{count} more",
+  "@choreNoteMore": {
+    "description": "The end of a long list of chores in the note, pressed to see the rest: \"A, B, C and 4 more\". {count} is at least 2.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choreNoteHint": "Tap to cross off. Drag to hand over. Hold for more.",
+  "@choreNoteHint": {
+    "description": "Under the note until the person has crossed off their first chore."
+  },
+  "choreNoteHintAlone": "Tap to cross off. Hold for more.",
+  "@choreNoteHintAlone": {
+    "description": "The same for somebody who lives alone."
+  },
+  "choreThanks": "Thanks",
+  "@choreThanks": {
+    "description": "Button after \"Ana did Clean the bathroom.\": thanks her for it."
+  },
+  "choreThanksFor": "Thank {name} for {chore}",
+  "@choreThanksFor": {
+    "description": "What a screen reader calls the heart of a done chore.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "chore": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteParts": "{done} of {total} subtasks done",
+  "@choreNoteParts": {
+    "description": "What a screen reader says after a chore whose subtasks are partly ticked (\"1/3\" beside its name).",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "choreNoteGive": "Give it to {name}",
+  "@choreNoteGive": {
+    "description": "A screen reader’s way of dragging a chore onto a housemate.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteOpen": "More",
+  "@choreNoteOpen": {
+    "description": "Button under the subtasks of a chore on the note: opens everything about its turn. Also what a long press does."
+  },
+  "chorePiled": "It’s piled up a bit.",
+  "@chorePiled": {
+    "description": "Chores note, under the sentences: several chores have waited a while. A button beside it starts again from today."
+  },
+  "choreDidFor": "{name}, for {other}",
+  "@choreDidFor": {
+    "description": "Done lately: a housemate did it although it was somebody else’s turn. “Ana, for Jonas”.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "choreDidForYou": "{name}, for you",
+  "@choreDidForYou": {
+    "description": "Done lately: a housemate did it although it was the reader’s turn.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreYouDidFor": "You, for {other}",
+  "@choreYouDidFor": {
+    "description": "Done lately: the reader did it although it was a housemate’s turn.",
+    "placeholders": {
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "choreThanksFrom": "Thanks from {names}",
+  "@choreThanksFrom": {
+    "description": "For a screen reader: the hearts on a chore the reader did. {names} is a list of first names.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "choreLatelyEmpty": "Nothing here yet.",
+  "@choreLatelyEmpty": {
+    "description": "Done lately, before anything was done."
+  },
+  "choreWhyRoundYou": "It goes round, and now it’s you.",
+  "@choreWhyRoundYou": {
+    "description": "Why a turn is the reader's: it goes round"
+  },
+  "choreComingEmpty": "Nothing else coming up.",
+  "@choreComingEmpty": {
+    "description": "Under Coming up on the Chores tab, when no other chore is planned"
   }
 }

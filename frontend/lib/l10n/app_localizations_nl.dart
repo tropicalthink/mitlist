@@ -8032,14 +8032,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String choreWhyRoundYou(String name) {
-    return 'Om de beurt. $name deed het de vorige keer, nu jij.';
-  }
-
-  @override
-  String get choreWhyRoundYouPlain => 'Om de beurt, en nu ben jij.';
-
-  @override
   String choreWhyRound(String name) {
     return 'Om de beurt, en nu is het $name.';
   }
@@ -10663,4 +10655,157 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get outboxOpThankForChore => 'Bedanken';
+
+  @override
+  String get choreNoteEmpty => 'Wat moet er thuis gebeuren?';
+
+  @override
+  String choreNoteMine(String chores) {
+    return 'Vandaag voor jou: $chores.';
+  }
+
+  @override
+  String choreNoteStill(String chores) {
+    return 'Je hebt nog: $chores.';
+  }
+
+  @override
+  String choreNoteJust(String chores) {
+    return 'Alleen nog: $chores.';
+  }
+
+  @override
+  String get choreNoteFinished => 'Jij bent klaar voor vandaag.';
+
+  @override
+  String get choreNoteNothing => 'Vandaag niks voor jou.';
+
+  @override
+  String get choreNoteCalm => 'Vandaag is er niks te doen.';
+
+  @override
+  String choreNoteHas(String name, String chores) {
+    return 'Voor $name: $chores.';
+  }
+
+  @override
+  String choreNoteOn(String name, String chores) {
+    return '$name is nu bezig met: $chores.';
+  }
+
+  @override
+  String choreNoteDid(String name, String chores) {
+    return 'Gedaan door $name: $chores.';
+  }
+
+  @override
+  String choreNoteFree(String name) {
+    return '$name heeft vandaag niks.';
+  }
+
+  @override
+  String choreNoteAnyone(String chores) {
+    return 'Voor wie wil: $chores.';
+  }
+
+  @override
+  String choreNoteAwayDay(int count, String name, String day, String chores) {
+    return '$name is weg tot $day. Jij neemt over: $chores.';
+  }
+
+  @override
+  String choreNoteAwayDate(int count, String name, String date, String chores) {
+    return '$name is weg tot $date. Jij neemt over: $chores.';
+  }
+
+  @override
+  String choreNoteOthers(int open, int done) {
+    return 'De anderen: $open te doen, $done gedaan.';
+  }
+
+  @override
+  String choreNoteOthersOpen(int open) {
+    return 'De anderen: $open te doen.';
+  }
+
+  @override
+  String get choreNoteOthersDone => 'De anderen zijn klaar.';
+
+  @override
+  String get choreNoteOthersFree => 'De anderen hebben vandaag niks.';
+
+  @override
+  String choreNoteThanks(String name, String chores) {
+    return '$name bedankt je: $chores';
+  }
+
+  @override
+  String choreNoteAnd(String first, String last, String sound) {
+    return '$first en $last';
+  }
+
+  @override
+  String choreNoteMore(int count) {
+    return 'nog $count';
+  }
+
+  @override
+  String get choreNoteHint =>
+      'Tik om af te strepen. Sleep om door te geven. Houd vast voor meer.';
+
+  @override
+  String get choreNoteHintAlone => 'Tik om af te strepen. Houd vast voor meer.';
+
+  @override
+  String get choreThanks => 'Bedankt';
+
+  @override
+  String choreThanksFor(String name, String chore) {
+    return '$name bedanken voor: $chore';
+  }
+
+  @override
+  String choreNoteParts(int done, int total) {
+    return '$done van $total subtaken gedaan';
+  }
+
+  @override
+  String choreNoteGive(String name) {
+    return 'Aan $name geven';
+  }
+
+  @override
+  String get choreNoteOpen => 'Meer';
+
+  @override
+  String get chorePiled => 'Het heeft zich wat opgestapeld.';
+
+  @override
+  String choreDidFor(String name, String other) {
+    return '$name, voor $other';
+  }
+
+  @override
+  String choreDidForYou(String name) {
+    return '$name, voor jou';
+  }
+
+  @override
+  String choreYouDidFor(String other) {
+    return 'Jij, voor $other';
+  }
+
+  @override
+  String choreThanksFrom(String names) {
+    return 'Bedankt door $names';
+  }
+
+  @override
+  String get choreLatelyEmpty => 'Nog niets.';
+
+  @override
+  String get choreWhyRoundYou => 'Om de beurt, en nu ben jij.';
+
+  @override
+  String get choreComingEmpty => 'Verder staat er niks gepland.';
 }

@@ -8018,14 +8018,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String choreWhyRoundYou(String name) {
-    return 'Va por turnos. La última vez lo hizo $name, ahora te toca a ti.';
-  }
-
-  @override
-  String get choreWhyRoundYouPlain => 'Va por turnos y ahora te toca a ti.';
-
-  @override
   String choreWhyRound(String name) {
     return 'Va por turnos y ahora le toca a $name.';
   }
@@ -10658,4 +10650,170 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get outboxOpThankForChore => 'Dar las gracias';
+
+  @override
+  String get choreNoteEmpty => '¿Qué hay que hacer en casa?';
+
+  @override
+  String choreNoteMine(String chores) {
+    return 'Hoy te toca: $chores.';
+  }
+
+  @override
+  String choreNoteStill(String chores) {
+    return 'Todavía tienes: $chores.';
+  }
+
+  @override
+  String choreNoteJust(String chores) {
+    return 'Solo te falta: $chores.';
+  }
+
+  @override
+  String get choreNoteFinished => 'Por hoy has terminado.';
+
+  @override
+  String get choreNoteNothing => 'Hoy no te toca nada.';
+
+  @override
+  String get choreNoteCalm => 'Hoy no hay nada que hacer.';
+
+  @override
+  String choreNoteHas(String name, String chores) {
+    return 'A $name le toca: $chores.';
+  }
+
+  @override
+  String choreNoteOn(String name, String chores) {
+    return '$name está con: $chores.';
+  }
+
+  @override
+  String choreNoteDid(String name, String chores) {
+    return 'Hecho por $name: $chores.';
+  }
+
+  @override
+  String choreNoteFree(String name) {
+    return 'A $name hoy no le toca nada.';
+  }
+
+  @override
+  String choreNoteAnyone(String chores) {
+    return 'Para quien quiera: $chores.';
+  }
+
+  @override
+  String choreNoteAwayDay(int count, String name, String day, String chores) {
+    return '$name no está hasta el $day. Te encargas tú: $chores.';
+  }
+
+  @override
+  String choreNoteAwayDate(int count, String name, String date, String chores) {
+    return '$name no está hasta el $date. Te encargas tú: $chores.';
+  }
+
+  @override
+  String choreNoteOthers(int open, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done hechas',
+      one: '1 hecha',
+    );
+    return 'Los demás: $open por hacer, $_temp0.';
+  }
+
+  @override
+  String choreNoteOthersOpen(int open) {
+    return 'Los demás: $open por hacer.';
+  }
+
+  @override
+  String get choreNoteOthersDone => 'Los demás han terminado.';
+
+  @override
+  String get choreNoteOthersFree => 'A los demás hoy no les toca nada.';
+
+  @override
+  String choreNoteThanks(String name, String chores) {
+    return '$name te da las gracias: $chores';
+  }
+
+  @override
+  String choreNoteAnd(String first, String last, String sound) {
+    String _temp0 = intl.Intl.selectLogic(
+      sound,
+      {
+        'i': '$first e $last',
+        'other': '$first y $last',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteMore(int count) {
+    return '$count más';
+  }
+
+  @override
+  String get choreNoteHint =>
+      'Toca para tachar. Arrastra para pasarlo. Mantén pulsado para más.';
+
+  @override
+  String get choreNoteHintAlone => 'Toca para tachar. Mantén pulsado para más.';
+
+  @override
+  String get choreThanks => 'Gracias';
+
+  @override
+  String choreThanksFor(String name, String chore) {
+    return 'Dar las gracias a $name: $chore';
+  }
+
+  @override
+  String choreNoteParts(int done, int total) {
+    return '$done de $total subtareas hechas';
+  }
+
+  @override
+  String choreNoteGive(String name) {
+    return 'Pasar a $name';
+  }
+
+  @override
+  String get choreNoteOpen => 'Más';
+
+  @override
+  String get chorePiled => 'Se ha acumulado un poco.';
+
+  @override
+  String choreDidFor(String name, String other) {
+    return '$name, por $other';
+  }
+
+  @override
+  String choreDidForYou(String name) {
+    return '$name, por ti';
+  }
+
+  @override
+  String choreYouDidFor(String other) {
+    return 'Tú, por $other';
+  }
+
+  @override
+  String choreThanksFrom(String names) {
+    return 'Gracias de $names';
+  }
+
+  @override
+  String get choreLatelyEmpty => 'Todavía nada.';
+
+  @override
+  String get choreWhyRoundYou => 'Va por turnos y ahora te toca a ti.';
+
+  @override
+  String get choreComingEmpty => 'No hay nada más previsto.';
 }

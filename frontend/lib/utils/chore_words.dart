@@ -234,11 +234,6 @@ String? choreWhyWords(
     case ChoreWhy.lot:
       return mine ? l10n.choreWhyLotYou : l10n.choreWhyLot(name);
     case ChoreWhy.round:
-      final last = turn.last;
-      return !mine
-          ? l10n.choreWhyRound(name)
-          : last == null || people.isMe(last.by)
-              ? l10n.choreWhyRoundYouPlain
-              : l10n.choreWhyRoundYou(people.called(l10n, last.by));
+      return mine ? l10n.choreWhyRoundYou : l10n.choreWhyRound(name);
   }
 }
