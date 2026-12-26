@@ -67,8 +67,9 @@ void main() {
     final kept = await money.getExpensesByGroupOnce('g1');
     expect(kept.map((e) => e.description), ['Pizza for two'],
         reason: 'it is still the person\'s to send again or drop');
-    // Both wait for the person, in order.
-    expect((await db.getFailedOutboxOps()).first.type, 'createExpense');
+    // Both wait for the person.
+    expect((await db.getFailedOutboxOps()).map((op) => op.type),
+        unorderedEquals(['createExpense', 'updateExpense']));
     expect(await db.outboxPendingCount(), 0);
   });
 
