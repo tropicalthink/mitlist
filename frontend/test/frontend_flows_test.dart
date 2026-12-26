@@ -3869,7 +3869,8 @@ class FakeChoreRepository implements ChoreRepository {
       {String? groupId}) async {}
 
   @override
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {}
+  Future<void> undoOfflineFirst(String choreId,
+      {String? groupId, String? turnId}) async {}
 
   @override
   Future<void> updateOfflineFirst(

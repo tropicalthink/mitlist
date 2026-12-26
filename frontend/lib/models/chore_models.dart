@@ -448,6 +448,11 @@ class CurrentChore {
         status != 'skipped';
   }
 
+  /// The finished turn the server told of last, whoever did or skipped it;
+  /// null while a newer one finished here is not in that yet.
+  String? get lastTurnId =>
+      pendingAssignment == null || turnOpen ? lastAssignment?.id : null;
+
   /// The same chore with [turn] as the one it is on.
   CurrentChore withTurn(ChoreAssignment turn) => CurrentChore(
         chore: chore,

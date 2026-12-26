@@ -1120,7 +1120,9 @@ class Life extends Surroundings {
         say(s, 'takes back the last turn of "${c.chore.name}"');
         turned(t, s);
         await s.run.does(
-            'undoing a chore', () => s.chores.undoOfflineFirst(id, groupId: g));
+            'undoing a chore',
+            () => s.chores
+                .undoOfflineFirst(id, groupId: g, turnId: c.lastTurnId));
       case 1 when c.pendingAssignment != null:
         say(s, 'skips "${c.chore.name}"');
         turned(t, s);

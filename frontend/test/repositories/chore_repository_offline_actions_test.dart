@@ -598,6 +598,20 @@ void main() {
       expect(remote.undoTurns, ['a-c1']);
     });
 
+    // In the chore's sheet: the reader did it, a housemate did it after them,
+    // and that one is taken back.
+    test('undo of the turn shown names that one, not the one done here before',
+        () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+
+      await repo.undoOfflineFirst('c1', groupId: _groupId, turnId: 'theirs');
+      await repo.drainOutboxOnce();
+
+      expect(remote.undoTurns, ['theirs']);
+    });
+
     // The undo puts the earlier turn back and takes the one shown away
     // (the server's UndoChoreTurn). A Done queued behind it that named the
     // turn shown was answered "already done" and dropped: the person had

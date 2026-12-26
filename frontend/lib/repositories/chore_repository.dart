@@ -527,8 +527,12 @@ class ChoreRepository {
   /// One not sent yet is withdrawn: nothing goes out, so it cannot take
   /// back a housemate's Done made meanwhile. Otherwise an undo is queued
   /// naming the turn it takes back, which the server refuses once the
-  /// chore has moved past it.
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
+  /// chore has moved past it: [turnId], the one the screen shows, a
+  /// housemate's too, else the one finished on this device. (Undoing a
+  /// housemate's from the chore's sheet named the reader's own before it:
+  /// the server refused, and nothing said so.)
+  Future<void> undoOfflineFirst(String choreId,
+      {String? groupId, String? turnId}) async {
     final id = resolveId(choreId);
     // The last Done may be a home screen widget's: those go out after the
     // app's own ops, so an undo queued here would reach the server first
@@ -576,7 +580,8 @@ class ChoreRepository {
         return;
       }
     }
-    final turn = _finishedTurn.remove(id);
+    final finishedHere = _finishedTurn.remove(id);
+    final turn = turnId ?? finishedHere;
     await _queueChoreOp(
       type: 'undoChore',
       choreId: choreId,
