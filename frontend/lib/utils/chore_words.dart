@@ -123,40 +123,6 @@ String choreLastWords(
   return mine ? l10n.choreLastDoneYouLong : l10n.choreLastDoneByLong(name);
 }
 
-/// Whose turn it is and when, or, once its day has come for the reader or
-/// for anyone, who did it last: the one line under a chore's name.
-String choreRowWords(
-  AppLocalizations l10n,
-  ChoreTurn turn,
-  ChorePeople people, {
-  DateTime? now,
-}) {
-  final today = now ?? DateTime.now();
-  if (turn.over) return choreLastWords(l10n, turn.last, people, now: today);
-  switch (turn.place) {
-    case ChorePlace.yours || ChorePlace.anyone:
-      return choreLastWords(l10n, turn.last, people, now: today);
-    case ChorePlace.putAway:
-      return choreLastWords(l10n, turn.last, people, now: today);
-    case ChorePlace.later when turn.due == null:
-      return l10n.choreWhenNeeded;
-    case ChorePlace.coming || ChorePlace.later:
-      final due = turn.due;
-      final who = turn.holder == null && !turn.mine
-          ? null
-          : turn.mine
-              ? l10n.activityYou
-              : people.called(l10n, turn.holder);
-      if (turn.isNow) {
-        return who == null || turn.mine
-            ? toBeginningOfSentenceCase(l10n.momentDayToday)
-            : l10n.choreSomeonesTurn(who);
-      }
-      final day = toBeginningOfSentenceCase(choreDay(l10n, due!, now: today));
-      return who == null || !people.together ? day : '$day · $who';
-  }
-}
-
 /// "Sam's away, this one's yours till Thursday.", for a turn of the reader's
 /// passed on for a housemate's time away that is not over; else null.
 String? choreHandedLine(

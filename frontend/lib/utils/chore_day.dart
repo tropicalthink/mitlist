@@ -107,46 +107,6 @@ List<TimeDone> choreTimesDone(CurrentChore c, {required String me}) {
 TimeDone? choreLastDone(CurrentChore c, {required String me}) =>
     choreTimesDone(c, me: me).lastOrNull;
 
-/// What one person did in the days looked at: each chore once, with how
-/// often.
-typedef PersonDid = ({
-  String who,
-  List<({String id, String name, int times})> chores,
-});
-
-/// Who did what since [from] (that day included) and before [until], in the
-/// order of [people] and then whoever is not among them any more. Someone who
-/// did nothing is not mentioned.
-List<PersonDid> whoDidWhat(
-  Iterable<CurrentChore> rows, {
-  required String me,
-  required DateTime from,
-  DateTime? until,
-  List<String> people = const [],
-}) {
-  final did = <String, Map<String, ({String id, String name, int times})>>{};
-  for (final c in rows) {
-    for (final done in choreTimesDone(c, me: me)) {
-      if (done.on.isBefore(from)) continue;
-      if (until != null && !done.on.isBefore(until)) continue;
-      final theirs = did[done.by] ??= {};
-      theirs[c.chore.id] = (
-        id: c.chore.id,
-        name: c.chore.name,
-        times: (theirs[c.chore.id]?.times ?? 0) + 1,
-      );
-    }
-  }
-  final order = [
-    ...people.where(did.containsKey),
-    ...did.keys.where((id) => !people.contains(id)),
-  ];
-  return [
-    for (final who in order)
-      (who: who, chores: did[who]!.values.sortedBy<num>((c) => -c.times)),
-  ];
-}
-
 /// Why a turn is somebody's, in the one reason that counts.
 enum ChoreWhy {
   /// Passed on because someone is away, or moved out.

@@ -47,7 +47,6 @@ const _invariant = <String, Set<String>>{
   // Big households (plans/064): the number stands alone ("Show all 30",
   // "Former members (40)"), and the size note is only shown past 300.
   'memberListShowAll': {},
-  'choreShowAll': {},
   'sheetGroupSettingsFormerMembersCount': {},
   'sheetGroupSettingsVeryBigNote': {},
   // The number stands alone in brackets or as an ordinal.
@@ -63,11 +62,8 @@ const _invariant = <String, Set<String>>{
   'weeklySummaryPersonalUp': {},
   'weeklySummaryPersonalDown': {},
   // The caller picks the singular or the plural key.
-  'choreSupplySingular': {},
-  'choreSupplyPlural': {},
   // Only ever given more than one: the caller has its own one-item message
   // or never shows it for one.
-  'choreWhoAmongSelected': {},
   'offlineBannerSyncingCount': {},
   'offlineBannerFailedCount': {},
   'offlineBannerConflictCount': {},

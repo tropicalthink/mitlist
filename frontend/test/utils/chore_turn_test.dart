@@ -150,33 +150,21 @@ void main() {
     test('a one-off is over', () {
       final done = _turn(_chore(frequency: 'none', status: 'completed'));
       expect(done.over, isTrue);
-      expect(choreRowWords(en, done, _people(), now: _now), 'You did it today');
+      expect(choreLastWords(en, done.last, _people(), now: _now),
+          'You did it today');
     });
   });
 
-  group('the line under a chore', () {
-    String words(CurrentChore c, [List<String>? living]) => choreRowWords(
-        en, _turn(c), _people(living ?? const ['me', 'ana', 'ben']),
-        now: _now);
-
-    test('a turn on today says who did it last, never how late it is', () {
-      expect(words(_chore(due: -5, did: const [('ana', 12)])),
-          'Ana did it 12 days ago');
-      expect(words(_chore(due: -5, did: const [('me', 1)])),
-          'You did it yesterday');
-      expect(words(_chore(due: -90, did: const [('ana', 97)])),
-          'Ana did it a while ago');
-      expect(words(_chore(due: -5)), 'Not done yet');
-    });
-
-    test('one ahead says whose and when', () {
-      expect(words(_chore(who: 'ana', due: 1)), 'Tomorrow · Ana');
-      expect(words(_chore(due: 3)), 'Saturday · You');
-      expect(words(_chore(due: 3), const ['me']), 'Saturday');
-      expect(words(_chore(who: 'ana')), 'Ana\'s turn');
-      expect(
-          words(_chore(frequency: 'adaptive', due: null)), 'When it’s needed');
-    });
+  test('who did it last, never how late it is', () {
+    String words(CurrentChore c) =>
+        choreLastWords(en, _turn(c).last, _people(), now: _now);
+    expect(words(_chore(due: -5, did: const [('ana', 12)])),
+        'Ana did it 12 days ago');
+    expect(
+        words(_chore(due: -5, did: const [('me', 1)])), 'You did it yesterday');
+    expect(words(_chore(due: -90, did: const [('ana', 97)])),
+        'Ana did it a while ago');
+    expect(words(_chore(due: -5)), 'Not done yet');
   });
 
   test('a turn says why it is whose it is', () {
@@ -245,20 +233,6 @@ void main() {
     // Tomorrow is Thursday; the put-away one on Saturday does not count.
     expect(lightestWeekday(const [], _now), 'thursday');
     expect(lightestWeekday(chores, _now), 'saturday');
-  });
-
-  test('who did what, the reader first, whoever left still there', () {
-    final did = whoDidWhat(
-      [
-        _chore(id: 'a', did: const [('ana', 1), ('me', 3), ('ana', 40)]),
-        _chore(id: 'b', did: const [('ana', 2), ('ana', 5), ('gone', 6)]),
-      ],
-      me: 'me',
-      from: dateOnly(_day(-6)),
-      people: const ['me', 'ana', 'ben'],
-    );
-    expect([for (final d in did) d.who], ['me', 'ana', 'gone']);
-    expect(did[1].chores.map((c) => (c.id, c.times)), [('b', 2), ('a', 1)]);
   });
 
   test('an older server without the days still says who did it last', () {

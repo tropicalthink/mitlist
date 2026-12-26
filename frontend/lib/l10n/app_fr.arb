@@ -267,10 +267,6 @@
   "@choreAddChore": {
     "description": "FAB text and tooltip to add a chore"
   },
-  "choreAddHouseholds": "Foyers",
-  "@choreAddHouseholds": {
-    "description": "FAB text when no household exists"
-  },
   "choreNoHouseholdTitle": "Pas encore de foyer",
   "@choreNoHouseholdTitle": {
     "description": "Empty state when no household"
@@ -286,14 +282,6 @@
   "choreNoChoresTitle": "Pas encore de tâches",
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
-  },
-  "choreNoChoresDesc": "Suis les tâches récurrentes de la maison. Attribue-les à qui tu veux dans le foyer.",
-  "@choreNoChoresDesc": {
-    "description": "Description for no chores empty state"
-  },
-  "choreAddAChore": "Ajouter une tâche",
-  "@choreAddAChore": {
-    "description": "CTA button to add first chore"
   },
   "choreSectionThisWeek": "Cette semaine",
   "@choreSectionThisWeek": {
@@ -367,48 +355,6 @@
   },
   "choreSomeonesTurn": "Au tour de {name}",
   "choreRefreshFailed": "Actualisation impossible. Voici les tâches enregistrées.",
-  "choreSupplySingular": "{count} fourniture",
-  "@choreSupplySingular": {
-    "description": "Supply count label (1)",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSupplyPlural": "{count} fournitures",
-  "@choreSupplyPlural": {
-    "description": "Supply count label (2+)",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreFrequencyHourly": "Toutes les heures",
-  "@choreFrequencyHourly": {
-    "description": "Hourly recurrence label"
-  },
-  "choreFrequencyDaily": "Quotidienne",
-  "@choreFrequencyDaily": {
-    "description": "Daily recurrence label"
-  },
-  "choreFrequencyWeekly": "Hebdomadaire",
-  "@choreFrequencyWeekly": {
-    "description": "Weekly recurrence label"
-  },
-  "choreFrequencyMonthly": "Mensuelle",
-  "@choreFrequencyMonthly": {
-    "description": "Monthly recurrence label"
-  },
-  "choreFrequencyYearly": "Annuelle",
-  "@choreFrequencyYearly": {
-    "description": "Yearly recurrence label"
-  },
-  "choreFrequencyAsNeeded": "Au besoin",
-  "@choreFrequencyAsNeeded": {
-    "description": "As-needed frequency label"
-  },
   "choreFrequencyOneOff": "Ponctuelle",
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
@@ -418,15 +364,6 @@
   "choreEveryWeeks": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
   "choreEveryMonths": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
   "choreEveryYears": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}",
-  "choreMarkDone": "Marquer {title} comme faite",
-  "@choreMarkDone": {
-    "description": "Semantics: toggle chore done",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "choreCreationTitle": "Ajouter une tâche",
   "@choreCreationTitle": {
     "description": "Bottom sheet title for chore creation"
@@ -444,7 +381,6 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneManageHint": "Appuie longuement sur une zone pour la supprimer",
   "choreCreationRemoveZoneTitle": "Supprimer la zone ?",
   "choreCreationRemoveZoneBody": "{zone} ne sera plus proposée lors de la création d’une tâche. Les tâches qui l’utilisent déjà la conservent.",
   "@choreCreationZoneLabel": {
@@ -4854,11 +4790,9 @@
   "billingProcessing": "Traitement de ton achat…",
   "billingPurchased": "Premium est actif. Merci.",
   "billingRestore": "Restaurer les achats",
-  "choreMovedToTomorrowSnackbar": "Reportée à demain : {choreTitle}",
   "choreUndoneSnackbar": "{choreTitle} est de nouveau à faire",
   "choreLedgerSomeone": "Quelqu'un",
   "choreWhoAlways": "Toujours {name}",
-  "choreWhoAmongSelected": "Tourne entre les {count} personnes que tu as choisies.",
   "choreWhoEveryone": "Tout le monde",
   "choreWhoOrderLabel": "Ordre",
   "expenseCategoryDining": "Restaurants",
@@ -5468,8 +5402,6 @@
   "choreComingTitle": "À venir",
   "choreWhenNeeded": "Quand il le faut",
   "chorePutAwayTitle": "Mises de côté",
-  "choreNothingToday": "Rien pour toi aujourd’hui",
-  "choreNothingTodayNext": "Ensuite pour toi : {chore}, {day}",
   "choreLastDoneBy": "{days, plural, =0{Par {name} aujourd’hui} =1{Par {name} hier} other{Par {name} il y a {days} jours}}",
   "choreLastDoneByWeeks": "{weeks, plural, =1{Par {name} il y a une semaine} other{Par {name} il y a {weeks} semaines}}",
   "choreLastDoneByLong": "Par {name} il y a longtemps",
@@ -5507,7 +5439,6 @@
   "choreToastDoneBy": "{chore} : fait par {name}",
   "choreSuppliesRunOut": "Il manque quelque chose ? Touche-le et il est sur la liste.",
   "choreSupplyAdded": "{supply} est sur {list}",
-  "chorePiledUp": "{count, plural, =1{1 tâche attend depuis un moment.} other{{count} tâches attendent depuis un moment.}}",
   "choreStartAgain": "Repartir d’aujourd’hui",
   "choreStartedAgain": "Réparties sur les prochains jours",
   "choreOfferRhythm": "{days, plural, =1{{chore} : fait à peu près tous les jours ces temps-ci.} other{{chore} : fait à peu près tous les {days} jours ces temps-ci.}}",
@@ -5518,20 +5449,12 @@
   "choreOfferPutAway": "{weeks, plural, =1{{chore} : personne n’en a eu besoin depuis une semaine.} other{{chore} : personne n’en a eu besoin depuis {weeks} semaines.}}",
   "choreOfferNo": "Laisser comme ça",
   "choreOfferTaken": "{chore} : rythme modifié",
-  "choreWeeksTitle": "Les quatre dernières semaines",
-  "choreWeeksThis": "Cette semaine",
-  "choreWeeksEmpty": "Rien pour l’instant. Ce qui est fait s’affiche ici, avec qui l’a fait.",
   "choreHowOften": "Fréquence",
   "choreOtherRhythm": "Autre rythme",
   "choreWhichDay": "Jour",
   "choreCollectionDay": "À sortir le",
-  "choreDidTimes": "{chore} ×{times}",
   "choreWhyGivenAway": "C’était ton tour, maintenant c’est celui de {name}.",
-  "choreAxisWeeks": "{weeks, plural, =1{il y a 1 sem.} other{il y a {weeks} sem.}}",
-  "choreAxisToday": "aujourd’hui",
-  "choreShowAll": "Tout afficher ({count})",
   "choreTurnOtherDay": "Un autre jour ?",
-  "choreAroundTitle": "Dans la maison",
   "choreGiveTo": "Passer le tour à",
   "choreDoneByOther": "Déjà fait par",
   "choreEveryHowMany": "Tous les combien",
@@ -5700,11 +5623,6 @@
   "activityPinnedNoteGeneric": "Une note épinglée · {when}",
   "hubActivitySeeAll": "Tout voir",
   "activityFeedLoadMoreError": "Impossible de charger la suite.",
-  "tabIntroChoresTurns": "Les tâches tournent. À qui le tour de sortir les poubelles ?",
-  "tabIntroChoresSolo": "Les tâches reviennent toutes seules. On commence par les poubelles ?",
-  "tabIntroChoresSoloAction": "Poubelles chaque semaine",
-  "tabIntroChoresAdded": "Tâche ajoutée : {chore}. {name} commence.",
-  "tabIntroChoresAddedYou": "Tâche ajoutée : {chore}. Tu commences.",
   "tabIntroMoney": "Tu as payé quelque chose pour la maison ? Ajoute-le, le partage se fait tout seul.",
   "tabIntroKitchen": "Commence par un plat que tu cuisines souvent : le menu de la semaine et la liste de courses en découlent.",
   "tabIntroCalendar": "Partage ton agenda pour voir quand tout le monde est là. Tu choisis ce que les autres voient.",
@@ -5908,7 +5826,6 @@
   "momentDayToday": "aujourd’hui",
   "momentDayTomorrow": "demain",
   "momentChoresWeekDone": "Tout est fait pour cette semaine.",
-  "momentChoreDoneBy": "{chore}, fait par {name}",
   "momentBalanceEven": "{name} et toi, vous êtes quittes.",
   "momentBalanceEvenAll": "Tu es quitte avec tout le monde.",
   "momentPaidYou": "{name} t’a payé {amount}",

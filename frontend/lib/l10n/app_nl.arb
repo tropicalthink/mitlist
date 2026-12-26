@@ -267,10 +267,6 @@
   "@choreAddChore": {
     "description": "FAB text and tooltip to add a chore"
   },
-  "choreAddHouseholds": "Huishoudens",
-  "@choreAddHouseholds": {
-    "description": "FAB text when no household exists"
-  },
   "choreNoHouseholdTitle": "Nog geen huishouden",
   "@choreNoHouseholdTitle": {
     "description": "Empty state when no household"
@@ -286,14 +282,6 @@
   "choreNoChoresTitle": "Nog geen klusjes",
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
-  },
-  "choreNoChoresDesc": "Houd terugkerende klusjes in huis bij. Wijs ze toe aan wie je wilt in je huishouden.",
-  "@choreNoChoresDesc": {
-    "description": "Description for no chores empty state"
-  },
-  "choreAddAChore": "Voeg een klusje toe",
-  "@choreAddAChore": {
-    "description": "CTA button to add first chore"
   },
   "choreSectionThisWeek": "Deze week",
   "@choreSectionThisWeek": {
@@ -367,48 +355,6 @@
   },
   "choreSomeonesTurn": "{name} is aan de beurt",
   "choreRefreshFailed": "Vernieuwen lukte niet. Je ziet de opgeslagen klusjes.",
-  "choreSupplySingular": "{count} benodigdheid",
-  "@choreSupplySingular": {
-    "description": "Supply count label (1)",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSupplyPlural": "{count} benodigdheden",
-  "@choreSupplyPlural": {
-    "description": "Supply count label (2+)",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreFrequencyHourly": "Elk uur",
-  "@choreFrequencyHourly": {
-    "description": "Hourly recurrence label"
-  },
-  "choreFrequencyDaily": "Dagelijks",
-  "@choreFrequencyDaily": {
-    "description": "Daily recurrence label"
-  },
-  "choreFrequencyWeekly": "Wekelijks",
-  "@choreFrequencyWeekly": {
-    "description": "Weekly recurrence label"
-  },
-  "choreFrequencyMonthly": "Maandelijks",
-  "@choreFrequencyMonthly": {
-    "description": "Monthly recurrence label"
-  },
-  "choreFrequencyYearly": "Jaarlijks",
-  "@choreFrequencyYearly": {
-    "description": "Yearly recurrence label"
-  },
-  "choreFrequencyAsNeeded": "Naar behoefte",
-  "@choreFrequencyAsNeeded": {
-    "description": "As-needed frequency label"
-  },
   "choreFrequencyOneOff": "Eenmalig",
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
@@ -418,15 +364,6 @@
   "choreEveryWeeks": "{count, plural, =1{Elke week} other{Om de {count} weken}}",
   "choreEveryMonths": "{count, plural, =1{Elke maand} other{Om de {count} maanden}}",
   "choreEveryYears": "{count, plural, =1{Elk jaar} other{Om de {count} jaar}}",
-  "choreMarkDone": "Markeer {title} als gedaan",
-  "@choreMarkDone": {
-    "description": "Semantics: toggle chore done",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "choreCreationTitle": "Klusje toevoegen",
   "@choreCreationTitle": {
     "description": "Bottom sheet title for chore creation"
@@ -444,7 +381,6 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneManageHint": "Houd een zone ingedrukt om hem te verwijderen",
   "choreCreationRemoveZoneTitle": "Zone verwijderen?",
   "choreCreationRemoveZoneBody": "{zone} wordt niet meer aangeboden bij een nieuw klusje. Klusjes die al in deze zone staan, houden hem.",
   "@choreCreationZoneLabel": {
@@ -4854,11 +4790,9 @@
   "billingProcessing": "Je aankoop wordt verwerkt...",
   "billingPurchased": "Premium is actief. Bedankt.",
   "billingRestore": "Aankopen herstellen",
-  "choreMovedToTomorrowSnackbar": "{choreTitle} verplaatst naar morgen",
   "choreUndoneSnackbar": "{choreTitle} staat weer open",
   "choreLedgerSomeone": "Iemand",
   "choreWhoAlways": "Altijd {name}",
-  "choreWhoAmongSelected": "Wisselt tussen de {count} mensen die je koos.",
   "choreWhoEveryone": "Iedereen",
   "choreWhoOrderLabel": "Volgorde",
   "expenseCategoryDining": "Uit eten",
@@ -5468,8 +5402,6 @@
   "choreComingTitle": "Binnenkort",
   "choreWhenNeeded": "Als het nodig is",
   "chorePutAwayTitle": "Weggelegd",
-  "choreNothingToday": "Vandaag niets voor jou",
-  "choreNothingTodayNext": "Hierna voor jou: {chore}, {day}",
   "choreLastDoneBy": "{days, plural, =0{Vandaag door {name}} =1{Gisteren door {name}} other{{days} dagen geleden door {name}}}",
   "choreLastDoneByWeeks": "{weeks, plural, =1{Een week geleden door {name}} other{{weeks} weken geleden door {name}}}",
   "choreLastDoneByLong": "Een tijd geleden door {name}",
@@ -5507,7 +5439,6 @@
   "choreToastDoneBy": "{chore}: gedaan door {name}",
   "choreSuppliesRunOut": "Iets op? Tik erop en het staat op de lijst.",
   "choreSupplyAdded": "{supply} staat op {list}",
-  "chorePiledUp": "{count, plural, =1{1 klusje wacht al even.} other{{count} klusjes wachten al even.}}",
   "choreStartAgain": "Opnieuw beginnen vanaf vandaag",
   "choreStartedAgain": "Verdeeld over de komende dagen",
   "choreOfferRhythm": "{days, plural, =1{{chore}: de laatste tijd ongeveer elke dag gedaan.} other{{chore}: de laatste tijd ongeveer om de {days} dagen gedaan.}}",
@@ -5518,20 +5449,12 @@
   "choreOfferPutAway": "{weeks, plural, =1{{chore}: al een week heeft niemand het nodig gehad.} other{{chore}: al {weeks} weken heeft niemand het nodig gehad.}}",
   "choreOfferNo": "Zo laten",
   "choreOfferTaken": "{chore}: plan gewijzigd",
-  "choreWeeksTitle": "De laatste vier weken",
-  "choreWeeksThis": "Deze week",
-  "choreWeeksEmpty": "Nog niets. Wat gedaan is komt hier te staan, met wie het deed.",
   "choreHowOften": "Hoe vaak",
   "choreOtherRhythm": "Ander ritme",
   "choreWhichDay": "Dag",
   "choreCollectionDay": "Buiten zetten op",
-  "choreDidTimes": "{chore} ×{times}",
   "choreWhyGivenAway": "Jij was aan de beurt, nu is het {name}.",
-  "choreAxisWeeks": "{weeks, plural, =1{1 week geleden} other{{weeks} weken geleden}}",
-  "choreAxisToday": "vandaag",
-  "choreShowAll": "Toon alle {count}",
   "choreTurnOtherDay": "Andere dag?",
-  "choreAroundTitle": "In huis",
   "choreGiveTo": "Geef door aan",
   "choreDoneByOther": "Al gedaan door",
   "choreEveryHowMany": "Om de hoeveel",
@@ -5700,11 +5623,6 @@
   "activityPinnedNoteGeneric": "Een briefje geprikt · {when}",
   "hubActivitySeeAll": "Alles bekijken",
   "activityFeedLoadMoreError": "Meer laden lukte niet.",
-  "tabIntroChoresTurns": "Klusjes gaan om de beurt. Wie zet als eerste de vuilnis buiten?",
-  "tabIntroChoresSolo": "Klusjes komen vanzelf terug. Begin je met de vuilnis?",
-  "tabIntroChoresSoloAction": "Vuilnis, elke week",
-  "tabIntroChoresAdded": "Klusje toegevoegd: {chore}. {name} begint.",
-  "tabIntroChoresAddedYou": "Klusje toegevoegd: {chore}. Jij begint.",
   "tabIntroMoney": "Iets voor het huis betaald? Voeg het toe en het wordt vanzelf verdeeld.",
   "tabIntroKitchen": "Begin met een gerecht dat je vaak kookt: het weekmenu en de boodschappenlijst volgen daaruit.",
   "tabIntroCalendar": "Deel je agenda en zie wanneer iedereen er is. Jij kiest wat de anderen zien.",
@@ -5908,7 +5826,6 @@
   "momentDayToday": "vandaag",
   "momentDayTomorrow": "morgen",
   "momentChoresWeekDone": "Deze week is alles gedaan.",
-  "momentChoreDoneBy": "{chore}, gedaan door {name}",
   "momentBalanceEven": "Jij en {name} staan quitte.",
   "momentBalanceEvenAll": "Je staat quitte met iedereen.",
   "momentPaidYou": "{name} heeft je {amount} betaald",

@@ -304,9 +304,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreAddChore => 'Ajouter une tâche';
 
   @override
-  String get choreAddHouseholds => 'Foyers';
-
-  @override
   String get choreNoHouseholdTitle => 'Pas encore de foyer';
 
   @override
@@ -318,13 +315,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreNoChoresTitle => 'Pas encore de tâches';
-
-  @override
-  String get choreNoChoresDesc =>
-      'Suis les tâches récurrentes de la maison. Attribue-les à qui tu veux dans le foyer.';
-
-  @override
-  String get choreAddAChore => 'Ajouter une tâche';
 
   @override
   String get choreSectionThisWeek => 'Cette semaine';
@@ -341,11 +331,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreLedgerSomeone => 'Quelqu\'un';
 
   @override
-  String choreMovedToTomorrowSnackbar(String choreTitle) {
-    return 'Reportée à demain : $choreTitle';
-  }
-
-  @override
   String choreUndoneSnackbar(String choreTitle) {
     return '$choreTitle est de nouveau à faire';
   }
@@ -356,11 +341,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String choreWhoAlways(String name) {
     return 'Toujours $name';
-  }
-
-  @override
-  String choreWhoAmongSelected(int count) {
-    return 'Tourne entre les $count personnes que tu as choisies.';
   }
 
   @override
@@ -407,34 +387,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get choreRefreshFailed =>
       'Actualisation impossible. Voici les tâches enregistrées.';
-
-  @override
-  String choreSupplySingular(num count) {
-    return '$count fourniture';
-  }
-
-  @override
-  String choreSupplyPlural(num count) {
-    return '$count fournitures';
-  }
-
-  @override
-  String get choreFrequencyHourly => 'Toutes les heures';
-
-  @override
-  String get choreFrequencyDaily => 'Quotidienne';
-
-  @override
-  String get choreFrequencyWeekly => 'Hebdomadaire';
-
-  @override
-  String get choreFrequencyMonthly => 'Mensuelle';
-
-  @override
-  String get choreFrequencyYearly => 'Annuelle';
-
-  @override
-  String get choreFrequencyAsNeeded => 'Au besoin';
 
   @override
   String get choreFrequencyOneOff => 'Ponctuelle';
@@ -515,11 +467,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String choreMarkDone(String title) {
-    return 'Marquer $title comme faite';
-  }
-
-  @override
   String get choreCreationTitle => 'Ajouter une tâche';
 
   @override
@@ -533,10 +480,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreCreationZoneLabel => 'Zone';
-
-  @override
-  String get choreCreationZoneManageHint =>
-      'Appuie longuement sur une zone pour la supprimer';
 
   @override
   String get choreCreationRemoveZoneTitle => 'Supprimer la zone ?';
@@ -7954,14 +7897,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chorePutAwayTitle => 'Mises de côté';
 
   @override
-  String get choreNothingToday => 'Rien pour toi aujourd’hui';
-
-  @override
-  String choreNothingTodayNext(String chore, String day) {
-    return 'Ensuite pour toi : $chore, $day';
-  }
-
-  @override
   String choreLastDoneBy(String name, num days) {
     final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
       locale: localeName,
@@ -8165,22 +8100,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String chorePiledUp(num count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
-      locale: localeName,
-    );
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString tâches attendent depuis un moment.',
-      one: '1 tâche attend depuis un moment.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get choreStartAgain => 'Repartir d’aujourd’hui';
 
   @override
@@ -8268,16 +8187,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get choreWeeksTitle => 'Les quatre dernières semaines';
-
-  @override
-  String get choreWeeksThis => 'Cette semaine';
-
-  @override
-  String get choreWeeksEmpty =>
-      'Rien pour l’instant. Ce qui est fait s’affiche ici, avec qui l’a fait.';
-
-  @override
   String get choreHowOften => 'Fréquence';
 
   @override
@@ -8290,44 +8199,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreCollectionDay => 'À sortir le';
 
   @override
-  String choreDidTimes(String chore, num times) {
-    final intl.NumberFormat timesNumberFormat = intl.NumberFormat.compact(
-      locale: localeName,
-    );
-    final String timesString = timesNumberFormat.format(times);
-
-    return '$chore ×$timesString';
-  }
-
-  @override
   String choreWhyGivenAway(String name) {
     return 'C’était ton tour, maintenant c’est celui de $name.';
   }
 
   @override
-  String choreAxisWeeks(int weeks) {
-    String _temp0 = intl.Intl.pluralLogic(
-      weeks,
-      locale: localeName,
-      other: 'il y a $weeks sem.',
-      one: 'il y a 1 sem.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get choreAxisToday => 'aujourd’hui';
-
-  @override
-  String choreShowAll(int count) {
-    return 'Tout afficher ($count)';
-  }
-
-  @override
   String get choreTurnOtherDay => 'Un autre jour ?';
-
-  @override
-  String get choreAroundTitle => 'Dans la maison';
 
   @override
   String get choreGiveTo => 'Passer le tour à';
@@ -9099,27 +8976,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get activityFeedLoadMoreError => 'Impossible de charger la suite.';
-
-  @override
-  String get tabIntroChoresTurns =>
-      'Les tâches tournent. À qui le tour de sortir les poubelles ?';
-
-  @override
-  String get tabIntroChoresSolo =>
-      'Les tâches reviennent toutes seules. On commence par les poubelles ?';
-
-  @override
-  String get tabIntroChoresSoloAction => 'Poubelles chaque semaine';
-
-  @override
-  String tabIntroChoresAdded(String chore, String name) {
-    return 'Tâche ajoutée : $chore. $name commence.';
-  }
-
-  @override
-  String tabIntroChoresAddedYou(String chore) {
-    return 'Tâche ajoutée : $chore. Tu commences.';
-  }
 
   @override
   String get tabIntroMoney =>
@@ -10080,11 +9936,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get momentChoresWeekDone => 'Tout est fait pour cette semaine.';
-
-  @override
-  String momentChoreDoneBy(String chore, String name) {
-    return '$chore, fait par $name';
-  }
 
   @override
   String momentBalanceEven(String name) {

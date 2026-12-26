@@ -372,10 +372,6 @@
   "@choreAddChore": {
     "description": "FAB text and tooltip to add a chore"
   },
-  "choreAddHouseholds": "Households",
-  "@choreAddHouseholds": {
-    "description": "FAB text when no household exists"
-  },
   "choreNoHouseholdTitle": "No household yet",
   "@choreNoHouseholdTitle": {
     "description": "Empty state when no household"
@@ -391,14 +387,6 @@
   "choreNoChoresTitle": "No chores yet",
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
-  },
-  "choreNoChoresDesc": "Track repeating household tasks. Assign them to anyone in your group.",
-  "@choreNoChoresDesc": {
-    "description": "Description for no chores empty state"
-  },
-  "choreAddAChore": "Add a chore",
-  "@choreAddAChore": {
-    "description": "CTA button to add first chore"
   },
   "choreSectionThisWeek": "This week",
   "@choreSectionThisWeek": {
@@ -421,15 +409,6 @@
   "@choreLedgerSomeone": {
     "description": "Ledger: unknown member did it"
   },
-  "choreMovedToTomorrowSnackbar": "{choreTitle} moved to tomorrow",
-  "@choreMovedToTomorrowSnackbar": {
-    "description": "Toast: chore rescheduled to tomorrow",
-    "placeholders": {
-      "choreTitle": {
-        "type": "String"
-      }
-    }
-  },
   "choreUndoneSnackbar": "{choreTitle} is open again",
   "@choreUndoneSnackbar": {
     "description": "Toast: the last completion or skip of a chore was undone",
@@ -449,15 +428,6 @@
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "choreWhoAmongSelected": "Rotates between the {count} people you picked.",
-  "@choreWhoAmongSelected": {
-    "description": "Who-picker hint: rotation over a subset",
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -514,48 +484,6 @@
   "@choreRefreshFailed": {
     "description": "Inline notice when a background refresh fails but cached chores are shown"
   },
-  "choreSupplySingular": "{count} supply",
-  "@choreSupplySingular": {
-    "description": "Supply count label (1)",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSupplyPlural": "{count} supplies",
-  "@choreSupplyPlural": {
-    "description": "Supply count label (2+)",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreFrequencyHourly": "Hourly",
-  "@choreFrequencyHourly": {
-    "description": "Hourly recurrence label"
-  },
-  "choreFrequencyDaily": "Daily",
-  "@choreFrequencyDaily": {
-    "description": "Daily recurrence label"
-  },
-  "choreFrequencyWeekly": "Weekly",
-  "@choreFrequencyWeekly": {
-    "description": "Weekly recurrence label"
-  },
-  "choreFrequencyMonthly": "Monthly",
-  "@choreFrequencyMonthly": {
-    "description": "Monthly recurrence label"
-  },
-  "choreFrequencyYearly": "Yearly",
-  "@choreFrequencyYearly": {
-    "description": "Yearly recurrence label"
-  },
-  "choreFrequencyAsNeeded": "As needed",
-  "@choreFrequencyAsNeeded": {
-    "description": "As-needed frequency label"
-  },
   "choreFrequencyOneOff": "One-off",
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
@@ -610,15 +538,6 @@
       }
     }
   },
-  "choreMarkDone": "Mark {title} as done",
-  "@choreMarkDone": {
-    "description": "Semantics: toggle chore done",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "choreCreationTitle": "Add chore",
   "@choreCreationTitle": {
     "description": "Bottom sheet title for chore creation"
@@ -636,10 +555,6 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneManageHint": "Long-press a zone to remove it",
-  "@choreCreationZoneManageHint": {
-    "description": "Hint under the zone chips in the chore creation sheet"
-  },
   "choreCreationRemoveZoneTitle": "Remove zone?",
   "@choreCreationRemoveZoneTitle": {
     "description": "Confirm dialog title for removing a household chore zone"
@@ -9696,22 +9611,6 @@
   "@chorePutAwayTitle": {
     "description": "Heading over chores that are not planned now"
   },
-  "choreNothingToday": "Nothing for you today",
-  "@choreNothingToday": {
-    "description": "The Chores tab when nothing is the reader's today"
-  },
-  "choreNothingTodayNext": "Next for you: {chore}, {day}",
-  "@choreNothingTodayNext": {
-    "description": "Under choreNothingToday: the reader's next chore and its day, in words",
-    "placeholders": {
-      "chore": {
-        "type": "String"
-      },
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "choreLastDoneBy": "{days, plural, =0{{name} did it today} =1{{name} did it yesterday} other{{name} did it {days} days ago}}",
   "@choreLastDoneBy": {
     "description": "When a chore was last done and by whom",
@@ -9990,16 +9889,6 @@
       }
     }
   },
-  "chorePiledUp": "{count, plural, =1{1 chore has waited a while.} other{{count} chores have waited a while.}}",
-  "@chorePiledUp": {
-    "description": "Line on the Chores tab when several chores have waited",
-    "placeholders": {
-      "count": {
-        "type": "num",
-        "format": "compact"
-      }
-    }
-  },
   "choreStartAgain": "Start again from today",
   "@choreStartAgain": {
     "description": "Button: spreads what waited over the next days"
@@ -10089,18 +9978,6 @@
       }
     }
   },
-  "choreWeeksTitle": "The last four weeks",
-  "@choreWeeksTitle": {
-    "description": "Title of the sheet with who did what, week by week"
-  },
-  "choreWeeksThis": "This week",
-  "@choreWeeksThis": {
-    "description": "Column of the week that is not over"
-  },
-  "choreWeeksEmpty": "Nothing here yet. What gets done shows up with who did it.",
-  "@choreWeeksEmpty": {
-    "description": "The four weeks when nothing was done yet"
-  },
   "choreHowOften": "How often",
   "@choreHowOften": {
     "description": "Over the choices of how often a chore comes round"
@@ -10117,19 +9994,6 @@
   "@choreCollectionDay": {
     "description": "Over the weekdays when the bins are collected"
   },
-  "choreDidTimes": "{chore} ×{times}",
-  "@choreDidTimes": {
-    "description": "In a line of what somebody did: a chore done more than once",
-    "placeholders": {
-      "chore": {
-        "type": "String"
-      },
-      "times": {
-        "type": "num",
-        "format": "compact"
-      }
-    }
-  },
   "choreWhyGivenAway": "It was your turn, now it’s {name}’s.",
   "@choreWhyGivenAway": {
     "description": "Why a turn is whose: the reader passed it on to this housemate.",
@@ -10139,35 +10003,9 @@
       }
     }
   },
-  "choreAxisWeeks": "{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}",
-  "@choreAxisWeeks": {
-    "description": "Over the chores, at the left end of the days that are drawn: how far back they reach. Very short.",
-    "placeholders": {
-      "weeks": {
-        "type": "int"
-      }
-    }
-  },
-  "choreAxisToday": "today",
-  "@choreAxisToday": {
-    "description": "Over the chores, above the line that stands for today."
-  },
-  "choreShowAll": "Show all {count}",
-  "@choreShowAll": {
-    "description": "Button under the first few coming chores: shows every one of them.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "choreTurnOtherDay": "Another day?",
   "@choreTurnOtherDay": {
     "description": "Sheet of a turn that is not due yet: over the buttons that move it to another day."
-  },
-  "choreAroundTitle": "Around the house",
-  "@choreAroundTitle": {
-    "description": "Heading over the chores that are not the reader’s today: a housemate’s turns and what comes up next"
   },
   "choreGiveTo": "Give it to",
   "@choreGiveTo": {
@@ -11092,16 +10930,6 @@
   "@hubActivitySeeAll": {"description":"Home: link from the activity section to the whole feed"},
   "activityFeedLoadMoreError": "Couldn't load more.",
   "@activityFeedLoadMoreError": {"description":"The whole activity feed: loading the next page failed"},
-  "tabIntroChoresTurns": "Turns rotate. Whose turn is it to take out the bins?",
-  "@tabIntroChoresTurns": {"description":"Chores tab, first visit with no chores: one sentence above one-tap choices of the household's members; choosing one adds a weekly bins chore that rotates, starting with them"},
-  "tabIntroChoresSolo": "Chores come round on their own. Start with the bins?",
-  "@tabIntroChoresSolo": {"description":"Chores tab, first visit with no chores, alone in the household: one sentence above a button that adds a weekly bins chore"},
-  "tabIntroChoresSoloAction": "Bins every week",
-  "@tabIntroChoresSoloAction": {"description":"Chores tab first-visit line: button that adds a weekly bins chore"},
-  "tabIntroChoresAdded": "Chore added: {chore}. {name} goes first.",
-  "@tabIntroChoresAdded": {"description":"Toast after the Chores first-visit line added a rotating chore; name is the member who goes first","placeholders":{"chore":{"type":"String"},"name":{"type":"String"}}},
-  "tabIntroChoresAddedYou": "Chore added: {chore}. You go first.",
-  "@tabIntroChoresAddedYou": {"description":"Toast after the Chores first-visit line added a rotating chore that starts with the reader","placeholders":{"chore":{"type":"String"}}},
   "tabIntroMoney": "Paid for something for the house? Add it and it splits itself.",
   "@tabIntroMoney": {"description":"Money tab, first visit with no expenses: one sentence above the Add expense button"},
   "tabIntroKitchen": "Start with a dinner you often cook: the week's plan and the shopping list follow from it.",
@@ -12451,18 +12279,6 @@
   "momentChoresWeekDone": "Everything done this week.",
   "@momentChoresWeekDone": {
     "description": "Plan 072 Closed line on Chores: every turn due this week is done."
-  },
-  "momentChoreDoneBy": "{chore}, done by {name}",
-  "@momentChoreDoneBy": {
-    "description": "Plan 072: what a screen reader hears when a housemate's chore arrives done (chore name, their first name).",
-    "placeholders": {
-      "chore": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "momentBalanceEven": "You and {name} are even.",
   "@momentBalanceEven": {
