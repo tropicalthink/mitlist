@@ -10,6 +10,8 @@
 // They need Playwright, which Chromium does not:
 //   npm install --prefix ~/pw playwright && npx --prefix ~/pw playwright install webkit firefox
 //   PLAYWRIGHT=~/pw/node_modules/playwright node tool/first_visit_journey.mjs --engine webkit …
+// Firefox waits for the disk at every commit of the database: on a slow or
+// busy one put its profile in memory (TMPDIR=/dev/shm), or steps time out.
 //
 // --base serves the finished build and /api on one origin, such as the web
 // image (docs/build-configuration.md) with a server whose settings let guests

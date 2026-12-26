@@ -49,7 +49,8 @@ final guestHasStakeProvider =
 /// lives in the household and they have something to lose there
 /// ([guestHasStakeProvider]), and from then on until the account is saved.
 /// One quiet line, never a dialog; nothing waits on it. In a browser it says
-/// why: nothing but the browser knows who they are.
+/// why: nothing but the browser knows who they are, unless they went on from
+/// or to another device with a code.
 class SaveAccountLine extends ConsumerWidget {
   const SaveAccountLine({
     super.key,
@@ -84,9 +85,10 @@ class SaveAccountLine extends ConsumerWidget {
     if (!shows(isGuest: isGuest, memberCount: count, hasStake: hasStake)) {
       return const SizedBox.shrink();
     }
-    final me = ApiConfig.isWeb
-        ? ref.watch(authServiceProviderAsync).valueOrNull?.cachedMe
+    final auth = ApiConfig.isWeb
+        ? ref.watch(authServiceProviderAsync).valueOrNull
         : null;
+    final me = auth == null || auth.isKnownElsewhere ? null : auth.cachedMe;
     final l10n = AppLocalizations.of(context)!;
     final household = ref
             .watch(cachedGroupsProvider)

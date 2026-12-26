@@ -116,19 +116,37 @@ class _Server implements HttpClientAdapter {
       throw DioException.connectionError(
           requestOptions: options, reason: 'lost');
     }
+    const guest = {
+      'id': 'guest',
+      'email': 'g@example.com',
+      'first_name': 'G',
+      'last_name': '',
+      'is_active': true,
+      'is_verified': false,
+      'is_guest': true,
+      'created_at': '2026-01-01T00:00:00Z',
+      'updated_at': '2026-01-01T00:00:00Z',
+    };
+    final handover = switch (options.path) {
+      '/auth/handover/take' => {
+          'access_token': _jwt('guest'),
+          'refresh_token': '',
+          'user': guest,
+        },
+      '/auth/handover/taken' => {
+          'taken': (options.data as Map)['code'] == 'USED-CODE',
+        },
+      '/auth/sign-out-others' => <String, Object?>{},
+      _ => null,
+    };
+    if (handover != null) {
+      return ResponseBody.fromString(jsonEncode(handover), 200, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+    }
     if (options.path == '/auth/me' && options.method == 'GET') {
       return ResponseBody.fromString(
-        jsonEncode({
-          'id': 'guest',
-          'email': 'g@example.com',
-          'first_name': 'G',
-          'last_name': '',
-          'is_active': true,
-          'is_verified': false,
-          'is_guest': true,
-          'created_at': '2026-01-01T00:00:00Z',
-          'updated_at': '2026-01-01T00:00:00Z',
-        }),
+        jsonEncode(guest),
         sessionEnded ? 401 : 200,
         headers: {
           Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -632,6 +650,29 @@ void main() {
 
       await _signIn(auth, 'alice');
       expect(auth.lostGuestName, isNull);
+    });
+
+    test('either side of a hand-over knows that this browser is not alone',
+        () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      _Server.cookieOwner = 'guest';
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      await auth.getMe();
+      expect(await auth.handoverTaken('OPEN-CODE'), isFalse);
+      expect(auth.isKnownElsewhere, isFalse);
+      expect(await auth.handoverTaken('USED-CODE'), isTrue);
+      expect(auth.isKnownElsewhere, isTrue);
+      // The others signed out: only this one is left.
+      await auth.signOutOthers();
+      expect(auth.isKnownElsewhere, isFalse);
+
+      await auth.takeHandover('K7PM-3XQD');
+      expect(auth.isKnownElsewhere, isTrue);
+      // Someone else here is not known elsewhere for it.
+      await _signIn(auth, 'alice');
+      expect(auth.isKnownElsewhere, isFalse);
     });
 
     test(

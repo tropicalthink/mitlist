@@ -497,7 +497,9 @@ class AuthService {
     try {
       final response =
           await _dio.post('/auth/handover/taken', data: {'code': code});
-      return response.data['taken'] == true;
+      final taken = response.data['taken'] == true;
+      if (taken) await _knowElsewhere(cachedMe?.id);
+      return taken;
     } on DioException catch (e) {
       throw apiException(e);
     }
@@ -521,12 +523,24 @@ class AuthService {
           data: {'code': code, ..._rememberField(rememberMe)});
       final pair = TokenPair.fromJson(response.data);
       await _saveTokens(pair, persistSession: rememberMe);
+      await _knowElsewhere(cachedMe?.id);
       return pair;
     } on DioException catch (e) {
       _logFailure('Hand-over', e);
       throw apiException(e);
     }
   }
+
+  static const _elsewhereKey = 'signed_in_elsewhere';
+
+  Future<void> _knowElsewhere(String? userId) async {
+    if (userId != null) await _prefs.setString(_elsewhereKey, userId);
+  }
+
+  /// Whether another device can still tell who this person is: a hand-over
+  /// went from or to this one, and the others were not signed out since.
+  bool get isKnownElsewhere =>
+      cachedMe != null && _prefs.getString(_elsewhereKey) == cachedMe!.id;
 
   /// Ends every other session of this person; this device stays signed in.
   Future<void> signOutOthers() async {
@@ -535,6 +549,7 @@ class AuthService {
       await _dio.post('/auth/sign-out-others', data: {
         if (refresh != null && refresh.isNotEmpty) 'refresh_token': refresh,
       });
+      await _prefs.remove(_elsewhereKey);
     } on DioException catch (e) {
       _logFailure('Sign out others', e);
       throw apiException(e);
