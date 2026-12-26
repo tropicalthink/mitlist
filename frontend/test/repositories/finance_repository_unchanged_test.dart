@@ -35,16 +35,20 @@ void main() {
   var notModified = 0;
   // The expense rows put into the database, by id.
   final written = <Object?>[];
+  // Reads of the expenses and requests for them, in order.
+  final order = <String>[];
 
   setUp(() async {
     version = 1;
     notModified = 0;
     written.clear();
+    order.clear();
     db = AppDatabase(drift.DatabaseConnection(
-        NativeDatabase.memory().interceptWith(_Written(written)),
+        NativeDatabase.memory().interceptWith(_Written(written, order)),
         closeStreamsSynchronously: true));
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
       ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        if (options.path == '/expenses') order.add('asked');
         final tag = '"${options.path}-$version"';
         if (options.headers['If-None-Match'] == tag) {
           notModified++;
@@ -87,6 +91,17 @@ void main() {
     expect(writes, 0);
     expect((await db.getExpensesByGroupOnce(groupId)).map((e) => e.id), ['e0']);
     await sub.cancel();
+  });
+
+  test('a launch asks before it reads two years of expenses', () async {
+    await repo.refreshGroup(groupId, limit: 500);
+    expect(order.first, 'asked');
+
+    // From then on the rows are looked at first: a write here while the
+    // server is asked must be seen.
+    order.clear();
+    await repo.refreshGroup(groupId, limit: 500);
+    expect(order, ['read', 'asked']);
   });
 
   test('a housemate\'s change still arrives', () async {
@@ -140,9 +155,19 @@ void main() {
 }
 
 class _Written extends drift.QueryInterceptor {
-  _Written(this.written);
+  _Written(this.written, this.order);
 
   final List<Object?> written;
+  final List<String> order;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      drift.QueryExecutor executor, String statement, List<Object?> args) {
+    if (statement.startsWith('SELECT * FROM "expenses_table"')) {
+      order.add('read');
+    }
+    return super.runSelect(executor, statement, args);
+  }
 
   @override
   Future<void> runBatched(

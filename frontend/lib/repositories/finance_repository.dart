@@ -120,8 +120,12 @@ class FinanceRepository {
 
   Future<int> _refreshGroup(String groupId, Asked asked,
       {required int limit, required int offset}) async {
-    final localRows =
-        offset == 0 ? await _db.getExpensesByGroupOnce(groupId) : null;
+    // Only to compare with the rows as the refresh before this one left them:
+    // a launch's first has none before it, and two years of expenses read for
+    // nothing cost the frame that shows the first screen.
+    final localRows = offset == 0 && _rowsAfterRefresh.containsKey(groupId)
+        ? await _db.getExpensesByGroupOnce(groupId)
+        : null;
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
     final answers = await Future.wait<Object>([
@@ -135,9 +139,9 @@ class FinanceRepository {
     final summary = offset == 0 ? answers.last as api.FinanceSummary : null;
     // The server's answer is the one this device last applied, and nothing
     // was written here since: applying it again would change nothing.
-    final unchanged = offset == 0 &&
+    final unchanged = localRows != null &&
         isUnchangedAnswer(expenses) &&
-        _rowsAfterRefresh[groupId] == Object.hashAll(localRows!);
+        _rowsAfterRefresh[groupId] == Object.hashAll(localRows);
     if (!unchanged) {
       // A server snapshot must not erase optimistic rows while their outbox
       // operations are still pending, nor resurrect rows the user deleted
