@@ -7154,12 +7154,6 @@ abstract class AppLocalizations {
   /// **'This invite has expired. Ask for a fresh one.'**
   String get authJoinExpired;
 
-  /// Shown when the user already belongs to the invited household
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re already a member of {name}.'**
-  String authJoinAlreadyMember(String name);
-
   /// Join landing screen title
   ///
   /// In en, this message translates to:
@@ -7195,12 +7189,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re in.'**
   String get authJoinYoureIn;
-
-  /// Button to navigate to household after joining
-  ///
-  /// In en, this message translates to:
-  /// **'Go to household'**
-  String get authJoinGoToHousehold;
 
   /// Semantics label for invite code display
   ///
@@ -11538,6 +11526,24 @@ abstract class AppLocalizations {
   /// **'Ask whoever sent it for a new link.'**
   String get welcomeInviteExpiredBody;
 
+  /// On an expired invite whose sender is known
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} for a new link.'**
+  String welcomeInviteExpiredAsk(String name);
+
+  /// What a chat shows for an invite link: its title. Sent by the server (GET /invites/{code}/card).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to {household}'**
+  String inviteLinkTitle(String name, String household);
+
+  /// The same, when nobody can be named.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re invited to {household}'**
+  String inviteLinkTitlePlain(String household);
+
   /// Invite page: label of the one field an invitee fills in to join as a guest
   ///
   /// In en, this message translates to:
@@ -14529,6 +14535,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save account'**
   String get saveAccountAction;
+
+  /// On an expired invite: opens the field for a newer code or link
+  ///
+  /// In en, this message translates to:
+  /// **'I have a newer code'**
+  String get inviteExpiredNewCode;
+
+  /// On an expired invite: starts mitlist without it
+  ///
+  /// In en, this message translates to:
+  /// **'Start a list of my own'**
+  String get inviteExpiredOwnList;
+
+  /// A guest whose session is over opens mitlist again on the device they used
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back, {name}'**
+  String guestBackTitle(String name);
+
+  /// Why they are not signed in, and the two ways back
+  ///
+  /// In en, this message translates to:
+  /// **'You were here without an account, so this device can’t sign you in again. Open an invite from your household, or type a code from another device where you use mitlist.'**
+  String get guestBackBody;
+
+  /// Opens the field for an invite code or a code from another device
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a code'**
+  String get guestBackEnterCode;
+
+  /// Under a list, for someone who just joined a household where a guest of the same first name lives already
+  ///
+  /// In en, this message translates to:
+  /// **'There’s already a {name} here. Was that you, on another device?'**
+  String sameNameAsk(String name);
+
+  /// Answer to sameNameAsk: another person with the same name
+  ///
+  /// In en, this message translates to:
+  /// **'No, someone else'**
+  String get sameNameNo;
+
+  /// saveAccountLine in a browser, which can forget who someone is
+  ///
+  /// In en, this message translates to:
+  /// **'Only this browser knows you’re {name}. Save your account so you can always get back in.'**
+  String saveAccountLineBrowser(String name);
+
+  /// saveAccountBody in a browser
+  ///
+  /// In en, this message translates to:
+  /// **'A browser can forget you, for example when its data is cleared. With a saved account you always get back in. Your lists stay as they are.'**
+  String get saveAccountBodyBrowser;
+
+  /// Under the list of someone living alone in the household, from the day after they shared an invite
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has joined yet. The link you sent works until {day}.'**
+  String listShareWaiting(String day);
+
+  /// The same once the link has run out
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody joined, and the link you sent has run out. Send a new one?'**
+  String get listShareRanOut;
+
+  /// Shares the list with an invite again
+  ///
+  /// In en, this message translates to:
+  /// **'Share again'**
+  String get listShareAgain;
 
   /// People line of a list with no items yet.
   ///

@@ -14,8 +14,8 @@ import (
 
 // catalogKeys are the app strings (frontend/lib/l10n/app_*.arb) the server
 // writes with: notification copy, as notification_copy.dart uses them, the
-// names of calendar events that have none of their own, and the note on a
-// list item added from a recipe. Each becomes a field of
+// names of calendar events that have none of their own, the note on a
+// list item added from a recipe, and what a chat shows for an invite link. Each becomes a field of
 // messages in catalog_gen.go.
 var catalogKeys = []string{
 	"notificationChoreDueSoonTitle",
@@ -99,6 +99,11 @@ var catalogKeys = []string{
 	"notificationListReminderTitle",
 	"notificationListReminderBody",
 	"recipeListItemNote",
+	"inviteLinkTitle",
+	"inviteLinkTitlePlain",
+	"welcomeInviteJoin",
+	"welcomeInviteExpiredTitle",
+	"welcomeInviteExpiredBody",
 }
 
 // Generate reads the app's ARB files in l10nDir and returns the source of

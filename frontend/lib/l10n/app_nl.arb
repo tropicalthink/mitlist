@@ -3632,10 +3632,6 @@
       }
     }
   },
-  "authJoinGoToHousehold": "Naar huishouden",
-  "@authJoinGoToHousehold": {
-    "description": "Button to navigate to household after joining"
-  },
   "authJoinInviteCodeSemantic": "Uitnodigingscode: {code}",
   "@authJoinInviteCodeSemantic": {
     "description": "Semantics label for invite code display",
@@ -3659,7 +3655,6 @@
   "authJoinDecline": "Weigeren",
   "authJoinCheckingInvite": "Uitnodiging controleren…",
   "authJoinExpired": "Deze uitnodiging is verlopen. Vraag om een nieuwe.",
-  "authJoinAlreadyMember": "Je bent al lid van {name}.",
   "authJoinTitle": "Lid worden van huishouden",
   "@authJoinTitle": {
     "description": "Join landing screen title"
@@ -5366,6 +5361,9 @@
   "welcomeInviteJoin": "Word lid van {household} om lijsten, klusjes en kosten te delen.",
   "welcomeInviteExpiredTitle": "Deze uitnodiging is verlopen",
   "welcomeInviteExpiredBody": "Vraag degene die hem stuurde om een nieuwe link.",
+  "welcomeInviteExpiredAsk": "Vraag {name} om een nieuwe link.",
+  "inviteLinkTitle": "{name} nodigt je uit voor {household}",
+  "inviteLinkTitlePlain": "Uitnodiging voor {household}",
   "inviteJoinNameLabel": "Je naam",
   "inviteJoinNameHint": "Hoe het huis je noemt",
   "inviteJoinHousehold": "Word lid van {household}",
@@ -6002,6 +6000,18 @@
   "saveAccountInApp": "Verder in de app",
   "saveAccountLine": "Houd {household} veilig: bewaar je account",
   "saveAccountAction": "Account bewaren",
+  "inviteExpiredNewCode": "Ik heb een nieuwere code",
+  "inviteExpiredOwnList": "Een eigen lijst beginnen",
+  "guestBackTitle": "Welkom terug, {name}",
+  "guestBackBody": "Je was hier zonder account, dus dit apparaat kan je niet opnieuw inloggen. Open een uitnodiging van je huishouden, of typ een code van een ander apparaat waarop je mitlist gebruikt.",
+  "guestBackEnterCode": "Code invoeren",
+  "sameNameAsk": "Er is hier al een {name}. Was jij dat, op een ander apparaat?",
+  "sameNameNo": "Nee, iemand anders",
+  "saveAccountLineBrowser": "Alleen deze browser weet dat jij {name} bent. Bewaar je account, dan kun je er altijd weer in.",
+  "saveAccountBodyBrowser": "Een browser kan je vergeten, bijvoorbeeld als de gegevens worden gewist. Met een bewaard account kun je er altijd weer in. Je lijsten blijven zoals ze zijn.",
+  "listShareWaiting": "Er is nog niemand bij. De link die je stuurde werkt tot {day}.",
+  "listShareRanOut": "Niemand deed mee, en de link die je stuurde is verlopen. Een nieuwe sturen?",
+  "listShareAgain": "Opnieuw delen",
   "listPeopleCount": "{count, plural, =1{Alleen jij} other{{count} mensen delen deze lijst}}",
   "listStartedJustNow": "zojuist",
   "listStartedMinutesAgo": "{count, plural, =1{1 min geleden} other{{count} min geleden}}",

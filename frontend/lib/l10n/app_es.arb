@@ -3632,10 +3632,6 @@
       }
     }
   },
-  "authJoinGoToHousehold": "Ir al hogar",
-  "@authJoinGoToHousehold": {
-    "description": "Button to navigate to household after joining"
-  },
   "authJoinInviteCodeSemantic": "Código de invitación: {code}",
   "@authJoinInviteCodeSemantic": {
     "description": "Semantics label for invite code display",
@@ -3659,7 +3655,6 @@
   "authJoinDecline": "Rechazar",
   "authJoinCheckingInvite": "Comprobando la invitación…",
   "authJoinExpired": "Esta invitación ha caducado. Pide una nueva.",
-  "authJoinAlreadyMember": "Ya eres miembro de {name}.",
   "authJoinTitle": "Unirse al hogar",
   "@authJoinTitle": {
     "description": "Join landing screen title"
@@ -5366,6 +5361,9 @@
   "welcomeInviteJoin": "Únete a {household} para compartir listas, tareas y dinero.",
   "welcomeInviteExpiredTitle": "Esta invitación ha caducado",
   "welcomeInviteExpiredBody": "Pide a quien te la envió un enlace nuevo.",
+  "welcomeInviteExpiredAsk": "Pídele a {name} un enlace nuevo.",
+  "inviteLinkTitle": "{name} te invita a {household}",
+  "inviteLinkTitlePlain": "Invitación a {household}",
   "inviteJoinNameLabel": "Tu nombre",
   "inviteJoinNameHint": "Como te llaman en casa",
   "inviteJoinHousehold": "Unirse a {household}",
@@ -6002,6 +6000,18 @@
   "saveAccountInApp": "Seguir en la app",
   "saveAccountLine": "Mantén {household} a salvo: guarda tu cuenta",
   "saveAccountAction": "Guardar cuenta",
+  "inviteExpiredNewCode": "Tengo un código más nuevo",
+  "inviteExpiredOwnList": "Empezar mi propia lista",
+  "guestBackTitle": "Hola de nuevo, {name}",
+  "guestBackBody": "Estabas aquí sin cuenta, así que este dispositivo no puede volver a iniciar tu sesión. Abre una invitación de tu hogar o escribe un código de otro dispositivo donde uses mitlist.",
+  "guestBackEnterCode": "Escribir un código",
+  "sameNameAsk": "Ya hay alguien llamado {name} aquí. ¿Eras tú, en otro dispositivo?",
+  "sameNameNo": "No, es otra persona",
+  "saveAccountLineBrowser": "Solo este navegador sabe que eres {name}. Guarda tu cuenta para poder volver siempre.",
+  "saveAccountBodyBrowser": "Un navegador puede olvidarte, por ejemplo cuando se borran sus datos. Con una cuenta guardada siempre puedes volver. Tus listas se quedan como están.",
+  "listShareWaiting": "Aún no se ha unido nadie. El enlace que enviaste vale hasta el {day}.",
+  "listShareRanOut": "No se unió nadie y el enlace que enviaste ha caducado. ¿Enviar uno nuevo?",
+  "listShareAgain": "Compartir otra vez",
   "listPeopleCount": "{count, plural, =1{Solo estás tú} other{{count} personas comparten esta lista}}",
   "listStartedJustNow": "justo ahora",
   "listStartedMinutesAgo": "{count, plural, =1{hace 1 min} other{hace {count} min}}",

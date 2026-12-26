@@ -3632,10 +3632,6 @@
       }
     }
   },
-  "authJoinGoToHousehold": "Aller au foyer",
-  "@authJoinGoToHousehold": {
-    "description": "Button to navigate to household after joining"
-  },
   "authJoinInviteCodeSemantic": "Code d'invitation : {code}",
   "@authJoinInviteCodeSemantic": {
     "description": "Semantics label for invite code display",
@@ -3659,7 +3655,6 @@
   "authJoinDecline": "Refuser",
   "authJoinCheckingInvite": "Vérification de l'invitation…",
   "authJoinExpired": "Cette invitation a expiré. Demande-en une nouvelle.",
-  "authJoinAlreadyMember": "Tu fais déjà partie de {name}.",
   "authJoinTitle": "Rejoindre un foyer",
   "@authJoinTitle": {
     "description": "Join landing screen title"
@@ -5366,6 +5361,9 @@
   "welcomeInviteJoin": "Rejoins {household} pour partager listes, tâches et argent.",
   "welcomeInviteExpiredTitle": "Cette invitation a expiré",
   "welcomeInviteExpiredBody": "Demande un nouveau lien à la personne qui te l'a envoyé.",
+  "welcomeInviteExpiredAsk": "Demande un nouveau lien à {name}.",
+  "inviteLinkTitle": "{name} t’invite dans {household}",
+  "inviteLinkTitlePlain": "Invitation dans {household}",
   "inviteJoinNameLabel": "Ton nom",
   "inviteJoinNameHint": "Comme on t’appelle à la maison",
   "inviteJoinHousehold": "Rejoindre {household}",
@@ -6002,6 +6000,18 @@
   "saveAccountInApp": "Continuer dans l’application",
   "saveAccountLine": "Garde {household} en sécurité : enregistre ton compte",
   "saveAccountAction": "Enregistrer le compte",
+  "inviteExpiredNewCode": "J’ai un code plus récent",
+  "inviteExpiredOwnList": "Commencer ma propre liste",
+  "guestBackTitle": "Content de te revoir, {name}",
+  "guestBackBody": "Tu étais ici sans compte, donc cet appareil ne peut pas te reconnecter. Ouvre une invitation de ton foyer, ou saisis un code d’un autre appareil où tu utilises mitlist.",
+  "guestBackEnterCode": "Saisir un code",
+  "sameNameAsk": "Il y a déjà {name} ici. C’était toi, sur un autre appareil ?",
+  "sameNameNo": "Non, quelqu’un d’autre",
+  "saveAccountLineBrowser": "Seul ce navigateur sait que tu es {name}. Enregistre ton compte pour pouvoir toujours revenir.",
+  "saveAccountBodyBrowser": "Un navigateur peut t’oublier, par exemple quand ses données sont effacées. Avec un compte enregistré, tu peux toujours revenir. Tes listes restent telles quelles.",
+  "listShareWaiting": "Personne n’a encore rejoint. Le lien que tu as envoyé marche jusqu’au {day}.",
+  "listShareRanOut": "Personne n’a rejoint, et le lien que tu as envoyé a expiré. En envoyer un nouveau ?",
+  "listShareAgain": "Partager à nouveau",
   "listPeopleCount": "{count, plural, =1{Il n'y a que toi} other{{count} personnes partagent cette liste}}",
   "listStartedJustNow": "à l'instant",
   "listStartedMinutesAgo": "{count, plural, =1{il y a 1 min} other{il y a {count} min}}",

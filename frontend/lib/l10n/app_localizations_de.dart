@@ -4439,11 +4439,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Einladung ist abgelaufen. Frag nach einer neuen.';
 
   @override
-  String authJoinAlreadyMember(String name) {
-    return 'Du bist bereits Mitglied von $name.';
-  }
-
-  @override
   String get authJoinTitle => 'Haushalt beitreten';
 
   @override
@@ -4461,9 +4456,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authJoinYoureIn => 'Du bist dabei.';
-
-  @override
-  String get authJoinGoToHousehold => 'Zum Haushalt';
 
   @override
   String authJoinInviteCodeSemantic(String code) {
@@ -7271,6 +7263,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte die Person, die sie geschickt hat, um einen neuen Link.';
 
   @override
+  String welcomeInviteExpiredAsk(String name) {
+    return 'Bitte $name um einen neuen Link.';
+  }
+
+  @override
+  String inviteLinkTitle(String name, String household) {
+    return '$name lädt dich in $household ein';
+  }
+
+  @override
+  String inviteLinkTitlePlain(String household) {
+    return 'Einladung in $household';
+  }
+
+  @override
   String get inviteJoinNameLabel => 'Dein Name';
 
   @override
@@ -9378,6 +9385,53 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get saveAccountAction => 'Konto sichern';
+
+  @override
+  String get inviteExpiredNewCode => 'Ich habe einen neueren Code';
+
+  @override
+  String get inviteExpiredOwnList => 'Eine eigene Liste anfangen';
+
+  @override
+  String guestBackTitle(String name) {
+    return 'Willkommen zurück, $name';
+  }
+
+  @override
+  String get guestBackBody =>
+      'Du warst ohne Konto hier, darum kann dich dieses Gerät nicht wieder anmelden. Öffne eine Einladung aus deinem Haushalt oder gib einen Code von einem anderen Gerät ein, auf dem du mitlist benutzt.';
+
+  @override
+  String get guestBackEnterCode => 'Code eingeben';
+
+  @override
+  String sameNameAsk(String name) {
+    return 'Hier gibt es schon $name. Warst du das, auf einem anderen Gerät?';
+  }
+
+  @override
+  String get sameNameNo => 'Nein, jemand anderes';
+
+  @override
+  String saveAccountLineBrowser(String name) {
+    return 'Nur dieser Browser weiß, dass du $name bist. Sichere dein Konto, damit du immer wieder reinkommst.';
+  }
+
+  @override
+  String get saveAccountBodyBrowser =>
+      'Ein Browser kann dich vergessen, zum Beispiel wenn seine Daten gelöscht werden. Mit einem gesicherten Konto kommst du immer wieder rein. Deine Listen bleiben, wie sie sind.';
+
+  @override
+  String listShareWaiting(String day) {
+    return 'Noch ist niemand dabei. Dein Link gilt bis $day.';
+  }
+
+  @override
+  String get listShareRanOut =>
+      'Niemand ist beigetreten, und dein Link ist abgelaufen. Einen neuen schicken?';
+
+  @override
+  String get listShareAgain => 'Noch mal teilen';
 
   @override
   String listPeopleCount(int count) {

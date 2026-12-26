@@ -119,6 +119,7 @@
  2 DELETE /groups/{id}/sections/{sid}/members/me
  2 POST /groups/{id}/sections/{sid}/members/me
  3 GET /groups/{id}/weekly-summary
+ 1 GET /invites/{code}/card
  1 GET /invites/{code}/preview
  1 GET /lists
  2 POST /lists

@@ -4410,11 +4410,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Deze uitnodiging is verlopen. Vraag om een nieuwe.';
 
   @override
-  String authJoinAlreadyMember(String name) {
-    return 'Je bent al lid van $name.';
-  }
-
-  @override
   String get authJoinTitle => 'Lid worden van huishouden';
 
   @override
@@ -4432,9 +4427,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authJoinYoureIn => 'Je zit erbij.';
-
-  @override
-  String get authJoinGoToHousehold => 'Naar huishouden';
 
   @override
   String authJoinInviteCodeSemantic(String code) {
@@ -7233,6 +7225,21 @@ class AppLocalizationsNl extends AppLocalizations {
       'Vraag degene die hem stuurde om een nieuwe link.';
 
   @override
+  String welcomeInviteExpiredAsk(String name) {
+    return 'Vraag $name om een nieuwe link.';
+  }
+
+  @override
+  String inviteLinkTitle(String name, String household) {
+    return '$name nodigt je uit voor $household';
+  }
+
+  @override
+  String inviteLinkTitlePlain(String household) {
+    return 'Uitnodiging voor $household';
+  }
+
+  @override
   String get inviteJoinNameLabel => 'Je naam';
 
   @override
@@ -9348,6 +9355,53 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get saveAccountAction => 'Account bewaren';
+
+  @override
+  String get inviteExpiredNewCode => 'Ik heb een nieuwere code';
+
+  @override
+  String get inviteExpiredOwnList => 'Een eigen lijst beginnen';
+
+  @override
+  String guestBackTitle(String name) {
+    return 'Welkom terug, $name';
+  }
+
+  @override
+  String get guestBackBody =>
+      'Je was hier zonder account, dus dit apparaat kan je niet opnieuw inloggen. Open een uitnodiging van je huishouden, of typ een code van een ander apparaat waarop je mitlist gebruikt.';
+
+  @override
+  String get guestBackEnterCode => 'Code invoeren';
+
+  @override
+  String sameNameAsk(String name) {
+    return 'Er is hier al een $name. Was jij dat, op een ander apparaat?';
+  }
+
+  @override
+  String get sameNameNo => 'Nee, iemand anders';
+
+  @override
+  String saveAccountLineBrowser(String name) {
+    return 'Alleen deze browser weet dat jij $name bent. Bewaar je account, dan kun je er altijd weer in.';
+  }
+
+  @override
+  String get saveAccountBodyBrowser =>
+      'Een browser kan je vergeten, bijvoorbeeld als de gegevens worden gewist. Met een bewaard account kun je er altijd weer in. Je lijsten blijven zoals ze zijn.';
+
+  @override
+  String listShareWaiting(String day) {
+    return 'Er is nog niemand bij. De link die je stuurde werkt tot $day.';
+  }
+
+  @override
+  String get listShareRanOut =>
+      'Niemand deed mee, en de link die je stuurde is verlopen. Een nieuwe sturen?';
+
+  @override
+  String get listShareAgain => 'Opnieuw delen';
 
   @override
   String listPeopleCount(int count) {

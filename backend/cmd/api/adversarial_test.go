@@ -522,7 +522,7 @@ func (h *household) idList() []string {
 
 // Routes where a stranger acting on the household is the product: an invite
 // code and a share token are credentials in themselves.
-var credentialRoutes = regexp.MustCompile(`/groups/join$|/invites/{code}/preview$|/groups/invites/{code}$|/shared-recipes/`)
+var credentialRoutes = regexp.MustCompile(`/groups/join$|/invites/{code}/(preview|card)$|/groups/invites/{code}$|/shared-recipes/`)
 
 // Routes that would end the attacker's own session or account mid-run.
 var selfEnding = regexp.MustCompile(`/auth/(logout|logout-all|change-password|token/refresh|claim-account|guest/convert)$|/me$|/widget-credential$`)

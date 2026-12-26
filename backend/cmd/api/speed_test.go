@@ -332,6 +332,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	get("/groups/{id}/weekly-summary", "?tz=Europe%2FBerlin")
 	get("/groups/invites/{code}", "")
 	get("/invites/{code}/preview", "")
+	get("/invites/{code}/card", "")
 	get("/groups/{groupID}/grocery/graph", "?since_version=0")
 	get("/lists", inG+page)
 	get("/lists/sync", inG)

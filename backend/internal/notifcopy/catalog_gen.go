@@ -86,6 +86,11 @@ type messages struct {
 	notificationListReminderTitle                string
 	notificationListReminderBody                 string
 	recipeListItemNote                           string
+	inviteLinkTitle                              string
+	inviteLinkTitlePlain                         string
+	welcomeInviteJoin                            string
+	welcomeInviteExpiredTitle                    string
+	welcomeInviteExpiredBody                     string
 }
 
 var catalog = map[string]messages{
@@ -171,6 +176,11 @@ var catalog = map[string]messages{
 		notificationListReminderTitle:                "Listenerinnerung",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · {count} Eintrag offen} other{{listName} · {count} Einträge offen}}",
 		recipeListItemNote:                           "Aus dem Rezept: {title}",
+		inviteLinkTitle:                              "{name} lädt dich in {household} ein",
+		inviteLinkTitlePlain:                         "Einladung in {household}",
+		welcomeInviteJoin:                            "Tritt {household} bei, um Listen, Aufgaben und Geld zu teilen.",
+		welcomeInviteExpiredTitle:                    "Diese Einladung ist abgelaufen",
+		welcomeInviteExpiredBody:                     "Bitte die Person, die sie geschickt hat, um einen neuen Link.",
 	},
 	"en": {
 		notificationChoreDueSoonTitle:                "Chore due soon",
@@ -254,6 +264,11 @@ var catalog = map[string]messages{
 		notificationListReminderTitle:                "List reminder",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · {count} item left} other{{listName} · {count} items left}}",
 		recipeListItemNote:                           "From recipe: {title}",
+		inviteLinkTitle:                              "{name} invited you to {household}",
+		inviteLinkTitlePlain:                         "You’re invited to {household}",
+		welcomeInviteJoin:                            "Join {household} to share lists, chores and money.",
+		welcomeInviteExpiredTitle:                    "This invite has expired",
+		welcomeInviteExpiredBody:                     "Ask whoever sent it for a new link.",
 	},
 	"es": {
 		notificationChoreDueSoonTitle:                "Una tarea toca pronto",
@@ -337,6 +352,11 @@ var catalog = map[string]messages{
 		notificationListReminderTitle:                "Recordatorio de lista",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · {count} artículo pendiente} other{{listName} · {count} artículos pendientes}}",
 		recipeListItemNote:                           "De la receta: {title}",
+		inviteLinkTitle:                              "{name} te invita a {household}",
+		inviteLinkTitlePlain:                         "Invitación a {household}",
+		welcomeInviteJoin:                            "Únete a {household} para compartir listas, tareas y dinero.",
+		welcomeInviteExpiredTitle:                    "Esta invitación ha caducado",
+		welcomeInviteExpiredBody:                     "Pide a quien te la envió un enlace nuevo.",
 	},
 	"fr": {
 		notificationChoreDueSoonTitle:                "Tâche à faire bientôt",
@@ -420,6 +440,11 @@ var catalog = map[string]messages{
 		notificationListReminderTitle:                "Rappel de liste",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · {count} élément restant} other{{listName} · {count} éléments restants}}",
 		recipeListItemNote:                           "De la recette : {title}",
+		inviteLinkTitle:                              "{name} t’invite dans {household}",
+		inviteLinkTitlePlain:                         "Invitation dans {household}",
+		welcomeInviteJoin:                            "Rejoins {household} pour partager listes, tâches et argent.",
+		welcomeInviteExpiredTitle:                    "Cette invitation a expiré",
+		welcomeInviteExpiredBody:                     "Demande un nouveau lien à la personne qui te l'a envoyé.",
 	},
 	"nl": {
 		notificationChoreDueSoonTitle:                "Klusje binnenkort",
@@ -503,5 +528,10 @@ var catalog = map[string]messages{
 		notificationListReminderTitle:                "Lijstherinnering",
 		notificationListReminderBody:                 "{count, plural, =0{{listName}} =1{{listName} · {count} item open} other{{listName} · {count} items open}}",
 		recipeListItemNote:                           "Uit het recept: {title}",
+		inviteLinkTitle:                              "{name} nodigt je uit voor {household}",
+		inviteLinkTitlePlain:                         "Uitnodiging voor {household}",
+		welcomeInviteJoin:                            "Word lid van {household} om lijsten, klusjes en kosten te delen.",
+		welcomeInviteExpiredTitle:                    "Deze uitnodiging is verlopen",
+		welcomeInviteExpiredBody:                     "Vraag degene die hem stuurde om een nieuwe link.",
 	},
 }

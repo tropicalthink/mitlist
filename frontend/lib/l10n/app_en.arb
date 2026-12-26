@@ -5508,15 +5508,6 @@
   "@authJoinExpired": {
     "description": "Shown when the invite code has expired"
   },
-  "authJoinAlreadyMember": "You're already a member of {name}.",
-  "@authJoinAlreadyMember": {
-    "description": "Shown when the user already belongs to the invited household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "authJoinTitle": "Join household",
   "@authJoinTitle": {
     "description": "Join landing screen title"
@@ -5540,10 +5531,6 @@
   "authJoinYoureIn": "You're in.",
   "@authJoinYoureIn": {
     "description": "Success message after joining"
-  },
-  "authJoinGoToHousehold": "Go to household",
-  "@authJoinGoToHousehold": {
-    "description": "Button to navigate to household after joining"
   },
   "authJoinInviteCodeSemantic": "Invite code: {code}",
   "@authJoinInviteCodeSemantic": {
@@ -9267,6 +9254,28 @@
   "@welcomeInviteExpiredBody": {
     "description": "Welcome screen from an expired invite link"
   },
+  "welcomeInviteExpiredAsk": "Ask {name} for a new link.",
+  "@welcomeInviteExpiredAsk": {
+    "description": "On an expired invite whose sender is known",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "inviteLinkTitle": "{name} invited you to {household}",
+  "@inviteLinkTitle": {
+    "description": "What a chat shows for an invite link: its title. Sent by the server (GET /invites/{code}/card).",
+    "placeholders": {
+      "name": {"type": "String"},
+      "household": {"type": "String"}
+    }
+  },
+  "inviteLinkTitlePlain": "You’re invited to {household}",
+  "@inviteLinkTitlePlain": {
+    "description": "The same, when nobody can be named.",
+    "placeholders": {
+      "household": {"type": "String"}
+    }
+  },
   "inviteJoinNameLabel": "Your name",
   "@inviteJoinNameLabel": {
     "description": "Invite page: label of the one field an invitee fills in to join as a guest"
@@ -11468,6 +11477,66 @@
   "saveAccountAction": "Save account",
   "@saveAccountAction": {
     "description": "Button on the save-account line."
+  },
+  "inviteExpiredNewCode": "I have a newer code",
+  "@inviteExpiredNewCode": {
+    "description": "On an expired invite: opens the field for a newer code or link"
+  },
+  "inviteExpiredOwnList": "Start a list of my own",
+  "@inviteExpiredOwnList": {
+    "description": "On an expired invite: starts mitlist without it"
+  },
+  "guestBackTitle": "Welcome back, {name}",
+  "@guestBackTitle": {
+    "description": "A guest whose session is over opens mitlist again on the device they used",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "guestBackBody": "You were here without an account, so this device can’t sign you in again. Open an invite from your household, or type a code from another device where you use mitlist.",
+  "@guestBackBody": {
+    "description": "Why they are not signed in, and the two ways back"
+  },
+  "guestBackEnterCode": "Enter a code",
+  "@guestBackEnterCode": {
+    "description": "Opens the field for an invite code or a code from another device"
+  },
+  "sameNameAsk": "There’s already a {name} here. Was that you, on another device?",
+  "@sameNameAsk": {
+    "description": "Under a list, for someone who just joined a household where a guest of the same first name lives already",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "sameNameNo": "No, someone else",
+  "@sameNameNo": {
+    "description": "Answer to sameNameAsk: another person with the same name"
+  },
+  "saveAccountLineBrowser": "Only this browser knows you’re {name}. Save your account so you can always get back in.",
+  "@saveAccountLineBrowser": {
+    "description": "saveAccountLine in a browser, which can forget who someone is",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "saveAccountBodyBrowser": "A browser can forget you, for example when its data is cleared. With a saved account you always get back in. Your lists stay as they are.",
+  "@saveAccountBodyBrowser": {
+    "description": "saveAccountBody in a browser"
+  },
+  "listShareWaiting": "Nobody has joined yet. The link you sent works until {day}.",
+  "@listShareWaiting": {
+    "description": "Under the list of someone living alone in the household, from the day after they shared an invite",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "listShareRanOut": "Nobody joined, and the link you sent has run out. Send a new one?",
+  "@listShareRanOut": {
+    "description": "The same once the link has run out"
+  },
+  "listShareAgain": "Share again",
+  "@listShareAgain": {
+    "description": "Shares the list with an invite again"
   },
   "listPeopleCount": "{count, plural, =1{Just you here} other{{count} people share this list}}",
   "@listPeopleCount": {

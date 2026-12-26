@@ -46,6 +46,7 @@ func (h *GroupHandler) RegisterRoutes(r chi.Router) {
 // RegisterPublicRoutes mounts the group routes a signed-out visitor may call.
 func (h *GroupHandler) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/invites/{code}/preview", h.PreviewInvitePublic)
+	r.Get("/invites/{code}/card", h.InviteCard)
 }
 
 // The public invite preview is unauthenticated and keyed by a guessable-ish

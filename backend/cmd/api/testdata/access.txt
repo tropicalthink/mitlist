@@ -155,6 +155,7 @@ GET /api/v1/groups/{id} | 401 -> deleted signed-out | 200 household -> member gu
 PATCH /api/v1/groups/{id} | let through -> groups:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/groups | 401 -> deleted signed-out | 200 household -> member guest groups:read | 200 -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/groups | let through -> groups:write | 401 -> deleted signed-out | 201 -> former removed merged guest-elsewhere stranger | no right -> others
+GET /api/v1/invites/{code}/card | 200 -> others
 GET /api/v1/invites/{code}/preview | 200 household,names -> others
 DELETE /api/v1/lists/items/{id}/photos/{attachment_id} | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/lists/items/{id}/photos | 404 (unasked 403) -> lists:read | 401 -> deleted signed-out | 404 (unasked 400) -> member guest | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
