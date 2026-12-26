@@ -79,6 +79,8 @@ void main() {
         await tester.ensureVisible(find.text('Happy Otter'));
         await tester.pumpAndSettle();
         await shoot(tester, 'settings-newest-$tag');
+        await tester.tap(find.byKey(const ValueKey('member-menu-$_mira')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('member-moved-out-$_mira')));
         await tester.pumpAndSettle();
         await shoot(tester, 'moved-out-sheet-$tag');

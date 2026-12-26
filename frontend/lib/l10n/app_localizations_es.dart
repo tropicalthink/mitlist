@@ -2540,26 +2540,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountCreateFullAccount => 'Crear cuenta completa';
 
   @override
-  String get accountExportEverything => 'Todos mis datos (JSON)';
+  String get accountExportEverything => 'Todos mis datos';
 
   @override
   String get accountExportUnsupported =>
       'Este servidor aún no ofrece exportar todos tus datos.';
 
   @override
-  String get accountExportCSV => 'Exportar gastos (CSV)';
-
-  @override
-  String get accountShareJSON => 'Compartir gastos (JSON)';
-
-  @override
-  String get accountCopyJSON => 'Copiar gastos (JSON)';
-
-  @override
-  String get accountExportCalendar => 'Exportar calendario (.ics)';
-
-  @override
-  String get accountJSONCopied => 'Gastos en JSON copiados al portapapeles';
+  String get accountExportCalendar => 'Calendario';
 
   @override
   String get accountCreateAccountTitle => 'Crea tu cuenta';
@@ -4506,13 +4494,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetGroupSettingsSaveZones => 'Guardar zonas';
 
   @override
-  String get sheetGroupSettingsMembersLabel => 'Miembros';
-
-  @override
   String get sheetGroupSettingsFormerMembersLabel => 'Antiguos miembros';
-
-  @override
-  String get sheetGroupSettingsFormerMember => 'Ya no forma parte del hogar';
 
   @override
   String sheetGroupSettingsVeryBigNote(int count) {
@@ -4567,11 +4549,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsInvite => 'Invitar';
-
-  @override
-  String sheetGroupSettingsRemoveMemberTooltip(String name) {
-    return 'Quitar a $name';
-  }
 
   @override
   String get tonightRecipe => 'Receta';
@@ -7046,14 +7023,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsIntro =>
-      'Conecta tus calendarios para que tu hogar vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para un hogar.';
+      'Tu hogar ve cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas.';
 
   @override
   String get sharedCalendarsNoHouseholds =>
       'Únete a un hogar o crea uno para compartir un calendario.';
-
-  @override
-  String get sharedCalendarsEmpty => 'Aún no hay calendarios conectados.';
 
   @override
   String get sharedCalendarsKindThisPhone => 'En este teléfono';
@@ -7129,11 +7103,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsAddPhoneDesc =>
-      'Todas las cuentas de este teléfono: Google, iCloud, Outlook y más. Se leen en el teléfono; solo sale lo que compartes.';
+      'Google, iCloud, Outlook y más. Solo lo que compartes sale del móvil.';
 
   @override
   String get sharedCalendarsAddLinkDesc =>
-      'Pega un enlace iCal privado de Google, iCloud u Outlook. Funciona en todos los dispositivos.';
+      'Un enlace iCal privado de Google, iCloud u Outlook.';
 
   @override
   String get sharedCalendarsAddedNotShared =>
@@ -7170,11 +7144,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sus eventos desaparecen de todos los calendarios del hogar. Tu calendario no cambia.';
 
   @override
-  String get sharedCalendarsUpcomingTitle => 'Próximos eventos';
+  String get sharedCalendarsUpcomingTitle => 'Lo que ve el hogar';
 
   @override
   String get sharedCalendarsUpcomingIntro =>
-      'Lo que ve tu hogar de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.';
+      'Tus próximas dos semanas. Toca un evento para mostrar más o menos.';
 
   @override
   String get sharedCalendarsUpcomingFailed =>
@@ -8599,11 +8573,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get memberListShowFewer => 'Mostrar menos';
 
   @override
-  String sheetGroupSettingsFormerMembersCount(int count) {
-    return 'Antiguos miembros ($count)';
-  }
-
-  @override
   String get expenseCreationSplitEveryone => 'Todos';
 
   @override
@@ -9136,11 +9105,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get handoverPageTitle => 'Otro dispositivo';
-
-  @override
-  String handoverRowValue(String name) {
-    return 'Tu móvil u ordenador, y sigues siendo $name';
-  }
 
   @override
   String handoverIntroPhoneBrowser(String name) {
@@ -10547,4 +10511,15 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accountExportExpenses => 'Gastos';
+
+  @override
+  String memberMenuLabel(String name) {
+    return 'Más sobre $name';
+  }
+
+  @override
+  String get memberStayMenu => 'Fijar el último día';
 }

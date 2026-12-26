@@ -297,9 +297,9 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         around.add(LinkRow(
           key: ValueKey('needs-you-$id'),
           icon: 'clipboardDocumentList',
-          title: c.chore.name,
+          label: c.chore.name,
           subtitle: l10n.needsYouDueTomorrow,
-          trailing: _RowButton(
+          button: _RowButton(
             text: l10n.commonDone,
             of: c.chore.name,
             busy: _busy.contains(id),
@@ -335,7 +335,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       around.add(LinkRow(
         key: ValueKey('needs-you-list:${inUse.id}'),
         icon: 'listBullet',
-        title: inUse.name,
+        label: inUse.name,
         subtitle: l10n.hubStatsItemsLeft(items.inUseOpen),
         onTap: _opening(() {
           _trackAction('list_open');
@@ -364,7 +364,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       around.add(LinkRow(
         key: ValueKey('needs-you-meal:${tonight.plan.id}'),
         icon: 'restaurant',
-        title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
+        label: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
             l10n.tonightRecipe,
         subtitle: [
           mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
@@ -391,7 +391,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       around.add(LinkRow(
         key: ValueKey('needs-you-bill:${bill.bill.id}'),
         icon: 'banknotes',
-        title: bill.bill.description,
+        label: bill.bill.description,
         subtitle: switch (bill.inDays) {
           0 => l10n.needsYouBillDueToday(amount),
           1 => l10n.needsYouBillDueTomorrow(amount),

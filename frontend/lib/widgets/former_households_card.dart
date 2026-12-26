@@ -7,10 +7,8 @@ import '../models/group_models.dart';
 import '../providers/finance_provider.dart';
 import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../theme/spacing.dart';
-import 'app_card.dart';
-import 'app_divider.dart';
-import 'app_icon.dart';
-import 'app_tap.dart';
+import 'link_row.dart';
+import 'settings_list.dart';
 
 /// The households the reader left where their money still is (D-82); none
 /// on a server without `household_seniority`.
@@ -32,79 +30,25 @@ class FormerHouseholdsCard extends ConsumerWidget {
     final former = ref.watch(formerHouseholdsProvider).valueOrNull ?? const [];
     if (former.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SettingsSection(
+        title: l10n.formerHouseholdsSection,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: MitlistSpacing.xs,
-              bottom: MitlistSpacing.sm,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.formerHouseholdsSection,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          for (final h in former)
+            LinkRow(
+              icon: 'homeOutline',
+              label: l10n.formerMoneyTitle(h.name),
+              onTap: () => context.pushNamed(
+                'formerHouseholdMoney',
+                queryParameters: {
+                  'id': h.id,
+                  'name': h.name,
+                  'currency': h.currency,
+                },
               ),
             ),
-          ),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < former.length; i++) ...[
-                  if (i > 0) const AppDivider(),
-                  _row(context, former[i], l10n),
-                ],
-              ],
-            ),
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget _row(BuildContext context, FormerHousehold h, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return AppTap(
-      ink: true,
-      onTap: () => context.pushNamed(
-        'formerHouseholdMoney',
-        queryParameters: {'id': h.id, 'name': h.name, 'currency': h.currency},
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          child: Row(
-            children: [
-              AppIcon(
-                name: 'homeOutline',
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: MitlistSpacing.md),
-              Expanded(
-                child: Text(
-                  l10n.formerMoneyTitle(h.name),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              AppIcon(
-                name: 'chevronRight',
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -57,6 +57,9 @@ import '../../utils/member_names.dart';
 import 'account_leaving.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/member_badge.dart';
+import '../../providers/presence_provider.dart';
 
 /// You (/you): the person, their household, how the app behaves for them,
 /// their account, and a way to log out. One screen for a typical person:
@@ -461,27 +464,25 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _buildSkeletonProfileCard() {
-    return AppCard(
-      child: Row(
-        children: [
-          const AppSkeleton(
-            width: MitlistSpacing.space12,
-            height: MitlistSpacing.space12,
-            borderRadius: AppSkeletonRadius.sm,
+    return Row(
+      children: [
+        const AppSkeleton(
+          width: MitlistSpacing.space12,
+          height: MitlistSpacing.space12,
+          borderRadius: AppSkeletonRadius.sm,
+        ),
+        const SizedBox(width: MitlistSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppSkeleton(width: 200, height: 24),
+              const SizedBox(height: MitlistSpacing.sm),
+              AppSkeleton(width: 160, height: 14),
+            ],
           ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSkeleton(width: 200, height: 24),
-                const SizedBox(height: MitlistSpacing.sm),
-                AppSkeleton(width: 160, height: 14),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -489,107 +490,93 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
 
-    return AppCard(
-      child: Row(
-        children: [
-          // Initials, as everywhere else a person appears (activity,
-          // members); the generic glyph only while there is no name yet.
-          ExcludeSemantics(
-            child: Container(
-              width: MitlistSpacing.space12,
-              height: MitlistSpacing.space12,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.all(MitlistSpacing.sm),
-              child: _name.trim().isEmpty
-                  ? AppIcon(
-                      name: 'userCircle',
-                      size: MitlistSpacing.space8,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    )
-                  : FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        memberInitials(_name),
-                        style: textTheme.titleMedium?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isEditingName)
-                  FieldName(
-                      name: l10n.accountYourName,
-                      controller: _nameController,
-                      child: TextField(
-                        controller: _nameController,
-                        focusNode: _nameFocusNode,
-                        style: textTheme.headlineSmall,
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                          border: InputBorder.none,
-                        ),
-                        onSubmitted: (_) => _saveName(),
-                        textInputAction: TextInputAction.done,
-                      ))
-                else
-                  AppTap(
-                    label: '$_name. ${l10n.accountEditYourName}',
-                    onTap: _startEditingName,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                          minHeight: MitlistSpacing.space11),
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              _name,
-                              style: textTheme.headlineSmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (ref
-                                  .watch(billingStatusProvider)
-                                  .valueOrNull
-                                  ?.supporter ??
-                              false) ...[
-                            const SizedBox(width: MitlistSpacing.xs),
-                            const SupporterBadge(size: 18),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                // A guest's address is one the server made up: it says
-                // nothing to them.
-                if (!_isGuest) ...[
-                  // The name's own height already leaves the gap.
-                  if (_isEditingName) const SizedBox(height: MitlistSpacing.sm),
-                  Text(
-                    _email,
-                    style: textTheme.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
+    final roster = switch (_activeHousehold?.id) {
+      final id? => [
+          for (final m in ref.watch(boardMembersProvider(id)).valueOrNull ??
+              const <GroupMemberProfile>[])
+            m.userId,
         ],
-      ),
+      null => const <String>[],
+    };
+    return Row(
+      children: [
+        // In the colour the household knows them by.
+        ExcludeSemantics(
+          child: _name.trim().isEmpty || _userId == null
+              ? const AppIcon(name: 'userCircle', size: MitlistSpacing.space12)
+              : MemberBadge(
+                  userId: _userId!,
+                  initials: memberInitials(_name),
+                  roster: roster,
+                  size: MitlistSpacing.space12,
+                ),
+        ),
+        const SizedBox(width: MitlistSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_isEditingName)
+                FieldName(
+                    name: l10n.accountYourName,
+                    controller: _nameController,
+                    child: TextField(
+                      controller: _nameController,
+                      focusNode: _nameFocusNode,
+                      style: textTheme.headlineSmall,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                      ),
+                      onSubmitted: (_) => _saveName(),
+                      textInputAction: TextInputAction.done,
+                    ))
+              else
+                AppTap(
+                  label: '$_name. ${l10n.accountEditYourName}',
+                  onTap: _startEditingName,
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minHeight: MitlistSpacing.space11),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _name,
+                            style: textTheme.headlineSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (ref
+                                .watch(billingStatusProvider)
+                                .valueOrNull
+                                ?.supporter ??
+                            false) ...[
+                          const SizedBox(width: MitlistSpacing.xs),
+                          const SupporterBadge(size: 18),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              // A guest's address is one the server made up: it says
+              // nothing to them.
+              if (!_isGuest) ...[
+                // The name's own height already leaves the gap.
+                if (_isEditingName) const SizedBox(height: MitlistSpacing.sm),
+                Text(
+                  _email,
+                  style: textTheme.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -751,11 +738,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
       child: SettingsSection(
         children: [
-          SettingsRow(
-            icon: AppIcon(
-              name: 'star',
-              color: MitlistTones.of(context).primaryText,
-            ),
+          LinkRow(
+            icon: 'star',
             label: l10n.accountGuestSaveRow,
             subtitle: l10n.accountGuestTitle,
             onTap: _openSaveAccount,
@@ -781,18 +765,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       title: l10n.accountHouseholdSection,
       children: [
         if (active != null)
-          SettingsRow(
-            icon: const AppIcon(name: 'homeOutline'),
+          LinkRow(
+            icon: 'homeOutline',
             label: active.name,
-            subtitle: active.memberCount == null
-                ? l10n.hubHouseholdSettings
-                : '${l10n.hubHouseholdSettings} · '
-                    '${l10n.commonMember(active.memberCount!)}',
+            value: active.memberCount == null
+                ? null
+                : l10n.commonMember(active.memberCount!),
+            semanticsLabel: '${active.name}, ${l10n.hubHouseholdSettings}',
             onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
           ),
         if (_households.length >= 2)
-          SettingsRow(
-            icon: const AppIcon(name: 'arrowPath'),
+          LinkRow(
+            icon: 'arrowPath',
             label: l10n.accountSwitchHousehold,
             value: '${_households.length}',
             onTap: _showHouseholdPicker,
@@ -820,10 +804,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   height: 1,
                   color: Theme.of(sheetContext).colorScheme.outlineVariant,
                 ),
-              SettingsRow(
+              LinkRow(
                 semanticsLabel: l10n.accountSwitchToHousehold(h.name),
                 selected: h.id == activeId,
-                icon: const AppIcon(name: 'homeOutline'),
+                icon: 'homeOutline',
                 label: h.name,
                 subtitle: h.memberCount == null
                     ? null
@@ -898,8 +882,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   height: 1,
                   color: Theme.of(sheetContext).colorScheme.outlineVariant,
                 ),
-              SettingsRow(
-                icon: AppIcon(name: c.icon),
+              LinkRow(
+                icon: c.icon,
                 label: c.label,
                 subtitle: c.subtitle,
                 // Each one replaces this sheet rather than opening over it.
@@ -922,13 +906,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       title: l10n.accountPreferencesSection,
       children: [
         // Settings first; the inbox itself is the bell on every tab.
-        SettingsRow(
-          icon: const AppIcon(name: 'bellOutline'),
+        LinkRow(
+          icon: 'bellOutline',
           label: l10n.accountNotificationsRow,
           onTap: () => context.pushNamed('notificationPreferences'),
         ),
-        SettingsRow(
-          icon: const AppIcon(name: 'sun'),
+        LinkRow(
+          icon: 'sun',
           label: l10n.accountDisplayRow,
           value: _displaySummary(
               l10n, ref.watch(themeModeProvider), ref.watch(localeProvider)),
@@ -939,15 +923,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             body: const _DisplaySettings(),
           ),
         ),
-        SettingsRow(
-          icon: const AppIcon(name: 'squares2x2'),
+        LinkRow(
+          icon: 'squares2x2',
           label: l10n.appAreasTitle,
           value: appAreasSummary(l10n, ref.watch(appAreasProvider)),
           onTap: () => showAppAreasSheet(context),
         ),
         if (connections.isNotEmpty)
-          SettingsRow(
-            icon: const AppIcon(name: 'link'),
+          LinkRow(
+            icon: 'link',
             label: l10n.accountConnectionsRow,
             subtitle: connections.map((c) => c.label).join(', '),
             onTap: _showConnectionsSheet,
@@ -968,21 +952,20 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       title: l10n.accountAccountSection,
       children: [
         if (_accountKnown && !_isGuest && _hasPassword && _passwordAuthEnabled)
-          SettingsRow(
-            icon: const AppIcon(name: 'key'),
+          LinkRow(
+            icon: 'key',
             label: l10n.accountChangePasswordRow,
             onTap: _showPasswordSheet,
           ),
         if (_accountKnown &&
             (ref.watch(handoverOfferedProvider).valueOrNull ?? false))
-          SettingsRow(
-            icon: const AppIcon(name: 'devicePhoneMobile'),
+          LinkRow(
+            icon: 'devicePhoneMobile',
             label: l10n.handoverTitle,
-            subtitle: l10n.handoverRowValue(_name),
             onTap: () => context.pushNamed('handoverCode'),
           ),
-        SettingsRow(
-          icon: const AppIcon(name: 'shieldCheck'),
+        LinkRow(
+          icon: 'shieldCheck',
           label: l10n.accountYourDataRow,
           subtitle: l10n.accountYourDataRowValue,
           onTap: () => context.pushNamed('yourData'),
@@ -1004,8 +987,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
     return SettingsSection(
       children: [
-        SettingsRow(
-          icon: const AppIcon(name: 'informationCircle'),
+        LinkRow(
+          icon: 'informationCircle',
           label: l10n.accountAboutSupportRow,
           value: value,
           onTap: () => context.pushNamed('about'),
@@ -1061,21 +1044,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _buildSkeletonProfileCard()
             else
               _buildProfileCard(),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             // Only what needs the person's attention sits above their
             // household: finishing sign-up.
             _buildPendingVerificationCard(),
             _buildGuestRow(l10n),
             if (_households.isNotEmpty) ...[
               _buildHouseholdSection(l10n),
-              const SizedBox(height: MitlistSpacing.md),
+              const SizedBox(height: MitlistSpacing.lg),
             ],
             // Households left with money still in them (D-82).
             const FormerHouseholdsCard(),
             _buildPreferencesSection(l10n),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             _buildAccountSection(l10n),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             _buildAboutSection(l10n),
             const SizedBox(height: MitlistSpacing.lg),
             SizedBox(

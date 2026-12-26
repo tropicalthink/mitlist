@@ -2378,24 +2378,8 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
-  "accountExportEverything": "Al mijn gegevens (JSON)",
+  "accountExportEverything": "Al mijn gegevens",
   "accountExportUnsupported": "Deze server biedt nog geen export van al je gegevens.",
-  "accountExportCSV": "Uitgaven exporteren (CSV)",
-  "@accountExportCSV": {
-    "description": "Menu row: export expenses as CSV"
-  },
-  "accountShareJSON": "Uitgaven delen (JSON)",
-  "@accountShareJSON": {
-    "description": "Menu row: share expenses as JSON"
-  },
-  "accountCopyJSON": "Uitgaven kopiëren (JSON)",
-  "@accountCopyJSON": {
-    "description": "Menu row: copy expenses JSON"
-  },
-  "accountJSONCopied": "Uitgaven (JSON) gekopieerd naar het klembord",
-  "@accountJSONCopied": {
-    "description": "Snackbar when JSON is copied"
-  },
   "accountCreateAccountTitle": "Maak je account aan",
   "@accountCreateAccountTitle": {
     "description": "Bottom sheet title for account creation"
@@ -4346,12 +4330,7 @@
       }
     }
   },
-  "sheetGroupSettingsMembersLabel": "Leden",
   "sheetGroupSettingsFormerMembersLabel": "Voormalige leden",
-  "sheetGroupSettingsFormerMember": "Niet meer in het huishouden",
-  "@sheetGroupSettingsMembersLabel": {
-    "description": "Section label for household members"
-  },
   "sheetGroupSettingsName": "Naam van het huishouden",
   "@sheetGroupSettingsName": {
     "description": "Name input label"
@@ -4363,15 +4342,6 @@
   "sheetGroupSettingsRemoveMemberConfirm": "{name} uit dit huishouden verwijderen?",
   "@sheetGroupSettingsRemoveMemberConfirm": {
     "description": "Confirmation dialog body for removing a member",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "sheetGroupSettingsRemoveMemberTooltip": "{name} verwijderen",
-  "@sheetGroupSettingsRemoveMemberTooltip": {
-    "description": "Tooltip to remove a member",
     "placeholders": {
       "name": {
         "type": "String"
@@ -4688,7 +4658,7 @@
   "openInAppButton": "Openen in mitlist",
   "recipeShareCopied": "Link gekopieerd",
   "recipeShareSubject": "{title} op mitlist",
-  "accountExportCalendar": "Agenda exporteren (.ics)",
+  "accountExportCalendar": "Agenda",
   "billingAutoRenewDisclosure": "De betaling wordt via je store-account afgerekend. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in je App Store- of Google Play-account.",
   "billingProcessing": "Je aankoop wordt verwerkt...",
   "billingPurchased": "Premium is actief. Bedankt.",
@@ -5115,9 +5085,8 @@
   "calendarShareHintAction": "Mijn agenda delen",
   "sharedCalendarsTitle": "Gedeelde agenda's",
   "sharedCalendarsAccountRowValue": "Laat het huishouden zien wanneer je bezet bent",
-  "sharedCalendarsIntro": "Koppel je agenda's zodat je huishouden ziet wanneer je bezet of weg bent. Er wordt niets gedeeld tot je dat hieronder per huishouden kiest.",
+  "sharedCalendarsIntro": "Je huishouden ziet wanneer je bezet of weg bent. Er wordt niets gedeeld tot je het kiest.",
   "sharedCalendarsNoHouseholds": "Sluit je aan bij een huishouden of maak er een aan om een agenda te delen.",
-  "sharedCalendarsEmpty": "Nog geen agenda's gekoppeld.",
   "sharedCalendarsKindThisPhone": "Op deze telefoon",
   "sharedCalendarsKindOtherPhone": "Op een andere telefoon",
   "sharedCalendarsKindLink": "Agendalink",
@@ -5138,8 +5107,8 @@
   "sharedCalendarsExplainNone": "{household} ziet niets van deze agenda.",
   "sharedCalendarsAdd": "Agenda toevoegen",
   "sharedCalendarsAddPhone": "Agenda's op deze telefoon",
-  "sharedCalendarsAddPhoneDesc": "Alle accounts op deze telefoon: Google, iCloud, Outlook en meer. Ze worden op de telefoon gelezen; alleen wat je deelt, verlaat de telefoon.",
-  "sharedCalendarsAddLinkDesc": "Plak een privé-iCal-link uit Google, iCloud of Outlook. Werkt op elk apparaat.",
+  "sharedCalendarsAddPhoneDesc": "Google, iCloud, Outlook en meer. Alleen wat je deelt verlaat je telefoon.",
+  "sharedCalendarsAddLinkDesc": "Een privé iCal-link van Google, iCloud of Outlook.",
   "sharedCalendarsAddedNotShared": "Agenda toegevoegd. Kies hieronder wat elk huishouden ziet.",
   "sharedCalendarsPhoneDefaultName": "Deze telefoon",
   "sharedCalendarsPermissionDeniedTitle": "Agendatoegang staat uit",
@@ -5149,8 +5118,8 @@
   "sharedCalendarsRenameTitle": "Agenda hernoemen",
   "sharedCalendarsRemoveTitle": "{name} verwijderen?",
   "sharedCalendarsRemoveBody": "De afspraken verdwijnen uit elke huishoudagenda. Je agenda zelf verandert niet.",
-  "sharedCalendarsUpcomingTitle": "Komende afspraken",
-  "sharedCalendarsUpcomingIntro": "Wat huisgenoten van je komende twee weken zien. Tik op een afspraak om hem te verbergen of meer of minder te tonen. Een terugkerende afspraak telt als één.",
+  "sharedCalendarsUpcomingTitle": "Wat het huishouden ziet",
+  "sharedCalendarsUpcomingIntro": "Je komende twee weken. Tik op een afspraak om er meer of minder van te tonen.",
   "sharedCalendarsUpcomingFailed": "Komende afspraken konden niet worden geladen.",
   "sharedCalendarsUpcomingEmpty": "Geen komende afspraken in je gedeelde agenda's.",
   "sharedCalendarsSeesDetails": "{households}: titel en tijd",
@@ -5463,7 +5432,6 @@
   "memberSearchNoMatch": "Niemand met die naam",
   "memberListShowAll": "Alle {count} tonen",
   "memberListShowFewer": "Minder tonen",
-  "sheetGroupSettingsFormerMembersCount": "Voormalige leden ({count})",
   "expenseCreationSplitEveryone": "Iedereen",
   "expenseCreationSplitNoOne": "Niemand",
   "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Van 1 ander is niets bekend} other{Van {count} anderen is niets bekend}}",
@@ -5575,7 +5543,6 @@
   "saveAccountBody": "Bewaar je account zodat je er op een nieuwe telefoon weer in kunt. Je lijsten blijven zoals ze zijn.",
   "handoverTitle": "mitlist op een ander apparaat",
   "handoverPageTitle": "Ander apparaat",
-  "handoverRowValue": "Je telefoon of computer, en je blijft {name}",
   "handoverIntroPhoneBrowser": "Haal de app, kom hier terug en open hem. Je gaat verder als {name}, met alles wat je hier hebt.",
   "handoverIntroScan": "Scan dit met de camera van je telefoon. Daar ga je verder als {name}, met alles wat je hier hebt.",
   "handoverIntroApp": "Open op een computer {address}, kies ‘{signIn}’ en dan ‘{device}’, en typ deze code.",
@@ -5876,5 +5843,8 @@
   "serverCheckUnknown": "Kon nu niet worden gecontroleerd.",
   "listSortLastUsed": "Laatst gebruikt",
   "listOlder": "{count, plural, =1{1 oudere lijst} other{{count} oudere lijsten}}",
-  "repeatingBills": "{count, plural, =1{1 rekening} other{{count} rekeningen}}"
+  "repeatingBills": "{count, plural, =1{1 rekening} other{{count} rekeningen}}",
+  "accountExportExpenses": "Uitgaven",
+  "memberMenuLabel": "Meer over {name}",
+  "memberStayMenu": "Laatste dag instellen"
 }

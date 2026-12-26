@@ -3128,7 +3128,7 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
-  "accountExportEverything": "All my data (JSON)",
+  "accountExportEverything": "All my data",
   "@accountExportEverything": {
     "description": "Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file"
   },
@@ -3136,25 +3136,9 @@
   "@accountExportUnsupported": {
     "description": "Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)"
   },
-  "accountExportCSV": "Export expenses (CSV)",
-  "@accountExportCSV": {
-    "description": "Menu row: export expenses as CSV"
-  },
-  "accountShareJSON": "Share expenses (JSON)",
-  "@accountShareJSON": {
-    "description": "Menu row: share expenses as JSON"
-  },
-  "accountCopyJSON": "Copy expenses (JSON)",
-  "@accountCopyJSON": {
-    "description": "Menu row: copy expenses JSON"
-  },
-  "accountExportCalendar": "Export calendar (.ics)",
+  "accountExportCalendar": "Calendar",
   "@accountExportCalendar": {
     "description": "Menu row: export the household calendar as an iCalendar file"
-  },
-  "accountJSONCopied": "Expenses JSON copied to clipboard",
-  "@accountJSONCopied": {
-    "description": "Snackbar when JSON is copied"
   },
   "accountCreateAccountTitle": "Create your account",
   "@accountCreateAccountTitle": {
@@ -5624,17 +5608,9 @@
   "@sheetGroupSettingsSaveZones": {
     "description": "Button to save chore zones"
   },
-  "sheetGroupSettingsMembersLabel": "Members",
-  "@sheetGroupSettingsMembersLabel": {
-    "description": "Section label for household members"
-  },
   "sheetGroupSettingsFormerMembersLabel": "Former members",
   "@sheetGroupSettingsFormerMembersLabel": {
     "description": "Section label for people who left or were removed; their history stays"
-  },
-  "sheetGroupSettingsFormerMember": "No longer in the household",
-  "@sheetGroupSettingsFormerMember": {
-    "description": "Subtitle on a former member's tile in place of their role"
   },
   "sheetGroupSettingsVeryBigNote": "{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.",
   "@sheetGroupSettingsVeryBigNote": {
@@ -5693,15 +5669,6 @@
   "sheetGroupSettingsInvite": "Invite",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
-  },
-  "sheetGroupSettingsRemoveMemberTooltip": "Remove {name}",
-  "@sheetGroupSettingsRemoveMemberTooltip": {
-    "description": "Tooltip to remove a member",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "tonightRecipe": "Recipe",
   "@tonightRecipe": {
@@ -8813,12 +8780,10 @@
   "@sharedCalendarsTitle": {"description":"Shared calendars page title"},
   "sharedCalendarsAccountRowValue": "Show the household when you're busy",
   "@sharedCalendarsAccountRowValue": {"description":"Subtitle of the You screen row"},
-  "sharedCalendarsIntro": "Connect your calendars so your household can see when you're busy or away. Nothing is shared until you choose it for a household below.",
+  "sharedCalendarsIntro": "Your household sees when you're busy or away. Nothing is shared until you choose it.",
   "@sharedCalendarsIntro": {"description":"Intro on the shared calendars page"},
   "sharedCalendarsNoHouseholds": "Join or create a household to share a calendar with it.",
   "@sharedCalendarsNoHouseholds": {"description":"Shown when the person has no household"},
-  "sharedCalendarsEmpty": "No calendars connected yet.",
-  "@sharedCalendarsEmpty": {"description":"Empty state"},
   "sharedCalendarsKindThisPhone": "On this phone",
   "@sharedCalendarsKindThisPhone": {"description":"Connection kind: this phone's calendars"},
   "sharedCalendarsKindOtherPhone": "On another phone",
@@ -8859,9 +8824,9 @@
   "@sharedCalendarsAdd": {"description":"Add section heading"},
   "sharedCalendarsAddPhone": "Calendars on this phone",
   "@sharedCalendarsAddPhone": {"description":"Add the phone's calendars"},
-  "sharedCalendarsAddPhoneDesc": "Every account on this phone: Google, iCloud, Outlook and more. Read on the phone; only what you share leaves it.",
+  "sharedCalendarsAddPhoneDesc": "Google, iCloud, Outlook and more. Only what you share leaves the phone.",
   "@sharedCalendarsAddPhoneDesc": {"description":"Description of the phone option"},
-  "sharedCalendarsAddLinkDesc": "Paste a private iCal link from Google, iCloud or Outlook. Works on every device.",
+  "sharedCalendarsAddLinkDesc": "A private iCal link from Google, iCloud or Outlook.",
   "@sharedCalendarsAddLinkDesc": {"description":"Description of the link option"},
   "sharedCalendarsAddedNotShared": "Calendar added. Choose below what each household sees.",
   "@sharedCalendarsAddedNotShared": {"description":"After adding a link: it is not shared yet"},
@@ -8881,9 +8846,9 @@
   "@sharedCalendarsRemoveTitle": {"description":"Remove dialog title","placeholders":{"name":{"type":"String"}}},
   "sharedCalendarsRemoveBody": "Its events disappear from every household calendar. Your calendar itself is not changed.",
   "@sharedCalendarsRemoveBody": {"description":"Remove dialog body"},
-  "sharedCalendarsUpcomingTitle": "Upcoming events",
+  "sharedCalendarsUpcomingTitle": "What the household sees",
   "@sharedCalendarsUpcomingTitle": {"description":"Upcoming section title"},
-  "sharedCalendarsUpcomingIntro": "What housemates see of your next two weeks. Tap an event to hide it or show more or less of it. A repeating event counts as one.",
+  "sharedCalendarsUpcomingIntro": "Your next two weeks. Tap an event to show more or less of it.",
   "@sharedCalendarsUpcomingIntro": {"description":"Upcoming section intro"},
   "sharedCalendarsUpcomingFailed": "Couldn't load upcoming events.",
   "@sharedCalendarsUpcomingFailed": {"description":"Upcoming events failed to load"},
@@ -10389,15 +10354,6 @@
   "@memberListShowFewer": {
     "description": "Button that shortens a big household's list of people again"
   },
-  "sheetGroupSettingsFormerMembersCount": "Former members ({count})",
-  "@sheetGroupSettingsFormerMembersCount": {
-    "description": "Folded heading of a big household's former members, with how many",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "expenseCreationSplitEveryone": "Everyone",
   "@expenseCreationSplitEveryone": {
     "description": "Chip in a big household's expense split that includes every member"
@@ -11031,13 +10987,6 @@
   "handoverPageTitle": "Another device",
   "@handoverPageTitle": {
     "description": "Title of the page behind handoverTitle, short enough for a narrow bar"
-  },
-  "handoverRowValue": "Your phone or computer, and you stay {name}",
-  "@handoverRowValue": {
-    "description": "You: line under that row.",
-    "placeholders": {
-      "name": {"type": "String"}
-    }
   },
   "handoverIntroPhoneBrowser": "Get the app, then come back here and open it. You go on as {name}, with everything you have here.",
   "@handoverIntroPhoneBrowser": {
@@ -12998,5 +12947,11 @@
   "listOlder": "{count, plural, =1{1 older list} other{{count} older lists}}",
   "@listOlder": {"description":"Lists page: a row that unfolds the lists nobody has used for two months","placeholders":{"count":{"type":"int"}}},
   "repeatingBills": "{count, plural, =1{1 bill} other{{count} bills}}",
-  "@repeatingBills": {"description":"At the end of the Repeating row: how many repeating expenses the household has","placeholders":{"count":{"type":"int"}}}
+  "@repeatingBills": {"description":"At the end of the Repeating row: how many repeating expenses the household has","placeholders":{"count":{"type":"int"}}},
+  "accountExportExpenses": "Expenses",
+  "@accountExportExpenses": {"description":"Your data > Export: the household's expenses as a file; its kind (CSV) stands at the row's end"},
+  "memberMenuLabel": "More about {name}",
+  "@memberMenuLabel": {"description":"Tooltip and spoken name of the menu at the end of a housemate's row in household settings","placeholders":{"name":{"type":"String"}}},
+  "memberStayMenu": "Set last day",
+  "@memberStayMenu": {"description":"In the menu of a row in household settings: when this person moves out"}
 }

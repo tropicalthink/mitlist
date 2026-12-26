@@ -4,33 +4,57 @@ import '../theme/spacing.dart';
 import 'app_icon.dart';
 import 'app_tap.dart';
 
-/// A way to somewhere else in the app, wherever one stands among other
-/// things (Home, Money, Kitchen): its icon, where it goes, what is there now
-/// under it, and a chevron. No box; a setting is a `SettingsRow`.
+/// One line that leads somewhere or changes something: its icon, its name,
+/// what is there now at the end, and a chevron. The app's only such row, on
+/// Home, over Money and the Kitchen, and on every settings page.
 class LinkRow extends StatelessWidget {
   const LinkRow({
     super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
+    this.icon,
+    required this.label,
     this.value,
+    this.subtitle,
+    this.subtitleLines = 3,
     this.trailing,
+    this.button,
+    this.onTap,
+    this.color,
+    this.semanticsLabel,
+    this.selected,
     this.expanded,
     this.padding = EdgeInsets.zero,
-    required this.onTap,
   });
 
   /// An [AppIcon] name.
-  final String icon;
-  final String title;
-  final String? subtitle;
+  final String? icon;
+  final String label;
 
   /// A few words at the row's end, before the chevron ("5 bills"); under the
-  /// title where the two do not fit side by side.
+  /// label where the two do not fit side by side.
   final String? value;
 
-  /// A button of the row's own, in the chevron's place.
+  /// A quiet second line, for the few rows whose name alone does not say
+  /// what is behind them.
+  final String? subtitle;
+  final int subtitleLines;
+
+  /// Takes the chevron's place and is worked by the row (a switch, a tick).
   final Widget? trailing;
+
+  /// Takes the chevron's place and is pressed for itself ("Done").
+  final Widget? button;
+
+  /// Null for a row that only says something.
+  final VoidCallback? onTap;
+
+  /// The label's colour, for a row that does something drastic.
+  final Color? color;
+
+  /// What a screen reader says instead of the row's words.
+  final String? semanticsLabel;
+
+  /// For a row that picks one of several (a household).
+  final bool? selected;
 
   /// For a row that opens what is under it instead of another page: whether
   /// it is open now.
@@ -38,18 +62,19 @@ class LinkRow extends StatelessWidget {
 
   /// The page's margin, where the row reaches the screen's edges.
   final EdgeInsets padding;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final small = theme.textTheme.bodySmall?.copyWith(color: muted);
+    final button = this.button;
+    final trailing = this.trailing;
     final name = Text(
-      title,
-      maxLines: 2,
+      label,
+      maxLines: 3,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodyLarge,
+      style: theme.textTheme.bodyLarge?.copyWith(color: color),
     );
     final words = Column(
       mainAxisSize: MainAxisSize.min,
@@ -67,7 +92,7 @@ class LinkRow extends StatelessWidget {
         if (subtitle != null)
           Text(
             subtitle!,
-            maxLines: 3,
+            maxLines: subtitleLines,
             overflow: TextOverflow.ellipsis,
             style: small,
           ),
@@ -80,29 +105,61 @@ class LinkRow extends StatelessWidget {
             padding + const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         child: Row(
           children: [
-            AppIcon(name: icon, size: MitlistSpacing.space5, color: muted),
-            const SizedBox(width: MitlistSpacing.space3),
-            Expanded(
-              child: trailing == null ? words : TapWords(child: words),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            trailing ??
-                AppIcon(
-                  name: switch (expanded) {
-                    null => 'chevronRight',
-                    true => 'chevronUp',
-                    false => 'chevronDown',
-                  },
+            if (icon != null) ...[
+              AppIcon(
+                  name: icon!,
                   size: MitlistSpacing.space5,
-                  color: muted,
-                ),
+                  color: color ?? muted),
+              const SizedBox(width: MitlistSpacing.space3),
+            ],
+            Expanded(child: button == null ? words : TapWords(child: words)),
+            if (button != null) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              button,
+            ] else if (trailing != null) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              ExcludeFocus(child: trailing),
+            ] else if (onTap != null) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              AppIcon(
+                name: switch (expanded) {
+                  null => 'chevronRight',
+                  true => 'chevronUp',
+                  false => 'chevronDown',
+                },
+                size: MitlistSpacing.space5,
+                color: muted,
+              ),
+            ],
           ],
         ),
       ),
     );
     // With a button of its own the row is two things to press.
-    return trailing == null
-        ? AppTap(ink: true, onTap: onTap, expanded: expanded, child: row)
-        : AppTapAround(ink: true, onTap: onTap, child: row);
+    if (button != null) {
+      return AppTapAround(ink: true, onTap: onTap, child: row);
+    }
+    final said = semanticsLabel ??
+        [label, if (value != null) value!, if (subtitle != null) subtitle!]
+            .join(', ');
+    // Nothing to press: words, not a button that is off.
+    if (onTap == null && trailing is! Switch) {
+      return Semantics(
+        container: true,
+        selected: selected,
+        label: said,
+        excludeSemantics: true,
+        child: row,
+      );
+    }
+    return AppTap(
+      ink: true,
+      onTap: onTap,
+      selected: selected,
+      expanded: expanded,
+      toggled: trailing is Switch ? trailing.value : null,
+      label: said,
+      child: row,
+    );
   }
 }

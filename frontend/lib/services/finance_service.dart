@@ -139,20 +139,6 @@ class FinanceService {
     }
   }
 
-  Future<List<Expense>> exportExpensesJson(String groupId) async {
-    ensureValidGroupId(groupId);
-    try {
-      final r = await _dio
-          .get('/finance/export/json', queryParameters: {'group_id': groupId});
-      final data = r.data;
-      if (data is! List) return [];
-      return data.map((j) => Expense.fromJson(j)).toList();
-    } on DioException catch (e) {
-      _logger.e('Export expenses JSON failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
   Future<String> exportExpensesCsv(String groupId) async {
     ensureValidGroupId(groupId);
     try {

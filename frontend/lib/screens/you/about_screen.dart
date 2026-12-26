@@ -29,6 +29,7 @@ import '../../widgets/brand/squirrel_act.dart';
 import '../../widgets/brand/squirrel_motion.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/settings_list.dart';
+import '../../widgets/link_row.dart';
 
 /// About and support (/you/about): Premium and the supporter pack where this
 /// server sells them, the feature board and feedback where this build has
@@ -55,18 +56,15 @@ class AboutScreen extends ConsumerWidget {
             SettingsSection(
               title: l10n.featureBoardBannerTitle,
               children: [
-                SettingsRow(
-                  icon: AppIcon(
-                    name: 'bolt',
-                    color: MitlistTones.of(context).primaryText,
-                  ),
+                LinkRow(
+                  icon: 'bolt',
                   label: l10n.featureBoardBannerAction,
                   subtitle: l10n.featureBoardBannerBody,
                   subtitleLines: 3,
                   onTap: () => context.pushNamed('featureBoard'),
                 ),
-                SettingsRow(
-                  icon: const AppIcon(name: 'chatBubbleLeftRight'),
+                LinkRow(
+                  icon: 'chatBubbleLeftRight',
                   label: l10n.accountSendFeedback,
                   onTap: () => showFeedbackSheet(context, ref),
                 ),
@@ -77,30 +75,30 @@ class AboutScreen extends ConsumerWidget {
           SettingsSection(
             title: l10n.accountAboutSection,
             children: [
-              SettingsRow(
-                icon: const AppIcon(name: 'heart'),
+              LinkRow(
+                icon: 'heart',
                 label: l10n.accountSupportRow,
                 onTap: () => _open(context, 'https://mitlist.me/#support'),
               ),
-              SettingsRow(
-                icon: const AppIcon(name: 'identification'),
+              LinkRow(
+                icon: 'identification',
                 label: l10n.accountTermsRow,
                 onTap: () => _showTermsSheet(context),
               ),
-              SettingsRow(
-                icon: const AppIcon(name: 'server'),
+              LinkRow(
+                icon: 'server',
                 label: l10n.accountOpenDataRow,
                 onTap: () => _showOpenDataSheet(context),
               ),
-              SettingsRow(
-                icon: const AppIcon(name: 'informationCircle'),
+              LinkRow(
+                icon: 'informationCircle',
                 label: l10n.accountVersion,
                 value: ref.watch(appVersionProvider).valueOrNull,
               ),
               // The way into the phone app for a server of one's own.
               if (ApiConfig.servedByItsOwnServer)
-                SettingsRow(
-                  icon: const AppIcon(name: 'qrCode'),
+                LinkRow(
+                  icon: 'qrCode',
                   label: l10n.connectPhoneTitle,
                   onTap: () => context.pushNamed('connect'),
                 ),
@@ -174,8 +172,8 @@ class _ServerRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final mine = ref.watch(serverStatusProvider).valueOrNull != null;
-    return SettingsRow(
-      icon: const AppIcon(name: 'server'),
+    return LinkRow(
+      icon: 'server',
       label: l10n.accountServerRow,
       value: Uri.tryParse(ApiConfig.baseUrl)?.host ?? ApiConfig.baseUrl,
       subtitle: switch (ref.watch(serverFitProvider)) {

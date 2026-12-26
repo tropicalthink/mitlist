@@ -1189,7 +1189,7 @@ class _KitchenLinks extends ConsumerWidget {
       children: [
         LinkRow(
           icon: 'calendarDays',
-          title: l10n.recipeQuickMealPlan,
+          label: l10n.recipeQuickMealPlan,
           value: l10n.recipeQuickMealPlanDesc(mealCount),
           onTap: groupId == null ? null : onMealPlan,
         ),
@@ -1197,7 +1197,7 @@ class _KitchenLinks extends ConsumerWidget {
           const AppDivider(),
           LinkRow(
             icon: 'squares2x2',
-            title: l10n.recipeQuickCookbooks,
+            label: l10n.recipeQuickCookbooks,
             value: l10n.recipeQuickCookbooksDesc(collectionCount),
             onTap: onCookbooks,
           ),

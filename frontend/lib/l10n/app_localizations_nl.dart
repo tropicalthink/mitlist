@@ -2548,27 +2548,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountCreateFullAccount => 'Volledig account aanmaken';
 
   @override
-  String get accountExportEverything => 'Al mijn gegevens (JSON)';
+  String get accountExportEverything => 'Al mijn gegevens';
 
   @override
   String get accountExportUnsupported =>
       'Deze server biedt nog geen export van al je gegevens.';
 
   @override
-  String get accountExportCSV => 'Uitgaven exporteren (CSV)';
-
-  @override
-  String get accountShareJSON => 'Uitgaven delen (JSON)';
-
-  @override
-  String get accountCopyJSON => 'Uitgaven kopiëren (JSON)';
-
-  @override
-  String get accountExportCalendar => 'Agenda exporteren (.ics)';
-
-  @override
-  String get accountJSONCopied =>
-      'Uitgaven (JSON) gekopieerd naar het klembord';
+  String get accountExportCalendar => 'Agenda';
 
   @override
   String get accountCreateAccountTitle => 'Maak je account aan';
@@ -4520,13 +4507,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetGroupSettingsSaveZones => 'Zones opslaan';
 
   @override
-  String get sheetGroupSettingsMembersLabel => 'Leden';
-
-  @override
   String get sheetGroupSettingsFormerMembersLabel => 'Voormalige leden';
-
-  @override
-  String get sheetGroupSettingsFormerMember => 'Niet meer in het huishouden';
 
   @override
   String sheetGroupSettingsVeryBigNote(int count) {
@@ -4581,11 +4562,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsInvite => 'Uitnodigen';
-
-  @override
-  String sheetGroupSettingsRemoveMemberTooltip(String name) {
-    return '$name verwijderen';
-  }
 
   @override
   String get tonightRecipe => 'Recept';
@@ -7061,14 +7037,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sharedCalendarsIntro =>
-      'Koppel je agenda\'s zodat je huishouden ziet wanneer je bezet of weg bent. Er wordt niets gedeeld tot je dat hieronder per huishouden kiest.';
+      'Je huishouden ziet wanneer je bezet of weg bent. Er wordt niets gedeeld tot je het kiest.';
 
   @override
   String get sharedCalendarsNoHouseholds =>
       'Sluit je aan bij een huishouden of maak er een aan om een agenda te delen.';
-
-  @override
-  String get sharedCalendarsEmpty => 'Nog geen agenda\'s gekoppeld.';
 
   @override
   String get sharedCalendarsKindThisPhone => 'Op deze telefoon';
@@ -7143,11 +7116,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sharedCalendarsAddPhoneDesc =>
-      'Alle accounts op deze telefoon: Google, iCloud, Outlook en meer. Ze worden op de telefoon gelezen; alleen wat je deelt, verlaat de telefoon.';
+      'Google, iCloud, Outlook en meer. Alleen wat je deelt verlaat je telefoon.';
 
   @override
   String get sharedCalendarsAddLinkDesc =>
-      'Plak een privé-iCal-link uit Google, iCloud of Outlook. Werkt op elk apparaat.';
+      'Een privé iCal-link van Google, iCloud of Outlook.';
 
   @override
   String get sharedCalendarsAddedNotShared =>
@@ -7183,11 +7156,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'De afspraken verdwijnen uit elke huishoudagenda. Je agenda zelf verandert niet.';
 
   @override
-  String get sharedCalendarsUpcomingTitle => 'Komende afspraken';
+  String get sharedCalendarsUpcomingTitle => 'Wat het huishouden ziet';
 
   @override
   String get sharedCalendarsUpcomingIntro =>
-      'Wat huisgenoten van je komende twee weken zien. Tik op een afspraak om hem te verbergen of meer of minder te tonen. Een terugkerende afspraak telt als één.';
+      'Je komende twee weken. Tik op een afspraak om er meer of minder van te tonen.';
 
   @override
   String get sharedCalendarsUpcomingFailed =>
@@ -8603,11 +8576,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get memberListShowFewer => 'Minder tonen';
 
   @override
-  String sheetGroupSettingsFormerMembersCount(int count) {
-    return 'Voormalige leden ($count)';
-  }
-
-  @override
   String get expenseCreationSplitEveryone => 'Iedereen';
 
   @override
@@ -9137,11 +9105,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get handoverPageTitle => 'Ander apparaat';
-
-  @override
-  String handoverRowValue(String name) {
-    return 'Je telefoon of computer, en je blijft $name';
-  }
 
   @override
   String handoverIntroPhoneBrowser(String name) {
@@ -10552,4 +10515,15 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get accountExportExpenses => 'Uitgaven';
+
+  @override
+  String memberMenuLabel(String name) {
+    return 'Meer over $name';
+  }
+
+  @override
+  String get memberStayMenu => 'Laatste dag instellen';
 }

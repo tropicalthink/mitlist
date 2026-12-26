@@ -2378,24 +2378,8 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
-  "accountExportEverything": "Todos mis datos (JSON)",
+  "accountExportEverything": "Todos mis datos",
   "accountExportUnsupported": "Este servidor aún no ofrece exportar todos tus datos.",
-  "accountExportCSV": "Exportar gastos (CSV)",
-  "@accountExportCSV": {
-    "description": "Menu row: export expenses as CSV"
-  },
-  "accountShareJSON": "Compartir gastos (JSON)",
-  "@accountShareJSON": {
-    "description": "Menu row: share expenses as JSON"
-  },
-  "accountCopyJSON": "Copiar gastos (JSON)",
-  "@accountCopyJSON": {
-    "description": "Menu row: copy expenses JSON"
-  },
-  "accountJSONCopied": "Gastos en JSON copiados al portapapeles",
-  "@accountJSONCopied": {
-    "description": "Snackbar when JSON is copied"
-  },
   "accountCreateAccountTitle": "Crea tu cuenta",
   "@accountCreateAccountTitle": {
     "description": "Bottom sheet title for account creation"
@@ -4346,12 +4330,7 @@
       }
     }
   },
-  "sheetGroupSettingsMembersLabel": "Miembros",
   "sheetGroupSettingsFormerMembersLabel": "Antiguos miembros",
-  "sheetGroupSettingsFormerMember": "Ya no forma parte del hogar",
-  "@sheetGroupSettingsMembersLabel": {
-    "description": "Section label for household members"
-  },
   "sheetGroupSettingsName": "Nombre del hogar",
   "@sheetGroupSettingsName": {
     "description": "Name input label"
@@ -4363,15 +4342,6 @@
   "sheetGroupSettingsRemoveMemberConfirm": "¿Quitar a {name} de este hogar?",
   "@sheetGroupSettingsRemoveMemberConfirm": {
     "description": "Confirmation dialog body for removing a member",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "sheetGroupSettingsRemoveMemberTooltip": "Quitar a {name}",
-  "@sheetGroupSettingsRemoveMemberTooltip": {
-    "description": "Tooltip to remove a member",
     "placeholders": {
       "name": {
         "type": "String"
@@ -4688,7 +4658,7 @@
   "openInAppButton": "Abrir en mitlist",
   "recipeShareCopied": "Enlace copiado",
   "recipeShareSubject": "{title} en mitlist",
-  "accountExportCalendar": "Exportar calendario (.ics)",
+  "accountExportCalendar": "Calendario",
   "billingAutoRenewDisclosure": "El pago se carga a tu cuenta de la tienda. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes de que termine el periodo actual. Gestiónala o cancélala en tu cuenta de App Store o Google Play.",
   "billingProcessing": "Procesando tu compra…",
   "billingPurchased": "Premium está activo. Gracias.",
@@ -5115,9 +5085,8 @@
   "calendarShareHintAction": "Compartir mi calendario",
   "sharedCalendarsTitle": "Calendarios compartidos",
   "sharedCalendarsAccountRowValue": "Muestra al hogar cuándo estás ocupado",
-  "sharedCalendarsIntro": "Conecta tus calendarios para que tu hogar vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para un hogar.",
+  "sharedCalendarsIntro": "Tu hogar ve cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas.",
   "sharedCalendarsNoHouseholds": "Únete a un hogar o crea uno para compartir un calendario.",
-  "sharedCalendarsEmpty": "Aún no hay calendarios conectados.",
   "sharedCalendarsKindThisPhone": "En este teléfono",
   "sharedCalendarsKindOtherPhone": "En otro teléfono",
   "sharedCalendarsKindLink": "Enlace de calendario",
@@ -5138,8 +5107,8 @@
   "sharedCalendarsExplainNone": "{household} no ve nada de este calendario.",
   "sharedCalendarsAdd": "Añadir un calendario",
   "sharedCalendarsAddPhone": "Calendarios de este teléfono",
-  "sharedCalendarsAddPhoneDesc": "Todas las cuentas de este teléfono: Google, iCloud, Outlook y más. Se leen en el teléfono; solo sale lo que compartes.",
-  "sharedCalendarsAddLinkDesc": "Pega un enlace iCal privado de Google, iCloud u Outlook. Funciona en todos los dispositivos.",
+  "sharedCalendarsAddPhoneDesc": "Google, iCloud, Outlook y más. Solo lo que compartes sale del móvil.",
+  "sharedCalendarsAddLinkDesc": "Un enlace iCal privado de Google, iCloud u Outlook.",
   "sharedCalendarsAddedNotShared": "Calendario añadido. Elige abajo qué ve cada hogar.",
   "sharedCalendarsPhoneDefaultName": "Este teléfono",
   "sharedCalendarsPermissionDeniedTitle": "El acceso al calendario está desactivado",
@@ -5149,8 +5118,8 @@
   "sharedCalendarsRenameTitle": "Cambiar nombre",
   "sharedCalendarsRemoveTitle": "¿Quitar {name}?",
   "sharedCalendarsRemoveBody": "Sus eventos desaparecen de todos los calendarios del hogar. Tu calendario no cambia.",
-  "sharedCalendarsUpcomingTitle": "Próximos eventos",
-  "sharedCalendarsUpcomingIntro": "Lo que ve tu hogar de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.",
+  "sharedCalendarsUpcomingTitle": "Lo que ve el hogar",
+  "sharedCalendarsUpcomingIntro": "Tus próximas dos semanas. Toca un evento para mostrar más o menos.",
   "sharedCalendarsUpcomingFailed": "No se pudieron cargar los próximos eventos.",
   "sharedCalendarsUpcomingEmpty": "No hay próximos eventos en tus calendarios compartidos.",
   "sharedCalendarsSeesDetails": "{households}: título y hora",
@@ -5463,7 +5432,6 @@
   "memberSearchNoMatch": "Nadie con ese nombre",
   "memberListShowAll": "Mostrar los {count}",
   "memberListShowFewer": "Mostrar menos",
-  "sheetGroupSettingsFormerMembersCount": "Antiguos miembros ({count})",
   "expenseCreationSplitEveryone": "Todos",
   "expenseCreationSplitNoOne": "Nadie",
   "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Sin datos de 1 más} other{Sin datos de {count} más}}",
@@ -5575,7 +5543,6 @@
   "saveAccountBody": "Guarda tu cuenta para poder volver a entrar desde un móvil nuevo. Tus listas se quedan como están.",
   "handoverTitle": "mitlist en otro dispositivo",
   "handoverPageTitle": "Otro dispositivo",
-  "handoverRowValue": "Tu móvil u ordenador, y sigues siendo {name}",
   "handoverIntroPhoneBrowser": "Instala la app, vuelve aquí y ábrela. Sigues como {name}, con todo lo que tienes aquí.",
   "handoverIntroScan": "Escanea esto con la cámara de tu móvil. Allí sigues como {name}, con todo lo que tienes aquí.",
   "handoverIntroApp": "En un ordenador, abre {address}, elige «{signIn}» y luego «{device}», y escribe este código.",
@@ -5876,5 +5843,8 @@
   "serverCheckUnknown": "No se pudo comprobar ahora.",
   "listSortLastUsed": "Último uso",
   "listOlder": "{count, plural, =1{1 lista anterior} other{{count} listas anteriores}}",
-  "repeatingBills": "{count, plural, =1{1 factura} other{{count} facturas}}"
+  "repeatingBills": "{count, plural, =1{1 factura} other{{count} facturas}}",
+  "accountExportExpenses": "Gastos",
+  "memberMenuLabel": "Más sobre {name}",
+  "memberStayMenu": "Fijar el último día"
 }

@@ -4055,7 +4055,7 @@ abstract class AppLocalizations {
   /// Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file
   ///
   /// In en, this message translates to:
-  /// **'All my data (JSON)'**
+  /// **'All my data'**
   String get accountExportEverything;
 
   /// Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)
@@ -4064,35 +4064,11 @@ abstract class AppLocalizations {
   /// **'This server doesn\'t offer exporting all your data yet.'**
   String get accountExportUnsupported;
 
-  /// Menu row: export expenses as CSV
-  ///
-  /// In en, this message translates to:
-  /// **'Export expenses (CSV)'**
-  String get accountExportCSV;
-
-  /// Menu row: share expenses as JSON
-  ///
-  /// In en, this message translates to:
-  /// **'Share expenses (JSON)'**
-  String get accountShareJSON;
-
-  /// Menu row: copy expenses JSON
-  ///
-  /// In en, this message translates to:
-  /// **'Copy expenses (JSON)'**
-  String get accountCopyJSON;
-
   /// Menu row: export the household calendar as an iCalendar file
   ///
   /// In en, this message translates to:
-  /// **'Export calendar (.ics)'**
+  /// **'Calendar'**
   String get accountExportCalendar;
-
-  /// Snackbar when JSON is copied
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses JSON copied to clipboard'**
-  String get accountJSONCopied;
 
   /// Bottom sheet title for account creation
   ///
@@ -7448,23 +7424,11 @@ abstract class AppLocalizations {
   /// **'Save zones'**
   String get sheetGroupSettingsSaveZones;
 
-  /// Section label for household members
-  ///
-  /// In en, this message translates to:
-  /// **'Members'**
-  String get sheetGroupSettingsMembersLabel;
-
   /// Section label for people who left or were removed; their history stays
   ///
   /// In en, this message translates to:
   /// **'Former members'**
   String get sheetGroupSettingsFormerMembersLabel;
-
-  /// Subtitle on a former member's tile in place of their role
-  ///
-  /// In en, this message translates to:
-  /// **'No longer in the household'**
-  String get sheetGroupSettingsFormerMember;
 
   /// Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).
   ///
@@ -7549,12 +7513,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite'**
   String get sheetGroupSettingsInvite;
-
-  /// Tooltip to remove a member
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {name}'**
-  String sheetGroupSettingsRemoveMemberTooltip(String name);
 
   /// Fallback recipe title for tonight card
   ///
@@ -11354,7 +11312,7 @@ abstract class AppLocalizations {
   /// Intro on the shared calendars page
   ///
   /// In en, this message translates to:
-  /// **'Connect your calendars so your household can see when you\'re busy or away. Nothing is shared until you choose it for a household below.'**
+  /// **'Your household sees when you\'re busy or away. Nothing is shared until you choose it.'**
   String get sharedCalendarsIntro;
 
   /// Shown when the person has no household
@@ -11362,12 +11320,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join or create a household to share a calendar with it.'**
   String get sharedCalendarsNoHouseholds;
-
-  /// Empty state
-  ///
-  /// In en, this message translates to:
-  /// **'No calendars connected yet.'**
-  String get sharedCalendarsEmpty;
 
   /// Connection kind: this phone's calendars
   ///
@@ -11492,13 +11444,13 @@ abstract class AppLocalizations {
   /// Description of the phone option
   ///
   /// In en, this message translates to:
-  /// **'Every account on this phone: Google, iCloud, Outlook and more. Read on the phone; only what you share leaves it.'**
+  /// **'Google, iCloud, Outlook and more. Only what you share leaves the phone.'**
   String get sharedCalendarsAddPhoneDesc;
 
   /// Description of the link option
   ///
   /// In en, this message translates to:
-  /// **'Paste a private iCal link from Google, iCloud or Outlook. Works on every device.'**
+  /// **'A private iCal link from Google, iCloud or Outlook.'**
   String get sharedCalendarsAddLinkDesc;
 
   /// After adding a link: it is not shared yet
@@ -11558,13 +11510,13 @@ abstract class AppLocalizations {
   /// Upcoming section title
   ///
   /// In en, this message translates to:
-  /// **'Upcoming events'**
+  /// **'What the household sees'**
   String get sharedCalendarsUpcomingTitle;
 
   /// Upcoming section intro
   ///
   /// In en, this message translates to:
-  /// **'What housemates see of your next two weeks. Tap an event to hide it or show more or less of it. A repeating event counts as one.'**
+  /// **'Your next two weeks. Tap an event to show more or less of it.'**
   String get sharedCalendarsUpcomingIntro;
 
   /// Upcoming events failed to load
@@ -13439,12 +13391,6 @@ abstract class AppLocalizations {
   /// **'Show fewer'**
   String get memberListShowFewer;
 
-  /// Folded heading of a big household's former members, with how many
-  ///
-  /// In en, this message translates to:
-  /// **'Former members ({count})'**
-  String sheetGroupSettingsFormerMembersCount(int count);
-
   /// Chip in a big household's expense split that includes every member
   ///
   /// In en, this message translates to:
@@ -14114,12 +14060,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Another device'**
   String get handoverPageTitle;
-
-  /// You: line under that row.
-  ///
-  /// In en, this message translates to:
-  /// **'Your phone or computer, and you stay {name}'**
-  String handoverRowValue(String name);
 
   /// In a phone browser: how to go on in the app on this phone. Two buttons follow, get the app and open the app.
   ///
@@ -15926,6 +15866,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
   String repeatingBills(int count);
+
+  /// Your data > Export: the household's expenses as a file; its kind (CSV) stands at the row's end
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get accountExportExpenses;
+
+  /// Tooltip and spoken name of the menu at the end of a housemate's row in household settings
+  ///
+  /// In en, this message translates to:
+  /// **'More about {name}'**
+  String memberMenuLabel(String name);
+
+  /// In the menu of a row in household settings: when this person moves out
+  ///
+  /// In en, this message translates to:
+  /// **'Set last day'**
+  String get memberStayMenu;
 }
 
 class _AppLocalizationsDelegate

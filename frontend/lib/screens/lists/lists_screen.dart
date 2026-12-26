@@ -966,7 +966,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       : LinkRow(
           key: const ValueKey('lists-older'),
           icon: 'listBullet',
-          title: AppLocalizations.of(context)!.listOlder(older.length),
+          label: AppLocalizations.of(context)!.listOlder(older.length),
           expanded: _showsOlder,
           onTap: () => setState(() => _showsOlder = !_showsOlder),
         );

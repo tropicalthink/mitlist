@@ -16,9 +16,9 @@ import 'package:mitlist/widgets/chip.dart';
 import 'package:mitlist/widgets/list/list_done_section_header.dart';
 import 'package:mitlist/widgets/list/list_suggestion_line.dart';
 import 'package:mitlist/widgets/odometer.dart';
-import 'package:mitlist/widgets/settings_list.dart';
 
 import '../support/semantics_audit.dart';
+import 'package:mitlist/widgets/link_row.dart';
 
 // The shared pieces every screen is built from, worked with keys and heard
 // through a screen reader.
@@ -139,13 +139,13 @@ void main() {
     var on = false;
     await tester.pumpWidget(_app(StatefulBuilder(
       builder: (context, setState) => Column(children: [
-        SettingsRow(label: 'Language', value: 'English', onTap: () => opened++),
-        SettingsRow(
+        LinkRow(label: 'Language', value: 'English', onTap: () => opened++),
+        LinkRow(
           label: 'Share how you use mitlist',
           trailing: Switch(value: on, onChanged: (v) => setState(() => on = v)),
           onTap: () => setState(() => on = !on),
         ),
-        const SettingsRow(label: 'Version', value: '1.1.2'),
+        const LinkRow(label: 'Version', value: '1.1.2'),
       ]),
     )));
     expect(auditSemantics(tester), isEmpty);
