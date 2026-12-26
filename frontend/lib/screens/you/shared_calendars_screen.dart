@@ -1233,26 +1233,24 @@ class _CalendarShares extends StatelessWidget {
           for (final g in groups)
             Padding(
               padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: 84,
-                    child: Text(
+                  if (groups.length > 1) ...[
+                    Text(
                       g.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelLarge,
                     ),
-                  ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Expanded(
-                    child: ShareSegmentedChoice(
-                      keyPrefix: 'share-${calendar.id}-${g.id}',
-                      household: g.name,
-                      value: shareChoiceOf(calendar, g.id),
-                      enabled: !saving,
-                      onChanged: (choice) => onShare(g.id, choice),
-                    ),
+                    const SizedBox(height: MitlistSpacing.xs),
+                  ],
+                  ShareSegmentedChoice(
+                    keyPrefix: 'share-${calendar.id}-${g.id}',
+                    household: g.name,
+                    value: shareChoiceOf(calendar, g.id),
+                    enabled: !saving,
+                    onChanged: (choice) => onShare(g.id, choice),
                   ),
                 ],
               ),
@@ -1287,6 +1285,10 @@ String calendarShareSummary(
     ExternalCalendar calendar, List<Group> groups, AppLocalizations l10n) {
   if (!groups.any((g) => calendar.shareFor(g.id) != null)) {
     return l10n.sharedCalendarsSummaryNotShared;
+  }
+  // With one household its name says nothing.
+  if (groups.length == 1) {
+    return shareChoiceLabel(shareChoiceOf(calendar, groups.single.id), l10n);
   }
   return [
     for (final g in groups)

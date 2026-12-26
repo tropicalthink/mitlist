@@ -884,6 +884,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
     return LayoutBuilder(
       builder: (context, constraints) => _buildPage(
         l10n,
+        wide: constraints.maxWidth >= 900,
         pinInBar: hubBarHoldsPinwall(
           context,
           _data?.name ?? l10n.hubAppBarTitle,
@@ -895,7 +896,80 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
     );
   }
 
-  Widget _buildPage(AppLocalizations l10n, {required bool pinInBar}) {
+  static Widget _column(List<Widget> children) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+
+  /// What waits for the reader; on a wide window the left of two columns.
+  List<Widget> _asks() => [
+        // Someone said the reader moved out
+        // (D-82): their answer comes first.
+        MovedOutAskLine(groupId: _resolvedGroupId!),
+        // A housemate's "That was me" (D-83).
+        MemberClaimLine(groupId: _resolvedGroupId!),
+        NeedsYouSection(
+          groupId: _resolvedGroupId!,
+          me: _me,
+        ),
+        // A guest in a shared household: one quiet
+        // line to save the account (D-79).
+        if (ref.watch(canSaveAccountProvider))
+          SaveAccountLine(
+            groupId: _resolvedGroupId!,
+            inList: false,
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+          ),
+      ];
+
+  /// What the household put up and did.
+  List<Widget> _around(AppLocalizations l10n, {required bool pinInBar}) => [
+        PinwallSection(
+          groupId: _resolvedGroupId!,
+          me: _me,
+          wayIn: !pinInBar,
+        ),
+        // An empty feed is one more section saying
+        // "nothing yet"; it arrives with the first
+        // thing that happens.
+        if (_snapshot!.activities.isNotEmpty || _snapshot!.activityError) ...[
+          const SizedBox(height: MitlistSpacing.lg),
+          ActivityWall(
+            activities: _snapshot!.activities,
+            activityError: _snapshot!.activityError,
+            currentUserId: _me?.id,
+            onSeeAll: () => context.pushNamed(
+              'activityFeed',
+              queryParameters: {
+                'group': _resolvedGroupId!,
+              },
+              extra: _me?.id,
+            ),
+            // Already fetched for the notes'
+            // authors.
+            names: shortMemberNames({
+              for (final m in ref
+                      .watch(boardMembersProvider(_resolvedGroupId!))
+                      .valueOrNull ??
+                  const <GroupMemberProfile>[])
+                m.userId: m.displayName,
+            }),
+            former: {
+              for (final m in ref
+                      .watch(boardMembersProvider(_resolvedGroupId!))
+                      .valueOrNull ??
+                  const <GroupMemberProfile>[])
+                if (!m.isActive) m.userId,
+            },
+          ),
+        ],
+      ];
+
+  Widget _buildPage(
+    AppLocalizations l10n, {
+    required bool pinInBar,
+    required bool wide,
+  }) {
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
@@ -975,68 +1049,25 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                               padding: const EdgeInsets.all(MitlistSpacing.md),
                               sliver: SliverList(
                                 delegate: SliverChildListDelegate([
-                                  // Someone said the reader moved out
-                                  // (D-82): their answer comes first.
-                                  MovedOutAskLine(groupId: _resolvedGroupId!),
-                                  // A housemate's "That was me" (D-83).
-                                  MemberClaimLine(groupId: _resolvedGroupId!),
-                                  NeedsYouSection(
-                                    groupId: _resolvedGroupId!,
-                                    me: _me,
-                                  ),
-                                  // A guest in a shared household: one quiet
-                                  // line to save the account (D-79).
-                                  if (ref.watch(canSaveAccountProvider))
-                                    SaveAccountLine(
-                                      groupId: _resolvedGroupId!,
-                                      inList: false,
-                                      padding: const EdgeInsets.only(
-                                          bottom: MitlistSpacing.md),
-                                    ),
-                                  PinwallSection(
-                                    groupId: _resolvedGroupId!,
-                                    me: _me,
-                                    wayIn: !pinInBar,
-                                  ),
-                                  // An empty feed is one more section saying
-                                  // "nothing yet"; it arrives with the first
-                                  // thing that happens.
-                                  if (_snapshot!.activities.isNotEmpty ||
-                                      _snapshot!.activityError) ...[
-                                    const SizedBox(height: MitlistSpacing.lg),
-                                    ActivityWall(
-                                      activities: _snapshot!.activities,
-                                      activityError: _snapshot!.activityError,
-                                      currentUserId: _me?.id,
-                                      onSeeAll: () => context.pushNamed(
-                                        'activityFeed',
-                                        queryParameters: {
-                                          'group': _resolvedGroupId!,
-                                        },
-                                        extra: _me?.id,
-                                      ),
-                                      // Already fetched for the notes'
-                                      // authors.
-                                      names: shortMemberNames({
-                                        for (final m in ref
-                                                .watch(boardMembersProvider(
-                                                    _resolvedGroupId!))
-                                                .valueOrNull ??
-                                            const <GroupMemberProfile>[])
-                                          m.userId: m.displayName,
-                                      }),
-                                      former: {
-                                        for (final m in ref
-                                                .watch(boardMembersProvider(
-                                                    _resolvedGroupId!))
-                                                .valueOrNull ??
-                                            const <GroupMemberProfile>[])
-                                          if (!m.isActive) m.userId,
-                                      },
-                                    ),
+                                  if (wide)
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(child: _column(_asks())),
+                                        const SizedBox(
+                                            width: MitlistSpacing.xl),
+                                        Expanded(
+                                            child: _column(_around(l10n,
+                                                pinInBar: pinInBar))),
+                                      ],
+                                    )
+                                  else ...[
+                                    ..._asks(),
+                                    ..._around(l10n, pinInBar: pinInBar),
                                   ],
-                                  // Clear the Quick add FAB so it never sits
-                                  // on the last activity row.
+                                  // Clear the add button so it never sits on
+                                  // the last activity row.
                                   const SizedBox(
                                       height: MitlistSpacing.fabClearance),
                                 ]),

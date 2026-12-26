@@ -93,7 +93,13 @@ class WeekDayHead extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
           child: Row(
             children: [
-              Expanded(child: words),
+              Expanded(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+                  child: words,
+                ),
+              ),
               if (end != null) end,
             ],
           ),
@@ -109,7 +115,7 @@ class WeekDayHead extends StatelessWidget {
         child: line(
           words: words,
           end: SizedBox.square(
-            dimension: MitlistSpacing.space12,
+            dimension: MitlistSpacing.space10,
             child: Center(child: plus),
           ),
         ),

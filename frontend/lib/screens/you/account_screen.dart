@@ -771,7 +771,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             value: active.memberCount == null
                 ? null
                 : l10n.commonMember(active.memberCount!),
-            semanticsLabel: '${active.name}, ${l10n.hubHouseholdSettings}',
+            subtitle: l10n.hubHouseholdSettings,
             onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
           ),
         if (_households.length >= 2)

@@ -1010,7 +1010,7 @@ void main() {
     ]) {
       expect(find.text(row), findsOneWidget, reason: row);
     }
-    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Expenses'), findsNothing);
     expect(find.text('Improve offline handwriting OCR'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
 
@@ -1032,9 +1032,9 @@ void main() {
         ),
       ],
     );
-    expect(find.text('All my data (JSON)'), findsOneWidget);
-    expect(find.text('Export expenses (CSV)'), findsOneWidget);
-    expect(find.text('Export calendar (.ics)'), findsOneWidget);
+    expect(find.text('All my data'), findsOneWidget);
+    expect(find.text('Expenses'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
     await tester.ensureVisible(find.text('Delete account'));
     expect(find.text('Delete account'), findsOneWidget);
@@ -1060,7 +1060,8 @@ void main() {
 
     final household = find.text('Test Household');
     expect(household, findsOneWidget);
-    expect(find.text('Household settings · 2 members'), findsOneWidget);
+    expect(find.text('Household settings'), findsOneWidget);
+    expect(find.text('2 members'), findsOneWidget);
     // Above every person-level row and the About links.
     final householdY = tester.getTopLeft(household).dy;
     for (final below in [
@@ -1089,9 +1090,9 @@ void main() {
       ],
     );
     await _pumpAfter(tester);
-    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Expenses'), findsNothing);
 
-    await tester.tap(find.text('All my data (JSON)'));
+    await tester.tap(find.text('All my data'));
     await _pumpAfter(tester);
     expect(authService.exportCalls, 1);
   });
