@@ -285,7 +285,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         _thanks = null;
         _open = null;
         _about = null;
-        _suggests = false;
+        // With nothing there yet the few to press stay.
+        _suggests = _current.isEmpty;
         _writeAnew();
       });
 
@@ -441,10 +442,14 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   Future<void> _savedPeople(String gid) async {
     try {
       final service = await ref.read(groupServiceProviderAsync.future);
-      final (me, members) = await (
-        ref.read(currentUserIdProvider.future),
-        ResponseCacheInterceptor.savedOnly(() => service.listMembers(gid)),
-      ).wait;
+      // Who reads it is on the device too. Where it is not, the note does not
+      // wait for the server to say.
+      String? me;
+      unawaited(ref
+          .read(currentUserIdProvider.future)
+          .then((id) => me = id, onError: (Object _) => null));
+      final members = await ResponseCacheInterceptor.savedOnly(
+          () => service.listMembers(gid));
       if (!mounted || _groupId != gid || _members.isNotEmpty) return;
       setState(() {
         _myUserId = me;

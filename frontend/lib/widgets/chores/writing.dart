@@ -183,22 +183,29 @@ class SentenceBlank extends StatelessWidget {
       expanded: open,
       label: '$what: $words',
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: MitlistSpacing.space8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-          child: Underlined(
-            broken: !open,
-            color: open ? theme.colorScheme.primary : theme.colorScheme.outline,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Text(
-                words,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: open
-                    ? style.copyWith(
-                        color: MitlistTones.of(context).primaryText)
-                    : style,
+        // A short word has a finger's width too; its line stays its own.
+        constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
+            child: Underlined(
+              broken: !open,
+              color:
+                  open ? theme.colorScheme.primary : theme.colorScheme.outline,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Text(
+                  words,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: open
+                      ? style.copyWith(
+                          color: MitlistTones.of(context).primaryText)
+                      : style,
+                ),
               ),
             ),
           ),

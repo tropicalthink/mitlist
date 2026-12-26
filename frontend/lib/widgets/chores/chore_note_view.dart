@@ -101,6 +101,7 @@ class _Carried {
     required this.key,
     required this.picture,
     required this.grip,
+    required this.reach,
     required Offset at,
   }) : at = ValueNotifier(at);
 
@@ -113,6 +114,10 @@ class _Carried {
 
   /// Its top left, in global coordinates.
   final ValueNotifier<Offset> at;
+
+  /// From the top left of its place in the note, which a finger can press a
+  /// little above and below the words, to its own.
+  final Offset reach;
   String? over;
 }
 
@@ -213,8 +218,9 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     final box = from.findRenderObject();
     final overlay = Overlay.maybeOf(context);
     if (box is! RenderBox || !box.hasSize || overlay == null) return;
-    final at = box.localToGlobal(Offset.zero);
     final mark = _mark(chore, box.size.width + 1, _styleOf(chore));
+    final reach = Offset(0, _reachOf(mark.at));
+    final at = box.localToGlobal(reach);
     final theme = Theme.of(context);
     late final _Carried carried;
     final picture = OverlayEntry(builder: (context) {
@@ -255,6 +261,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       picture: picture,
       grip: finger - at,
       at: at,
+      reach: reach,
     );
     overlay.insert(picture);
     MomentDirector.of(context).press();
@@ -288,7 +295,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     if (carried == null) return;
     final to = carried.over;
     if (to != null) {
-      _from = {carried.key: carried.at.value};
+      _from = {carried.key: carried.at.value - carried.reach};
       _putDown();
       widget.onGive!(carried.chore, to);
       return;
@@ -317,7 +324,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       if (element.widget.key == carried.key) {
         final box = element.findRenderObject();
         if (box is RenderBox && box.attached) {
-          found = box.localToGlobal(Offset.zero);
+          found = box.localToGlobal(carried.reach);
         }
         return;
       }
@@ -726,6 +733,11 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     );
   }
 
+  /// How far above and below its line a name can be pressed: a finger's
+  /// height, where the lines stand closer than that.
+  static double _reachOf(MarkedLines at) =>
+      math.max(0, (MitlistSpacing.space11 - at.box.height) / 2);
+
   /// A chore that can be done here.
   Widget _live(
     AppLocalizations l10n,
@@ -761,15 +773,18 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                             : l10n.choreNoteGive(people.called(l10n, to)),
                       ): () => give(chore, to),
               },
-        child: MarkedWords(
-          words: mark.words,
-          at: mark.at,
-          marker: mark.marker,
-          seed: mark.seed,
-          closed: closed,
-          crossed: pen != null,
-          pen: pen,
-          onCrossed: () => widget.onCrossed?.call(chore.id),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: _reachOf(mark.at)),
+          child: MarkedWords(
+            words: mark.words,
+            at: mark.at,
+            marker: mark.marker,
+            seed: mark.seed,
+            closed: closed,
+            crossed: pen != null,
+            pen: pen,
+            onCrossed: () => widget.onCrossed?.call(chore.id),
+          ),
         ),
       );
       if (give != null && people.together) {
