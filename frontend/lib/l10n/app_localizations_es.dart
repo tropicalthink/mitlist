@@ -4113,8 +4113,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubActivityTitle => 'Actividad';
 
   @override
-  String get hubActivityEmpty =>
-      'Aún no hay actividad.\nAquí aparecerá lo que pase en tu hogar.';
+  String get hubActivityEmpty => 'Aún no hay actividad';
 
   @override
   String get hubActivityError =>
@@ -10499,4 +10498,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shoppingTripOtherLists => 'En otras listas';
+
+  @override
+  String get hubActivityEmptyDesc => 'Aquí verás lo que pasa en tu hogar.';
 }

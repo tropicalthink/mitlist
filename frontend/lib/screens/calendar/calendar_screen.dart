@@ -1564,7 +1564,7 @@ class _EmptyRange extends StatelessWidget {
             ? null
             : AppButton(
                 text: l10n.calendarPlanMeal,
-                variant: AppButtonVariant.outline,
+                variant: AppButtonVariant.ghost,
                 onPressed: onPlanMeal,
               ),
       ),

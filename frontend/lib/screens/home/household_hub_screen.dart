@@ -63,6 +63,7 @@ import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
 import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -710,57 +711,63 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
               ],
-              actionTile(
-                iconName: 'addHomeOutline',
-                label: l10n.hubCreateHousehold,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    final created = await CreateHouseholdSheet.show(hubContext);
-                    await onCreateResult(created);
-                  });
-                },
-              ),
-              actionTile(
-                iconName: 'key',
-                label: l10n.hubJoinHousehold,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    final joined = await JoinHouseholdSheet.show(hubContext);
-                    await onJoinResult(joined);
-                  });
-                },
-              ),
-              actionTile(
-                iconName: 'userPlus',
-                label: l10n.hubInviteToHousehold,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    await InviteHouseholdSheet.show(
-                      hubContext,
-                      groupId: _resolvedGroupId!,
-                    );
-                  });
-                },
-              ),
-              actionTile(
-                iconName: 'cog6Tooth',
-                label: l10n.hubHouseholdSettings,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    await GroupSettingsSheet.show(
-                      hubContext,
-                      groupId: _resolvedGroupId!,
-                    );
-                  });
-                },
+              RowGroup(
+                children: [
+                  actionTile(
+                    iconName: 'addHomeOutline',
+                    label: l10n.hubCreateHousehold,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        final created =
+                            await CreateHouseholdSheet.show(hubContext);
+                        await onCreateResult(created);
+                      });
+                    },
+                  ),
+                  actionTile(
+                    iconName: 'key',
+                    label: l10n.hubJoinHousehold,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        final joined =
+                            await JoinHouseholdSheet.show(hubContext);
+                        await onJoinResult(joined);
+                      });
+                    },
+                  ),
+                  actionTile(
+                    iconName: 'userPlus',
+                    label: l10n.hubInviteToHousehold,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        await InviteHouseholdSheet.show(
+                          hubContext,
+                          groupId: _resolvedGroupId!,
+                        );
+                      });
+                    },
+                  ),
+                  actionTile(
+                    iconName: 'cog6Tooth',
+                    label: l10n.hubHouseholdSettings,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        await GroupSettingsSheet.show(
+                          hubContext,
+                          groupId: _resolvedGroupId!,
+                        );
+                      });
+                    },
+                  ),
+                ],
               ),
             ],
           );

@@ -401,7 +401,9 @@ class _RecurringExpensesScreenState
           if (i > 0) const AppDivider(),
           _RecurringRow(
             item: item,
-            payerName: _userLabels[item.payerId] ?? '',
+            payerName: item.payerId == me
+                ? AppLocalizations.of(context)!.activityYou
+                : _userLabels[item.payerId] ?? '',
             formatFrequency: _formatFrequency,
             onEdit: () => _openSheet(existing: item),
             onToggle: () => _toggleActive(item),

@@ -37,6 +37,10 @@ class WeeklySummaryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.weeklySummaryTitle,
+        // Opened from a notification there is no page under it.
+        leading: MitlistBackButton(
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.goNamed('home')),
       ),
       body: AppRefresh(
         onRefresh: () async {

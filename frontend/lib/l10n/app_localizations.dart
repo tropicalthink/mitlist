@@ -6749,7 +6749,7 @@ abstract class AppLocalizations {
   /// Activity wall empty state
   ///
   /// In en, this message translates to:
-  /// **'Nothing happening yet.\nActivity from your household will appear here.'**
+  /// **'Nothing happening yet'**
   String get hubActivityEmpty;
 
   /// Activity wall load error
@@ -15842,6 +15842,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On other lists'**
   String get shoppingTripOtherLists;
+
+  /// Under "Nothing happening yet" on the household's feed
+  ///
+  /// In en, this message translates to:
+  /// **'What your household does shows up here.'**
+  String get hubActivityEmptyDesc;
 }
 
 class _AppLocalizationsDelegate

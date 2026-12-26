@@ -1642,7 +1642,7 @@
   "@expenseDetailRemoving": {
     "description": "Label while removing receipt"
   },
-  "hubActivityEmpty": "Noch nichts los.\nAktivitäten aus deinem Haushalt erscheinen hier.",
+  "hubActivityEmpty": "Noch nichts los",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -3165,5 +3165,6 @@
   "memberMenuLabel": "Mehr zu {name}",
   "memberStayMenu": "Letzten Tag festlegen",
   "notifPrefAppBarTitle": "Push und E-Mail",
-  "shoppingTripOtherLists": "Auf anderen Listen"
+  "shoppingTripOtherLists": "Auf anderen Listen",
+  "hubActivityEmptyDesc": "Was dein Haushalt macht, steht hier."
 }

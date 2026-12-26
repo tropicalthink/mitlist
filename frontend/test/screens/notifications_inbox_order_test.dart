@@ -21,6 +21,8 @@ import 'package:mitlist/services/notification_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mitlist/models/finance_models.dart';
+import 'package:mitlist/providers/finance_provider.dart';
 
 // plans/051 finding 17: what needs an answer leads the inbox, and a run of
 // updates to one list reads as one row.
@@ -56,6 +58,11 @@ Map<String, dynamic> _listUpdate(String id, String actor, DateTime at) => {
     };
 
 class _Server implements HttpClientAdapter {
+  _Server({this.read = false});
+
+  /// The payment's news was read on an earlier visit.
+  final bool read;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -82,8 +89,8 @@ class _Server implements HttpClientAdapter {
               'type': 'settlement_requested',
               'title': 'Settlement to confirm',
               'body': 'Jonas says they paid you 20.00 EUR.',
-              'data': <String, dynamic>{},
-              'is_read': false,
+              'data': <String, dynamic>{'id': 'payment'},
+              'is_read': read,
               'created_at': ago(8).toUtc().toIso8601String(),
             },
           ]
@@ -107,12 +114,12 @@ class _QuietSse extends SseService {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('settlements to confirm lead; one list reads as one row',
-      (tester) async {
+  Future<void> open(WidgetTester tester,
+      {bool read = false, SettlementStatus? payment}) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test/api/v1'))
-      ..httpClientAdapter = _Server();
+      ..httpClientAdapter = _Server(read: read);
     final db = AppDatabase(drift.DatabaseConnection(
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
@@ -122,6 +129,20 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         dioProvider.overrideWithValue(dio),
+        cachedSettlementsByGroupProvider
+            .overrideWith((ref, groupId) => Stream.value([
+                  if (payment != null)
+                    Settlement(
+                      id: 'payment',
+                      groupId: groupId,
+                      fromUserId: 'jonas',
+                      toUserId: 'me',
+                      amount: 2000,
+                      status: payment,
+                      createdBy: 'jonas',
+                      createdAt: DateTime.utc(2026, 1, 1),
+                    ),
+                ])),
         cachedGroupsProvider.overrideWith((ref) async => [
               Group(
                 id: _groupId,
@@ -150,6 +171,11 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
+  }
+
+  testWidgets('settlements to confirm lead; one list reads as one row',
+      (tester) async {
+    await open(tester);
 
     // Another thing happened in between; the list is said once all the same.
     expect(
@@ -161,5 +187,16 @@ void main() {
     final settle = tester.getTopLeft(find.text('Settlement to confirm'));
     final list = tester.getTopLeft(find.textContaining('others added'));
     expect(settle.dy, lessThan(list.dy));
+  });
+
+  testWidgets('a payment waits until it is answered, not until it was read',
+      (tester) async {
+    await open(tester, read: true, payment: SettlementStatus.pending);
+    expect(find.text('Needs you'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, payment: SettlementStatus.confirmed);
+    expect(find.text('Needs you'), findsNothing);
+    expect(find.text('Settlement to confirm'), findsOneWidget);
   });
 }

@@ -41,6 +41,8 @@ import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/whole_words.dart';
 import '../../moments/pieces/ink_strike_text.dart';
+import '../../models/finance_models.dart';
+import '../../providers/finance_provider.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -388,8 +390,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return l10n.notificationsTimeHours(ago.inHours);
   }
 
-  /// The inbox from top to bottom: new payments that wait for an answer
-  /// first, then everything else under its day.
+  /// The inbox from top to bottom: payments that wait for an answer first,
+  /// then everything else under its day.
   List<Object> _buildEntries(AppLocalizations l10n) {
     // A household the person has left is no longer theirs to open: its
     // notifications leave the inbox (the server stops sending them too).
@@ -400,8 +402,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           groupId == _noHousehold ||
           _isYourHousehold(groupId);
     });
-    bool asks(NotificationModel n) =>
-        n.type == 'settlement_requested' && _new.contains(n.id);
+    // A payment waits until it is answered, not until it was read. One the
+    // device knows nothing about waits while its news is new.
+    bool asks(NotificationModel n) {
+      if (n.type != 'settlement_requested') return false;
+      final payment = notificationData(n)?['id'];
+      final answer = ref
+          .watch(cachedSettlementsByGroupProvider(n.groupId ?? ''))
+          .valueOrNull
+          ?.where((s) => s.id == payment)
+          .firstOrNull
+          ?.status;
+      return answer == null
+          ? _new.contains(n.id)
+          : answer == SettlementStatus.pending;
+    }
+
     final entries = <Object>[];
     final asking = shown.where(asks).toList();
     if (asking.isNotEmpty) {

@@ -3854,7 +3854,7 @@
   "@expenseDetailView": {
     "description": "View action label"
   },
-  "hubActivityEmpty": "Nog niets gebeurd.\nActiviteit van je huishouden verschijnt hier.",
+  "hubActivityEmpty": "Nog niets gebeurd",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -5821,5 +5821,6 @@
   "memberMenuLabel": "Meer over {name}",
   "memberStayMenu": "Laatste dag instellen",
   "notifPrefAppBarTitle": "Push en e-mail",
-  "shoppingTripOtherLists": "Op andere lijsten"
+  "shoppingTripOtherLists": "Op andere lijsten",
+  "hubActivityEmptyDesc": "Wat je huishouden doet, staat hier."
 }

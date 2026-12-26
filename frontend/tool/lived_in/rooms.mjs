@@ -45,7 +45,7 @@ export const screens = [
   { name: 'money-settle', path: '/money', do: (h) => h.tap(h.word('expenseTabSettlements')), after: (h) => h.tap(h.word('expenseTabTimeline')) },
   { name: 'money-pay', path: '/money', do: async (h) => { await h.tap(h.word('expenseTabSettlements')); await h.tap(h.word('expenseRecordShort')); } },
   { name: 'money-why', path: '/money', do: (h) => h.tap(new RegExp('^' + h.word('expenseYouAreOwed') + '|^' + h.word('expenseYouOwe'))) },
-  { name: 'money-add', path: '/money', do: (h) => h.tap(h.word('expenseAddExpense')) },
+  { name: 'money-add', path: '/money', do: async (h) => { await h.tap(h.word('expenseTabTimeline')); await h.tap(h.word('expenseAddExpense')); } },
   { name: 'money-expense', path: '/money', do: (h) => h.tap(/^Weihnachtsbaum|Weihnachtsbaum/) },
   { name: 'money-month', path: '/money', do: (h) => h.tap(/^(Dezember|December|décembre|diciembre)/i) },
   { name: 'money-far', path: '/money', do: (h) => h.wheel(2500) },

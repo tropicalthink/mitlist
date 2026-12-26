@@ -1103,6 +1103,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         onLeft: _lineLeft,
         currency: _currency,
         ink: _inkOf,
+        kindOf: _kindOf,
       );
 
   /// Whose hand ticked a line, in the colour their badge has everywhere.
@@ -1602,6 +1603,7 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
             checked: () => lines.isDone(item.id),
             builder: (checked) => ListItemLine(
               item: item,
+              category: lines.kindOf(item),
               checked: checked,
               currency: lines.currency,
               showPicture: true,
@@ -1623,8 +1625,11 @@ class _TripLines {
     required this.onLeft,
     required this.currency,
     required this.ink,
+    required this.kindOf,
   });
 
+  /// What sort of thing a line is, for the picture of one without its own.
+  final String Function(ListItem item) kindOf;
   final bool Function(String itemId) isDone;
   final ValueListenable<int> ticks;
   final LineInk Function(ListItem item) ink;

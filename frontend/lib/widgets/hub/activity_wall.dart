@@ -83,7 +83,7 @@ class ActivityWall extends StatelessWidget {
           )
         else if (activities.isEmpty)
           Text(
-            l10n.hubActivityEmpty,
+            l10n.hubActivityEmptyDesc,
             style: textTheme.bodySmall
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           )

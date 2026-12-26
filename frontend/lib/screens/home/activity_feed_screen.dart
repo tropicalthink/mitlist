@@ -25,6 +25,7 @@ import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/empty_state.dart';
 
 /// Lines per page of the whole feed.
 const activityFeedPageSize = 30;
@@ -193,7 +194,6 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
 
   Widget _body(BuildContext context, AppLocalizations l10n,
       Map<String, String> names, Set<String> former) {
-    final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     const padding = EdgeInsets.all(MitlistSpacing.md);
 
@@ -205,10 +205,11 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
           if (_failed)
             AppAlert(type: AppAlertType.error, message: l10n.hubActivityError)
           else
-            Text(
-              l10n.hubActivityEmpty,
-              style: textTheme.bodyMedium
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            Center(
+              child: AppEmptyState(
+                title: l10n.hubActivityEmpty,
+                description: l10n.hubActivityEmptyDesc,
+              ),
             ),
         ],
       );

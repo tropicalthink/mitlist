@@ -60,6 +60,7 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/member_badge.dart';
 import '../../providers/presence_provider.dart';
+import '../../widgets/chip.dart';
 
 /// You (/you): the person, their household, how the app behaves for them,
 /// their account, and a way to log out. One screen for a typical person:
@@ -1078,22 +1079,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 }
 
-/// A setting's current value in a row's trailing menu: body size, muted,
-/// so it reads as the answer and not as a second label.
-TextStyle? _dropdownValueStyle(BuildContext context) {
-  final theme = Theme.of(context);
-  return theme.textTheme.bodyMedium?.copyWith(
-    color: theme.colorScheme.onSurfaceVariant,
-  );
-}
-
-/// The value a row's menu shows when closed: right-aligned and cut short
-/// with an ellipsis, so a long choice at large text keeps to the row.
-Widget _dropdownValue(String text) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-    );
-
 /// "System" / "Dark · Deutsch": what the display row is set to, in one line.
 String _displaySummary(
   AppLocalizations l10n,
@@ -1125,193 +1110,103 @@ class _DisplaySettings extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _MenuRow(
-          icon: const AppIcon(name: 'sun'),
-          label: l10n.accountAppearance,
-          trailing: DropdownButton<ThemeMode>(
-            style: _dropdownValueStyle(context),
-            value: themeMode,
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            isExpanded: true,
-            selectedItemBuilder: (_) => [
-              _dropdownValue(l10n.accountAppearanceSystem),
-              _dropdownValue(l10n.accountAppearanceLight),
-              _dropdownValue(l10n.accountAppearanceDark),
-            ],
-            items: [
-              DropdownMenuItem(
-                  value: ThemeMode.system,
-                  child: Text(l10n.accountAppearanceSystem)),
-              DropdownMenuItem(
-                  value: ThemeMode.light,
-                  child: Text(l10n.accountAppearanceLight)),
-              DropdownMenuItem(
-                  value: ThemeMode.dark,
-                  child: Text(l10n.accountAppearanceDark)),
-            ],
-            onChanged: (mode) {
-              if (mode != null) {
-                ref.read(themeModeProvider.notifier).set(mode);
-              }
-            },
-          ),
+        _Choices(
+          title: l10n.accountAppearance,
+          choices: {
+            ThemeMode.system: l10n.accountAppearanceSystem,
+            ThemeMode.light: l10n.accountAppearanceLight,
+            ThemeMode.dark: l10n.accountAppearanceDark,
+          },
+          value: themeMode,
+          onChanged: ref.read(themeModeProvider.notifier).set,
         ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'textFields'),
-          label: l10n.accountTextSize,
-          trailing: DropdownButton<TextSizeOption>(
-            style: _dropdownValueStyle(context),
-            value: textSize,
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            isExpanded: true,
-            selectedItemBuilder: (_) => [
-              _dropdownValue(l10n.accountTextSizeSmall),
-              _dropdownValue(l10n.accountTextSizeDefault),
-              _dropdownValue(l10n.accountTextSizeLarge),
-              _dropdownValue(l10n.accountTextSizeExtraLarge),
-            ],
-            items: [
-              DropdownMenuItem(
-                  value: TextSizeOption.small,
-                  child: Text(l10n.accountTextSizeSmall)),
-              DropdownMenuItem(
-                  value: TextSizeOption.defaultSize,
-                  child: Text(l10n.accountTextSizeDefault)),
-              DropdownMenuItem(
-                  value: TextSizeOption.large,
-                  child: Text(l10n.accountTextSizeLarge)),
-              DropdownMenuItem(
-                  value: TextSizeOption.extraLarge,
-                  child: Text(l10n.accountTextSizeExtraLarge)),
-            ],
-            onChanged: (option) {
-              if (option != null) {
-                ref.read(textSizeProvider.notifier).set(option);
-              }
-            },
-          ),
+        _Choices(
+          title: l10n.accountTextSize,
+          choices: {
+            TextSizeOption.small: l10n.accountTextSizeSmall,
+            TextSizeOption.defaultSize: l10n.accountTextSizeDefault,
+            TextSizeOption.large: l10n.accountTextSizeLarge,
+            TextSizeOption.extraLarge: l10n.accountTextSizeExtraLarge,
+          },
+          value: textSize,
+          onChanged: ref.read(textSizeProvider.notifier).set,
         ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'formatBold'),
-          label: l10n.accountBoldText,
-          value: l10n.accountBoldTextHint,
-          onTap: () => ref.read(boldTextProvider.notifier).set(!boldText),
-          trailing: Switch.adaptive(
-            value: boldText,
-            onChanged: (enabled) =>
-                ref.read(boldTextProvider.notifier).set(enabled),
-          ),
+        // Every language under its own name, for whoever cannot read the
+        // one the app is in.
+        _Choices<Locale?>(
+          title: l10n.accountLanguage,
+          choices: {
+            null: l10n.accountLanguageSystem,
+            for (final e in LocaleNotifier.availableLanguages.entries)
+              Locale(e.key): e.value,
+          },
+          value: locale,
+          onChanged: ref.read(localeProvider.notifier).set,
         ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'palette'),
-          label: l10n.accountAccent,
-          value: accentDisplayName(l10n, ref.watch(accentProvider)),
-          onTap: () => showAccentPickerSheet(context),
-        ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'language'),
-          label: l10n.accountLanguage,
-          trailing: DropdownButton<Locale?>(
-            style: _dropdownValueStyle(context),
-            value: locale,
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            isExpanded: true,
-            selectedItemBuilder: (_) => [
-              _dropdownValue(l10n.accountLanguageSystem),
-              for (final name in LocaleNotifier.availableLanguages.values)
-                _dropdownValue(name),
-            ],
-            items: [
-              DropdownMenuItem(
-                  value: null, child: Text(l10n.accountLanguageSystem)),
-              ...LocaleNotifier.availableLanguages.entries.map(
-                (e) => DropdownMenuItem(
-                    value: Locale(e.key), child: Text(e.value)),
+        RowGroup(
+          children: [
+            LinkRow(
+              label: l10n.accountBoldText,
+              subtitle: l10n.accountBoldTextHint,
+              onTap: () => ref.read(boldTextProvider.notifier).set(!boldText),
+              trailing: Switch.adaptive(
+                value: boldText,
+                onChanged: ref.read(boldTextProvider.notifier).set,
               ),
-            ],
-            onChanged: (loc) {
-              ref.read(localeProvider.notifier).set(loc);
-            },
-          ),
+            ),
+            LinkRow(
+              label: l10n.accountAccent,
+              value: accentDisplayName(l10n, ref.watch(accentProvider)),
+              onTap: () => showAccentPickerSheet(context),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _MenuRow extends StatelessWidget {
-  final Widget icon;
-  final String label;
-  final String? value;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _MenuRow({
-    required this.icon,
-    required this.label,
-    this.value,
-    this.trailing,
-    this.onTap,
+/// One setting with a few answers: its name, then every answer as a chip.
+class _Choices<T> extends StatelessWidget {
+  const _Choices({
+    required this.title,
+    required this.choices,
+    required this.value,
+    required this.onChanged,
   });
 
+  final String title;
+  final Map<T, String> choices;
+  final T value;
+  final ValueChanged<T> onChanged;
+
   @override
-  Widget build(BuildContext context) {
-    return AppTap(
-      ink: true,
-      label: value == null ? label : '$label, $value',
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            icon,
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+            Text(title, style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: MitlistSpacing.sm),
+            Wrap(
+              spacing: MitlistSpacing.sm,
+              runSpacing: MitlistSpacing.sm,
+              children: [
+                for (final MapEntry(:key, value: name) in choices.entries)
+                  AppChip(
+                    label: name,
+                    semanticLabel: '$title: $name',
+                    selected: key == value,
+                    onSelected: (_) {
+                      if (key != value) onChanged(key);
+                    },
                   ),
-                  if (value != null)
-                    Text(
-                      value!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                ],
-              ),
+              ],
             ),
-            // A switch takes its own width, at the row's end. A value is
-            // flexible, so a long one (a language, large text) shares the
-            // row instead of pushing past its edge.
-            if (trailing case final Switch toggle)
-              toggle
-            else if (trailing != null)
-              Flexible(child: trailing!)
-            else if (onTap != null)
-              AppIcon(
-                  name: 'chevronRight',
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
           ],
         ),
-      ),
-    );
-  }
+      );
 }

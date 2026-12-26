@@ -3854,7 +3854,7 @@
   "@expenseDetailView": {
     "description": "View action label"
   },
-  "hubActivityEmpty": "Aún no hay actividad.\nAquí aparecerá lo que pase en tu hogar.",
+  "hubActivityEmpty": "Aún no hay actividad",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -5821,5 +5821,6 @@
   "memberMenuLabel": "Más sobre {name}",
   "memberStayMenu": "Fijar el último día",
   "notifPrefAppBarTitle": "Push y correo",
-  "shoppingTripOtherLists": "En otras listas"
+  "shoppingTripOtherLists": "En otras listas",
+  "hubActivityEmptyDesc": "Aquí verás lo que pasa en tu hogar."
 }

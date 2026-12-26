@@ -5117,7 +5117,7 @@
   "@hubActivityTitle": {
     "description": "Activity wall section title"
   },
-  "hubActivityEmpty": "Nothing happening yet.\nActivity from your household will appear here.",
+  "hubActivityEmpty": "Nothing happening yet",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -12922,5 +12922,7 @@
   "@memberStayMenu": {"description":"In the menu of a row in household settings: when this person moves out"},
   "notifPrefAppBarTitle": "Push and email",
   "@notifPrefAppBarTitle": {"description":"Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox."},
-  "shoppingTripOtherLists": "On other lists"
+  "shoppingTripOtherLists": "On other lists",
+  "hubActivityEmptyDesc": "What your household does shows up here.",
+  "@hubActivityEmptyDesc": {"description":"Under \"Nothing happening yet\" on the household's feed"}
 }
