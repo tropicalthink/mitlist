@@ -42,6 +42,8 @@ Map<String, dynamic> _arb(String lang) =>
 /// Messages whose words do not change with the count, by key: an empty set
 /// for every language, else the languages where that holds.
 const _invariant = <String, Set<String>>{
+  // Two or more: a single expense is told by its own name.
+  'notificationExpensesNewTitle': {},
   // Big households (plans/064): the number stands alone ("Show all 30",
   // "Former members (40)"), and the size note is only shown past 300.
   'memberListShowAll': {},

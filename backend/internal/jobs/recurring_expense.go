@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -141,6 +142,7 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 	written := 0
 	// The people in the bills written: the news is theirs.
 	people := []uuid.UUID{re.PayerID}
+	var shares map[uuid.UUID]map[string]string
 	for i, period := range due {
 		after := next
 		if i+1 < len(due) {
@@ -183,6 +185,10 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 				people = append(people, s.UserID)
 			}
 		}
+		shares = nil
+		if day := now.In(zone); written == 1 && len(due) == 1 && period.In(zone).YearDay() == day.YearDay() {
+			shares = billShares(re.RecurringExpense, splits, members)
+		}
 		j.publish("expense:created", re.GroupID, "expense_id", expense.ID)
 		j.log.Info().
 			Str("recurring_expense_id", re.ID.String()).
@@ -194,7 +200,7 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 	if written > 0 {
 		// Its next due date moved on.
 		j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
-		j.notify(ctx, re.RecurringExpense, people)
+		j.notify(ctx, re.RecurringExpense, people, shares)
 	}
 	return nil
 }
@@ -212,11 +218,30 @@ func (j *RecurringExpenseJob) publish(eventType string, groupID uuid.UUID, key s
 	j.hub.Publish(groupID.String(), sse.Event{Type: eventType, GroupID: groupID.String(), Payload: payload})
 }
 
+// billShares says what a bill due today means to each person in it. Nil when
+// who pays it is not known by name.
+func billShares(re models.RecurringExpense, splits []models.Split, members []householdMember) map[uuid.UUID]map[string]string {
+	i := slices.IndexFunc(members, func(m householdMember) bool { return m.UserID == re.PayerID })
+	if i < 0 || members[i].Name == "" {
+		return nil
+	}
+	owes := make(map[uuid.UUID]int64, len(splits))
+	for _, s := range splits {
+		owes[s.UserID] += s.Amount
+	}
+	each := map[uuid.UUID]map[string]string{}
+	for _, id := range append(slices.Collect(maps.Keys(owes)), re.PayerID) {
+		each[id] = models.ShareParams(id, re.PayerID, members[i].Name, re.Amount, owes, re.Currency)
+	}
+	return each
+}
+
 // notify tells the people in a written recurring expense (its payer and
-// everyone in its split) that it was written, as a one-off expense does.
+// everyone in its split) that it was written, as a one-off expense does,
+// with shares what it means to each of them.
 // The email says what the app says for the same template: a charge was
 // added, not a new rule.
-func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense, people []uuid.UUID) {
+func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense, people []uuid.UUID, shares map[uuid.UUID]map[string]string) {
 	title, body := "Recurring expense added", re.Description+" was added."
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenRecurringExpenses,
@@ -227,6 +252,7 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 			"expense_name": re.Description,
 		}),
 		Recipients: people,
+		Each:       shares,
 	}
 
 	if j.dispatcher != nil {
@@ -469,8 +495,9 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 func (r *recurringExpenseRepoImpl) ListHouseholdMembers(ctx context.Context, groupID uuid.UUID) ([]householdMember, error) {
 	// The same people the write below accepts as parties.
 	rows, err := r.db.Query(ctx, `
-		SELECT user_id, joined_at FROM group_memberships
-		WHERE group_id = $1 AND left_at IS NULL AND role IN ('admin', 'member')
+		SELECT gm.user_id, gm.joined_at, trim(u.first_name || ' ' || u.last_name)
+		FROM group_memberships gm JOIN users u ON u.id = gm.user_id
+		WHERE gm.group_id = $1 AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
 	`, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("query household members: %w", err)
@@ -479,7 +506,7 @@ func (r *recurringExpenseRepoImpl) ListHouseholdMembers(ctx context.Context, gro
 	var members []householdMember
 	for rows.Next() {
 		var m householdMember
-		if err := rows.Scan(&m.UserID, &m.JoinedAt); err != nil {
+		if err := rows.Scan(&m.UserID, &m.JoinedAt, &m.Name); err != nil {
 			return nil, fmt.Errorf("scan household member: %w", err)
 		}
 		members = append(members, m)

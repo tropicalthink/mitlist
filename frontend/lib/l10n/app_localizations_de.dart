@@ -4152,11 +4152,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Einladung ist abgelaufen. Frag nach einer neuen.';
 
   @override
-  String authJoinAlreadyMember(String name) {
-    return 'Du bist bereits Mitglied von $name.';
-  }
-
-  @override
   String get authJoinTitle => 'Haushalt beitreten';
 
   @override
@@ -4174,9 +4169,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authJoinYoureIn => 'Du bist dabei.';
-
-  @override
-  String get authJoinGoToHousehold => 'Zum Haushalt';
 
   @override
   String authJoinInviteCodeSemantic(String code) {
@@ -4938,11 +4930,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notificationChoreDueTodayTitle => 'Aufgabe heute fällig';
+  String get notificationChoreDueTodayTitle => 'Deine Aufgabe heute';
 
   @override
   String notificationChoreDueTodayBody(String choreName) {
-    return '$choreName ist heute fällig';
+    return '$choreName';
   }
 
   @override
@@ -4959,21 +4951,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName) {
-    return '$actorName hat $itemName zu $listName in $groupName hinzugefügt.';
-  }
-
-  @override
   String notificationListUpdatedManyBody(
       String actorName, num count, String listName, String groupName) {
     return '$actorName hat $count Einträge zu $listName in $groupName hinzugefügt.';
-  }
-
-  @override
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames) {
-    return '$actorName hat $count Einträge zu $listName in $groupName hinzugefügt: $itemNames';
   }
 
   @override
@@ -4995,19 +4975,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notificationSettlementRequestTitle => 'Ausgleich bestätigen';
-
-  @override
-  String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat in $groupName eine Zahlung über $amount an dich eingetragen. Bestätige, um die Salden zu aktualisieren.';
-  }
-
-  @override
-  String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat in $groupName eine Zahlung über $amount von dir eingetragen. Bestätige, um die Salden zu aktualisieren.';
-  }
+  String get notificationSettlementRequestTitle =>
+      'Eine Zahlung zum Bestätigen';
 
   @override
   String notificationSettlementMemberLeftBody(
@@ -5016,21 +4985,22 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get notificationSettlementConfirmedTitle => 'Ausgleich bestätigt';
-
-  @override
-  String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat deinen Ausgleich über $amount in $groupName bestätigt.';
+  String notificationSettlementConfirmedTitle(String actorName, String amount) {
+    return '$actorName hat $amount bestätigt';
   }
 
   @override
-  String get notificationSettlementDeclinedTitle => 'Ausgleich abgelehnt';
+  String get notificationSettlementConfirmedBody =>
+      'Die Zahlung zählt jetzt und eure Salden stimmen.';
 
   @override
-  String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName) {
-    return '$actorName hat deinen Ausgleich über $amount in $groupName abgelehnt.';
+  String notificationSettlementDeclinedTitle(String actorName, String amount) {
+    return '$actorName hat $amount nicht bestätigt';
+  }
+
+  @override
+  String notificationSettlementDeclinedBody(String actorName) {
+    return 'Die Zahlung zählt nicht, dein Saldo ist wie vorher. Frag $actorName oder trag sie neu ein.';
   }
 
   @override
@@ -5063,10 +5033,96 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames) {
-    return '$actorName hat $count Ausgaben in $groupName hinzugefügt: $expenseNames';
+  String notificationListAddedTitle(String actorName, String listName) {
+    return '$actorName hat $listName ergänzt';
   }
+
+  @override
+  String notificationListAddedSeveralTitle(
+      String actorName, int others, String listName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others weitere',
+      one: 'eine weitere Person',
+    );
+    return '$actorName und $_temp0 haben $listName ergänzt';
+  }
+
+  @override
+  String notificationExpenseNewTitle(String actorName, String expenseName) {
+    return '$actorName hat $expenseName eingetragen';
+  }
+
+  @override
+  String notificationExpensePaidTitle(
+      String payerName, String amount, String expenseName) {
+    return '$payerName hat $amount für $expenseName bezahlt';
+  }
+
+  @override
+  String notificationExpenseShareBody(String share) {
+    return 'Dein Anteil: $share.';
+  }
+
+  @override
+  String notificationExpenseYouPaidBody(String amount, String owed) {
+    return 'Du hast $amount bezahlt und bekommst $owed zurück.';
+  }
+
+  @override
+  String notificationExpensesNewTitle(String actorName, int count) {
+    return '$actorName hat $count Ausgaben eingetragen';
+  }
+
+  @override
+  String notificationExpensesShareBody(String share, String expenseNames) {
+    return 'Dein Anteil ist $share: $expenseNames';
+  }
+
+  @override
+  String notificationBillTitle(String expenseName) {
+    return '$expenseName ist heute fällig';
+  }
+
+  @override
+  String notificationBillShareBody(
+      String payerName, String amount, String share) {
+    return '$payerName zahlt $amount. Dein Anteil von $share ist schon im Saldo.';
+  }
+
+  @override
+  String notificationBillYouPayBody(String amount, String owed) {
+    return 'Du zahlst $amount. Die $owed der anderen sind schon im Saldo.';
+  }
+
+  @override
+  String notificationSettlementPaidYouTitle(String actorName, String amount) {
+    return 'Hat $actorName dir $amount gezahlt?';
+  }
+
+  @override
+  String notificationSettlementYouPaidTitle(String actorName, String amount) {
+    return 'Hast du $actorName $amount gezahlt?';
+  }
+
+  @override
+  String get notificationSettlementAskBody =>
+      'Bestätige es, dann stimmen eure Salden.';
+
+  @override
+  String notificationMealsTitle(String actorName) {
+    return '$actorName hat den Essensplan geändert';
+  }
+
+  @override
+  String notificationMemberJoinedTitle(String actorName, String groupName) {
+    return '$actorName ist jetzt in $groupName';
+  }
+
+  @override
+  String get notificationMemberJoinedBody =>
+      'Ihr seht ab jetzt, was jeder von euch einträgt.';
 
   @override
   String get notificationWeeklyDigestTitle => 'Wochenübersicht';
@@ -5218,6 +5274,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorTooManyTries =>
       'Zu viele Versuche. Warte kurz und versuch es dann noch mal.';
+
+  @override
+  String get errorManyFromHere =>
+      'Aus diesem Netz haben gerade sehr viele angefangen. Nimm ein anderes (mobile Daten oder WLAN) oder versuch es später noch einmal.';
 
   @override
   String get errorWrongEmailOrPassword =>
@@ -6842,6 +6902,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get welcomeInviteExpiredBody =>
       'Bitte die Person, die sie geschickt hat, um einen neuen Link.';
+
+  @override
+  String welcomeInviteExpiredAsk(String name) {
+    return 'Bitte $name um einen neuen Link.';
+  }
+
+  @override
+  String inviteLinkTitle(String name, String household) {
+    return '$name lädt dich in $household ein';
+  }
+
+  @override
+  String inviteLinkTitlePlain(String household) {
+    return 'Einladung in $household';
+  }
 
   @override
   String get inviteJoinNameLabel => 'Dein Name';
@@ -8824,18 +8899,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames) {
-    String _temp0 = intl.Intl.pluralLogic(
-      others,
-      locale: localeName,
-      other: '$others weitere',
-      one: 'eine weitere Person',
-    );
-    return '$actorName und $_temp0 haben $count Einträge zu $listName in $groupName hinzugefügt: $itemNames';
-  }
-
-  @override
   String weekStoryGroupTitle(String groupName) {
     return 'Deine Woche in $groupName';
   }
@@ -9227,12 +9290,199 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sichere dein Konto, damit du auch auf einem neuen Handy wieder reinkommst. Deine Listen bleiben, wie sie sind.';
 
   @override
+  String get handoverTitle => 'mitlist auf einem anderen Gerät';
+
+  @override
+  String get handoverPageTitle => 'Anderes Gerät';
+
+  @override
+  String handoverRowValue(String name) {
+    return 'Handy oder Computer, und du bleibst $name';
+  }
+
+  @override
+  String handoverIntroPhoneBrowser(String name) {
+    return 'Hol dir die App, komm hierher zurück und öffne sie. Du machst als $name weiter, mit allem, was du hier hast.';
+  }
+
+  @override
+  String handoverIntroScan(String name) {
+    return 'Scanne das mit der Kamera deines Handys. Dort machst du als $name weiter, mit allem, was du hier hast.';
+  }
+
+  @override
+  String handoverIntroApp(String address, String signIn, String device) {
+    return 'Öffne am Computer $address, wähle „$signIn“ und dann „$device“ und tipp diesen Code ein.';
+  }
+
+  @override
+  String get handoverOtherPhone =>
+      'Mit einem anderen Handy scannst du ihn mit der Kamera.';
+
+  @override
+  String get handoverGetApp => 'App holen';
+
+  @override
+  String handoverOpenApp(String name) {
+    return 'App als $name öffnen';
+  }
+
+  @override
+  String handoverTypeCode(String signIn, String device) {
+    return 'Oder öffne die App, wähle „$signIn“ und dann „$device“ und tipp diesen Code ein:';
+  }
+
+  @override
+  String handoverOnce(String time) {
+    return 'Er gilt einmal, bis $time. Zeig ihn sonst niemandem: Wer ihn benutzt, ist du.';
+  }
+
+  @override
+  String get handoverRanOut => 'Dieser Code ist abgelaufen.';
+
+  @override
+  String get handoverNewCode => 'Neuer Code';
+
+  @override
+  String handoverTaken(String name) {
+    return 'Du bist jetzt auch auf deinem anderen Gerät $name.';
+  }
+
+  @override
+  String handoverNotYou(String button) {
+    return 'Warst du das nicht? Dann wähle „$button“.';
+  }
+
+  @override
+  String get signOutOthers => 'Überall sonst abmelden';
+
+  @override
+  String get signOutOthersBody =>
+      'Alle anderen Handys und Browser, in denen du mitlist nutzt, werden sofort abgemeldet. Hier bleibst du angemeldet.';
+
+  @override
+  String get signOutOthersGuest =>
+      'Um dort zurückzukommen, brauchst du einen neuen Code von hier.';
+
+  @override
+  String get signOutOthersDone => 'Überall sonst abgemeldet';
+
+  @override
+  String handoverAskTitle(String name) {
+    return 'Als $name weitermachen?';
+  }
+
+  @override
+  String get handoverAskTitlePlain => 'Hier weitermachen?';
+
+  @override
+  String handoverAskWith(String households) {
+    return 'Mit $households, genau wie auf deinem anderen Gerät.';
+  }
+
+  @override
+  String handoverAskButton(String name) {
+    return 'Als $name weiter';
+  }
+
+  @override
+  String get handoverAskButtonPlain => 'Hier weiter';
+
+  @override
+  String handoverNotYours(String name) {
+    return 'Du bist nicht $name? Dann mach hier nicht weiter, sondern frag $name nach einer Einladung.';
+  }
+
+  @override
+  String get handoverLeavesList =>
+      'Die Liste, die du auf diesem Gerät angefangen hast, geht verloren. Sie gehört zu keinem Konto.';
+
+  @override
+  String handoverLeavesAccount(String other) {
+    return 'Hier ist gerade $other angemeldet und wird abgemeldet.';
+  }
+
+  @override
+  String handoverAlready(String name) {
+    return 'Hier bist du schon $name.';
+  }
+
+  @override
+  String get handoverOpen => 'mitlist öffnen';
+
+  @override
+  String get handoverGoneTitle => 'Dieser Code gilt nicht mehr';
+
+  @override
+  String handoverGoneBody(String page) {
+    return 'Ein Code gilt einmal und zehn Minuten lang. Hol dir auf dem anderen Gerät einen neuen: dort dein Profil öffnen, dann „$page“.';
+  }
+
+  @override
+  String get handoverUseCode => 'Code vom anderen Gerät';
+
+  @override
+  String handoverUseCodeHint(String page) {
+    return 'Auf dem Gerät, auf dem du mitlist nutzt: Profil öffnen, dann „$page“.';
+  }
+
+  @override
+  String get saveAccountInApp => 'In der App weitermachen';
+
+  @override
   String saveAccountLine(String household) {
     return 'Damit $household nicht verloren geht: sichere dein Konto';
   }
 
   @override
   String get saveAccountAction => 'Konto sichern';
+
+  @override
+  String get inviteExpiredNewCode => 'Ich habe einen neueren Code';
+
+  @override
+  String get inviteExpiredOwnList => 'Eine eigene Liste anfangen';
+
+  @override
+  String guestBackTitle(String name) {
+    return 'Willkommen zurück, $name';
+  }
+
+  @override
+  String get guestBackBody =>
+      'Du warst ohne Konto hier, darum kann dich dieses Gerät nicht wieder anmelden. Öffne eine Einladung aus deinem Haushalt oder gib einen Code von einem anderen Gerät ein, auf dem du mitlist benutzt.';
+
+  @override
+  String get guestBackEnterCode => 'Code eingeben';
+
+  @override
+  String sameNameAsk(String name) {
+    return 'Hier gibt es schon $name. Warst du das, auf einem anderen Gerät?';
+  }
+
+  @override
+  String get sameNameNo => 'Nein, jemand anderes';
+
+  @override
+  String saveAccountLineBrowser(String name) {
+    return 'Nur dieser Browser weiß, dass du $name bist. Sichere dein Konto, damit du immer wieder reinkommst.';
+  }
+
+  @override
+  String get saveAccountBodyBrowser =>
+      'Ein Browser kann dich vergessen, zum Beispiel wenn seine Daten gelöscht werden. Mit einem gesicherten Konto kommst du immer wieder rein. Deine Listen bleiben, wie sie sind.';
+
+  @override
+  String listShareWaiting(String day) {
+    return 'Noch ist niemand dabei. Dein Link gilt bis $day.';
+  }
+
+  @override
+  String get listShareRanOut =>
+      'Niemand ist beigetreten, und dein Link ist abgelaufen. Einen neuen schicken?';
+
+  @override
+  String get listShareAgain => 'Noch mal teilen';
 
   @override
   String listPeopleCount(int count) {

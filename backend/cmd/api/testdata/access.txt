@@ -10,6 +10,10 @@ DELETE /api/v1/auth/device-tokens/{id} | 401 -> deleted signed-out | 404 -> form
 POST /api/v1/auth/device-tokens | 401 -> deleted signed-out | 201 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/auth/guest/convert | about the caller's own account, or for the server's owner -> others
 POST /api/v1/auth/guest | 201 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
+POST /api/v1/auth/handover/look | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
+POST /api/v1/auth/handover/take | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
+POST /api/v1/auth/handover/taken | 401 -> deleted signed-out | 400 -> former removed merged guest-elsewhere stranger | no right -> others
+POST /api/v1/auth/handover | 401 -> deleted signed-out | 201 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/auth/integration-credentials/{id} | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/auth/integration-credentials | 200 ids -> member | 200 -> guest former removed merged guest-elsewhere stranger | 401 -> others
 POST /api/v1/auth/integration-credentials | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
@@ -27,6 +31,7 @@ DELETE /api/v1/auth/push-subscriptions/{id} | 401 -> deleted signed-out | 404 ->
 GET /api/v1/auth/push-subscriptions | 200 -> member guest former removed merged guest-elsewhere stranger | 401 -> others
 POST /api/v1/auth/push-subscriptions | 401 -> deleted signed-out | 400 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/auth/register | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
+POST /api/v1/auth/sign-out-others | about the caller's own account, or for the server's owner -> others
 POST /api/v1/auth/token/refresh | about the caller's own account, or for the server's owner -> others
 POST /api/v1/auth/verify-email/resend | 200 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
 POST /api/v1/auth/verify-email | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
@@ -151,6 +156,7 @@ GET /api/v1/groups/{id} | 401 -> deleted signed-out | 200 household -> member gu
 PATCH /api/v1/groups/{id} | let through -> groups:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/groups | 401 -> deleted signed-out | 200 household -> member guest groups:read | 200 -> former removed merged guest-elsewhere stranger | 403 -> others
 POST /api/v1/groups | let through -> groups:write | 401 -> deleted signed-out | 201 -> former removed merged guest-elsewhere stranger | no right -> others
+GET /api/v1/invites/{code}/card | 200 -> others
 GET /api/v1/invites/{code}/preview | 200 household,names -> others
 DELETE /api/v1/lists/items/{id}/photos/{attachment_id} | let through -> lists:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/lists/items/{id}/photos | 404 (unasked 403) -> lists:read | 401 -> deleted signed-out | 404 (unasked 400) -> member guest | 403 (unasked 400) -> former removed merged guest-elsewhere stranger | 403 -> others
@@ -197,7 +203,7 @@ GET /api/v1/notifications/unread-count | 401 -> deleted signed-out | 200 -> memb
 PATCH /api/v1/notifications/{id}/read | let through -> notifications:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/notifications/{id} | let through -> notifications:write | 401 -> deleted signed-out | 404 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/notifications/{id} | 401 -> deleted signed-out | 404 -> member guest former removed merged guest-elsewhere stranger notifications:read | 403 -> others
-GET /api/v1/notifications | 200 household -> notifications:read | 200 household,names -> member | 401 -> deleted signed-out | 200 -> guest former removed merged guest-elsewhere stranger | 403 -> others
+GET /api/v1/notifications | 200 household,names -> member notifications:read | 401 -> deleted signed-out | 200 -> guest former removed merged guest-elsewhere stranger | 403 -> others
 GET /api/v1/oauth/apple/callback | 400 -> others
 POST /api/v1/oauth/apple/callback | 400 -> former removed merged deleted guest-elsewhere stranger signed-out | let through -> others
 GET /api/v1/oauth/apple | 400 -> others

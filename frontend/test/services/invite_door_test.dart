@@ -37,6 +37,9 @@ class _Auth implements AuthService {
   final named = <UpdateUserRequest>[];
   StateError? refuseGuest;
 
+  /// The browser's cookie still stands for someone.
+  bool knowsSomeone = false;
+
   @override
   Future<TokenPair> createGuest({
     bool rememberMe = true,
@@ -47,7 +50,8 @@ class _Auth implements AuthService {
   }) async {
     if (refuseGuest != null) throw refuseGuest!;
     guests.add((invite: inviteCode, name: firstName, language: language));
-    return const TokenPair(accessToken: 'a', refreshToken: 'r');
+    return TokenPair(
+        accessToken: 'a', refreshToken: 'r', cameBack: knowsSomeone);
   }
 
   @override
@@ -153,6 +157,16 @@ void main() {
     expect(auth.guests.single.name, 'Ada');
     expect(auth.named.single.lastName, 'Lovelace');
     expect(page.gone, isTrue);
+  });
+
+  testWidgets('someone the browser still knows keeps their own name',
+      (tester) async {
+    final page = _Page(), groups = _Groups();
+    final auth = _Auth()..knowsSomeone = true;
+    await open(tester, page: page, auth: auth, groups: groups);
+    await press(tester, page, 'Tom Berg');
+    expect(auth.named, isEmpty);
+    expect(groups.joined, hasLength(1));
   });
 
   testWidgets('an older server is told the name after', (tester) async {

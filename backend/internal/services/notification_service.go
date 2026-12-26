@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -14,7 +15,6 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
-	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -35,6 +35,8 @@ type NotificationService struct {
 	// letters carries what must reach someone (mustReachTypes); nil sends it
 	// like the rest.
 	letters *Letters
+	// webApp is where the app is on the web (SetWebApp).
+	webApp string
 }
 
 // SetHub injects the SSE hub so newly persisted notifications broadcast to the
@@ -128,9 +130,12 @@ type NotificationDispatcher interface {
 	DispatchToUsers(ctx context.Context, userIDs []uuid.UUID, groupID uuid.UUID, nType, title, body string, payload models.NotificationPayload) error
 }
 
-type notificationPushTarget struct {
+// notificationTarget is one person a notification goes to by push or email,
+// and the payload as they get it.
+type notificationTarget struct {
 	userID         uuid.UUID
 	notificationID uuid.UUID
+	payload        models.NotificationPayload
 }
 
 // coalescedNotificationTypes are interactive group notifications that fire once
@@ -217,46 +222,63 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 		s.logDispatchFailure(err, groupID, nType, "list notification recipients")
 		return fmt.Errorf("dispatch: list members: %w", err)
 	}
+	to := make([]uuid.UUID, 0, len(members))
+	for _, m := range members {
+		if m.UserID != actorID && !slices.Contains(payload.Except, m.UserID) &&
+			(payload.Recipients == nil || slices.Contains(payload.Recipients, m.UserID)) {
+			to = append(to, m.UserID)
+		}
+	}
+	return s.deliver(ctx, to, groupID, nType, title, body, payload, waitForPush)
+}
+
+// deliver writes a notification into the inboxes of those of userIDs who
+// want its kind, and sends each the pushes and emails they get for it.
+func (s *NotificationService) deliver(ctx context.Context, userIDs []uuid.UUID, groupID uuid.UUID, nType, title, body string, payload models.NotificationPayload, waitForPush bool) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
 	prefs, err := s.notificationRepo.GetPreferencesByGroup(ctx, groupID)
 	if err != nil {
 		s.logDispatchFailure(err, groupID, nType, "load notification preferences")
 		return fmt.Errorf("dispatch: load preferences: %w", err)
 	}
 
-	data, _ := json.Marshal(payload)
+	own := s.ownCopies(ctx, userIDs, payload)
 	now := time.Now().UTC()
 	var rows []models.Notification
-	var pushTargets []notificationPushTarget
-	var emailTargets []uuid.UUID
-	for _, m := range members {
-		if m.UserID == actorID || (payload.Recipients != nil && !slices.Contains(payload.Recipients, m.UserID)) {
-			continue
-		}
-		pref := prefs[m.UserID]
+	var pushTargets, emailTargets []notificationTarget
+	for _, userID := range userIDs {
+		pref := prefs[userID]
 		if pref == nil {
-			pref = models.DefaultNotificationPreference(m.UserID, groupID)
+			pref = models.DefaultNotificationPreference(userID, groupID)
 		}
 		if !preferenceForType(pref, nType) {
 			continue
 		}
-		rows = append(rows, models.Notification{
+		theirs := own(userID)
+		theirs.InboxOnly = payload.InboxOnly || slices.Contains(payload.Quiet, userID)
+		data, _ := json.Marshal(theirs)
+		row := models.Notification{
 			ID:        uuid.New(),
-			UserID:    m.UserID,
+			UserID:    userID,
 			GroupID:   groupID,
 			Type:      nType,
 			Title:     title,
 			Body:      body,
 			Data:      data,
 			CreatedAt: now,
-		})
+		}
+		rows = append(rows, row)
+		target := notificationTarget{userID: userID, notificationID: row.ID, payload: theirs}
+		if theirs.InboxOnly {
+			continue
+		}
 		if pref.PushEnabled || mustReachTypes[nType] {
-			pushTargets = append(pushTargets, notificationPushTarget{
-				userID:         m.UserID,
-				notificationID: rows[len(rows)-1].ID,
-			})
+			pushTargets = append(pushTargets, target)
 		}
 		if (pref.EmailEnabled || mustReachTypes[nType]) && emailEligibleTypes[nType] {
-			emailTargets = append(emailTargets, m.UserID)
+			emailTargets = append(emailTargets, target)
 		}
 	}
 	if len(rows) == 0 {
@@ -268,15 +290,69 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 	}
 	canonicalizePushTargetIDs(pushTargets, rows)
 	s.publishNotificationCreated(groupID)
+	if mustReachTypes[nType] && s.letters != nil {
+		return s.letters.MustReach(ctx, rows)
+	}
 	if waitForPush {
-		if err := s.deliverPush(pushTargets, title, body, payload, groupID, nType); err != nil {
+		if err := s.deliverPush(pushTargets, title, body, groupID, nType); err != nil {
 			return err
 		}
 	} else {
-		s.deliverPushAsync(pushTargets, title, body, payload, groupID, nType)
+		s.deliverPushAsync(pushTargets, title, body, groupID, nType)
 	}
-	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
+	s.deliverEmailAsync(emailTargets, groupID, title, body, nType)
 	return nil
+}
+
+// whereTemplates are the copies whose words name no household: someone who
+// lives in several is told which (the param "where").
+var whereTemplates = map[string]bool{
+	models.NotificationTemplateChoreDueToday:           true,
+	models.NotificationTemplateChoresToday:             true,
+	models.NotificationTemplateListItemsAdded:          true,
+	models.NotificationTemplateExpenseCreated:          true,
+	models.NotificationTemplateExpensesCreatedDigest:   true,
+	models.NotificationTemplateRecurringExpenseCreated: true,
+	models.NotificationTemplateSettlementPaidYou:       true,
+	models.NotificationTemplateSettlementYouPaid:       true,
+	models.NotificationTemplateSettlementConfirmed:     true,
+	models.NotificationTemplateSettlementDeclined:      true,
+	models.NotificationTemplateMealPlanChanged:         true,
+	models.NotificationTemplateMealPlanChangedDigest:   true,
+	models.NotificationTemplatePinwallReminder:         true,
+	models.NotificationTemplateListReminder:            true,
+}
+
+// ownCopies answers the payload as each person gets it: with the params that
+// are theirs alone, and the household's name when they live in several.
+func (s *NotificationService) ownCopies(ctx context.Context, userIDs []uuid.UUID, payload models.NotificationPayload) func(uuid.UUID) models.NotificationPayload {
+	var several map[uuid.UUID]string
+	homes, _ := s.groupRepo.(interface {
+		NameForThoseWithSeveral(ctx context.Context, groupID uuid.UUID, userIDs []uuid.UUID) (map[uuid.UUID]string, error)
+	})
+	if groupID, err := uuid.Parse(payload.GroupID); err == nil && homes != nil && payload.Copy != nil && whereTemplates[payload.Copy.Template] {
+		if several, err = homes.NameForThoseWithSeveral(ctx, groupID, userIDs); err != nil && s.log != nil {
+			// The words are right without it.
+			s.log.Warn().Err(err).Str("group_id", payload.GroupID).Msg("notification goes out without the household's name")
+		}
+	}
+	return func(userID uuid.UUID) models.NotificationPayload {
+		each, where := payload.Each[userID], several[userID]
+		if payload.Copy == nil || (len(each) == 0 && where == "") {
+			return payload
+		}
+		params := maps.Clone(payload.Copy.Params)
+		if params == nil {
+			params = map[string]string{}
+		}
+		maps.Copy(params, each)
+		if where != "" {
+			params["where"] = where
+		}
+		theirs := payload
+		theirs.Copy = models.NewNotificationCopy(payload.Copy.Template, params)
+		return theirs
+	}
 }
 
 // A flush only brings forward what would go out by itself a while later, so
@@ -333,6 +409,7 @@ var heldOvernightTypes = map[string]bool{
 	models.NotificationTypeSettlementRequested: true,
 	models.NotificationTypeSettlementConfirmed: true,
 	models.NotificationTypeSettlementDeclined:  true,
+	models.NotificationTypeMemberJoined:        true,
 }
 
 // householdQuietNow reports whether it is night in the household's zone.
@@ -348,7 +425,7 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 	if len(userIDs) == 0 {
 		return nil
 	}
-	if !waitForPush && payload.ActorID != uuid.Nil && heldOvernightTypes[nType] && s.householdQuietNow(ctx, groupID) {
+	if !waitForPush && !payload.InboxOnly && payload.ActorID != uuid.Nil && heldOvernightTypes[nType] && s.householdQuietNow(ctx, groupID) {
 		// One batch per entity and audience, so it is replayed as it is.
 		scope := nType + ":" + payload.ID
 		for _, id := range userIDs {
@@ -372,66 +449,7 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 		}
 		return nil
 	}
-	prefs, err := s.notificationRepo.GetPreferencesByGroup(ctx, groupID)
-	if err != nil {
-		s.logDispatchFailure(err, groupID, nType, "load notification preferences")
-		return fmt.Errorf("dispatch: load preferences: %w", err)
-	}
-
-	data, _ := json.Marshal(payload)
-	now := time.Now().UTC()
-	var rows []models.Notification
-	var pushTargets []notificationPushTarget
-	var emailTargets []uuid.UUID
-	for _, userID := range userIDs {
-		pref := prefs[userID]
-		if pref == nil {
-			pref = models.DefaultNotificationPreference(userID, groupID)
-		}
-		if !preferenceForType(pref, nType) {
-			continue
-		}
-		rows = append(rows, models.Notification{
-			ID:        uuid.New(),
-			UserID:    userID,
-			GroupID:   groupID,
-			Type:      nType,
-			Title:     title,
-			Body:      body,
-			Data:      data,
-			CreatedAt: now,
-		})
-		if pref.PushEnabled || mustReachTypes[nType] {
-			pushTargets = append(pushTargets, notificationPushTarget{
-				userID:         userID,
-				notificationID: rows[len(rows)-1].ID,
-			})
-		}
-		if (pref.EmailEnabled || mustReachTypes[nType]) && emailEligibleTypes[nType] {
-			emailTargets = append(emailTargets, userID)
-		}
-	}
-	if len(rows) == 0 {
-		return nil
-	}
-	if err := s.persistNotificationRows(ctx, rows, payload.DedupeKey); err != nil {
-		s.logDispatchFailure(err, groupID, nType, "persist notification inbox rows")
-		return fmt.Errorf("dispatch: persist: %w", err)
-	}
-	canonicalizePushTargetIDs(pushTargets, rows)
-	s.publishNotificationCreated(groupID)
-	if mustReachTypes[nType] && s.letters != nil {
-		return s.letters.MustReach(ctx, rows)
-	}
-	if waitForPush {
-		if err := s.deliverPush(pushTargets, title, body, payload, groupID, nType); err != nil {
-			return err
-		}
-	} else {
-		s.deliverPushAsync(pushTargets, title, body, payload, groupID, nType)
-	}
-	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
-	return nil
+	return s.deliver(ctx, userIDs, groupID, nType, title, body, payload, waitForPush)
 }
 
 // pushLetter pushes a stored notification to its person's devices and says
@@ -464,7 +482,7 @@ func (s *NotificationService) emailLetter(ctx context.Context, id uuid.UUID) (bo
 		return false, err
 	}
 	to := recipients[n.UserID]
-	subject, text := emailText(to.Language, n.Title, n.Body, payload.Copy)
+	subject, text := s.emailText(to.Language, n.Title, n.Body, n.Type, payload)
 	return true, s.mailService.Send(to.Email, subject, text, false)
 }
 
@@ -515,7 +533,7 @@ func (s *NotificationService) sendToUser(userID uuid.UUID, payload string) (int,
 	return 1, nil
 }
 
-func canonicalizePushTargetIDs(targets []notificationPushTarget, rows []models.Notification) {
+func canonicalizePushTargetIDs(targets []notificationTarget, rows []models.Notification) {
 	ids := make(map[uuid.UUID]uuid.UUID, len(rows))
 	for _, row := range rows {
 		ids[row.UserID] = row.ID
@@ -541,7 +559,7 @@ func (s *NotificationService) logDispatchFailure(err error, groupID uuid.UUID, n
 // withDevices leaves out the people no push can reach, asked for all of them
 // at once: one change in a household of two hundred otherwise asked the
 // database four hundred times for devices that mostly are not there.
-func (s *NotificationService) withDevices(targets []notificationPushTarget) []notificationPushTarget {
+func (s *NotificationService) withDevices(targets []notificationTarget) []notificationTarget {
 	devices, ok := s.pushService.(interface {
 		HaveDevices(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]bool, error)
 	})
@@ -558,7 +576,7 @@ func (s *NotificationService) withDevices(targets []notificationPushTarget) []no
 	if err != nil {
 		return targets // each is asked for on its own, as for one person
 	}
-	var reachable []notificationPushTarget
+	var reachable []notificationTarget
 	for _, target := range targets {
 		if have[target.userID] {
 			reachable = append(reachable, target)
@@ -567,17 +585,17 @@ func (s *NotificationService) withDevices(targets []notificationPushTarget) []no
 	return reachable
 }
 
-func (s *NotificationService) deliverPushAsync(targets []notificationPushTarget, title, body string, payload models.NotificationPayload, groupID uuid.UUID, nType string) {
+func (s *NotificationService) deliverPushAsync(targets []notificationTarget, title, body string, groupID uuid.UUID, nType string) {
 	if s.pushService == nil || len(targets) == 0 {
 		return
 	}
-	deliveries := append([]notificationPushTarget(nil), targets...)
+	deliveries := append([]notificationTarget(nil), targets...)
 	safego.Go("push notification", func() {
-		_ = s.deliverPush(deliveries, title, body, payload, groupID, nType)
+		_ = s.deliverPush(deliveries, title, body, groupID, nType)
 	})
 }
 
-func (s *NotificationService) deliverPush(targets []notificationPushTarget, title, body string, payload models.NotificationPayload, groupID uuid.UUID, nType string) error {
+func (s *NotificationService) deliverPush(targets []notificationTarget, title, body string, groupID uuid.UUID, nType string) error {
 	if s.pushService == nil || len(targets) == 0 {
 		return nil
 	}
@@ -585,7 +603,7 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 	var deliveryErrors []error
 	reached := 0
 	for _, target := range targets {
-		devices, err := s.sendToUser(target.userID, pushMessage(target.notificationID, title, body, payload))
+		devices, err := s.sendToUser(target.userID, pushMessage(target.notificationID, title, body, target.payload))
 		reached += devices
 		if err != nil {
 			deliveryErrors = append(deliveryErrors, fmt.Errorf("user %s: %w", target.userID, err))
@@ -609,11 +627,10 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 	return fmt.Errorf("%w: %w", models.ErrPushUndelivered, errors.Join(deliveryErrors...))
 }
 
-func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uuid.UUID, title, body string, sentCopy *models.NotificationCopy, nType string) {
-	if s.mailService == nil || len(userIDs) == 0 {
+func (s *NotificationService) deliverEmailAsync(targets []notificationTarget, groupID uuid.UUID, title, body string, nType string) {
+	if s.mailService == nil || len(targets) == 0 {
 		return
 	}
-	ids := append([]uuid.UUID(nil), userIDs...)
 	safego.Go("notification email", func() {
 		emailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -627,36 +644,23 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 			}
 			return
 		}
-		for _, id := range ids {
-			recipient := recipients[id]
+		for _, target := range targets {
+			recipient := recipients[target.userID]
 			if recipient.Email == "" {
 				continue
 			}
-			subject, text := emailText(recipient.Language, title, body, sentCopy)
+			subject, text := s.emailText(recipient.Language, title, body, nType, target.payload)
 			err := s.mailService.Send(recipient.Email, subject, text, false)
 			watch.CountMail("notification", err)
 			if err != nil && s.log != nil {
 				s.log.Error().Err(err).
-					Str("user_id", id.String()).
+					Str("user_id", target.userID.String()).
 					Str("group_id", groupID.String()).
 					Str("notification_type", nType).
 					Msg("notification email delivery failed")
 			}
 		}
 	})
-}
-
-// emailText writes a notification email in the recipient's app language, as
-// their phone and inbox show it. No language on record keeps the text the
-// server wrote.
-func emailText(language, title, body string, sentCopy *models.NotificationCopy) (string, string) {
-	if sentCopy == nil {
-		return title, body
-	}
-	if localTitle, localBody, ok := notifcopy.Render(language, *sentCopy); ok {
-		return localTitle, localBody
-	}
-	return title, body
 }
 
 // preferenceForType maps a notification type to the corresponding preference flag.

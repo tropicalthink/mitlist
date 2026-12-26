@@ -158,6 +158,21 @@ void main() {
     expect(auth.verified, ['ABCD2345']);
   });
 
+  testWidgets('a mistyped address is corrected without starting over',
+      (tester) async {
+    await _pump(tester, '/signup?email=1');
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Ada Lovelace');
+    await tester.enterText(fields.at(1), 'ada@exmaple.com');
+    await tester.enterText(fields.at(2), 'correct horse battery');
+    await _tap(tester, 'Create account');
+    await _tap(tester, 'Use a different address');
+
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'ada@exmaple.com'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Ada Lovelace'), findsOneWidget);
+  });
+
   testWidgets('a short code waits for Verify', (tester) async {
     final auth = await _pump(tester, '/signup?email=1');
     final fields = find.byType(TextField);

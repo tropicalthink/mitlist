@@ -6728,12 +6728,6 @@ abstract class AppLocalizations {
   /// **'This invite has expired. Ask for a fresh one.'**
   String get authJoinExpired;
 
-  /// Shown when the user already belongs to the invited household
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re already a member of {name}.'**
-  String authJoinAlreadyMember(String name);
-
   /// Join landing screen title
   ///
   /// In en, this message translates to:
@@ -6769,12 +6763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re in.'**
   String get authJoinYoureIn;
-
-  /// Button to navigate to household after joining
-  ///
-  /// In en, this message translates to:
-  /// **'Go to household'**
-  String get authJoinGoToHousehold;
 
   /// Semantics label for invite code display
   ///
@@ -8076,13 +8064,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationChoreDueTodayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chore due today'**
+  /// **'Your chore today'**
   String get notificationChoreDueTodayTitle;
 
-  /// No description provided for @notificationChoreDueTodayBody.
+  /// The chore that is the reader's today, under "Your chore today"
   ///
   /// In en, this message translates to:
-  /// **'{choreName} is due today'**
+  /// **'{choreName}'**
   String notificationChoreDueTodayBody(String choreName);
 
   /// No description provided for @notificationChoreOverdueTitle.
@@ -8103,26 +8091,12 @@ abstract class AppLocalizations {
   /// **'{listName} updated'**
   String notificationListUpdatedTitle(String listName);
 
-  /// No description provided for @notificationListUpdatedOneBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} added {itemName} to {listName} in {groupName}.'**
-  String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName);
-
   /// No description provided for @notificationListUpdatedManyBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedManyBody(
       String actorName, num count, String listName, String groupName);
-
-  /// No description provided for @notificationListUpdatedManyNamesBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames);
 
   /// No description provided for @notificationExpenseCreatedTitle.
   ///
@@ -8152,22 +8126,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSettlementRequestTitle.
   ///
   /// In en, this message translates to:
-  /// **'Settlement to confirm'**
+  /// **'A payment to confirm'**
   String get notificationSettlementRequestTitle;
-
-  /// No description provided for @notificationSettlementPaidYouBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.'**
-  String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName);
-
-  /// No description provided for @notificationSettlementYouPaidBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
-  String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName);
 
   /// Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place
   ///
@@ -8176,31 +8136,29 @@ abstract class AppLocalizations {
   String notificationSettlementMemberLeftBody(
       String actorName, String otherName, String amount, String groupName);
 
-  /// No description provided for @notificationSettlementConfirmedTitle.
+  /// Title: a housemate confirmed a payment the reader recorded
   ///
   /// In en, this message translates to:
-  /// **'Settlement confirmed'**
-  String get notificationSettlementConfirmedTitle;
+  /// **'{actorName} confirmed {amount}'**
+  String notificationSettlementConfirmedTitle(String actorName, String amount);
 
-  /// No description provided for @notificationSettlementConfirmedBody.
+  /// Under a confirmed payment between two housemates
   ///
   /// In en, this message translates to:
-  /// **'{actorName} confirmed your settlement of {amount} in {groupName}.'**
-  String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName);
+  /// **'The payment counts now and your balances are up to date.'**
+  String get notificationSettlementConfirmedBody;
 
-  /// No description provided for @notificationSettlementDeclinedTitle.
+  /// Title: a housemate says a payment the reader recorded was not made
   ///
   /// In en, this message translates to:
-  /// **'Settlement declined'**
-  String get notificationSettlementDeclinedTitle;
+  /// **'{actorName} did not confirm {amount}'**
+  String notificationSettlementDeclinedTitle(String actorName, String amount);
 
-  /// No description provided for @notificationSettlementDeclinedBody.
+  /// Under a payment a housemate did not confirm: what it means and what to do
   ///
   /// In en, this message translates to:
-  /// **'{actorName} declined your settlement of {amount} in {groupName}.'**
-  String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName);
+  /// **'The payment does not count, so your balance is as it was. Ask {actorName}, or record it again.'**
+  String notificationSettlementDeclinedBody(String actorName);
 
   /// No description provided for @notificationMealPlanTitle.
   ///
@@ -8241,12 +8199,110 @@ abstract class AppLocalizations {
   String notificationExpensesDigestBody(
       String actorName, num count, String groupName);
 
-  /// No description provided for @notificationExpensesDigestNamesBody.
+  /// Title of the notification that a housemate added things to a shared list; the body is the things themselves
   ///
   /// In en, this message translates to:
-  /// **'{actorName} added {count} expenses in {groupName}: {expenseNames}'**
-  String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames);
+  /// **'{actorName} added to {listName}'**
+  String notificationListAddedTitle(String actorName, String listName);
+
+  /// Title of the notification that several housemates added things to a shared list; the body is the things themselves
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added to {listName}'**
+  String notificationListAddedSeveralTitle(
+      String actorName, int others, String listName);
+
+  /// Title of the notification that a housemate added an expense
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} added {expenseName}'**
+  String notificationExpenseNewTitle(String actorName, String expenseName);
+
+  /// Title of a notification about an expense someone paid that the reader shares
+  ///
+  /// In en, this message translates to:
+  /// **'{payerName} paid {amount} for {expenseName}'**
+  String notificationExpensePaidTitle(
+      String payerName, String amount, String expenseName);
+
+  /// What an expense someone else paid means to the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Your share is {share}.'**
+  String notificationExpenseShareBody(String share);
+
+  /// A housemate added an expense the reader paid: how much, and what the others owe the reader of it
+  ///
+  /// In en, this message translates to:
+  /// **'You paid {amount} and are owed {owed}.'**
+  String notificationExpenseYouPaidBody(String amount, String owed);
+
+  /// Title of the notification that a housemate added several expenses at once (two or more)
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} added {count} expenses'**
+  String notificationExpensesNewTitle(String actorName, int count);
+
+  /// What the reader owes of several new expenses together, and their names
+  ///
+  /// In en, this message translates to:
+  /// **'Your share is {share}: {expenseNames}'**
+  String notificationExpensesShareBody(String share, String expenseNames);
+
+  /// Title of the notification on the day a repeating bill is due and was added to the expenses
+  ///
+  /// In en, this message translates to:
+  /// **'{expenseName} is due today'**
+  String notificationBillTitle(String expenseName);
+
+  /// A repeating bill a housemate pays: how much, and the reader's share, which is already counted in the balance
+  ///
+  /// In en, this message translates to:
+  /// **'{payerName} pays {amount}. Your share of {share} is in the balance.'**
+  String notificationBillShareBody(
+      String payerName, String amount, String share);
+
+  /// A repeating bill the reader pays: how much, and what the others owe of it, which is already counted in the balance
+  ///
+  /// In en, this message translates to:
+  /// **'You pay {amount}. The {owed} from the others is in the balance.'**
+  String notificationBillYouPayBody(String amount, String owed);
+
+  /// Title: a housemate says they paid the reader back; the reader confirms or declines
+  ///
+  /// In en, this message translates to:
+  /// **'Did {actorName} pay you {amount}?'**
+  String notificationSettlementPaidYouTitle(String actorName, String amount);
+
+  /// Title: a housemate says the reader paid them back; the reader confirms or declines
+  ///
+  /// In en, this message translates to:
+  /// **'Did you pay {actorName} {amount}?'**
+  String notificationSettlementYouPaidTitle(String actorName, String amount);
+
+  /// Under the question whether a payment between two housemates was made
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it and your balances are up to date.'**
+  String get notificationSettlementAskBody;
+
+  /// Title of the notification that a housemate changed what is planned for dinner; the body is the dinners
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} changed the meal plan'**
+  String notificationMealsTitle(String actorName);
+
+  /// Title of the notification that someone joined the reader's household
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} joined {groupName}'**
+  String notificationMemberJoinedTitle(String actorName, String groupName);
+
+  /// Under the news that someone joined the household
+  ///
+  /// In en, this message translates to:
+  /// **'You see what each of you adds from now on.'**
+  String get notificationMemberJoinedBody;
 
   /// No description provided for @notificationWeeklyDigestTitle.
   ///
@@ -8439,6 +8495,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many tries. Wait a moment, then try again.'**
   String get errorTooManyTries;
+
+  /// A new person is refused because very many have started from the same network (one address), not because of anything they did; another network is another address
+  ///
+  /// In en, this message translates to:
+  /// **'Very many people have started from this network. Try another one (mobile data or Wi-Fi), or try again later.'**
+  String get errorManyFromHere;
 
   /// Sign-in refused: wrong email or password
   ///
@@ -10965,6 +11027,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask whoever sent it for a new link.'**
   String get welcomeInviteExpiredBody;
+
+  /// On an expired invite whose sender is known
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} for a new link.'**
+  String welcomeInviteExpiredAsk(String name);
+
+  /// What a chat shows for an invite link: its title. Sent by the server (GET /invites/{code}/card).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to {household}'**
+  String inviteLinkTitle(String name, String household);
+
+  /// The same, when nobody can be named.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re invited to {household}'**
+  String inviteLinkTitlePlain(String household);
 
   /// Invite page: label of the one field an invitee fills in to join as a guest
   ///
@@ -13673,13 +13753,6 @@ abstract class AppLocalizations {
   String notificationListUpdatedSeveralBody(String actorName, int others,
       int count, String listName, String groupName);
 
-  /// As notificationListUpdatedSeveralBody, with the first item names
-  ///
-  /// In en, this message translates to:
-  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames);
-
   /// Title of the Monday push and email, naming the household (plans/067)
   ///
   /// In en, this message translates to:
@@ -14199,6 +14272,210 @@ abstract class AppLocalizations {
   /// **'Save your account so you can get back in on a new phone. Your lists stay as they are.'**
   String get saveAccountBody;
 
+  /// You: row and page title. The page shows a code that lets this person go on as themselves in the app or in another browser.
+  ///
+  /// In en, this message translates to:
+  /// **'mitlist on another device'**
+  String get handoverTitle;
+
+  /// Title of the page behind handoverTitle, short enough for a narrow bar
+  ///
+  /// In en, this message translates to:
+  /// **'Another device'**
+  String get handoverPageTitle;
+
+  /// You: line under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone or computer, and you stay {name}'**
+  String handoverRowValue(String name);
+
+  /// In a phone browser: how to go on in the app on this phone. Two buttons follow, get the app and open the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the app, then come back here and open it. You go on as {name}, with everything you have here.'**
+  String handoverIntroPhoneBrowser(String name);
+
+  /// Above a code to scan with the other device.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this with your phone’s camera. You go on there as {name}, with everything you have here.'**
+  String handoverIntroScan(String name);
+
+  /// In the phone app, above the code. Address is the web app, signIn the Sign in button there, device the button for this code there.
+  ///
+  /// In en, this message translates to:
+  /// **'On a computer, open {address}, choose “{signIn}” and then “{device}”, and type this code.'**
+  String handoverIntroApp(String address, String signIn, String device);
+
+  /// In the phone app, above the same code to scan.
+  ///
+  /// In en, this message translates to:
+  /// **'On another phone, scan it with the camera.'**
+  String get handoverOtherPhone;
+
+  /// Button to the page with the apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the app'**
+  String get handoverGetApp;
+
+  /// Button in a phone browser: opens the app as this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app as {name}'**
+  String handoverOpenApp(String name);
+
+  /// Above the code; signIn and device are the names of buttons in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Or open the app, choose “{signIn}” and then “{device}”, and type this code:'**
+  String handoverTypeCode(String signIn, String device);
+
+  /// Under the code; time is a clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'It works once, until {time}. Show it to nobody else: whoever uses it is you.'**
+  String handoverOnce(String time);
+
+  /// The code on this page can no longer be used.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has run out.'**
+  String get handoverRanOut;
+
+  /// Button: make a new code.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get handoverNewCode;
+
+  /// The code was used on the other device.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {name} on your other device too.'**
+  String handoverTaken(String name);
+
+  /// Under that; button is the name of the button below.
+  ///
+  /// In en, this message translates to:
+  /// **'Was that not you? Choose “{button}”.'**
+  String handoverNotYou(String button);
+
+  /// Button: ends the sessions of all other devices of this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere else'**
+  String get signOutOthers;
+
+  /// Question before it.
+  ///
+  /// In en, this message translates to:
+  /// **'Every other phone and browser you use mitlist in is signed out at once. This one stays signed in.'**
+  String get signOutOthersBody;
+
+  /// Added for a guest, who can only come back with a new code from here.
+  ///
+  /// In en, this message translates to:
+  /// **'To come back there, you need a new code from here.'**
+  String get signOutOthersGuest;
+
+  /// Toast after it.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out everywhere else'**
+  String get signOutOthersDone;
+
+  /// Page on the device that got the code, before it signs in.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on as {name}?'**
+  String handoverAskTitle(String name);
+
+  /// The same, when the person has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on here?'**
+  String get handoverAskTitlePlain;
+
+  /// Under it: the names of this person’s households.
+  ///
+  /// In en, this message translates to:
+  /// **'With {households}, just as on your other device.'**
+  String handoverAskWith(String households);
+
+  /// Button: sign in here as this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on as {name}'**
+  String handoverAskButton(String name);
+
+  /// The same, when the person has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on here'**
+  String get handoverAskButtonPlain;
+
+  /// For someone who got this link from this person by mistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Not {name}? Then don’t go on: ask {name} for an invite.'**
+  String handoverNotYours(String name);
+
+  /// Warning: this device holds a guest’s own list that nobody can get back to.
+  ///
+  /// In en, this message translates to:
+  /// **'The list you started on this device goes. It was never saved to an account.'**
+  String get handoverLeavesList;
+
+  /// Someone else is signed in on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'{other} is signed in here now and will be signed out.'**
+  String handoverLeavesAccount(String other);
+
+  /// The same person is already signed in here.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {name} here already.'**
+  String handoverAlready(String name);
+
+  /// Button that goes to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Open mitlist'**
+  String get handoverOpen;
+
+  /// The code was used, ran out or never existed.
+  ///
+  /// In en, this message translates to:
+  /// **'This code no longer works'**
+  String get handoverGoneTitle;
+
+  /// Under it; page is the name of the page that makes codes, on the You tab.
+  ///
+  /// In en, this message translates to:
+  /// **'A code works once, for ten minutes. Get a new one on the other device: open You there, then “{page}”.'**
+  String handoverGoneBody(String page);
+
+  /// Button on the sign-in page, and title of the sheet it opens: type the code from another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from your other device'**
+  String get handoverUseCode;
+
+  /// Under the field; page is the name of the page that makes codes.
+  ///
+  /// In en, this message translates to:
+  /// **'On the device where you use mitlist, open You, then “{page}”.'**
+  String handoverUseCodeHint(String page);
+
+  /// First button of “Keep Home safe” in a phone browser: go on in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on in the app'**
+  String get saveAccountInApp;
+
   /// Quiet line for a guest once someone else lives in the household.
   ///
   /// In en, this message translates to:
@@ -14210,6 +14487,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save account'**
   String get saveAccountAction;
+
+  /// On an expired invite: opens the field for a newer code or link
+  ///
+  /// In en, this message translates to:
+  /// **'I have a newer code'**
+  String get inviteExpiredNewCode;
+
+  /// On an expired invite: starts mitlist without it
+  ///
+  /// In en, this message translates to:
+  /// **'Start a list of my own'**
+  String get inviteExpiredOwnList;
+
+  /// A guest whose session is over opens mitlist again on the device they used
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back, {name}'**
+  String guestBackTitle(String name);
+
+  /// Why they are not signed in, and the two ways back
+  ///
+  /// In en, this message translates to:
+  /// **'You were here without an account, so this device can’t sign you in again. Open an invite from your household, or type a code from another device where you use mitlist.'**
+  String get guestBackBody;
+
+  /// Opens the field for an invite code or a code from another device
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a code'**
+  String get guestBackEnterCode;
+
+  /// Under a list, for someone who just joined a household where a guest of the same first name lives already
+  ///
+  /// In en, this message translates to:
+  /// **'There’s already a {name} here. Was that you, on another device?'**
+  String sameNameAsk(String name);
+
+  /// Answer to sameNameAsk: another person with the same name
+  ///
+  /// In en, this message translates to:
+  /// **'No, someone else'**
+  String get sameNameNo;
+
+  /// saveAccountLine in a browser, which can forget who someone is
+  ///
+  /// In en, this message translates to:
+  /// **'Only this browser knows you’re {name}. Save your account so you can always get back in.'**
+  String saveAccountLineBrowser(String name);
+
+  /// saveAccountBody in a browser
+  ///
+  /// In en, this message translates to:
+  /// **'A browser can forget you, for example when its data is cleared. With a saved account you always get back in. Your lists stay as they are.'**
+  String get saveAccountBodyBrowser;
+
+  /// Under the list of someone living alone in the household, from the day after they shared an invite
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has joined yet. The link you sent works until {day}.'**
+  String listShareWaiting(String day);
+
+  /// The same once the link has run out
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody joined, and the link you sent has run out. Send a new one?'**
+  String get listShareRanOut;
+
+  /// Shares the list with an invite again
+  ///
+  /// In en, this message translates to:
+  /// **'Share again'**
+  String get listShareAgain;
 
   /// People line of a list with no items yet.
   ///

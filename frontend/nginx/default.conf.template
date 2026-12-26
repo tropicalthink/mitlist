@@ -43,6 +43,14 @@ map $http_accept_encoding $mitlist_br {
     "~*(^|[ ,])br\b"     ".br";
 }
 
+# What reads a link for a chat, to show a title and a picture under it: a
+# program that runs no script, so the app's page tells it nothing. It gets a
+# page that says who invites to what (GET /api/v1/invites/{code}/card).
+map $http_user_agent $mitlist_link_reader {
+    default "";
+    "~*^whatsapp/|telegrambot|facebookexternalhit|facebot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|microsoftpreview|mastodon|mattermost|synapse|redditbot|kakaotalk-scrap|google-pagerenderer|iframely|embedly" 1;
+}
+
 # The way out of the app saved in browsers: with MITLIST_WEB_OFFLINE=off each
 # browser gets, on its next visit, the worker that throws the saved app away
 # (web/offline_worker_off.js) in place of the one that keeps it.
@@ -128,6 +136,15 @@ server {
         add_header_inherit off;
         proxy_pass $mitlist_api;
         proxy_set_header Host $host;
+    }
+
+    # An invite's link. (A person's own code for another device is shorter, and
+    # not told to anyone.)
+    location ~ "^/join/[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9-]+$" {
+        if ($mitlist_link_reader) {
+            rewrite ^/join/(.+)$ /api/v1/invites/$1/card last;
+        }
+        try_files /index.html =404;
     }
 
     # index.html names the build's files; the service worker decides about

@@ -1,5 +1,14 @@
 import 'package:flutter/widgets.dart' show StringCharacters;
 
+import '../models/group_models.dart' show GroupMemberProfile;
+
+/// A member's first name, for a line that speaks of them.
+String firstNameOf(GroupMemberProfile? member) {
+  final name = member?.displayName.trim() ?? '';
+  if (name.isEmpty) return '';
+  return name.split(RegExp(r'\s+')).first;
+}
+
 /// The name to show for a person inside one household: the first name, as
 /// housemates call each other, with the last name's initial added when two
 /// members share a first name ("Alex B." and "Alex K.").

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -48,7 +49,13 @@ type listNotificationBatchRepo interface {
 	DeferListNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error
 	// ListFollowers is who hears about a big house's list: current members
 	// who turned its "Notify me" on, or left it unset and have opened it.
-	ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error)
+	// who have not opened the list after since.
+	ListFollowers(ctx context.Context, listID uuid.UUID, since time.Time) ([]uuid.UUID, error)
+	// OpenedSince is who opened a list after since.
+	OpenedSince(ctx context.Context, listID uuid.UUID, since time.Time) ([]uuid.UUID, error)
+	// HeardToday is who was told about a list within the day, and has left
+	// that and the one before it unopened.
+	HeardToday(ctx context.Context, groupID, listID uuid.UUID, now time.Time) ([]uuid.UUID, error)
 	// MarkListDigestSent remembers when a big house's list digest went out.
 	MarkListDigestSent(ctx context.Context, listID uuid.UUID, at time.Time) error
 }
@@ -121,15 +128,16 @@ func (r *postgresListNotificationBatchRepo) DeferListNotificationBatch(ctx conte
 	return err
 }
 
-func (r *postgresListNotificationBatchRepo) ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error) {
+func (r *postgresListNotificationBatchRepo) ListFollowers(ctx context.Context, listID uuid.UUID, since time.Time) ([]uuid.UUID, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT gm.user_id
 		FROM lists l
 		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.left_at IS NULL
 		LEFT JOIN list_notification_follows f ON f.list_id = l.id AND f.user_id = gm.user_id
 		WHERE l.id = $1 AND COALESCE(f.notify, f.opened_at IS NOT NULL)
+		  AND (f.opened_at IS NULL OR f.opened_at <= $2)
 		ORDER BY gm.user_id
-	`, listID)
+	`, listID, since)
 	if err != nil {
 		return nil, fmt.Errorf("list followers: %w", err)
 	}
@@ -143,6 +151,38 @@ func (r *postgresListNotificationBatchRepo) ListFollowers(ctx context.Context, l
 		ids = append(ids, id)
 	}
 	return ids, rows.Err()
+}
+
+func (r *postgresListNotificationBatchRepo) OpenedSince(ctx context.Context, listID uuid.UUID, since time.Time) ([]uuid.UUID, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT user_id FROM list_notification_follows WHERE list_id = $1 AND opened_at > $2 ORDER BY user_id
+	`, listID, since)
+	if err != nil {
+		return nil, fmt.Errorf("who opened the list: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
+func (r *postgresListNotificationBatchRepo) HeardToday(ctx context.Context, groupID, listID uuid.UUID, now time.Time) ([]uuid.UUID, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT gm.user_id
+		FROM group_memberships gm
+		LEFT JOIN list_notification_follows f ON f.list_id = $2::uuid AND f.user_id = gm.user_id
+		CROSS JOIN LATERAL (
+			SELECT COUNT(*) AS times, MAX(n.created_at) AS last
+			FROM notifications n
+			WHERE n.user_id = gm.user_id AND n.created_at > GREATEST(f.opened_at, $3::timestamptz - INTERVAL '7 days')
+			  AND n.group_id = $1 AND n.type = $4 AND n.data->>'id' = $2::uuid::text
+			  AND NOT n.is_read AND NOT n.data ? 'quiet'
+		) told
+		WHERE gm.group_id = $1 AND gm.left_at IS NULL AND f.notify IS NOT TRUE
+		  AND told.times >= 2 AND told.last > $3::timestamptz - INTERVAL '20 hours'
+		ORDER BY gm.user_id
+	`, groupID, listID, now, models.NotificationTypeListItemsAddedDigest)
+	if err != nil {
+		return nil, fmt.Errorf("who leaves the list unopened: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
 func (r *postgresListNotificationBatchRepo) MarkListDigestSent(ctx context.Context, listID uuid.UUID, at time.Time) error {
@@ -215,6 +255,11 @@ func (j *ListNotificationDigest) RunAt(now time.Time) {
 			continue
 		}
 		payload, body := listDigest([]listNotificationBatch{batch})
+		// Whoever opened the list since has seen what was added.
+		if payload.Except, err = j.repo.OpenedSince(ctx, batch.ListID, batch.UpdatedAt); err != nil {
+			j.log.Warn().Err(err).Str("batch_id", batch.ID.String()).Msg("list digest goes to those who saw it too")
+		}
+		payload.Quiet = j.heardToday(ctx, batch, now)
 		if err := j.dispatcher.DispatchToGroup(
 			ctx, batch.GroupID, batch.ActorID,
 			models.NotificationTypeListItemsAddedDigest, batch.ListName+" updated", body, payload,
@@ -224,6 +269,17 @@ func (j *ListNotificationDigest) RunAt(now time.Time) {
 		}
 		j.finish(ctx, batch)
 	}
+}
+
+// heardToday are the people for whom a list's news goes to the inbox alone. A
+// list someone has not opened for two of its pushes in a row speaks to them
+// once a day from then on, until they open it, or say "Notify me".
+func (j *ListNotificationDigest) heardToday(ctx context.Context, batch listNotificationBatch, now time.Time) []uuid.UUID {
+	quiet, err := j.repo.HeardToday(ctx, batch.GroupID, batch.ListID, now.UTC())
+	if err != nil {
+		j.log.Warn().Err(err).Str("batch_id", batch.ID.String()).Msg("list digest is a push for those who leave the list unopened too")
+	}
+	return quiet
 }
 
 // sendToFollowers delivers one big-house list's due batches as one digest to
@@ -237,7 +293,13 @@ func (j *ListNotificationDigest) sendToFollowers(ctx context.Context, now time.T
 		}
 		return
 	}
-	followers, err := j.repo.ListFollowers(ctx, first.ListID)
+	latest := first.UpdatedAt
+	for _, b := range list {
+		if b.UpdatedAt.After(latest) {
+			latest = b.UpdatedAt
+		}
+	}
+	followers, err := j.repo.ListFollowers(ctx, first.ListID, latest)
 	if err != nil {
 		j.log.Error().Err(err).Str("list_id", first.ListID.String()).Msg("failed to read list followers")
 		return
@@ -275,8 +337,10 @@ func (j *ListNotificationDigest) sendToFollowers(ctx context.Context, now time.T
 	} else {
 		sends = sends[1:]
 	}
+	quiet := j.heardToday(ctx, first, now)
 	for _, s := range sends {
 		payload, body := listDigest(s.about)
+		payload.Quiet = quiet
 		if err := j.dispatcher.DispatchToUsers(
 			ctx, s.to, first.GroupID,
 			models.NotificationTypeListItemsAddedDigest, first.ListName+" updated", body, payload,

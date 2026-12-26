@@ -1,3 +1,5 @@
+import 'utils/handover_code.dart';
+
 /// Pure redirect resolver for [GoRouter]. Extracted for unit testing.
 class AppRedirectInput {
   const AppRedirectInput({
@@ -65,12 +67,14 @@ const authRoutePrefixes = [
 /// an account — that is the whole point of the fallback — so it cannot bounce
 /// to /welcome like every other route. Neither can the page that asks about
 /// another server: a phone fresh from the store is not signed in anywhere.
+/// Nor the page where someone goes on as themselves from another device.
 const publicRoutePrefixes = ['/r/', '/connect'];
 
 final _inviteCodePattern = RegExp(r'^[A-Za-z0-9\-]{4,}$');
 
 bool isPublicRoute(String location) =>
-    publicRoutePrefixes.any((prefix) => location.startsWith(prefix));
+    publicRoutePrefixes.any((prefix) => location.startsWith(prefix)) ||
+    isHandoverPath(location);
 
 bool isSessionBootstrapPath(String location) =>
     location.startsWith(sessionBootstrapPath);

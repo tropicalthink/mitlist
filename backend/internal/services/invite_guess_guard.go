@@ -34,6 +34,7 @@ type inviteGuessLimits interface {
 // before it is looked up, so a hit cannot be told from a miss. Long codes and
 // links are never limited by it.
 type InviteGuessGuard struct {
+	counts    string
 	limits    inviteGuessLimits
 	perIPHour int
 	perHour   int
@@ -43,7 +44,14 @@ type InviteGuessGuard struct {
 // (INVITE_CODE_GUESSES_PER_IP_HOUR, INVITE_CODE_GUESSES_PER_HOUR); zero
 // leaves that budget out.
 func NewInviteGuessGuard(limits inviteGuessLimits, perIPHour, perHour int) *InviteGuessGuard {
-	return &InviteGuessGuard{limits: limits, perIPHour: perIPHour, perHour: perHour}
+	return &InviteGuessGuard{counts: "invite-guess", limits: limits, perIPHour: perIPHour, perHour: perHour}
+}
+
+// Of is the guard with counts of its own, for another kind of code.
+func (g *InviteGuessGuard) Of(counts string) *InviteGuessGuard {
+	other := *g
+	other.counts = counts
+	return &other
 }
 
 const inviteGuessWindow = time.Hour
@@ -57,10 +65,10 @@ func (g *InviteGuessGuard) budgets(ctx context.Context) []inviteGuessBudget {
 	var out []inviteGuessBudget
 	if ip := clientIPFrom(ctx); ip != "" && g.perIPHour > 0 {
 		digest := sha256.Sum256([]byte(ip))
-		out = append(out, inviteGuessBudget{"invite-guess:ip:" + hex.EncodeToString(digest[:]), g.perIPHour})
+		out = append(out, inviteGuessBudget{g.counts + ":ip:" + hex.EncodeToString(digest[:]), g.perIPHour})
 	}
 	if g.perHour > 0 {
-		out = append(out, inviteGuessBudget{"invite-guess:all", g.perHour})
+		out = append(out, inviteGuessBudget{g.counts + ":all", g.perHour})
 	}
 	return out
 }

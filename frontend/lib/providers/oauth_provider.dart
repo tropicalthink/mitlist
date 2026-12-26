@@ -172,6 +172,13 @@ typedef ServerFeatures = ({
   bool memberMerge,
 });
 
+/// Whether the server lets someone go on as themselves on another device with
+/// a code (`/auth/handover`); an older one does not.
+final handoverOfferedProvider = FutureProvider<bool>((ref) async {
+  final data = await ref.watch(serverProvidersAnswerProvider.future);
+  return data?['handover'] == true;
+});
+
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
   final data = await ref.watch(serverProvidersAnswerProvider.future);
   return (

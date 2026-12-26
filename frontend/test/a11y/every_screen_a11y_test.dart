@@ -8,6 +8,7 @@ import 'package:image/image.dart' as img;
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/screens/auth/handover_screen.dart';
 import 'package:mitlist/screens/auth/login_screen.dart';
 import 'package:mitlist/screens/auth/onboarding_screen.dart';
 import 'package:mitlist/screens/auth/reset_password_screen.dart';
@@ -39,6 +40,7 @@ import 'package:mitlist/screens/scanner/scan_review_screen.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
 import 'package:mitlist/screens/you/about_screen.dart';
 import 'package:mitlist/screens/you/account_screen.dart';
+import 'package:mitlist/screens/you/handover_code_screen.dart';
 import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/screens/you/shared_calendars_screen.dart';
 import 'package:mitlist/screens/you/your_data_screen.dart';
@@ -49,6 +51,7 @@ import 'package:mitlist/sheets/chore_zones_sheet.dart';
 import 'package:mitlist/sheets/create_household_sheet.dart';
 import 'package:mitlist/sheets/create_list_sheet.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
+import 'package:mitlist/sheets/handover_code_sheet.dart';
 import 'package:mitlist/sheets/invite_household_sheet.dart';
 import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/sheets/moved_out_sheet.dart';
@@ -136,6 +139,10 @@ final _screens = <_Screen>[
   _screen('Shared calendars', (_) => const SharedCalendarsScreen()),
   _screen('Your data', (_) => const YourDataScreen()),
   _screen('About', (_) => const AboutScreen()),
+  for (final from in HandoverFrom.values)
+    _screen('Other device ${from.name}', (_) => HandoverCodeScreen(from: from)),
+  _screen(
+      'From the other device', (_) => const HandoverScreen(code: 'K7PM-3XQD')),
   _screen('Welcome', (_) => const WelcomeScreen()),
   _screen('Login', (_) => const LoginScreen()),
   _screen('Sign up', (_) => const SignupScreen()),
@@ -206,6 +213,7 @@ final _screens = <_Screen>[
   _screen('Scan check', (_) => _scanCheck),
   _pressed(
       'Scan check in hand', (_) => _scanCheck, [() => find.text('Eintippen')]),
+  _sheet('Code from the other device', (c, _) => showHandoverCodeSheet(c)),
   _sheet('New household', (c, _) => CreateHouseholdSheet.show(c)),
   _sheet('Moved out', (c, _) => MovedOutSheet.show(c, name: 'Sam')),
   _sheet(

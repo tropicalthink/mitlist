@@ -45,24 +45,24 @@
       },
       "expected": {
         "de": {
-          "title": "Aufgabe heute fällig",
-          "body": "Water the plants ist heute fällig"
+          "title": "Deine Aufgabe heute",
+          "body": "Water the plants"
         },
         "en": {
-          "title": "Chore due today",
-          "body": "Water the plants is due today"
+          "title": "Your chore today",
+          "body": "Water the plants"
         },
         "es": {
-          "title": "Tarea para hoy",
-          "body": "Water the plants toca hoy"
+          "title": "Tu tarea de hoy",
+          "body": "Water the plants"
         },
         "fr": {
-          "title": "Tâche à faire aujourd’hui",
-          "body": "Water the plants est à faire aujourd’hui"
+          "title": "Ta tâche du jour",
+          "body": "Water the plants"
         },
         "nl": {
-          "title": "Klusje voor vandaag",
-          "body": "Water the plants moet vandaag gebeuren"
+          "title": "Je klusje voor vandaag",
+          "body": "Water the plants"
         }
       }
     },
@@ -145,24 +145,24 @@
       },
       "expected": {
         "de": {
-          "title": "Groceries aktualisiert",
-          "body": "Anna hat Oat milk zu Groceries in Flat 3B hinzugefügt."
+          "title": "Anna hat Groceries ergänzt",
+          "body": "Oat milk"
         },
         "en": {
-          "title": "Groceries updated",
-          "body": "Anna added Oat milk to Groceries in Flat 3B."
+          "title": "Anna added to Groceries",
+          "body": "Oat milk"
         },
         "es": {
-          "title": "Groceries actualizada",
-          "body": "Anna añadió Oat milk a Groceries en Flat 3B."
+          "title": "Nuevo en Groceries, de Anna",
+          "body": "Oat milk"
         },
         "fr": {
-          "title": "Groceries mise à jour",
-          "body": "Anna a ajouté Oat milk à Groceries dans Flat 3B."
+          "title": "Nouveau dans Groceries, par Anna",
+          "body": "Oat milk"
         },
         "nl": {
-          "title": "Groceries bijgewerkt",
-          "body": "Anna voegde Oat milk toe aan Groceries in Flat 3B."
+          "title": "Anna vulde Groceries aan",
+          "body": "Oat milk"
         }
       }
     },
@@ -182,24 +182,24 @@
       },
       "expected": {
         "de": {
-          "title": "Groceries aktualisiert",
-          "body": "Anna hat 3 Einträge zu Groceries in Flat 3B hinzugefügt: Eggs, Bread, Oat milk"
+          "title": "Anna hat Groceries ergänzt",
+          "body": "Eggs, Bread, Oat milk"
         },
         "en": {
-          "title": "Groceries updated",
-          "body": "Anna added 3 items to Groceries in Flat 3B: Eggs, Bread, Oat milk"
+          "title": "Anna added to Groceries",
+          "body": "Eggs, Bread, Oat milk"
         },
         "es": {
-          "title": "Groceries actualizada",
-          "body": "Anna añadió 3 artículos a Groceries en Flat 3B: Eggs, Bread, Oat milk"
+          "title": "Nuevo en Groceries, de Anna",
+          "body": "Eggs, Bread, Oat milk"
         },
         "fr": {
-          "title": "Groceries mise à jour",
-          "body": "Anna a ajouté 3 éléments à Groceries dans Flat 3B : Eggs, Bread, Oat milk"
+          "title": "Nouveau dans Groceries, par Anna",
+          "body": "Eggs, Bread, Oat milk"
         },
         "nl": {
-          "title": "Groceries bijgewerkt",
-          "body": "Anna voegde 3 items toe aan Groceries in Flat 3B: Eggs, Bread, Oat milk"
+          "title": "Anna vulde Groceries aan",
+          "body": "Eggs, Bread, Oat milk"
         }
       }
     },
@@ -386,24 +386,24 @@
       },
       "expected": {
         "de": {
-          "title": "Ausgleich bestätigen",
-          "body": "Chloé hat in Flat 3B eine Zahlung über 20,00 € an dich eingetragen. Bestätige, um die Salden zu aktualisieren."
+          "title": "Hat Chloé dir 20,00 € gezahlt?",
+          "body": "Bestätige es, dann stimmen eure Salden."
         },
         "en": {
-          "title": "Settlement to confirm",
-          "body": "Chloé says they paid you €20.00 in Flat 3B. Confirm to update balances."
+          "title": "Did Chloé pay you €20.00?",
+          "body": "Confirm it and your balances are up to date."
         },
         "es": {
-          "title": "Pago por confirmar",
-          "body": "Chloé dice que te pagó 20,00 € en Flat 3B. Confirma para actualizar los saldos."
+          "title": "¿Te pagó Chloé 20,00 €?",
+          "body": "Confírmalo y vuestros saldos quedan al día."
         },
         "fr": {
-          "title": "Règlement à confirmer",
-          "body": "Chloé indique t’avoir payé 20,00 € dans Flat 3B. Confirme pour actualiser les soldes."
+          "title": "Chloé t’a payé 20,00 € ?",
+          "body": "Confirme, et vos soldes sont à jour."
         },
         "nl": {
-          "title": "Betaling bevestigen",
-          "body": "Chloé zegt dat die je € 20,00 heeft betaald in Flat 3B. Bevestig om de saldi bij te werken."
+          "title": "Heeft Chloé jou € 20,00 betaald?",
+          "body": "Bevestig het, dan kloppen jullie saldi."
         }
       }
     },
@@ -422,24 +422,24 @@
       },
       "expected": {
         "de": {
-          "title": "Ausgleich bestätigen",
-          "body": "Chloé hat in Flat 3B eine Zahlung über 1.234,56 € von dir eingetragen. Bestätige, um die Salden zu aktualisieren."
+          "title": "Hast du Chloé 1.234,56 € gezahlt?",
+          "body": "Bestätige es, dann stimmen eure Salden."
         },
         "en": {
-          "title": "Settlement to confirm",
-          "body": "Chloé says you paid them €1,234.56 in Flat 3B. Confirm to update balances."
+          "title": "Did you pay Chloé €1,234.56?",
+          "body": "Confirm it and your balances are up to date."
         },
         "es": {
-          "title": "Pago por confirmar",
-          "body": "Chloé dice que le pagaste 1.234,56 € en Flat 3B. Confirma para actualizar los saldos."
+          "title": "¿Le pagaste 1.234,56 € a Chloé?",
+          "body": "Confírmalo y vuestros saldos quedan al día."
         },
         "fr": {
-          "title": "Règlement à confirmer",
-          "body": "Chloé indique que tu lui as versé 1 234,56 € dans Flat 3B. Confirme pour actualiser les soldes."
+          "title": "As-tu payé 1 234,56 € à Chloé ?",
+          "body": "Confirme, et vos soldes sont à jour."
         },
         "nl": {
-          "title": "Betaling bevestigen",
-          "body": "Chloé zegt dat je € 1.234,56 hebt betaald in Flat 3B. Bevestig om de saldi bij te werken."
+          "title": "Heb jij Chloé € 1.234,56 betaald?",
+          "body": "Bevestig het, dan kloppen jullie saldi."
         }
       }
     },
@@ -456,24 +456,24 @@
       },
       "expected": {
         "de": {
-          "title": "Ausgleich bestätigt",
-          "body": "Ben hat deinen Ausgleich über 20,00 € in Flat 3B bestätigt."
+          "title": "Ben hat 20,00 € bestätigt",
+          "body": "Die Zahlung zählt jetzt und eure Salden stimmen."
         },
         "en": {
-          "title": "Settlement confirmed",
-          "body": "Ben confirmed your settlement of €20.00 in Flat 3B."
+          "title": "Ben confirmed €20.00",
+          "body": "The payment counts now and your balances are up to date."
         },
         "es": {
-          "title": "Pago confirmado",
-          "body": "Ben confirmó tu pago de 20,00 € en Flat 3B."
+          "title": "Ben confirmó 20,00 €",
+          "body": "El pago ya cuenta y vuestros saldos están al día."
         },
         "fr": {
-          "title": "Règlement confirmé",
-          "body": "Ben a confirmé ton règlement de 20,00 € dans Flat 3B."
+          "title": "Ben a confirmé 20,00 €",
+          "body": "Le paiement compte maintenant et vos soldes sont à jour."
         },
         "nl": {
-          "title": "Betaling bevestigd",
-          "body": "Ben bevestigde je betaling van € 20,00 in Flat 3B."
+          "title": "Ben bevestigde € 20,00",
+          "body": "De betaling telt nu mee en jullie saldi kloppen."
         }
       }
     },
@@ -492,24 +492,24 @@
       },
       "expected": {
         "de": {
-          "title": "Ausgleich abgelehnt",
-          "body": "Ben hat deinen Ausgleich über 42,50 £ in Flat 3B abgelehnt."
+          "title": "Ben hat 42,50 £ nicht bestätigt",
+          "body": "Die Zahlung zählt nicht, dein Saldo ist wie vorher. Frag Ben oder trag sie neu ein."
         },
         "en": {
-          "title": "Settlement declined",
-          "body": "Ben declined your settlement of £42.50 in Flat 3B."
+          "title": "Ben did not confirm £42.50",
+          "body": "The payment does not count, so your balance is as it was. Ask Ben, or record it again."
         },
         "es": {
-          "title": "Pago rechazado",
-          "body": "Ben rechazó tu pago de 42,50 £ en Flat 3B."
+          "title": "Ben no confirmó 42,50 £",
+          "body": "El pago no cuenta y tu saldo sigue como estaba. Pregunta a Ben o regístralo de nuevo."
         },
         "fr": {
-          "title": "Règlement refusé",
-          "body": "Ben a refusé ton règlement de 42,50 £ dans Flat 3B."
+          "title": "Ben n’a pas confirmé 42,50 £",
+          "body": "Le paiement ne compte pas, ton solde reste comme avant. Demande à Ben ou enregistre-le à nouveau."
         },
         "nl": {
-          "title": "Betaling afgewezen",
-          "body": "Ben wees je betaling van £ 42,50 in Flat 3B af."
+          "title": "Ben heeft £ 42,50 niet bevestigd",
+          "body": "De betaling telt niet mee, je saldo is zoals het was. Vraag het Ben of voer de betaling opnieuw in."
         }
       }
     },
@@ -529,23 +529,23 @@
       },
       "expected": {
         "de": {
-          "title": "Ausgleich bestätigen",
+          "title": "Eine Zahlung zum Bestätigen",
           "body": "Dana sagt, Eli 15,00 € in Flat 3B gezahlt zu haben. Eli ist ausgezogen, daher kannst du es bestätigen."
         },
         "en": {
-          "title": "Settlement to confirm",
+          "title": "A payment to confirm",
           "body": "Dana says they paid Eli €15.00 in Flat 3B. Eli has left, so you can confirm it."
         },
         "es": {
-          "title": "Pago por confirmar",
+          "title": "Un pago por confirmar",
           "body": "Dana dice que pagó 15,00 € a Eli en Flat 3B. Eli se ha ido, así que puedes confirmarlo."
         },
         "fr": {
-          "title": "Règlement à confirmer",
+          "title": "Un paiement à confirmer",
           "body": "Dana indique avoir payé 15,00 € à Eli dans Flat 3B. Eli a quitté le foyer, tu peux donc le confirmer."
         },
         "nl": {
-          "title": "Betaling bevestigen",
+          "title": "Een betaling om te bevestigen",
           "body": "Dana zegt Eli € 15,00 betaald te hebben in Flat 3B. Eli is vertrokken, dus jij kunt het bevestigen."
         }
       }
@@ -666,24 +666,24 @@
       },
       "expected": {
         "de": {
-          "title": "Ausgaben hinzugefügt",
-          "body": "Anna hat 2 Ausgaben in Flat 3B hinzugefügt: Rent, Power"
+          "title": "Anna hat 2 Ausgaben eingetragen",
+          "body": "Rent, Power"
         },
         "en": {
-          "title": "Expenses added",
-          "body": "Anna added 2 expenses in Flat 3B: Rent, Power"
+          "title": "Anna added 2 expenses",
+          "body": "Rent, Power"
         },
         "es": {
-          "title": "Gastos añadidos",
-          "body": "Anna añadió 2 gastos en Flat 3B: Rent, Power"
+          "title": "Anna añadió 2 gastos",
+          "body": "Rent, Power"
         },
         "fr": {
-          "title": "Dépenses ajoutées",
-          "body": "Anna a ajouté 2 dépenses dans Flat 3B : Rent, Power"
+          "title": "Anna a ajouté 2 dépenses",
+          "body": "Rent, Power"
         },
         "nl": {
-          "title": "Uitgaven toegevoegd",
-          "body": "Anna voegde 2 uitgaven toe in Flat 3B: Rent, Power"
+          "title": "Anna voegde 2 uitgaven toe",
+          "body": "Rent, Power"
         }
       }
     },
@@ -994,24 +994,24 @@
       },
       "expected": {
         "de": {
-          "title": "Groceries aktualisiert",
-          "body": "Mina und 2 weitere haben 9 Einträge zu Groceries in Hall hinzugefügt: Milk, Eggs, Rice, …"
+          "title": "Mina und 2 weitere haben Groceries ergänzt",
+          "body": "Milk, Eggs, Rice, …"
         },
         "en": {
-          "title": "Groceries updated",
-          "body": "Mina and 2 others added 9 items to Groceries in Hall: Milk, Eggs, Rice, …"
+          "title": "Mina and 2 others added to Groceries",
+          "body": "Milk, Eggs, Rice, …"
         },
         "es": {
-          "title": "Groceries actualizada",
-          "body": "Mina y 2 personas más añadieron 9 artículos a Groceries en Hall: Milk, Eggs, Rice, …"
+          "title": "Nuevo en Groceries, de Mina y 2 personas más",
+          "body": "Milk, Eggs, Rice, …"
         },
         "fr": {
-          "title": "Groceries mise à jour",
-          "body": "Mina et 2 autres personnes ont ajouté 9 éléments à Groceries dans Hall : Milk, Eggs, Rice, …"
+          "title": "Nouveau dans Groceries, par Mina et 2 autres personnes",
+          "body": "Milk, Eggs, Rice, …"
         },
         "nl": {
-          "title": "Groceries bijgewerkt",
-          "body": "Mina en 2 anderen voegden 9 items toe aan Groceries in Hall: Milk, Eggs, Rice, …"
+          "title": "Mina en 2 anderen vulden Groceries aan",
+          "body": "Milk, Eggs, Rice, …"
         }
       }
     },
@@ -1290,6 +1290,293 @@
         "nl": {
           "title": "Ben jij dit nog?",
           "body": "Sam zegt dat dit gastaccount in Maple House van hen was. Is het van jou, open dan mitlist en het blijft van jou."
+        }
+      }
+    },
+    {
+      "name": "expense a housemate paid",
+      "copy": {
+        "version": 1,
+        "template": "expense_created",
+        "params": {
+          "actor_name": "Ben",
+          "amount_minor": "6000",
+          "currency": "EUR",
+          "expense_name": "Electricity",
+          "group_name": "Flat 3B",
+          "payer_name": "Ben",
+          "share_minor": "2000"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ben hat 60,00 € für Electricity bezahlt",
+          "body": "Dein Anteil: 20,00 €."
+        },
+        "en": {
+          "title": "Ben paid €60.00 for Electricity",
+          "body": "Your share is €20.00."
+        },
+        "es": {
+          "title": "Ben pagó 60,00 € por Electricity",
+          "body": "Tu parte: 20,00 €."
+        },
+        "fr": {
+          "title": "Ben a payé 60,00 € pour Electricity",
+          "body": "Ta part : 20,00 €."
+        },
+        "nl": {
+          "title": "Ben betaalde € 60,00 voor Electricity",
+          "body": "Jouw deel: € 20,00."
+        }
+      }
+    },
+    {
+      "name": "expense the reader paid, added by a housemate, two households",
+      "copy": {
+        "version": 1,
+        "template": "expense_created",
+        "params": {
+          "actor_name": "Ben",
+          "amount_minor": "6000",
+          "currency": "GBP",
+          "expense_name": "Electricity",
+          "group_name": "Flat 3B",
+          "owed_minor": "4000",
+          "where": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ben hat Electricity eingetragen",
+          "body": "Du hast 60,00 £ bezahlt und bekommst 40,00 £ zurück · Flat 3B"
+        },
+        "en": {
+          "title": "Ben added Electricity",
+          "body": "You paid £60.00 and are owed £40.00 · Flat 3B"
+        },
+        "es": {
+          "title": "Ben añadió Electricity",
+          "body": "Pagaste 60,00 £ y te deben 40,00 £ · Flat 3B"
+        },
+        "fr": {
+          "title": "Ben a ajouté Electricity",
+          "body": "Tu as payé 60,00 £ et on te doit 40,00 £ · Flat 3B"
+        },
+        "nl": {
+          "title": "Ben voegde Electricity toe",
+          "body": "Jij betaalde £ 60,00 en krijgt £ 40,00 terug · Flat 3B"
+        }
+      }
+    },
+    {
+      "name": "expenses added, with the reader's share",
+      "copy": {
+        "version": 1,
+        "template": "expenses_created_digest",
+        "params": {
+          "actor_name": "Anna",
+          "currency": "EUR",
+          "expense_count": "2",
+          "expense_names": "Rent, Power",
+          "group_name": "Flat 3B",
+          "share_minor": "123450"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Anna hat 2 Ausgaben eingetragen",
+          "body": "Dein Anteil ist 1.234,50 €: Rent, Power"
+        },
+        "en": {
+          "title": "Anna added 2 expenses",
+          "body": "Your share is €1,234.50: Rent, Power"
+        },
+        "es": {
+          "title": "Anna añadió 2 gastos",
+          "body": "Tu parte es 1.234,50 €: Rent, Power"
+        },
+        "fr": {
+          "title": "Anna a ajouté 2 dépenses",
+          "body": "Ta part est de 1 234,50 € : Rent, Power"
+        },
+        "nl": {
+          "title": "Anna voegde 2 uitgaven toe",
+          "body": "Jouw deel is € 1.234,50: Rent, Power"
+        }
+      }
+    },
+    {
+      "name": "bill due, a housemate pays",
+      "copy": {
+        "version": 1,
+        "template": "recurring_expense_created",
+        "params": {
+          "amount_minor": "98000",
+          "currency": "EUR",
+          "expense_name": "Rent",
+          "payer_name": "Anna",
+          "share_minor": "49000"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Rent ist heute fällig",
+          "body": "Anna zahlt 980,00 €. Dein Anteil von 490,00 € ist schon im Saldo."
+        },
+        "en": {
+          "title": "Rent is due today",
+          "body": "Anna pays €980.00. Your share of €490.00 is in the balance."
+        },
+        "es": {
+          "title": "Rent vence hoy",
+          "body": "Anna paga 980,00 €. Tu parte de 490,00 € ya está en el saldo."
+        },
+        "fr": {
+          "title": "À payer aujourd’hui : Rent",
+          "body": "Anna paie 980,00 €. Ta part de 490,00 € est déjà dans le solde."
+        },
+        "nl": {
+          "title": "Rent moet vandaag betaald worden",
+          "body": "Anna betaalt € 980,00. Jouw deel van € 490,00 staat al in het saldo."
+        }
+      }
+    },
+    {
+      "name": "bill due, the reader pays",
+      "copy": {
+        "version": 1,
+        "template": "recurring_expense_created",
+        "params": {
+          "amount_minor": "98000",
+          "currency": "EUR",
+          "expense_name": "Rent",
+          "owed_minor": "49000"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Rent ist heute fällig",
+          "body": "Du zahlst 980,00 €. Die 490,00 € der anderen sind schon im Saldo."
+        },
+        "en": {
+          "title": "Rent is due today",
+          "body": "You pay €980.00. The €490.00 from the others is in the balance."
+        },
+        "es": {
+          "title": "Rent vence hoy",
+          "body": "Tú pagas 980,00 €. Los 490,00 € de los demás ya están en el saldo."
+        },
+        "fr": {
+          "title": "À payer aujourd’hui : Rent",
+          "body": "Tu paies 980,00 €. Les 490,00 € des autres sont déjà dans le solde."
+        },
+        "nl": {
+          "title": "Rent moet vandaag betaald worden",
+          "body": "Jij betaalt € 980,00. De € 490,00 van de anderen staat al in het saldo."
+        }
+      }
+    },
+    {
+      "name": "one dinner changed",
+      "copy": {
+        "version": 1,
+        "template": "meal_plan_changed",
+        "params": {
+          "actor_name": "Ben",
+          "group_name": "Flat 3B",
+          "meals": "[{\"name\":\"Lasagne\",\"date\":\"2027-03-04\"}]"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ben hat den Essensplan geändert",
+          "body": "Lasagne (Donnerstag)"
+        },
+        "en": {
+          "title": "Ben changed the meal plan",
+          "body": "Lasagne (Thursday)"
+        },
+        "es": {
+          "title": "Ben cambió el plan de comidas",
+          "body": "Lasagne (jueves)"
+        },
+        "fr": {
+          "title": "Ben a modifié le menu",
+          "body": "Lasagne (jeudi)"
+        },
+        "nl": {
+          "title": "Ben paste de maaltijdplanning aan",
+          "body": "Lasagne (donderdag)"
+        }
+      }
+    },
+    {
+      "name": "dinners changed, one far off",
+      "copy": {
+        "version": 1,
+        "template": "meal_plan_changed_digest",
+        "params": {
+          "actor_name": "Ben",
+          "change_count": "3",
+          "group_name": "Flat 3B",
+          "item_names": "Lasagne, Curry, Soup",
+          "meals": "[{\"name\":\"Lasagne\",\"date\":\"2027-03-04\"},{\"name\":\"Curry\",\"date\":\"2027-03-06\"},{\"name\":\"Soup\"}]"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ben hat den Essensplan geändert",
+          "body": "Lasagne (Donnerstag), Curry (Samstag), Soup"
+        },
+        "en": {
+          "title": "Ben changed the meal plan",
+          "body": "Lasagne (Thursday), Curry (Saturday), Soup"
+        },
+        "es": {
+          "title": "Ben cambió el plan de comidas",
+          "body": "Lasagne (jueves), Curry (sábado), Soup"
+        },
+        "fr": {
+          "title": "Ben a modifié le menu",
+          "body": "Lasagne (jeudi), Curry (samedi), Soup"
+        },
+        "nl": {
+          "title": "Ben paste de maaltijdplanning aan",
+          "body": "Lasagne (donderdag), Curry (zaterdag), Soup"
+        }
+      }
+    },
+    {
+      "name": "someone joined",
+      "copy": {
+        "version": 1,
+        "template": "member_joined",
+        "params": {
+          "actor_name": "Sam",
+          "group_name": "Maple House"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Sam ist jetzt in Maple House",
+          "body": "Ihr seht ab jetzt, was jeder von euch einträgt."
+        },
+        "en": {
+          "title": "Sam joined Maple House",
+          "body": "You see what each of you adds from now on."
+        },
+        "es": {
+          "title": "Sam ya está en Maple House",
+          "body": "Desde ahora veis lo que añade cada persona."
+        },
+        "fr": {
+          "title": "Sam a rejoint Maple House",
+          "body": "Vous voyez maintenant ce que chacun ajoute."
+        },
+        "nl": {
+          "title": "Sam doet nu mee in Maple House",
+          "body": "Jullie zien vanaf nu wat iedereen toevoegt."
         }
       }
     }

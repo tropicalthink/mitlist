@@ -148,7 +148,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// POST /groups/{id}/members answers spoken_code (48 hours), which
 		// GET /invites/{code}/preview, POST /groups/join and invite_code take.
 		"spoken_invites": true,
-		"email":          h.emailOn,
+		// POST /auth/handover answers a code that signs its person in on
+		// another device; look, take and taken go with it, and
+		// POST /auth/sign-out-others. A code is also {web_app_url}/join/{code}.
+		"handover": true,
+		"email":    h.emailOn,
 		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
 		"pinwall_reminder_edit": true,
 		// PUT/DELETE /groups/{id}/members/{user_id}/stay.

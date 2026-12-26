@@ -100,15 +100,15 @@ func TestPhonePushAlertIsInTheOwnersLanguage(t *testing.T) {
 			name:     "three items added in German",
 			language: "de",
 			copy:     itemsAdded("3"),
-			title:    "Einkauf aktualisiert",
-			body:     "Anna hat 3 Einträge zu Einkauf in WG hinzugefügt: Milch, Brot, Eier",
+			title:    "Anna hat Einkauf ergänzt",
+			body:     "Milch, Brot, Eier",
 		},
 		{
 			name:     "one item added in French",
 			language: "fr",
 			copy:     itemsAdded("1"),
-			title:    "Einkauf mise à jour",
-			body:     "Anna a ajouté Eier à Einkauf dans WG.",
+			title:    "Nouveau dans Einkauf, par Anna",
+			body:     "Milch, Brot, Eier",
 		},
 		{
 			name:     "settlement amount written the Dutch way",
@@ -116,8 +116,8 @@ func TestPhonePushAlertIsInTheOwnersLanguage(t *testing.T) {
 			copy: models.NewNotificationCopy(models.NotificationTemplateSettlementPaidYou, map[string]string{
 				"actor_name": "Anna", "amount": "20.00 EUR", "amount_minor": "2000", "currency": "EUR", "group_name": "WG",
 			}),
-			title: "Betaling bevestigen",
-			body:  "Anna zegt dat die je €\u00a020,00 heeft betaald in WG. Bevestig om de saldi bij te werken.",
+			title: "Heeft Anna jou €\u00a020,00 betaald?",
+			body:  "Bevestig het, dan kloppen jullie saldi.",
 		},
 		{
 			name:     "quiet week in Spanish",

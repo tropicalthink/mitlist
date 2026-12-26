@@ -54,6 +54,9 @@ class InviteDoor {
   /// The guest is made. A Join that failed after that must not make another.
   bool _guestMade = false;
 
+  /// False when the browser turned out to know someone with an account.
+  bool _isGuest = true;
+
   Future<void> open() async {
     final page = _page;
     if (page == null) return;
@@ -111,7 +114,7 @@ class InviteDoor {
       final features = await _ref.read(serverFeaturesProvider.future);
       // Only a server with guest_start takes these with the guest.
       final told = features.guestStart == true;
-      await auth.createGuest(
+      final made = await auth.createGuest(
         inviteCode: code,
         firstName: told ? words.first : null,
         language: told ? _locale.languageCode : null,
@@ -121,7 +124,8 @@ class InviteDoor {
             : null,
       );
       _guestMade = true;
-      if (!told || words.length > 1) {
+      _isGuest = made.user?.isGuest ?? true;
+      if (!made.cameBack && (!told || words.length > 1)) {
         try {
           await auth.updateMe(UpdateUserRequest(
             firstName: words.first,
@@ -133,10 +137,12 @@ class InviteDoor {
           reportSilentFailure(e, st);
         }
       }
-      ProductEvents.instance.track(
-        ProductEventName.signupCompleted,
-        props: {'method': 'guest', 'path': 'invite'},
-      );
+      if (!made.cameBack) {
+        ProductEvents.instance.track(
+          ProductEventName.signupCompleted,
+          props: {'method': 'guest', 'path': 'invite'},
+        );
+      }
     }
     _ref.read(promptBudgetProvider).markFirstRun();
 
@@ -160,7 +166,7 @@ class InviteDoor {
         : list == null
             ? '/home'
             : '/lists/${Uri.encodeComponent(list)}';
-    _ref.read(isGuestProvider.notifier).state = true;
+    _ref.read(isGuestProvider.notifier).state = _isGuest;
     _ref.read(authStateProvider.notifier).state = true;
     if (group == null) return;
 

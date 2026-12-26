@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	mailservice "github.com/mitlist-app/mitlist/internal/services/mail"
@@ -29,6 +30,24 @@ type onboardingCandidate struct {
 	// Language is the app language the person's app last reported; empty
 	// when it never has, and the tips fall back to English.
 	Language string
+	TimeZone string
+	// What their household does already; a tip about that is no tip.
+	LivesWithOthers bool
+	SharesMoney     bool
+	HasChores       bool
+}
+
+// wants reports whether a step has something to say to them.
+func (c onboardingCandidate) wants(step onboarding.Step) bool {
+	switch step.Key {
+	case "day1-household":
+		return !c.LivesWithOthers
+	case "day7-money":
+		return c.LivesWithOthers && !c.SharesMoney
+	case "day14-chores":
+		return c.LivesWithOthers && !c.HasChores
+	}
+	return true
 }
 
 type onboardingRepo interface {
@@ -133,11 +152,14 @@ func (j *OnboardingTips) run(ctx context.Context) (sent, failed int) {
 			j.log.Warn().Msg("onboarding tips: stopped, email is not going out")
 			return sent, failed
 		}
-		due := onboarding.Due(c.CreatedAt, now)
-		if len(due) == 0 {
+		// Mail that nobody waits for comes by day, on their clock.
+		if hour := now.In(householdtime.Location(c.TimeZone)).Hour(); hour < 9 || hour >= 20 {
 			continue
 		}
-		for _, step := range due {
+		for _, step := range onboarding.Due(c.CreatedAt, now) {
+			if !c.wants(step) {
+				continue
+			}
 			claimed, err := j.repo.ClaimStep(ctx, c.ID, step.Key)
 			if err != nil {
 				j.log.WithError(err).Error().Str("user_id", c.ID.String()).Str("step", step.Key).Msg("onboarding tips: claim failed")
@@ -194,7 +216,14 @@ type onboardingRepoImpl struct {
 
 func (r *onboardingRepoImpl) ListCandidates(ctx context.Context, createdAfter time.Time, limit int) ([]onboardingCandidate, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id, email, first_name, created_at, COALESCE(language, '')
+		SELECT id, email, first_name, created_at, COALESCE(language, ''), COALESCE(time_zone, ''),
+		       EXISTS (SELECT 1 FROM group_memberships mine
+		               JOIN group_memberships theirs ON theirs.group_id = mine.group_id AND theirs.left_at IS NULL AND theirs.user_id <> mine.user_id
+		               WHERE mine.user_id = users.id AND mine.left_at IS NULL),
+		       EXISTS (SELECT 1 FROM group_memberships mine JOIN expenses e ON e.group_id = mine.group_id
+		               WHERE mine.user_id = users.id AND mine.left_at IS NULL),
+		       EXISTS (SELECT 1 FROM group_memberships mine JOIN chores c ON c.group_id = mine.group_id AND c.is_active
+		               WHERE mine.user_id = users.id AND mine.left_at IS NULL)
 		FROM users
 		WHERE deleted_at IS NULL
 		  AND is_active AND is_verified AND NOT is_guest
@@ -211,7 +240,7 @@ func (r *onboardingRepoImpl) ListCandidates(ctx context.Context, createdAfter ti
 	var out []onboardingCandidate
 	for rows.Next() {
 		var c onboardingCandidate
-		if err := rows.Scan(&c.ID, &c.Email, &c.FirstName, &c.CreatedAt, &c.Language); err != nil {
+		if err := rows.Scan(&c.ID, &c.Email, &c.FirstName, &c.CreatedAt, &c.Language, &c.TimeZone, &c.LivesWithOthers, &c.SharesMoney, &c.HasChores); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

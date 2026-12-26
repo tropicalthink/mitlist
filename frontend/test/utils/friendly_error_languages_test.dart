@@ -55,5 +55,20 @@ void main() {
       expect(friendlyErrorMessage(_refusal(429, 'slow down'), l10n),
           l10n.errorTooManyTries);
     });
+
+    test(
+        '$language: someone refused for the others on their network has not '
+        'tried too often', () {
+      // As POST /auth/guest answers.
+      final options = RequestOptions(path: '/auth/guest');
+      final refused = apiException(DioException(
+        requestOptions: options,
+        type: DioExceptionType.badResponse,
+        response: Response(requestOptions: options, statusCode: 429, data: {
+          'error': 'guest creation limit reached; sign in or try again later'
+        }),
+      ));
+      expect(friendlyErrorMessage(refused, l10n), l10n.errorManyFromHere);
+    });
   }
 }

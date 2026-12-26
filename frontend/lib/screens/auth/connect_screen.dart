@@ -13,6 +13,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/outbox_provider.dart'
     show outboxCoordinatorProvider, serverProbeProvider;
 import '../../theme/spacing.dart';
+import '../../utils/handover_code.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
@@ -116,7 +117,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_link.invite != null) line(l10n.connectInvite),
+          if (_link.invite case final code? when handoverCodeOf(code) == null)
+            line(l10n.connectInvite),
           if (_plainHttp)
             line(l10n.connectNeedsHttps(_link.server!))
           else ...[

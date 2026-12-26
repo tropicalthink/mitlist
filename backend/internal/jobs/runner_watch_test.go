@@ -69,13 +69,15 @@ func (d *deadMailer) SendHTMLWithHeadersOnce(string, string, string, string, []m
 // Campaign mail stops when email does: a step is claimed before it is sent,
 // so each one tried in an outage is a mail that person never gets.
 func TestCampaigns_StopWhenEmailDoes(t *testing.T) {
-	now := time.Now().UTC()
+	now := time.Date(2027, time.March, 1, 12, 0, 0, 0, time.UTC)
 	repo := &fakeOnboardingRepo{ledger: map[uuid.UUID]map[string]onboardingLedgerEntry{}}
 	for range 20 {
 		repo.candidates = append(repo.candidates, onboardingCandidate{ID: uuid.New(), Email: "a@example.com", CreatedAt: now.Add(-onboarding.Steps[0].After - time.Hour)})
 	}
 	mail := &deadMailer{}
-	_, failed := newOnboardingTips(repo, mail, &logger.Logger{Logger: zerolog.New(io.Discard)}).run(t.Context())
+	job := newOnboardingTips(repo, mail, &logger.Logger{Logger: zerolog.New(io.Discard)})
+	job.now = func() time.Time { return now }
+	_, failed := job.run(t.Context())
 	assert.Equal(t, maxFailedInARow, failed)
 	assert.Equal(t, maxFailedInARow, mail.tries)
 }

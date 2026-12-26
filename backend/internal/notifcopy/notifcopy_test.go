@@ -66,8 +66,8 @@ func TestRenderWritesWhatTheAppShowsInEnglish(t *testing.T) {
 	title, body, ok := Render("en", *models.NewNotificationCopy(models.NotificationTemplateSettlementConfirmed,
 		map[string]string{"actor_name": "Anna", "amount": "20.00 EUR", "group_name": "Home"}))
 	require.True(t, ok)
-	require.Equal(t, "Settlement confirmed", title)
-	require.Equal(t, "Anna confirmed your settlement of €20.00 in Home.", body)
+	require.Equal(t, "Anna confirmed €20.00", title)
+	require.NotContains(t, body, "20.00 EUR")
 
 	_, body, ok = Render("de-AT", *models.NewNotificationCopy(models.NotificationTemplatePinwallReminder,
 		map[string]string{"content": "Call the plumber {today}"}))

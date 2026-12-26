@@ -55,7 +55,7 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
     setState(() => _loading = true);
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.createGuest(inviteCode: widget.inviteCode);
+      final made = await authService.createGuest(inviteCode: widget.inviteCode);
       ref.read(promptBudgetProvider).markFirstRun();
       final invite = widget.inviteCode;
       if (invite != null && invite.isNotEmpty) {
@@ -63,10 +63,10 @@ class _GuestContinueButtonState extends ConsumerState<GuestContinueButton> {
             acceptInvitePath(invite);
       } else {
         ref.read(pendingAuthNavigationProvider.notifier).state = '/onboarding';
-        ref.read(newAccountProvider.notifier).state = true;
+        ref.read(newAccountProvider.notifier).state = !made.cameBack;
       }
       ref.read(authStateProvider.notifier).state = true;
-      ref.read(isGuestProvider.notifier).state = true;
+      ref.read(isGuestProvider.notifier).state = made.user?.isGuest ?? true;
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
