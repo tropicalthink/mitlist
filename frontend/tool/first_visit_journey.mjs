@@ -725,6 +725,8 @@ async function aSharedList() {
     await alex.tap(/^Milk/, { kind: 'button' });
     await alex.tap(/price/i);
     await alex.see(/0\.00|price/i, { kind: 'field' });
+    // Nobody types within a frame of their tap; this walk does.
+    for (let i = 0; i < 100 && (await alex.js('document.activeElement?.value')) === 'Milk'; i++) await sleep(20);
     await alex.type('2.50', { enter: true });
     await alex.see(/2\.50/);
   });
