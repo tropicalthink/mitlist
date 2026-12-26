@@ -29,6 +29,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/row_group.dart';
+import '../../widgets/whole_words.dart';
 
 class NotificationPreferencesScreen extends ConsumerStatefulWidget {
   const NotificationPreferencesScreen({super.key, this.browserCannot});
@@ -113,7 +114,7 @@ class _NotificationPreferencesScreenState
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
-                  child: Text(
+                  child: WholeWords(
                     l10n.notifPrefDeviceOffTitle,
                     style: theme.textTheme.titleMedium,
                   ),
@@ -121,7 +122,7 @@ class _NotificationPreferencesScreenState
               ],
             ),
             const SizedBox(height: MitlistSpacing.sm),
-            Text(
+            WholeWords(
               _browserCannot
                   ? l10n.notifPrefBrowserCannot
                   : l10n.notifPrefDeviceOffBody,

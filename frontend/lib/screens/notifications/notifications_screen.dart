@@ -39,6 +39,8 @@ import '../../utils/connection_trouble.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/whole_words.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -629,10 +631,9 @@ class _NotificationTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  WholeWords(
                     title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: InkStrikeText.linesFor(context),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: unread ? FontWeight.w600 : null,
                     ),

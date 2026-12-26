@@ -5,6 +5,7 @@ import '../theme/spacing.dart';
 import 'app_icon.dart';
 import 'household_tab_title.dart';
 import 'shell_trailing_actions.dart';
+import 'fitting_title.dart';
 
 /// A consistent, hub-style top app bar used across screens.
 ///
@@ -55,11 +56,9 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
   }) {
     return MitlistAppBar(
       key: key,
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      // A long word steps down before it is cut ("Haushaltseinstellungen" at
+      // large text).
+      title: FittingTitle(title, style: null, maxLines: 1),
       leading: leading,
       actions: actions,
       showStandardActions: showStandardActions,

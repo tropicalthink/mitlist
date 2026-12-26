@@ -328,11 +328,12 @@ class _MonthHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              month.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
+            // The header has one height: at large text the month is written
+            // smaller beside its sum, not cut.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(month.label, style: theme.textTheme.titleMedium),
             ),
           ),
           if (showsTotal) ...[

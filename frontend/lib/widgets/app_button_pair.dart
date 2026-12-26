@@ -11,7 +11,16 @@ class AppButtonPair extends StatelessWidget {
     super.key,
     required this.secondary,
     required this.primary,
+    this.equal = true,
   });
+
+  /// Off, the primary takes only the room of its short label and the
+  /// secondary the rest ("Zur Liste hinzufügen" beside "Kochen").
+  final bool equal;
+
+  /// Whether what stands side by side at ordinary text goes under each other.
+  static bool stacks(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) > stackAboveTextScale;
 
   /// The quieter action, on the left (or below when stacked).
   final Widget secondary;
@@ -24,7 +33,7 @@ class AppButtonPair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(1) > stackAboveTextScale) {
+    if (stacks(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -40,9 +49,38 @@ class AppButtonPair extends StatelessWidget {
         children: [
           Expanded(child: secondary),
           const SizedBox(width: MitlistSpacing.sm),
-          Expanded(child: primary),
+          if (equal) Expanded(child: primary) else primary,
         ],
       ),
     );
   }
+}
+
+/// Words and the one button that deals with them: the button at the end of
+/// the row, or under the words at large text, where it would leave them no
+/// room.
+class WordsWithButton extends StatelessWidget {
+  const WordsWithButton({super.key, required this.words, required this.button});
+
+  final Widget words;
+  final Widget button;
+
+  @override
+  Widget build(BuildContext context) => AppButtonPair.stacks(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            words,
+            const SizedBox(height: MitlistSpacing.sm),
+            button,
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: words),
+            const SizedBox(width: MitlistSpacing.sm),
+            button,
+          ],
+        );
 }

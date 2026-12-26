@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
 import 'app_icon.dart';
 import 'app_tap.dart';
+import 'whole_words.dart';
+import 'app_button_pair.dart';
 
 /// One line that leads somewhere or changes something: its icon, its name,
 /// what is there now at the end, and a chevron. The app's only such row, on
@@ -70,10 +72,9 @@ class LinkRow extends StatelessWidget {
     final small = theme.textTheme.bodySmall?.copyWith(color: muted);
     final button = this.button;
     final trailing = this.trailing;
-    final name = Text(
+    final name = WholeWords(
       label,
       maxLines: 3,
-      overflow: TextOverflow.ellipsis,
       style: theme.textTheme.bodyLarge?.copyWith(color: color),
     );
     final words = Column(
@@ -112,11 +113,15 @@ class LinkRow extends StatelessWidget {
                   color: color ?? muted),
               const SizedBox(width: MitlistSpacing.space3),
             ],
-            Expanded(child: button == null ? words : TapWords(child: words)),
-            if (button != null) ...[
-              const SizedBox(width: MitlistSpacing.sm),
-              button,
-            ] else if (trailing != null) ...[
+            Expanded(
+              child: button == null
+                  ? words
+                  : WordsWithButton(
+                      words: TapWords(child: words), button: button),
+            ),
+            if (button != null)
+              const SizedBox.shrink()
+            else if (trailing != null) ...[
               const SizedBox(width: MitlistSpacing.sm),
               ExcludeFocus(child: trailing),
             ] else if (onTap != null) ...[

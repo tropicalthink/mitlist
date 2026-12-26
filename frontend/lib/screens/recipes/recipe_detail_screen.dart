@@ -50,6 +50,8 @@ import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
 import '../../utils/recipe_minutes.dart';
+import '../../widgets/whole_words.dart';
+import '../../widgets/app_button_pair.dart';
 
 enum _RecipeMenuAction { edit, addToCookbook, delete }
 
@@ -373,6 +375,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final mine =
         _recipe?.canChange(ref.watch(currentUserIdProvider).valueOrNull) ??
             false;
+    final addToList = AppButton(
+      text: l10n.recipeDetailAddToList,
+      size: AppButtonSize.lg,
+      variant: AppButtonVariant.outline,
+      onPressed: _addToList,
+    );
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(
@@ -467,29 +475,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   MitlistSpacing.md,
                   MitlistSpacing.md,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AppButton(
-                        text: l10n.recipeDetailAddToList,
-                        size: AppButtonSize.lg,
-                        variant: AppButtonVariant.outline,
-                        onPressed: _addToList,
+                child: _steps.isEmpty
+                    ? addToList
+                    : AppButtonPair(
+                        equal: false,
+                        secondary: addToList,
+                        primary: AppButton(
+                          text: l10n.recipeDetailCook,
+                          size: AppButtonSize.lg,
+                          onPressed: _startCook,
+                        ),
                       ),
-                    ),
-                    // Cook takes the room its short label needs and
-                    // Add to list the rest: halves made "Zur Liste
-                    // hinzufügen" wrap at 360 wide.
-                    if (_steps.isNotEmpty) ...[
-                      const SizedBox(width: MitlistSpacing.sm),
-                      AppButton(
-                        text: l10n.recipeDetailCook,
-                        size: AppButtonSize.lg,
-                        onPressed: _startCook,
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ),
     );
@@ -601,7 +597,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       children: [
         Semantics(
           header: true,
-          child: Text(
+          child: WholeWords(
             recipe.title,
             style: theme.textTheme.headlineSmall,
           ),

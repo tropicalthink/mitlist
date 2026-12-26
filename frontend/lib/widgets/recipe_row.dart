@@ -6,6 +6,8 @@ import 'app_icon.dart';
 import 'app_tap.dart';
 import 'attachment_image.dart';
 import 'plain_row.dart';
+import 'whole_words.dart';
+import '../moments/pieces/ink_strike_text.dart';
 
 /// A recipe wherever recipes are listed (Kitchen, a cookbook): its picture,
 /// its name over two lines, one line about it.
@@ -72,11 +74,10 @@ class RecipeRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   titleStyled ??
-                      Text(
+                      WholeWords(
                         title,
                         style: titleStyle(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: InkStrikeText.linesFor(context),
                       ),
                   if (about.isNotEmpty)
                     Text(

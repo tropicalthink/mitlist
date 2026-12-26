@@ -39,6 +39,8 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
 import '../../widgets/app_divider.dart';
 import '../../utils/member_names.dart';
+import '../../widgets/whole_words.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -509,13 +511,12 @@ class _RecurringRow extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Expanded(
-                          child: Text(
+                          child: WholeWords(
                             item.description,
                             style: textTheme.bodyLarge?.copyWith(
                               color: isActive ? scheme.onSurface : muted,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: InkStrikeText.linesFor(context),
                           ),
                         ),
                         const SizedBox(width: MitlistSpacing.sm),

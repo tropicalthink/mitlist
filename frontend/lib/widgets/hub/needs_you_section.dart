@@ -56,6 +56,9 @@ import '../motion_size.dart';
 import 'hub_create_actions.dart';
 import 'hub_skeleton.dart';
 import '../../utils/silent_failure.dart';
+import '../whole_words.dart';
+import '../app_button_pair.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 
 /// At most this many rows wait in the card; the rest live on their tabs.
 @visibleForTesting
@@ -816,6 +819,24 @@ class _NeedsYouRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final lines = InkStrikeText.linesFor(context);
+    final words = TapWords(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WholeWords(data.title, style: textTheme.titleSmall, maxLines: lines),
+          Text(
+            data.detail,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            maxLines: lines + 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
     return AppTapAround(
       ink: true,
       onTap: () {
@@ -824,50 +845,28 @@ class _NeedsYouRow extends StatelessWidget {
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
-          children: [
-            Expanded(
-              child: TapWords(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      data.title,
-                      style: textTheme.titleSmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
-                    // German on a small phone, or with large text.
-                    Text(
-                      data.detail,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            if (data.action case final action?)
-              _RowButton(
+        child: switch (data.action) {
+          final action? => WordsWithButton(
+              words: words,
+              button: _RowButton(
                 text: action,
                 of: data.title,
                 busy: busy,
                 onPressed: data.onAction,
-              )
-            else
-              AppIcon(
-                name: 'chevronRight',
-                size: MitlistSpacing.space5,
-                color: scheme.onSurfaceVariant,
               ),
-          ],
-        ),
+            ),
+          null => Row(
+              children: [
+                Expanded(child: words),
+                const SizedBox(width: MitlistSpacing.sm),
+                AppIcon(
+                  name: 'chevronRight',
+                  size: MitlistSpacing.space5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+        },
       ),
     );
   }

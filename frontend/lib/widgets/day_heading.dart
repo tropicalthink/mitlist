@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/spacing.dart';
 import '../utils/day_words.dart';
+import 'whole_words.dart';
 
 /// The words over a part of a list.
 class ListHeading extends StatelessWidget {
@@ -21,7 +22,10 @@ class ListHeading extends StatelessWidget {
             top: first ? 0 : MitlistSpacing.lg,
             bottom: MitlistSpacing.xs,
           ),
-          child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+          child: WholeWords(
+            text,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
       );
 }
