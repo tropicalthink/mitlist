@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/group_models.dart';
 import '../models/member_claim_models.dart';
 import '../providers/group_provider.dart';
 import '../services/api_error_mapper.dart' show ApiException;
@@ -63,6 +64,35 @@ class ThatWasMeSheet extends ConsumerStatefulWidget {
       ),
     );
     return answer ?? ThatWasMeOutcome.none;
+  }
+
+  /// "That was me" about [guest], and what happens next in a toast. True when
+  /// it was said. [pair]: only the two of them live there, so it completes by
+  /// itself after a day.
+  static Future<bool> claim(
+    BuildContext context, {
+    required String groupId,
+    required GroupMemberProfile guest,
+    required bool pair,
+  }) async {
+    final outcome = await show(
+      context,
+      groupId: groupId,
+      guestId: guest.userId,
+      guestName: guest.displayName,
+    );
+    if (!context.mounted || outcome != ThatWasMeOutcome.claimed) return false;
+    final l10n = AppLocalizations.of(context)!;
+    AppToast.success(
+      context,
+      pair
+          ? l10n.thatWasMePairToast(
+              DateFormat.MMMEd(Localizations.localeOf(context).toLanguageTag())
+                  .add_jm()
+                  .format(DateTime.now().add(const Duration(days: 1))))
+          : l10n.thatWasMeAskedToast,
+    );
+    return true;
   }
 
   @override

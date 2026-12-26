@@ -40,6 +40,7 @@ type world struct {
 	owed   string // finds letters that are due
 
 	deadlocks []string
+	extra     []string // settings of the servers beside those in launch
 
 	tallyMu sync.Mutex
 	tally   map[string]int // "POST /lists 201" to how often
@@ -73,7 +74,7 @@ func (s *syncBuffer) take() string {
 	return out
 }
 
-func newWorld(t testing.TB) *world {
+func newWorld(t testing.TB, settings ...string) *world {
 	t.Helper()
 	if os.Getenv("MITLIST_STORM") != "1" {
 		t.Skip("set MITLIST_STORM=1 to run the household storm")
@@ -114,7 +115,7 @@ func newWorld(t testing.TB) *world {
 		t.Fatal(err)
 	}
 	u.Path = "/" + name
-	w := &world{t: t}
+	w := &world{t: t, extra: settings}
 	if w.db, err = pgxpool.New(ctx, u.String()); err != nil {
 		t.Fatal(err)
 	}
@@ -163,6 +164,7 @@ func (w *world) launch(bin, dbURL string) *node {
 		"PASSWORD_AUTH_ENABLED=true", "TRUSTED_PROXIES=127.0.0.1", "STORAGE_LOCAL_PATH=" + filepath.Join(filepath.Dir(bin), "files"),
 		"PUBLIC_API_URL=" + n.base, "ADMIN_USER=storm", "ADMIN_PASS=storm", "ABANDONED_HOUSEHOLD_CLEANUP=delete",
 	}
+	n.cmd.Env = append(n.cmd.Env, w.extra...)
 	n.cmd.Stdout, n.cmd.Stderr = n.log, n.log
 	if err := n.cmd.Start(); err != nil {
 		w.t.Fatal(err)

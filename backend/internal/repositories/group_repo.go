@@ -243,6 +243,30 @@ func (r *GroupRepository) HouseholdTimeZone(ctx context.Context, groupID uuid.UU
 	return zone, err
 }
 
+// NameForThoseWithSeveral answers the household's name for each of userIDs
+// who lives in another one as well.
+func (r *GroupRepository) NameForThoseWithSeveral(ctx context.Context, groupID uuid.UUID, userIDs []uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT p.id, g.name
+		FROM unnest($2::uuid[]) AS p(id) JOIN groups g ON g.id = $1
+		WHERE EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.user_id = p.id AND gm.left_at IS NULL AND gm.group_id <> $1)
+	`, groupID, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	names := map[uuid.UUID]string{}
+	for rows.Next() {
+		var id uuid.UUID
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		names[id] = name
+	}
+	return names, rows.Err()
+}
+
 // HasMoneyRecords reports whether a household has recorded any expense,
 // settlement or recurring expense, all of which count in its currency.
 func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID) (bool, error) {
@@ -731,6 +755,8 @@ type InviteView struct {
 	// there: a former member's or a deleted account's name has no business on
 	// someone else's invitation.
 	Inviter *string
+	// Language is the inviter's, nil when it is not known.
+	Language *string
 	// LivesThere is whether the reader does.
 	LivesThere bool
 }
@@ -747,11 +773,12 @@ func (r *GroupRepository) ViewInvite(ctx context.Context, code string, reader *u
 		        FROM users u
 		        JOIN group_memberships gm ON gm.user_id = u.id AND gm.group_id = i.group_id AND gm.left_at IS NULL
 		        WHERE u.id = i.created_by AND u.is_active),
+		       (SELECT u.language FROM users u WHERE u.id = i.created_by),
 		       EXISTS (SELECT 1 FROM group_memberships gm WHERE gm.group_id = i.group_id AND gm.user_id = $2 AND gm.left_at IS NULL)
 		FROM (`+inviteByCode+`) i
 		JOIN groups g ON g.id = i.group_id`, code, reader).
 		Scan(&i.ID, &i.GroupID, &i.Code, &i.ExpiresAt, &i.CreatedBy, &i.SpokenCode, &i.SpokenExpiresAt,
-			&v.GroupName, &v.Members, &v.Inviter, &v.LivesThere)
+			&v.GroupName, &v.Members, &v.Inviter, &v.Language, &v.LivesThere)
 	if err != nil {
 		return nil, err
 	}

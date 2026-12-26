@@ -39,4 +39,45 @@ void main() {
           reason: '$screen opens / from a web push');
     }
   });
+
+  test('a push about the page being looked at stays quiet, except in Safari',
+      () async {
+    const cases = '''
+      const list = { screen: 'listDetail', id: 'l1' };
+      const run = async (agent, pages, d) => {
+        Object.defineProperty(self, 'navigator',
+            { value: { userAgent: agent }, configurable: true });
+        globalThis.clients = { matchAll: async () => pages };
+        return isOnScreen(d);
+      };
+      const chrome = 'Mozilla/5.0 Chrome/140.0 Mobile Safari/537.36';
+      const on = [{ focused: true, url: 'https://x/lists/l1?add=1' }];
+      (async () => {
+        const said = [];
+        for (const [agent, pages, d] of [
+          [chrome, on, list],
+          ['Mozilla/5.0 Gecko Firefox/140.0', on, list],
+          ['Mozilla/5.0 Version/26.0 Mobile Safari/604.1', on, list],
+          [chrome, [{ focused: false, url: 'https://x/lists/l1' }], list],
+          [chrome, [{ focused: true, url: 'https://x/lists/l2' }], list],
+          [chrome, on, { ...list, copy: '{"template":"list_reminder"}' }],
+          [chrome, on, { screen: 'householdHub', entity_type: 'member' }],
+        ]) said.push(await run(agent, pages, d));
+        console.log(said.join());
+      })();
+    ''';
+    final page =
+        File('${Directory.systemTemp.createTempSync('worker').path}/w.js')
+          ..writeAsStringSync('globalThis.self = globalThis; '
+              'globalThis.addEventListener = () => {}; '
+              'globalThis.importScripts = () => {};\n$worker\n$cases');
+    addTearDown(() => page.parent.deleteSync(recursive: true));
+    final said = await Process.run('node', [page.path]);
+    expect(said.stderr, isEmpty);
+    expect(said.stdout.toString().trim(),
+        'true,true,false,false,false,false,true');
+  },
+      skip: Process.runSync('sh', ['-c', 'command -v node']).exitCode != 0
+          ? 'needs node'
+          : false);
 }

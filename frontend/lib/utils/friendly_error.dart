@@ -27,6 +27,11 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
     // right code: say to wait, never that the code is wrong (D-79).
     if (error.code == 'rate_limited' ||
         error.cause?.response?.statusCode == 429) {
+      // One address may be a whole dormitory or a phone carrier: whoever is
+      // refused for the others there has tried once.
+      if (error.code?.startsWith('guest creation limit') ?? false) {
+        return l10n.errorManyFromHere;
+      }
       return l10n.errorTooManyTries;
     }
     final behind = _oneIsBehind(error.cause?.response, l10n);

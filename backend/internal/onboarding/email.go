@@ -37,15 +37,12 @@ type tipView struct {
 type emailData struct {
 	Lang           string
 	Chrome         chromeCopy
-	SeriesLabel    string
 	Preheader      string
 	Eyebrow        string
 	Heading        string
 	Greeting       string
 	Intro          string
 	Tips           []tipView
-	SeriesPosition int
-	SeriesTotal    int
 	HeroURL        string
 	HeroAlt        string
 	MarkURL        string
@@ -112,13 +109,12 @@ var emailTemplate = template.Must(template.New("onboarding-email").Parse(`<!DOCT
               <tr>
                 <td class="card-pad" style="padding:34px 36px 30px;">
 
-                  <!-- Eyebrow and series progress -->
+                  <!-- Eyebrow chip -->
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                     <tr>
                       <td align="left">
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:#f97316;border:2px solid #1a1714;padding:4px 10px;font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:11px;line-height:14px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1a1714;">{{.Eyebrow}}</td></tr></table>
                       </td>
-                      <td align="right" style="font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:11px;line-height:14px;font-weight:700;letter-spacing:0.08em;color:#5d4037;">{{.SeriesLabel}}</td>
                     </tr>
                   </table>
 
@@ -195,13 +191,6 @@ func Render(step Step, language, firstName string, links Links) Email {
 	for _, tip := range step.Tips {
 		tips = append(tips, tipView{Title: tip.Title, Body: tip.Body, URL: joinURL(links.AppURL, tip.Path)})
 	}
-	seriesPosition := 1
-	for i, candidate := range Steps {
-		if candidate.Key == step.Key {
-			seriesPosition = i + 1
-			break
-		}
-	}
 	greeting := ""
 	if name := strings.TrimSpace(firstName); name != "" {
 		greeting = fmt.Sprintf(chrome.Greeting, name)
@@ -223,15 +212,12 @@ func Render(step Step, language, firstName string, links Links) Email {
 	err := emailTemplate.Execute(&buf, emailData{
 		Lang:           lang,
 		Chrome:         chrome,
-		SeriesLabel:    fmt.Sprintf(chrome.EmailCounter, seriesPosition, len(Steps)),
 		Preheader:      step.Intro,
 		Eyebrow:        step.Eyebrow,
 		Heading:        step.Heading,
 		Greeting:       greeting,
 		Intro:          step.Intro,
 		Tips:           tips,
-		SeriesPosition: seriesPosition,
-		SeriesTotal:    len(Steps),
 		HeroURL:        links.HeroURL,
 		HeroAlt:        step.HeroAlt,
 		MarkURL:        MarkURL(links.AppURL),

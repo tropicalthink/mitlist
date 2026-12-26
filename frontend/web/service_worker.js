@@ -84,6 +84,33 @@ function money(params, language) {
   }
 }
 
+// shareOf picks the words for what an expense means to the reader and their
+// arguments, as the server's notifcopy does; null when the copy does not say.
+function shareOf(params, language, shareBody, youPaidBody) {
+  const amount = key => (params[key] && params[key] !== '0' && params.currency
+    ? money({ amount_minor: params[key], currency: params.currency }, language) : '');
+  const total = amount('amount_minor');
+  const owed = amount('owed_minor');
+  const share = amount('share_minor');
+  const payer = String(params.payer_name || '').trim();
+  if (total && owed) return [youPaidBody, { amount: total, owed }];
+  if (total && payer && share) return [shareBody, { payerName: payer, amount: total, share }];
+  return null;
+}
+
+// mealsBody names the dinners of a changed meal plan, each with its weekday
+// where the server said the day.
+function mealsBody(params, language) {
+  let meals = [];
+  try { meals = JSON.parse(params.meals || '[]'); } catch (_) { return ''; }
+  if (!Array.isArray(meals)) return '';
+  const days = WEEKDAYS[language] || WEEKDAYS.en;
+  return meals.filter(meal => meal && meal.name).map(meal => {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(meal.date || '');
+    return day ? `${meal.name} (${days[new Date(Date.UTC(+day[1], +day[2] - 1, +day[3])).getUTCDay()]})` : meal.name;
+  }).join(', ');
+}
+
 // messagesFor picks the messages for a copy and their arguments, as the
 // server's notifcopy and the app's resolveNotificationText do: [title, body,
 // args], or null when the copy lacks what its words need.
@@ -109,29 +136,34 @@ function messagesFor(m, copy, language) {
     case 'list_items_added': {
       const list = value('list_name');
       const item = value('last_item_name');
-      const itemNames = value('item_names');
       const n = count('item_count');
+      const itemNames = value('item_names') || (n === 1 ? item : '');
       if (!actor || !list || !item || !group || n === null || n <= 0) return null;
       // A big household's hourly digest can carry several people's additions.
       const others = count('other_actors') || 0;
       const args = { actorName: actor, itemName: item, listName: list, groupName: group, count: String(n), itemNames, others: String(others) };
-      if (others > 0) {
-        return [m.notificationListUpdatedTitle,
-          itemNames ? m.notificationListUpdatedSeveralNamesBody : m.notificationListUpdatedSeveralBody, args];
+      if (itemNames) {
+        return [others > 0 ? m.notificationListAddedSeveralTitle : m.notificationListAddedTitle, '{itemNames}', args];
       }
-      const body = n === 1 ? m.notificationListUpdatedOneBody
-        : itemNames ? m.notificationListUpdatedManyNamesBody : m.notificationListUpdatedManyBody;
-      return [m.notificationListUpdatedTitle, body, args];
+      return [m.notificationListUpdatedTitle,
+        others > 0 ? m.notificationListUpdatedSeveralBody : m.notificationListUpdatedManyBody, args];
     }
     case 'expense_created': {
       const expense = value('expense_name');
       if (!actor || !expense || !group) return null;
+      const share = shareOf(copy.params, language, m.notificationExpenseShareBody, m.notificationExpenseYouPaidBody);
+      if (share) {
+        return [share[1].share ? m.notificationExpensePaidTitle : m.notificationExpenseNewTitle,
+          share[0], { ...share[1], actorName: actor, expenseName: expense }];
+      }
       return [m.notificationExpenseCreatedTitle, m.notificationExpenseCreatedBody,
         { actorName: actor, expenseName: expense, groupName: group }];
     }
     case 'recurring_expense_created': {
       const expense = value('expense_name');
       if (!expense) return null;
+      const share = shareOf(copy.params, language, m.notificationBillShareBody, m.notificationBillYouPayBody);
+      if (share) return [m.notificationBillTitle, share[0], { ...share[1], expenseName: expense }];
       return [m.notificationRecurringExpenseTitle, m.notificationRecurringExpenseBody, { expenseName: expense }];
     }
     case 'recurring_expense_paused': {
@@ -149,8 +181,8 @@ function messagesFor(m, copy, language) {
       if (!actor || !amount || !group) return null;
       const args = { actorName: actor, amount, groupName: group };
       return {
-        settlement_requested_paid_you: [m.notificationSettlementRequestTitle, m.notificationSettlementPaidYouBody, args],
-        settlement_requested_you_paid: [m.notificationSettlementRequestTitle, m.notificationSettlementYouPaidBody, args],
+        settlement_requested_paid_you: [m.notificationSettlementPaidYouTitle, m.notificationSettlementAskBody, args],
+        settlement_requested_you_paid: [m.notificationSettlementYouPaidTitle, m.notificationSettlementAskBody, args],
         settlement_confirmed: [m.notificationSettlementConfirmedTitle, m.notificationSettlementConfirmedBody, args],
         settlement_declined: [m.notificationSettlementDeclinedTitle, m.notificationSettlementDeclinedBody, args],
       }[copy.template];
@@ -188,10 +220,19 @@ function messagesFor(m, copy, language) {
       if (!actor || !group) return null;
       return [m.notificationMemberClaimYouTitle, m.notificationMemberClaimYouBody,
         { actorName: actor, groupName: group }];
-    case 'meal_plan_changed':
+    case 'member_joined':
       if (!actor || !group) return null;
+      return [m.notificationMemberJoinedTitle, m.notificationMemberJoinedBody,
+        { actorName: actor, groupName: group }];
+    case 'meal_plan_changed': {
+      if (!actor || !group) return null;
+      const meals = mealsBody(copy.params, language);
+      if (meals) return [m.notificationMealsTitle, '{meals}', { actorName: actor, meals }];
       return [m.notificationMealPlanTitle, m.notificationMealPlanBody, { actorName: actor, groupName: group }];
+    }
     case 'meal_plan_changed_digest': {
+      const meals = mealsBody(copy.params, language);
+      if (actor && meals) return [m.notificationMealsTitle, '{meals}', { actorName: actor, meals }];
       const n = count('change_count');
       if (!actor || !group || n === null || n <= 1) return null;
       const itemNames = value('item_names');
@@ -203,9 +244,14 @@ function messagesFor(m, copy, language) {
       const n = count('expense_count');
       if (!actor || !group || n === null || n <= 1) return null;
       const expenseNames = value('expense_names');
-      return [m.notificationExpensesDigestTitle,
-        expenseNames ? m.notificationExpensesDigestNamesBody : m.notificationExpensesDigestBody,
-        { actorName: actor, count: String(n), groupName: group, expenseNames }];
+      const args = { actorName: actor, count: String(n), groupName: group, expenseNames };
+      if (!expenseNames) return [m.notificationExpensesDigestTitle, m.notificationExpensesDigestBody, args];
+      const minor = value('share_minor');
+      if (minor && minor !== '0') {
+        args.share = money({ amount_minor: minor, currency: copy.params.currency }, language);
+        return [m.notificationExpensesNewTitle, m.notificationExpensesShareBody, args];
+      }
+      return [m.notificationExpensesNewTitle, '{expenseNames}', args];
     }
     case 'weekly_digest': {
       const n = count('activity_count');
@@ -296,7 +342,9 @@ function localizedNotification(data, payload) {
   const title = formatMessage(titleMessage || '', args);
   const body = formatMessage(bodyMessage || '', args);
   if (title === null || body === null) return data;
-  return { ...data, title, body };
+  // Which household, for someone who lives in several.
+  const where = String(copy.params.where || '').trim();
+  return { ...data, title, body: where ? `${body.replace(/\.$/, '')} · ${where}` : body };
 }
 
 self.addEventListener('push', function(event) {
@@ -316,8 +364,35 @@ self.addEventListener('push', function(event) {
     tag: entityTag,
     renotify: false,
   };
-  event.waitUntil(self.registration.showNotification(data.title || 'mitlist', options));
+  event.waitUntil(isOnScreen(payload).then(function(seen) {
+    if (seen) return undefined;
+    return self.registration.showNotification(data.title || 'mitlist', options);
+  }));
 });
+
+// Whether the page someone is looking at already shows what a push tells, as
+// it happens (notificationIsOnScreen in lib/utils/notification_navigation.dart).
+// Safari ends a push subscription that shows nothing, so there it always shows.
+async function isOnScreen(d) {
+  const browser = self.navigator.userAgent;
+  if (/Safari\//.test(browser) && !/Chrom(e|ium)\//.test(browser)) return false;
+  if (JSON.stringify(d.copy || '').includes('list_reminder')) return false;
+  try {
+    const open = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    return open.some(function(client) {
+      if (!client.focused) return false;
+      const path = new URL(client.url).pathname;
+      switch (d.screen) {
+        case 'listDetail':   return path === `/lists/${d.id}`;
+        case 'mealPlan':     return path === '/recipes/meal-plan';
+        case 'householdHub': return d.entity_type === 'member' && path.startsWith('/lists/');
+        default:             return false;
+      }
+    });
+  } catch (_) {
+    return false;
+  }
+}
 
 // The page a tap on a push opens: the one the app opens for the same
 // notification (lib/utils/notification_navigation.dart), with group= so the

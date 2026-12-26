@@ -319,7 +319,7 @@ class TokenRefreshInterceptor extends Interceptor {
     if (current != attemptedRefreshToken) return;
     if (_ref != null) {
       final authService = await _ref.read(authServiceProviderAsync.future);
-      await authService.clearLocalSession();
+      await authService.sessionRefused();
     } else {
       await _tokenStore.clear();
       final prefs = await SharedPreferences.getInstance();

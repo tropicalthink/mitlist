@@ -88,6 +88,31 @@ class User {
 }
 
 /// Token pair returned by authentication endpoints.
+/// Whose place a hand-over's code opens: what the other device shows before
+/// anyone goes on there.
+class HandoverView {
+  const HandoverView({
+    required this.userId,
+    required this.name,
+    required this.isGuest,
+    required this.households,
+  });
+
+  factory HandoverView.fromJson(Map<String, dynamic> json) => HandoverView(
+        userId: json['user_id'] as String? ?? '',
+        name: (json['name'] as String? ?? '').trim(),
+        isGuest: json['is_guest'] == true,
+        households: [
+          for (final h in json['households'] as List? ?? const []) h as String,
+        ],
+      );
+
+  final String userId;
+  final String name;
+  final bool isGuest;
+  final List<String> households;
+}
+
 class TokenPair {
   final String accessToken;
   final String refreshToken;
@@ -97,11 +122,16 @@ class TokenPair {
   /// proves that conversion only.
   final String? claim;
 
+  /// Nobody new: asked for a guest, the device turned out to have someone
+  /// signed in after all (AuthService.createGuest).
+  final bool cameBack;
+
   const TokenPair({
     required this.accessToken,
     required this.refreshToken,
     this.user,
     this.claim,
+    this.cameBack = false,
   });
 
   factory TokenPair.fromJson(Map<String, dynamic> json) {

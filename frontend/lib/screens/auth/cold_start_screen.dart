@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/auth_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/grocery_provider.dart'
@@ -205,6 +206,22 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   void _beginIfWanted() {
     if (_lines.isNotEmpty || _backWanted || !ref.read(coldStartWaitsProvider)) {
       _begin();
+    } else {
+      unawaited(_askWhoseBrowser());
+    }
+  }
+
+  /// The server may only have been slow to say that someone's session is in
+  /// this browser: they get their own list then, not a stranger's empty one.
+  Future<void> _askWhoseBrowser() async {
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      final back = await auth.whoseBrowser();
+      if (back == null || !mounted) return;
+      _cameBack = back;
+      _begin();
+    } catch (e, st) {
+      reportSilentFailure(e, st);
     }
   }
 
@@ -399,6 +416,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
   }
 
+  /// Who this browser knew after all, in place of a new guest.
+  User? _cameBack;
+
   static bool _isRefusal(ApiException e) =>
       e is GuestCheckException ||
       const {401, 403, 429}.contains(e.cause?.response?.statusCode);
@@ -432,6 +452,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               .timeout(const Duration(seconds: 1), onTimeout: () => null),
         );
         guestId = made.user?.id;
+        if (made.cameBack) _cameBack = made.user;
         _refusals = 0;
       } on ApiException catch (e) {
         _refusals = _isRefusal(e) ? _refusals + 1 : 0;
@@ -499,10 +520,12 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     ];
     _kept = false;
     unawaited(ColdStartLines.done());
-    ProductEvents.instance.track(
-      ProductEventName.signupCompleted,
-      props: {'method': 'guest', 'path': 'cold_start'},
-    );
+    if (_cameBack == null) {
+      ProductEvents.instance.track(
+        ProductEventName.signupCompleted,
+        props: {'method': 'guest', 'path': 'cold_start'},
+      );
+    }
     if (_backWanted || !mounted) {
       // Back (or away) from the first list goes where the list's own back
       // goes.
@@ -530,7 +553,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       app.read(pendingAuthNavigationProvider.notifier).state =
           firstListPath(listId);
     }
-    app.read(isGuestProvider.notifier).state = true;
+    app.read(isGuestProvider.notifier).state = _cameBack?.isGuest ?? true;
     app.read(authStateProvider.notifier).state = true;
   }
 
@@ -541,10 +564,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// after: what they add goes to the list and the server meanwhile.
   Future<void> _doneTyping(ItemList list, {String? addedBy}) async {
     Future<void>? sent;
+    // Who has only come back to an empty line loses no typing by going on.
+    bool untouched() =>
+        _cameBack != null && _lines.isEmpty && _composer.text.isEmpty;
     while (mounted &&
         !_paused &&
         !_backWanted &&
-        (_menuOpen || (movedFieldLosesTyping && _composerFocus.hasFocus))) {
+        (_menuOpen ||
+            (movedFieldLosesTyping &&
+                _composerFocus.hasFocus &&
+                !untouched()))) {
       if (!_menuOpen) {
         final repo = _repo ?? await _open(list, addedBy: addedBy);
         if (!identical(sent, _writes)) {

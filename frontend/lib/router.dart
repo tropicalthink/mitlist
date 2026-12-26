@@ -26,6 +26,7 @@ import 'services/tabs_ahead.dart' show AheadReader;
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
 import 'utils/server_link.dart';
+import 'utils/handover_code.dart';
 import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
@@ -314,10 +315,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/join/:code',
         name: 'joinLanding',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => JoinLandingScreen(
-          code: state.pathParameters['code']!,
-          autoAccept: state.uri.queryParameters['accept'] == '1',
-        ),
+        // The same link carries a person to their other device.
+        builder: (context, state) => isHandoverPath(state.uri.path)
+            ? _page(PageArea.account, 'handover')(context, state)
+            : JoinLandingScreen(
+                code: state.pathParameters['code']!,
+                autoAccept: state.uri.queryParameters['accept'] == '1',
+              ),
       ),
       StatefulShellRoute.indexedStack(
         // The bar and the pinwall board use the whole window; each tab's page
@@ -545,6 +549,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'data',
             name: 'yourData',
             builder: _page(PageArea.you, 'yourData'),
+          ),
+          GoRoute(
+            path: 'handover',
+            name: 'handoverCode',
+            builder: _page(PageArea.you, 'handoverCode'),
           ),
           GoRoute(
             path: 'about',

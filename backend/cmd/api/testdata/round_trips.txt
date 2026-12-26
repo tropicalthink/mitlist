@@ -4,6 +4,10 @@
  2 POST /attachments/upload-intent
  2 POST /auth/device-tokens
  2 POST /auth/guest
+ 2 POST /auth/handover
+ 1 POST /auth/handover/look
+ 2 POST /auth/handover/take
+ 2 POST /auth/handover/taken
  2 GET /auth/integration-credentials
  3 POST /auth/integration-credentials
  3 POST /auth/login
@@ -11,6 +15,7 @@
  1 GET /auth/me
  2 PATCH /auth/me
  3 POST /auth/register
+ 2 POST /auth/sign-out-others
  1 POST /auth/token/refresh
  1 GET /calendar
  2 PUT /calendar/external/calendars/{id}/shares
@@ -114,6 +119,7 @@
  2 DELETE /groups/{id}/sections/{sid}/members/me
  2 POST /groups/{id}/sections/{sid}/members/me
  3 GET /groups/{id}/weekly-summary
+ 1 GET /invites/{code}/card
  1 GET /invites/{code}/preview
  1 GET /lists
  2 POST /lists

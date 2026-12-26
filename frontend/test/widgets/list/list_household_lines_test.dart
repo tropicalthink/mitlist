@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,13 +10,17 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/models/member_claim_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/member_claims_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import 'package:mitlist/providers/ripple_provider.dart';
+import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/list_share.dart';
 import 'package:mitlist/utils/ripples.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/sse_service.dart';
@@ -80,8 +86,23 @@ class _Auth implements AuthService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+User _sam(DateTime since) => User(
+      id: 'me',
+      email: 'guest_me@mitlist.local',
+      firstName: 'Sam',
+      lastName: '',
+      isActive: true,
+      isVerified: true,
+      isGuest: true,
+      createdAt: since,
+      updatedAt: since,
+    );
+
 Future<_Household> _pump(WidgetTester tester,
-    {bool guest = true, User? me}) async {
+    {bool guest = true,
+    User? me,
+    AppDatabase? db,
+    MemberClaims? claims}) async {
   await tester.binding.setSurfaceSize(const Size(360, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final sse = _Sse();
@@ -91,6 +112,8 @@ Future<_Household> _pump(WidgetTester tester,
   container = ProviderContainer(overrides: [
     sseServiceProvider.overrideWithValue(sse),
     authServiceProviderAsync.overrideWith((ref) async => _Auth(me)),
+    if (db != null) appDatabaseProvider.overrideWithValue(db),
+    memberClaimsProvider.overrideWith((ref, id) async => claims),
     boardMembersProvider.overrideWith((ref, id) async => List.of(roster)),
     cachedGroupsProvider.overrideWith((ref) async => [
           Group(
@@ -247,10 +270,168 @@ void main() {
   });
 
   test('the save-account line is for a guest who lives with someone', () {
-    expect(SaveAccountLine.shows(isGuest: true, memberCount: 2), isTrue);
-    expect(SaveAccountLine.shows(isGuest: true, memberCount: 1), isFalse);
-    expect(SaveAccountLine.shows(isGuest: true, memberCount: null), isFalse);
-    expect(SaveAccountLine.shows(isGuest: false, memberCount: 3), isFalse);
+    bool shows(bool guest, int? members, {bool stake = true}) =>
+        SaveAccountLine.shows(
+            isGuest: guest, memberCount: members, hasStake: stake);
+    expect(shows(true, 2), isTrue);
+    expect(shows(true, 1), isFalse);
+    expect(shows(true, null), isFalse);
+    expect(shows(false, 3), isFalse);
+    expect(shows(true, 2, stake: false), isFalse);
+  });
+
+  testWidgets(
+      'someone who has just come in is asked to save nothing until they have '
+      'put something here, or come back another day', (tester) async {
+    final db = AppDatabase(DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    final h = await _pump(tester, me: _sam(DateTime.now()), db: db);
+    h.roster.add(_alex);
+    final at = DateTime.now();
+    await db.into(db.listsTable).insert(ListsTableCompanion.insert(
+        id: 'l1',
+        groupId: 'g1',
+        name: 'Groceries',
+        type: 'shopping',
+        createdAt: at,
+        updatedAt: at));
+    await _show(tester, h, [_item('1', 'Milk', 'alex', at)]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('save-account-line')), findsNothing);
+
+    await db.into(db.listItemsTable).insert(ListItemsTableCompanion.insert(
+        id: '2',
+        listId: 'l1',
+        name: 'Bread',
+        quantity: 1,
+        unit: '',
+        checked: false,
+        position: 1,
+        addedBy: const Value('me'),
+        createdAt: at,
+        updatedAt: at));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('save-account-line')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+
+    final later = await _pump(tester,
+        me: _sam(DateTime.now().subtract(const Duration(days: 2))), db: db);
+    later.roster.add(_alex);
+    await _show(tester, later, [_item('1', 'Milk', 'alex', at)]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('save-account-line')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  group('someone comes back as a stranger', () {
+    final now = DateTime.now();
+    GroupMemberProfile member(String id, String name, Duration ago,
+            {DateTime? seen}) =>
+        GroupMemberProfile(
+          userId: id,
+          displayName: name,
+          role: 'member',
+          firstJoinedAt: now.subtract(ago),
+          lastSeenAt: seen,
+        );
+    final newSam = member('me', 'Sam', const Duration(minutes: 5));
+    final oldSam = member('old', 'sam', const Duration(days: 8),
+        seen: now.subtract(const Duration(days: 3)));
+
+    Future<_Household> pump(WidgetTester tester, GroupMemberProfile other,
+        {Set<String> claimable = const {'old'}}) async {
+      final h = await _pump(tester,
+          guest: false, claims: MemberClaims(claimable: claimable));
+      h.roster
+        ..clear()
+        ..addAll([newSam, other, _alex]);
+      await _show(tester, h, [_item('1', 'Milk', 'alex', now)]);
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    final line = find.byKey(const ValueKey('earlier-self-line'));
+
+    testWidgets('they are asked whether the guest of their name was them',
+        (tester) async {
+      final h = await pump(tester, oldSam);
+      expect(line, findsOneWidget);
+      expect(find.textContaining('already a sam here'), findsOneWidget);
+
+      await tester.tap(find.text('No, someone else'));
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+      // And not on the next visit either.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _show(tester, h, [_item('1', 'Milk', 'alex', now)]);
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+    });
+
+    testWidgets('nobody else is asked about', (tester) async {
+      await pump(
+          tester,
+          member('old', 'Kim', const Duration(days: 8),
+              seen: now.subtract(const Duration(days: 3))));
+      expect(line, findsNothing);
+    });
+
+    testWidgets('nor about a guest who was just here', (tester) async {
+      await pump(tester, oldSam, claimable: const {});
+      expect(line, findsNothing);
+    });
+  });
+
+  group('the invite is sent and nobody came', () {
+    Future<void> sent(WidgetTester tester, Duration ago, Duration left,
+        {int members = 1}) async {
+      final now = DateTime.now();
+      SharedPreferences.setMockInitialValues({
+        ListShareStore.key('g1'): true,
+        ListShareStore.sentKey('g1'): [
+          now.subtract(ago).toIso8601String(),
+          now.add(left).toIso8601String(),
+        ],
+      });
+      final h = await _pump(tester, guest: false);
+      if (members > 1) h.roster.add(_alex);
+      await _show(tester, h, [_item('1', 'Milk', 'me', now)]);
+      await tester.pumpAndSettle();
+    }
+
+    final line = find.byKey(const ValueKey('share-waiting-line'));
+
+    testWidgets('nothing is said on the day it was sent', (tester) async {
+      await sent(tester, const Duration(hours: 3), const Duration(days: 6));
+      expect(line, findsNothing);
+    });
+
+    testWidgets('the day after: until when the link works, once put away gone',
+        (tester) async {
+      await sent(tester, const Duration(days: 1), const Duration(days: 6));
+      expect(line, findsOneWidget);
+      expect(find.textContaining('works until'), findsOneWidget);
+      await tester.tap(find.byTooltip('Dismiss'));
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+      expect(await ListShareStore.sent('g1'), isNull);
+    });
+
+    testWidgets('a link that ran out says so', (tester) async {
+      await sent(tester, const Duration(days: 9), -const Duration(days: 2));
+      expect(find.textContaining('has run out'), findsOneWidget);
+    });
+
+    testWidgets('nothing once someone lives there', (tester) async {
+      await sent(tester, const Duration(days: 2), const Duration(days: 5),
+          members: 2);
+      expect(line, findsNothing);
+    });
   });
 
   test('the share line waits for a second item and stops once shared', () {
