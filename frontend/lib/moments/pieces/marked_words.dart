@@ -1,0 +1,193 @@
+import 'dart:collection';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../line_ink.dart';
+import '../pen.dart';
+import 'ink_marker.dart';
+import 'ink_stroke.dart';
+import 're_ink.dart';
+
+/// Where words stand once laid out: what the marker, the pen and the
+/// sentence around them go by.
+@immutable
+class MarkedLines {
+  const MarkedLines._(this.size, this.lines, this.fontSize);
+
+  /// The words' own box, as wide as the longest line.
+  final Size size;
+
+  /// Each line's box.
+  final List<Rect> lines;
+  final double fontSize;
+
+  /// How far the marker reaches past the words at either side.
+  static double reach(double fontSize) => fontSize / 3;
+
+  /// The words and the marker around them, which overhangs its room by a
+  /// hair at either side, as one written over by hand does.
+  static double pad(double fontSize) => fontSize * 0.21;
+
+  /// Where the last line ends, inside [box].
+  double get lastEnd => lines.last.right + 2 * pad(fontSize);
+
+  /// The room they take, marker included.
+  Size get box => Size(size.width + 2 * pad(fontSize), size.height);
+
+  /// Each line's marker, inside [box].
+  List<Rect> get strokes {
+    final out = reach(fontSize) - pad(fontSize);
+    return [
+      for (final line in lines)
+        Rect.fromLTRB(
+          line.left - out,
+          line.center.dy - fontSize * 0.63,
+          line.right + 2 * pad(fontSize) + out,
+          line.center.dy + fontSize * 0.64,
+        ),
+    ];
+  }
+
+  static final LinkedHashMap<(TextSpan, double, double, int?), MarkedLines>
+      _cache = LinkedHashMap();
+
+  static MarkedLines of(
+    TextSpan words, {
+    required double maxWidth,
+    required TextScaler scaler,
+    int? maxLines,
+  }) {
+    final size = words.style?.fontSize ?? 14;
+    final scaled = scaler.scale(size);
+    final room = math.max(1.0, maxWidth - 2 * pad(scaled));
+    final key = (words, room, scaled, maxLines);
+    final hit = _cache.remove(key);
+    if (hit != null) return _cache[key] = hit;
+    final painter = TextPainter(
+      text: words,
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: maxLines,
+      ellipsis: maxLines == null ? null : '…',
+    )..layout(maxWidth: room);
+    final lines = <Rect>[];
+    var top = 0.0;
+    for (final m in painter.computeLineMetrics()) {
+      lines.add(Rect.fromLTWH(0, top, math.min(m.width, room), m.height));
+      top += m.height;
+    }
+    if (lines.isEmpty) lines.add(Rect.fromLTWH(0, 0, 0, painter.height));
+    final built = MarkedLines._(
+      Size(
+        lines.map((l) => l.width).reduce(math.max).ceilToDouble(),
+        painter.height,
+      ),
+      lines,
+      scaled,
+    );
+    painter.dispose();
+    if (_cache.length >= 240) _cache.remove(_cache.keys.first);
+    return _cache[key] = built;
+  }
+}
+
+/// A name marked with a highlighter in somebody's colour, and crossed off
+/// with a pen, line after line, in the ink of whoever did it. The Chores
+/// note, and the sheet a chore is written down in, are made of these.
+class MarkedWords extends StatelessWidget {
+  const MarkedWords({
+    super.key,
+    required this.words,
+    required this.at,
+    required this.marker,
+    required this.seed,
+    this.maxLines,
+    this.crossed = false,
+    this.pen,
+    this.onCrossed,
+    this.lifted,
+  });
+
+  final TextSpan words;
+
+  /// Where they stand ([MarkedLines.of] the same words).
+  final MarkedLines at;
+  final MarkerInk marker;
+  final int seed;
+  final int? maxLines;
+
+  /// Crossed off with [pen], which writes it when this turns on and takes
+  /// it back when it turns off.
+  final bool crossed;
+  final LineInk? pen;
+
+  /// The pen has left the last line.
+  final VoidCallback? onCrossed;
+
+  /// Picked up from the page, with this shadow under it.
+  final BoxShadow? lifted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reInk = ReInk.of(context);
+    final merging = reInk != null &&
+        marker.maker != null &&
+        reInk.coversUser(marker.maker!);
+    final pad = MarkedLines.pad(at.fontSize);
+    final pen = this.pen ?? LineInk.plain(theme.colorScheme);
+    return SizedBox.fromSize(
+      size: at.box,
+      child: CustomPaint(
+        painter: InkMarkerPainter(
+          lines: at.strokes,
+          ink: marker,
+          seed: seed,
+          reInk: merging ? reInk : null,
+          brightness: theme.brightness,
+          lifted: lifted,
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: pad,
+              top: 0,
+              width: at.size.width,
+              child: Text.rich(words,
+                  maxLines: maxLines,
+                  overflow: maxLines == null ? null : TextOverflow.ellipsis),
+            ),
+            for (final (i, line) in at.lines.indexed)
+              Positioned.fromRect(
+                rect: Rect.fromCenter(
+                  center: line.center.translate(pad, at.fontSize * 0.04),
+                  width: line.width + pad,
+                  height: at.fontSize * 1.15,
+                ),
+                child: IgnorePointer(
+                  child: InkStroke(
+                    kind: StrokeKind.strike,
+                    drawn: crossed,
+                    hand: pen.hand,
+                    ink: pen.ink,
+                    strength: _dry,
+                    // One feel for the whole name.
+                    own: pen.own && i == at.lines.length - 1,
+                    animate: pen.animate,
+                    speed: pen.speed,
+                    delay: InkStroke.strokeTime(pen.speed) * (0.7 * i),
+                    onLifted: i == at.lines.length - 1 ? onCrossed : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Over a marker a pencil's strength is lost: the pen stays a pen.
+  static const double _dry = 0.9;
+}
