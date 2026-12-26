@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -154,6 +156,40 @@ void main() {
     await repo.drainOutboxOnce();
     expect(server.posts, 0);
     expect(server.deletes, 0);
+  });
+
+  test('a cook another tab takes back before it was sent goes here, too',
+      () async {
+    AppDatabase.tabsShareDatabase = true;
+    addTearDown(() => AppDatabase.tabsShareDatabase = false);
+    final otherTab = RecipeRepository(db: db, remote: server, autoSync: false);
+    final app = ProviderContainer(overrides: [
+      recipeRepositoryProvider.overrideWith((ref) => repo),
+    ]);
+    addTearDown(app.dispose);
+    final shown = app.listen(householdCooksProvider('g1'), (_, __) {});
+    Future<void> shows(int cooks) async {
+      for (var i = 0; i < 100; i++) {
+        if (shown.read().valueOrNull?.cooks.length == cooks) return;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      fail('shows ${shown.read().valueOrNull?.cooks.length}, not $cooks');
+    }
+
+    await app.read(householdCooksProvider('g1').future);
+    final cook = await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'r1', servings: 2);
+    app.invalidate(householdCooksProvider('g1')); // as cook mode does
+    await shows(1);
+
+    await otherTab.undoCookOfflineFirst(cook);
+    await shows(0);
+    expect(server.posts, 0, reason: 'the server never heard of it');
+
+    // And one it cooks shows here before it is sent.
+    await otherTab.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'r2', servings: 2);
+    await shows(1);
   });
 
   test('undo after the cook was sent deletes it there, and counts at once',

@@ -4,6 +4,7 @@ import '../providers/group_provider.dart' show cachedGroupsProvider;
 import '../providers/list_provider.dart';
 import '../repositories/recipe_repository.dart';
 import '../router.dart' show currentGroupIdProvider;
+import '../storage/app_database.dart' show AppDatabase;
 import '../utils/active_group_context.dart';
 import '../utils/household_cooks.dart';
 import '../utils/live_events.dart';
@@ -50,10 +51,25 @@ final householdCooksProvider = FutureProvider.autoDispose
     if (dropped == groupId) ref.invalidateSelf();
   });
   ref.onDispose(dropped.cancel);
-  return repo.loadCooks(
-    groupId,
-    since: DateTime.now().subtract(const Duration(days: 365)),
-  );
+  // Another tab cooked something, or took back what this one shows, before it
+  // was sent. While they are being read, they are read once more instead.
+  var reading = true, changed = false;
+  if (AppDatabase.tabsShareDatabase) {
+    final queue = repo.cookQueueChanges
+        .listen((_) => reading ? changed = true : ref.invalidateSelf());
+    ref.onDispose(queue.cancel);
+  }
+  HouseholdCooks cooks;
+  var reads = 0;
+  do {
+    changed = false;
+    cooks = await repo.loadCooks(
+      groupId,
+      since: DateTime.now().subtract(const Duration(days: 365)),
+    );
+  } while (changed && ++reads < 3);
+  reading = false;
+  return cooks;
 });
 
 /// The active household's cooks; empty without one.

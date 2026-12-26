@@ -1354,6 +1354,17 @@ class RecipeRepository {
   /// was deleted before it was sent). No live event says so: the news of
   /// the delete came while the cook was still queued and showing.
   Stream<String> get cooksDropped => _cooksDropped.stream;
+
+  /// Says when the cooks waiting to be sent, or to be taken back, are others
+  /// than they were. In a browser another tab may add one to the queue they
+  /// share, or take one out again unsent, and nothing else tells of that.
+  Stream<void> get cookQueueChanges => (_db.select(_db.outboxOps)
+        ..where((op) => op.type.isIn(cookOpTypes))
+        ..orderBy([(op) => OrderingTerm(expression: op.id)]))
+      .watch()
+      .map((ops) => [for (final op in ops) op.id].join(' '))
+      .distinct()
+      .skip(1);
   final _cooksDropped = StreamController<String>.broadcast();
 
   Future<void> _syncDeleteCook(
