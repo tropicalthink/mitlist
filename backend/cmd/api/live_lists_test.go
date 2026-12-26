@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 // What an open app is told about the lists, and what it is told when it asks
@@ -44,12 +45,23 @@ type ear struct {
 	t      *testing.T
 	events chan liveEvent
 	status int
+	from   string // the event it hears from
 	stop   func()
 }
 
-// listen opens a real event stream of household g.
+// listen opens a real event stream of household g, and hears what happens from
+// now on, or after since. A stream starts a few moments before that; an app
+// leaves out what it heard, and so does this. (Only the first one of a test can
+// go without since: it waits until nothing is on its way, and a stream is.)
 func (s *apiServer) listen(t *testing.T, web *httptest.Server, g, token, app, since string) *ear {
 	t.Helper()
+	known, _ := strconv.ParseInt(since, 10, 64)
+	if since == "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		require.True(t, safego.Wait(ctx), "the news of earlier requests was not saved in 30 s")
+		require.NoError(t, s.pool.QueryRow(context.Background(), "SELECT COALESCE(MAX(id), 0) FROM sse_events").Scan(&known))
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	req, err := http.NewRequestWithContext(ctx, "GET", web.URL+v1Prefix+"/events?presence=delta&group_id="+g, nil)
@@ -63,7 +75,7 @@ func (s *apiServer) listen(t *testing.T, web *httptest.Server, g, token, app, si
 	}
 	res, err := web.Client().Do(req)
 	require.NoError(t, err)
-	e := &ear{t: t, events: make(chan liveEvent, 1000), status: res.StatusCode, stop: cancel}
+	e := &ear{t: t, events: make(chan liveEvent, 1000), status: res.StatusCode, stop: cancel, from: strconv.FormatInt(known, 10)}
 	opened := make(chan struct{})
 	go func() {
 		defer res.Body.Close()
@@ -82,6 +94,9 @@ func (s *apiServer) listen(t *testing.T, web *httptest.Server, g, token, app, si
 				id = rest
 			}
 			if rest, ok := strings.CutPrefix(line, "data: "); ok {
+				if at, err := strconv.ParseInt(id, 10, 64); err == nil && at <= known {
+					continue
+				}
 				ev := liveEvent{ID: id, raw: rest}
 				if json.Unmarshal([]byte(rest), &ev) == nil && strings.HasPrefix(ev.Type, "list:") {
 					e.events <- ev
@@ -315,7 +330,8 @@ func TestContentsReachOnlyWhoLivesThere(t *testing.T) {
 	require.Less(t, r.status, 300, string(r.body))
 	connection, _ := r.json()["token"].(string)
 
-	person, machine := s.listen(t, web, g, h.memTk, "app-member", ""), s.listen(t, web, g, connection, "", "")
+	person := s.listen(t, web, g, h.memTk, "app-member", "")
+	machine := s.listen(t, web, g, connection, "", person.from)
 	add := func() {
 		s.doAs("app-owner", "POST", "/lists/"+list+"/items", map[string]any{"name": "Secret cake", "quantity": 1, "unit": "", "note": "", "price_cents": 95123}, h.ownerTok)
 	}
