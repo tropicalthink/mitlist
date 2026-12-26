@@ -20,7 +20,7 @@ type most struct {
 }
 
 var ceilings = map[string]most{
-	"couple":    {pushesADay: 4, pushes: 15, emails: 1, inbox: 15},
+	"couple": {pushesADay: 4, pushes: 15, emails: 1, inbox: 15},
 	// 5: the day of two bills, a payment, the list and their own turn.
 	"flatmates": {pushesADay: 5, pushes: 14, emails: 2, inbox: 14},
 	"family":    {pushesADay: 4, pushes: 15, emails: 1, inbox: 18},

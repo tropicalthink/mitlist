@@ -144,6 +144,19 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('a code from their other device is not looked up as an invite',
+      (tester) async {
+    final (_, groups) = await _pump(tester);
+    await tester.enterText(find.byType(TextField), 'k7pm-3xqd');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(groups.previews, isEmpty);
+    await tester.tap(find.text('Join'));
+    await _settle(tester);
+    expect(groups.joined, isFalse);
+    expect(find.text('JOIN K7PM-3XQD'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a typed code says whose household it is before Join',
       (tester) async {
     final (_, groups) = await _pump(tester);

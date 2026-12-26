@@ -824,6 +824,19 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	}, noToken)
 	add("POST /auth/token/refresh", "", func() any { return map[string]any{"refresh_token": str("refresh_token")} }, newSession, noToken)
 	add("POST /auth/logout", "", func() any { return map[string]any{"refresh_token": str("refresh_token")} }, newSession, as(func() string { return str("access_token") }))
+	// Going on as the same person on another device.
+	handover := ""
+	ask := func() {
+		newSession()
+		handover, _ = make1("POST", "/auth/handover", nil, str("access_token"))["code"].(string)
+	}
+	theCode := func() any { return map[string]any{"code": handover} }
+	asGuest := as(func() string { return str("access_token") })
+	add("POST /auth/handover", "", nil, newSession, asGuest)
+	add("POST /auth/handover/look", "", theCode, ask, noToken)
+	add("POST /auth/handover/take", "", theCode, ask, noToken)
+	add("POST /auth/handover/taken", "", theCode, ask, asGuest)
+	add("POST /auth/sign-out-others", "", func() any { return map[string]any{"refresh_token": str("refresh_token")} }, newSession, asGuest)
 	add("POST /auth/device-tokens", "", is(map[string]any{"platform": "android", "token": "speed-fcm-token-0123456789"}), nil)
 	add("POST /auth/integration-credentials", "", func() any {
 		return map[string]any{"name": uniq("HA"), "group_ids": []string{g}, "scopes": []string{"lists:read"}}

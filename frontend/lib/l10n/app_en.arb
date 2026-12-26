@@ -11270,6 +11270,192 @@
   "@saveAccountBody": {
     "description": "Body of the save-account sheet."
   },
+  "handoverTitle": "mitlist on another device",
+  "@handoverTitle": {
+    "description": "You: row and page title. The page shows a code that lets this person go on as themselves in the app or in another browser."
+  },
+  "handoverRowValue": "Your phone or computer, and you stay {name}",
+  "@handoverRowValue": {
+    "description": "You: line under that row.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverIntroPhoneBrowser": "Get the app, then come back here and open it. You go on as {name}, with everything you have here.",
+  "@handoverIntroPhoneBrowser": {
+    "description": "In a phone browser: how to go on in the app on this phone. Two buttons follow, get the app and open the app.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverIntroScan": "Scan this with your phone’s camera. You go on there as {name}, with everything you have here.",
+  "@handoverIntroScan": {
+    "description": "Above a code to scan with the other device.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverIntroApp": "On a computer, open {address}, choose “{signIn}” and then “{device}”, and type this code.",
+  "@handoverIntroApp": {
+    "description": "In the phone app, above the code. Address is the web app, signIn the Sign in button there, device the button for this code there.",
+    "placeholders": {
+      "address": {"type": "String"},
+      "signIn": {"type": "String"},
+      "device": {"type": "String"}
+    }
+  },
+  "handoverOtherPhone": "On another phone, scan it with the camera.",
+  "@handoverOtherPhone": {
+    "description": "In the phone app, above the same code to scan."
+  },
+  "handoverGetApp": "Get the app",
+  "@handoverGetApp": {
+    "description": "Button to the page with the apps."
+  },
+  "handoverOpenApp": "Open the app as {name}",
+  "@handoverOpenApp": {
+    "description": "Button in a phone browser: opens the app as this person.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverTypeCode": "Or open the app, choose “{signIn}” and then “{device}”, and type this code:",
+  "@handoverTypeCode": {
+    "description": "Above the code; signIn and device are the names of buttons in the app.",
+    "placeholders": {
+      "signIn": {"type": "String"},
+      "device": {"type": "String"}
+    }
+  },
+  "handoverOnce": "It works once, until {time}. Show it to nobody else: whoever uses it is you.",
+  "@handoverOnce": {
+    "description": "Under the code; time is a clock time.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "handoverRanOut": "This code has run out.",
+  "@handoverRanOut": {
+    "description": "The code on this page can no longer be used."
+  },
+  "handoverNewCode": "New code",
+  "@handoverNewCode": {
+    "description": "Button: make a new code."
+  },
+  "handoverTaken": "You are {name} on your other device too.",
+  "@handoverTaken": {
+    "description": "The code was used on the other device.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverNotYou": "Was that not you? Choose “{button}”.",
+  "@handoverNotYou": {
+    "description": "Under that; button is the name of the button below.",
+    "placeholders": {
+      "button": {"type": "String"}
+    }
+  },
+  "signOutOthers": "Sign out everywhere else",
+  "@signOutOthers": {
+    "description": "Button: ends the sessions of all other devices of this person."
+  },
+  "signOutOthersBody": "Every other phone and browser you use mitlist in is signed out at once. This one stays signed in.",
+  "@signOutOthersBody": {
+    "description": "Question before it."
+  },
+  "signOutOthersGuest": "To come back there, you need a new code from here.",
+  "@signOutOthersGuest": {
+    "description": "Added for a guest, who can only come back with a new code from here."
+  },
+  "signOutOthersDone": "Signed out everywhere else",
+  "@signOutOthersDone": {
+    "description": "Toast after it."
+  },
+  "handoverAskTitle": "Go on as {name}?",
+  "@handoverAskTitle": {
+    "description": "Page on the device that got the code, before it signs in.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverAskTitlePlain": "Go on here?",
+  "@handoverAskTitlePlain": {
+    "description": "The same, when the person has no name."
+  },
+  "handoverAskWith": "With {households}, just as on your other device.",
+  "@handoverAskWith": {
+    "description": "Under it: the names of this person’s households.",
+    "placeholders": {
+      "households": {"type": "String"}
+    }
+  },
+  "handoverAskButton": "Go on as {name}",
+  "@handoverAskButton": {
+    "description": "Button: sign in here as this person.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverAskButtonPlain": "Go on here",
+  "@handoverAskButtonPlain": {
+    "description": "The same, when the person has no name."
+  },
+  "handoverNotYours": "Not {name}? Then don’t go on: ask {name} for an invite.",
+  "@handoverNotYours": {
+    "description": "For someone who got this link from this person by mistake.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverLeavesList": "The list you started on this device goes. It was never saved to an account.",
+  "@handoverLeavesList": {
+    "description": "Warning: this device holds a guest’s own list that nobody can get back to."
+  },
+  "handoverLeavesAccount": "{other} is signed in here now and will be signed out.",
+  "@handoverLeavesAccount": {
+    "description": "Someone else is signed in on this device.",
+    "placeholders": {
+      "other": {"type": "String"}
+    }
+  },
+  "handoverAlready": "You are {name} here already.",
+  "@handoverAlready": {
+    "description": "The same person is already signed in here.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverOpen": "Open mitlist",
+  "@handoverOpen": {
+    "description": "Button that goes to Home."
+  },
+  "handoverGoneTitle": "This code no longer works",
+  "@handoverGoneTitle": {
+    "description": "The code was used, ran out or never existed."
+  },
+  "handoverGoneBody": "A code works once, for ten minutes. Get a new one on the other device: open You there, then “{page}”.",
+  "@handoverGoneBody": {
+    "description": "Under it; page is the name of the page that makes codes, on the You tab.",
+    "placeholders": {
+      "page": {"type": "String"}
+    }
+  },
+  "handoverUseCode": "Code from your other device",
+  "@handoverUseCode": {
+    "description": "Button on the sign-in page, and title of the sheet it opens: type the code from another device."
+  },
+  "handoverUseCodeHint": "On the device where you use mitlist, open You, then “{page}”.",
+  "@handoverUseCodeHint": {
+    "description": "Under the field; page is the name of the page that makes codes.",
+    "placeholders": {
+      "page": {"type": "String"}
+    }
+  },
+  "saveAccountInApp": "Go on in the app",
+  "@saveAccountInApp": {
+    "description": "First button of “Keep Home safe” in a phone browser: go on in the app."
+  },
   "saveAccountLine": "Keep {household} safe: save your account",
   "@saveAccountLine": {
     "description": "Quiet line for a guest once someone else lives in the household.",

@@ -502,6 +502,15 @@ func (c *Container) InviteGuessGuard() *services.InviteGuessGuard {
 	return c.inviteGuessGuard
 }
 
+// HandoverService returns what lets someone go on as themselves on another
+// device. Its guesses have budgets of their own: the per-address one of spoken
+// invites, and ten times their server-wide one, as its codes are eight
+// characters long.
+func (c *Container) HandoverService() *services.HandoverService {
+	guesses := services.NewInviteGuessGuard(c.AuthRepo(), c.cfg.InviteCodeGuessesPerIPHour, 10*c.cfg.InviteCodeGuessesPerHour).Of("handover-guess")
+	return services.NewHandoverService(c.AuthRepo(), c.JWT(), guesses, c.cfg.SecretKey)
+}
+
 // MemberClaimService returns the singleton "That was me" service (plans/071).
 func (c *Container) MemberClaimService() *services.MemberClaimService {
 	c.memberClaimOnce.Do(func() {

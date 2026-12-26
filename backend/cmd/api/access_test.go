@@ -44,7 +44,7 @@ var tellTale = []struct{ kind, word string }{
 type caller struct{ name, token string }
 
 // ownAccount are the routes that end or change the caller's own session.
-var ownAccount = regexp.MustCompile(`/auth/(logout|logout-all|change-password|token/refresh|claim-account|guest/convert|me|widget-credential)$`)
+var ownAccount = regexp.MustCompile(`/auth/(logout|logout-all|change-password|token/refresh|claim-account|guest/convert|me|widget-credential|sign-out-others)$`)
 
 // kindsIn is what body tells of the household; "later" is what was made after
 // the leavers left, "ids" names something there without its words.

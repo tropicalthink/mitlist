@@ -457,6 +457,69 @@ class AuthService {
     }
   }
 
+  /// A code that signs this person in on another device, once, and until when.
+  Future<({String code, DateTime until})> openHandover() async {
+    try {
+      final response = await _dio.post('/auth/handover');
+      return (
+        code: response.data['code'] as String,
+        until: DateTime.parse(response.data['expires_at'] as String),
+      );
+    } on DioException catch (e) {
+      _logFailure('Hand-over', e);
+      throw apiException(e);
+    }
+  }
+
+  /// Whether the code this person asked for was used.
+  Future<bool> handoverTaken(String code) async {
+    try {
+      final response =
+          await _dio.post('/auth/handover/taken', data: {'code': code});
+      return response.data['taken'] == true;
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
+  /// Whose [code] it is. Spends nothing.
+  Future<HandoverView> lookAtHandover(String code) async {
+    try {
+      final response =
+          await _dio.post('/auth/handover/look', data: {'code': code});
+      return HandoverView.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
+  /// Spends [code] and signs its person in here.
+  Future<TokenPair> takeHandover(String code, {bool rememberMe = true}) async {
+    try {
+      final response = await _dio.post('/auth/handover/take',
+          data: {'code': code, ..._rememberField(rememberMe)});
+      final pair = TokenPair.fromJson(response.data);
+      await _saveTokens(pair, persistSession: rememberMe);
+      return pair;
+    } on DioException catch (e) {
+      _logFailure('Hand-over', e);
+      throw apiException(e);
+    }
+  }
+
+  /// Ends every other session of this person; this device stays signed in.
+  Future<void> signOutOthers() async {
+    try {
+      final refresh = await _tokenStore.getRefreshToken();
+      await _dio.post('/auth/sign-out-others', data: {
+        if (refresh != null && refresh.isNotEmpty) 'refresh_token': refresh,
+      });
+    } on DioException catch (e) {
+      _logFailure('Sign out others', e);
+      throw apiException(e);
+    }
+  }
+
   /// Finishes upgrading the signed-in guest with the provider account a link
   /// round-trip verified. The server accepts [code] only from the guest who
   /// started the link, and answers with the upgraded account's first pair.

@@ -9216,6 +9216,143 @@ class AppLocalizationsFr extends AppLocalizations {
       'Enregistre ton compte pour pouvoir revenir sur un nouveau téléphone. Tes listes restent telles quelles.';
 
   @override
+  String get handoverTitle => 'mitlist sur un autre appareil';
+
+  @override
+  String handoverRowValue(String name) {
+    return 'Ton téléphone ou ton ordinateur, et tu restes $name';
+  }
+
+  @override
+  String handoverIntroPhoneBrowser(String name) {
+    return 'Installe l’application, reviens ici et ouvre-la. Tu continues en tant que $name, avec tout ce que tu as ici.';
+  }
+
+  @override
+  String handoverIntroScan(String name) {
+    return 'Scanne ceci avec l’appareil photo de ton téléphone. Tu y continues en tant que $name, avec tout ce que tu as ici.';
+  }
+
+  @override
+  String handoverIntroApp(String address, String signIn, String device) {
+    return 'Sur un ordinateur, ouvre $address, choisis « $signIn », puis « $device », et tape ce code.';
+  }
+
+  @override
+  String get handoverOtherPhone =>
+      'Avec un autre téléphone, scanne-le avec l’appareil photo.';
+
+  @override
+  String get handoverGetApp => 'Installer l’application';
+
+  @override
+  String handoverOpenApp(String name) {
+    return 'Ouvrir l’application en tant que $name';
+  }
+
+  @override
+  String handoverTypeCode(String signIn, String device) {
+    return 'Ou ouvre l’application, choisis « $signIn », puis « $device », et tape ce code :';
+  }
+
+  @override
+  String handoverOnce(String time) {
+    return 'Il sert une fois, jusqu’à $time. Ne le montre à personne : qui l’utilise devient toi.';
+  }
+
+  @override
+  String get handoverRanOut => 'Ce code a expiré.';
+
+  @override
+  String get handoverNewCode => 'Nouveau code';
+
+  @override
+  String handoverTaken(String name) {
+    return 'Tu es aussi $name sur ton autre appareil.';
+  }
+
+  @override
+  String handoverNotYou(String button) {
+    return 'Ce n’était pas toi ? Choisis « $button ».';
+  }
+
+  @override
+  String get signOutOthers => 'Se déconnecter partout ailleurs';
+
+  @override
+  String get signOutOthersBody =>
+      'Tous les autres téléphones et navigateurs où tu utilises mitlist sont déconnectés aussitôt. Ici, tu restes connecté.';
+
+  @override
+  String get signOutOthersGuest =>
+      'Pour y revenir, il te faudra un nouveau code d’ici.';
+
+  @override
+  String get signOutOthersDone => 'Déconnecté partout ailleurs';
+
+  @override
+  String handoverAskTitle(String name) {
+    return 'Continuer en tant que $name ?';
+  }
+
+  @override
+  String get handoverAskTitlePlain => 'Continuer ici ?';
+
+  @override
+  String handoverAskWith(String households) {
+    return 'Avec $households, exactement comme sur ton autre appareil.';
+  }
+
+  @override
+  String handoverAskButton(String name) {
+    return 'Continuer en tant que $name';
+  }
+
+  @override
+  String get handoverAskButtonPlain => 'Continuer ici';
+
+  @override
+  String handoverNotYours(String name) {
+    return 'Tu n’es pas $name ? Alors ne continue pas : demande une invitation à $name.';
+  }
+
+  @override
+  String get handoverLeavesList =>
+      'La liste commencée sur cet appareil disparaît : elle n’a jamais été liée à un compte.';
+
+  @override
+  String handoverLeavesAccount(String other) {
+    return '$other est connecté ici en ce moment et sera déconnecté.';
+  }
+
+  @override
+  String handoverAlready(String name) {
+    return 'Ici, tu es déjà $name.';
+  }
+
+  @override
+  String get handoverOpen => 'Ouvrir mitlist';
+
+  @override
+  String get handoverGoneTitle => 'Ce code ne marche plus';
+
+  @override
+  String handoverGoneBody(String page) {
+    return 'Un code sert une fois, pendant dix minutes. Prends-en un nouveau sur l’autre appareil : ouvre ton profil, puis « $page ».';
+  }
+
+  @override
+  String get handoverUseCode => 'Code de ton autre appareil';
+
+  @override
+  String handoverUseCodeHint(String page) {
+    return 'Sur l’appareil où tu utilises mitlist, ouvre ton profil, puis « $page ».';
+  }
+
+  @override
+  String get saveAccountInApp => 'Continuer dans l’application';
+
+  @override
   String saveAccountLine(String household) {
     return 'Garde $household en sécurité : enregistre ton compte';
   }

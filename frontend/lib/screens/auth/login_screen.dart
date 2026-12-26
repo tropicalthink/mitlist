@@ -13,24 +13,24 @@ import '../../providers/oauth_provider.dart';
 import '../../providers/outbox_provider.dart' show serverProbeProvider;
 import '../../services/api_error_mapper.dart';
 import '../../sheets/email_verification_sheet.dart';
+import '../../sheets/handover_code_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/oauth_flow.dart';
 import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
-import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/email_delay_note.dart';
 import '../../widgets/google_logo.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
 import '../../router_redirect.dart';
 import 'auth_error_messages.dart';
 import 'link_scan_screen.dart';
+import '../../widgets/remember_me_row.dart';
 import '../../widgets/spinner.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -533,14 +533,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     return AuthPage(
       title: l10n.authLoginHeading,
-      footer: Center(
-        child: AppButton(
-          variant: AppButtonVariant.ghost,
-          color: AppButtonColor.neutral,
-          size: AppButtonSize.sm,
-          text: l10n.authServerLink,
-          onPressed: (_isLoading || _isSuccess) ? null : _showServerSheet,
-        ),
+      footer: Column(
+        children: [
+          // Someone who is mitlist elsewhere already, a guest without an
+          // account too, goes on here with a code from there.
+          if (ref.watch(handoverOfferedProvider).valueOrNull ?? false)
+            AppButton(
+              variant: AppButtonVariant.ghost,
+              color: AppButtonColor.neutral,
+              text: l10n.handoverUseCode,
+              onPressed: (_isLoading || _isSuccess)
+                  ? null
+                  : () => showHandoverCodeSheet(context),
+            ),
+          AppButton(
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            size: AppButtonSize.sm,
+            text: l10n.authServerLink,
+            onPressed: (_isLoading || _isSuccess) ? null : _showServerSheet,
+          ),
+        ],
       ),
       child: providers == null
           ? const Padding(
@@ -608,7 +621,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           ],
           // Remember me applies to whichever door is used; it sits under the
           // buttons when there are any, under the form otherwise.
-          if (hasOAuth) _buildRememberMe(l10n, busy),
+          if (hasOAuth) _buildRememberMe(busy),
           if (providers.password && hasOAuth) ...[
             const SizedBox(height: MitlistSpacing.space3),
             Divider(color: scheme.outlineVariant, thickness: 2, height: 2),
@@ -656,7 +669,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               onPressed: busy ? null : _submit,
             ),
             const SizedBox(height: MitlistSpacing.space3),
-            if (!hasOAuth) _buildRememberMe(l10n, busy),
+            if (!hasOAuth) _buildRememberMe(busy),
             const SizedBox(height: MitlistSpacing.space2),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -702,31 +715,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     });
   }
 
-  Widget _buildRememberMe(AppLocalizations l10n, bool busy) {
-    return AppTap(
-      button: false,
-      ink: true,
-      checked: _rememberMe,
-      onTap: busy ? null : () => setState(() => _rememberMe = !_rememberMe),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
-          children: [
-            ExcludeFocus(
-              child: ExcludeSemantics(
-                child: AnimatedCheckToggle(
-                  value: _rememberMe,
-                  onChanged: busy
-                      ? null
-                      : (value) => setState(() => _rememberMe = value),
-                ),
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            Flexible(child: Text(l10n.authLoginRememberMe)),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildRememberMe(bool busy) => RememberMeRow(
+        value: _rememberMe,
+        onChanged: busy ? null : (value) => setState(() => _rememberMe = value),
+      );
 }

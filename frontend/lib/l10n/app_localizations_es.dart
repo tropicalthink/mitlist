@@ -9206,6 +9206,142 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guarda tu cuenta para poder volver a entrar desde un móvil nuevo. Tus listas se quedan como están.';
 
   @override
+  String get handoverTitle => 'mitlist en otro dispositivo';
+
+  @override
+  String handoverRowValue(String name) {
+    return 'Tu móvil u ordenador, y sigues siendo $name';
+  }
+
+  @override
+  String handoverIntroPhoneBrowser(String name) {
+    return 'Instala la app, vuelve aquí y ábrela. Sigues como $name, con todo lo que tienes aquí.';
+  }
+
+  @override
+  String handoverIntroScan(String name) {
+    return 'Escanea esto con la cámara de tu móvil. Allí sigues como $name, con todo lo que tienes aquí.';
+  }
+
+  @override
+  String handoverIntroApp(String address, String signIn, String device) {
+    return 'En un ordenador, abre $address, elige «$signIn» y luego «$device», y escribe este código.';
+  }
+
+  @override
+  String get handoverOtherPhone => 'Con otro móvil, escanéalo con la cámara.';
+
+  @override
+  String get handoverGetApp => 'Instalar la app';
+
+  @override
+  String handoverOpenApp(String name) {
+    return 'Abrir la app como $name';
+  }
+
+  @override
+  String handoverTypeCode(String signIn, String device) {
+    return 'O abre la app, elige «$signIn» y luego «$device», y escribe este código:';
+  }
+
+  @override
+  String handoverOnce(String time) {
+    return 'Vale una vez, hasta las $time. No se lo enseñes a nadie: quien lo use eres tú.';
+  }
+
+  @override
+  String get handoverRanOut => 'Este código ha caducado.';
+
+  @override
+  String get handoverNewCode => 'Código nuevo';
+
+  @override
+  String handoverTaken(String name) {
+    return 'Ya eres $name también en tu otro dispositivo.';
+  }
+
+  @override
+  String handoverNotYou(String button) {
+    return '¿No has sido tú? Elige «$button».';
+  }
+
+  @override
+  String get signOutOthers => 'Cerrar sesión en los demás';
+
+  @override
+  String get signOutOthersBody =>
+      'Se cierra la sesión al momento en los demás móviles y navegadores donde usas mitlist. Aquí sigue abierta.';
+
+  @override
+  String get signOutOthersGuest =>
+      'Para volver allí necesitas un código nuevo de aquí.';
+
+  @override
+  String get signOutOthersDone => 'Sesión cerrada en los demás';
+
+  @override
+  String handoverAskTitle(String name) {
+    return '¿Seguir como $name?';
+  }
+
+  @override
+  String get handoverAskTitlePlain => '¿Seguir aquí?';
+
+  @override
+  String handoverAskWith(String households) {
+    return 'Con $households, igual que en tu otro dispositivo.';
+  }
+
+  @override
+  String handoverAskButton(String name) {
+    return 'Seguir como $name';
+  }
+
+  @override
+  String get handoverAskButtonPlain => 'Seguir aquí';
+
+  @override
+  String handoverNotYours(String name) {
+    return '¿No eres $name? Entonces no sigas: pídele a $name una invitación.';
+  }
+
+  @override
+  String get handoverLeavesList =>
+      'La lista que empezaste en este dispositivo se pierde: nunca se guardó en una cuenta.';
+
+  @override
+  String handoverLeavesAccount(String other) {
+    return 'Ahora está abierta la sesión de $other y se cerrará.';
+  }
+
+  @override
+  String handoverAlready(String name) {
+    return 'Aquí ya eres $name.';
+  }
+
+  @override
+  String get handoverOpen => 'Abrir mitlist';
+
+  @override
+  String get handoverGoneTitle => 'Este código ya no sirve';
+
+  @override
+  String handoverGoneBody(String page) {
+    return 'Un código vale una vez y diez minutos. Saca otro en el otro dispositivo: abre tu perfil y luego «$page».';
+  }
+
+  @override
+  String get handoverUseCode => 'Código de tu otro dispositivo';
+
+  @override
+  String handoverUseCodeHint(String page) {
+    return 'En el dispositivo donde usas mitlist, abre tu perfil y luego «$page».';
+  }
+
+  @override
+  String get saveAccountInApp => 'Seguir en la app';
+
+  @override
   String saveAccountLine(String household) {
     return 'Mantén $household a salvo: guarda tu cuenta';
   }

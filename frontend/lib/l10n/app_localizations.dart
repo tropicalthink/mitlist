@@ -14320,6 +14320,204 @@ abstract class AppLocalizations {
   /// **'Save your account so you can get back in on a new phone. Your lists stay as they are.'**
   String get saveAccountBody;
 
+  /// You: row and page title. The page shows a code that lets this person go on as themselves in the app or in another browser.
+  ///
+  /// In en, this message translates to:
+  /// **'mitlist on another device'**
+  String get handoverTitle;
+
+  /// You: line under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone or computer, and you stay {name}'**
+  String handoverRowValue(String name);
+
+  /// In a phone browser: how to go on in the app on this phone. Two buttons follow, get the app and open the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the app, then come back here and open it. You go on as {name}, with everything you have here.'**
+  String handoverIntroPhoneBrowser(String name);
+
+  /// Above a code to scan with the other device.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this with your phone’s camera. You go on there as {name}, with everything you have here.'**
+  String handoverIntroScan(String name);
+
+  /// In the phone app, above the code. Address is the web app, signIn the Sign in button there, device the button for this code there.
+  ///
+  /// In en, this message translates to:
+  /// **'On a computer, open {address}, choose “{signIn}” and then “{device}”, and type this code.'**
+  String handoverIntroApp(String address, String signIn, String device);
+
+  /// In the phone app, above the same code to scan.
+  ///
+  /// In en, this message translates to:
+  /// **'On another phone, scan it with the camera.'**
+  String get handoverOtherPhone;
+
+  /// Button to the page with the apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the app'**
+  String get handoverGetApp;
+
+  /// Button in a phone browser: opens the app as this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app as {name}'**
+  String handoverOpenApp(String name);
+
+  /// Above the code; signIn and device are the names of buttons in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Or open the app, choose “{signIn}” and then “{device}”, and type this code:'**
+  String handoverTypeCode(String signIn, String device);
+
+  /// Under the code; time is a clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'It works once, until {time}. Show it to nobody else: whoever uses it is you.'**
+  String handoverOnce(String time);
+
+  /// The code on this page can no longer be used.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has run out.'**
+  String get handoverRanOut;
+
+  /// Button: make a new code.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get handoverNewCode;
+
+  /// The code was used on the other device.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {name} on your other device too.'**
+  String handoverTaken(String name);
+
+  /// Under that; button is the name of the button below.
+  ///
+  /// In en, this message translates to:
+  /// **'Was that not you? Choose “{button}”.'**
+  String handoverNotYou(String button);
+
+  /// Button: ends the sessions of all other devices of this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere else'**
+  String get signOutOthers;
+
+  /// Question before it.
+  ///
+  /// In en, this message translates to:
+  /// **'Every other phone and browser you use mitlist in is signed out at once. This one stays signed in.'**
+  String get signOutOthersBody;
+
+  /// Added for a guest, who can only come back with a new code from here.
+  ///
+  /// In en, this message translates to:
+  /// **'To come back there, you need a new code from here.'**
+  String get signOutOthersGuest;
+
+  /// Toast after it.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out everywhere else'**
+  String get signOutOthersDone;
+
+  /// Page on the device that got the code, before it signs in.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on as {name}?'**
+  String handoverAskTitle(String name);
+
+  /// The same, when the person has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on here?'**
+  String get handoverAskTitlePlain;
+
+  /// Under it: the names of this person’s households.
+  ///
+  /// In en, this message translates to:
+  /// **'With {households}, just as on your other device.'**
+  String handoverAskWith(String households);
+
+  /// Button: sign in here as this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on as {name}'**
+  String handoverAskButton(String name);
+
+  /// The same, when the person has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on here'**
+  String get handoverAskButtonPlain;
+
+  /// For someone who got this link from this person by mistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Not {name}? Then don’t go on: ask {name} for an invite.'**
+  String handoverNotYours(String name);
+
+  /// Warning: this device holds a guest’s own list that nobody can get back to.
+  ///
+  /// In en, this message translates to:
+  /// **'The list you started on this device goes. It was never saved to an account.'**
+  String get handoverLeavesList;
+
+  /// Someone else is signed in on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'{other} is signed in here now and will be signed out.'**
+  String handoverLeavesAccount(String other);
+
+  /// The same person is already signed in here.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {name} here already.'**
+  String handoverAlready(String name);
+
+  /// Button that goes to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Open mitlist'**
+  String get handoverOpen;
+
+  /// The code was used, ran out or never existed.
+  ///
+  /// In en, this message translates to:
+  /// **'This code no longer works'**
+  String get handoverGoneTitle;
+
+  /// Under it; page is the name of the page that makes codes, on the You tab.
+  ///
+  /// In en, this message translates to:
+  /// **'A code works once, for ten minutes. Get a new one on the other device: open You there, then “{page}”.'**
+  String handoverGoneBody(String page);
+
+  /// Button on the sign-in page, and title of the sheet it opens: type the code from another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from your other device'**
+  String get handoverUseCode;
+
+  /// Under the field; page is the name of the page that makes codes.
+  ///
+  /// In en, this message translates to:
+  /// **'On the device where you use mitlist, open You, then “{page}”.'**
+  String handoverUseCodeHint(String page);
+
+  /// First button of “Keep Home safe” in a phone browser: go on in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on in the app'**
+  String get saveAccountInApp;
+
   /// Quiet line for a guest once someone else lives in the household.
   ///
   /// In en, this message translates to:

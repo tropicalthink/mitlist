@@ -92,7 +92,8 @@ type RefreshSessionStore interface {
 	Rotate(ctx context.Context, oldJTI string, replacement RefreshSession) (time.Time, error)
 	RevokeUser(ctx context.Context, userID uuid.UUID) error
 	RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error
-	// End is Revoke and RevokeAccess together; an empty jti names nothing.
+	// End is Revoke and RevokeAccess together; an empty jti names nothing. The
+	// codes the person asked for to sign in elsewhere end with it.
 	End(ctx context.Context, refreshJTI, accessJTI string, accessExpiresAt time.Time) error
 	IsAccessActive(ctx context.Context, jti string, userID uuid.UUID, issuedAt time.Time) (bool, error)
 }
@@ -157,7 +158,9 @@ func revokingAccess(jti string, expiresAt time.Time) trip.Statement {
 func (s *postgresSessionStore) End(ctx context.Context, refreshJTI, accessJTI string, accessExpiresAt time.Time) error {
 	var end []trip.Statement
 	if refreshJTI != "" {
-		end = append(end, revoking(refreshJTI))
+		end = append(end, revoking(refreshJTI), trip.Statement{SQL: `
+			DELETE FROM oauth_handoffs WHERE used_at IS NULL AND user_id = (SELECT user_id FROM auth_sessions WHERE jti = $1)`,
+			Args: []any{refreshJTI}})
 	}
 	if accessJTI != "" {
 		end = append(end, revokingAccess(accessJTI, accessExpiresAt))
@@ -305,7 +308,22 @@ func (s *postgresSessionStore) RevokeUser(ctx context.Context, userID uuid.UUID)
 	if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
 		return fmt.Errorf("revoke user sessions: %w", err)
 	}
+	if _, err = tx.Exec(ctx, `DELETE FROM oauth_handoffs WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
+		return fmt.Errorf("drop sign-in codes: %w", err)
+	}
 	return tx.Commit(ctx)
+}
+
+// keepOnly ends every session of the person but the one jti belongs to, and
+// what was opened from it by refreshing. Access tokens issued so far count no
+// more; the session that stays gets its next with its refresh token.
+func (s *postgresSessionStore) keepOnly(ctx context.Context, userID uuid.UUID, jti string) error {
+	return trip.Save(ctx, s.db,
+		trip.Some(ErrInvalidToken, `UPDATE users SET auth_valid_after = NOW()
+			WHERE id = $1 AND EXISTS (SELECT 1 FROM auth_sessions WHERE jti = $2 AND user_id = $1 AND revoked_at IS NULL AND expires_at > NOW())`, userID, jti),
+		trip.Statement{SQL: `UPDATE auth_sessions SET revoked_at = NOW()
+			WHERE user_id = $1 AND revoked_at IS NULL AND family_id <> (SELECT family_id FROM auth_sessions WHERE jti = $2)`, Args: []any{userID, jti}},
+		trip.Statement{SQL: `DELETE FROM oauth_handoffs WHERE user_id = $1 AND used_at IS NULL`, Args: []any{userID}})
 }
 
 func (s *postgresSessionStore) RevokeAccess(ctx context.Context, jti string, expiresAt time.Time) error {
@@ -551,6 +569,20 @@ func (s *Service) EndSession(refreshToken, accessToken string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), sessionTimeout)
 	defer cancel()
 	return s.sessions.End(ctx, refreshJTI, accessJTI, until)
+}
+
+// KeepOnly ends every session of the person but the one refreshToken is of.
+// ErrInvalidToken, with nothing ended, when it is not a live one of theirs.
+func (s *Service) KeepOnly(ctx context.Context, userID uuid.UUID, refreshToken string) error {
+	claims, err := s.parse(refreshToken, TokenTypeRefresh)
+	if err != nil || claims.Subject != userID.String() {
+		return ErrInvalidToken
+	}
+	store, ok := s.sessions.(*postgresSessionStore)
+	if !ok {
+		return errors.New("refresh session store is not a database")
+	}
+	return store.keepOnly(ctx, userID, claims.ID)
 }
 
 func (s *Service) RevokeUserSessions(userID uuid.UUID) error {

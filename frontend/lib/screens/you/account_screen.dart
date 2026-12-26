@@ -971,6 +971,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             label: l10n.accountChangePasswordRow,
             onTap: _showPasswordSheet,
           ),
+        if (_accountKnown &&
+            (ref.watch(handoverOfferedProvider).valueOrNull ?? false))
+          SettingsRow(
+            icon: const AppIcon(name: 'devicePhoneMobile'),
+            label: l10n.handoverTitle,
+            subtitle: l10n.handoverRowValue(_name),
+            onTap: () => context.pushNamed('handoverCode'),
+          ),
         SettingsRow(
           icon: const AppIcon(name: 'shieldCheck'),
           label: l10n.accountYourDataRow,

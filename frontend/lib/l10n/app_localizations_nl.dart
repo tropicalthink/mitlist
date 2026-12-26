@@ -9205,6 +9205,143 @@ class AppLocalizationsNl extends AppLocalizations {
       'Bewaar je account zodat je er op een nieuwe telefoon weer in kunt. Je lijsten blijven zoals ze zijn.';
 
   @override
+  String get handoverTitle => 'mitlist op een ander apparaat';
+
+  @override
+  String handoverRowValue(String name) {
+    return 'Je telefoon of computer, en je blijft $name';
+  }
+
+  @override
+  String handoverIntroPhoneBrowser(String name) {
+    return 'Haal de app, kom hier terug en open hem. Je gaat verder als $name, met alles wat je hier hebt.';
+  }
+
+  @override
+  String handoverIntroScan(String name) {
+    return 'Scan dit met de camera van je telefoon. Daar ga je verder als $name, met alles wat je hier hebt.';
+  }
+
+  @override
+  String handoverIntroApp(String address, String signIn, String device) {
+    return 'Open op een computer $address, kies ‘$signIn’ en dan ‘$device’, en typ deze code.';
+  }
+
+  @override
+  String get handoverOtherPhone =>
+      'Met een andere telefoon scan je hem met de camera.';
+
+  @override
+  String get handoverGetApp => 'App halen';
+
+  @override
+  String handoverOpenApp(String name) {
+    return 'Open de app als $name';
+  }
+
+  @override
+  String handoverTypeCode(String signIn, String device) {
+    return 'Of open de app, kies ‘$signIn’ en dan ‘$device’, en typ deze code:';
+  }
+
+  @override
+  String handoverOnce(String time) {
+    return 'Hij werkt één keer, tot $time. Laat hem aan niemand zien: wie hem gebruikt, is jou.';
+  }
+
+  @override
+  String get handoverRanOut => 'Deze code is verlopen.';
+
+  @override
+  String get handoverNewCode => 'Nieuwe code';
+
+  @override
+  String handoverTaken(String name) {
+    return 'Je bent nu ook op je andere apparaat $name.';
+  }
+
+  @override
+  String handoverNotYou(String button) {
+    return 'Was jij dat niet? Kies dan ‘$button’.';
+  }
+
+  @override
+  String get signOutOthers => 'Overal elders uitloggen';
+
+  @override
+  String get signOutOthersBody =>
+      'Alle andere telefoons en browsers waarin je mitlist gebruikt, worden meteen uitgelogd. Hier blijf je ingelogd.';
+
+  @override
+  String get signOutOthersGuest =>
+      'Om daar terug te komen heb je een nieuwe code van hier nodig.';
+
+  @override
+  String get signOutOthersDone => 'Overal elders uitgelogd';
+
+  @override
+  String handoverAskTitle(String name) {
+    return 'Verdergaan als $name?';
+  }
+
+  @override
+  String get handoverAskTitlePlain => 'Hier verdergaan?';
+
+  @override
+  String handoverAskWith(String households) {
+    return 'Met $households, precies zoals op je andere apparaat.';
+  }
+
+  @override
+  String handoverAskButton(String name) {
+    return 'Verder als $name';
+  }
+
+  @override
+  String get handoverAskButtonPlain => 'Hier verder';
+
+  @override
+  String handoverNotYours(String name) {
+    return 'Ben je niet $name? Ga dan niet verder, maar vraag $name om een uitnodiging.';
+  }
+
+  @override
+  String get handoverLeavesList =>
+      'De lijst die je op dit apparaat begon, verdwijnt. Hij hoort bij geen account.';
+
+  @override
+  String handoverLeavesAccount(String other) {
+    return '$other is hier nu ingelogd en wordt uitgelogd.';
+  }
+
+  @override
+  String handoverAlready(String name) {
+    return 'Hier ben je al $name.';
+  }
+
+  @override
+  String get handoverOpen => 'mitlist openen';
+
+  @override
+  String get handoverGoneTitle => 'Deze code werkt niet meer';
+
+  @override
+  String handoverGoneBody(String page) {
+    return 'Een code werkt één keer, tien minuten lang. Haal een nieuwe op het andere apparaat: open daar je profiel en dan ‘$page’.';
+  }
+
+  @override
+  String get handoverUseCode => 'Code van je andere apparaat';
+
+  @override
+  String handoverUseCodeHint(String page) {
+    return 'Open op het apparaat waarop je mitlist gebruikt je profiel en dan ‘$page’.';
+  }
+
+  @override
+  String get saveAccountInApp => 'Verder in de app';
+
+  @override
   String saveAccountLine(String household) {
     return 'Houd $household veilig: bewaar je account';
   }

@@ -40,6 +40,8 @@ type AuthHandler struct {
 	signup *services.SignupPolicy
 	// dataExport serves GET /auth/me/export; nil leaves the route out.
 	dataExport *repositories.DataExportRepository
+	// handover serves POST /auth/handover; nil leaves the routes out.
+	handover *services.HandoverService
 }
 
 // SetSignupPolicy sets who may create a guest account.
@@ -134,6 +136,7 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 		r.Post("/token/refresh", h.Refresh)
 		r.Post("/logout", h.Logout)
 		r.With(h.requireGuestAuth).Post("/guest", h.CreateGuest)
+		h.registerHandover(r)
 
 		// Email + password (public), only where the operator turned it on.
 		r.Group(func(r chi.Router) {
@@ -160,6 +163,7 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 			r.With(h.requirePasswordAuth).Post("/claim-account", h.ClaimAccount)
 			r.Post("/oauth-link", h.CreateOAuthLink)
 			r.Post("/oauth-link/complete", h.CompleteOAuthLink)
+			h.registerOwnHandover(r)
 
 			// Push subscriptions (web push)
 			r.Post("/push-subscriptions", h.CreatePushSubscription)

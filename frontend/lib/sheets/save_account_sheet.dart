@@ -15,6 +15,7 @@ import '../theme/spacing.dart';
 import '../utils/email_address.dart';
 import '../utils/friendly_error.dart';
 import '../utils/oauth_flow.dart';
+import '../utils/open_in_app.dart' show isMobileBrowser;
 import '../utils/password_policy.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -69,6 +70,12 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
     if (mounted) setState(() => _linking = null);
   }
 
+  void _inTheApp() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(router.pushNamed('handoverCode'));
+  }
+
   Future<void> _email() async {
     final navigator = Navigator.of(context);
     final saved = await upgradeGuestWithEmail(context, ref);
@@ -86,6 +93,10 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
     final emailDown = offersEmail && ref.watch(emailDownProvider);
     final email = offersEmail && !emailDown;
     final busy = _linking != null;
+    // In a phone's browser the shortest way to keep it is the app, where they
+    // stay the same person; an account can wait until there.
+    final toTheApp = isMobileBrowser &&
+        (ref.watch(handoverOfferedProvider).valueOrNull ?? false);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,6 +108,14 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
               ),
         ),
         const SizedBox(height: MitlistSpacing.md),
+        if (toTheApp) ...[
+          AppButton(
+            text: l10n.saveAccountInApp,
+            size: AppButtonSize.lg,
+            onPressed: busy ? null : _inTheApp,
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
         if (google) ...[
           AppButton(
             text: l10n.authLoginGoogle,
@@ -138,8 +157,10 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
                 : l10n.accountCreateFullAccount,
             variant: google || apple
                 ? AppButtonVariant.ghost
-                : AppButtonVariant.solid,
-            color: google || apple
+                : toTheApp
+                    ? AppButtonVariant.outline
+                    : AppButtonVariant.solid,
+            color: google || apple || toTheApp
                 ? AppButtonColor.neutral
                 : AppButtonColor.primary,
             size: AppButtonSize.lg,
