@@ -178,8 +178,9 @@ class _DoneTick extends StatelessWidget {
       );
 }
 
-/// Someone is doing it right now: a dot that breathes slowly, still with
-/// reduced motion.
+/// Someone is doing it right now: a dot that breathes a few times when it
+/// comes and is then simply there, as a page left open would otherwise be
+/// drawn all the time. Still with reduced motion.
 class OnItDot extends StatefulWidget {
   const OnItDot({super.key, this.color});
 
@@ -190,16 +191,20 @@ class OnItDot extends StatefulWidget {
 }
 
 class _OnItDotState extends State<OnItDot> with SingleTickerProviderStateMixin {
+  static const _breaths = 4;
+
   late final _breath = AnimationController(
     vsync: this,
     duration: MitlistAnimations.livePulse,
   );
+  bool _began = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MitlistAnimations.enabled(context)) {
-      if (!_breath.isAnimating) _breath.repeat(reverse: true);
+      if (!_began) _breath.repeat(reverse: true, count: _breaths * 2);
+      _began = true;
     } else {
       _breath
         ..stop()
