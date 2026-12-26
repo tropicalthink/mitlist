@@ -5,11 +5,14 @@
 //   node tool/lived_in/screens.mjs --out /tmp/lived --web build/web \
 //     --api /tmp/lived/api/api --db postgres://pg:pg@127.0.0.1:55690 \
 //     [--only home,money] [--in de,de-dark,en,de-200,desktop] [--sheet screen|state] [--photos dir]
+//     [--engine canvaskit] [--shots dir] [--now time]
 //
 // --web is a finished web build (tool/finish_web_build.dart). --in names the
 // looks below, --only the screens. Without them it is everything, which takes
 // about an hour. The pictures are <out>/shots/<screen>.<look>.png and the
-// sheets <out>/sheets/*.jpg. Needs chromium (CHROMIUM=path to override) and
+// sheets <out>/sheets/*.jpg. --engine canvaskit draws with Flutter's own engine,
+// --shots puts the pictures elsewhere and makes no sheets, --now tells the app
+// what time it is (engines.mjs, which compares the two, uses all three). Needs chromium (CHROMIUM=path to override) and
 // playwright-core (PLAYWRIGHT=path of its package).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -57,7 +60,7 @@ const picked = screens.filter((s) => !names || names.some((n) => n === s.name ||
 const port = Number(args.port ?? 8395);
 const web = 'http://127.0.0.1:' + port;
 const server = await startApi({ api: args.api, port: port + 1, control: args.clock ? port + 2 : undefined, db: args.db + '/lived_in', out, web, clock: false });
-const front = spawn('node', [path.join(here, '../serve_web_build.mjs'), '--dir', args.web, '--api', server.base, '--port', String(port)], { stdio: 'ignore' });
+const front = spawn('node', [path.join(here, '../serve_web_build.mjs'), '--dir', args.web, '--api', server.base, '--port', String(port), '--engine', args.engine ?? 'own'], { stdio: 'ignore' });
 const photoPort = Number(new URL(world.photos).port);
 const photos = args.photos && http.createServer((q, s) => {
   const file = path.join(args.photos, path.basename(q.url));
@@ -147,6 +150,15 @@ async function hand(look, home, viewer) {
     viewport: { width: look.width, height: look.height }, deviceScaleFactor: look.scale, locale: tags[look.lang], timezoneId: 'Europe/Berlin',
     colorScheme: look.dark ? 'dark' : 'light', hasTouch: !!look.phone, isMobile: !!look.phone, reducedMotion: 'reduce',
   });
+  if (args.now) {
+    await context.addInitScript((now) => {
+      const Real = Date, ahead = now - Real.now();
+      window.Date = class extends Real {
+        constructor(...given) { if (given.length) super(...given); else super(Real.now() + ahead); }
+        static now() { return Real.now() + ahead; }
+      };
+    }, Date.parse(args.now));
+  }
   await context.addInitScript(({ uid, group, text }) => {
     try {
       sessionStorage.setItem('mitlist_screen_reader', '1');
@@ -186,7 +198,8 @@ async function hand(look, home, viewer) {
   return h;
 }
 
-fs.mkdirSync(path.join(out, 'shots'), { recursive: true });
+const shots = args.shots ? path.resolve(args.shots) : path.join(out, 'shots');
+fs.mkdirSync(shots, { recursive: true });
 fs.mkdirSync(path.join(out, 'sheets'), { recursive: true });
 const made = [];
 const fresh = { key: 'nobody', id: '', name: '', viewer: { id: 'nobody' } };
@@ -198,7 +211,7 @@ for (const name of wanted) {
     if (s.looks && !s.looks.includes(name)) continue;
     const home = s.home === 'nobody' ? fresh : world.households.find((h) => h.key === (s.home ?? 'flat'));
     if (!home) continue;
-    const file = path.join(out, 'shots', s.name + '.' + name + '.png');
+    const file = path.join(shots, s.name + '.' + name + '.png');
     try {
       const h = await hand(look, home, home.viewer);
       const to = typeof s.path === 'function' ? s.path(home) : s.path;
@@ -224,6 +237,7 @@ for (const name of wanted) {
 
 // ---------------------------------------------------------------------------
 
+if (args.shots) await stop(0);
 const by = args.sheet === 'state' ? 'look' : 'screen';
 const per = Number(args.per ?? 6);
 const groups = Map.groupBy(made, (m) => m[by]);

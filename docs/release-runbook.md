@@ -159,10 +159,25 @@ Browsers take it on their next load; the load after that comes from the server. 
 
 To try all of this against two images before a release: `node frontend/tool/first_visit_journey.mjs --offline 1 --base <NEW, locally> --next <OLD, locally>`, and once more with `--next` the new image under `MITLIST_WEB_OFFLINE=off`.
 
+### Back to Flutter's own drawing engine
+
+In a browser the app is drawn by an engine of our own (`frontend/web_engine/README.md`), a fortieth of the size of the one Flutter comes with. If a browser update makes it draw something wrong, this puts everyone back on Flutter's, without a new build:
+
+```yaml
+environment:
+  MITLIST_WEB_ENGINE: "canvaskit"
+```
+
+- [ ] `docker compose up -d backend`, server by server as in sections 3 to 5.
+- [ ] `curl -s https://app.mitlist.me/ | grep -c mitlist-engine` prints 1.
+
+Browsers take it on their next load, the app they saved included. A first visit then costs 1.5 MB more. Leave it until the fix is released.
+
 ## 9. If something looks wrong
 
 | You see | It is |
 | --- | --- |
+| Words or pictures drawn wrong in one browser, right in another | Our own drawing engine and that browser. [Back to Flutter's own](#back-to-flutters-own-drawing-engine) |
 | 502 for a moment | A backend was replaced while its connector was running. Stop the connector first. Apps keep changes and send them later |
 | 502 on app.mitlist.me that stays | The tunnel points at a service that is not there. See [Back past 1.2.0](#back-past-120) |
 | `dirty: true` | A migration stopped half way. Do not force it: the log names the database's own error |

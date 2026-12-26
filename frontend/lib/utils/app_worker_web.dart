@@ -41,7 +41,10 @@ Future<void> saveAppInWorker(String build, {required bool saveData}) async {
     }
     final wish = JSObject()
       ..['build'] = build.toJS
-      ..['variant'] = _canvasKitVariant?.toJS
+      ..['variant'] = _engineVariant?.toJS
+      ..['switched'] =
+          (web.document.querySelector('meta[name="mitlist-engine"]') != null)
+              .toJS
       ..['saveData'] = saveData.toJS;
     registration.active?.postMessage(JSObject()..['mitlistSave'] = wish);
   } catch (_) {
@@ -67,13 +70,18 @@ Future<void> _takenOver(web.ServiceWorker worker) {
   return done.future;
 }
 
-/// Which of CanvasKit's two cuts this browser uses, by what the page fetched.
-String? get _canvasKitVariant {
-  final files = [
+/// What draws the app in this browser: our own engine (web_engine), or one of
+/// CanvasKit's two cuts, by what the page fetched.
+String? get _engineVariant {
+  final names = [
     for (final entry
         in web.window.performance.getEntriesByType('resource').toDart)
-      if (entry.name.contains('/ck/')) entry.name,
+      entry.name,
   ];
-  if (files.isEmpty) return null;
-  return files.any((name) => name.contains('/chromium/')) ? 'chromium' : 'full';
+  if (names.any((name) => name.contains('/ck/'))) {
+    return names.any((name) => name.contains('/chromium/'))
+        ? 'chromium'
+        : 'full';
+  }
+  return names.any((name) => name.contains('/js/engine.')) ? 'light' : null;
 }

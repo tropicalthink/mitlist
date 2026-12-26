@@ -5,12 +5,15 @@
 //       [--web-app=https://app…] build/web
 //
 // * Files that change with the app get the hash of their content in their
-//   address: js/ (the app and its parts), a/<hash>/ (assets), ck/<hash>/
-//   (CanvasKit). A browser keeps those for good, and index.html, which it
-//   asks for every time, names the ones to use: the second visit downloads
-//   nothing, and an update reaches everyone on their next one
+//   address: js/ (the app, its parts and what draws it), a/<hash>/ (assets),
+//   ck/<hash>/ (CanvasKit). A browser keeps those for good, and index.html,
+//   which it asks for every time, names the ones to use: the second visit
+//   downloads nothing, and an update reaches everyone on their next one
 //   (nginx/default.conf.template serves them so). The addresses from before
 //   that, assets/ and canvaskit/, lead to the same files.
+// * index_canvaskit.html is the same page, drawn by CanvasKit instead of the
+//   app's own engine (web_engine/README.md): the way back to that one
+//   (docs/release-runbook.md).
 // * index.html holds the loader and the invite page itself and names the
 //   fonts, so nothing waits for a file that only names the next one.
 // * The fonts are the web's own cuts (tool/subset_web_fonts.py).
@@ -129,6 +132,9 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   // app is there.
   final reader = 'js/words.${_hash([at('first_list_words.dart.js')])}.js';
   at('first_list_words.dart.js').renameSync('$root/$reader');
+  // What draws the app (web_engine/README.md).
+  final engine = 'js/engine.${_hash([at('engine.js')])}.js';
+  at('engine.js').renameSync('$root/$engine');
   final early = _partsFor(main, ['de', 'en', 'es', 'fr', 'nl', 'lists']);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
@@ -155,20 +161,24 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   var bootstrap = at('flutter_bootstrap.js').readAsStringSync();
   bootstrap = _replaceOnce(
       bootstrap, '"mainJsPath":"main.dart.js"', '"mainJsPath":"$mainJs"');
-  // The app's code has the line to itself, and the renderer comes while that
-  // code starts: side by side both arrive late, and a phone's processor then
-  // begins with nothing left to download. In the browser's cache the code has
-  // come at once.
+  // The app's code has the line to itself, but for the little engine that draws
+  // it. CanvasKit, where a browser needs that, comes while the code starts: side
+  // by side both arrive late, and a phone's processor then begins with nothing
+  // left to download. In the browser's cache the code has come at once.
   bootstrap = _replaceOnce(
     bootstrap,
     '_flutter.loader.load();',
     '(function () {\n'
         'var started = false;\n'
-        'function start() {\n'
+        'function start() { mitlistEngine.then(run); }\n'
+        'function run() {\n'
         'if (started) return;\n'
         'started = true;\n'
-        '_flutter.loader.load({config: {assetBase: "/$assets/", '
-        'canvasKitBaseUrl: "/$canvasKit/"}});\n'
+        'var config = {assetBase: "/$assets/", canvasKitBaseUrl: "/$canvasKit/"};\n'
+        // Its canvases are the page's own, drawn on directly.
+        'if (window.flutterCanvasKit) config.canvasKitForceCpuOnly = '
+        'config.canvasKitForceMultiSurfaceRasterizer = true;\n'
+        '_flutter.loader.load({config: config});\n'
         '}\n'
         'mitlistFiles.asked.then(function () {\n'
         'var code = document.getElementById("app-code");\n'
@@ -213,7 +223,7 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   html = _replaceOnce(
     html,
     '<link rel="manifest"',
-    '<script>${_inline(_askForFiles('/$mainJs', [
+    '<script>${_inline(_askForFiles('/$mainJs', '/$engine', [
           for (final font in fonts) '/$assets/assets/${Uri.encodeFull(font)}',
         ]))}</script>\n  <link rel="manifest"',
   );
@@ -243,11 +253,20 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   final build = _text(html + jsonEncode(files));
   at('js/files.$build.json')
       .writeAsStringSync(jsonEncode({'build': build, 'files': files}));
-  at('index.html').writeAsStringSync(_replaceOnce(
-    html,
-    '<meta name="mitlist-build" content="">',
-    '<meta name="mitlist-build" content="$build">',
-  ));
+  for (final (name, engine) in [
+    ('index.html', ''),
+    // The web server gives this one in its place (MITLIST_WEB_ENGINE).
+    (
+      'index_canvaskit.html',
+      '\n  <meta name="mitlist-engine" content="canvaskit">'
+    ),
+  ]) {
+    at(name).writeAsStringSync(_replaceOnce(
+      html,
+      '<meta name="mitlist-build" content="">',
+      '<meta name="mitlist-build" content="$build">$engine',
+    ));
+  }
 
   // One file each, words included: a browser looks for a change in this file.
   final worker = _replaceOnce(
@@ -371,9 +390,31 @@ String _attribute(String value) =>
 /// signed in the page has two small questions first (invite_page.js), which
 /// decide what it draws: on a slow line the answers would come behind 1.5 MB
 /// asked for before them. So the files wait for them, a second at most.
-String _askForFiles(String code, List<String> fonts) => '''
+///
+/// It also settles what draws the app, before anything of that is fetched: our
+/// own engine (24 KB, web_engine/README.md), or CanvasKit (1.5 MB) where a
+/// browser lacks something ours cannot do without, on index_canvaskit.html, or
+/// when ours did not come.
+String _askForFiles(String code, String engine, List<String> fonts) => '''
 (function () {
   var asked, files = ${jsonEncode([code, ...fonts])};
+  function draws() {
+    try {
+      if (document.querySelector('meta[name="mitlist-engine"]')) return false;
+      var canvas = document.createElement('canvas').getContext('2d');
+      return !!(canvas.roundRect && canvas.createConicGradient &&
+        canvas.fontKerning && Intl.Segmenter && [].at && window.DOMMatrix);
+    } catch (_) {
+      return false;
+    }
+  }
+  window.mitlistEngine = new Promise(function (done) {
+    if (!draws()) return done();
+    var script = document.createElement('script');
+    script.src = ${jsonEncode(engine)};
+    script.onload = script.onerror = function () { done(); };
+    document.head.appendChild(script);
+  });
   window.mitlistFiles = function () {
     files.splice(0).forEach(function (file, i) {
       var link = document.createElement('link');

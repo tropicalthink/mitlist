@@ -38,6 +38,7 @@ void main() {
     for (final name in [
       'invite_page.js',
       'first_list.js',
+      'engine.js',
       'service_worker.js',
       'notification_copy.js',
       'offline_worker.js',
@@ -272,6 +273,24 @@ void main() {
     final first = page();
     build(fresh: false);
     expect(page(), first);
+  });
+
+  test('the app\'s own engine comes with it, and a page without it', () {
+    build();
+    final html = page();
+    final engine = RegExp(r'script\.src = "/([^"]+)"').firstMatch(html)![1]!;
+    expect(engine, startsWith('js/engine.'));
+    expect(File('${web.path}/$engine').readAsStringSync(),
+        File('web/engine.js').readAsStringSync());
+    expect(saved(), contains('/$engine'));
+    expect(File('${web.path}/engine.js').existsSync(), isFalse);
+    // For MITLIST_WEB_ENGINE=canvaskit: the same page but for one line.
+    const line = '\n  <meta name="mitlist-engine" content="canvaskit">';
+    final other = File('${web.path}/index_canvaskit.html').readAsStringSync();
+    expect(html, isNot(contains(line)));
+    expect(other.replaceFirst(line, ''), html);
+    // The page looks for that line before it fetches anything to draw with.
+    expect(other.indexOf(line), lessThan(other.indexOf('function draws()')));
   });
 
   test('a change gives new addresses, up to the page', () {

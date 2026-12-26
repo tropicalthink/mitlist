@@ -1,0 +1,138 @@
+# Everything Flutter can ask of CanvasKit, by the types of its canvaskit_api.dart
+# (of 3.44 and 3.47), and what our engine makes of each:
+#
+#   has     it is there and does what CanvasKit does
+#   given   Flutter writes it, for the engine to read, and it is read
+#   unread  the same, and it makes no difference here
+#   never   not there, and nothing this app does comes to it
+#
+# test/web/engine_test.dart fails when a Flutter upgrade brings a name that is not
+# here; web_engine/test/calls.mjs tries every "has" in a browser.
+
+window.flutterCanvasKit has ColorSpace.SRGB ContourMeasureIter Font FontSlant Free Malloc Paint Path PathBuilder PictureRecorder RuntimeEffect RuntimeEffect.Make Surface TypefaceFontProvider
+CanvasKit has BlendMode PaintStyle StrokeCap StrokeJoin BlurStyle TileMode FilterMode MipmapMode FillType AlphaType ColorType PathOp ClipOp PointMode VertexMode RectHeightStyle RectWidthStyle Affinity TextAlign TextHeightBehavior TextDirection FontWeight FontSlant MakeAnimatedImageFromEncoded Shader MaskFilter ColorFilter ImageFilter Path computeTonalColors ParagraphBuilder ParagraphStyle TextStyle MakeSurface NoDecoration UnderlineDecoration OverlineDecoration LineThroughDecoration DecorationStyle TextBaseline PlaceholderAlignment TypefaceFontProvider FontCollection Typeface MakeSWCanvasSurface MakeImage MakeImageFromCanvasImageSource
+CanvasKit never MakeVertices: coloured triangles; no screen draws any, nor does Flutter's own code
+CanvasKit never Bidi CodeUnits: for Flutter's own way of laying out text (WebParagraph), which is not in our build
+CanvasKit never MakeWebGLCanvasSurface GetWebGLContext MakeGrContext MakeOnScreenGLSurface MakeRenderTarget MakeLazyImageFromTextureSource: for drawing with the graphics card; the page asks for canvases drawn on directly (canvasKitForceCpuOnly)
+CanvasKit never getDataBytes FontMgr: named, but nothing in Flutter calls them
+CanvasKitModule never default: how the real one is loaded; ours is there before Flutter asks
+SkSurface has getCanvas flush width height dispose makeImageSnapshot
+SkGrContext never setResourceCacheLimitBytes releaseResourcesAndAbandonContext delete: graphics card
+SkFontSlantEnum has Upright Italic
+SkFontSlant has value
+SkFontWeightEnum has Thin ExtraLight Light Normal Medium SemiBold Bold ExtraBold ExtraBlack
+SkFontWeight has value
+SkAffinityEnum has Upstream Downstream
+SkAffinity has value
+SkTextDirectionEnum has RTL LTR
+SkTextDirection has value
+SkTextAlignEnum has Left Right Center Justify Start End
+SkTextAlign has value
+SkTextHeightBehaviorEnum has All DisableFirstAscent DisableLastDescent DisableAll
+SkTextHeightBehavior has value
+SkRectHeightStyleEnum has Tight Max IncludeLineSpacingMiddle IncludeLineSpacingTop IncludeLineSpacingBottom Strut
+SkRectHeightStyle has value
+SkRectWidthStyleEnum has Tight Max
+SkRectWidthStyle has value
+SkVertexModeEnum has Triangles TrianglesStrip TriangleFan
+SkVertexMode has value
+SkPointModeEnum has Points Lines Polygon
+SkPointMode has value
+SkClipOpEnum has Difference Intersect
+SkClipOp has value
+SkFillTypeEnum has Winding EvenOdd
+SkFillType has value
+SkPathOpEnum has Difference Intersect Union XOR ReverseDifference
+SkPathOp has value
+SkBlurStyleEnum has Normal Solid Outer Inner
+SkBlurStyle has value
+SkStrokeCapEnum has Butt Round Square
+SkStrokeCap has value
+SkPaintStyleEnum has Stroke Fill
+SkPaintStyle has value
+SkBlendModeEnum has Clear Src Dst SrcOver DstOver SrcIn DstIn SrcOut DstOut SrcATop DstATop Xor Plus Modulate Screen Overlay Darken Lighten ColorDodge ColorBurn HardLight SoftLight Difference Exclusion Multiply Hue Saturation Color Luminosity
+SkBlendMode has value
+SkStrokeJoinEnum has Miter Round Bevel
+SkStrokeJoin has value
+SkTileModeEnum has Clamp Repeat Mirror Decal
+SkTileMode has value
+SkFilterModeEnum has Nearest Linear
+SkFilterMode has value
+SkMipmapModeEnum has None Nearest Linear
+SkMipmapMode has value
+SkAlphaTypeEnum has Opaque Premul Unpremul
+SkAlphaType has value
+SkColorTypeEnum has Alpha_8 RGB_565 ARGB_4444 RGBA_8888 RGB_888x BGRA_8888 RGBA_1010102 RGB_101010x Gray_8 RGBA_F16 RGBA_F32
+SkColorType has value
+SkAnimatedImage has getFrameCount getRepetitionCount currentFrameDuration decodeNextFrame makeImageAtCurrentFrame width height delete isDeleted
+SkImage has delete width height makeShaderCubic makeShaderOptions readPixels encodeToBytes isAliasOf isDeleted
+SkShaderNamespace has MakeLinearGradient MakeRadialGradient MakeTwoPointConicalGradient MakeSweepGradient
+SkShader has delete
+SkMaskFilterNamespace has MakeBlur
+SkPaint has setBlendMode setStyle setStrokeWidth setStrokeCap setStrokeJoin setAntiAlias setColorInt setShader setDither setMaskFilter setColorFilter setStrokeMiter setImageFilter delete
+SkMaskFilter has delete
+SkColorFilterNamespace has MakeBlend MakeMatrix MakeLinearToSRGBGamma MakeSRGBToLinearGamma MakeCompose
+SkColorFilter has delete
+SkImageFilterNamespace has MakeBlur MakeMatrixTransform MakeColorFilter MakeCompose MakeDilate MakeErode
+SkImageFilter has delete isDeleted getOutputBounds
+SkPathNamespace has MakeFromCmds MakeFromOp
+SkFloat32List has length toTypedArray
+SkUint32List has length toTypedArray
+SkPath has getFillType setFillType getBounds contains toSVGString isEmpty copy toCmds delete
+SkPathBuilder has setFillType addArc addOval addPath addPolygon addRRect addRect arcToOval arcToRotated close conicTo contains cubicTo getBounds lineTo moveTo quadTo rArcTo rConicTo rCubicTo rLineTo rMoveTo rQuadTo reset isEmpty transform snapshot delete
+SkContourMeasureIter has next delete
+SkContourMeasure has getSegment getPosTan isClosed length delete
+SkPictureRecorder has beginRecording finishRecordingAsPicture delete
+SkCanvas has clear clipPath clipRRect clipRect getDeviceClipBounds drawArc drawAtlas drawCircle drawColorInt drawDRRect drawImageCubic drawImageOptions drawImageRectCubic drawImageRectOptions drawImageNine drawLine drawOval drawPaint drawPath drawPoints drawRRect drawRect drawShadow save getSaveCount saveLayer restore restoreToCount rotate scale skew concat translate getLocalToDevice quickReject drawPicture drawParagraph
+SkCanvas never drawVertices: see MakeVertices
+SkPicture has delete cullRect approximateBytesUsed
+BidiRegion never start end level: WebParagraph
+BidiIndex never index: WebParagraph
+BidiNamespace never getBidiRegions reorderVisual: WebParagraph
+SkParagraphBuilderNamespace has MakeFromFontCollection
+SkParagraphBuilder has addText pushStyle pushPaintStyle pop addPlaceholder getText build delete
+SkParagraphBuilder never setWordsUtf8 setWordsUtf16 setGraphemeBreaksUtf8 setGraphemeBreaksUtf16 setLineBreaksUtf8 setLineBreaksUtf16: only for an engine that says RequiresClientICU; ours asks the browser
+SkParagraphStyleProperties given textAlign textDirection heightMultiplier textHeightBehavior maxLines ellipsis textStyle strutStyle
+SkParagraphStyleProperties unread replaceTabCharacters applyRoundingHack: always sent as true and false, which is what the engine does
+SkTextDecorationStyleEnum has Solid Double Dotted Dashed Wavy
+SkTextDecorationStyle has value
+SkTextBaselineEnum has Alphabetic Ideographic
+SkTextBaseline has value
+SkPlaceholderAlignmentEnum has Baseline AboveBaseline BelowBaseline Top Bottom Middle
+SkPlaceholderAlignment has value
+SkTextStyleProperties given backgroundColor color foregroundColor decoration decorationThickness decorationColor decorationStyle fontSize letterSpacing wordSpacing heightMultiplier halfLeading fontFamilies fontStyle shadows fontFeatures fontVariations
+SkTextStyleProperties unread textBaseline: always the letters' line: ideographic is for Chinese and Japanese themes
+SkTextStyleProperties unread locale: picks between Chinese and Japanese shapes of a sign; the browser goes by the page's language
+SkStrutStyleProperties given fontFamilies fontStyle fontSize heightMultiplier halfLeading leading strutEnabled forceStrutHeight
+SkFontStyle given weight slant
+SkTextShadow given color offset blurRadius
+SkFontFeature given name value
+SkFontVariation given axis value
+SkTypeface has getFamilyName
+SkFont has getGlyphIDs getGlyphBounds
+SkFontMgr never getFamilyName delete MakeTypefaceFromData: nothing in Flutter calls it
+TypefaceFontProvider has registerFont
+SkFontCollection has enableFontFallback setDefaultFontManager delete
+SkLineMetrics has startIndex endIndex endExcludingWhitespaces endIncludingNewline isHardBreak ascent descent height width left baseline lineNumber
+SkGlyphClusterInfo has graphemeLayoutBounds dir graphemeClusterTextRange
+SkRectWithDirection has rect dir
+SkParagraph has getAlphabeticBaseline didExceedMaxLines getHeight getIdeographicBaseline getLineMetrics getLineMetricsAt getNumberOfLines getLineNumberAt getLongestLine getMaxIntrinsicWidth getMinIntrinsicWidth getMaxWidth getRectsForRange getRectsForPlaceholders getGlyphPositionAtCoordinate getGlyphInfoAt getClosestGlyphInfoAtCoordinate unresolvedCodepoints getWordBoundary layout delete
+SkTextPosition has affinity pos
+SkTextRange has start end
+SkVertices never delete: see MakeVertices
+SkTonalColors has ambient spot
+SkTonalColors given make
+SkFontMgrNamespace never FromData: nothing in Flutter calls it
+TypefaceFontProviderNamespace has Make
+FontCollectionNamespace has Make
+SkTypefaceFactory has MakeFreeTypeFaceFromData
+SkDeletable has delete isDeleted constructor
+JsConstructor never name: nothing in Flutter calls it
+SkData never size isEmpty bytes delete: encodeToBytes answers the bytes themselves
+SkImageInfo given alphaType colorType height width
+SkImageInfo unread colorSpace: always the screen's own
+SkImageInfo never isEmpty isOpaque bounds makeAlphaType makeColorSpace makeColorType makeWH: Flutter makes these and only sends them
+SkPartialImageInfo never alphaType colorSpace colorType height width: only sent with MakeLazyImageFromTextureSource
+SkRuntimeEffect has makeShader makeShaderWithChildren
+CodeUnitInfo never flags: WebParagraph
+CodeUnitsNamespace never compute: WebParagraph
