@@ -55,18 +55,18 @@ var Steps = []Step{
 	{
 		Key:     "day1-household",
 		After:   20 * time.Hour,
-		Subject: "A household of one is just a to-do list",
+		Subject: "Share your list with the people you live with",
 		Eyebrow: "Day 1",
 		Heading: "Get the others in",
-		Intro:   "mitlist works when the people you live with are in it too. Everything you add shows up on their phones the moment you add it, and the other way round.",
+		Intro:   "Once the people you live with are in mitlist too, everything you add is on their phones, and the other way round. Living on your own? Then skip this one: your lists work just as well.",
 		Tips: []Tip{
-			{Title: "Send one invite link", Body: "Open your household, tap Invite, and share the link in your house group chat. Anyone who opens it lands in your household, no codes to type.", Path: "/home"},
+			{Title: "Send one invite link", Body: "Open your list and choose \"Share this list\" in its menu. Whoever opens the link is on your list, without an account and without a code to type.", Path: "/lists"},
 			{Title: "Start with the shopping list", Body: "It is the easiest habit to build together. One shared list, and whoever is in the shop just ticks things off.", Path: "/lists"},
 		},
 		HeroFilename: "day1-household.jpg",
 		HeroAlt:      "Invite your housemates and start one shared shopping list",
-		CTALabel:     "Open your household",
-		CTAPath:      "/home",
+		CTALabel:     "Open your lists",
+		CTAPath:      "/lists",
 	},
 	{
 		Key:     "day3-lists",

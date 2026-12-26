@@ -1,0 +1,10 @@
+Subject: Réinitialise ton mot de passe mitlist
+
+Tu l’as demandé il y a un moment et nous n’avons pas pu te l’envoyer avant. Désolés pour l’attente.
+
+Ton code de réinitialisation du mot de passe est : 48213907
+
+Ou ouvre ce lien pour choisir un nouveau mot de passe :
+http://127.0.0.1:8191/reset-password?token=48213907
+
+Le code expire dans 30 minutes. Si tu n'as pas demandé à réinitialiser ton mot de passe, ignore cet e-mail ; ton mot de passe reste inchangé.

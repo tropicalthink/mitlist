@@ -51,13 +51,9 @@ func (h *GroupHandler) InviteCard(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	scheme := "http"
-	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
-		scheme = "https"
-	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = inviteCardPage.Execute(w, map[string]string{
-		"Title": title, "Body": body, "Lang": lang, "Code": code, "Origin": scheme + "://" + r.Host,
+		"Title": title, "Body": body, "Lang": lang, "Code": code, "Origin": strings.TrimRight(ShareLinkBaseURL, "/"),
 	})
 }

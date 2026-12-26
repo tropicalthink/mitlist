@@ -1,0 +1,23 @@
+Subject: Nooit meer appen of er nog melk is
+
+Lijsten die met je meedenken
+
+Hoi Anna. Een paar dingen die de boodschappenlijst kan en die je makkelijk mist.
+
+OP VOLGORDE VAN DE WINKEL
+Kies de winkel waar je boodschappen doet en de lijst ordent zich zoals de winkel is ingedeeld, zodat je niet meer terugloopt voor de uien.
+Openen: http://127.0.0.1:8191/lists
+
+SCAN EEN PAPIEREN BRIEFJE
+De scanner leest een handgeschreven lijstje direct in de app in. Dat gebeurt op je telefoon; er wordt niets geüpload.
+Openen: http://127.0.0.1:8191/scanner
+
+VAN MAALTIJDPLANNING NAAR LIJST
+Plan de avondmaaltijden van de week en zet de ingrediënten met één tik op de boodschappenlijst.
+Openen: http://127.0.0.1:8191/recipes/meal-plan
+
+Open je lijsten: http://127.0.0.1:8191/lists
+
+Je krijgt deze e-mails omdat je een mitlist-account hebt aangemaakt. Ze stoppen na een paar weken; wil je ze nu al niet meer ontvangen, open dan deze link:
+http://127.0.0.1:8191/u
+Account-e-mails, zoals een wachtwoordreset, komen gewoon aan.

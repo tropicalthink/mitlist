@@ -1,0 +1,23 @@
+Subject: Un mois déjà : quelques choses que tu as peut-être manquées
+
+Fais-le à ta façon
+
+Bonjour Anna. Tu utilises mitlist depuis un mois. Trois autres choses qui valent le coup d'œil.
+
+DES RECETTES DE PARTOUT
+Colle le lien d'une recette et mitlist l'importe, ingrédients compris. Planifie-la pour un jour et les ingrédients sont à un geste de la liste de courses.
+Ouvrir: http://127.0.0.1:8191/recipes
+
+LA SEMAINE EN UN COUP D'ŒIL
+Chaque lundi matin, mitlist résume la semaine passée : ce qui a été acheté, cuisiné, nettoyé et payé. Si ça ne t'intéresse pas, désactive le résumé hebdomadaire dans les notifications.
+Ouvrir: http://127.0.0.1:8191/you/notification-preferences
+
+DIS-NOUS CE QUI MANQUE
+C'est du tableau des fonctionnalités que viennent les nouveautés. Si quelque chose n'est pas pratique, dis-le ; nous lisons tout.
+Ouvrir: http://127.0.0.1:8191/you/feature-board
+
+Ouvrir mitlist: http://127.0.0.1:8191/home
+
+Tu reçois ces e-mails parce que tu as créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant, ouvre ce lien :
+http://127.0.0.1:8191/u
+Les e-mails liés au compte, comme la réinitialisation du mot de passe, arrivent toujours.

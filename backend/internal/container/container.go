@@ -772,6 +772,7 @@ func (c *Container) NotificationService() *services.NotificationService {
 		)
 		c.notificationService.SetHub(c.SSEHub())
 		c.notificationService.SetLogger(c.logger)
+		c.notificationService.SetWebApp(c.cfg.FrontendURL)
 	})
 	return c.notificationService
 }

@@ -1,0 +1,23 @@
+Subject: Qui doit quoi, sans conversation gênante
+
+Partage les factures une fois, puis oublie-les
+
+Bonjour Anna. L'argent commun, c'est là que la plupart des foyers se tendent. mitlist tient un solde à jour pour que personne n'ait à aborder le sujet.
+
+AJOUTE UNE DÉPENSE, CHOISIS LE PARTAGE
+À parts égales, par quote-part ou en montants exacts. Toutes les personnes concernées la voient et les soldes se mettent à jour aussitôt.
+Ouvrir: http://127.0.0.1:8191/money
+
+LOYER, INTERNET, STREAMING
+Règle une dépense pour qu'elle se répète chaque mois, et elle s'enregistre toute seule. Plus besoin de penser au 1er du mois.
+Ouvrir: http://127.0.0.1:8191/money/recurring
+
+RÈGLE TES COMPTES
+Quand quelqu'un rembourse une autre personne, enregistre-le et le solde revient à zéro. Joins la photo d'un ticket à n'importe quelle dépense pour plus tard.
+Ouvrir: http://127.0.0.1:8191/money
+
+Ouvrir Argent: http://127.0.0.1:8191/money
+
+Tu reçois ces e-mails parce que tu as créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant, ouvre ce lien :
+http://127.0.0.1:8191/u
+Les e-mails liés au compte, comme la réinitialisation du mot de passe, arrivent toujours.

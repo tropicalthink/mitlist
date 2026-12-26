@@ -1,0 +1,23 @@
+Subject: Quién debe qué, sin conversaciones incómodas
+
+Reparte las facturas una vez y olvídate
+
+Hola, Anna. El dinero compartido es donde más tensión hay en casi todos los hogares. mitlist lleva un saldo al día para que nadie tenga que sacar el tema.
+
+AÑADE UN GASTO, ELIGE EL REPARTO
+A partes iguales, por proporción o con importes exactos. Todos los implicados lo ven y los saldos se actualizan al momento.
+Abrir: http://127.0.0.1:8191/money
+
+ALQUILER, INTERNET, STREAMING
+Haz que un gasto se repita cada mes y se registra solo. Nadie tiene que acordarse del día uno.
+Abrir: http://127.0.0.1:8191/money/recurring
+
+LIQUIDA CUENTAS
+Cuando alguien le devuelve dinero a otra persona, regístralo y el saldo vuelve a cero. Adjunta una foto del tique a cualquier gasto para más adelante.
+Abrir: http://127.0.0.1:8191/money
+
+Abrir Dinero: http://127.0.0.1:8191/money
+
+Recibes estos correos porque creaste una cuenta de mitlist. Terminan en unas semanas; para dejar de recibirlos ya, abre este enlace:
+http://127.0.0.1:8191/u
+Los correos de la cuenta, como el de restablecer la contraseña, seguirán llegando.

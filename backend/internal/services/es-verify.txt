@@ -1,0 +1,8 @@
+Subject: Verifica tu cuenta de mitlist
+
+Tu código de verificación de correo es: 48213907
+
+O abre este enlace para verificar con un toque:
+http://127.0.0.1:8191/verify?token=48213907
+
+El código caduca en 30 minutos. Si no creaste una cuenta de mitlist, ignora este correo.

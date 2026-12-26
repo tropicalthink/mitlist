@@ -1,0 +1,23 @@
+Subject: Never text "do we need milk?" again
+
+Lists that keep up with you
+
+Hi Anna. A few things the shopping list does that are easy to miss.
+
+SORTED BY AISLE
+Pick the store you shop at and the list groups itself the way the shop is laid out, so you stop walking back for the onions.
+Open: http://127.0.0.1:8191/lists
+
+SCAN A PAPER NOTE
+The scanner reads a handwritten list straight into the app. It runs on your phone; nothing is uploaded.
+Open: http://127.0.0.1:8191/scanner
+
+FROM MEAL PLAN TO LIST
+Plan the week's dinners and send the ingredients to the shopping list in one tap.
+Open: http://127.0.0.1:8191/recipes/meal-plan
+
+Open your lists: http://127.0.0.1:8191/lists
+
+You get these because you made a mitlist account. They stop after a few weeks; to stop them now, open this link:
+http://127.0.0.1:8191/u
+Account emails like password resets still arrive.

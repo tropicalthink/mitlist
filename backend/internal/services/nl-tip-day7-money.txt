@@ -1,0 +1,23 @@
+Subject: Wie wat schuldig is, zonder ongemakkelijk gesprek
+
+Verdeel de rekeningen één keer en vergeet ze dan
+
+Hoi Anna. Bij gedeeld geld ontstaat in de meeste huishoudens spanning. mitlist houdt een lopend saldo bij, zodat niemand erover hoeft te beginnen.
+
+VOEG EEN UITGAVE TOE, KIES EEN VERDELING
+Gelijk, naar aandeel of met exacte bedragen. Iedereen die meedoet ziet hem en de saldi worden meteen bijgewerkt.
+Openen: http://127.0.0.1:8191/money
+
+HUUR, INTERNET, STREAMING
+Laat een uitgave maandelijks terugkomen en hij boekt zichzelf. Niemand hoeft aan de eerste van de maand te denken.
+Openen: http://127.0.0.1:8191/money/recurring
+
+VEREFFENEN
+Betaalt iemand een ander terug, leg het vast en het saldo staat weer op nul. Voeg een foto van het bonnetje toe aan een uitgave voor later.
+Openen: http://127.0.0.1:8191/money
+
+Open Geld: http://127.0.0.1:8191/money
+
+Je krijgt deze e-mails omdat je een mitlist-account hebt aangemaakt. Ze stoppen na een paar weken; wil je ze nu al niet meer ontvangen, open dan deze link:
+http://127.0.0.1:8191/u
+Account-e-mails, zoals een wachtwoordreset, komen gewoon aan.

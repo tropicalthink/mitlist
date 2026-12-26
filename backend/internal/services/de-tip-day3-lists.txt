@@ -1,0 +1,23 @@
+Subject: Nie wieder „Brauchen wir Milch?“ schreiben
+
+Listen, die mit dir Schritt halten
+
+Hallo Anna. Ein paar Dinge, die die Einkaufsliste kann und die man leicht übersieht.
+
+NACH GÄNGEN SORTIERT
+Wähl den Laden, in dem du einkaufst, und die Liste ordnet sich so, wie der Laden aufgebaut ist. Kein Zurücklaufen mehr für die Zwiebeln.
+Öffnen: http://127.0.0.1:8191/lists
+
+EINEN ZETTEL SCANNEN
+Der Scanner liest eine handgeschriebene Liste direkt in die App ein. Das läuft auf deinem Handy; nichts wird hochgeladen.
+Öffnen: http://127.0.0.1:8191/scanner
+
+VOM ESSENSPLAN ZUR LISTE
+Plan die Abendessen der Woche und schick die Zutaten mit einem Tippen auf die Einkaufsliste.
+Öffnen: http://127.0.0.1:8191/recipes/meal-plan
+
+Listen öffnen: http://127.0.0.1:8191/lists
+
+Du bekommst diese E-Mails, weil du ein mitlist-Konto angelegt hast. Sie hören nach ein paar Wochen auf; wenn du sie schon jetzt nicht mehr möchtest, öffne diesen Link:
+http://127.0.0.1:8191/u
+Konto-E-Mails wie das Zurücksetzen deines Passworts kommen weiterhin an.

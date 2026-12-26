@@ -15,7 +15,6 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
-	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -36,6 +35,8 @@ type NotificationService struct {
 	// letters carries what must reach someone (mustReachTypes); nil sends it
 	// like the rest.
 	letters *Letters
+	// webApp is where the app is on the web (SetWebApp).
+	webApp string
 }
 
 // SetHub injects the SSE hub so newly persisted notifications broadcast to the
@@ -481,7 +482,7 @@ func (s *NotificationService) emailLetter(ctx context.Context, id uuid.UUID) (bo
 		return false, err
 	}
 	to := recipients[n.UserID]
-	subject, text := emailText(to.Language, n.Title, n.Body, payload.Copy)
+	subject, text := s.emailText(to.Language, n.Title, n.Body, n.Type, payload)
 	return true, s.mailService.Send(to.Email, subject, text, false)
 }
 
@@ -648,7 +649,7 @@ func (s *NotificationService) deliverEmailAsync(targets []notificationTarget, gr
 			if recipient.Email == "" {
 				continue
 			}
-			subject, text := emailText(recipient.Language, title, body, target.payload.Copy)
+			subject, text := s.emailText(recipient.Language, title, body, nType, target.payload)
 			err := s.mailService.Send(recipient.Email, subject, text, false)
 			watch.CountMail("notification", err)
 			if err != nil && s.log != nil {
@@ -660,19 +661,6 @@ func (s *NotificationService) deliverEmailAsync(targets []notificationTarget, gr
 			}
 		}
 	})
-}
-
-// emailText writes a notification email in the recipient's app language, as
-// their phone and inbox show it. No language on record keeps the text the
-// server wrote.
-func emailText(language, title, body string, sentCopy *models.NotificationCopy) (string, string) {
-	if sentCopy == nil {
-		return title, body
-	}
-	if localTitle, localBody, ok := notifcopy.Render(language, *sentCopy); ok {
-		return localTitle, localBody
-	}
-	return title, body
 }
 
 // preferenceForType maps a notification type to the corresponding preference flag.

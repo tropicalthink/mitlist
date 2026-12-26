@@ -44,16 +44,16 @@ func Localize(step Step, language string) Step {
 var stepTranslations = map[string]map[string]StepCopy{
 	"de": {
 		"day1-household": {
-			Subject: "Ein Haushalt aus einer Person ist nur eine To-do-Liste",
+			Subject: "Teil deine Liste mit den Leuten, mit denen du wohnst",
 			Eyebrow: "Tag 1",
 			Heading: "Hol die anderen dazu",
-			Intro:   "mitlist funktioniert, wenn die Leute, mit denen du wohnst, auch dabei sind. Alles, was du hinzufügst, erscheint sofort auf ihren Handys, und umgekehrt.",
+			Intro:   "Sobald die Leute, mit denen du wohnst, auch in mitlist sind, steht alles, was du hinzufügst, auch auf ihren Handys, und umgekehrt. Du wohnst allein? Dann überspring das hier: Deine Listen funktionieren genauso gut.",
 			Tips: []TipCopy{
-				{"Schick einen Einladungslink", "Öffne deinen Haushalt, tippe auf Einladen und teile den Link in eurem WG-Chat. Wer ihn öffnet, landet direkt in deinem Haushalt, ohne Codes abzutippen."},
+				{"Schick einen Einladungslink", "Öffne deine Liste und wähl in ihrem Menü „Liste teilen“. Wer den Link öffnet, ist auf deiner Liste, ohne Konto und ohne einen Code abzutippen."},
 				{"Fang mit der Einkaufsliste an", "Das ist die einfachste gemeinsame Gewohnheit. Eine geteilte Liste, und wer gerade im Laden ist, hakt einfach ab."},
 			},
 			HeroAlt:  "Lade deine Mitbewohner ein und starte eine gemeinsame Einkaufsliste",
-			CTALabel: "Haushalt öffnen",
+			CTALabel: "Listen öffnen",
 		},
 		"day3-lists": {
 			Subject: "Nie wieder „Brauchen wir Milch?“ schreiben",
@@ -110,16 +110,16 @@ var stepTranslations = map[string]map[string]StepCopy{
 	},
 	"es": {
 		"day1-household": {
-			Subject: "Un hogar de una sola persona es solo una lista de tareas",
+			Subject: "Comparte tu lista con quienes viven contigo",
 			Eyebrow: "Día 1",
 			Heading: "Trae a los demás",
-			Intro:   "mitlist funciona cuando las personas con las que vives también están dentro. Todo lo que añades aparece al instante en sus móviles, y al revés.",
+			Intro:   "Cuando las personas con las que vives también están en mitlist, todo lo que añades aparece en sus móviles, y al revés. ¿Vives por tu cuenta? Entonces sáltate este correo: tus listas funcionan igual de bien.",
 			Tips: []TipCopy{
-				{"Envía un enlace de invitación", "Abre tu hogar, toca Invitar y comparte el enlace en el grupo de chat de casa. Quien lo abra entra directamente en tu hogar, sin códigos que escribir."},
+				{"Envía un enlace de invitación", "Abre tu lista y elige «Compartir la lista» en su menú. Quien abra el enlace entra en tu lista, sin cuenta y sin códigos que escribir."},
 				{"Empieza por la lista de compras", "Es el hábito más fácil de crear juntos. Una lista compartida, y quien esté en la tienda solo tiene que ir marcando."},
 			},
 			HeroAlt:  "Invita a tus compañeros de piso y empieza una lista de compras compartida",
-			CTALabel: "Abrir tu hogar",
+			CTALabel: "Abrir tus listas",
 		},
 		"day3-lists": {
 			Subject: "No vuelvas a escribir «¿necesitamos leche?»",
@@ -176,16 +176,16 @@ var stepTranslations = map[string]map[string]StepCopy{
 	},
 	"fr": {
 		"day1-household": {
-			Subject: "Un foyer d'une personne, c'est juste une liste de tâches",
+			Subject: "Partage ta liste avec les personnes avec qui tu vis",
 			Eyebrow: "Jour 1",
 			Heading: "Fais venir les autres",
-			Intro:   "mitlist fonctionne quand les personnes avec qui tu vis y sont aussi. Tout ce que tu ajoutes apparaît aussitôt sur leur téléphone, et inversement.",
+			Intro:   "Dès que les personnes avec qui tu vis sont aussi dans mitlist, tout ce que tu ajoutes apparaît sur leur téléphone, et inversement. Tu vis sans colocataire\u00a0? Alors passe ce message\u00a0: tes listes marchent tout aussi bien.",
 			Tips: []TipCopy{
-				{"Envoie un lien d'invitation", "Ouvre ton foyer, touche Inviter et partage le lien dans la conversation de groupe de la maison. Toute personne qui l'ouvre rejoint ton foyer, sans code à saisir."},
+				{"Envoie un lien d'invitation", "Ouvre ta liste et choisis «\u00a0Partager la liste\u00a0» dans son menu. Toute personne qui ouvre le lien arrive sur ta liste, sans compte et sans code à saisir."},
 				{"Commence par la liste de courses", "C'est l'habitude la plus facile à prendre ensemble. Une seule liste partagée, et la personne qui est au magasin coche au fur et à mesure."},
 			},
 			HeroAlt:  "Invite tes colocataires et lance une liste de courses partagée",
-			CTALabel: "Ouvrir ton foyer",
+			CTALabel: "Ouvrir tes listes",
 		},
 		"day3-lists": {
 			Subject: "Ne demande plus jamais « on a encore du lait ? »",
@@ -242,16 +242,16 @@ var stepTranslations = map[string]map[string]StepCopy{
 	},
 	"nl": {
 		"day1-household": {
-			Subject: "Een huishouden van één is gewoon een takenlijstje",
+			Subject: "Deel je lijst met de mensen met wie je woont",
 			Eyebrow: "Dag 1",
 			Heading: "Haal de anderen erbij",
-			Intro:   "mitlist werkt als de mensen met wie je woont er ook in zitten. Alles wat je toevoegt, staat meteen op hun telefoon, en andersom.",
+			Intro:   "Zodra de mensen met wie je woont ook in mitlist zitten, staat alles wat je toevoegt ook op hun telefoon, en andersom. Woon je alleen? Sla deze dan over: je lijsten werken net zo goed.",
 			Tips: []TipCopy{
-				{"Stuur één uitnodigingslink", "Open je huishouden, tik op Uitnodigen en deel de link in de groepsapp van je huis. Wie hem opent, komt direct in je huishouden terecht, zonder codes over te typen."},
+				{"Stuur één uitnodigingslink", "Open je lijst en kies ‘Lijst delen’ in het menu. Wie de link opent, zit op je lijst, zonder account en zonder code over te typen."},
 				{"Begin met de boodschappenlijst", "Dat is de makkelijkste gewoonte om samen op te bouwen. Eén gedeelde lijst, en wie in de winkel staat, vinkt gewoon af."},
 			},
 			HeroAlt:  "Nodig je huisgenoten uit en begin één gedeelde boodschappenlijst",
-			CTALabel: "Open je huishouden",
+			CTALabel: "Open je lijsten",
 		},
 		"day3-lists": {
 			Subject: "Nooit meer appen of er nog melk is",

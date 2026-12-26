@@ -1,0 +1,23 @@
+Subject: Des tâches qui tournent toutes seules
+
+Ne sois plus la personne qui relance tout le monde
+
+Bonjour Anna. Configure les tâches récurrentes une fois et laisse l'app faire les relances.
+
+ROTATION
+Planifie les poubelles, la salle de bain, la cuisine et choisis qui participe à la rotation. mitlist désigne la personne suivante à chaque fois et le lui rappelle.
+Ouvrir: http://127.0.0.1:8191/chores
+
+LE PINWALL
+Pour tout ce qui n'est pas une tâche : des notes pour la maison, le mot de passe du wifi, un rappel que le plombier passe jeudi. Les notes peuvent avoir des rappels.
+Ouvrir: http://127.0.0.1:8191/home
+
+TON CALENDRIER, À TA FAÇON
+Les tâches, les repas et les dates du Pinwall apparaissent dans l'onglet Calendrier, et tu peux les exporter vers l'app de calendrier que tu utilises déjà.
+Ouvrir: http://127.0.0.1:8191/calendar
+
+Ouvrir Tâches: http://127.0.0.1:8191/chores
+
+Tu reçois ces e-mails parce que tu as créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant, ouvre ce lien :
+http://127.0.0.1:8191/u
+Les e-mails liés au compte, comme la réinitialisation du mot de passe, arrivent toujours.

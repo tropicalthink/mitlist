@@ -1,0 +1,19 @@
+Subject: Deel je lijst met de mensen met wie je woont
+
+Haal de anderen erbij
+
+Hoi Anna. Zodra de mensen met wie je woont ook in mitlist zitten, staat alles wat je toevoegt ook op hun telefoon, en andersom. Woon je alleen? Sla deze dan over: je lijsten werken net zo goed.
+
+STUUR ÉÉN UITNODIGINGSLINK
+Open je lijst en kies ‘Lijst delen’ in het menu. Wie de link opent, zit op je lijst, zonder account en zonder code over te typen.
+Openen: http://127.0.0.1:8191/lists
+
+BEGIN MET DE BOODSCHAPPENLIJST
+Dat is de makkelijkste gewoonte om samen op te bouwen. Eén gedeelde lijst, en wie in de winkel staat, vinkt gewoon af.
+Openen: http://127.0.0.1:8191/lists
+
+Open je lijsten: http://127.0.0.1:8191/lists
+
+Je krijgt deze e-mails omdat je een mitlist-account hebt aangemaakt. Ze stoppen na een paar weken; wil je ze nu al niet meer ontvangen, open dan deze link:
+http://127.0.0.1:8191/u
+Account-e-mails, zoals een wachtwoordreset, komen gewoon aan.

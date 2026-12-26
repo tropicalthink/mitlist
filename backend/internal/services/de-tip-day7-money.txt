@@ -1,0 +1,23 @@
+Subject: Wer wem was schuldet, ohne peinliches Gespräch
+
+Rechnungen einmal aufteilen, dann vergessen
+
+Hallo Anna. Beim gemeinsamen Geld wird es in den meisten Haushalten angespannt. mitlist führt einen laufenden Kontostand, damit niemand es ansprechen muss.
+
+AUSGABE HINZUFÜGEN, AUFTEILUNG WÄHLEN
+Gleichmäßig, nach Anteilen oder mit genauen Beträgen. Alle Beteiligten sehen sie, und die Salden sind sofort aktuell.
+Öffnen: http://127.0.0.1:8191/money
+
+MIETE, INTERNET, STREAMING
+Stell eine Ausgabe auf monatlich, und sie bucht sich von selbst. Niemand muss an den Monatsersten denken.
+Öffnen: http://127.0.0.1:8191/money/recurring
+
+AUSGLEICHEN
+Wenn jemand einem anderen etwas zurückzahlt, trag es ein, und der Saldo steht wieder auf null. Häng an jede Ausgabe ein Foto vom Beleg für später.
+Öffnen: http://127.0.0.1:8191/money
+
+Geld öffnen: http://127.0.0.1:8191/money
+
+Du bekommst diese E-Mails, weil du ein mitlist-Konto angelegt hast. Sie hören nach ein paar Wochen auf; wenn du sie schon jetzt nicht mehr möchtest, öffne diesen Link:
+http://127.0.0.1:8191/u
+Konto-E-Mails wie das Zurücksetzen deines Passworts kommen weiterhin an.

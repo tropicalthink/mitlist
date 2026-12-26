@@ -1,0 +1,10 @@
+Subject: Restablece tu contraseña de mitlist
+
+Lo pediste hace un rato y no hemos podido enviártelo hasta ahora. Perdona la espera.
+
+Tu código para restablecer la contraseña es: 48213907
+
+O abre este enlace para elegir una contraseña nueva:
+http://127.0.0.1:8191/reset-password?token=48213907
+
+El código caduca en 30 minutos. Si no pediste restablecer tu contraseña, ignora este correo; tu contraseña sigue igual.

@@ -1,0 +1,23 @@
+Subject: Chores that rotate themselves
+
+Stop being the one who reminds everyone
+
+Hi Anna. Set up the recurring jobs once and let the app do the nagging.
+
+ROTATION
+Put the bins, the bathroom, the kitchen on a schedule and choose who is in the rotation. mitlist assigns the next person each time and reminds them.
+Open: http://127.0.0.1:8191/chores
+
+THE PINWALL
+For everything that is not a chore: notes for the house, the wifi password, a reminder that the plumber comes Thursday. Notes can carry reminders.
+Open: http://127.0.0.1:8191/home
+
+YOUR CALENDAR, YOUR WAY
+Chores, meals and pinwall dates all show up on the calendar tab, and you can export them to the calendar app you already use.
+Open: http://127.0.0.1:8191/calendar
+
+Open chores: http://127.0.0.1:8191/chores
+
+You get these because you made a mitlist account. They stop after a few weeks; to stop them now, open this link:
+http://127.0.0.1:8191/u
+Account emails like password resets still arrive.

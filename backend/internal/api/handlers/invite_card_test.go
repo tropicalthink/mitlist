@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -44,7 +45,7 @@ func TestInviteCard(t *testing.T) {
 	page := card(invite.Code)
 	require.Contains(t, page, `<html lang="de">`)
 	require.Contains(t, page, `<meta property="og:title" content="Sam lädt dich in Haus &lt;&#34;am See&#34;&gt; ein">`)
-	require.Contains(t, page, `/icons/Icon-512.png`)
+	require.Contains(t, page, `content="`+strings.TrimRight(ShareLinkBaseURL, "/")+`/icons/Icon-512.png"`)
 	for _, never := range []string{"Secret", "card-owner", household.String(), owner.ID.String()} {
 		require.NotContains(t, page, never)
 	}

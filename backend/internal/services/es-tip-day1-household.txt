@@ -1,0 +1,19 @@
+Subject: Comparte tu lista con quienes viven contigo
+
+Trae a los demás
+
+Hola, Anna. Cuando las personas con las que vives también están en mitlist, todo lo que añades aparece en sus móviles, y al revés. ¿Vives por tu cuenta? Entonces sáltate este correo: tus listas funcionan igual de bien.
+
+ENVÍA UN ENLACE DE INVITACIÓN
+Abre tu lista y elige «Compartir la lista» en su menú. Quien abra el enlace entra en tu lista, sin cuenta y sin códigos que escribir.
+Abrir: http://127.0.0.1:8191/lists
+
+EMPIEZA POR LA LISTA DE COMPRAS
+Es el hábito más fácil de crear juntos. Una lista compartida, y quien esté en la tienda solo tiene que ir marcando.
+Abrir: http://127.0.0.1:8191/lists
+
+Abrir tus listas: http://127.0.0.1:8191/lists
+
+Recibes estos correos porque creaste una cuenta de mitlist. Terminan en unas semanas; para dejar de recibirlos ya, abre este enlace:
+http://127.0.0.1:8191/u
+Los correos de la cuenta, como el de restablecer la contraseña, seguirán llegando.

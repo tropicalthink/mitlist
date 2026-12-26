@@ -1,0 +1,23 @@
+Subject: Who owes what, without the awkward chat
+
+Split the bills once, then forget them
+
+Hi Anna. Shared money is where most households get tense. mitlist keeps a running balance so nobody has to bring it up.
+
+ADD AN EXPENSE, PICK A SPLIT
+Equal, by share, or exact amounts. Everyone involved sees it and the balances update straight away.
+Open: http://127.0.0.1:8191/money
+
+RENT, INTERNET, STREAMING
+Set an expense to repeat monthly and it books itself. No one has to remember the first of the month.
+Open: http://127.0.0.1:8191/money/recurring
+
+SETTLE UP
+When someone pays another back, record it and the balance goes to zero. Snap a receipt onto any expense for later.
+Open: http://127.0.0.1:8191/money
+
+Open money: http://127.0.0.1:8191/money
+
+You get these because you made a mitlist account. They stop after a few weeks; to stop them now, open this link:
+http://127.0.0.1:8191/u
+Account emails like password resets still arrive.

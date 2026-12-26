@@ -1,0 +1,23 @@
+Subject: Un mes después: algunas cosas que quizá te perdiste
+
+Hazlo tuyo
+
+Hola, Anna. Llevas un mes con mitlist. Tres cosas más que merece la pena ver.
+
+RECETAS DE CUALQUIER SITIO
+Pega el enlace de una receta y mitlist la importa, ingredientes incluidos. Planifícala para un día y los ingredientes quedan a un toque de la lista de compras.
+Abrir: http://127.0.0.1:8191/recipes
+
+LA SEMANA DE UN VISTAZO
+Cada lunes por la mañana mitlist resume la semana pasada: qué se compró, cocinó, limpió y pagó. Si no lo quieres, desactiva el resumen semanal en notificaciones.
+Abrir: http://127.0.0.1:8191/you/notification-preferences
+
+DINOS QUÉ FALTA
+Del tablero de funciones salen las novedades. Si algo es incómodo, dilo; lo leemos todo.
+Abrir: http://127.0.0.1:8191/you/feature-board
+
+Abrir mitlist: http://127.0.0.1:8191/home
+
+Recibes estos correos porque creaste una cuenta de mitlist. Terminan en unas semanas; para dejar de recibirlos ya, abre este enlace:
+http://127.0.0.1:8191/u
+Los correos de la cuenta, como el de restablecer la contraseña, seguirán llegando.

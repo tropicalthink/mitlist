@@ -1,0 +1,13 @@
+Subject: Heb je even? Vertel ons wat beter kan
+
+Wat zou mitlist weer de moeite waard maken?
+
+Hoi Anna. Je hebt mitlist al een tijdje niet geopend. We zijn een klein team en bouwen wat mensen vragen, dus we horen graag wat je tegenhield.
+
+Mis je iets, werkt iets onhandig, zou je iets veranderen? Zet het op het functiebord. We lezen elk bericht en je kunt stemmen op wat anderen hebben gevraagd.
+
+Feedback geven: http://127.0.0.1:8191/you/feature-board
+
+Je krijgt deze e-mail omdat je een mitlist-account hebt. We sturen hem hooguit eens in de paar maanden. Wil je hem en de tips per e-mail niet meer ontvangen, open dan deze link:
+http://127.0.0.1:8191/u
+Account-e-mails, zoals een wachtwoordreset, komen gewoon aan.

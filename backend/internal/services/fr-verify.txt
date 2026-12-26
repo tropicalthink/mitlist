@@ -1,0 +1,8 @@
+Subject: Confirme ton compte mitlist
+
+Ton code de vérification d'e-mail est : 48213907
+
+Ou ouvre ce lien pour confirmer en un geste :
+http://127.0.0.1:8191/verify?token=48213907
+
+Le code expire dans 30 minutes. Si tu n'as pas créé de compte mitlist, ignore cet e-mail.

@@ -1,0 +1,19 @@
+Subject: Teil deine Liste mit den Leuten, mit denen du wohnst
+
+Hol die anderen dazu
+
+Hallo Anna. Sobald die Leute, mit denen du wohnst, auch in mitlist sind, steht alles, was du hinzufügst, auch auf ihren Handys, und umgekehrt. Du wohnst allein? Dann überspring das hier: Deine Listen funktionieren genauso gut.
+
+SCHICK EINEN EINLADUNGSLINK
+Öffne deine Liste und wähl in ihrem Menü „Liste teilen“. Wer den Link öffnet, ist auf deiner Liste, ohne Konto und ohne einen Code abzutippen.
+Öffnen: http://127.0.0.1:8191/lists
+
+FANG MIT DER EINKAUFSLISTE AN
+Das ist die einfachste gemeinsame Gewohnheit. Eine geteilte Liste, und wer gerade im Laden ist, hakt einfach ab.
+Öffnen: http://127.0.0.1:8191/lists
+
+Listen öffnen: http://127.0.0.1:8191/lists
+
+Du bekommst diese E-Mails, weil du ein mitlist-Konto angelegt hast. Sie hören nach ein paar Wochen auf; wenn du sie schon jetzt nicht mehr möchtest, öffne diesen Link:
+http://127.0.0.1:8191/u
+Konto-E-Mails wie das Zurücksetzen deines Passworts kommen weiterhin an.

@@ -1,0 +1,19 @@
+Subject: Share your list with the people you live with
+
+Get the others in
+
+Hi Anna. Once the people you live with are in mitlist too, everything you add is on their phones, and the other way round. Living on your own? Then skip this one: your lists work just as well.
+
+SEND ONE INVITE LINK
+Open your list and choose "Share this list" in its menu. Whoever opens the link is on your list, without an account and without a code to type.
+Open: http://127.0.0.1:8191/lists
+
+START WITH THE SHOPPING LIST
+It is the easiest habit to build together. One shared list, and whoever is in the shop just ticks things off.
+Open: http://127.0.0.1:8191/lists
+
+Open your lists: http://127.0.0.1:8191/lists
+
+You get these because you made a mitlist account. They stop after a few weeks; to stop them now, open this link:
+http://127.0.0.1:8191/u
+Account emails like password resets still arrive.
