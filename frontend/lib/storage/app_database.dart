@@ -703,13 +703,15 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
+        // One transaction: on their own the tables and indexes are forty
+        // commits, and Firefox waits for the disk at each one.
+        onCreate: (m) => transaction(() async {
           await m.createAll();
           await _createIndexes();
           await _createListItemTagTrigger();
           // No item_aliases_fts: the household's own words are few and found by
           // a range scan (searchAliasPrefix).
-        },
+        }),
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             // SQLite can't change column types in-place; rebuild list_items_table.
