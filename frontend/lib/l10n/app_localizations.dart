@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// Error message when household list fails
   ///
   /// In en, this message translates to:
-  /// **'Failed to load households'**
+  /// **'Couldn\'t load your households'**
   String get groupsFailedLoad;
 
   /// Empty state when no households exist
@@ -4133,7 +4133,7 @@ abstract class AppLocalizations {
   /// Error when preferences fail to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load notification preferences.'**
+  /// **'Couldn\'t load your notification settings'**
   String get notifPrefFailedLoad;
 
   /// Error when a notification preference save fails
@@ -7757,7 +7757,7 @@ abstract class AppLocalizations {
   /// Error when receipt image fails to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load receipt'**
+  /// **'Couldn\'t load the receipt'**
   String get expenseDetailFailedLoadReceipt;
 
   /// Label for receipt attachment

@@ -2599,7 +2599,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifPrefFailedLoad =>
-      'Impossible de charger les préférences de notifications.';
+      'Impossible de charger les préférences de notifications';
 
   @override
   String get notifPrefFailedSave =>

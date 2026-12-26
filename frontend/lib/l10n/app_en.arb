@@ -336,7 +336,7 @@
   "@groupsJoinWithCode": {
     "description": "Button tooltip to join via invite code"
   },
-  "groupsFailedLoad": "Failed to load households",
+  "groupsFailedLoad": "Couldn't load your households",
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
   },
@@ -3195,7 +3195,7 @@
       }
     }
   },
-  "notifPrefFailedLoad": "Failed to load notification preferences.",
+  "notifPrefFailedLoad": "Couldn't load your notification settings",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
   },
@@ -5815,7 +5815,7 @@
   "@expenseCreationJoinHouseholdSplit": {
     "description": "Prompt when no household for expense split"
   },
-  "expenseDetailFailedLoadReceipt": "Failed to load receipt",
+  "expenseDetailFailedLoadReceipt": "Couldn't load the receipt",
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },

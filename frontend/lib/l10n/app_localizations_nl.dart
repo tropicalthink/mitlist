@@ -2593,7 +2593,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get notifPrefFailedLoad => 'Meldingsvoorkeuren laden mislukt.';
+  String get notifPrefFailedLoad => 'Meldingsvoorkeuren laden mislukt';
 
   @override
   String get notifPrefFailedSave =>

@@ -2611,7 +2611,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notifPrefFailedLoad =>
-      'Benachrichtigungseinstellungen konnten nicht geladen werden.';
+      'Benachrichtigungseinstellungen konnten nicht geladen werden';
 
   @override
   String get notifPrefFailedSave =>

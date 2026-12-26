@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent, ScrollDirection;
+import 'package:flutter/rendering.dart'
+    show RenderAbstractViewport, ScrollCacheExtent, ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -572,12 +574,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _dayKeys[day]?.currentContext;
       if (ctx == null || !mounted) return;
-      if (toTop) {
-        // At the top, so what opens above the week later (a hint, who's
-        // around) cannot push it out of sight.
-        unawaited(Scrollable.ensureVisible(ctx, duration: Duration.zero));
-        return;
-      }
+      if (toTop) return _openAt(day, ctx);
       unawaited(
         Scrollable.ensureVisible(
           ctx,
@@ -597,6 +594,48 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       );
     });
   }
+
+  /// Brings [day] to the top, so what opens above the week later (a hint,
+  /// who's around) cannot push it out of sight. A day at the end of the week
+  /// does not get that far: then the first day that does not either stands
+  /// there, whole, with a little room after the last.
+  void _openAt(DateTime day, BuildContext dayContext) {
+    final position = Scrollable.of(dayContext).position;
+    double? topOf(DateTime d) {
+      final box = _dayKeys[d]?.currentContext?.findRenderObject();
+      return box == null || !box.attached
+          ? null
+          : RenderAbstractViewport.maybeOf(box)
+              ?.getOffsetToReveal(box, 0)
+              .offset;
+    }
+
+    final end = math.max(0.0, position.maxScrollExtent - _roomAfterWeek);
+    var to = topOf(day);
+    if (to == null) return;
+    var room = 0.0;
+    if (to > end) {
+      for (final d in _dayKeys.keys) {
+        final top = topOf(d);
+        if (top != null && top >= end && top < to!) to = top;
+      }
+      room = to! - end;
+    }
+    if (room == _roomAfterWeek) {
+      position.jumpTo(to);
+      return;
+    }
+    setState(() => _roomAfterWeek = room);
+    position.jumpTo(math.min(to, end));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _weekFollowsToday && position.hasPixels) {
+        position.jumpTo(to!);
+      }
+    });
+  }
+
+  /// What the list ends with so that a whole day can stand at its top.
+  double _roomAfterWeek = 0;
 
   final Map<DateTime, GlobalKey> _dayKeys = {};
   GlobalKey _dayKey(DateTime day) => _dayKeys.putIfAbsent(day, GlobalKey.new);
@@ -1050,7 +1089,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 // Seven days, all built, so today's can be brought into view
                 // wherever it is.
                 scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
-                padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+                padding: EdgeInsets.only(
+                    bottom: MitlistSpacing.lg +
+                        (weekDays.contains(todayDay) ? _roomAfterWeek : 0)),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   for (final day in weekDays)

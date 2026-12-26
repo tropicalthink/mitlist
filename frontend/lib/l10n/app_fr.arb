@@ -2420,7 +2420,7 @@
   "notificationsTimeNow": "à l’instant",
   "notificationsTimeMinutes": "{minutes} min",
   "notificationsTimeHours": "{hours} h",
-  "notifPrefFailedLoad": "Impossible de charger les préférences de notifications.",
+  "notifPrefFailedLoad": "Impossible de charger les préférences de notifications",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
   },

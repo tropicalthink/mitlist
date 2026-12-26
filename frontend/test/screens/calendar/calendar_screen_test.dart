@@ -546,6 +546,36 @@ void main() {
     expect(position().pixels, scrolled);
   });
 
+  testWidgets('a full week opens with a whole day at its top, today in sight',
+      (tester) async {
+    // Whichever weekday this runs on: late in the week today cannot reach
+    // the top, and an earlier day stood there cut in two.
+    await pumpCalendar(tester,
+        events: [
+          for (var d = -6; d <= 6; d++)
+            for (var i = 0; i < 3; i++)
+              CalendarEvent(
+                id: '$d-$i',
+                type: CalendarEventType.chore,
+                title: d == 0 ? 'Today $i' : 'Day $d, $i',
+                date: DateTime.now().add(Duration(days: d)),
+                groupId: groupId,
+              ),
+        ],
+        size: const Size(400, 700));
+    final list = tester.getRect(find.byType(ListView).last);
+    final heads = [
+      for (final e in find.byType(WeekDayHead).evaluate())
+        tester.getRect(find.byWidget(e.widget)),
+    ];
+    final first = heads.where((r) => r.bottom > list.top).first;
+    expect(first.top, greaterThanOrEqualTo(list.top - 0.5));
+    expect(first.top - list.top, lessThan(32),
+        reason: 'no row of the day before above it');
+    expect(tester.getRect(find.text('Today 0')).bottom,
+        lessThanOrEqualTo(list.bottom));
+  });
+
   testWidgets('back from the month, the week opens on today again',
       (tester) async {
     await pumpCalendar(tester,

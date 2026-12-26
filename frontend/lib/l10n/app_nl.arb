@@ -2420,7 +2420,7 @@
   "notificationsTimeNow": "nu",
   "notificationsTimeMinutes": "{minutes} m",
   "notificationsTimeHours": "{hours} u",
-  "notifPrefFailedLoad": "Meldingsvoorkeuren laden mislukt.",
+  "notifPrefFailedLoad": "Meldingsvoorkeuren laden mislukt",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
   },

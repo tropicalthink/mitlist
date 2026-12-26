@@ -2587,7 +2587,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifPrefFailedLoad =>
-      'No se pudieron cargar las preferencias de notificaciones.';
+      'No se pudieron cargar las preferencias de notificaciones';
 
   @override
   String get notifPrefFailedSave =>

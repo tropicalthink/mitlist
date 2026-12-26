@@ -272,7 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupsJoinWithCode => 'Join with code';
 
   @override
-  String get groupsFailedLoad => 'Failed to load households';
+  String get groupsFailedLoad => 'Couldn\'t load your households';
 
   @override
   String get groupsEmptyTitle => 'No households yet';
@@ -2565,7 +2565,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifPrefFailedLoad => 'Failed to load notification preferences.';
+  String get notifPrefFailedLoad => 'Couldn\'t load your notification settings';
 
   @override
   String get notifPrefFailedSave =>
@@ -4665,7 +4665,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Join or create a household to split this expense.';
 
   @override
-  String get expenseDetailFailedLoadReceipt => 'Failed to load receipt';
+  String get expenseDetailFailedLoadReceipt => 'Couldn\'t load the receipt';
 
   @override
   String get expenseDetailReceipt => 'Receipt';
