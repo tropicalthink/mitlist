@@ -254,4 +254,38 @@ void main() {
     final last = choreLastDone(c, me: 'me')!;
     expect((last.by, last.on), ('ben', dateOnly(_day(-8))));
   });
+
+  group('who a new chore starts with', () {
+    // As the server decides it (lightestStart in chore_service.go).
+    String? who(List<CurrentChore> rows, {List<MemberAway> away = const []}) =>
+        whoStarts(rows, order: ['me', 'ana', 'ben'], due: _day(2), away: away);
+    MemberAway gone(String id, int from, int to) => MemberAway(
+          userId: id,
+          startsOn: dateOnly(_day(from)),
+          endsOn: dateOnly(_day(to)),
+        );
+
+    test('is whoever has the least on, by its effort', () {
+      expect(who([]), 'me');
+      expect(who([_chore()]), 'ana');
+      expect(who([_chore(), _chore(id: 'c2', who: 'ana')]), 'ben');
+      expect(
+          who([
+            _chore(effort: 3),
+            _chore(id: 'c2', who: 'ana'),
+            _chore(id: 'c3', who: 'ben'),
+          ]),
+          'ana');
+    });
+
+    test('is nobody who is away on its first day', () {
+      expect(who([], away: [gone('me', 1, 3)]), 'ana');
+      expect(who([], away: [gone('me', 3, 9)]), 'me');
+      expect(
+          who([], away: [
+            for (final id in ['me', 'ana', 'ben']) gone(id, 0, 9)
+          ]),
+          'me');
+    });
+  });
 }
