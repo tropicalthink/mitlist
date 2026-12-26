@@ -46,11 +46,11 @@ final householdCooksProvider = FutureProvider.autoDispose
   });
   ref.onDispose(live.cancel);
   final repo = await ref.watch(recipeRepositoryProvider.future);
-  // A cook made here that never reached the server: its recipe was deleted.
-  final dropped = repo.cooksDropped.listen((dropped) {
-    if (dropped == groupId) ref.invalidateSelf();
+  // A cook made here that is not on the server after all.
+  final stale = repo.staleCooks.listen((stale) {
+    if (stale == groupId) ref.invalidateSelf();
   });
-  ref.onDispose(dropped.cancel);
+  ref.onDispose(stale.cancel);
   // Another tab cooked something, or took back what this one shows, before it
   // was sent. While they are being read, they are read once more instead.
   var reading = true, changed = false;

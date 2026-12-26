@@ -618,7 +618,7 @@ class RecipeRepository {
     }
     if (unplanned.isNotEmpty) MealPlanRepository.planChangedHere();
     // No request and no live event will say so.
-    uncooked.forEach(_cooksDropped.add);
+    uncooked.forEach(_staleCooks.add);
 
     _afterLocalWrite();
   }
@@ -992,6 +992,14 @@ class RecipeRepository {
           },
         },
         onSecondAnswer: (op) async {
+          // A housemate may have taken the cook back since the first answer.
+          if (cookOpTypes.contains(op.type)) {
+            final cook = _decode(op.payloadJson)?['cook'];
+            if (cook case {'group_id': final String groupId}) {
+              _staleCooks.add(groupId);
+            }
+            return;
+          }
           final id = op.entityId;
           if (id == null || !recipeOpTypes.contains(op.type)) return;
           unawaited(_answers.readAgain(() => _rereadRecipe(id)));
@@ -1355,16 +1363,17 @@ class RecipeRepository {
       // A 404 of ours: the recipe is gone, and its cooks with it.
       await _db.deleteOutboxOp(op.id);
       final groupId = cook['group_id'];
-      if (groupId is String) _cooksDropped.add(groupId);
+      if (groupId is String) _staleCooks.add(groupId);
       return;
     }
     await _db.deleteOutboxOp(op.id);
   }
 
-  /// Households in which a cook that showed here was dropped (its recipe
-  /// was deleted before it was sent). No live event says so: the news of
-  /// the delete came while the cook was still queued and showing.
-  Stream<String> get cooksDropped => _cooksDropped.stream;
+  /// Households whose cooks are to be read again: one that showed here was
+  /// dropped (its recipe was deleted before it was sent), or was answered as
+  /// it was the first time (a housemate may have taken it back since). No live
+  /// event says so: the news came while the cook was still queued and showing.
+  Stream<String> get staleCooks => _staleCooks.stream;
 
   /// Says when the cooks waiting to be sent, or to be taken back, are others
   /// than they were. In a browser another tab may add one to the queue they
@@ -1376,7 +1385,7 @@ class RecipeRepository {
       .map((ops) => [for (final op in ops) op.id].join(' '))
       .distinct()
       .skip(1);
-  final _cooksDropped = StreamController<String>.broadcast();
+  final _staleCooks = StreamController<String>.broadcast();
 
   Future<void> _syncDeleteCook(
     OutboxOp op,
