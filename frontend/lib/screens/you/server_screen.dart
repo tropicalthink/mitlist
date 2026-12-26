@@ -91,7 +91,6 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.serverStatusTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: () => _load(fresh: true),

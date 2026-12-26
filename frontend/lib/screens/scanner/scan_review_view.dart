@@ -660,7 +660,6 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         child: Scaffold(
           appBar: MitlistAppBar.titleText(
             l10n.scanReviewReviewItems,
-            showStandardActions: false,
           ),
           body: AnimatedSwitcher(
             duration:

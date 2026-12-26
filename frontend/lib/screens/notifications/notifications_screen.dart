@@ -424,7 +424,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         title: Text(
           l10n.notificationsAppBarTitle,
           maxLines: 1,

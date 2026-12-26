@@ -157,7 +157,6 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.splitByItemTitle,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),

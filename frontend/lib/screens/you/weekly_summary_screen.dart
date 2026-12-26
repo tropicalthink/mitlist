@@ -36,7 +36,6 @@ class WeeklySummaryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.weeklySummaryTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: () async {

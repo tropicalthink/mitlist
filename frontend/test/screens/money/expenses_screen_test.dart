@@ -1423,8 +1423,8 @@ void main() {
       ),
     );
 
-    // On the balance card and above the payment itself.
-    expect(find.text('Needs your confirmation'), findsNWidgets(2));
+    // Once, above the payment itself.
+    expect(find.text('Needs your confirmation'), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is AppButton && w.text == 'Confirm'),
         findsOneWidget);
   });

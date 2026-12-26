@@ -184,7 +184,6 @@ class _CookbookAddRecipesScreenState
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(l10n.cookbookAddRecipesSheetTitle),
-        showStandardActions: false,
         leading: MitlistBackButton(onPressed: () => context.pop(false)),
       ),
       body: _buildBody(),

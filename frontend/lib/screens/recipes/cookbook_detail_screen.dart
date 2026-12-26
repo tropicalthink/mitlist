@@ -148,7 +148,6 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          showStandardActions: false,
         ),
         body: _buildBody(),
         floatingActionButton: _isLoading || _error != null

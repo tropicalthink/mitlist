@@ -290,7 +290,6 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.accountYourDataTitle,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),

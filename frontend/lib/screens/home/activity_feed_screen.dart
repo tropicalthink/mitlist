@@ -181,7 +181,6 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.hubActivityTitle,
-        showStandardActions: false,
       ),
       body: _loading
           ? const Center(child: AppSpinner())

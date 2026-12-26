@@ -1090,7 +1090,6 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         title: Text(l10n.shoppingTripAppBarTitle),
         actions: [
           IconButton(

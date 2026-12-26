@@ -44,7 +44,6 @@ class AboutScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.accountAboutSupportRow,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),

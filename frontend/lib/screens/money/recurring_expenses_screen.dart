@@ -38,6 +38,7 @@ import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
 import '../../widgets/app_divider.dart';
+import '../../utils/member_names.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -183,10 +184,10 @@ class _RecurringExpensesScreenState
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    return {
+    return shortMemberNames({
       for (final e in summary?.balances ?? const <BalanceEntry>[])
         e.userId: e.displayName,
-    };
+    });
   }
 
   Future<void> _loadMembers(String groupId, int request) async {

@@ -73,7 +73,12 @@ class ExpenseBalanceCard extends StatelessWidget {
     this.rollFrom,
     this.note,
     this.uncounted = false,
+    this.listsPayments = false,
   });
+
+  /// The payments stand under the card, so it need not say that there are
+  /// some.
+  final bool listsPayments;
 
   String _headline(AppLocalizations l10n) {
     if (balance > 0) return l10n.expenseYouAreOwed;
@@ -191,7 +196,8 @@ class ExpenseBalanceCard extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-          ] else if (onSettleUp == null || needsMyAnswer) ...[
+          ] else if (even?.words != null ||
+              !listsPayments && (onSettleUp == null || needsMyAnswer)) ...[
             const SizedBox(height: MitlistSpacing.xs),
             AnimatedSwitcher(
               duration:

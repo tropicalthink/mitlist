@@ -90,7 +90,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.scannerAppBarTitle,
-        showStandardActions: false,
       ),
       // One sentence and the two ways to give it a photo. A store card and a
       // hint card promising receipts, recipes and chores (this screen reads

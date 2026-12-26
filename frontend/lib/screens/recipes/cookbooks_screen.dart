@@ -142,7 +142,6 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(l10n.cookbooksTitle),
-        showStandardActions: false,
       ),
       body: _buildBody(),
       // Empty, the page's own button says the same.

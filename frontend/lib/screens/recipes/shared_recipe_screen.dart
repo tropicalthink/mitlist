@@ -137,7 +137,6 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(l10n.sharedRecipeTitle),
-        showStandardActions: false,
       ),
       body: SafeArea(child: _buildBody()),
       bottomNavigationBar: _phase == _Phase.ready || _phase == _Phase.saving

@@ -2182,7 +2182,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildGone(AppLocalizations l10n) {
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         leading: MitlistBackButton(onPressed: () => context.go('/lists')),
         title: Text(
           _controller.listName,
@@ -2229,7 +2228,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             MitlistAppBar(
-              showStandardActions: false,
               leading: MitlistBackButton(
                   onPressed: () =>
                       Navigator.of(context).pop(_controller.dirty)),

@@ -1050,7 +1050,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          showStandardActions: false,
           leading: IconButton(
             icon: const AppIcon(name: 'xMark'),
             tooltip: l10n.commonClose,

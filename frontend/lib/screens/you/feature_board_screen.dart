@@ -183,7 +183,6 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.featureBoardTitle,
-        showStandardActions: false,
         actions: [
           IconButton(
             onPressed: _openCreateSheet,

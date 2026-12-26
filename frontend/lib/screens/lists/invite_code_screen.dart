@@ -56,7 +56,6 @@ class InviteCodeScreen extends ConsumerWidget {
     final invite = ref.watch(householdInviteProvider(groupId));
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         title: const SizedBox.shrink(),
         leading: IconButton(
           icon: const AppIcon(name: 'xMark'),

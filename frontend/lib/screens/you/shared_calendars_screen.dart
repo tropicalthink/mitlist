@@ -885,7 +885,6 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.sharedCalendarsTitle,
-        showStandardActions: false,
         actions: [
           if (connections != null)
             IconButton(

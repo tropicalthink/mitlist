@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,6 +57,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
+import '../../utils/on_screen.dart';
 
 /// What the lists are ordered by, each kept in the settings as [saved] (1 was
 /// "oldest first", which put what nobody uses on top).
@@ -88,7 +90,7 @@ class ListsScreen extends ConsumerStatefulWidget {
   ConsumerState<ListsScreen> createState() => _ListsScreenState();
 }
 
-class _ListsScreenState extends ConsumerState<ListsScreen> {
+class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
   static const int _pageLimit = 50;
 
   bool _isLoading = true;
@@ -118,7 +120,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   /// page: a housemate's tick does not move the cards under their finger.
   final Map<String, DateTime> _lastUsed = {};
   String? _countsOf;
-  bool _onScreen = false;
   bool _showsOlder = false;
 
   /// Everything on the lists by list, read when a search begins.
@@ -153,12 +154,10 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Off while another tab or a page over this one is shown.
-    final onScreen = TickerMode.valuesOf(context).enabled;
-    if (onScreen && !_onScreen) _readLastUsed();
-    _onScreen = onScreen;
+  void cameOnScreen() {
+    final before = Map.of(_lastUsed);
+    _readLastUsed();
+    if (!mapEquals(before, _lastUsed)) setState(() {});
   }
 
   /// Takes the order from what is on the device now; with [arrived] only for

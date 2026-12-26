@@ -351,7 +351,6 @@ class _NotificationPreferencesScreenState
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.notifPrefAppBarTitle,
-        showStandardActions: false,
       ),
       body: _isLoading
           ? ListView(

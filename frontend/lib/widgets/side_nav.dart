@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../moments/moment_director.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
-import '../utils/haptics.dart';
 import 'app_icon.dart';
 import 'app_tap.dart';
 import 'brand/brand_mark.dart';
@@ -73,7 +73,7 @@ class SideNav extends StatelessWidget {
                       item: item,
                       selected: i == currentIndex,
                       onTap: () {
-                        Haptics.selection();
+                        MomentDirector.of(context).touch();
                         onTap(i);
                       },
                     ),

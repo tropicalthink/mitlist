@@ -380,7 +380,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        showStandardActions: false,
         actions: [
           if (mine)
             IconButton(

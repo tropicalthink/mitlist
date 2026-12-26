@@ -155,7 +155,6 @@ class _FeatureBoardDetailScreenState
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.featureBoardTitle,
-        showStandardActions: false,
       ),
       body: _loadFailed && item == null
           ? AppEmptyState(

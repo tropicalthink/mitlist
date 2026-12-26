@@ -88,7 +88,6 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.widgetsPageTitle,
-        showStandardActions: false,
       ),
       // The route redirects away where there are no widgets; this only
       // covers a frame of that.

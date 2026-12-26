@@ -158,7 +158,6 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.myHouseholdsTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: _handleRefresh,

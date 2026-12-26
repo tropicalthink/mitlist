@@ -71,7 +71,6 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.homeAssistantTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: () => ref.refresh(integrationCredentialsProvider.future),
@@ -346,7 +345,6 @@ class _HomeAssistantConnectionCreateScreenState
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.homeAssistantCreateConnection,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),

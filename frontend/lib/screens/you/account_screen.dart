@@ -1014,7 +1014,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.accountAppBarTitle,
-        showStandardActions: false,
         // This screen lives outside the tab shell, so a fresh page load —
         // Polar's success URL, the OAuth callback, a bookmark — has nothing
         // to pop and no tabs either. Give it a way home.

@@ -186,7 +186,6 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.monthSpendingTitle,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: MitlistSpacing.xl),

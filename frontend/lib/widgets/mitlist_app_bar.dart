@@ -16,17 +16,17 @@ import 'shell_trailing_actions.dart';
 ///   asking for it, and every title begins in the same place, left on every
 ///   platform
 ///
-/// When [showStandardActions] is true, appends [shellTrailingActions] after
-/// any screen-specific [actions] (calendar, notifications, account).
+/// The bell and the profile ([shellTrailingActions]) stand on the tabs, after
+/// their own [actions]; a page over them has only what is its own.
 class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
   const MitlistAppBar({
     super.key,
     required this.title,
     this.leading,
     this.actions,
-    this.showStandardActions = true,
+    bool? showStandardActions,
     this.showHousehold = false,
-  });
+  }) : showStandardActions = showStandardActions ?? showHousehold;
 
   final Widget title;
 
@@ -50,7 +50,7 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     Key? key,
     Widget? leading,
     List<Widget>? actions,
-    bool showStandardActions = true,
+    bool? showStandardActions,
     bool showHousehold = false,
   }) {
     return MitlistAppBar(

@@ -91,7 +91,6 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> {
       backgroundColor: colorScheme.surface,
       appBar: MitlistAppBar.titleText(
         widget.title,
-        showStandardActions: false,
       ),
       body: SafeArea(
         child: Column(

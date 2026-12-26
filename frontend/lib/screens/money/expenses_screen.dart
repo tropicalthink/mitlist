@@ -1020,6 +1020,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
                   rollFrom: _rollFrom,
                   note: _threadNote,
                   uncounted: _uncounted(),
+                  listsPayments: selectedTab == 1,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -1137,8 +1138,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         ),
       ),
       // The "No expenses yet" state carries its own add button; one primary
-      // action per screen, so the FAB waits for the first expense.
-      floatingActionButton: beforeFirstExpense
+      // action per screen, so the FAB waits for the first expense. Beside
+      // the payments there is nothing to add but a payment, and each has its
+      // button.
+      floatingActionButton: beforeFirstExpense || selectedTab == 1
           ? null
           : AddButton(
               label: l10n.expenseAddExpense,

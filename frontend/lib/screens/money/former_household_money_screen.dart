@@ -202,7 +202,6 @@ class _FormerHouseholdMoneyScreenState
       // The household's name; the line under it says whose money this is.
       appBar: MitlistAppBar.titleText(
         widget.householdName,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: _load,
