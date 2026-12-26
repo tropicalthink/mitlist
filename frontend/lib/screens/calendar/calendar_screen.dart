@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../moments/line_ink.dart';
 import '../../moments/moment_director.dart';
+import '../../moments/pieces/ink_marker.dart';
 import '../../models/calendar_models.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
@@ -58,6 +60,7 @@ import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
 import '../../widgets/money_text.dart';
 import '../../moments/pieces/ink_ring.dart';
+import '../../moments/pieces/marked_words.dart';
 import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/calendar_window.dart';
@@ -744,10 +747,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final members = ref.watch(boardMembersProvider(groupId)).valueOrNull ??
         const <GroupMemberProfile>[];
     _memberNames = {for (final m in members) m.userId: m.displayName};
+    _badgeLetters = badgeLetters(_memberNames);
     _activeMemberIds = [
       for (final m in members)
         if (m.isActive) m.userId,
-    _badgeLetters = badgeLetters(_memberNames);
     ];
     _meId = ref.watch(currentUserIdProvider).valueOrNull;
     final iShare = _iShareWith(groupId);
@@ -1518,13 +1521,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 Icon(icon, size: 18, color: color),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
-                  child: Text(
-                    _eventTitle(e, l10n).isNotEmpty
+                  child: _EventName(
+                    event: e,
+                    name: _eventTitle(e, l10n).isNotEmpty
                         ? _eventTitle(e, l10n)
                         : label,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium!,
+                    roster: _roster,
                   ),
                 ),
                 // Servings are a recipe's: leftovers and eating out have none.
@@ -1848,6 +1851,7 @@ class _DayCard extends StatelessWidget {
                 }
                 return _EventRow(
                   event: e,
+                  roster: roster,
                   who: e.chore == null ? null : personName(e.chore!.userId),
                   onTap: tap,
                 );
@@ -2454,6 +2458,50 @@ class _EventWho extends StatelessWidget {
       );
 }
 
+/// What an event is called. A chore is marked in the colour of whose turn it
+/// is and crossed off once it is done, as on the Chores tab.
+class _EventName extends StatelessWidget {
+  const _EventName({
+    required this.event,
+    required this.name,
+    required this.style,
+    required this.roster,
+  });
+
+  final CalendarEvent event;
+  final String name;
+  final TextStyle style;
+  final List<String> roster;
+
+  @override
+  Widget build(BuildContext context) {
+    final chore = event.chore;
+    if (chore == null || !roster.contains(chore.userId)) {
+      return Text(
+        name,
+        style: style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    final theme = Theme.of(context);
+    final done = chore.status == 'completed';
+    final marker = MarkerInk.of(chore.userId, theme: theme, roster: roster);
+    return MarkedName(
+      name: name,
+      style: style,
+      marker: done ? marker.faded(theme) : marker,
+      crossed: done,
+      pen: LineInk.of(
+        makerId: chore.userId,
+        meId: null,
+        roster: roster,
+        theme: theme,
+      ),
+    );
+  }
+}
+
 class _EventRow extends StatelessWidget {
   final CalendarEvent event;
 
@@ -2461,7 +2509,14 @@ class _EventRow extends StatelessWidget {
   final String? who;
   final VoidCallback? onTap;
 
-  const _EventRow({required this.event, this.who, this.onTap});
+  final List<String> roster;
+
+  const _EventRow({
+    required this.event,
+    required this.roster,
+    this.who,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2488,16 +2543,16 @@ class _EventRow extends StatelessWidget {
               Icon(icon, size: 16, color: color),
               const SizedBox(width: MitlistSpacing.sm),
               Expanded(
-                child: Text(
-                  _eventTitle(event, l10n).isNotEmpty
+                child: _EventName(
+                  event: event,
+                  name: _eventTitle(event, l10n).isNotEmpty
                       ? _eventTitle(event, l10n)
                       : label,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w500,
                       ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  roster: roster,
                 ),
               ),
               if (event.type == CalendarEventType.mealPlan &&
