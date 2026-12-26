@@ -1151,7 +1151,12 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 		if assignment.UserID == user.ID {
 			reason = models.HandedTaken
 		}
-		assignment.HandedFrom, assignment.HandedReason = &before.UserID, &reason
+		from := before.UserID
+		assignment.HandedFrom, assignment.HandedReason = &from, &reason
+		// Handed back: it is simply theirs again.
+		if before.HandedFrom != nil && *before.HandedFrom == assignment.UserID {
+			assignment.HandedFrom, assignment.HandedReason = nil, nil
+		}
 	}
 	// Whoever takes a turn has done their own next one, which goes to
 	// whoever had this one: a swap, not a turn on top.

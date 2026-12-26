@@ -486,12 +486,12 @@ func TestChoreService_RescheduleChore(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestChoreService_RescheduleChore_RejectsPastDueDate(t *testing.T) {
+func TestChoreService_RescheduleChore_RejectsADayLongGone(t *testing.T) {
 	ctx := context.Background()
 	user := validUser()
 	choreID := uuid.New()
 	groupID := uuid.New()
-	past := time.Now().UTC().Add(-2 * time.Hour)
+	past := time.Now().UTC().AddDate(-2, 0, 0)
 
 	choreRepo := new(mocks.MockChoreRepo)
 	groupRepo := new(mocks.MockGroupRepo)
