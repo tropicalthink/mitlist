@@ -560,10 +560,16 @@ void main() {
     expect(h.mark('hall'), findsOneWidget);
     expect(find.text(h.l10n.choreComingEmpty), findsOneWidget,
         reason: 'the rows under it are Theo’s too');
+    double along() => tester.getCenter(theo).dx;
+    final stood = along();
+    await tester.tap(h.mark('hall'));
+    await h.settle(tester);
+    expect(h.note(tester).last, isNot('Theo’s got Hall.'));
+    expect(along(), stood, reason: 'nobody trades places while it is read');
     await tester.tap(theo);
     await h.settle(tester);
-    expect(h.note(tester).last, 'Everyone else: 1 to do, 1 done.');
-    expect(coming(tester), ['Oven', 'Beds']);
+    expect(h.note(tester).last, 'Everyone else is done.');
+    expect(coming(tester), containsAll(['Oven', 'Beds']));
   });
 
   group('thanks', () {

@@ -8,14 +8,16 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/chore_note.dart';
 import '../../utils/chore_words.dart';
+import '../../utils/on_screen.dart';
 import '../app_tap.dart';
 import '../member_badge.dart';
 
 /// Everybody's badge under the note of a big household: whoever has
 /// something to do first, a small tick on whoever is done, faint whoever
-/// has nothing today. A press says that person's sentence. While a chore is
-/// being dragged they are who it can be handed to.
-class ChoreFaces extends StatelessWidget {
+/// has nothing today. Each keeps its place for as long as the tab is looked
+/// at, however the day goes on. A press says that person's sentence. While a
+/// chore is being dragged they are who it can be handed to.
+class ChoreFaces extends StatefulWidget {
   const ChoreFaces({
     super.key,
     required this.people,
@@ -49,25 +51,57 @@ class ChoreFaces extends StatelessWidget {
   /// Who it is held over.
   final String? over;
 
+  @override
+  State<ChoreFaces> createState() => _ChoreFacesState();
+}
+
+class _ChoreFacesState extends State<ChoreFaces> with OnScreen {
   static const double _badge = MitlistSpacing.space9;
 
+  /// Where each stood when the tab was opened.
+  List<String>? _stood;
+
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final giving = this.giving;
+  void leftScreen() => setState(() => _stood = null);
+
+  List<String> _order() {
+    final ChoreFaces(:people, :days) = widget;
+    final stood = _stood;
+    if (stood != null &&
+        stood.length == people.living.length &&
+        people.living.every(stood.contains)) {
+      return stood;
+    }
     int rank(String id) =>
         people.isMe(id) ? -1 : (days[id] ?? PersonDay.free).index;
-    final order = [
-      for (final id in people.living)
-        if (giving == null || id != giving.from) id,
-    ]..sort((a, b) {
+    return _stood = [...people.living]..sort((a, b) {
         final byDay = rank(a).compareTo(rank(b));
         return byDay != 0
             ? byDay
             : people.living.indexOf(a).compareTo(people.living.indexOf(b));
       });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ChoreFaces(
+      :people,
+      :days,
+      :keys,
+      :busy,
+      :said,
+      :about,
+      :onAbout,
+      :giving,
+      :over,
+    ) = widget;
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final order = [
+      for (final id in _order())
+        if (giving == null || id != giving.from) id,
+    ];
     return Wrap(
       spacing: MitlistSpacing.space1 + MitlistSpacing.space0_5,
       runSpacing: MitlistSpacing.sm,
@@ -140,7 +174,7 @@ class ChoreFaces extends StatelessWidget {
                   selected: about == id,
                   onTap: onAbout == null || giving != null
                       ? null
-                      : () => onAbout!(about == id ? null : id),
+                      : () => onAbout(about == id ? null : id),
                   child: face,
                 ),
               );
