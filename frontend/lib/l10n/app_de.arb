@@ -411,8 +411,6 @@
   "recipeDetailViewOriginalSemantics": "Originalrezept im Browser anzeigen",
   "cookModeCouldNotLoad": "Dieses Rezept konnte nicht geladen werden",
   "cookModeClose": "Schließen",
-  "cookModeDecreaseServings": "Portionen verringern",
-  "cookModeIncreaseServings": "Portionen erhöhen",
   "cookModeStartCooking": "Kochen starten",
   "cookModeGathered": "bereitgelegt",
   "cookModeNotGathered": "nicht bereitgelegt",

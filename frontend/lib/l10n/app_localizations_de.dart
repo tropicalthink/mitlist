@@ -1401,12 +1401,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookModeClose => 'Schließen';
 
   @override
-  String get cookModeDecreaseServings => 'Portionen verringern';
-
-  @override
-  String get cookModeIncreaseServings => 'Portionen erhöhen';
-
-  @override
   String get cookModeStartCooking => 'Kochen starten';
 
   @override

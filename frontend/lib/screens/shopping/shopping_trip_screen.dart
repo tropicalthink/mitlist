@@ -1274,7 +1274,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           final items = _itemsByList[listId]!;
           final listName = _listName(listId);
           return _ListSection(
-            listName: listName,
+            // Started from it: the page is that list.
+            listName: _itemsByList.length == 1 && widget.startListId == listId
+                ? null
+                : listName,
             items: items,
             lines: _lines,
             onTapList: () => context
@@ -1639,7 +1642,8 @@ class _ListSection extends StatelessWidget {
     required this.onTapList,
   });
 
-  final String listName;
+  /// Null where the page is one list and needs no heading.
+  final String? listName;
   final List<ListItem> items;
   final _TripLines lines;
   final VoidCallback onTapList;
@@ -1651,7 +1655,8 @@ class _ListSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TripHeading(title: listName, onTap: onTapList),
+          if (listName case final name?)
+            _TripHeading(title: name, onTap: onTapList),
           ..._tripLines(lines, items),
         ],
       ),

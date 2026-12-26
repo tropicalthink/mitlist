@@ -1207,14 +1207,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeDecreaseServings": "Reducir raciones",
-  "@cookModeDecreaseServings": {
-    "description": "Semantics: decrease servings"
-  },
-  "cookModeIncreaseServings": "Aumentar raciones",
-  "@cookModeIncreaseServings": {
-    "description": "Semantics: increase servings"
-  },
   "cookModeStartCooking": "Empezar a cocinar",
   "@cookModeStartCooking": {
     "description": "Button to begin cooking"

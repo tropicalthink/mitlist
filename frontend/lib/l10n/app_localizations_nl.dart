@@ -1391,12 +1391,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeClose => 'Sluiten';
 
   @override
-  String get cookModeDecreaseServings => 'Minder porties';
-
-  @override
-  String get cookModeIncreaseServings => 'Meer porties';
-
-  @override
   String get cookModeStartCooking => 'Beginnen met koken';
 
   @override

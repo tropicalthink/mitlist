@@ -656,13 +656,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         // "Not set · Not set" over its ingredients.
         if (facts.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final fact in facts) Expanded(child: fact),
-              for (var i = facts.length; i < 3; i++)
-                const Expanded(child: SizedBox.shrink()),
-            ],
+          Wrap(
+            spacing: MitlistSpacing.xl,
+            runSpacing: MitlistSpacing.sm,
+            children: facts,
           ),
         ],
         if (!nutrition.isEmpty) ...[
@@ -919,8 +916,6 @@ class _Fact extends StatelessWidget {
         children: [
           Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),

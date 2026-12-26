@@ -155,16 +155,21 @@ class ExpenseBalanceCard extends StatelessWidget {
           // A new balance (a payment confirmed, an expense added) rolls to its
           // value instead of jumping, so the change is seen; reduced motion
           // shows it at once.
-          RollingFigure(
-            key: const ValueKey('expense-balance-amount'),
-            text: formatExpenseCurrency(balance.abs(), currency: currency),
-            from: rollFrom == null
-                ? null
-                : formatExpenseCurrency(rollFrom!.abs(), currency: currency),
-            onLocked: onRolled,
-            style: textTheme.headlineMedium?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: balanceColor,
+          // Smaller before a big sum loses its currency to a second line.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: RollingFigure(
+              key: const ValueKey('expense-balance-amount'),
+              text: formatExpenseCurrency(balance.abs(), currency: currency),
+              from: rollFrom == null
+                  ? null
+                  : formatExpenseCurrency(rollFrom!.abs(), currency: currency),
+              onLocked: onRolled,
+              style: textTheme.headlineMedium?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: balanceColor,
+              ),
             ),
           ),
           if (even case final even?) ...[

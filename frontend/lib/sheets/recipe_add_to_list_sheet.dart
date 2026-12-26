@@ -37,6 +37,7 @@ import '../widgets/item_icon.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/spinner.dart';
 import '../widgets/servings_stepper.dart';
+import '../utils/home_summary.dart';
 
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
@@ -97,17 +98,15 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
 }
 
 /// Which list a recipe's ingredients go to unless the person picks another:
-/// the one they used last time while it still exists, else the shopping list
-/// with the most on it (the household's groceries, rather than whichever
-/// list comes first by name), else the first list.
+/// the one they used last time while it still exists, else the first shopping
+/// list of [lists], which come with the one used last first.
 @visibleForTesting
 String? recipeTargetListId(List<ItemList> lists, {String? lastUsed}) {
   if (lists.isEmpty) return null;
   if (lastUsed != null && lists.any((l) => l.id == lastUsed)) return lastUsed;
-  final shopping = lists.where((l) => l.type == 'shopping').toList();
-  if (shopping.isEmpty) return lists.first.id;
-  shopping.sort((a, b) => (b.itemCount ?? 0).compareTo(a.itemCount ?? 0));
-  return shopping.first.id;
+  return lists
+      .firstWhere((l) => l.type == 'shopping', orElse: () => lists.first)
+      .id;
 }
 
 String _lastListPref(String groupId) => 'recipe_add_to_list_last:$groupId';
@@ -187,11 +186,13 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
             // Offline with nothing cached: the sheet says there is no list.
           }
         }
-        lists = lists
-            .where((l) => l.type == 'shopping' || l.type == 'general')
-            .toList();
-        lists.sort(
-            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        final counts = await ref.read(listItemCountsProvider(groupId).future);
+        lists = [
+          for (final l in lists)
+            if (!l.isArchived && (l.type == 'shopping' || l.type == 'general'))
+              l,
+        ]..sort((a, b) => listLastTouched(b, counts[b.id])
+            .compareTo(listLastTouched(a, counts[a.id])));
       }
 
       ingredients = _forList(ingredients);

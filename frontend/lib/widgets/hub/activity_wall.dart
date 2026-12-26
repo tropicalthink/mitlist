@@ -150,6 +150,9 @@ class ActivityRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: MitlistSpacing.space9),
         child: Row(
+          // Under the line above, each as far from it as the next.
+          crossAxisAlignment:
+              line.first ? CrossAxisAlignment.center : CrossAxisAlignment.end,
           children: [
             if (line.first)
               MemberBadge(

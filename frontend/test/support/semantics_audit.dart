@@ -305,6 +305,25 @@ List<String> brokenWords(WidgetTester tester) {
   return found.toList();
 }
 
+/// Sums of money the screen cuts ("1.496,36" without its €): half a sum is a
+/// wrong one.
+List<String> cutSums(WidgetTester tester) {
+  final sum = RegExp(r'\d\s?[€£$]|[€£$]\s?\d');
+  final found = <String>{};
+  void visit(RenderObject object) {
+    if (object is RenderParagraph && object.hasSize) {
+      final text = object.text.toPlainText();
+      if (text.length < 20 && sum.hasMatch(text) && object.didExceedMaxLines) {
+        found.add(text);
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  visit(tester.binding.renderViews.first);
+  return found.toList();
+}
+
 /// Bars at the foot of a page that take more than half of it.
 List<String> tallFootBars(WidgetTester tester) => [
       for (final element in find.byType(Scaffold).evaluate())

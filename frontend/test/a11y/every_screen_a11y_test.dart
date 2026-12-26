@@ -375,6 +375,7 @@ void main() {
       final cut = cutTexts(tester);
       final broken = brokenWords(tester);
       final bars = tallFootBars(tester);
+      final sums = cutSums(tester);
       done();
       for (final o in overflows) {
         // ignore: avoid_print
@@ -390,6 +391,7 @@ void main() {
       }
       await app.dispose(tester);
       expect(overflows, isEmpty);
+      expect(sums, isEmpty);
       expect(broken, isEmpty);
       expect(bars, isEmpty);
     });

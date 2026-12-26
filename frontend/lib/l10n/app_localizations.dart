@@ -2150,18 +2150,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get cookModeClose;
 
-  /// Semantics: decrease servings
-  ///
-  /// In en, this message translates to:
-  /// **'Decrease servings'**
-  String get cookModeDecreaseServings;
-
-  /// Semantics: increase servings
-  ///
-  /// In en, this message translates to:
-  /// **'Increase servings'**
-  String get cookModeIncreaseServings;
-
   /// Button to begin cooking
   ///
   /// In en, this message translates to:
