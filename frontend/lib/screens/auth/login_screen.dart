@@ -139,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           sendCodeOnOpen: true,
         );
         if (!mounted) return;
-        if (verified) {
+        if (verified == true) {
           await _completeSignIn();
         } else {
           setState(() => _errorMessage = l10n.authLoginUnverified);

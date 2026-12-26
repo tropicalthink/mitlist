@@ -593,12 +593,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Future<void> _showConvertGuestSheet() async {
+  Future<void> _showConvertGuestSheet({String? email}) async {
     final l10n = AppLocalizations.of(context)!;
     final conversion = await showAppBottomSheet<GuestConversion>(
       context: context,
       title: l10n.accountCreateAccountTitle,
-      body: const ConvertGuestBody(),
+      body: ConvertGuestBody(email: email),
     );
     if (conversion == null || !mounted) return;
     // A server with no email provider sends no code: it upgraded the guest
@@ -631,8 +631,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ref: ref,
       email: email,
       claim: claim,
+      canChangeAddress: true,
     );
     if (!mounted) return;
+    if (verified == null) return _showConvertGuestSheet(email: email);
     if (!verified) {
       AppToast.info(context, l10n.accountVerifyLater);
       await _loadData();
@@ -713,7 +715,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 text: l10n.accountVerifyUseDifferentAddress,
                 variant: AppButtonVariant.ghost,
                 color: AppButtonColor.neutral,
-                onPressed: _showConvertGuestSheet,
+                onPressed: () => _showConvertGuestSheet(email: pending.email),
               ),
             ),
           ],

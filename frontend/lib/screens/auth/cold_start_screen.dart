@@ -525,10 +525,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// after: what they add goes to the list and the server meanwhile.
   Future<void> _doneTyping(ItemList list, {String? addedBy}) async {
     Future<void>? sent;
+    // Who has only come back to an empty line loses no typing by going on.
+    bool untouched() =>
+        _cameBack != null && _lines.isEmpty && _composer.text.isEmpty;
     while (mounted &&
         !_paused &&
         !_backWanted &&
-        (_menuOpen || (movedFieldLosesTyping && _composerFocus.hasFocus))) {
+        (_menuOpen ||
+            (movedFieldLosesTyping &&
+                _composerFocus.hasFocus &&
+                !untouched()))) {
       if (!_menuOpen) {
         final repo = _repo ?? await _open(list, addedBy: addedBy);
         if (!identical(sent, _writes)) {
