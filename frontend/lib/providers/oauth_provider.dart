@@ -108,8 +108,13 @@ Future<bool> serverTakes(Ref ref, String feature, {bool now = false}) async {
     }
   }());
   final takes = answer[feature] == true;
-  // Updated meanwhile: the screens offer what it can do now.
-  if (takes) ref.invalidate(serverProvidersAnswerProvider);
+  // Updated meanwhile: the screens offer what it can do now. Not while the
+  // answer is being read anyway: whoever waits for that read would wait for
+  // good, as an answer thrown away is only read again when somebody new asks,
+  // and the queue, which asks before it sends anything, asks no second time.
+  if (takes && !ref.read(serverProvidersAnswerProvider).isLoading) {
+    ref.invalidate(serverProvidersAnswerProvider);
+  }
   return takes;
 }
 

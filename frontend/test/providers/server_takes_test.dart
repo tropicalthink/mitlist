@@ -116,4 +116,25 @@ void main() {
     expect(await lists.itemLinksLookup!(), isTrue);
     expect(await lists.receiptInkLookup!(), isTrue);
   });
+
+  // A phone that was started without a connection is back: the queue asks
+  // about links and then receipts before it sends anything, and a list that
+  // is read at that moment asks about receipts alone. The one must not take
+  // the answer away the other is waiting for: nothing on that phone would go
+  // out until the app is started again.
+  test('a list being read does not leave the queue waiting for good', () async {
+    offers = {'item_links': true, 'receipt_ink': true};
+    network.link = const NoRoute();
+    final lists = await container.read(listRepositoryProvider.future);
+    await expectLater(lists.itemLinksLookup!(), throwsA(isA<DioException>()));
+
+    network.link = const Healthy();
+    Future<void> queue() async {
+      expect(await lists.itemLinksLookup!(), isTrue);
+      expect(await lists.receiptInkLookup!(), isTrue);
+    }
+
+    await Future.wait([queue(), lists.receiptInkLookup!()])
+        .timeout(const Duration(seconds: 5));
+  });
 }
