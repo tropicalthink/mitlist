@@ -1196,10 +1196,13 @@ class RecipeRepository {
   /// Takes [cook] back: a cook not sent yet never goes out; one the server
   /// has is deleted there when the outbox next drains.
   Future<void> undoCookOfflineFirst(api.RecipeCook cook) async {
-    if (await _unkeepCook(cook)) return;
+    // One kept for an older server is in the queue as well while it goes from
+    // the one to the other, so both are looked at.
+    final wasKept = await _unkeepCook(cook);
     var queued = false;
     await _db.transaction(() async {
       final record = await _queuedCookOp('recordRecipeCook', cook.id);
+      if (record == null && wasKept) return;
       if (record != null) {
         await _db.deleteOutboxOp(record.id);
         // One that went out may be on the server, whether it is being sent
@@ -1218,7 +1221,10 @@ class RecipeRepository {
         entityId: recipeId,
       );
     });
-    if (queued) _afterLocalWrite();
+    if (!queued) return;
+    // Kept since the first look: an older server's answer to it came.
+    await _unkeepCook(cook);
+    _afterLocalWrite();
   }
 
   /// [groupId]'s cooks since [since]: the server's (the response cache
@@ -1322,6 +1328,11 @@ class RecipeRepository {
     Future<void> keep() async {
       final kept = api.RecipeCook.fromJson({...body, 'recipe_id': recipeId});
       await _keepCooks(kept.groupId, [kept]);
+      // Taken back while the server was being asked: it would go out when the
+      // server is updated.
+      if (await _queuedCookOp('recordRecipeCook', kept.id) == null) {
+        await _unkeepCook(kept);
+      }
     }
 
     try {
