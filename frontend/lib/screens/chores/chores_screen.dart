@@ -901,6 +901,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       context,
       initialTitle: initialTitle,
       people: _people.living.isEmpty ? null : _people,
+      away: _away,
     );
     if (created != true || !mounted) return;
     // The new one is on screen, wherever it is filed.

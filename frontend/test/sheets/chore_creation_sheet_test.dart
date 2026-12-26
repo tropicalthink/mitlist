@@ -120,9 +120,13 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: Builder(
-              builder: (context) {
+            body: Consumer(
+              builder: (context, ref, _) {
                 l10n = AppLocalizations.of(context)!;
+                // The tab bar keeps both, for its badges.
+                ref
+                  ..watch(cachedGroupsProvider)
+                  ..watch(cachedCurrentChoresByGroupProvider(choresGroupId));
                 return TextButton(
                   onPressed: () => ChoreCreationSheet.show(
                     context,
@@ -251,6 +255,21 @@ void main() {
       await name(tester, 'Tidy the shed');
       expect(said(tester, 'day'), 'Friday');
       expect((await add(tester)).periodConfig, ['friday']);
+    });
+
+    testWidgets('that day is right from the first frame', (tester) async {
+      final free = choreWeekdays[(DateTime.now().weekday + 2) % 7];
+      await open(tester, chores: [
+        for (final day in choreWeekdays)
+          if (day != free) rhythmChore(day, 'About $day', weekdays: [day]),
+      ]);
+      final settled = said(tester, 'day');
+      await tester.binding.handlePopRoute();
+      await still(tester);
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      expect(said(tester, 'day'), settled);
+      expect(settled.toLowerCase(), free);
     });
 
     testWidgets('one press moves its day, the next ones add', (tester) async {

@@ -110,6 +110,7 @@ class ChoreCreationSheet extends ConsumerStatefulWidget {
     this.existingChore,
     this.current,
     this.people,
+    this.away,
     this.dirtyNotifier,
   });
 
@@ -126,6 +127,9 @@ class ChoreCreationSheet extends ConsumerStatefulWidget {
 
   /// Who lives there, where the opener knows.
   final ChorePeople? people;
+
+  /// And who of them is away.
+  final List<MemberAway>? away;
   final ValueNotifier<bool>? dirtyNotifier;
 
   static Future<bool?> show(
@@ -135,6 +139,7 @@ class ChoreCreationSheet extends ConsumerStatefulWidget {
     Chore? existingChore,
     CurrentChore? current,
     ChorePeople? people,
+    List<MemberAway>? away,
   }) async {
     final dirty = ValueNotifier<bool>(false);
     final l10n = AppLocalizations.of(context)!;
@@ -150,6 +155,7 @@ class ChoreCreationSheet extends ConsumerStatefulWidget {
         existingChore: existing,
         current: current,
         people: people,
+        away: away,
         dirtyNotifier: dirty,
       ),
     );
@@ -263,6 +269,18 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       for (final id in _people.fullNames.keys)
         if (_people.living.contains(id)) id,
     ];
+    _away = widget.away ?? const [];
+    // The day and whose turn it is are right from the first frame where the
+    // app has the chores already.
+    final groupId = _existing?.groupId ??
+        resolveActiveGroupId(
+            ref.read(cachedGroupsProvider).valueOrNull ?? const [],
+            ref.read(currentGroupIdProvider));
+    if (groupId != null) {
+      _takeRows(
+          ref.read(cachedCurrentChoresByGroupProvider(groupId)).valueOrNull ??
+              const []);
+    }
     _name.text = widget.initialTitle ?? '';
     _notes.text = widget.initialDescription ?? '';
     _guessFromName();
@@ -298,6 +316,11 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       if (chore.assignmentType.isNotEmpty) _order = chore.assignmentType;
     }
     if (widget.current?.subtasks case final parts?) _takeParts(parts);
+  }
+
+  void _takeRows(List<CurrentChore> rows) {
+    _rows = rows;
+    _quietDay = lightestWeekday(rows.map((row) => row.chore), DateTime.now());
   }
 
   void _takeParts(List<ChoreSubtask> parts) {
@@ -385,11 +408,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       if (!mounted) return;
       CurrentChore? own() => rows.firstWhereOrNull(
           (row) => row.chore.id == repo.resolveId(_existing?.id ?? ''));
-      setState(() {
-        _rows = rows;
-        _quietDay =
-            lightestWeekday(rows.map((row) => row.chore), DateTime.now());
-      });
+      setState(() => _takeRows(rows));
       if (_existing case final chore? when widget.current?.subtasks == null) {
         // A server that sends them apart is asked for this chore's.
         if (own()?.subtasks == null) {
