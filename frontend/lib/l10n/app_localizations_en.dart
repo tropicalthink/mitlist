@@ -8215,9 +8215,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get balanceExplainTitle => 'How your balance adds up';
 
   @override
-  String get balanceExplainLink => 'See how it adds up';
-
-  @override
   String get balanceExplainEarlier => 'Earlier expenses and payments';
 
   @override
@@ -8268,14 +8265,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthSpendingTitle => 'Spending';
-
-  @override
-  String monthSpendingLink(String amount) {
-    return 'Spent this month · $amount';
-  }
-
-  @override
-  String get monthSpendingLinkPlain => 'Spending this month';
 
   @override
   String monthSpendingLastMonth(String amount) {

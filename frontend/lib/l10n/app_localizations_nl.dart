@@ -8293,9 +8293,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get balanceExplainTitle => 'Zo is je saldo opgebouwd';
 
   @override
-  String get balanceExplainLink => 'Bekijk de opbouw';
-
-  @override
   String get balanceExplainEarlier => 'Eerdere uitgaven en betalingen';
 
   @override
@@ -8347,14 +8344,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get monthSpendingTitle => 'Uitgaven';
-
-  @override
-  String monthSpendingLink(String amount) {
-    return 'Deze maand uitgegeven · $amount';
-  }
-
-  @override
-  String get monthSpendingLinkPlain => 'Uitgaven deze maand';
 
   @override
   String monthSpendingLastMonth(String amount) {

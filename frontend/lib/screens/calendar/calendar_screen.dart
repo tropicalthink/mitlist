@@ -56,7 +56,6 @@ import '../../widgets/calendar_tour.dart';
 import '../../widgets/tab_intro_line.dart';
 import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
-import '../../widgets/money_text.dart';
 import '../../moments/pieces/ink_ring.dart';
 import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
@@ -1544,12 +1543,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   _EventWho(_personName(chore.userId, l10n)),
                 if (e.type == CalendarEventType.recurringExpense &&
                     e.recurringExpense != null)
-                  MoneyText(
+                  Text(
                     formatCurrency(
                       e.recurringExpense!.amount,
                       e.recurringExpense!.currency,
                     ),
-                    style: MitlistTypography.money(
+                    style: MitlistTypography.figure(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
@@ -2511,12 +2510,12 @@ class _EventRow extends StatelessWidget {
               if (who case final who?) _EventWho(who),
               if (event.type == CalendarEventType.recurringExpense &&
                   event.recurringExpense != null)
-                MoneyText(
+                Text(
                   formatCurrency(
                     event.recurringExpense!.amount,
                     event.recurringExpense!.currency,
                   ),
-                  style: MitlistTypography.money(
+                  style: MitlistTypography.figure(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     weight: FontWeight.w500,
                   ),

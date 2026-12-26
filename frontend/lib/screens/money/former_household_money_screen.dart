@@ -317,7 +317,7 @@ class _FormerHouseholdMoneyScreenState
                   if (amount != null) ...[
                     const SizedBox(width: MitlistSpacing.sm),
                     Text(amount,
-                        style: MitlistTypography.money(
+                        style: MitlistTypography.figure(
                             color: theme.colorScheme.onSurface)),
                   ],
                 ],

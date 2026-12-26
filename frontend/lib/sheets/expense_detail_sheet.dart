@@ -27,7 +27,6 @@ import '../l10n/app_localizations.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/attachment_image.dart';
-import '../widgets/money_text.dart';
 import '../widgets/pending_photo_tile.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
@@ -414,11 +413,11 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
         ),
         const SizedBox(height: MitlistSpacing.xs),
         // The amount is what the sheet is about: the largest thing on it.
-        MoneyText(
+        Text(
           widget.amountLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: MitlistTypography.money(
+          style: MitlistTypography.figure(
             color: Theme.of(context).colorScheme.onSurface,
           ).copyWith(
             fontSize: textTheme.headlineMedium?.fontSize,
@@ -649,9 +648,9 @@ class _SplitRow extends StatelessWidget {
                 color: Theme.of(context).colorScheme.tertiary,
               ),
             ),
-          MoneyText(
+          Text(
             formatCurrency(split.amount < 0 ? 0 : split.amount, currency),
-            style: MitlistTypography.money(
+            style: MitlistTypography.figure(
                 color: Theme.of(context).colorScheme.onSurface),
           ),
         ],

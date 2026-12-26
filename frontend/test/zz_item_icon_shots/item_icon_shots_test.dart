@@ -106,7 +106,6 @@ Future<void> _loadFonts() async {
   for (final (family, path) in const [
     ('Inter', 'assets/fonts/InterVariable.ttf'),
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
     (ItemIcon.fontFamily, 'assets/fonts/NotoEmoji-ItemIcons.ttf'),
   ]) {
     final loader = FontLoader(family)

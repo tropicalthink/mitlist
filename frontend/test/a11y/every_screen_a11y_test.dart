@@ -176,7 +176,7 @@ final _screens = <_Screen>[
   _pressed('Payment', (_) => const ExpensesScreen(),
       [() => find.text('Ausgleich'), () => find.text('Eintragen')]),
   _pressed('Why this balance', (_) => const ExpensesScreen(),
-      [() => find.text('Aufschlüsselung ansehen')]),
+      [() => find.byKey(const ValueKey('expense-balance-amount'))]),
   _pressed(
       'List menu',
       (_) => const ListDetailScreen(

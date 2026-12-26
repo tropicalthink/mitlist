@@ -34,7 +34,6 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
-import '../../widgets/money_text.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
@@ -529,10 +528,10 @@ class _RecurringRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: MitlistSpacing.sm),
-                        MoneyText(
+                        Text(
                           formatCurrency(item.amount, item.currency),
                           maxLines: 1,
-                          style: MitlistTypography.money(
+                          style: MitlistTypography.figure(
                             color: isActive ? scheme.onSurface : muted,
                           ),
                         ),

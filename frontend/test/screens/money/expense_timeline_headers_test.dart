@@ -98,6 +98,16 @@ void main() {
     }
   });
 
+  testWidgets('a month longer than any screen keeps its header pinned',
+      (tester) async {
+    final controller = ScrollController();
+    await _show(tester, _days(2, each: 200), controller);
+    controller.jumpTo(5000);
+    await tester.pumpAndSettle();
+    expect(find.text('Day 0'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Day 0')).dy, lessThan(60));
+  });
+
   testWidgets('a day header leaves the screen with its day', (tester) async {
     final groups = [
       for (var d = 0; d < 8; d++)
@@ -152,13 +162,10 @@ void main() {
     // its header pinned at the top.
     expect(find.text('Day 0'), findsNothing);
     expect(find.text('Day 1'), findsNothing);
-    final pinned = tester.getTopLeft(
-      find
-          .byWidgetPredicate(
-            (w) => w is Text && (w.data ?? '').startsWith('Day '),
-          )
-          .first,
-    );
-    expect(pinned.dy, lessThan(60));
+    final tops = [
+      for (final label in _dayLabels().evaluate())
+        (label.renderObject! as RenderBox).localToGlobal(Offset.zero).dy,
+    ];
+    expect(tops.reduce((a, b) => a < b ? a : b), lessThan(60));
   });
 }

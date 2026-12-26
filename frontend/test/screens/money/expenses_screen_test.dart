@@ -1031,7 +1031,6 @@ void main() {
     }
 
     expect(find.text('Repeating · 2 bills'), findsOneWidget);
-    expect(find.textContaining('Spent this month'), findsOneWidget);
     // The unlabelled icon is gone.
     expect(find.byTooltip('Repeating'), findsNothing);
 

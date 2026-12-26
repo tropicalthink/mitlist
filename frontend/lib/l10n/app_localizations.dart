@@ -12995,12 +12995,6 @@ abstract class AppLocalizations {
   /// **'How your balance adds up'**
   String get balanceExplainTitle;
 
-  /// Line under the Money balance that opens the breakdown of the balance
-  ///
-  /// In en, this message translates to:
-  /// **'See how it adds up'**
-  String get balanceExplainLink;
-
   /// One line summing everything older than the listed expenses and payments
   ///
   /// In en, this message translates to:
@@ -13072,18 +13066,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Spending'**
   String get monthSpendingTitle;
-
-  /// Row at the top of the Money timeline that opens the month overview
-  ///
-  /// In en, this message translates to:
-  /// **'Spent this month · {amount}'**
-  String monthSpendingLink(String amount);
-
-  /// The same row when the month total is not known yet
-  ///
-  /// In en, this message translates to:
-  /// **'Spending this month'**
-  String get monthSpendingLinkPlain;
 
   /// Under a total: the same figure for the month before
   ///

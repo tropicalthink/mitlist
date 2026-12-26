@@ -117,21 +117,22 @@ class ExpenseSettlementsBody extends StatelessWidget {
           children: [
             if (needsMyResponse.isNotEmpty) ...[
               _SectionTitle(l10n.expenseSettlementNeedsYou),
-              for (final s in needsMyResponse)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                  child: _arriving(
-                    s,
-                    _PendingApprovalCard(
-                      settlement: s,
-                      currency: currency,
-                      isResponding: isResponding,
-                      onConfirm: () => onRespondSettlement(s, true),
-                      onDecline: () => onRespondSettlement(s, false),
+              _Rows(
+                children: [
+                  for (final s in needsMyResponse)
+                    _arriving(
+                      s,
+                      _PendingApprovalRow(
+                        settlement: s,
+                        currency: currency,
+                        isResponding: isResponding,
+                        onConfirm: () => onRespondSettlement(s, true),
+                        onDecline: () => onRespondSettlement(s, false),
+                      ),
                     ),
-                  ),
-                ),
-              const SizedBox(height: MitlistSpacing.md),
+                ],
+              ),
+              const SizedBox(height: MitlistSpacing.lg),
             ],
             if (stayLine case final line?) _StayLine(text: line),
             // With nothing to suggest while a balance is open, a payment is
@@ -367,16 +368,15 @@ class _SuggestionRow extends StatelessWidget {
   }
 }
 
-/// A pending settlement the current user must confirm or decline: the one
-/// highlighted card of the tab.
-class _PendingApprovalCard extends StatelessWidget {
+/// A pending settlement the current user must confirm or decline.
+class _PendingApprovalRow extends StatelessWidget {
   final SettlementDisplay settlement;
   final String currency;
   final bool isResponding;
   final VoidCallback onConfirm;
   final VoidCallback onDecline;
 
-  const _PendingApprovalCard({
+  const _PendingApprovalRow({
     required this.settlement,
     required this.currency,
     required this.isResponding,
@@ -388,9 +388,13 @@ class _PendingApprovalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    return AppCard(
-      variant: AppCardVariant.elevated,
-      animated: true,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.space3,
+        MitlistSpacing.md,
+        MitlistSpacing.space3,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -420,17 +424,17 @@ class _PendingApprovalCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: MitlistSpacing.md),
+          const SizedBox(height: MitlistSpacing.space3),
+          // Outline: the add button is the screen's one solid button.
           AppButtonPair(
             secondary: AppButton(
-              variant: AppButtonVariant.outline,
-              color: AppButtonColor.error,
+              variant: AppButtonVariant.ghost,
+              color: AppButtonColor.neutral,
               text: l10n.expenseSettlementDeclineAction,
               onPressed: isResponding ? null : onDecline,
             ),
             primary: AppButton(
-              variant: AppButtonVariant.solid,
-              color: AppButtonColor.success,
+              variant: AppButtonVariant.outline,
               text: l10n.expenseSettlementConfirmAction,
               isLoading: isResponding,
               onPressed: isResponding ? null : onConfirm,

@@ -177,9 +177,6 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/InterVariable.ttf
-    - family: JetBrains Mono
-      fonts:
-        - asset: assets/fonts/JetBrainsMono.ttf
     # Item pictures (ItemIcon): Noto Emoji cut to the pictures the glyph table
     # names by tool/subset_item_font.py.
     - family: Noto Emoji Items

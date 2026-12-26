@@ -198,7 +198,7 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
                               parts[member.userId] ?? 0,
                               widget.currency,
                             ),
-                            style: MitlistTypography.money(
+                            style: MitlistTypography.figure(
                               color: scheme.onSurface,
                             ),
                           ),
@@ -235,7 +235,8 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
                       Text(
                         formatCurrency(widget.lines[i].cents, widget.currency),
                         maxLines: 1,
-                        style: MitlistTypography.money(color: scheme.onSurface),
+                        style:
+                            MitlistTypography.figure(color: scheme.onSurface),
                       ),
                     ],
                   ),

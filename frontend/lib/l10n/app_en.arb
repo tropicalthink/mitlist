@@ -10016,10 +10016,6 @@
   "@balanceExplainTitle": {
     "description": "Title of the sheet listing every expense and payment behind the reader's balance"
   },
-  "balanceExplainLink": "See how it adds up",
-  "@balanceExplainLink": {
-    "description": "Line under the Money balance that opens the breakdown of the balance"
-  },
   "balanceExplainEarlier": "Earlier expenses and payments",
   "@balanceExplainEarlier": {
     "description": "One line summing everything older than the listed expenses and payments"
@@ -10071,10 +10067,6 @@
   "@splitByItemHint": {"description":"Explanation at the top of the split by item page"},
   "monthSpendingTitle": "Spending",
   "@monthSpendingTitle": {"description":"Title of the month overview by category"},
-  "monthSpendingLink": "Spent this month · {amount}",
-  "@monthSpendingLink": {"description":"Row at the top of the Money timeline that opens the month overview","placeholders":{"amount":{"type":"String"}}},
-  "monthSpendingLinkPlain": "Spending this month",
-  "@monthSpendingLinkPlain": {"description":"The same row when the month total is not known yet"},
   "monthSpendingLastMonth": "{amount} the month before",
   "@monthSpendingLastMonth": {"description":"Under a total: the same figure for the month before","placeholders":{"amount":{"type":"String"}}},
   "monthSpendingNothing": "Nothing spent in {month}",
