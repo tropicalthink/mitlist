@@ -18,7 +18,8 @@ class AppIcons {
   static const IconData checkCircle = Icons.check_circle;
   static const IconData archiveBox = Icons.archive;
   static const IconData archiveBoxArrowDown = Icons.archive;
-  static const IconData banknotes = Icons.attach_money;
+  static const IconData banknotes = Icons.payments;
+  static const IconData banknotesOutline = Icons.payments_outlined;
   static const IconData receiptPercent = Icons.receipt_long;
   static const IconData shoppingCart = Icons.shopping_cart;
   static const IconData userCircle = Icons.account_circle;
@@ -204,6 +205,7 @@ class AppIcons {
       'archiveBox' => archiveBox,
       'archiveBoxArrowDown' => archiveBoxArrowDown,
       'banknotes' => banknotes,
+      'banknotesOutline' => banknotesOutline,
       'receiptPercent' => receiptPercent,
       'shoppingCart' => shoppingCart,
       'userCircle' => userCircle,

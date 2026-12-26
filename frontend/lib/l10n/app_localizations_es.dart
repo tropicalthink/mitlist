@@ -2609,22 +2609,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationsAppBarTitle => 'Notificaciones';
 
   @override
-  String get notificationsMarkAllRead => 'Marcar como leídas';
-
-  @override
   String get notificationsFailedLoad =>
       'No se pudieron cargar tus notificaciones. Revisa la conexión y vuelve a intentarlo.';
 
   @override
   String get notificationsFailedLoadMore =>
       'No se pudieron cargar las notificaciones anteriores. Inténtalo de nuevo en un momento.';
-
-  @override
-  String get notificationsFailedMarkAllRead =>
-      'No se pudieron marcar como leídas. Inténtalo de nuevo en un momento.';
-
-  @override
-  String get notificationsFailedMarkRead => 'No se pudo marcar como leída.';
 
   @override
   String get notificationsNoHouseholdDesc =>
@@ -2643,15 +2633,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notificationsSectionToday => 'Hoy';
-
-  @override
-  String get notificationsSectionYesterday => 'Ayer';
-
-  @override
-  String get notificationsSectionEarlier => 'Anteriores';
-
-  @override
   String get notificationsTimeNow => 'ahora';
 
   @override
@@ -2662,11 +2643,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String notificationsTimeHours(int hours) {
     return '$hours h';
-  }
-
-  @override
-  String notificationsTimeDays(int days) {
-    return '$days d';
   }
 
   @override

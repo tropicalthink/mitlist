@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/group_models.dart';
 import '../../models/notification_models.dart';
@@ -22,7 +20,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
-import '../../utils/join_names.dart';
+import '../../utils/inbox_lines.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/notification_navigation.dart';
 import '../../utils/notification_copy.dart';
@@ -30,14 +28,15 @@ import '../../providers/group_provider.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/skeleton.dart';
+import '../../widgets/day_heading.dart';
+import '../../widgets/hub/hub_skeleton.dart' show HubRowSkeleton;
 import '../../l10n/app_localizations.dart';
 import '../../utils/connection_trouble.dart';
+import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 
@@ -49,31 +48,8 @@ class NotificationsScreen extends ConsumerStatefulWidget {
       _NotificationsScreenState();
 }
 
-/// A flattened feed row: a section header, or one row standing for one or
-/// more notifications (a run of updates to the same list reads as one row).
-class _FeedEntry {
-  const _FeedEntry.header(this.header) : notifications = const [];
-  const _FeedEntry.row(this.notifications) : header = null;
-  final String? header;
-  final List<NotificationModel> notifications;
-}
-
-/// Notifications that ask the reader to do something; they lead the inbox
-/// while unread (plans/051).
-bool _needsAction(NotificationModel n) =>
-    !n.isRead && n.type == 'settlement_requested';
-
 /// The id the server gives a notification that belongs to no household.
 const _noHousehold = '00000000-0000-0000-0000-000000000000';
-
-/// The list a list-update notification is about, or null for other kinds.
-String? _listKey(NotificationModel n) {
-  if (n.type != 'list_item_added' && n.type != 'list_items_added_digest') {
-    return null;
-  }
-  final data = n.data;
-  return data is Map ? data['id'] as String? : null;
-}
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   static const int _pageLimit = 50;
@@ -82,7 +58,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   bool _hasHousehold = true;
-  bool _isMutating = false;
+
+  /// What was unread when it came to this visit. Opening the inbox is reading
+  /// it, so the bell is quiet again; the marks stay until the person leaves.
+  final Set<String> _new = {};
   String? _error;
   final List<NotificationModel> _items = [];
   final ScrollController _scrollController = ScrollController();
@@ -188,8 +167,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           await service.listNotifications(limit: _pageLimit, offset: 0);
       final data = await _withPendingWrites(fetched);
       if (!mounted || !_loadGuard.isCurrent(request)) return;
+      final seen = await _seenBefore(data);
+      if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() {
         _hasHousehold = true;
+        _new.addAll([
+          for (final n in data)
+            if (!n.isRead && (seen == null || n.createdAt.isAfter(seen))) n.id,
+        ]);
         _items
           ..clear()
           ..addAll(data);
@@ -198,6 +183,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         _hasMore = fetched.length == _pageLimit;
         _isLoading = false;
       });
+      if (data.any((n) => !n.isRead)) await _markAllRead(data.first.userId);
       ref.invalidate(unreadNotificationCountProvider);
     } catch (e) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
@@ -273,19 +259,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  NotificationModel _asRead(NotificationModel n) => NotificationModel(
-        id: n.id,
-        userId: n.userId,
-        groupId: n.groupId,
-        type: n.type,
-        title: n.title,
-        body: n.body,
-        data: n.data,
-        isRead: true,
-        readAt: DateTime.now(),
-        createdAt: n.createdAt,
-      );
-
   /// [items] with reads and deletes still queued offline applied.
   Future<List<NotificationModel>> _withPendingWrites(
     List<NotificationModel> items,
@@ -298,52 +271,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  /// Inbox writes are queued (offline-first): the screen changes at once and
-  /// the outbox delivers them, so a tap never fails for want of a network.
-  Future<void> _markAllRead() async {
-    if (_isMutating) return;
-    _isMutating = true;
-    final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.light());
-    // Optimistic: dots clear immediately; a failed enqueue restores them.
-    final before = List<NotificationModel>.from(_items);
-    setState(() {
-      for (var i = 0; i < _items.length; i++) {
-        if (!_items[i].isRead) _items[i] = _asRead(_items[i]);
-      }
-    });
-    try {
-      final account = await ref.read(accountRepositoryProvider.future);
-      await account.markAllNotificationsRead();
-      ref.invalidate(unreadNotificationCountProvider);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _items
-          ..clear()
-          ..addAll(before);
-        _error = l10n.notificationsFailedMarkAllRead;
-      });
-    } finally {
-      _isMutating = false;
-    }
+  static String _seenPref(String userId) => 'inbox_seen_at:$userId';
+
+  /// When the person last opened the inbox: a page saved before that still
+  /// calls everything on it unread.
+  Future<DateTime?> _seenBefore(List<NotificationModel> page) async {
+    if (page.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    return DateTime.tryParse(
+        prefs.getString(_seenPref(page.first.userId)) ?? '');
   }
 
-  Future<void> _markRead(NotificationModel n) async {
-    if (n.isRead) return;
-    final l10n = AppLocalizations.of(context)!;
+  /// Queued (offline-first): the outbox delivers it.
+  Future<void> _markAllRead(String userId) async {
     try {
-      final account = await ref.read(accountRepositoryProvider.future);
-      await account.markNotificationRead(n.id);
-      if (!mounted) return;
-      setState(() {
-        final idx = _items.indexWhere((x) => x.id == n.id);
-        if (idx >= 0) _items[idx] = _asRead(n);
-      });
-      ref.invalidate(unreadNotificationCountProvider);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = l10n.notificationsFailedMarkRead);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          _seenPref(userId), DateTime.now().toUtc().toIso8601String());
+      final account = await _container.read(accountRepositoryProvider.future);
+      await account.markAllNotificationsRead();
+    } catch (e, st) {
+      // They count as unread until the next visit.
+      reportSilentFailure(e, st);
     }
   }
 
@@ -402,10 +351,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Future<void> _handleNotificationTap(NotificationModel n) async {
     unawaited(Haptics.light());
-    unawaited(_markRead(n));
-
-    if (n.data == null) return;
-    final payload = _parsePayload(n.data);
+    final payload = notificationData(n);
     if (payload == null) return;
     if (n.groupId != null && !payload.containsKey('group_id')) {
       payload['group_id'] = n.groupId;
@@ -431,46 +377,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return known == null || known.any((g) => g.id == groupId);
   }
 
-  Map<String, dynamic>? _parsePayload(dynamic data) {
-    if (data is Map<String, dynamic>) return Map<String, dynamic>.from(data);
-    if (data is String) {
-      try {
-        return jsonDecode(data) as Map<String, dynamic>;
-      } catch (_) {
-        return null;
-      }
-    }
-    return null;
+  /// How long ago, for today's; older ones stand under their day.
+  String? _time(DateTime t, AppLocalizations l10n) {
+    final ago = DateTime.now().difference(t);
+    if (daysBetween(t.toLocal(), DateTime.now()) > 0) return null;
+    if (ago.inMinutes < 1) return l10n.notificationsTimeNow;
+    if (ago.inHours < 1) return l10n.notificationsTimeMinutes(ago.inMinutes);
+    return l10n.notificationsTimeHours(ago.inHours);
   }
 
-  String _sectionFor(DateTime t, AppLocalizations l10n) {
-    t = t.toLocal();
-    final diff = daysBetween(t, DateTime.now());
-    if (diff <= 0) return l10n.notificationsSectionToday;
-    if (diff == 1) return l10n.notificationsSectionYesterday;
-    return l10n.notificationsSectionEarlier;
-  }
-
-  String _relativeTime(DateTime t, AppLocalizations l10n) {
-    t = t.toLocal();
-    final now = DateTime.now();
-    final diff = now.difference(t);
-    // Past a day, calendar days, as the Yesterday / Earlier headings count.
-    final days = daysBetween(t, now);
-    if (diff.inMinutes < 1) return l10n.notificationsTimeNow;
-    if (diff.inHours < 1) return l10n.notificationsTimeMinutes(diff.inMinutes);
-    if (diff.inDays < 1 || days < 1) {
-      return l10n.notificationsTimeHours(diff.inHours);
-    }
-    if (days < 7) return l10n.notificationsTimeDays(days);
-    return DateFormat.MMMd(l10n.localeName).format(t);
-  }
-
-  /// Unread notifications that need an answer first, under "Needs you";
-  /// then the rest by day, with back-to-back updates to one list folded into
-  /// a single row.
-  List<_FeedEntry> _buildEntries(AppLocalizations l10n) {
-    final entries = <_FeedEntry>[];
+  /// The inbox from top to bottom: new payments that wait for an answer
+  /// first, then everything else under its day.
+  List<Object> _buildEntries(AppLocalizations l10n) {
     // A household the person has left is no longer theirs to open: its
     // notifications leave the inbox (the server stops sending them too).
     final shown = _items.where((n) {
@@ -479,30 +397,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           groupId.isEmpty ||
           groupId == _noHousehold ||
           _isYourHousehold(groupId);
-    }).toList();
-    final actionable = shown.where(_needsAction).toList();
-    if (actionable.isNotEmpty) {
-      entries.add(_FeedEntry.header(l10n.needsYouTitle));
-      for (final n in actionable) {
-        entries.add(_FeedEntry.row([n]));
-      }
+    });
+    bool asks(NotificationModel n) =>
+        n.type == 'settlement_requested' && _new.contains(n.id);
+    final entries = <Object>[];
+    final asking = shown.where(asks).toList();
+    if (asking.isNotEmpty) {
+      entries
+        ..add(ListHeading(l10n.needsYouTitle, first: true))
+        ..addAll(asking.map(InboxLine.new));
     }
-    String? section;
-    for (final n in shown) {
-      if (_needsAction(n)) continue;
-      final s = _sectionFor(n.createdAt, l10n);
-      if (s != section) {
-        section = s;
-        entries.add(_FeedEntry.header(s));
-      } else {
-        final last = entries.last.notifications;
-        final key = _listKey(n);
-        if (key != null && last.isNotEmpty && _listKey(last.first) == key) {
-          last.add(n);
-          continue;
-        }
+    DateTime? day;
+    for (final line in inboxLines(shown.where((n) => !asks(n)))) {
+      final at = line.newest.createdAt.toLocal();
+      if (day == null || daysBetween(day, at) != 0) {
+        day = at;
+        entries.add(DayHeading(at, first: entries.isEmpty));
       }
-      entries.add(_FeedEntry.row([n]));
+      entries.add(line);
     }
     return entries;
   }
@@ -510,11 +422,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final loadedUnreadCount = _items.where((n) => !n.isRead).length;
-    final unreadCount =
-        ref.watch(unreadNotificationCountProvider).valueOrNull ??
-            loadedUnreadCount;
-
     return Scaffold(
       appBar: MitlistAppBar(
         showStandardActions: false,
@@ -524,13 +431,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          if (unreadCount > 0)
-            IconButton(
-              key: const ValueKey('notifications-mark-all-read'),
-              tooltip: l10n.notificationsMarkAllRead,
-              onPressed: _isLoading ? null : _markAllRead,
-              icon: const AppIcon(name: 'checkCircleOutline'),
-            ),
           // What to be told about lives one tap from what was told.
           IconButton(
             tooltip: l10n.notifPrefAppBarTitle,
@@ -551,10 +451,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   if (_isLoading)
                     ...List.generate(
                       5,
-                      (_) => const Padding(
-                        padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-                        child: _NotificationSkeleton(),
-                      ),
+                      (_) => const HubRowSkeleton(),
                     ),
                   if (_error != null) ...[
                     AppAlert(type: AppAlertType.error, message: _error!),
@@ -617,42 +514,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final entry = entries[index];
-          if (entry.header != null) {
-            return Padding(
-              padding: const EdgeInsets.only(
-                top: MitlistSpacing.sm,
-                bottom: MitlistSpacing.sm,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  entry.header!,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-              ),
-            );
-          }
-          final group = entry.notifications;
-          final n = group.first;
+          if (entry is! InboxLine) return entry as Widget;
+          final n = entry.newest;
           final text = resolveNotificationText(
             l10n: l10n,
             fallbackTitle: n.title,
             fallbackBody: n.body,
-            data: n.data,
+            data: entry.data,
           );
-          // A folded run of list updates says who added things.
-          final actors = group.length < 2
-              ? const <String>[]
-              : {
-                  for (final g in group)
-                    if (g.data is Map &&
-                        (g.data as Map)['actor_name'] is String)
-                      (g.data as Map)['actor_name'] as String,
-                }.toList();
-          final body = actors.isEmpty ? text.body : joinNames(actors, l10n);
-          final unread = group.any((g) => !g.isRead);
+          final unread = entry.of.any((n) => _new.contains(n.id));
           return Dismissible(
             key: ValueKey(n.id),
             direction: DismissDirection.endToStart,
@@ -668,24 +538,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ),
               ),
             ),
-            onDismissed: (_) => _dismiss(group),
+            onDismissed: (_) => _dismiss(entry.of),
             child: _NotificationTile(
-              notification: n,
+              icon: _typeIcon(n.type),
               title: text.title,
-              body: body,
-              count: group.length,
+              body: text.body,
               unread: unread,
-              timeLabel: _relativeTime(n.createdAt, l10n),
+              time: _time(n.createdAt, l10n),
               semanticLabel: unread
                   ? l10n.notificationsUnreadLabel(text.title)
                   : text.title,
-              onRemove: () => _dismiss(group),
-              onTap: () {
-                for (final g in group.skip(1)) {
-                  unawaited(_markRead(g));
-                }
-                _handleNotificationTap(n);
-              },
+              onRemove: () => _dismiss(entry.of),
+              onTap: () => _handleNotificationTap(n),
             ),
           );
         },
@@ -695,49 +559,43 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 }
 
-/// The icon for a notification type. Plates are one quiet colour: a row's
-/// title says what it is, and the unread mark is the only accent.
+/// The icon for a notification type.
 String _typeIcon(String type) => switch (type) {
       'chore_due' || 'chore_due_day_of' => 'cleaningServices',
       'list_item_added' || 'list_items_added_digest' => 'shoppingCartOutline',
       'expense_created' ||
       'recurring_expense_created' ||
       'recurring_expense_paused' =>
-        'banknotes',
+        'receiptOutline',
       'settlement_requested' ||
       'settlement_confirmed' ||
       'settlement_declined' =>
-        'receiptPercent',
+        'banknotesOutline',
       'meal_plan_changed' => 'restaurantOutline',
       'weekly_digest' => 'chartBar',
       'pinwall_reminder' => 'pushPinOutline',
-      'list_reminder' => 'bellOutline',
       _ => 'bellOutline',
     };
 
-/// One compact inbox row: type plate, title and time on the first line, one
-/// line of detail under it, a hairline between rows.
+/// One inbox row: what happened, in up to two lines, and one line of detail.
+/// A round dot and heavier words mark what is new.
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
-    required this.notification,
+    required this.icon,
     required this.title,
     required this.body,
-    required this.count,
     required this.unread,
-    required this.timeLabel,
+    required this.time,
     required this.semanticLabel,
     required this.onRemove,
     required this.onTap,
   });
 
-  final NotificationModel notification;
+  final String icon;
   final String title;
   final String body;
-
-  /// How many notifications the row stands for.
-  final int count;
   final bool unread;
-  final String timeLabel;
+  final String? time;
   final String semanticLabel;
 
   /// What the swipe does, for a screen reader and the Delete key.
@@ -746,87 +604,41 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = notification;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
     return AppTap(
       label: [
         semanticLabel,
-        if (count > 1) '$count',
         if (body.isNotEmpty) body,
-        timeLabel,
+        if (time case final time?) time,
       ].join(', '),
       onTap: onTap,
       onRemove: onRemove,
       ink: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: colorScheme.outlineVariant),
-          ),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.space3),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              color: colorScheme.surfaceContainerHigh,
-              alignment: Alignment.center,
-              child: AppIcon(
-                name: _typeIcon(n.type),
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
+            AppIcon(
+              name: icon,
+              size: MitlistSpacing.space5,
+              color: colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
+            const SizedBox(width: MitlistSpacing.space3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight:
-                                unread ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (count > 1) ...[
-                        const SizedBox(width: MitlistSpacing.xs),
-                        Text(
-                          '$count',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(
-                        timeLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (unread) ...[
-                        const SizedBox(width: MitlistSpacing.sm),
-                        // Square, not round: the app's hard-edged vocabulary.
-                        Container(
-                          width: 8,
-                          height: 8,
-                          color: colorScheme.primary,
-                        ),
-                      ],
-                    ],
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: unread ? FontWeight.w600 : null,
+                    ),
                   ),
-                  if (body.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                  if (body.isNotEmpty)
                     Text(
                       body,
                       maxLines: 1,
@@ -835,41 +647,33 @@ class _NotificationTile extends StatelessWidget {
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
                 ],
+              ),
+            ),
+            if (time case final time?) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              Text(
+                time,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            // Keeps its room, so the words of new and old rows end alike.
+            Container(
+              width: MitlistSpacing.sm,
+              height: MitlistSpacing.sm,
+              margin: const EdgeInsets.only(
+                left: MitlistSpacing.sm,
+                top: MitlistSpacing.space1 + 2,
+              ),
+              decoration: BoxDecoration(
+                color: unread ? colorScheme.primary : null,
+                shape: BoxShape.circle,
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _NotificationSkeleton extends StatelessWidget {
-  const _NotificationSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.md,
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppSkeleton(width: 40, height: 40),
-          SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSkeleton(width: 160, height: 14),
-                SizedBox(height: MitlistSpacing.sm),
-                AppSkeleton(width: double.infinity, height: 28),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

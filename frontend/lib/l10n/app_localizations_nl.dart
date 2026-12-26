@@ -2618,22 +2618,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationsAppBarTitle => 'Meldingen';
 
   @override
-  String get notificationsMarkAllRead => 'Alles als gelezen markeren';
-
-  @override
   String get notificationsFailedLoad =>
       'Je meldingen konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.';
 
   @override
   String get notificationsFailedLoadMore =>
       'Oudere meldingen konden niet worden geladen. Probeer het zo opnieuw.';
-
-  @override
-  String get notificationsFailedMarkAllRead =>
-      'Markeren als gelezen is niet gelukt. Probeer het zo opnieuw.';
-
-  @override
-  String get notificationsFailedMarkRead => 'Als gelezen markeren mislukt.';
 
   @override
   String get notificationsNoHouseholdDesc =>
@@ -2652,15 +2642,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get notificationsSectionToday => 'Vandaag';
-
-  @override
-  String get notificationsSectionYesterday => 'Gisteren';
-
-  @override
-  String get notificationsSectionEarlier => 'Eerder';
-
-  @override
   String get notificationsTimeNow => 'nu';
 
   @override
@@ -2671,11 +2652,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String notificationsTimeHours(int hours) {
     return '$hours u';
-  }
-
-  @override
-  String notificationsTimeDays(int days) {
-    return '$days d';
   }
 
   @override

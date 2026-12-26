@@ -34,7 +34,23 @@ Map<String, dynamic> _listUpdate(String id, String actor, DateTime at) => {
       'type': 'list_items_added_digest',
       'title': 'Hardware store updated',
       'body': '$actor added something to Hardware store.',
-      'data': {'id': 'list-hw', 'actor_name': actor, 'screen': 'list_detail'},
+      'data': {
+        'id': 'list-hw',
+        'actor_name': actor,
+        'screen': 'list_detail',
+        'copy': {
+          'version': 1,
+          'template': 'list_items_added',
+          'params': {
+            'actor_name': actor,
+            'list_name': 'Hardware store',
+            'group_name': 'Test House',
+            'last_item_name': 'Nails from $actor',
+            'item_names': 'Screws, Nails from $actor',
+            'item_count': '2',
+          },
+        },
+      },
       'is_read': false,
       'created_at': at.toUtc().toIso8601String(),
     };
@@ -51,6 +67,12 @@ class _Server implements HttpClientAdapter {
     final body = options.uri.path.endsWith('/notifications')
         ? [
             _listUpdate('n4', 'Theo', ago(5)),
+            {
+              ..._listUpdate('n5', 'Theo', ago(5)),
+              'type': 'member_joined',
+              'title': 'Theo joined Test House',
+              'data': <String, dynamic>{},
+            },
             _listUpdate('n3', 'Aylin', ago(6)),
             _listUpdate('n2', 'Jonas', ago(7)),
             {
@@ -129,10 +151,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    expect(find.text('Hardware store updated'), findsOneWidget);
-    expect(find.text('Theo, Aylin and Jonas'), findsOneWidget);
+    // Another thing happened in between; the list is said once all the same.
+    expect(
+        find.text('Theo and 2 others added to Hardware store'), findsOneWidget);
+    expect(
+        find.text(
+            'Screws, Nails from Theo, Nails from Aylin, Nails from Jonas'),
+        findsOneWidget);
     final settle = tester.getTopLeft(find.text('Settlement to confirm'));
-    final list = tester.getTopLeft(find.text('Hardware store updated'));
+    final list = tester.getTopLeft(find.textContaining('others added'));
     expect(settle.dy, lessThan(list.dy));
   });
 }

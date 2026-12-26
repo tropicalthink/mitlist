@@ -2464,10 +2464,6 @@
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
   },
-  "notificationsMarkAllRead": "Marcar como leídas",
-  "@notificationsMarkAllRead": {
-    "description": "Button to mark all notifications read"
-  },
   "notificationsFailedLoad": "No se pudieron cargar tus notificaciones. Revisa la conexión y vuelve a intentarlo.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
@@ -2475,14 +2471,6 @@
   "notificationsFailedLoadMore": "No se pudieron cargar las notificaciones anteriores. Inténtalo de nuevo en un momento.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
-  },
-  "notificationsFailedMarkAllRead": "No se pudieron marcar como leídas. Inténtalo de nuevo en un momento.",
-  "@notificationsFailedMarkAllRead": {
-    "description": "Error when mark-all-read fails"
-  },
-  "notificationsFailedMarkRead": "No se pudo marcar como leída.",
-  "@notificationsFailedMarkRead": {
-    "description": "Error when marking single notification fails"
   },
   "notificationsNoHouseholdDesc": "Crea un hogar o únete a uno para recibir notificaciones.",
   "@notificationsNoHouseholdDesc": {
@@ -2505,13 +2493,9 @@
       }
     }
   },
-  "notificationsSectionToday": "Hoy",
-  "notificationsSectionYesterday": "Ayer",
-  "notificationsSectionEarlier": "Anteriores",
   "notificationsTimeNow": "ahora",
   "notificationsTimeMinutes": "{minutes} min",
   "notificationsTimeHours": "{hours} h",
-  "notificationsTimeDays": "{days} d",
   "notifPrefAppBarTitle": "Preferencias de avisos",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"

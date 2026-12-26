@@ -2464,10 +2464,6 @@
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
   },
-  "notificationsMarkAllRead": "Alles als gelezen markeren",
-  "@notificationsMarkAllRead": {
-    "description": "Button to mark all notifications read"
-  },
   "notificationsFailedLoad": "Je meldingen konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
@@ -2475,14 +2471,6 @@
   "notificationsFailedLoadMore": "Oudere meldingen konden niet worden geladen. Probeer het zo opnieuw.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
-  },
-  "notificationsFailedMarkAllRead": "Markeren als gelezen is niet gelukt. Probeer het zo opnieuw.",
-  "@notificationsFailedMarkAllRead": {
-    "description": "Error when mark-all-read fails"
-  },
-  "notificationsFailedMarkRead": "Als gelezen markeren mislukt.",
-  "@notificationsFailedMarkRead": {
-    "description": "Error when marking single notification fails"
   },
   "notificationsNoHouseholdDesc": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden om meldingen te ontvangen.",
   "@notificationsNoHouseholdDesc": {
@@ -2505,13 +2493,9 @@
       }
     }
   },
-  "notificationsSectionToday": "Vandaag",
-  "notificationsSectionYesterday": "Gisteren",
-  "notificationsSectionEarlier": "Eerder",
   "notificationsTimeNow": "nu",
   "notificationsTimeMinutes": "{minutes} m",
   "notificationsTimeHours": "{hours} u",
-  "notificationsTimeDays": "{days} d",
   "notifPrefAppBarTitle": "Meldingsvoorkeuren",
   "@notifPrefAppBarTitle": {
     "description": "AppBar title for notification preferences"

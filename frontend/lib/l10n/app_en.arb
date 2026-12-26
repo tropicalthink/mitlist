@@ -3224,10 +3224,6 @@
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
   },
-  "notificationsMarkAllRead": "Mark all read",
-  "@notificationsMarkAllRead": {
-    "description": "Button to mark all notifications read"
-  },
   "notificationsFailedLoad": "Couldn't load your notifications. Check your connection and try again.",
   "@notificationsFailedLoad": {
     "description": "Error when notifications fail to load"
@@ -3235,14 +3231,6 @@
   "notificationsFailedLoadMore": "Couldn't load older notifications. Try again in a moment.",
   "@notificationsFailedLoadMore": {
     "description": "Error when notification pagination fails"
-  },
-  "notificationsFailedMarkAllRead": "Couldn't mark them as read. Try again in a moment.",
-  "@notificationsFailedMarkAllRead": {
-    "description": "Error when mark-all-read fails"
-  },
-  "notificationsFailedMarkRead": "Failed to mark as read.",
-  "@notificationsFailedMarkRead": {
-    "description": "Error when marking single notification fails"
   },
   "notificationsNoHouseholdDesc": "Create or join a household to receive notifications.",
   "@notificationsNoHouseholdDesc": {
@@ -3265,18 +3253,6 @@
       }
     }
   },
-  "notificationsSectionToday": "Today",
-  "@notificationsSectionToday": {
-    "description": "Feed section header: notifications from today"
-  },
-  "notificationsSectionYesterday": "Yesterday",
-  "@notificationsSectionYesterday": {
-    "description": "Feed section header: notifications from yesterday"
-  },
-  "notificationsSectionEarlier": "Earlier",
-  "@notificationsSectionEarlier": {
-    "description": "Feed section header: older notifications"
-  },
   "notificationsTimeNow": "now",
   "@notificationsTimeNow": {
     "description": "Relative time: under a minute ago"
@@ -3295,15 +3271,6 @@
     "description": "Compact relative time in hours",
     "placeholders": {
       "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationsTimeDays": "{days}d",
-  "@notificationsTimeDays": {
-    "description": "Compact relative time in days",
-    "placeholders": {
-      "days": {
         "type": "int"
       }
     }

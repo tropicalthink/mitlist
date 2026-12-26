@@ -4184,12 +4184,6 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notificationsAppBarTitle;
 
-  /// Button to mark all notifications read
-  ///
-  /// In en, this message translates to:
-  /// **'Mark all read'**
-  String get notificationsMarkAllRead;
-
   /// Error when notifications fail to load
   ///
   /// In en, this message translates to:
@@ -4201,18 +4195,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load older notifications. Try again in a moment.'**
   String get notificationsFailedLoadMore;
-
-  /// Error when mark-all-read fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t mark them as read. Try again in a moment.'**
-  String get notificationsFailedMarkAllRead;
-
-  /// Error when marking single notification fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to mark as read.'**
-  String get notificationsFailedMarkRead;
 
   /// No-household description for notifications
   ///
@@ -4238,24 +4220,6 @@ abstract class AppLocalizations {
   /// **'Unread, {title}'**
   String notificationsUnreadLabel(String title);
 
-  /// Feed section header: notifications from today
-  ///
-  /// In en, this message translates to:
-  /// **'Today'**
-  String get notificationsSectionToday;
-
-  /// Feed section header: notifications from yesterday
-  ///
-  /// In en, this message translates to:
-  /// **'Yesterday'**
-  String get notificationsSectionYesterday;
-
-  /// Feed section header: older notifications
-  ///
-  /// In en, this message translates to:
-  /// **'Earlier'**
-  String get notificationsSectionEarlier;
-
   /// Relative time: under a minute ago
   ///
   /// In en, this message translates to:
@@ -4273,12 +4237,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{hours}h'**
   String notificationsTimeHours(int hours);
-
-  /// Compact relative time in days
-  ///
-  /// In en, this message translates to:
-  /// **'{days}d'**
-  String notificationsTimeDays(int days);
 
   /// AppBar title for notification preferences
   ///
