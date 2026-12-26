@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show StreamController, unawaited;
 import 'dart:convert' show jsonDecode, jsonEncode;
 
 import 'package:dio/dio.dart' show DioException;
@@ -13,6 +13,7 @@ import '../services/recipe_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
+import '../utils/app_memory.dart';
 import '../utils/household_cooks.dart';
 import '../utils/recipe_match.dart';
 import 'meal_plan_repository.dart' show MealPlanRepository;
@@ -108,10 +109,13 @@ class RecipeRepository {
   /// Temp id → server id for recipes and cookbooks whose create synced this
   /// session. A screen opened on the temp id (the detail page of a recipe
   /// made offline) keeps that id after the sync replaced the row; every read
-  /// and write here resolves through these first. Static because the
-  /// repository is rebuilt with its provider, while the screens outlive that.
-  static final Map<String, String> _syncedRecipeIds = {};
-  static final Map<String, String> _syncedCollectionIds = {};
+  /// and write here resolves through these first. The app's, not this
+  /// repository's, which is rebuilt with its provider while the screens
+  /// outlive that.
+  static Map<String, String> get _syncedRecipeIds =>
+      AppMemory.of(#syncedRecipeIds, () => <String, String>{});
+  static Map<String, String> get _syncedCollectionIds =>
+      AppMemory.of(#syncedCollectionIds, () => <String, String>{});
 
   /// A new start of the app, in a test that has several.
   @visibleForTesting
@@ -212,6 +216,13 @@ class RecipeRepository {
       );
       final remote = await _withoutTwins(listed);
       await _cacheSkippingPending(remote, asked);
+      if (groupId != null &&
+          offset == 0 &&
+          tags.isEmpty &&
+          search.isEmpty &&
+          listed.length < limit) {
+        await _forgetGone(groupId, listed, asked);
+      }
       final pending = await _pending();
 
       final merged = <api.Recipe>[];
@@ -557,10 +568,15 @@ class RecipeRepository {
   }
 
   Future<void> deleteRecipeOfflineFirst(String requestedId) async {
+    var unplanned = const <String>[];
+    // Households whose cooks of it, never sent, go with it.
+    final uncooked = <String>{};
     await _db.transaction(() async {
       final recipeId = resolveRecipeId(requestedId);
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
           .go();
+      unplanned =
+          await MealPlanRepository.forgetPlansOf(_db, {requestedId, recipeId});
       final create = await _pendingCreateOp(recipeId);
       if (create != null && await dropCreateIfUnsent(_db, create)) {
         // The server cannot have it (its create never went out, or was
@@ -569,6 +585,13 @@ class RecipeRepository {
         // the failed create stays, brings the recipe back and would create
         // it on Retry all. A create that went out unanswered stays instead,
         // and the delete below follows it under the temp id.
+        for (final op in await _opsOfTypes(const ['recordRecipeCook'])) {
+          final payload = _decode(op.payloadJson);
+          if (payload?['recipeId'] != recipeId) continue;
+          if (payload?['cook'] case {'group_id': final String groupId}) {
+            uncooked.add(groupId);
+          }
+        }
         await _db.deleteOutboxOpsForEntity(recipeId);
         for (final op in await _opsOfTypes(const [
           'addRecipeToCollection',
@@ -589,6 +612,13 @@ class RecipeRepository {
         entityId: recipeId,
       );
     });
+    // Cooked all the same: the cooks of those dinners go out without them.
+    for (final mealId in unplanned) {
+      await dropMealLinksTo(mealId);
+    }
+    if (unplanned.isNotEmpty) MealPlanRepository.planChangedHere();
+    // No request and no live event will say so.
+    uncooked.forEach(_staleCooks.add);
 
     _afterLocalWrite();
   }
@@ -962,6 +992,14 @@ class RecipeRepository {
           },
         },
         onSecondAnswer: (op) async {
+          // A housemate may have taken the cook back since the first answer.
+          if (cookOpTypes.contains(op.type)) {
+            final cook = _decode(op.payloadJson)?['cook'];
+            if (cook case {'group_id': final String groupId}) {
+              _staleCooks.add(groupId);
+            }
+            return;
+          }
           final id = op.entityId;
           if (id == null || !recipeOpTypes.contains(op.type)) return;
           unawaited(_answers.readAgain(() => _rereadRecipe(id)));
@@ -1094,7 +1132,9 @@ class RecipeRepository {
   static String keptCooksKey(String groupId) => 'recipe_cooks_kept:$groupId';
 
   /// Records that [groupId] cooked [recipeId], shown at once and sent when it
-  /// can be. The same [id] recorded again is still one cook.
+  /// can be. The same [id] recorded again is still one cook. It is queued for
+  /// a server without a cooked history too: the queue is what gives it the
+  /// server's ids of a recipe or meal made on this device.
   Future<api.RecipeCook> recordCookOfflineFirst({
     required String groupId,
     required String recipeId,
@@ -1118,11 +1158,6 @@ class RecipeRepository {
               : MealPlanRepository.resolveId(
                   _db.syncedIds[mealPlanId] ?? mealPlanId),
         );
-    if (!_serverHasCooks) {
-      final cook = build();
-      await _keepCooks(groupId, [cook]);
-      return cook;
-    }
     // Named by the ids the recipe and the meal have as it is written.
     final cook = await _db.transaction(() async {
       final cook = build();
@@ -1169,10 +1204,13 @@ class RecipeRepository {
   /// Takes [cook] back: a cook not sent yet never goes out; one the server
   /// has is deleted there when the outbox next drains.
   Future<void> undoCookOfflineFirst(api.RecipeCook cook) async {
-    if (await _unkeepCook(cook)) return;
+    // One kept for an older server is in the queue as well while it goes from
+    // the one to the other, so both are looked at.
+    final wasKept = await _unkeepCook(cook);
     var queued = false;
     await _db.transaction(() async {
       final record = await _queuedCookOp('recordRecipeCook', cook.id);
+      if (record == null && wasKept) return;
       if (record != null) {
         await _db.deleteOutboxOp(record.id);
         // One that went out may be on the server, whether it is being sent
@@ -1191,7 +1229,10 @@ class RecipeRepository {
         entityId: recipeId,
       );
     });
-    if (queued) _afterLocalWrite();
+    if (!queued) return;
+    // Kept since the first look: an older server's answer to it came.
+    await _unkeepCook(cook);
+    _afterLocalWrite();
   }
 
   /// [groupId]'s cooks since [since]: the server's (the response cache
@@ -1233,7 +1274,11 @@ class RecipeRepository {
     final gone = {for (final c in takenBack) c.id};
     bool inWindow(api.RecipeCook c) =>
         since == null || !c.cookedAt.isBefore(since);
-    final local = [...queued, ...kept].where(inWindow).toList();
+    // One the app was closed on between keeping it and taking it out of the
+    // queue is in both.
+    final local = {
+      for (final c in [...kept, ...queued].where(inWindow)) c.id: c
+    }.values.toList();
     final localIds = {for (final c in local) c.id};
     return HouseholdCooks(
       groupId: groupId,
@@ -1257,6 +1302,15 @@ class RecipeRepository {
       await _db.deleteOutboxOp(op.id);
       return;
     }
+    // A recipe written on this device: the server knows it only once its
+    // create has landed, which puts its id in here. Sent before that (the
+    // create still waiting, or refused), the cook names an id only this
+    // device knows, the 404 reads as "the recipe was deleted", and the cook
+    // is dropped: gone for good when the recipe is sent again and taken.
+    if (await waitsForQueuedCreate(_db, op,
+        createType: 'createRecipe', entityId: recipeId)) {
+      return;
+    }
     var body = cook.cast<String, dynamic>();
     final mealPlanId = body['meal_plan_id'];
     if (mealPlanId is String) {
@@ -1276,27 +1330,62 @@ class RecipeRepository {
         body = {...body, 'meal_plan_id': resolved};
       }
     }
+    // Kept as it would be sent, by the server's ids: the update that brings a
+    // cooked history may be weeks away, and by then nothing here knows what
+    // the ids this device made became.
+    Future<void> keep() async {
+      final kept = api.RecipeCook.fromJson({...body, 'recipe_id': recipeId});
+      await _keepCooks(kept.groupId, [kept]);
+      // Taken back while the server was being asked: it would go out when the
+      // server is updated.
+      if (await _queuedCookOp('recordRecipeCook', kept.id) == null) {
+        await _unkeepCook(kept);
+      }
+    }
+
     try {
-      await _remote.recordCookRaw(
-        recipeId,
-        body,
-        idempotencyKey: op.idempotencyKey,
-      );
+      if (_serverHasCooks) {
+        await _remote.recordCookRaw(
+          recipeId,
+          body,
+          idempotencyKey: op.idempotencyKey,
+        );
+      } else {
+        await keep();
+      }
     } catch (e) {
       if (_noCookRoute(e)) {
         _serverHasCooks = false;
-        final kept = api.RecipeCook.fromJson({
-          ...cook.cast<String, dynamic>(),
-          'recipe_id': recipeId,
-        });
-        await _keepCooks(kept.groupId, [kept]);
+        await keep();
       } else if (_statusOf(e) != 404) {
         rethrow;
       }
       // A 404 of ours: the recipe is gone, and its cooks with it.
+      await _db.deleteOutboxOp(op.id);
+      final groupId = cook['group_id'];
+      if (groupId is String) _staleCooks.add(groupId);
+      return;
     }
     await _db.deleteOutboxOp(op.id);
   }
+
+  /// Households whose cooks are to be read again: one that showed here was
+  /// dropped (its recipe was deleted before it was sent), or was answered as
+  /// it was the first time (a housemate may have taken it back since). No live
+  /// event says so: the news came while the cook was still queued and showing.
+  Stream<String> get staleCooks => _staleCooks.stream;
+
+  /// Says when the cooks waiting to be sent, or to be taken back, are others
+  /// than they were. In a browser another tab may add one to the queue they
+  /// share, or take one out again unsent, and nothing else tells of that.
+  Stream<void> get cookQueueChanges => (_db.select(_db.outboxOps)
+        ..where((op) => op.type.isIn(cookOpTypes))
+        ..orderBy([(op) => OrderingTerm(expression: op.id)]))
+      .watch()
+      .map((ops) => [for (final op in ops) op.id].join(' '))
+      .distinct()
+      .skip(1);
+  final _staleCooks = StreamController<String>.broadcast();
 
   Future<void> _syncDeleteCook(
     OutboxOp op,
@@ -1371,7 +1460,7 @@ class RecipeRepository {
   }
 
   Future<List<api.RecipeCook>> _keptCooks(String groupId) async {
-    return _readKept(await SharedPreferences.getInstance(), groupId);
+    return _readKept(await AppMemory.preferences(), groupId);
   }
 
   static List<api.RecipeCook> _readKept(
@@ -1392,7 +1481,7 @@ class RecipeRepository {
   }
 
   Future<void> _keepCooks(String groupId, List<api.RecipeCook> cooks) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AppMemory.preferences();
     // Read and written without a wait in between, so of two cooks kept at
     // once neither is written over.
     final kept = {for (final c in _readKept(prefs, groupId)) c.id: c};
@@ -1409,7 +1498,7 @@ class RecipeRepository {
 
   /// Removes [cook] from the kept ones; whether it was there.
   Future<bool> _unkeepCook(api.RecipeCook cook) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await AppMemory.preferences();
     final kept = _readKept(prefs, cook.groupId);
     final rest = [
       for (final c in kept)
@@ -1454,6 +1543,34 @@ class RecipeRepository {
         ];
         if (rows.isEmpty) return;
         await _db.upsertRecipesRows(rows);
+      });
+
+  /// [listed] is all of [groupId]'s kitchen: a recipe kept here that is not
+  /// in it was deleted by a housemate, or is no longer shared. Left in the
+  /// saved copy, it would be offered again whenever the kitchen opens
+  /// without the server (and for a moment each time it opens with it).
+  Future<void> _forgetGone(
+          String groupId, List<api.Recipe> listed, Asked asked) =>
+      _db.transaction(() async {
+        final there = {for (final r in listed) r.id};
+        final pending = await _pending();
+        final answered = {
+          for (final op in _answers.answeredWhile(asked, recipeOpTypes))
+            if (op.entityId case final id?) resolveRecipeId(id),
+        };
+        final gone = [
+          for (final r in await getRecipesOnce())
+            if (!there.contains(r.id) &&
+                _visible(r, groupId, const []) &&
+                !pending.creates.containsKey(r.id) &&
+                !pending.touched.contains(r.id) &&
+                !answered.contains(r.id) &&
+                _answers.takes(_answerKey(r.id), asked))
+              r.id,
+        ];
+        if (gone.isEmpty) return;
+        await (_db.delete(_db.recipesTable)..where((t) => t.id.isIn(gone)))
+            .go();
       });
 
   static String _answerKey(String recipeId) => 'recipe:$recipeId';

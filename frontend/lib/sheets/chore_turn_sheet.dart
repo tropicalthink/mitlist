@@ -83,7 +83,8 @@ Future<void> openChoreTurn(
         onSupply: (supply) => actions.addSupply(turn.chore, supply),
         onUndo: then(() {
           beforeChange?.call();
-          return actions.undoLast(turn, announce: true);
+          return actions.undoLast(turn,
+              turnId: turn.current.lastTurnId, announce: true);
         }),
         onPlanned: (planned) =>
             then(() => actions.setPlanned(turn.chore, planned: planned))(),

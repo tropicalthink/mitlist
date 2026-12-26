@@ -43,6 +43,7 @@ import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/thread_ledger.dart';
 import '../../utils/household_cooks.dart';
@@ -208,11 +209,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
     final sse = ref.read(sseServiceProvider);
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
-      if (event.groupId != groupId ||
-          (!event.type.startsWith('meal_plan:') && !event.isResync)) {
-        return;
+      if (event.groupId == groupId && event.changesMeals) {
+        _live.schedule(groupId);
       }
-      _live.schedule(groupId);
     });
   }
 

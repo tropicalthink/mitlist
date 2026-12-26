@@ -52,8 +52,6 @@ class PinwallService {
     }
   }
 
-  bool _takesColor = true;
-
   Future<PinwallPost> createPost(
     String groupId, {
     required String content,
@@ -78,20 +76,18 @@ class PinwallService {
     String? keyed(String suffix) =>
         idempotencyKey == null ? null : '$idempotencyKey:$suffix';
     // A server up to v1.1.2 takes no colour with a new note and refuses the
-    // note over it: sent again without, under a key of its own (see below),
-    // and not offered to that server again.
+    // note over it: sent again without, under a key of its own (see below).
+    // The colour is offered first every time, also to a server that refused
+    // one: a note sent a second time then takes the way it took the first
+    // time, whatever was learned or updated in between, and is one note.
     Future<Response<dynamic>> withLink() async {
       if (color == null) return post({...body, ...linked}, idempotencyKey);
-      if (_takesColor) {
-        try {
-          return await post(
-              {...body, ...linked, 'color': color}, idempotencyKey);
-        } on DioException catch (e) {
-          if (!refusedUnknownField(e)) rethrow;
-          _takesColor = false;
-        }
+      try {
+        return await post({...body, ...linked, 'color': color}, idempotencyKey);
+      } on DioException catch (e) {
+        if (!refusedUnknownField(e)) rethrow;
+        return post({...body, ...linked}, keyed('plain'));
       }
-      return post({...body, ...linked}, keyed('plain'));
     }
 
     try {

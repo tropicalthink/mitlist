@@ -125,7 +125,8 @@ class _FakeChoreRepository implements ChoreRepository {
   }
 
   @override
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {}
+  Future<void> undoOfflineFirst(String choreId,
+      {String? groupId, String? turnId}) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

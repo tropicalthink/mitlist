@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io' show HttpDate;
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
@@ -109,7 +110,8 @@ final class _SignedOut extends _Attempt {
 /// Built for a bad network. Every durable event carries an `id:`; the
 /// service keeps the last one per household and sends it back as
 /// `Last-Event-ID` when it reconnects, so the server replays what the gap
-/// missed through the normal listeners. When it cannot (the cursor expired,
+/// missed through the normal listeners (and a little from before it, of which
+/// what was heard already is left out). When it cannot (the cursor expired,
 /// or there was none), it emits one [SseEvent.resyncType] event instead. A
 /// connection that has been silent for [_readIdleTimeout] (the server sends
 /// a keep-alive every 25 s) is dead, typically half-open after the phone
@@ -124,6 +126,10 @@ class SseService {
   final TokenRefreshCoordinator _refreshCoordinator;
   final bool Function() _isKnownOffline;
   final Random _random;
+  final SseConnection Function(Duration connectTimeout) _open;
+
+  /// Told whether an attempt reached the server at all.
+  final void Function(bool reachable)? _evidence;
   final StreamController<SseEvent> _controller =
       StreamController<SseEvent>.broadcast();
 
@@ -151,9 +157,31 @@ class SseService {
   /// The last event id seen per household: where a reconnect picks up.
   final Map<String, String> _cursors = {};
 
+  /// The events heard lately per household, by their id and time. A replay
+  /// starts a moment before the cursor, as events can come in the wrong
+  /// order, so most of its first ones were heard before. (The time, too: a
+  /// server put back from a backup hands out its last ids again.)
+  final Map<String, Set<String>> _heard = {};
+  static const _heardKept = 1000;
+
   /// Households this service has had an open stream to. Opening one of these
   /// again without a cursor means a gap nothing can replay.
   final Set<String> _streamedGroups = {};
+
+  /// Households whose screens read while the server could not be reached
+  /// (the network was known gone, or the first stream did not open): the
+  /// next stream that opens tells them to read again, replayed or not.
+  final Set<String> _readAgainOwed = {};
+
+  /// When a stream to each household was first asked for: about when its
+  /// screens first read.
+  final Map<String, DateTime> _firstAsked = {};
+
+  /// A stream that opens without a cursor starts with what the household
+  /// did in the server's last 15 seconds, which holds what happened between
+  /// the screens' first reads and the stream opening. One that took longer
+  /// than this to open may have a gap before that.
+  static const _openingCovered = Duration(seconds: 10);
 
   /// Bounds the TCP connect on a dead uplink. Without it a captive or
   /// silently dropped network held each attempt for the OS default (over a
@@ -179,19 +207,29 @@ class SseService {
   final Map<String, DateTime> _lastEventAtByKey = {};
 
   /// [isKnownOffline] is the connectivity verdict; while it holds, the
-  /// service makes no attempts until [wake] or [reconnect].
+  /// service makes no attempts until [wake] or [reconnect]. [open] makes the
+  /// connection of one attempt: the platform's own unless a test brings its
+  /// network. [evidence] hears whether each attempt reached the server:
+  /// with nothing else asking, the stream is the only one to notice that it
+  /// is gone, and its own retries wait up to a minute after it is back.
   SseService([
     TokenStore? tokenStore,
     TokenRefreshCoordinator? refreshCoordinator,
     bool Function()? isKnownOffline,
     Random? random,
+    SseConnection Function(Duration connectTimeout)? open,
+    void Function(bool reachable)? evidence,
   ])  : _tokenStore = tokenStore ?? SecureTokenStore.shared,
+        _open = open ?? _platformConnection,
+        _evidence = evidence,
         _refreshCoordinator =
             refreshCoordinator ?? TokenRefreshCoordinator.shared,
         _isKnownOffline = isKnownOffline ?? _never,
         _random = random ?? Random();
 
   static bool _never() => false;
+  static SseConnection _platformConnection(Duration connectTimeout) =>
+      SseConnection(connectTimeout: connectTimeout);
 
   Stream<SseEvent> get events => _controller.stream;
 
@@ -216,6 +254,7 @@ class SseService {
       return;
     }
     _currentGroupId = groupId;
+    _firstAsked.putIfAbsent(groupId, clock.now);
     _connection?.close();
     _connection = null;
     final gen = ++_generation;
@@ -257,6 +296,10 @@ class SseService {
             delay = Duration.zero;
           case _Failed(:final retryAfter):
             failures++;
+            // What the screens read at the same time failed as this did.
+            if (!_streamedGroups.contains(groupId)) {
+              _readAgainOwed.add(groupId);
+            }
             delay = retryAfter != null
                 ? retryAfter * (1 + 0.2 * _random.nextDouble())
                 : _backoff(failures);
@@ -337,7 +380,7 @@ class SseService {
       '&presence=delta',
     );
     final cursor = _cursors[groupId];
-    final client = SseConnection(connectTimeout: _connectTimeout);
+    final client = _open(_connectTimeout);
     _connection = client;
     var frames = 0;
     var answered = false;
@@ -352,6 +395,7 @@ class SseService {
         listSyncClientHeader: listSyncClientId,
       }).timeout(_connectTimeout + _responseTimeout);
       answered = true;
+      _evidence?.call(true);
       final status = response.status;
       if (status == 401) return const _Unauthorized();
       if (status == 403 && response.mime == 'application/json') {
@@ -378,7 +422,13 @@ class SseService {
 
       _log.i('SSE connected for group $groupId');
       _streaming = true;
-      if (cursor == null && !_streamedGroups.add(groupId)) {
+      final streamedBefore = !_streamedGroups.add(groupId);
+      final asked = _firstAsked[groupId];
+      final openedLate = !streamedBefore &&
+          asked != null &&
+          clock.now().difference(asked) > _openingCovered;
+      if (_readAgainOwed.remove(groupId) ||
+          cursor == null && (streamedBefore || openedLate)) {
         _emit(SseEvent(
             type: SseEvent.resyncType, groupId: groupId, payload: const {}));
       }
@@ -408,6 +458,10 @@ class SseService {
       // A connect error, a timeout (connect, first answer, read-idle), or
       // the connection closed under the stream.
       _log.w('SSE disconnected: $e');
+      // Not when this service closed the attempt itself.
+      if (!answered && _isCurrent(gen) && identical(_connection, client)) {
+        _evidence?.call(false);
+      }
       if (cursor != null && !answered && client.cursorMayBeRefusedUnread) {
         // Start over from now; the new stream resyncs once.
         _cursors.remove(groupId);
@@ -446,7 +500,13 @@ class SseService {
   void _emitData(String data, String? id) {
     try {
       final map = jsonDecode(data) as Map<String, dynamic>;
-      _emit(SseEvent.fromJson(map, id: id));
+      final event = SseEvent.fromJson(map, id: id);
+      if (id != null) {
+        final heard = _heard[event.groupId] ??= {};
+        if (!heard.add('$id ${map['time']}')) return;
+        if (heard.length > _heardKept) heard.remove(heard.first);
+      }
+      _emit(event);
     } catch (e) {
       _log.w('SSE: dropping malformed event: $e');
     }
@@ -484,14 +544,30 @@ class SseService {
   /// The network is back after being known gone. A stream that outlived the
   /// outage brought events whose reads failed, and nothing sends those again:
   /// start over from now, so every live screen reads once. A stream that
-  /// ended is replayed from its cursor.
+  /// ended is replayed from its cursor, and the screens read again as well:
+  /// it had brought events before it ended, and their reads failed, too.
   void backOnline() {
     final groupId = _currentGroupId;
-    if (groupId != null && _streaming) {
-      _cursors.remove(groupId);
-      _connection?.close();
+    if (groupId != null) {
+      // Whether or not a stream is open: one that ended had brought events
+      // before, and the reads a screen made on its own were lost as well.
+      _readAgainOwed.add(groupId);
+      if (_streaming) {
+        _cursors.remove(groupId);
+        _connection?.close();
+      }
     }
     wake();
+  }
+
+  /// A read that a live event asked for never reached the server, and
+  /// nothing asks again (ConnectivityService.onReadsMissed): every live
+  /// screen reads once more. The stream itself stays as it is.
+  void readAgain() {
+    final groupId = _currentGroupId;
+    if (groupId == null || _disposed || _suspended) return;
+    _emit(SseEvent(
+        type: SseEvent.resyncType, groupId: groupId, payload: const {}));
   }
 
   /// Call on app resume. After [suspend] this opens the stream again, and

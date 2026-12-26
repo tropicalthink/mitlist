@@ -2,13 +2,8 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
-import 'package:mitlist/providers/grocery_provider.dart';
-import 'package:mitlist/providers/list_provider.dart';
-import 'package:mitlist/providers/oauth_provider.dart';
-import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
 
@@ -49,11 +44,6 @@ final _groceries = ListsTableCompanion(
   createdAt: drift.Value(DateTime.utc(2026)),
   updatedAt: drift.Value(DateTime.utc(2026)),
 );
-
-class _NoGrocery implements GroceryRepository {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
 
 void main() {
   late AppDatabase db;
@@ -149,6 +139,31 @@ void main() {
     await repo.drainOutboxOnce();
     expect(remote.createItemCalls.single.req.forMealPlanId, _meal);
     expect(remote.updateItemCalls, isEmpty);
+  });
+
+  test('a screen that still says the id a meal or chore had here', () async {
+    // They synced while the recipe and the chore's supplies stood open.
+    db
+      ..noteSyncedId('local-meal-3', _meal)
+      ..noteSyncedId('local-chore-3', _chore);
+    await repo.createItemOfflineFirst(
+        _listId,
+        const CreateListItemRequest(
+            name: 'Coriander', forMealPlanId: 'local-meal-3'));
+    await repo.addItemAmountOfflineFirst(_listId,
+        name: 'Limes', amount: 2, forMealPlanId: 'local-meal-3');
+    await repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'Sponge'));
+    await repo.updateItemOfflineFirst(_listId, (await row('Sponge')).id,
+        const UpdateListItemRequest(forChoreId: 'local-chore-3'));
+    expect((await row('Coriander')).forMealPlanId, _meal);
+    expect((await row('Limes')).forMealPlanId, _meal);
+    expect((await row('Sponge')).forChoreId, _chore);
+
+    await repo.drainOutboxOnce();
+    expect(remote.createItemCalls.first.req.forMealPlanId, _meal);
+    expect(remote.addItemAmountCalls.single.req.forMealPlanId, _meal);
+    expect(remote.updateItemCalls.single.req.forChoreId, _chore);
   });
 
   test('a link-only edit is not sent to a server without links', () async {
@@ -249,24 +264,6 @@ void main() {
     await repo.drainOutboxOnce();
     expect(
         remote.updateItemCalls.single.req.toJson(), {'for_chore_id': _chore});
-  });
-
-  test('a server that could not be asked is asked at the next sync', () async {
-    Map<String, dynamic>? answer;
-    final container = ProviderContainer(overrides: [
-      appDatabaseProvider.overrideWithValue(db),
-      listServiceProviderAsync.overrideWith((ref) async => remote),
-      groceryRepositoryProvider.overrideWith((ref) async => _NoGrocery()),
-      serverProvidersAnswerProvider.overrideWith((ref) async => answer),
-    ]);
-    addTearDown(container.dispose);
-    final asked =
-        (await container.read(listRepositoryProvider.future)).itemLinksLookup!;
-    // The app opened without a connection, and synced twice in vain.
-    expect(await asked(), isNull);
-    expect(await asked(), isNull);
-    answer = {'item_links': true};
-    expect(await asked(), isTrue);
   });
 
   test('ticking keeps the link, whatever the server answers', () async {

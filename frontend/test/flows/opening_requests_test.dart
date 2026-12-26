@@ -174,8 +174,11 @@ void main() {
         ...app.overrides(),
         authServiceProviderAsync.overrideWith(
             (ref) async => _SignedIn(() => ref.read(dioProvider))),
-        serverProvidersAnswerProvider
-            .overrideWith((ref) async => const {'guest': true}),
+        // What today's server says; asked by the real one once a run. (One
+        // that did not name what a line may be for is asked for itself
+        // before anything is withheld: `serverTakes`.)
+        serverProvidersAnswerProvider.overrideWith((ref) async =>
+            const {'guest': true, 'item_links': true, 'receipt_ink': true}),
         dioProvider.overrideWith((ref) {
           final dio = createApiClient(ref, app.tokens);
           final db = ref.read(appDatabaseProvider);

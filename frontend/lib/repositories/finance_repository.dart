@@ -109,10 +109,12 @@ class FinanceRepository {
     }
   }
 
-  /// What each household's expense rows were right after a refresh applied
-  /// the server's answer, so a later refresh told "unchanged" (304) can see
-  /// nothing here moved either and skip rewriting them (plans/064).
-  final Map<String, int> _rowsAfterRefresh = {};
+  /// The answer each household's expense rows are from, and what they were
+  /// right after a refresh applied it, so a later refresh told "unchanged"
+  /// (304) can see nothing here moved either and skip rewriting them
+  /// (plans/064). The answer itself, as unchanged is only said of the last
+  /// one received: one left out for crossing another was never applied.
+  final Map<String, ({Object answer, int rows})> _applied = {};
 
   Future<int> refreshGroup(String groupId, {int limit = 50, int offset = 0}) =>
       _answers.refresh((asked) =>
@@ -123,7 +125,7 @@ class FinanceRepository {
     // Only to compare with the rows as the refresh before this one left them:
     // a launch's first has none before it, and two years of expenses read for
     // nothing cost the frame that shows the first screen.
-    final localRows = offset == 0 && _rowsAfterRefresh.containsKey(groupId)
+    final localRows = offset == 0 && _applied.containsKey(groupId)
         ? await _db.getExpensesByGroupOnce(groupId)
         : null;
     // Live only: the Drift table *is* the offline copy, so a stale cached body
@@ -139,9 +141,10 @@ class FinanceRepository {
     final summary = offset == 0 ? answers.last as api.FinanceSummary : null;
     // The server's answer is the one this device last applied, and nothing
     // was written here since: applying it again would change nothing.
+    final applied = _applied[groupId];
     final unchanged = localRows != null &&
-        isUnchangedAnswer(expenses) &&
-        _rowsAfterRefresh[groupId] == Object.hashAll(localRows);
+        identical(applied?.answer, expenses) &&
+        applied?.rows == Object.hashAll(localRows);
     if (!unchanged) {
       // A server snapshot must not erase optimistic rows while their outbox
       // operations are still pending, nor resurrect rows the user deleted
@@ -185,8 +188,10 @@ class FinanceRepository {
                 when !_sameRow(stored[expense.id], row))
               row,
         ]);
-        _rowsAfterRefresh[groupId] =
-            Object.hashAll(await _db.getExpensesByGroupOnce(groupId));
+        _applied[groupId] = (
+          answer: expenses,
+          rows: Object.hashAll(await _db.getExpensesByGroupOnce(groupId)),
+        );
       });
     }
     if (summary != null) await _storeSummary(groupId, summary, asked);
@@ -1492,27 +1497,65 @@ class FinanceRepository {
           if (ready == null) return;
           await _syncCreateExpense(op.id, ready, op.idempotencyKey);
         },
-        'updateExpense': (op, payload) =>
-            _syncUpdateExpense(op.id, payload, op.idempotencyKey),
-        'deleteExpense': (op, payload) =>
-            _syncDeleteExpense(op.id, payload, op.idempotencyKey),
+        'updateExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createExpense', payload['expenseId'])) {
+            return;
+          }
+          await _syncUpdateExpense(op.id, payload, op.idempotencyKey);
+        },
+        'deleteExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createExpense', payload['expenseId'])) {
+            return;
+          }
+          await _syncDeleteExpense(op.id, payload, op.idempotencyKey);
+        },
         'createSettlement': (op, payload) =>
             _syncCreateSettlement(op.id, payload, op.idempotencyKey),
-        'cancelSettlement': (op, payload) =>
-            _syncCancelSettlement(op.id, payload, op.idempotencyKey),
+        'cancelSettlement': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createSettlement', payload['settlementId'])) {
+            return;
+          }
+          await _syncCancelSettlement(op.id, payload, op.idempotencyKey);
+        },
         'respondSettlement': (op, payload) =>
             _syncRespondSettlement(op.id, payload, op.idempotencyKey),
         'createRecurringExpense': (op, payload) =>
             _syncCreateRecurring(op.id, payload, op.idempotencyKey),
-        'updateRecurringExpense': (op, payload) =>
-            _syncUpdateRecurring(op.id, payload, op.idempotencyKey),
-        'deleteRecurringExpense': (op, payload) =>
-            _syncDeleteRecurring(op.id, payload, op.idempotencyKey),
+        'updateRecurringExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createRecurringExpense', payload['id'])) {
+            return;
+          }
+          await _syncUpdateRecurring(op.id, payload, op.idempotencyKey);
+        },
+        'deleteRecurringExpense': (op, payload) async {
+          if (await _waitsForCreate(
+              op, 'createRecurringExpense', payload['id'])) {
+            return;
+          }
+          await _syncDeleteRecurring(op.id, payload, op.idempotencyKey);
+        },
       },
       onSecondAnswer: _readAgain,
     );
     await _refreshDirtySummaries();
   }
+
+  /// [op] changes something whose create is still in the outbox, which is
+  /// only reached when the server refused that create for good (a create
+  /// that may yet go through is sent first, and stops the run when it
+  /// fails). Sent now, [op] would name the thing by an id only this device
+  /// knows, and the server's "not found" would read as "a housemate deleted
+  /// it" and take it off this device, while its create still waits for the
+  /// person's Retry. So it is parked beside the create, and Retry sends
+  /// both in order.
+  Future<bool> _waitsForCreate(
+          OutboxOp op, String createType, Object? id) async =>
+      id is String &&
+      await waitsForQueuedCreate(_db, op, createType: createType, entityId: id);
 
   /// Reads what [op], answered on a second try, is about.
   Future<void> _readAgain(OutboxOp op) async {
@@ -1910,6 +1953,9 @@ class FinanceRepository {
     }
     _summaryDirty.add(updated.groupId);
     await _db.transaction(() async {
+      // Settled by another tab that sent it too. A later edit answered in the
+      // same second does not look newer below.
+      if (await _db.getOutboxOpById(opId) == null) return;
       await _db.deleteOutboxOp(opId);
       // Deleted since, here or (a refresh says) by a housemate, or read again
       // since in a newer version: this answer brings nothing back.
@@ -2020,6 +2066,9 @@ class FinanceRepository {
       return;
     }
     await _db.transaction(() async {
+      // Another tab sent it too and has gone on: a later edit may be answered
+      // by now, and this one would put the rule back to before it.
+      if (await _db.getOutboxOpById(opId) == null) return;
       await _editRecurringCache(
           groupId,
           (items) => [

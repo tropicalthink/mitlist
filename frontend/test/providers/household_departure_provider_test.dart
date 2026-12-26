@@ -8,9 +8,11 @@ import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/household_departure_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/outbox_coordinator.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -90,8 +92,64 @@ Future<String?> _settled(ProviderContainer container) async {
   return container.read(currentGroupIdProvider);
 }
 
+/// Writes down when it was asked to send everything.
+class _Outbox implements OutboxCoordinator {
+  _Outbox(this.said);
+  final List<String> said;
+
+  @override
+  Future<void> sendEverythingQueued(
+      {Duration limit = const Duration(seconds: 8)}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    said.add('sent what was queued');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// A server one can leave a household on.
+class _Leavable extends _Households {
+  _Leavable(this.said);
+  final List<String> said;
+
+  @override
+  Future<void> removeMember(String groupId, String userId) async {
+    said.add('left');
+    ids.remove(groupId);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Once they have left, the server refuses whatever this phone had not
+  // sent: the lines of the visit just ended, a receipt's ticks.
+  test('leaving sends what this device has queued first', () async {
+    SharedPreferences.setMockInitialValues({'current_group_id': _flat});
+    final db = memoryDb();
+    addTearDown(db.close);
+    final said = <String>[];
+    final households = _Leavable(said);
+    final container = ProviderContainer(overrides: [
+      sseServiceProvider.overrideWithValue(_FakeSse()),
+      groupServiceProviderAsync.overrideWith((ref) async => households),
+      groupRepositoryProvider.overrideWith(
+          (ref) async => GroupRepository(db: db, groups: households)),
+      currentUserIdProvider.overrideWith((ref) async => _me),
+      authStateProvider.overrideWith((ref) => true),
+      outboxCoordinatorProvider.overrideWith((ref) async => _Outbox(said)),
+    ]);
+    addTearDown(container.dispose);
+    await container.read(currentGroupIdProvider.notifier).ensureLoaded();
+    await container.read(cachedGroupsProvider.future);
+    await container.read(outboxCoordinatorProvider.future);
+
+    await container.read(leaveHouseholdProvider)(_flat, _me);
+
+    expect(said, ['sent what was queued', 'left']);
+    expect(container.read(currentGroupIdProvider), _office);
+  });
 
   test('a deleted household moves the app to the other one', () async {
     final (container, sse, households) = await _app();

@@ -25,7 +25,7 @@ failed. Full logs stay on the server in `~/mitlist-build/reh/out`.
 | `failover` | The database moves to the other machine under load |
 | `nodes` | Starts the images as the live compose file does. `files`, `apps` and `tab` need it |
 | `files` | What the web image answers for its files, for those an old tab asks for, and for ones that are gone |
-| `apps` | The code of the store app, the live app and the new app sends 40 changes of 24 kinds, with every third answer lost; updates with unsent changes; the new app on the live server and on a self-host that stayed on v1.0.5 |
+| `apps` | The code of the store app, the live app and the new app sends 40 changes of 24 kinds, with every third answer lost; updates with unsent changes; the store and the live app hear the same live news twice; the new app on the live server and on a self-host that stayed on v1.0.5 |
 | `tab` | A browser tab stays open over the release, the way back and a gap without a server |
 
 Needs `ssh` to the build server (`REHEARSAL_HOST`, default `ada`), and for `tab`

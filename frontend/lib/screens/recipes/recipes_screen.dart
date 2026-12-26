@@ -20,6 +20,7 @@ import '../../theme/spacing.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../utils/on_screen.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
@@ -172,10 +173,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
     _liveSub = ref.read(sseServiceProvider).events.listen((event) {
       if (!_tabLoadStarted || event.groupId != _groupId) return;
-      if (event.isResync ||
-          event.type.startsWith('recipe:') && event.type != 'recipe:cooked') {
-        _live.schedule(0);
-      }
+      if (event.changesRecipes) _live.schedule(0);
     });
   }
 

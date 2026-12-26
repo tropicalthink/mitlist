@@ -735,19 +735,13 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _isLeaving = true);
-    final endingHere = ref.read(householdsEndingHereProvider)
-      ..add(widget.groupId);
     try {
-      final svc = await ref.read(groupServiceProviderAsync.future);
-      await svc.removeMember(widget.groupId, meId);
-      await ref.read(moveOffHouseholdProvider)(forget: widget.groupId);
-      endingHere.remove(widget.groupId);
+      await ref.read(leaveHouseholdProvider)(widget.groupId, meId);
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
           context, l10n.sheetGroupSettingsLeftHousehold(_group?.name ?? ''));
     } catch (e) {
-      endingHere.remove(widget.groupId);
       if (!mounted) return;
       setState(() => _isLeaving = false);
       AppToast.error(

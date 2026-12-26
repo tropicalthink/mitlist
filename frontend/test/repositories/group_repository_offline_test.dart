@@ -184,6 +184,34 @@ void main() {
     expect((await repo.getGroupsOnce()).single.name, 'Flat');
   });
 
+  test(
+      'a rename whose answer was lost is not sent again over the rename '
+      'that came after it', () async {
+    // The first rename reaches nobody we hear from: it is queued.
+    service.updateError = _offline();
+    await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat'));
+    service.updateError = null;
+
+    // The network is fine again and the person renames once more.
+    final second = await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Our flat'));
+    expect(second.group?.name, 'Our flat');
+    await repo.drainOutboxOnce();
+
+    expect(service.groups.single.name, 'Our flat');
+    expect((await repo.getGroupsOnce()).single.name, 'Our flat');
+    expect(await db.getOutboxOpsByType(GroupRepository.updateGroupOp), isEmpty);
+    // Another detail does not wait for anything.
+    service.updateError = _offline();
+    await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat 2'));
+    service.updateError = null;
+    final zones = await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(choreZones: ['Kitchen']));
+    expect(zones.queued, isFalse);
+  });
+
   test('a server refusal is rethrown and nothing is queued', () async {
     service.updateError = ApiException('forbidden',
         cause: DioException(

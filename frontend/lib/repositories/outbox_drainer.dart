@@ -134,12 +134,149 @@ Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
   create = now;
   if (!outboxOpMayHaveLanded(create)) {
     await db.deleteOutboxOp(create.id);
+    if (create.entityId case final id?) await forgetLinksTo(db, id);
     return true;
   }
   if (create.attemptCount >= kOutboxMaxAttempts) {
     await db.resetFailedOutboxOps(id: create.id);
   }
   return false;
+}
+
+/// A dropped edit of a list line ([op]) was to tell the server what the line
+/// is for (its dinner, its chore) or which receipt ticked it. The server
+/// never heard, and its copy of a line without one leaves the device's alone
+/// (an older server sends none), so the read after the drop would not take
+/// it off: the line would say so on this device only, for good.
+Future<void> forgetUntoldLinks(AppDatabase db, OutboxOp op) async {
+  final itemId = op.entityId;
+  if (itemId == null) return;
+  final Map<dynamic, dynamic> patch;
+  try {
+    final payload = jsonDecode(op.payloadJson);
+    final told = payload is Map ? payload['patch'] : null;
+    if (told is! Map) return;
+    patch = told;
+  } catch (_) {
+    return;
+  }
+  final lines = db.listItemsTable;
+  final row = await (db.select(lines)..where((t) => t.id.equals(itemId)))
+      .getSingleOrNull();
+  if (row == null) return;
+  bool untold(String key, String? shown) =>
+      shown != null && patch[key] == shown;
+  final meal = untold('for_meal_plan_id', row.forMealPlanId);
+  final chore = untold('for_chore_id', row.forChoreId);
+  final receipt = untold('ticked_by_expense_id', row.tickedByExpenseId);
+  if (!meal && !chore && !receipt) return;
+  await (db.update(lines)..where((t) => t.id.equals(itemId)))
+      .write(ListItemsTableCompanion(
+    forMealPlanId: meal ? const Value(null) : const Value.absent(),
+    forChoreId: chore ? const Value(null) : const Value.absent(),
+    tickedByExpenseId: receipt ? const Value(null) : const Value.absent(),
+  ));
+}
+
+/// Something made on this device ([id]: an expense, a dinner, a chore) was
+/// deleted before its create was sent. It will never be on the server, so
+/// nothing still queued may name it, and nothing kept here may point at it:
+/// a note about it goes out without its link, a list line for it or ticked
+/// by its receipt keeps its words and its tick, a cook of that dinner stays
+/// a cook. Sent as they were, these named it by an id only this device
+/// knew.
+Future<void> forgetLinksTo(AppDatabase db, String id) async {
+  Map<String, dynamic>? read(OutboxOp op) {
+    try {
+      final payload = jsonDecode(op.payloadJson);
+      return payload is Map ? payload.cast<String, dynamic>() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Takes [keys] out of [from] where they name it.
+  bool unlink(Map<dynamic, dynamic> from, List<String> keys) {
+    var changed = false;
+    for (final key in keys) {
+      if (from[key] == id) {
+        from.remove(key);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  for (final op in await db.getOutboxOpsByTypes(const [
+    'createPinwallPost',
+    'createItem',
+    'addItemAmount',
+    'updateItem',
+    'recordRecipeCook',
+  ])) {
+    // One that went out keeps the body its key was sent with.
+    if (op.sent) continue;
+    final payload = read(op);
+    if (payload == null) continue;
+    switch (op.type) {
+      case 'createPinwallPost':
+        if (!unlink(payload, const ['linkedEntityId'])) continue;
+        payload.remove('linkedEntityType');
+        final groupId = payload['groupId'], tempId = payload['tempId'];
+        if (groupId is String && tempId is String) {
+          await _unlinkKeptNote(db, groupId, tempId);
+        }
+      case 'updateItem':
+        final patch = payload['patch'];
+        if (patch is! Map ||
+            !unlink(patch, const [
+              'for_meal_plan_id',
+              'for_chore_id',
+              'ticked_by_expense_id',
+            ])) {
+          continue;
+        }
+        if (patch.isEmpty) {
+          await db.deleteOutboxOp(op.id);
+          continue;
+        }
+      case 'recordRecipeCook':
+        final cook = payload['cook'];
+        if (cook is! Map || !unlink(cook, const ['meal_plan_id'])) continue;
+      default:
+        if (!unlink(payload, const ['forMealPlanId', 'forChoreId'])) continue;
+    }
+    await db.setOutboxPayload(op.id, payload);
+  }
+  final lines = db.listItemsTable;
+  await (db.update(lines)..where((t) => t.forMealPlanId.equals(id)))
+      .write(const ListItemsTableCompanion(forMealPlanId: Value(null)));
+  await (db.update(lines)..where((t) => t.forChoreId.equals(id)))
+      .write(const ListItemsTableCompanion(forChoreId: Value(null)));
+  await (db.update(lines)..where((t) => t.tickedByExpenseId.equals(id)))
+      .write(const ListItemsTableCompanion(tickedByExpenseId: Value(null)));
+}
+
+/// The note [noteId], kept on the device until its create is sent, loses its
+/// link.
+Future<void> _unlinkKeptNote(
+    AppDatabase db, String groupId, String noteId) async {
+  final raw = (await db.getPinwallPostsOnce(groupId))?.postsJson;
+  if (raw == null || raw.isEmpty) return;
+  try {
+    final notes = jsonDecode(raw);
+    if (notes is! List) return;
+    for (final note in notes) {
+      if (note is Map && note['id'] == noteId) {
+        note
+          ..remove('linked_entity_type')
+          ..remove('linked_entity_id');
+      }
+    }
+    await db.upsertPinwallPosts(groupId: groupId, postsJson: jsonEncode(notes));
+  } catch (_) {
+    // A kept copy that no longer reads is replaced by the next read.
+  }
 }
 
 /// Whether [op] must wait for a queued [createType] op of [entityId]: true
@@ -203,6 +340,10 @@ class OutboxDrainer {
   /// order; an op it leaves to its handler first sends what was gathered
   /// before it.
   ///
+  /// [prepare] runs once the ops of this pass are known and before any goes
+  /// out: what it settles in the queue holds for all of them, as one queued
+  /// meanwhile waits for the next pass.
+  ///
   /// [onSecondAnswer] hears of each op a handler finished that had gone out
   /// before: the answer may be the one the server gave the first time, so
   /// what it is about must be read again ([ServerAnswers.readAgain]).
@@ -213,6 +354,7 @@ class OutboxDrainer {
     Duration minBackoff = const Duration(seconds: 5),
     bool Function(OutboxOp op)? where,
     OutboxBatch<T>? batch,
+    Future<void> Function()? prepare,
     Future<void> Function(OutboxOp op)? onSecondAnswer,
   }) async {
     var queue = await _db.getOutboxBatchByTypes(types,
@@ -220,6 +362,7 @@ class OutboxDrainer {
     final full = where == null && queue.length >= limit;
     if (where != null) queue = queue.where(where).toList();
     if (queue.isEmpty) return false;
+    await prepare?.call();
 
     final gathered = <T>[];
     final gatheredOps = <OutboxOp>[];

@@ -303,6 +303,7 @@ extension _LiveLists on ListRepository {
         if (items != null || !later && held.containsKey(list.id)) list.id,
     };
     var taken = false;
+    await _askReceiptInk();
     // One transaction, as for [_refreshLists].
     await _db.transaction(() async {
       if (!_answers.takes('lists:$groupId:0', question, answer: lists)) return;

@@ -20,6 +20,22 @@ extension LiveEventReach on SseEvent {
       changesMembers ||
       type.startsWith('expense:') ||
       type.startsWith('settlement:');
+
+  /// The recipes the Kitchen tab lists. A cook changes none of them.
+  bool get changesRecipes =>
+      isResync || type.startsWith('recipe:') && type != 'recipe:cooked';
+
+  /// What the household cooked. A recipe that is deleted takes its cooks
+  /// with it.
+  bool get changesCooks =>
+      isResync || type == 'recipe:cooked' || type == 'recipe:deleted';
+
+  /// The meals planned.
+  bool get changesMeals => isResync || type.startsWith('meal_plan:');
+
+  /// The household's repeating expenses.
+  bool get changesRepeating =>
+      isResync || type.startsWith('recurring_expense:');
 }
 
 const _memberEvents = {
