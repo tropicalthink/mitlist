@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mitlist-app/mitlist/internal/disk"
 	"github.com/mitlist-app/mitlist/internal/services/mail"
 	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -137,7 +138,7 @@ func outageCheck(o watch.Outage) (Check, bool) {
 	case watch.GatePush.Service():
 		return Check{"people", Warn, "pushes", data}, true
 	}
-	return Check{}, false // backups have their own check
+	return Check{}, false // backups and the disk have their own checks
 }
 
 // ---- address, HTTPS and live updates ----
@@ -295,10 +296,8 @@ func (s *Server) checkDatabase(ctx context.Context) Check {
 	return Check{"database", OK, "ok", map[string]any{"bytes": size}}
 }
 
-const (
-	lowDisk  = 2 << 30
-	fullDisk = 300 << 20
-)
+// lowDisk is when the owner hears of it: weeks before it is full in most homes.
+const lowDisk = 2 << 30
 
 func (s *Server) checkStorage() Check {
 	if s.cfg.S3BucketName != "" {
@@ -311,13 +310,13 @@ func (s *Server) checkStorage() Check {
 	if err := tryWrite(dir); err != nil {
 		return Check{"storage", Fail, "unwritable", map[string]any{"reason": err.Error()}}
 	}
-	free, _, err := diskSpace(dir)
+	free, _, err := s.diskSpace(dir)
 	if err != nil {
 		return Check{"storage", Unknown, "unknown", nil}
 	}
 	data := map[string]any{"free_bytes": free}
 	switch {
-	case free < fullDisk:
+	case free < disk.Kept:
 		return Check{"storage", Fail, "full", data}
 	case free < lowDisk:
 		return Check{"storage", Warn, "low", data}

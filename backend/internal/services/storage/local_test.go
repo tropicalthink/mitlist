@@ -18,6 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/disk"
+	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
 const testSecret = "unit-test-secret-key-that-is-long-enough"
@@ -441,4 +443,31 @@ func TestASlowUploadIsAnswered(t *testing.T) {
 	require.NoError(t, err)
 	defer res.Body.Close()
 	require.Equal(t, http.StatusOK, res.StatusCode)
+}
+
+// The last room on the disk is the database's: a photo that would take it is
+// refused before a byte is written, the owner's outage says why, and photos
+// go on by themselves once there is room.
+func TestPhotosLeaveRoomForTheDatabase(t *testing.T) {
+	r := chi.NewRouter()
+	srv := httptest.NewServer(r)
+	defer srv.Close()
+	l, dir := newTestLocalStore(t, srv.URL)
+	r.Route("/api/v1", func(r chi.Router) { l.RegisterRoutes(r) })
+	free := int64(disk.Kept + 5)
+	l.free = func() (int64, error) { return free, nil }
+
+	photo := []byte("a photo")
+	send := func() int {
+		res := doRequest(t, http.MethodPut, l.GetUploadURL("groups/a/photo.jpg", "image/jpeg", int64(len(photo)), time.Minute), photo, "image/jpeg")
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+	require.Equal(t, http.StatusInsufficientStorage, send())
+	_, err := os.Stat(filepath.Join(dir, objectsDir, "groups/a/photo.jpg"))
+	require.ErrorIs(t, err, os.ErrNotExist)
+	require.Equal(t, watch.Quota, watch.KindOf(diskNews(l.Upload("groups/a/photo.jpg", photo, "image/jpeg"))))
+
+	free = 4 << 30
+	require.Equal(t, http.StatusOK, send())
 }

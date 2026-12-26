@@ -33,6 +33,7 @@ var titles = map[Service]string{
 	FlareSolverr:               "recipe pages through FlareSolverr",
 	ErrorReports:               "error reports",
 	Backups:                    "backups",
+	Disk:                       "the server's disk",
 	GateGuestPhone.Service():   "starting as a guest on a phone",
 	GateGuestWeb.Service():     "starting as a guest in a browser",
 	GateEmailProven.Service():  "proving an email address with its code",
@@ -63,6 +64,8 @@ func (k Kind) Why() string {
 		return "it fails"
 	case Missing:
 		return "it has not run when it should have"
+	case Full:
+		return "there is hardly any room left"
 	case Nobody:
 		return "people try and hardly anyone gets through"
 	case Silent:
