@@ -19,6 +19,9 @@
 // Alex opens the app, types three things and shares the list. Sam opens the
 // link on another phone, joins and adds something. Both shop at once, one
 // line has a price, the trip becomes an expense and both see the same half.
+// Then Sam goes on as Sam on another phone with the code from the first one,
+// and is still Sam in a browser that has deleted all that pages keep, as
+// Safari does after a week without a visit.
 //
 // --offline 1 is another walk, for each release: the app after one visit, on a
 // second one, without a connection, on a line that hangs, and back. It puts a
@@ -287,6 +290,13 @@ class Phone {
 
   open(url) { return this.do('Page.navigate', { url }); }
 
+  /// The browser deletes what the page stored, and keeps the server's cookie.
+  async forget() {
+    await this.open('about:blank');
+    await this.do('Storage.clearDataForOrigin', { origin: new URL(base).origin,
+      storageTypes: 'local_storage,indexeddb,cache_storage,service_workers,file_systems' });
+  }
+
   insert(c) { return this.do('Input.insertText', { text: c }); }
 
   async enter() {
@@ -339,6 +349,20 @@ class PlaywrightPhone extends Phone {
   // A page on its way to another one has nothing on it yet.
   js(expression) { return this.page.evaluate(expression).catch(() => undefined); }
   open(url) { return this.page.goto(url, { waitUntil: 'commit' }); }
+  async forget() {
+    // A page of the same address without the app, whose worker holds the database.
+    await this.page.goto(base + '/favicon.png');
+    await this.page.evaluate(async () => {
+      localStorage.clear();
+      for (const w of await navigator.serviceWorker?.getRegistrations() ?? []) await w.unregister();
+      for (const c of await caches?.keys() ?? []) await caches.delete(c);
+      for (const { name } of await indexedDB.databases()) {
+        await new Promise((r) => { const d = indexedDB.deleteDatabase(name); d.onsuccess = d.onerror = d.onblocked = r; });
+      }
+      const files = await navigator.storage?.getDirectory?.().catch(() => null);
+      if (files) for await (const name of files.keys()) await files.removeEntry(name, { recursive: true }).catch(() => {});
+    });
+  }
   touch(x, y) { return this.page.touchscreen.tap(x, y); }
   insert(c) { return this.page.keyboard.type(c); }
   enter() { return this.page.keyboard.press('Enter'); }
@@ -596,6 +620,26 @@ async function aSharedList() {
       await who.see(line, { ms: 30000 });
     });
   }
+
+  const other = await newPhone('Sam 2');
+  let code;
+  await step('gets a code for another device', sam, async () => {
+    await sam.open(base + '/you');
+    await sam.tap('mitlist on another device', { ms: 30000 });
+    code = (await sam.see(/^([A-Z2-9] ){4}/)).text.match(/[A-Z2-9-]/g).join('');
+  });
+  await step('goes on as Sam there', other, async () => {
+    await other.open(base + '/join/' + code);
+    await other.tap('Go on as Sam', { kind: 'button', ms: 30000 });
+    await other.see(/Groceries/, { ms: 30000 });
+  });
+  await step('the first one hears of it', sam, () => sam.see(/on your other device too/), { from: other });
+  await sam.forget();
+  await step('is still Sam in a browser that forgot', sam, async () => {
+    await sam.open(base + '/');
+    await sam.see(/Groceries/, { ms: 30000 });
+    if ((await sam.js('location.pathname')) === '/welcome') throw new Error('Sam is a stranger');
+  });
 }
 for (const p of problems) console.log('problem  ' + p);
 if (failed) console.log('FAILED   ' + failed.message);
