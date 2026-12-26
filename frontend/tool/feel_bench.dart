@@ -17,6 +17,11 @@
 // runs only those parts (tabs, list, sheets, pinwall, calendar, money).
 // FEEL_BENCH_STACKS=1 names Flutter's own functions under a slow frame too, and
 // what each widget and render object cost (which itself costs: not for numbers).
+// "work" and "ours" leave out what a build waited for the laptop (another
+// program, a page of code from a busy disk: the kernel says how long the thread
+// really ran), so a loaded laptop measures the app too; raster has no such
+// figure. FEEL_BENCH_HOLD=1 ends with an error when a run is over [_limits]. Lower a
+// limit when the app got better, never raise one to let a change through.
 // Laptop numbers: compare builds with each other.
 //
 // ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
@@ -29,6 +34,7 @@ import 'dart:developer' as developer;
 import 'dart:developer' show Timeline;
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:dio/dio.dart' show RequestOptions;
@@ -823,6 +829,8 @@ class _Bench {
       'answerMs': answerAt == null ? null : _ms(shownUs ?? answerAt),
       'frames': frames.length,
       'buildMs': _ms(worst((f) => us(f.buildDuration))),
+      'workMs': _ms(worst(_Ran.work)),
+      'over32Ours': frames.where(_Ran.over32).length,
       'rasterMs': _ms(worst((f) => us(f.rasterDuration))),
       'totalMs': _ms(worst((f) => us(f.totalSpan))),
       'over16': frames.where((f) => us(f.totalSpan) > 16667).length,
@@ -860,9 +868,9 @@ class _Bench {
                 : 'answer $answerFrames frame${answerFrames == 1 ? '' : 's'} '
                     '${result['answerMs']} ms; ';
     print('FEEL $name: ${answer}frames ${frames.length}, '
-        'build ${result['buildMs']} raster ${result['rasterMs']} '
+        'build ${result['buildMs']} (work ${result['workMs']}) raster ${result['rasterMs']} '
         'total ${result['totalMs']} ms, >16: ${result['over16']}, '
-        '>32: ${result['over32']}, stall ${result['stallMs']} ms');
+        '>32: ${result['over32']} (ours ${result['over32Ours']}), stall ${result['stallMs']} ms');
     if (answerFrames > 2) {
       print('  answered meanwhile, at ms: ${result['asked']}');
       final slow = sql.slow(t0, t0 + (answerAt ?? 0) + 200000);
@@ -961,10 +969,63 @@ void _type(EditableTextState field, String text) =>
       SelectionChangedCause.keyboard,
     );
 
+/// How long the UI thread ran in each build, as the kernel counts it.
+class _Ran {
+  static final _own = File('/proc/thread-self/schedstat').openSync();
+  static final _builds = <({int from, int to, int away})>[];
+  static int _from = 0, _ran = 0;
+
+  static int _ranSoFar() {
+    _own.setPositionSync(0);
+    return int.parse(
+            String.fromCharCodes(_own.readSync(64)).split(' ').first) ~/
+        1000;
+  }
+
+  static void begins() {
+    _from = Timeline.now;
+    _ran = _ranSoFar();
+  }
+
+  static void ends() {
+    final ran = _ranSoFar() - _ran, to = Timeline.now;
+    _builds.add((from: _from, to: to, away: math.max(0, to - _from - ran)));
+  }
+
+  /// The part of [frame]'s build in which the thread did not run.
+  static int away(FrameTiming frame) {
+    final start = frame.timestampInMicroseconds(FramePhase.buildStart);
+    for (final b in _builds.reversed) {
+      if (start <= b.to && b.from <= start + 5000) return b.away;
+      if (b.to < start) break;
+    }
+    return 0;
+  }
+
+  static int work(FrameTiming frame) =>
+      frame.buildDuration.inMicroseconds - away(frame);
+
+  /// Over 32 ms from the vsync to the glass, without what was waited.
+  static bool over32(FrameTiming frame) =>
+      frame.totalSpan.inMicroseconds - away(frame) > 32000;
+}
+
 /// A phone, not a desktop: a Linux window asks for the screen reader's view of
 /// every page for good, a phone only while something reads it.
 /// FEEL_BENCH_SEMANTICS=1 measures with it.
 class _PhoneBinding extends WidgetsFlutterBinding {
+  @override
+  void handleBeginFrame(Duration? rawTimeStamp) {
+    _Ran.begins();
+    super.handleBeginFrame(rawTimeStamp);
+  }
+
+  @override
+  void handleDrawFrame() {
+    super.handleDrawFrame();
+    _Ran.ends();
+  }
+
   @override
   SemanticsHandle ensureSemantics() {
     final handle = super.ensureSemantics();
@@ -1081,6 +1142,8 @@ Future<void> _main() async {
       'frames': frames.length,
       'buildMs': _ms(frames.fold<int>(
           0, (a, f) => us(f.buildDuration) > a ? us(f.buildDuration) : a)),
+      'workMs': _ms(frames.fold<int>(0, (a, f) => math.max(a, _Ran.work(f)))),
+      'over32Ours': frames.where(_Ran.over32).length,
       'rasterMs': _ms(frames.fold<int>(
           0, (a, f) => us(f.rasterDuration) > a ? us(f.rasterDuration) : a)),
       'over32': frames.where((f) => us(f.totalSpan) > 32000).length,
@@ -1093,8 +1156,9 @@ Future<void> _main() async {
     bench.steps.add(launch);
     print('FEEL launch: tabs on screen after ${launch['shellMs']} ms, the '
         'lists after ${launch['contentMs']} ms; frames ${frames.length}, '
-        'build ${launch['buildMs']} raster ${launch['rasterMs']} ms, '
-        '>32: ${launch['over32']}');
+        'build ${launch['buildMs']} (work ${launch['workMs']}) '
+        'raster ${launch['rasterMs']} ms, '
+        '>32: ${launch['over32']} (ours ${launch['over32Ours']})');
     if (why != null) print('  until then: $why');
     for (final f in launch['slowFrames']! as List<String>) {
       print('  slow frame $f');
@@ -1322,9 +1386,11 @@ Future<void> _main() async {
   final summary = {
     'steps': measured.length,
     'worstBuildMs': most('buildMs'),
+    'worstWorkMs': most('workMs'),
     'worstRasterMs': most('rasterMs'),
     'worstTotalMs': most('totalMs'),
     'framesOver32': sum('over32'),
+    'framesOver32Ours': sum('over32Ours'),
     'framesOver16': sum('over16'),
     'buildsOver16': sum('buildOver16'),
     'frames': sum('frames'),
@@ -1350,5 +1416,22 @@ Future<void> _main() async {
         .convert({'summary': summary, 'steps': bench.steps}));
   }
   await db.close();
+  if (Platform.environment['FEEL_BENCH_HOLD'] != null) {
+    final over = [
+      for (final MapEntry(:key, :value) in _limits.entries)
+        if ((summary[key]! as num) > value)
+          '$key ${summary[key]}, at most $value',
+      for (final step in summary['unanswered']! as List) 'no answer: $step',
+    ];
+    print(over.isEmpty ? 'HELD' : 'OVER THE LIMIT: ${over.join('; ')}');
+    if (over.isNotEmpty) exit(1);
+  }
   exit(0);
 }
+
+/// What a whole run may cost at most (all parts, the launch counted apart), on
+/// a laptop with nothing else to do.
+const _limits = <String, num>{
+  'framesOver32Ours': 9,
+  'worstWorkMs': 32,
+};
