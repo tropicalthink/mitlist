@@ -596,6 +596,28 @@ void main() {
       expect(auth.localDataOwner, endsWith(' guest'));
     });
 
+    test('the same guest, once the server answers, before they typed anything',
+        () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+      expect(await auth.whoseBrowser(), isNull);
+      expect(await auth.bootstrapSession(), isFalse);
+
+      final someone = auth.whoseBrowser();
+      _Server.cookieOwner = 'guest';
+      expect((await someone)!.id, 'guest');
+      expect((await auth.createGuest()).user!.id, 'guest');
+      expect(_Server.paths, isNot(contains('/auth/guest')));
+
+      // Signed out, and someone new: nobody of before.
+      _Server.takesSignOut = true;
+      await auth.logout();
+      expect(await auth.whoseBrowser(), isNull);
+      _Server.guestAnswer = Completer()..complete();
+      expect((await auth.createGuest()).cameBack, isFalse);
+    });
+
     test('a guest the server signed out is known by name until someone is here',
         () async {
       final db = _memoryDb();

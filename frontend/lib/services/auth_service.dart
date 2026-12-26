@@ -641,10 +641,9 @@ class AuthService {
     // Nobody asked for this account by name: a sign-in that goes through
     // while the answer is on its way wins ([SessionSuperseded]).
     final savedBefore = _sessionsSaved;
-    if (_cookieUnasked) {
-      final back = await _whoseCookie();
-      if (back != null) return back;
-    }
+    final back = _cameBack ?? (_cookieUnasked ? await _whoseCookie() : null);
+    _cameBack = null;
+    if (back != null) return back;
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
       // sensitive endpoint. Both tokens are fetched immediately before the
@@ -693,8 +692,31 @@ class AuthService {
   /// cookie still stands for someone.
   bool _cookieUnasked = false;
 
-  /// Who the cookie stands for, signed in; null: nobody.
-  Future<TokenPair?> _whoseCookie() async {
+  /// Who it stood for, once asked after the start, until they are taken in.
+  TokenPair? _cameBack;
+
+  /// Who a browser whose start ended before the server answered belongs to
+  /// after all; null: nobody. They are signed in then, and [createGuest]
+  /// answers with them.
+  Future<User?> whoseBrowser() async {
+    for (var wait = const Duration(seconds: 2); _cookieUnasked; wait *= 2) {
+      try {
+        _cameBack = await _whoseCookie();
+      } on ApiException {
+        if (wait > const Duration(seconds: 30)) return null;
+        await Future<void>.delayed(wait);
+      }
+    }
+    return _cameBack?.user;
+  }
+
+  /// Who the cookie stands for, signed in; null: nobody. Asked once for
+  /// everyone who wants to know.
+  Future<TokenPair?> _whoseCookie() =>
+      _asking ??= _askWhoseCookie().whenComplete(() => _asking = null);
+  Future<TokenPair?>? _asking;
+
+  Future<TokenPair?> _askWhoseCookie() async {
     final outcome =
         await TokenRefreshCoordinator(_tokenStore, _dio).refreshDetailed();
     switch (outcome.type) {
@@ -1125,6 +1147,7 @@ class AuthService {
   /// Clears all stored tokens, user data, and user-specific UI preferences.
   Future<void> _clearTokens() async {
     _fetchedMe = null;
+    _cameBack = null;
     await _tokenStore.clear();
     await _prefs.remove(ApiConfig.persistSessionKey);
     await _prefs.remove(ApiConfig.pendingOAuthKey);

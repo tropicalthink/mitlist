@@ -144,8 +144,26 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       if (!mounted) return;
       _composerFocus.requestFocus();
       // Lines typed on an earlier visit still need their list.
-      if (_lines.isNotEmpty || !ref.read(coldStartWaitsProvider)) _begin();
+      if (_lines.isNotEmpty || !ref.read(coldStartWaitsProvider)) {
+        _begin();
+      } else {
+        unawaited(_askWhoseBrowser());
+      }
     });
+  }
+
+  /// The server may only have been slow to say that someone's session is in
+  /// this browser: they get their own list then, not a stranger's empty one.
+  Future<void> _askWhoseBrowser() async {
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      final back = await auth.whoseBrowser();
+      if (back == null || !mounted) return;
+      _cameBack = back;
+      _begin();
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   bool _begun = false;
@@ -395,7 +413,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               .timeout(const Duration(seconds: 1), onTimeout: () => null),
         );
         guestId = made.user?.id;
-        _cameBack = made.cameBack ? made.user : null;
+        if (made.cameBack) _cameBack = made.user;
         _refusals = 0;
       } on ApiException catch (e) {
         _refusals = _isRefusal(e) ? _refusals + 1 : 0;
