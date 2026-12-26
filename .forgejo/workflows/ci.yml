@@ -95,8 +95,9 @@ jobs:
         run: cd backend && MITLIST_STORM=1 go test ./internal/storm -count=1 -timeout 10m
       # The same from the app's side: its own repositories and outbox against
       # that server, so it runs here, where Go and the database are. Its
-      # limits count from the last request, so a slow runner fails nothing.
-      # The mix "old" stays by hand: it also builds an older release's server.
+      # limits count from the last request, so a slow runner fails nothing
+      # short of the app's own 30 s for one request. The mix "old" stays by
+      # hand: it also builds an older release's server.
       - uses: https://github.com/subosito/flutter-action@v2
         with:
           flutter-version: '3.44.0'   # as in the frontend job

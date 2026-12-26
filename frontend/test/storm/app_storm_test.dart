@@ -82,9 +82,24 @@ void main() {
     }
   });
 
+  /// A life that lives [part]. Where the server had no time to set its
+  /// household up, nothing was lived yet: it starts over, twice at most.
+  Future<Life> lived(World world, int seed, Mix mix,
+      Future<void> Function(Life life) part) async {
+    for (var tries = 1;; tries++) {
+      final life = Life(world, seed, mix, rounds: rounds);
+      await part(life);
+      if (!life.neverBegan || tries == 3) return life;
+      life.ends();
+      // ignore: avoid_print
+      print('${mix.name} $seed: the server had no time for it, starts over');
+      await Future<void>.delayed(const Duration(seconds: 10));
+    }
+  }
+
   test('an app opened while a housemate changes things shows them', () async {
-    final life = Life(await stand(old: false), 1, Mix.calm, rounds: rounds);
-    await life.opensAmidChanges();
+    final life = await lived(await stand(old: false), 1, Mix.calm,
+        (life) => life.opensAmidChanges());
     if (life.faults.isNotEmpty || _env['APP_STORM_STORY'] == 'all') {
       // ignore: avoid_print
       print(life.story.join('\n'));
@@ -103,10 +118,9 @@ void main() {
       Stream<(Life, int)> lives() async* {
         if (mix != Mix.old) {
           for (final seed in seeds) {
-            final life = Life(world, seed, mix, rounds: rounds);
-            final lived = Stopwatch()..start();
-            await life.live();
-            yield (life, lived.elapsedMilliseconds);
+            final took = Stopwatch()..start();
+            final life = await lived(world, seed, mix, (life) => life.live());
+            yield (life, took.elapsedMilliseconds);
           }
           return;
         }
@@ -114,19 +128,17 @@ void main() {
         // stay open over it.
         for (var at = 0; at < seeds.length; at += 8) {
           await world.renew();
-          final street = [
-            for (final seed in seeds.skip(at).take(8))
-              Life(world, seed, mix, rounds: rounds)
-          ];
+          final street = <Life>[];
           try {
-            for (final life in street) {
-              await life.livesOnTheOld();
+            for (final seed in seeds.skip(at).take(8)) {
+              street.add(await lived(
+                  world, seed, mix, (life) => life.livesOnTheOld()));
             }
             await world.upgrade();
             for (final life in street) {
-              final lived = Stopwatch()..start();
+              final took = Stopwatch()..start();
               await life.upgraded();
-              yield (life, lived.elapsedMilliseconds);
+              yield (life, took.elapsedMilliseconds);
             }
           } finally {
             for (final life in street) {

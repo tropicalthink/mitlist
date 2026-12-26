@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show IOException, Platform;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -583,9 +583,19 @@ class Life extends Surroundings {
   /// What the server tells [p], read past the app.
   Future<List<Shown>> held(Person p) async {
     Future<Answer> get(String path) async {
-      final answer = await ask(p, 'GET', path);
-      if (!answer.ok) throw StateError('GET $path as ${p.name}: $answer');
-      return answer;
+      for (var tries = 0;; tries++) {
+        try {
+          final answer = await ask(p, 'GET', path);
+          if (answer.ok) return answer;
+          if (answer.status != 503 || tries == 5) {
+            throw StateError('GET $path as ${p.name}: $answer');
+          }
+        } on IOException {
+          if (tries == 5) rethrow;
+        }
+        // Busy, or it cut the line: it is asked again, as an app would.
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
     }
 
     Future<List<Map<String, dynamic>>> rows(String path) async =>
@@ -2012,6 +2022,15 @@ class Life extends Surroundings {
     }
   }
 
+  /// Whether the household was set up, so that there is something to judge.
+  bool _begun = false;
+
+  /// The server had no time to set the household up (it timed out, or said
+  /// it is busy: a machine doing too much else). Nothing was lived yet.
+  bool get neverBegan =>
+      !_begun &&
+      faults.any((fault) => RegExp(r'timed out|\b503\b').hasMatch(fault));
+
   Future<void> live() async {
     try {
       await _begin();
@@ -2184,6 +2203,7 @@ class Life extends Surroundings {
     note('seed $seed, ${mix.name}: ${[
       for (final p in people) p.name
     ].join(', ')} live in $g');
+    _begun = faults.isEmpty;
   }
 
   // ----------------------------------------------------------------- laws
