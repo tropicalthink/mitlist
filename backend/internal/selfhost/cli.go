@@ -4,11 +4,13 @@ import (
 	"bufio"
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,12 +20,14 @@ import (
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/services/mail"
 	passwordservice "github.com/mitlist-app/mitlist/internal/services/password"
+	"github.com/mitlist-app/mitlist/internal/watch"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 const usage = `mitlist, commands for whoever runs the server:
 
   doctor                    look at everything and say what to fix
+  outages [--json]          what the server has found not to work
   backup                    make a backup now
   backups                   list the backups there are
   restore <file|newest>     put a backup back (stop the server first)
@@ -51,7 +55,7 @@ func RunCommand(args []string, version string, out io.Writer) (code int, ran boo
 		return 0, true
 	}
 	run := map[string]func(context.Context, *Server, []string, io.Writer) error{
-		"doctor": runDoctor, "backup": runBackup, "backups": runBackups, "restore": runRestore,
+		"doctor": runDoctor, "outages": runOutages, "backup": runBackup, "backups": runBackups, "restore": runRestore,
 		"test-mail": runTestMail, "reset-password": runResetPassword,
 	}[command]
 	if run == nil {
@@ -111,6 +115,46 @@ func runDoctor(ctx context.Context, s *Server, _ []string, out io.Writer) error 
 		fmt.Fprintf(out, "\nRunning. %d worth a look.\n", looks)
 	default:
 		fmt.Fprint(out, "\nAll well.\n")
+	}
+	return nil
+}
+
+// runOutages says what the running server has found not to work, for a
+// monitor on the same machine: `docker exec <container> mitlist outages --json`.
+func runOutages(ctx context.Context, s *Server, args []string, out io.Writer) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	conn, err := pgx.Connect(ctx, s.cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(context.Background())
+	now, err := watch.ReadNow(ctx, conn)
+	if err != nil {
+		return err
+	}
+	return writeOutages(out, slices.DeleteFunc(now.Open, func(o watch.Outage) bool { return !o.Still }), len(args) > 0 && args[0] == "--json")
+}
+
+func writeOutages(out io.Writer, open []watch.Outage, asJSON bool) error {
+	type line struct {
+		Service string    `json:"service"`
+		Title   string    `json:"title"`
+		Since   time.Time `json:"since"`
+	}
+	lines := make([]line, 0, len(open))
+	for _, o := range open {
+		lines = append(lines, line{string(o.Service), fmt.Sprintf("%s: %s (since %s UTC)", o.Service.Title(), o.Kind.Why(),
+			o.OpenedAt.UTC().Format("2 January 15:04")), o.OpenedAt.UTC()})
+	}
+	if asJSON {
+		return json.NewEncoder(out).Encode(lines)
+	}
+	if len(lines) == 0 {
+		fmt.Fprintln(out, "Nothing.")
+	}
+	for _, l := range lines {
+		fmt.Fprintln(out, l.Title)
 	}
 	return nil
 }

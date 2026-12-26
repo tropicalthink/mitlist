@@ -30,6 +30,7 @@ import '../pending_photo_tile.dart';
 import '../attachment_image.dart';
 import '../app_tap.dart';
 import '../reading_width.dart';
+import '../spinner.dart';
 
 const _kNotePalette = MitlistColors.notePalette;
 const _kNotePaletteDark = MitlistColors.notePaletteDark;
@@ -350,7 +351,7 @@ class PinwallNoteCard extends ConsumerWidget {
                         child: SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 1.5),
+                          child: AppSpinner(size: AppSpinnerSize.sm),
                         ),
                       ),
                     ],

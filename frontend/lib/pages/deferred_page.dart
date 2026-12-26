@@ -9,6 +9,7 @@ import '../utils/silent_failure.dart';
 import '../widgets/load_error_state.dart';
 import '../widgets/mitlist_app_bar.dart';
 import 'app_part.dart';
+import '../widgets/spinner.dart';
 
 export 'app_part.dart';
 
@@ -98,7 +99,7 @@ class _QuietSpinner extends StatelessWidget {
         child: const SizedBox(
           width: 28,
           height: 28,
-          child: CircularProgressIndicator(strokeWidth: 3),
+          child: AppSpinner(),
         ),
       ),
     );

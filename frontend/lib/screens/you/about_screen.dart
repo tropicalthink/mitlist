@@ -24,6 +24,9 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/brand/brand_mark.dart';
+import '../../widgets/brand/squirrel_act.dart';
+import '../../widgets/brand/squirrel_motion.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/settings_list.dart';
 
@@ -45,6 +48,7 @@ class AboutScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         children: [
+          const _Masthead(),
           const _PremiumCard(),
           const _SupporterCard(),
           if (FeedbackConfig.isConfigured) ...[
@@ -312,6 +316,39 @@ class _PremiumCard extends ConsumerWidget {
       if (!context.mounted) return;
       AppToast.error(context, l10n.billingPortalFailed);
     }
+  }
+}
+
+/// The squirrel, the name and the line. A tap on the squirrel and it does
+/// what the name says ("mit List": with a trick): it is caught, hides the
+/// acorn behind its back, whistles, and brings it back. Nothing explains it.
+class _Masthead extends StatelessWidget {
+  const _Masthead();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: MitlistSpacing.sm,
+        bottom: MitlistSpacing.lg,
+      ),
+      child: Column(
+        children: [
+          const SquirrelMotion(act: SquirrelAct.trick, size: 112),
+          const SizedBox(height: MitlistSpacing.md),
+          const BrandName(height: 30),
+          const SizedBox(height: MitlistSpacing.sm),
+          Text(
+            AppLocalizations.of(context)!.welcomeTagline,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -26,6 +26,7 @@ import '../../services/api_error_mapper.dart' show isUnknownInvite;
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/spinner.dart';
 
 enum _Phase { loading, idle, joining, success }
 
@@ -241,7 +242,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
           const SizedBox(
             width: 32,
             height: 32,
-            child: CircularProgressIndicator(strokeWidth: 3),
+            child: AppSpinner(size: AppSpinnerSize.lg),
           ),
           const SizedBox(height: MitlistSpacing.md),
           Text(

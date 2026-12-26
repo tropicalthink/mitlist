@@ -88,8 +88,8 @@ export async function table(out, w, h) {
   let drawn = null
   return {
     gl, canvas, colour, draw, fill, shadow, texture,
-    /** Begins a picture. Sheet point x, y is in the middle; every line but the last is written, the last one up to second [write], and the wind is at second [wind]. */
-    begin({ zoom, x: vx, y: vy, turn = 0, write, wind }) {
+    /** Begins a picture. Sheet point x, y is in the middle; every line but the last is written, the last one up to second [write], and the wind is at second [wind]. [lying] draws what else lies on the cloth, under the same light. */
+    begin({ zoom, x: vx, y: vy, turn = 0, write, wind, lying }) {
       const key = Math.min(write, when[last].seconds + .01)
       if (key !== drawn) {
         x.setTransform(PX, 0, 0, PX, 0, 0); x.clearRect(0, 0, pw, ph)
@@ -106,6 +106,7 @@ export async function table(out, w, h) {
       draw('cloth', table, { tex: weave })
       for (const s of [[26, 60, 110, colour('#40140055')], [10, 22, 34, colour('#40140066')], [0, 2, 5, colour('#2a0d0066')]]) shadow(under, 0, s)
       draw('image', page, { tex: paper }); draw('image', page, { tex: written }, undefined, true)
+      lying?.()
       draw('image', AREA, { tex: shaded, alpha: .17 }, undefined, true)
       draw('light', table, { kind: 0 })
     },

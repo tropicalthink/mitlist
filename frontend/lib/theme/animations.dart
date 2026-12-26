@@ -27,6 +27,15 @@ class MitlistAnimations {
   // Ambient loop for breathing / floating idle animations.
   static const Duration breatheLoop = Duration(milliseconds: 2400);
 
+  // One turn of the spinner's tail round its acorn (TURN in
+  // brand/tools/spinner.mjs; test/widgets/brand/brand_spinner_test.dart
+  // holds it to brand/motion/spinner.json).
+  static const Duration spinnerTurn = Duration(milliseconds: 1250);
+
+  // With reduced motion the spinner stands and breathes: fainter and back
+  // in this time, as the kit's own does.
+  static const Duration spinnerBreath = Duration(milliseconds: 1800);
+
   // A loading skeleton fades in over the last part of this only, so a load
   // that finishes sooner never flashes one.
   static const Duration skeletonReveal = Duration(milliseconds: 250);

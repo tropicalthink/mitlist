@@ -60,6 +60,7 @@ import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/calendar_window.dart';
 import '../../utils/ripples.dart';
+import '../../widgets/app_refresh.dart';
 
 /// Single source of truth for how each event type is drawn (icon + accent).
 /// Shared by the month dots, the agenda rows, and the week-view event rows so
@@ -808,20 +809,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     switch (_viewMode) {
       case CalendarView.week:
         return _horizontalSwipe(
-          RefreshIndicator(
+          AppRefresh(
             onRefresh: () => _refresh(range),
             child: _buildWeekView(),
           ),
         );
       case CalendarView.month:
         return _horizontalSwipe(
-          RefreshIndicator(
+          AppRefresh(
             onRefresh: () => _refresh(range),
             child: _buildMonthView(),
           ),
         );
       case CalendarView.agenda:
-        return RefreshIndicator(
+        return AppRefresh(
           onRefresh: () => _refresh(range),
           child: _buildAgendaView(),
         );

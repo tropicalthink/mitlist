@@ -15,6 +15,7 @@ import '../../../widgets/member_badge.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
 import 'expense_timeline_body.dart';
+import '../../../widgets/app_refresh.dart';
 
 /// The Settlements tab: settlements awaiting the user's confirmation,
 /// suggested payments to close open balances, the user's own pending
@@ -101,8 +102,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
       );
     }
     final settled = balances.every((b) => b.amount == 0);
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),

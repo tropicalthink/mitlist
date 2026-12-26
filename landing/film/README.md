@@ -13,7 +13,7 @@ Every screen is the real app, filmed on a throwaway mitlist with a made-up house
 | 0:21 | **Shop.** Two phones, one list. Jonas ticks the butter and it turns up on Lea's phone in his orange. The rest goes the same way, orange and blue. |
 | 0:33 | **Split.** All done. "Split it", and Money counts up to what Jonas is owed. |
 | 0:40 | **Turns.** Mira ticks off the bins. Next is Jonas. |
-| 0:45 | **Home.** The whole table, the name on the cloth, and back to the paper. |
+| 0:45 | **Home.** The whole table, the card with the squirrel, the name and the line, and back to the paper. |
 
 There are two cuts of the same film: 16:9, and 4:5 for phones, where the camera goes closer.
 
@@ -37,7 +37,7 @@ export WORK=/mnt/data/mitlist-work/film OUT=$WORK STAGE=$WORK/stage/stage.json
 node render.mjs photo                 # stage/list.jpg
 node plates.mjs                       # seq/ and presses.json, about 15 minutes, 3 GB
 node render.mjs stills 0.5,2,5.9,6.1  # look before rendering
-./encode.sh film-1 && ./encode.sh film-1 tall   # masters and files in $WORK/out, about 25 minutes each
+./encode.sh film-2 && ./encode.sh film-2 tall   # masters and files in $WORK/out, about 25 minutes each
 ./stage.sh down
 ```
 
@@ -48,12 +48,12 @@ Needs Node 22, Chromium, ffmpeg with SVT-AV1 and x264, and Docker. Film again fr
 The four videos are not in git (the two pictures are). Copy them into `landing/public/film/` before `npm run build`, and they are in `dist`:
 
 ```sh
-cp $WORK/out/film-1.av1.mp4 $WORK/out/film-1.mp4 $WORK/out/film-1-tall.av1.mp4 $WORK/out/film-1-tall.mp4 landing/public/film/
+cp $WORK/out/film-2.av1.mp4 $WORK/out/film-2.mp4 $WORK/out/film-2-tall.av1.mp4 $WORK/out/film-2-tall.mp4 landing/public/film/
 ```
 
 Without them the page shows the picture and no player. A new cut gets a new number (`film-2`, in `src/data/film.ts`), because browsers keep the files for a long time. When a cut changes its times, change `starts` there too.
 
-Cloudflare Pages takes files up to 25 MB. Safari only plays a video from a server that answers part requests: after publishing, `curl -s -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-1' https://mitlist.me/film/film-1.mp4` has to say 206.
+Cloudflare Pages takes files up to 25 MB. Safari only plays a video from a server that answers part requests: after publishing, `curl -s -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-1' https://mitlist.me/film/film-2.mp4` has to say 206.
 
 ## Credits
 

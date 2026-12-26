@@ -206,9 +206,12 @@ func TestWhoSeesWhat(t *testing.T) {
 	// What other tests left behind would be compared row by row, too.
 	_, err := s.pool.Exec(context.Background(), "TRUNCATE users, groups CASCADE")
 	require.NoError(t, err)
+	// The household lives where it is noon, whatever the hour the test runs
+	// at: digests are held at night, and noon has the same date as UTC.
+	s.zone = fmt.Sprintf("Etc/GMT%+d", time.Now().UTC().Hour()-12)
 	a := s.seed(t, "AlphaSecret")
-	// Dinner is tonight, whatever the hour the test runs at.
-	_, err = s.pool.Exec(context.Background(), "UPDATE meal_plans SET date = (now() AT TIME ZONE 'Europe/Amsterdam')::date WHERE id = $1", a.ids["meal_plan"])
+	// Dinner is tonight.
+	_, err = s.pool.Exec(context.Background(), "UPDATE meal_plans SET date = (now() AT TIME ZONE $2)::date WHERE id = $1", a.ids["meal_plan"], s.zone)
 	require.NoError(t, err)
 	reading, leavers := s.people(t, a)
 	readers := append(slices.Clone(reading), leavers...)

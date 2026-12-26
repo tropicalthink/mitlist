@@ -1,13 +1,17 @@
 ---
 import { env } from "cloudflare:workers";
 import { loginHref } from "../lib/http";
+import { lockup } from "../lib/lockup";
 
 export type Tab = "feedback" | "roadmap" | "updates";
+/** The page's one solid button, a quiet one where the page has its own, or none. */
+export type Ask = "solid" | "quiet" | "none";
 
 interface Props {
   active: Tab | null;
+  ask: Ask;
 }
-const { active } = Astro.props;
+const { active, ask } = Astro.props;
 const APP_URL = env.APP_URL || "https://app.mitlist.me";
 const user = Astro.locals.user;
 const here = Astro.url.pathname + Astro.url.search;
@@ -23,16 +27,7 @@ const tabs: Array<{ id: Tab; label: string; href: string }> = [
 <header class="nav">
   <div class="wrap nav__inner">
     <a class="brand" href="https://mitlist.me" aria-label="mitlist home">
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"
-          ><path d="M4 7.5l3 3 6-6.5"></path><path d="M4 14.5l3 3 6-6.5"></path><line
-            x1="15"
-            y1="6"
-            x2="21"
-            y2="6"></line><line x1="15" y1="16" x2="21" y2="16"></line></svg
-        >
-      </span>
-      mitlist
+      <svg class="brand__lockup" viewBox={lockup.box} aria-hidden="true" set:html={lockup.art} />
     </a>
     <a class="brand__site" href="/">feedback</a>
 
@@ -70,10 +65,13 @@ const tabs: Array<{ id: Tab; label: string; href: string }> = [
           </>
         )
       }
-      <a class="btn btn--primary btn--sm" href="/new">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-        Give feedback
-      </a>
+      {
+        ask !== "none" && (
+          <a class:list={["btn btn--sm", { "btn--primary": ask === "solid" }]} href="/new">
+            Give feedback
+          </a>
+        )
+      }
     </div>
   </div>
 </header>
@@ -83,112 +81,169 @@ const tabs: Array<{ id: Tab; label: string; href: string }> = [
     position: sticky;
     top: 0;
     z-index: var(--z-nav);
-    background: var(--paper-2);
-    border-bottom: var(--border);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--hairline);
   }
   .nav__inner {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    min-height: 64px;
-    flex-wrap: wrap;
-    padding-block: 0.5rem;
+    gap: 0.75rem;
+    min-height: 68px;
   }
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    font-weight: 700;
-    font-size: 1.2rem;
-    letter-spacing: -0.03em;
-    text-decoration: none;
-    color: var(--ink);
+    min-height: 44px;
+    color: var(--text);
   }
-  .brand__mark {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    background: var(--orange);
-    border: var(--border);
-    box-shadow: var(--shadow-sm);
+  /* The squirrel with the drawn name (brand/mark/lockup.svg), in the page's ink. */
+  .brand__lockup {
+    display: block;
+    height: 36px;
+    width: auto;
+    aspect-ratio: 902 / 256;
+    flex: none;
   }
-  .brand__mark svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  /* The small squirrel holds both poses: while the logo is pointed at or has the keyboard, the acorn goes behind its back
+     and a paw is held out empty. Nothing happens for someone who asked for less motion. */
+  .brand__lockup :global(.sq-gone) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .brand__lockup :global(.sq-nut) {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .brand__lockup :global(:is(.sq-nut, .sq-paws, .sq-gone)) {
+      transition:
+        opacity 0.12s ease-out,
+        transform 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    .brand:focus-visible .brand__lockup :global(.sq-nut) {
+      opacity: 0;
+      transform: translate(-70px, -30px) scale(0.8);
+    }
+    .brand:focus-visible .brand__lockup :global(.sq-paws) {
+      opacity: 0;
+    }
+    .brand:focus-visible .brand__lockup :global(.sq-gone) {
+      opacity: 1;
+      transition-delay: 0.06s;
+    }
+    @media (hover: hover) {
+      .brand:hover .brand__lockup :global(.sq-nut) {
+        opacity: 0;
+        transform: translate(-70px, -30px) scale(0.8);
+      }
+      .brand:hover .brand__lockup :global(.sq-paws) {
+        opacity: 0;
+      }
+      .brand:hover .brand__lockup :global(.sq-gone) {
+        opacity: 1;
+        transition-delay: 0.06s;
+      }
+    }
   }
   .brand__site {
-    font-weight: 600;
-    font-size: 1.05rem;
-    letter-spacing: -0.02em;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: none;
-    color: var(--ink-3);
-    margin-left: -0.4rem;
+    color: var(--text-2);
   }
   .brand__site::before {
     content: "/";
-    color: var(--line-2);
-    margin-right: 0.5rem;
+    color: var(--text-3);
+    margin-right: 0.6rem;
   }
+  .brand__site:hover {
+    color: var(--text);
+  }
+  /* The tab you are on is underlined, as in the app's calendar. */
   .tabs {
     display: flex;
-    gap: 0.25rem;
-    margin-left: 1rem;
+    align-self: stretch;
+    gap: 1.5rem;
+    margin-left: 1.25rem;
   }
   .tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-top: 2px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
     text-decoration: none;
-    font-weight: 600;
-    color: var(--ink-3);
-    padding: 0.45rem 0.7rem;
-    border: 2px solid transparent;
-    transition:
-      color 0.12s,
-      border-color 0.12s,
-      background 0.12s;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-2);
   }
   .tabs a:hover {
-    color: var(--ink);
-    border-color: var(--ink);
+    color: var(--text);
   }
   .tabs a[aria-current="page"] {
-    color: var(--ink);
-    background: var(--paper);
-    border-color: var(--ink);
-    box-shadow: var(--shadow-sm);
+    color: var(--accent-text);
+    border-color: var(--accent-text);
+    font-weight: 600;
   }
   .nav__actions {
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem;
+  }
+  .nav__actions > .btn:last-child:not(.btn--ghost) {
+    margin-left: 0.5rem;
   }
   .nav__actions form {
     margin: 0;
   }
   .nav__who {
     max-width: 10rem;
+    margin-right: 0.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--ink);
-    font-weight: 600;
   }
+  @media (max-width: 860px) {
+    .nav__app {
+      display: none;
+    }
+  }
+  /* A phone: the name and the buttons, and the tabs under them. */
   @media (max-width: 760px) {
+    .nav__inner {
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+      padding-top: 0.5rem;
+    }
+    .brand__site,
+    .nav__who {
+      display: none;
+    }
+    .nav__actions .btn {
+      padding-inline: 0.8rem;
+    }
+    .nav__actions > .btn:last-child:not(.btn--ghost) {
+      margin-left: 0;
+    }
     .tabs {
       order: 10;
       width: 100%;
       margin-left: 0;
-      overflow-x: auto;
-      padding-bottom: 0.15rem;
     }
-    .nav__app,
-    .nav__who {
-      display: none;
+  }
+  @media (max-width: 400px) {
+    .brand__lockup {
+      height: 32px;
+    }
+    .nav__inner {
+      column-gap: 0.25rem;
+    }
+    .nav__actions .btn {
+      padding-inline: 0.6rem;
+      font-size: 0.875rem;
     }
   }
 </style>

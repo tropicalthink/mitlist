@@ -61,6 +61,7 @@ import '../../utils/on_screen.dart';
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
+import '../../widgets/app_refresh.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -924,7 +925,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                           onRetry: _loadData,
                         ),
                       )
-                    : RefreshIndicator(
+                    : AppRefresh(
                         onRefresh: _onRefresh,
                         child: CustomScrollView(
                           physics: AlwaysScrollableScrollPhysics(),

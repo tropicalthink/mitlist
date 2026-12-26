@@ -310,7 +310,8 @@ self.addEventListener('push', function(event) {
   const options = {
     body: data.body || '',
     icon: '/icons/Icon-192.png',
-    badge: '/icons/Icon-192.png',
+    // What a phone's status bar shows: the squirrel in one ink.
+    badge: '/icons/badge-96.png',
     data: payload,
     tag: entityTag,
     renotify: false,

@@ -30,7 +30,7 @@
 
 `<screenOrFeature><Thing>` in camelCase. Examples:
 
-- `welcomeTagline` — WelcomeScreen tagline
+- `welcomeTagline` — the brand's line under the name (WelcomeScreen, About)
 - `listEmptyState` — ListDetail empty state
 - `expenseDeleteConfirm` — ExpenseDetailSheet delete confirmation
 

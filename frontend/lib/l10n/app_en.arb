@@ -263,9 +263,9 @@
   "@homeAssistantReadWrite": {
     "description": "Integration credential access summary"
   },
-  "welcomeTagline": "Your household, organized.",
+  "welcomeTagline": "The trick to living together.",
   "@welcomeTagline": {
-    "description": "Subtitle under the app name on the welcome screen"
+    "description": "The brand's line (D-118), under the name on the welcome screen and in About. Keep the full stop"
   },
   "welcomeSignIn": "Sign in",
   "@welcomeSignIn": {

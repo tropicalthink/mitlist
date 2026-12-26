@@ -23,6 +23,7 @@ import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/board/board_page_sheet.dart';
 import 'premium_pages.dart';
+import '../../widgets/spinner.dart';
 
 /// The premium flow for [groupId]: a paged screen on the cork board that makes
 /// the case for one more person before it asks for money.
@@ -316,7 +317,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             child: entitlementAsync.when(
               loading: () => _SinglePanel(
                 onClose: _close,
-                child: const Center(child: CircularProgressIndicator()),
+                child: const Center(child: AppSpinner.page()),
               ),
               error: (_, __) => _SinglePanel(
                 onClose: _close,

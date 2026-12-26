@@ -42,6 +42,8 @@ import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/tab_intro_line.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class RecipesScreen extends ConsumerStatefulWidget {
   const RecipesScreen({super.key});
@@ -825,8 +827,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     final favouriteId = houseFavourite(cooked);
     final footerCount = _isLoadingMore || _loadMoreErrorMessage != null ? 1 : 0;
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: _loadKitchen,
       child: CustomScrollView(
         controller: _scrollController,
@@ -1081,10 +1082,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
         child: SizedBox(
           width: MitlistSpacing.lg,
           height: MitlistSpacing.lg,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          child: AppSpinner(),
         ),
       ),
     );
@@ -1118,8 +1116,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     );
     if (intro != null && !weekPlanned) {
       // The line says what the empty state would, so it takes its place.
-      return RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      return AppRefresh(
         onRefresh: _loadKitchen,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1144,8 +1141,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
         ),
       );
     }
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
+    return AppRefresh(
       onRefresh: _loadKitchen,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {

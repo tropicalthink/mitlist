@@ -19,6 +19,8 @@ import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import 'feature_board_widgets.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class FeatureBoardScreen extends ConsumerStatefulWidget {
   const FeatureBoardScreen({super.key});
@@ -190,8 +192,7 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      body: AppRefresh(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -211,7 +212,7 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: AppSpinner.page()),
               )
             else if (_error != null)
               AppEmptyState(

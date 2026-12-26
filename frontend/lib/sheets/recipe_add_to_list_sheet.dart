@@ -37,6 +37,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/item_icon.dart';
 
 import '../widgets/app_toast.dart';
+import '../widgets/spinner.dart';
 
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
@@ -533,7 +534,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     if (_isLoading) {
       return const SizedBox(
         height: 200,
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner.page()),
       );
     }
 

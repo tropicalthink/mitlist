@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.ttf': 'font/ttf' }
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf' }
 const here = path.dirname(new URL(import.meta.url).pathname), repo = path.join(here, '../..'), WORK = process.env.WORK ?? '/mnt/data/mitlist-work/film', TALL = process.env.CUT === 'tall', [WIDE, HIGH] = TALL ? [1080, 1350] : [1920, 1080]
 const [mode, a, b, out] = process.argv.slice(2)
 fs.writeFileSync(WORK + '/count.json', JSON.stringify(Object.fromEntries((fs.existsSync(WORK + '/seq') ? fs.readdirSync(WORK + '/seq') : []).map((d) => [d, fs.readdirSync(WORK + '/seq/' + d).length]))))

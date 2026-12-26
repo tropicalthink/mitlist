@@ -7,6 +7,7 @@ import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import 'app_bottom_sheet.dart';
 import 'app_icon.dart';
+import 'spinner.dart';
 
 /// Lets the household choose which store they're shopping at. The choice drives
 /// shopping-path aisle sorting and is persisted on-device.
@@ -32,7 +33,7 @@ class _StorePickerBody extends ConsumerWidget {
     return catalog.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(MitlistSpacing.lg),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner.page()),
       ),
       error: (_, __) => Padding(
         padding: const EdgeInsets.all(MitlistSpacing.lg),

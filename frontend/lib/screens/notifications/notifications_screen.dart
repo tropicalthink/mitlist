@@ -38,6 +38,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/connection_trouble.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -543,7 +545,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: AppRefresh(
         onRefresh: _load,
         child: CustomScrollView(
           controller: _scrollController,
@@ -606,7 +608,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               const SliverPadding(
                 padding: EdgeInsets.all(MitlistSpacing.md),
                 sliver: SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AppSpinner.page()),
                 ),
               ),
           ],

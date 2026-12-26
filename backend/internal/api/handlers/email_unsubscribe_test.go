@@ -65,6 +65,9 @@ func TestEmailUnsubscribe_ValidTokenTurnsTipsOff(t *testing.T) {
 		if method == http.MethodGet && !strings.Contains(rec.Body.String(), "unsubscribed") {
 			t.Errorf("GET page lacks confirmation: %s", rec.Body.String())
 		}
+		if method == http.MethodGet && !strings.Contains(rec.Body.String(), `<img src="https://app.example.test/icons/Icon-192.png" width="40" height="40" alt="">mitlist`) {
+			t.Errorf("GET page lacks the squirrel beside the name: %s", rec.Body.String())
+		}
 	}
 	if len(store.calls) != 2 || store.calls[0] != id || store.calls[1] != id {
 		t.Errorf("store calls = %v, want [%s %s]", store.calls, id, id)

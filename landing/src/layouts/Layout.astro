@@ -20,6 +20,8 @@ interface Props {
   /** On the x-default page: send a reader to their language's version. */
   detectLanguage?: boolean;
   noindex?: boolean;
+  /** The page that is not there: the squirrel of its tab has the acorn behind its back. */
+  trick?: boolean;
 }
 
 const {
@@ -33,6 +35,7 @@ const {
   imageAlt,
   detectLanguage = false,
   noindex = false,
+  trick = false,
 } = Astro.props;
 
 const absolute = (path: string) => new URL(path, site.origin).href;
@@ -61,8 +64,11 @@ const skipLabel = {
     <link rel="preload" href="/fonts/grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="preload" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+    {/* A tab at one pixel per point gets the squirrel placed by hand, a sharper one the drawing. No SVG icon: Chrome
+        would take it over both. Where the squirrel acts (the home page), the tab's acorn hides while the tab is looked at. */}
+    <link rel="icon" type="image/png" sizes="16x16" href={trick ? "/favicon-16-watched.png" : "/favicon-16.png"} data-alone="/favicon-16.png" data-watched="/favicon-16-watched.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href={trick ? "/favicon-32-watched.png" : "/favicon-32.png"} />
+    <link rel="icon" type="image/x-icon" sizes="48x48" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#fffcf7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)" />

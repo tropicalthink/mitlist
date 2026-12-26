@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/spacing.dart';
-import '../../theme/typography.dart';
+import '../../widgets/brand/brand_mark.dart';
 
-/// The page every sign-in screen sits on: the wordmark, an optional title,
+/// The page every sign-in screen sits on: the squirrel with the name (the
+/// same mark as the icon that was tapped to get here), an optional title,
 /// then the screen's own content on the plain page, width-capped and
 /// scrollable so a keyboard or a large text size never hides a field.
 class AuthPage extends StatelessWidget {
@@ -39,11 +40,10 @@ class AuthPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ExcludeSemantics(
-                    child: Text(
-                      'mitlist',
-                      style: MitlistTypography.logo(color: scheme.onSurface)
-                          .copyWith(fontSize: 32),
+                  const ExcludeSemantics(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: BrandLockup(height: 40),
                     ),
                   ),
                   const SizedBox(height: MitlistSpacing.xl),

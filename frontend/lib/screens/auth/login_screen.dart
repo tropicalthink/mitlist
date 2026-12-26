@@ -31,6 +31,7 @@ import '../../utils/password_policy.dart';
 import '../../router_redirect.dart';
 import 'auth_error_messages.dart';
 import 'link_scan_screen.dart';
+import '../../widgets/spinner.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -544,7 +545,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       child: providers == null
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: MitlistSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppSpinner.page()),
             )
           : _buildSignInMethods(l10n, providers),
     );

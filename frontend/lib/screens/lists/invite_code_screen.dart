@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
+import '../../widgets/scan_code.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
@@ -147,22 +147,11 @@ class _CodeView extends ConsumerWidget {
             const SizedBox(height: MitlistSpacing.lg),
             // Dark on light in both themes: a phone camera reads that best.
             Container(
-              color: Colors.white,
+              color: ScanCode.paper,
               padding: const EdgeInsets.all(MitlistSpacing.md),
-              child: QrImageView(
+              child: ScanCode(
                 data: link,
-                version: QrVersions.auto,
                 size: qrSize,
-                backgroundColor: Colors.white,
-                eyeStyle: const QrEyeStyle(
-                  eyeShape: QrEyeShape.square,
-                  color: Colors.black,
-                ),
-                dataModuleStyle: const QrDataModuleStyle(
-                  dataModuleShape: QrDataModuleShape.square,
-                  color: Colors.black,
-                ),
-                errorCorrectionLevel: QrErrorCorrectLevel.M,
                 semanticsLabel: l10n.inviteQrSemantic,
               ),
             ),

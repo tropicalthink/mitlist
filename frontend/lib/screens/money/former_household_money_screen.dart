@@ -23,6 +23,8 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/former_households_card.dart'
     show formerHouseholdsProvider;
 import '../../widgets/mitlist_app_bar.dart';
+import '../../widgets/spinner.dart';
+import '../../widgets/app_refresh.dart';
 
 /// What a former member still has of a household (D-82): their money. The
 /// expenses and payments they are in, what they owe or are owed and to
@@ -203,8 +205,7 @@ class _FormerHouseholdMoneyScreenState
         widget.householdName,
         showStandardActions: false,
       ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
+      body: AppRefresh(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -230,7 +231,7 @@ class _FormerHouseholdMoneyScreenState
             ] else if (money == null)
               const Padding(
                 padding: EdgeInsets.all(MitlistSpacing.xl),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: AppSpinner.page()),
               )
             else
               ..._body(money, l10n),

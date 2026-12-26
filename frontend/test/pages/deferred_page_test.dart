@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/pages/deferred_page.dart';
+import 'package:mitlist/widgets/brand/brand_spinner.dart';
 
 const _noWait = <Duration>[];
 
@@ -77,8 +78,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(asked, 1);
-    expect(
-        find.byType(CircularProgressIndicator).evaluate().length, lessThan(2));
+    expect(find.byType(BrandSpinner).evaluate().length, lessThan(2));
     expect(find.text('Try again'), findsNothing);
   });
 

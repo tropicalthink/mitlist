@@ -7,7 +7,12 @@
 # Android 7-inch tablet:                    1080 x 1920
 # Android 10-inch tablet:                   1920 x 1920
 
-# Screenshot layout: device frame + background color #F97316 with app screenshots overlaid
+# Screenshot layout: device frame on the sheet ground (#F4ECDC) or paper (#FFFCF7), never orange behind the
+# squirrel (brand/README.md), with app screenshots overlaid.
+#
+# The first screenshot of both stores and Google Play's feature graphic (1024 x 500) are rendered, in five
+# languages, by  CHROME=/usr/bin/chromium node landing/scripts/store-pictures.mjs  into fastlane/screenshots/
+# and fastlane/metadata/android/<locale>/images/: the name, the line, the squirrel on the phone with the list.
 
 # Required screenshots (6-8 for each store):
 # 1. Household hub — pinwall + quick actions
@@ -22,8 +27,8 @@
 # Generate screenshots by:
 # 1. Run the app in an emulator at the target resolution
 # 2. Screenshot each screen with realistic data
-# 3. Overlay on a device frame with the #F97316 background
-# 4. Add a 2-3 word caption per screenshot in white Space Grotesk
+# 3. Overlay on a device frame on the sheet ground (#F4ECDC)
+# 4. Add a 2-3 word caption per screenshot in ink (#1A1714) Space Grotesk
 
 # Or use fastlane screengrab (requires configuration):
 # fastlane screengrab

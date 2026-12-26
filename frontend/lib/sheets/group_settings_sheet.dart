@@ -57,6 +57,7 @@ import '../moments/re_ink_host.dart';
 import '../providers/ripple_provider.dart';
 import '../utils/ripples.dart';
 import '../widgets/member_badge.dart';
+import '../widgets/spinner.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -802,7 +803,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     if (_isLoading) {
       return const Padding(
         padding: EdgeInsets.all(MitlistSpacing.md),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner.page()),
       );
     }
 

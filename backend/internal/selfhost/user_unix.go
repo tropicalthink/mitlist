@@ -77,15 +77,6 @@ func handOver(dir string, uid, gid int) error {
 	})
 }
 
-// diskSpace is what is free for this user and the size of the disk path is on.
-func diskSpace(path string) (free, total int64, err error) {
-	var st syscall.Statfs_t
-	if err := syscall.Statfs(path, &st); err != nil {
-		return 0, 0, err
-	}
-	return int64(st.Bavail) * int64(st.Bsize), int64(st.Blocks) * int64(st.Bsize), nil
-}
-
 // lockFile takes an exclusive lock that ends with the process.
 func lockFile(f *os.File) error {
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
