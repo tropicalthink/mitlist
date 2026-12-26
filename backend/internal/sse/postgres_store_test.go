@@ -369,3 +369,74 @@ func TestNewsSavedAlongWithItsChange(t *testing.T) {
 	change(true, true)
 	require.Equal(t, 1, heard(thereCh))
 }
+
+// What a household's log holds of the last moments: its own events, oldest
+// first; not older news, not another household's, nothing from before the
+// day asked for, and never more rows than asked.
+func TestListRecentIsTheHouseholdsLastMoments(t *testing.T) {
+	ctx := context.Background()
+	_, db, groupID := testDatabase(ctx, t)
+	store := NewPostgresStore(db, "recent")
+	old, err := store.Append(ctx, Event{GroupID: groupID, Type: "expense:created"})
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, `UPDATE sse_events SET created_at = NOW() - INTERVAL '1 hour' WHERE id = $1::bigint`, old.ID)
+	require.NoError(t, err)
+	first, err := store.Append(ctx, Event{GroupID: groupID, Type: "expense:updated"})
+	require.NoError(t, err)
+	second, err := store.Append(ctx, Event{GroupID: groupID, Type: "expense:deleted"})
+	require.NoError(t, err)
+
+	ids := func(within time.Duration, notBefore time.Time, limit int) []string {
+		events, err := store.ListRecent(ctx, groupID, within, notBefore, limit)
+		require.NoError(t, err)
+		// The household is the package's one: other tests left events in it.
+		out := []string{}
+		for _, e := range events {
+			require.Equal(t, groupID, e.GroupID)
+			if e.ID == old.ID || e.ID == first.ID || e.ID == second.ID {
+				out = append(out, e.ID)
+			}
+		}
+		require.LessOrEqual(t, len(events), limit)
+		return out
+	}
+	require.Equal(t, []string{first.ID, second.ID}, ids(15*time.Second, time.Time{}, 500))
+	require.Equal(t, []string{second.ID}, ids(15*time.Second, time.Time{}, 1), "the newest, when there are more than asked for")
+	require.Empty(t, ids(15*time.Second, time.Now().Add(time.Minute), 500), "nothing from before the day asked for")
+	require.Equal(t, []string{old.ID, first.ID, second.ID}, ids(2*time.Hour, time.Time{}, 500))
+}
+
+// What came just before a cursor: this household's events up to it, saved in
+// the moments before the event the cursor names, whoever's that is.
+func TestListUpToACursor(t *testing.T) {
+	ctx := context.Background()
+	_, db, groupID := testDatabase(ctx, t)
+	store := NewPostgresStore(db, "before")
+	add := func(ago string) string {
+		event, err := store.Append(ctx, Event{GroupID: groupID, Type: "expense:created"})
+		require.NoError(t, err)
+		_, err = db.Exec(ctx, `UPDATE sse_events SET created_at = NOW() - $2::interval WHERE id = $1::bigint`, event.ID, ago)
+		require.NoError(t, err)
+		return event.ID
+	}
+	// An hour and more ago, so nothing another test left is near.
+	old, overtaken, cursor, later := add("62 minutes"), add("3601 seconds"), add("3600 seconds"), add("3599 seconds")
+
+	ids := func(cursor string, within time.Duration, notBefore time.Time, limit int) []string {
+		events, err := store.ListUpTo(ctx, groupID, cursor, within, notBefore, limit)
+		require.NoError(t, err)
+		out := []string{}
+		for _, e := range events {
+			require.Equal(t, groupID, e.GroupID)
+			if e.ID == old || e.ID == overtaken || e.ID == cursor || e.ID == later {
+				out = append(out, e.ID)
+			}
+		}
+		return out
+	}
+	require.Equal(t, []string{overtaken, cursor}, ids(cursor, 15*time.Second, time.Time{}, 500))
+	require.Equal(t, []string{old, overtaken, cursor}, ids(cursor, 5*time.Minute, time.Time{}, 500))
+	require.Equal(t, []string{cursor}, ids(cursor, 5*time.Minute, time.Time{}, 1), "the newest, when there are more than asked for")
+	require.Empty(t, ids(cursor, 15*time.Second, time.Now(), 500), "nothing from before the day asked for")
+	require.Empty(t, ids("0", 15*time.Second, time.Time{}, 500))
+}

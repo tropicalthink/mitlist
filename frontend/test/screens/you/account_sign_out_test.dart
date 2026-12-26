@@ -151,6 +151,30 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets(
+      'a change that met a housemate\'s is asked about before Log out, which '
+      'waits for the answer', (tester) async {
+    final (:db, :router, inbox: _) = await pumpAccount(tester, (db) async {
+      await db.insertConflict(ConflictsCompanion.insert(
+        id: 'op-1',
+        entityType: 'updateItem',
+        entityId: 'item-1',
+        localPayloadJson: '{"listId":"list-1","itemId":"item-1",'
+            '"patch":{"name":"Oat milk"}}',
+        serverPayloadJson: '{"id":"item-1","list_id":"list-1","name":"Milk"}',
+        createdAt: DateTime.utc(2026, 1, 1),
+      ));
+    });
+
+    await tapText(tester, 'Log out');
+
+    expect(find.text('Which one stays?'), findsOneWidget);
+    expect(location(router), '/you');
+    expect(await db.conflictCount(), 1,
+        reason: 'signing out would have wiped their side of it');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('a queued notification preference is sent before signing out',
       (tester) async {
     final (db: _, :router, :inbox) = await pumpAccount(tester, (db) async {

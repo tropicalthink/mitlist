@@ -527,8 +527,12 @@ class ChoreRepository {
   /// One not sent yet is withdrawn: nothing goes out, so it cannot take
   /// back a housemate's Done made meanwhile. Otherwise an undo is queued
   /// naming the turn it takes back, which the server refuses once the
-  /// chore has moved past it.
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
+  /// chore has moved past it: [turnId], the one the screen shows, a
+  /// housemate's too, else the one finished on this device. (Undoing a
+  /// housemate's from the chore's sheet named the reader's own before it:
+  /// the server refused, and nothing said so.)
+  Future<void> undoOfflineFirst(String choreId,
+      {String? groupId, String? turnId}) async {
     final id = resolveId(choreId);
     // The last Done may be a home screen widget's: those go out after the
     // app's own ops, so an undo queued here would reach the server first
@@ -576,7 +580,8 @@ class ChoreRepository {
         return;
       }
     }
-    final turn = _finishedTurn.remove(id);
+    final finishedHere = _finishedTurn.remove(id);
+    final turn = turnId ?? finishedHere;
     await _queueChoreOp(
       type: 'undoChore',
       choreId: choreId,
@@ -741,10 +746,16 @@ class ChoreRepository {
         'choreId': id,
         if (groupId != null) 'groupId': groupId,
       };
+      // An undo still queued puts the turn before the one shown back, and
+      // the one shown goes with it: a Done or Skip after it is of that
+      // earlier turn, named when the undo names it. Naming the turn shown,
+      // the server answered "already done" and the tap was lost.
+      final undone = namesTurn ? await _turnAQueuedUndoReopens(id) : null;
       if (groupId != null) {
         await _patchCache(groupId, (e) {
           if (namesTurn) {
-            final turn = _serverTurnId(_entryFor(e, id));
+            final turn =
+                undone == null ? _serverTurnId(_entryFor(e, id)) : undone.turn;
             if (turn != null) full['assignmentId'] = turn;
           }
           return _applyChoreOp(e, type, full);
@@ -768,6 +779,19 @@ class ChoreRepository {
       }
     }
     if (groupId != null) _afterLocalWrite(groupId);
+  }
+
+  /// The newest undo of [choreId] still queued, with the turn it puts back
+  /// when it names one; null when none is queued.
+  Future<({String? turn})?> _turnAQueuedUndoReopens(String choreId) async {
+    ({String? turn})? last;
+    for (final op in await _db.getOutboxOpsByType('undoChore')) {
+      final payload = _decodePayload(op.payloadJson);
+      if (op.entityId != choreId && payload?['choreId'] != choreId) continue;
+      final turn = payload?['assignmentId'];
+      last = (turn: turn is String ? turn : null);
+    }
+    return last;
   }
 
   // ---------------------------------------------------------------------------
@@ -1432,7 +1456,10 @@ class ChoreRepository {
   ///
   /// A Done or Skip refused that way never happened, so the undo queued
   /// after it is dropped too: sent, it would take back the housemate's.
-  Future<void> _sendUnlessGone(OutboxOp op, Future<Object?> Function() send,
+  ///
+  /// False when [op] had left the queue by the time it was answered: another
+  /// tab sent it too, and what is shown here may be newer than this answer.
+  Future<bool> _sendUnlessGone(OutboxOp op, Future<Object?> Function() send,
       {bool staleTurnIsDone = false}) async {
     try {
       await send();
@@ -1449,12 +1476,17 @@ class ChoreRepository {
         await _dropUndoAfter(op);
       }
     }
-    await _db.deleteOutboxOp(op.id);
+    final wasQueued = await _db.transaction(() async {
+      final queued = await _db.getOutboxOpById(op.id) != null;
+      await _db.deleteOutboxOp(op.id);
+      return queued;
+    });
     // The pass ends with what the server now holds, a change a refusal had
     // taken off screen before a Retry included.
     if (_decodePayload(op.payloadJson)?['groupId'] case final String groupId) {
       _refreshAfterDrain.add(groupId);
     }
+    return wasQueued;
   }
 
   /// Deletes the first undo of [op]'s chore queued after it.
@@ -1710,11 +1742,12 @@ class ChoreRepository {
           final id = await _targetId(
               op, payload['subtaskId'] as String, 'createChoreSubtask');
           if (id == null) return;
-          await _sendUnlessGone(
+          final wasQueued = await _sendUnlessGone(
               op,
               () => _remote.updateSubtask(id,
                   completed: payload['completed'] == true,
                   idempotencyKey: op.idempotencyKey));
+          if (!wasQueued) return;
           await _db.transaction(() async {
             // A tick queued since goes on showing until it lands itself.
             if (await _subtaskChangeQueued(payload['subtaskId'], id)) return;

@@ -85,11 +85,13 @@ class ChoreActions {
     return true;
   }
 
-  /// Takes the last time it was done back. [announce] says so where nothing
-  /// else on screen does.
-  Future<void> undoLast(ChoreTurn turn, {bool announce = false}) async {
+  /// Takes the last time it was done back: the one finished here, or the one
+  /// [turnId] names. [announce] says so where nothing else on screen does.
+  Future<void> undoLast(ChoreTurn turn,
+      {String? turnId, bool announce = false}) async {
     final ok = await _write(
-      (repo) => repo.undoOfflineFirst(turn.id, groupId: groupId),
+      (repo) =>
+          repo.undoOfflineFirst(turn.id, groupId: groupId, turnId: turnId),
       failed: (l) => l.choreFailedUndo,
     );
     if (ok && announce && context.mounted) {

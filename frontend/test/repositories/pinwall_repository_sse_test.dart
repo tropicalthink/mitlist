@@ -84,6 +84,40 @@ void main() {
   });
 
   test(
+      'a note about an expense a housemate deleted no longer links to it, '
+      'without the board being read again', () async {
+    remote.posts = [
+      PinwallPost.fromJson({
+        'id': 'p9',
+        'group_id': _groupId,
+        'user_id': 'housemate',
+        'content': 'Who pays this?',
+        'created_at': '2026-01-01T00:00:00Z',
+        'linked_entity_type': 'expense',
+        'linked_entity_id': 'expense-1',
+      }),
+      _post('p1', 'Water plants'),
+    ];
+    await repo.refreshPosts(_groupId);
+    expect(
+        (await repo.getPostsOnce(_groupId)).first.linkedEntityId, 'expense-1');
+    final before = remote.listCalls;
+
+    sse.emit(const SseEvent(
+        type: 'expense:deleted',
+        groupId: _groupId,
+        payload: {'expense_id': 'expense-1'}));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    final note =
+        (await repo.getPostsOnce(_groupId)).singleWhere((p) => p.id == 'p9');
+    expect(note.linkedEntityId, isNull);
+    expect(note.linkedEntityType, isNull);
+    expect(note.content, 'Who pays this?');
+    expect(remote.listCalls, before);
+  });
+
+  test(
       'a burst of housemate note events refetches the board once '
       'and shows the new note', () async {
     remote.posts = [_post('p1', 'Water plants'), _post('p2', 'Buy milk')];

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/widgets/app_button.dart';
 
@@ -45,7 +46,30 @@ void main() {
     expect(taps, 1);
     await press(tester, find.text(h.l10n.commonUndo));
     expect(h.repo.calls.last, 'undo bins');
+    expect(h.repo.undoneTurns, [null], reason: 'the one done here');
     expect(taps, 2);
+  });
+
+  // It named whichever turn this phone had finished last, which the server
+  // refuses once a housemate did the next: nothing happened, and the toast
+  // said it had.
+  testWidgets('the sheet takes back the turn it shows, a housemate’s too',
+      (tester) async {
+    await h.pump(tester, userId: 'me', size: const Size(360, 1000), chores: [
+      houseChore('bins', 'Bins',
+          mine: true,
+          last: ChoreAssignment(
+              id: 'theos',
+              choreId: 'bins',
+              userId: theoId,
+              status: 'completed',
+              dueDate: null,
+              assignedAt: DateTime.now().subtract(const Duration(days: 9)),
+              completedAt: DateTime.now().subtract(const Duration(days: 2)))),
+    ]);
+    await press(tester, find.text('Bins'));
+    await press(tester, find.text(h.l10n.choreDetailUndoLast));
+    expect(h.repo.undoneTurns, ['theos']);
   });
 
   testWidgets('given, taken, another day, or theirs already: two',

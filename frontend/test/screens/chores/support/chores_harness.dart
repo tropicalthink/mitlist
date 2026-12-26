@@ -133,6 +133,9 @@ class FakeChoreRepo implements ChoreRepository {
   FakeChoreRepo(this.chores);
   List<CurrentChore> chores;
   final List<String> calls = [];
+
+  /// The turn each undo named; null is the one finished on this device.
+  final List<String?> undoneTurns = [];
   final List<CreateChoreRequest> created = [];
   final _changes = StreamController<void>.broadcast(sync: true);
 
@@ -201,8 +204,10 @@ class FakeChoreRepo implements ChoreRepository {
   }
 
   @override
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
+  Future<void> undoOfflineFirst(String choreId,
+      {String? groupId, String? turnId}) async {
     calls.add('undo $choreId');
+    undoneTurns.add(turnId);
     final before = _before.remove(choreId);
     if (before != null) _put(choreId, (_) => before);
   }

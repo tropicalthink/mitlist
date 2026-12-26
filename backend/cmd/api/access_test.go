@@ -259,6 +259,15 @@ func TestWhoSeesWhat(t *testing.T) {
 		path, _ := a.fill(rt.pattern)
 		got := access{}
 		if rt.method == "GET" {
+			if strings.HasSuffix(rt.pattern, "/events") {
+				// A stream opens with the last moments' news: how much of the
+				// household's making that is would depend on how long ago it was.
+				calm()
+				if _, err := s.pool.Exec(context.Background(), "UPDATE sse_events SET created_at = created_at - interval '1 minute'"); err != nil {
+					t.Fatal(err)
+				}
+				snap = s.snapshot(t, a.idList())
+			}
 			for _, c := range readers {
 				calm()
 				ask := func(query string) reply {
