@@ -214,7 +214,7 @@
   "@hubInviteToHousehold": {
     "description": "Button to invite someone to the household"
   },
-  "hubHouseholdSettings": "Configuración del hogar",
+  "hubHouseholdSettings": "Ajustes del hogar",
   "@hubHouseholdSettings": {
     "description": "Button to open household settings"
   },
@@ -238,10 +238,6 @@
   "groupsFailedLoad": "No se pudieron cargar los hogares",
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
-  },
-  "groupsFailedMore": "No se pudieron cargar más hogares",
-  "@groupsFailedMore": {
-    "description": "Error when pagination fails"
   },
   "groupsEmptyTitle": "Aún no hay hogares",
   "@groupsEmptyTitle": {
@@ -538,10 +534,6 @@
   "@recipeSortNewest": {
     "description": "Sort by newest"
   },
-  "recipeSortOldest": "Más antiguas",
-  "@recipeSortOldest": {
-    "description": "Sort by oldest"
-  },
   "recipeSortAZ": "A-Z",
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
@@ -560,10 +552,6 @@
   "recipeFailedLoad": "Tu cocina no se ha cargado",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
-  },
-  "recipeFailedMore": "El resto de tus recetas no se ha cargado",
-  "@recipeFailedMore": {
-    "description": "Error when recipe pagination fails"
   },
   "recipeBuildKitchen": "Monta tu cocina",
   "@recipeBuildKitchen": {
@@ -587,10 +575,6 @@
         "type": "num"
       }
     }
-  },
-  "recipeFilterAll": "Todas",
-  "@recipeFilterAll": {
-    "description": "Filter chip: all recipes"
   },
   "recipeFilterShared": "Compartidas",
   "@recipeFilterShared": {
@@ -669,10 +653,6 @@
   "recipeCreationTitle": "Nueva receta",
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
-  },
-  "recipeCreationStartHeadline": "Empieza tu receta",
-  "@recipeCreationStartHeadline": {
-    "description": "Headline for recipe creation start"
   },
   "recipeCreationMoreDetails": "Más detalles",
   "@recipeCreationMoreDetails": {
@@ -1155,14 +1135,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeDecreaseServings": "Reducir raciones",
-  "@cookModeDecreaseServings": {
-    "description": "Semantics: decrease servings"
-  },
-  "cookModeIncreaseServings": "Aumentar raciones",
-  "@cookModeIncreaseServings": {
-    "description": "Semantics: increase servings"
-  },
   "cookModeStartCooking": "Empezar a cocinar",
   "@cookModeStartCooking": {
     "description": "Button to begin cooking"
@@ -1357,14 +1329,6 @@
   "@expenseAddFirstExpense": {
     "description": "CTA to add the first expense"
   },
-  "expenseLoadError": "No se pudieron cargar los gastos. Comprueba tu conexión.",
-  "@expenseLoadError": {
-    "description": "Error when expenses fail to load"
-  },
-  "expenseLoadMoreError": "No se pudieron cargar más gastos.",
-  "@expenseLoadMoreError": {
-    "description": "Error when expense pagination fails"
-  },
   "expensePaidBy": "Pagado por {payer}",
   "@expensePaidBy": {
     "description": "Card subtitle showing who paid",
@@ -1552,10 +1516,6 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Nombre, p. ej. supermercado",
-  "@listSearchHint": {
-    "description": "TextField hint for list search"
-  },
   "listScanTooltip": "Escanear tique o lista",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
@@ -1563,14 +1523,6 @@
   "listSortLabel": "Ordenar",
   "@listSortLabel": {
     "description": "Disabled menu item for sort"
-  },
-  "listSortNewest": "Más recientes",
-  "@listSortNewest": {
-    "description": "Sort by newest"
-  },
-  "listSortOldest": "Más antiguas",
-  "@listSortOldest": {
-    "description": "Sort by oldest"
   },
   "listSortAZ": "A–Z",
   "@listSortAZ": {
@@ -1687,31 +1639,9 @@
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listQuickAddItemTooltip": "Añadir artículo rápido",
-  "@listQuickAddItemTooltip": {
-    "description": "Tooltip for quick-add button"
-  },
-  "listQuickAddItemSemantics": "Añadir artículo rápido a {name}",
-  "@listQuickAddItemSemantics": {
-    "description": "Semantics for quick-add",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listOptionsTooltip": "Opciones de lista",
   "@listOptionsTooltip": {
     "description": "Tooltip for list options menu"
-  },
-  "listSharedWith": "Compartida con {name}",
-  "@listSharedWith": {
-    "description": "Label showing which household a list is shared with",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "listDetailEditName": "Editar nombre de lista, {name}",
   "@listDetailEditName": {
@@ -1987,10 +1917,6 @@
       }
     }
   },
-  "calendarNothingPlanned": "Nada previsto",
-  "@calendarNothingPlanned": {
-    "description": "Empty day text"
-  },
   "calendarNothingAhead": "Nada por delante",
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
@@ -2075,18 +2001,6 @@
   "calendarCreateHousehold": "Crear hogar",
   "@calendarCreateHousehold": {
     "description": "CTA to create household"
-  },
-  "calendarWeekHeader": "{weekStart} – {weekEnd}",
-  "@calendarWeekHeader": {
-    "description": "Week range header",
-    "placeholders": {
-      "weekStart": {
-        "type": "String"
-      },
-      "weekEnd": {
-        "type": "String"
-      }
-    }
   },
   "calendarMonthHeader": "{month} {year}",
   "@calendarMonthHeader": {
@@ -2372,24 +2286,8 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
-  "accountExportEverything": "Todos mis datos (JSON)",
+  "accountExportEverything": "Todos mis datos",
   "accountExportUnsupported": "Este servidor aún no ofrece exportar todos tus datos.",
-  "accountExportCSV": "Exportar gastos (CSV)",
-  "@accountExportCSV": {
-    "description": "Menu row: export expenses as CSV"
-  },
-  "accountShareJSON": "Compartir gastos (JSON)",
-  "@accountShareJSON": {
-    "description": "Menu row: share expenses as JSON"
-  },
-  "accountCopyJSON": "Copiar gastos (JSON)",
-  "@accountCopyJSON": {
-    "description": "Menu row: copy expenses JSON"
-  },
-  "accountJSONCopied": "Gastos en JSON copiados al portapapeles",
-  "@accountJSONCopied": {
-    "description": "Snackbar when JSON is copied"
-  },
   "accountCreateAccountTitle": "Crea tu cuenta",
   "@accountCreateAccountTitle": {
     "description": "Bottom sheet title for account creation"
@@ -2434,26 +2332,6 @@
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
   },
-  "notificationsMarkAllRead": "Marcar como leídas",
-  "@notificationsMarkAllRead": {
-    "description": "Button to mark all notifications read"
-  },
-  "notificationsFailedLoad": "No se pudieron cargar tus notificaciones. Revisa la conexión y vuelve a intentarlo.",
-  "@notificationsFailedLoad": {
-    "description": "Error when notifications fail to load"
-  },
-  "notificationsFailedLoadMore": "No se pudieron cargar las notificaciones anteriores. Inténtalo de nuevo en un momento.",
-  "@notificationsFailedLoadMore": {
-    "description": "Error when notification pagination fails"
-  },
-  "notificationsFailedMarkAllRead": "No se pudieron marcar como leídas. Inténtalo de nuevo en un momento.",
-  "@notificationsFailedMarkAllRead": {
-    "description": "Error when mark-all-read fails"
-  },
-  "notificationsFailedMarkRead": "No se pudo marcar como leída.",
-  "@notificationsFailedMarkRead": {
-    "description": "Error when marking single notification fails"
-  },
   "notificationsNoHouseholdDesc": "Crea un hogar o únete a uno para recibir notificaciones.",
   "@notificationsNoHouseholdDesc": {
     "description": "No-household description for notifications"
@@ -2475,18 +2353,10 @@
       }
     }
   },
-  "notificationsSectionToday": "Hoy",
-  "notificationsSectionYesterday": "Ayer",
-  "notificationsSectionEarlier": "Anteriores",
   "notificationsTimeNow": "ahora",
   "notificationsTimeMinutes": "{minutes} min",
   "notificationsTimeHours": "{hours} h",
-  "notificationsTimeDays": "{days} d",
-  "notifPrefAppBarTitle": "Preferencias de avisos",
-  "@notifPrefAppBarTitle": {
-    "description": "AppBar title for notification preferences"
-  },
-  "notifPrefFailedLoad": "No se pudieron cargar las preferencias de notificaciones.",
+  "notifPrefFailedLoad": "No se pudieron cargar las preferencias de notificaciones",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
   },
@@ -2745,10 +2615,6 @@
   "scanReviewAddToWhichList": "¿Añadir a qué lista?",
   "@scanReviewAddToWhichList": {
     "description": "Bottom sheet title for list picker"
-  },
-  "scanReviewNewListOption": "Nueva lista…",
-  "@scanReviewNewListOption": {
-    "description": "Option to create a new list"
   },
   "scanReviewScannedList": "Lista escaneada",
   "@scanReviewScannedList": {
@@ -3149,119 +3015,34 @@
   "passwordStrengthStrong": "Fuerte",
   "checkToggleChecked": "Marcado",
   "checkToggleNotChecked": "No marcado",
-  "activityAddedToNamedList": "Añadido a {list}: {name} · {when}",
-  "activityAddedItemToList": "Un artículo añadido a una lista · {when}",
-  "@activityAddedItemToList": {
-    "description": "Activity: generic item added to list",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAddedToList": "Añadido a una lista: {name} · {when}",
-  "@activityAddedToList": {
-    "description": "Activity: item added to list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChore": "Hecho: {name} · {when}",
-  "@activityCompletedChore": {
-    "description": "Activity: chore completed",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChoreGeneric": "Una tarea hecha · {when}",
-  "@activityCompletedChoreGeneric": {
-    "description": "Activity: generic chore completed",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpense": "Gasto añadido: {name} · {when}",
-  "activityChangedExpenseAmount": "Gasto cambiado: {name}, de {before} a {after} · {when}",
-  "activityEditedExpense": "Gasto cambiado: {name} · {when}",
-  "activityEditedExpenseGeneric": "Un gasto cambiado · {when}",
-  "@activityLoggedExpense": {
-    "description": "Activity: expense logged",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpenseGeneric": "Un gasto añadido · {when}",
-  "@activityLoggedExpenseGeneric": {
-    "description": "Activity: generic expense logged",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityAddedToNamedList": "Añadido a {list}: {name}",
+  "activityAddedItemToList": "Un artículo añadido a una lista",
+  "@activityAddedItemToList": {"description":"Activity: generic item added to list"},
+  "activityAddedToList": "Añadido a una lista: {name}",
+  "@activityAddedToList": {"description":"Activity: item added to list","placeholders":{"name":{"type":"String"}}},
+  "activityCompletedChore": "Hecho: {name}",
+  "@activityCompletedChore": {"description":"Activity: chore completed","placeholders":{"name":{"type":"String"}}},
+  "activityCompletedChoreGeneric": "Una tarea hecha",
+  "@activityCompletedChoreGeneric": {"description":"Activity: generic chore completed"},
+  "activityLoggedExpense": "Gasto añadido: {name}",
+  "activityChangedExpenseAmount": "Gasto cambiado: {name}, de {before} a {after}",
+  "activityEditedExpense": "Gasto cambiado: {name}",
+  "activityEditedExpenseGeneric": "Un gasto cambiado",
+  "@activityLoggedExpense": {"description":"Activity: expense logged","placeholders":{"name":{"type":"String"}}},
+  "activityLoggedExpenseGeneric": "Un gasto añadido",
+  "@activityLoggedExpenseGeneric": {"description":"Activity: generic expense logged"},
   "activityMember": "Miembro",
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "activityPlannedMeal": "Comida planeada: {name} · {when}",
-  "@activityPlannedMeal": {
-    "description": "Activity: meal planned",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipe": "Receta guardada: {name} · {when}",
-  "@activitySavedRecipe": {
-    "description": "Activity: recipe saved",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipeGeneric": "Una receta guardada · {when}",
-  "@activitySavedRecipeGeneric": {
-    "description": "Activity: generic recipe saved",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityUpdatedMealPlan": "Plan de comidas actualizado · {when}",
-  "@activityUpdatedMealPlan": {
-    "description": "Activity: meal plan updated",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityPlannedMeal": "Comida planeada: {name}",
+  "@activityPlannedMeal": {"description":"Activity: meal planned","placeholders":{"name":{"type":"String"}}},
+  "activitySavedRecipe": "Receta guardada: {name}",
+  "@activitySavedRecipe": {"description":"Activity: recipe saved","placeholders":{"name":{"type":"String"}}},
+  "activitySavedRecipeGeneric": "Una receta guardada",
+  "@activitySavedRecipeGeneric": {"description":"Activity: generic recipe saved"},
+  "activityUpdatedMealPlan": "Plan de comidas actualizado",
+  "@activityUpdatedMealPlan": {"description":"Activity: meal plan updated"},
   "activityYou": "Tú",
   "@activityYou": {
     "description": "Display name for current user in activity feed"
@@ -3985,7 +3766,7 @@
   "@expenseDetailView": {
     "description": "View action label"
   },
-  "hubActivityEmpty": "Aún no hay actividad.\nAquí aparecerá lo que pase en tu hogar.",
+  "hubActivityEmpty": "Aún no hay actividad",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -4273,13 +4054,9 @@
   "@sheetCreateListTypeTodo": {
     "description": "Type option: to-do list"
   },
-  "sheetExpenseDetailSplits": "Reparto",
+  "sheetExpenseDetailSplits": "Partes",
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
-  },
-  "sheetExpenseDetailTitle": "Detalles del gasto",
-  "@sheetExpenseDetailTitle": {
-    "description": "Sheet title for expense detail"
   },
   "sheetFailedChangesDescription": "Estos cambios no se pudieron guardar. Puedes volver a intentarlo o descartarlos.",
   "@sheetFailedChangesDescription": {
@@ -4441,12 +4218,7 @@
       }
     }
   },
-  "sheetGroupSettingsMembersLabel": "Miembros",
   "sheetGroupSettingsFormerMembersLabel": "Antiguos miembros",
-  "sheetGroupSettingsFormerMember": "Ya no forma parte del hogar",
-  "@sheetGroupSettingsMembersLabel": {
-    "description": "Section label for household members"
-  },
   "sheetGroupSettingsName": "Nombre del hogar",
   "@sheetGroupSettingsName": {
     "description": "Name input label"
@@ -4458,15 +4230,6 @@
   "sheetGroupSettingsRemoveMemberConfirm": "¿Quitar a {name} de este hogar?",
   "@sheetGroupSettingsRemoveMemberConfirm": {
     "description": "Confirmation dialog body for removing a member",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "sheetGroupSettingsRemoveMemberTooltip": "Quitar a {name}",
-  "@sheetGroupSettingsRemoveMemberTooltip": {
-    "description": "Tooltip to remove a member",
     "placeholders": {
       "name": {
         "type": "String"
@@ -4680,10 +4443,8 @@
   "featureBoardBannerBody": "Consulta en qué trabajamos, propón ideas y vota las funciones que más te importan.",
   "featureBoardBannerAction": "Abrir tablero",
   "featureBoardAdd": "Añadir una solicitud",
-  "featureBoardIntroTitle": "Creado con tus ideas",
   "featureBoardIntroBody": "Vota las ideas que más quieres, informa de lo que falla y sigue en qué estamos trabajando.",
   "featureBoardLoadFailed": "No se pudo cargar el tablero",
-  "featureBoardTryAgain": "Comprueba tu conexión e inténtalo de nuevo.",
   "featureBoardNoFeaturesTitle": "Todavía no hay ideas",
   "featureBoardNoFeaturesBody": "Sé la primera persona en proponer algo que mejore mitlist.",
   "featureBoardNewTitle": "Nueva solicitud",
@@ -4744,7 +4505,6 @@
   "weeklySummaryEmptyTitle": "Una semana tranquila",
   "weeklySummaryEmptyBody": "No se registró nada en los últimos siete días. Añade algo y aparecerá aquí la semana que viene.",
   "weeklySummaryLoadFailed": "No se pudo cargar tu semana",
-  "weeklySummaryTryAgain": "Comprueba tu conexión e inténtalo de nuevo.",
   "recipeCreationSharedWithHousehold": "Todos en {name} pueden encontrar y usar esta receta.",
   "recipeCreationNoHousehold": "Únete a un hogar para compartir recetas con quienes cocinas.",
   "recipeDetailShareTooltip": "Compartir receta",
@@ -4763,8 +4523,6 @@
   "recipeQuickCookbooksDesc": "{count, plural, =0{Agrupa tus recetas} =1{{count} recetario} other{{count} recetarios}}",
   "recipeQuickMealPlan": "Plan de comidas",
   "recipeQuickMealPlanDesc": "{count, plural, =0{Planifica la semana} =1{{count} comida esta semana} other{{count} comidas esta semana}}",
-  "recipeSortChip": "Orden: {label}",
-  "recipeFiltersClear": "Borrar filtros",
   "cookbooksShareWithHousehold": "Compartir con el hogar",
   "cookbooksShareWithHouseholdDesc": "Todos en {name} pueden ver este recetario y añadirle recetas.",
   "cookbooksPersonalDesc": "Solo tú puedes ver este recetario.",
@@ -4785,7 +4543,7 @@
   "openInAppButton": "Abrir en mitlist",
   "recipeShareCopied": "Enlace copiado",
   "recipeShareSubject": "{title} en mitlist",
-  "accountExportCalendar": "Exportar calendario (.ics)",
+  "accountExportCalendar": "Calendario",
   "billingAutoRenewDisclosure": "El pago se carga a tu cuenta de la tienda. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes de que termine el periodo actual. Gestiónala o cancélala en tu cuenta de App Store o Google Play.",
   "billingProcessing": "Procesando tu compra…",
   "billingPurchased": "Premium está activo. Gracias.",
@@ -4812,7 +4570,6 @@
   "homeAssistantFinanceAccess": "Incluir datos financieros",
   "homeAssistantHouseholds": "Hogares",
   "homeAssistantLastUsed": "Último uso: {date}",
-  "homeAssistantLoadFailed": "No se pudieron cargar las conexiones de Home Assistant.",
   "homeAssistantNeverUsed": "Sin usar",
   "homeAssistantNoConnections": "Aún no hay conexiones de Home Assistant.",
   "homeAssistantPermissions": "Permisos",
@@ -4953,7 +4710,6 @@
   "shoppingTripCreateList": "Crear una lista de la compra",
   "mealPlanAddRecipe": "Añadir una receta",
   "mealPlanImportRecipe": "Importar desde un enlace",
-  "calendarLongPressHint": "En la vista Mes, mantén pulsado un día para añadir algo en él.",
   "emptyStateSuggestionsTitle": "O empieza con una de estas",
   "choreGuessedFromName": "Por el nombre: {what}",
   "choreEffortLabel": "Esfuerzo",
@@ -4974,16 +4730,11 @@
   "listSuggestionSupplies": "Cosas de casa",
   "listSuggestionTodo": "Pendientes",
   "needsYouTitle": "Te toca",
-  "needsYouKindChore": "Tarea",
-  "needsYouKindMoney": "Dinero",
-  "needsYouKindList": "Lista",
-  "needsYouKindReminder": "Recordatorio",
   "needsYouDueToday": "Toca hoy",
   "needsYouReminderAt": "Hoy a las {time}",
   "needsYouSettle": "Saldar",
   "needsYouOpen": "Abrir",
   "needsYouAllCaughtUp": "Todo al día",
-  "needsYouAllCaughtUpDesc": "Ahora mismo no tienes nada pendiente.",
   "needsYouLoadError": "No se pudo cargar lo que te toca.",
   "authOnboardingCurrency": "Moneda: {code}",
   "authOnboardingNameSuggestion": "Casa de {name}",
@@ -5006,9 +4757,9 @@
   "inviteJoinNameHint": "Como te llaman en casa",
   "inviteJoinHousehold": "Unirse a {household}",
   "inviteJoinGuestNote": "Sin correo ni contraseña. Puedes añadirlos más tarde.",
-  "activityMemberJoined": "Ahora en el hogar · {when}",
-  "activityMemberRejoined": "De vuelta en el hogar · {when}",
-  "activityMemberLeft": "Salida del hogar · {when}",
+  "activityMemberJoined": "Ahora en el hogar",
+  "activityMemberRejoined": "De vuelta en el hogar",
+  "activityMemberLeft": "Salida del hogar",
   "appAreasTitle": "Lo que usas",
   "appAreasBody": "Ocultar una parte no borra nada. Si alguien añade un gasto contigo o te toca una tarea, esa parte aparece igualmente.",
   "appAreasAll": "Todo",
@@ -5215,9 +4966,8 @@
   "calendarShareHintAction": "Compartir mi calendario",
   "sharedCalendarsTitle": "Calendarios compartidos",
   "sharedCalendarsAccountRowValue": "Muestra al hogar cuándo estás ocupado",
-  "sharedCalendarsIntro": "Conecta tus calendarios para que tu hogar vea cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas abajo para un hogar.",
+  "sharedCalendarsIntro": "Tu hogar ve cuándo estás ocupado o fuera. No se comparte nada hasta que lo elijas.",
   "sharedCalendarsNoHouseholds": "Únete a un hogar o crea uno para compartir un calendario.",
-  "sharedCalendarsEmpty": "Aún no hay calendarios conectados.",
   "sharedCalendarsKindThisPhone": "En este teléfono",
   "sharedCalendarsKindOtherPhone": "En otro teléfono",
   "sharedCalendarsKindLink": "Enlace de calendario",
@@ -5238,8 +4988,8 @@
   "sharedCalendarsExplainNone": "{household} no ve nada de este calendario.",
   "sharedCalendarsAdd": "Añadir un calendario",
   "sharedCalendarsAddPhone": "Calendarios de este teléfono",
-  "sharedCalendarsAddPhoneDesc": "Todas las cuentas de este teléfono: Google, iCloud, Outlook y más. Se leen en el teléfono; solo sale lo que compartes.",
-  "sharedCalendarsAddLinkDesc": "Pega un enlace iCal privado de Google, iCloud u Outlook. Funciona en todos los dispositivos.",
+  "sharedCalendarsAddPhoneDesc": "Google, iCloud, Outlook y más. Solo lo que compartes sale del móvil.",
+  "sharedCalendarsAddLinkDesc": "Un enlace iCal privado de Google, iCloud u Outlook.",
   "sharedCalendarsAddedNotShared": "Calendario añadido. Elige abajo qué ve cada hogar.",
   "sharedCalendarsPhoneDefaultName": "Este teléfono",
   "sharedCalendarsPermissionDeniedTitle": "El acceso al calendario está desactivado",
@@ -5249,8 +4999,8 @@
   "sharedCalendarsRenameTitle": "Cambiar nombre",
   "sharedCalendarsRemoveTitle": "¿Quitar {name}?",
   "sharedCalendarsRemoveBody": "Sus eventos desaparecen de todos los calendarios del hogar. Tu calendario no cambia.",
-  "sharedCalendarsUpcomingTitle": "Próximos eventos",
-  "sharedCalendarsUpcomingIntro": "Lo que ve tu hogar de tus próximas dos semanas. Toca un evento para ocultarlo o mostrar más o menos. Un evento repetido cuenta como uno.",
+  "sharedCalendarsUpcomingTitle": "Lo que ve el hogar",
+  "sharedCalendarsUpcomingIntro": "Tus próximas dos semanas. Toca un evento para mostrar más o menos.",
   "sharedCalendarsUpcomingFailed": "No se pudieron cargar los próximos eventos.",
   "sharedCalendarsUpcomingEmpty": "No hay próximos eventos en tus calendarios compartidos.",
   "sharedCalendarsSeesDetails": "{households}: título y hora",
@@ -5292,7 +5042,7 @@
   "calendarWhosAroundFreeFrom": "Libre desde las {time}",
   "calendarWhosAroundBusyUntil": "Ocupado hasta las {time}",
   "calendarWhosAroundBusyFrom": "Ocupado desde las {time}",
-  "calendarWhosAroundNotSharing": "No comparte ningún calendario",
+  "calendarWhosAroundNotSharing": "Sin datos",
   "calendarWhosAroundEveningAll": "Todos están libres toda la noche",
   "calendarWhosAroundSharersEveningAll": "Todos los que comparten están libres toda la noche",
   "calendarWhosAroundEveningFrom": "Todos están libres desde las {time}",
@@ -5336,7 +5086,7 @@
   "expenseReceiptUploading": "Subiendo tique…",
   "expenseReceiptUploadFailed": "El tique no se subió",
   "needsYouPaidYou": "{name} te pagó {amount}",
-  "needsYouPaidYouDetail": "Confírmalo cuando lo hayas recibido",
+  "needsYouPaidYouDetail": "¿Te ha llegado?",
   "needsYouPaidYouConfirmed": "Confirmado: {name} te pagó {amount}",
   "shoppingTripItemsDone": "{count, plural, =1{Compra hecha, {count} artículo} other{Compra hecha, {count} artículos}}",
   "scanReviewAddItems": "{count, plural, =1{Añadir {count} artículo} other{Añadir {count} artículos}}",
@@ -5411,6 +5161,7 @@
   "choreNotDoneYet": "Sin hacer todavía",
   "choreWhyAlwaysYou": "Esta siempre es tuya.",
   "choreWhyAlways": "Esta siempre la hace {name}.",
+  "choreWhyRoundYou": "Va por turnos y ahora te toca a ti.",
   "choreWhyRound": "Va por turnos y ahora le toca a {name}.",
   "choreWhyLeastYou": "Le toca a quien ha tenido menos que hacer últimamente. Esta vez, a ti.",
   "choreWhyLeast": "Le toca a quien ha tenido menos que hacer últimamente. Esta vez, a {name}.",
@@ -5463,7 +5214,6 @@
   "expenseEditSaved": "Gasto actualizado",
   "expenseEditSplitNeedsServerUpdate": "El reparto se podrá cambiar cuando este servidor se actualice.",
   "balanceExplainTitle": "Cómo se forma tu saldo",
-  "balanceExplainLink": "Ver el detalle",
   "balanceExplainEarlier": "Gastos y pagos anteriores",
   "balanceExplainWaiting": "Cuenta cuando se sincronice",
   "balanceExplainYouPaidOn": "Pagaste tú · {date}",
@@ -5476,13 +5226,11 @@
   "splitByItemLineParts": "Por artículo · {parts}",
   "splitByItemHint": "Toca los nombres para decir de quién es cada artículo. Un artículo es de todos hasta que lo cambies.",
   "monthSpendingTitle": "Gastos",
-  "monthSpendingLink": "Gastado este mes · {amount}",
-  "monthSpendingLinkPlain": "Gastos de este mes",
   "monthSpendingLastMonth": "{amount} el mes anterior",
   "monthSpendingNothing": "Nada gastado en {month}",
   "monthSpendingPrevious": "Mes anterior",
   "monthSpendingNext": "Mes siguiente",
-  "repeatingRow": "{count, plural, =1{Recurrente · 1 factura} other{Recurrente · {count} facturas}}",
+  "repeatingRow": "Recurrente",
   "splitByItemEveryone": "Todos",
   "splitByItemSomeMore": "{names} +{more}",
   "repeatOfferMonthly": "Añadido cada mes últimamente",
@@ -5540,7 +5288,6 @@
   "recipeDuplicateOpen": "Abrirla",
   "needsYouDueTomorrow": "Para mañana",
   "needsYouTomorrow": "Mañana",
-  "needsYouKindBill": "Factura",
   "needsYouBillDueToday": "{amount} · vence hoy",
   "needsYouBillDueTomorrow": "{amount} · vence mañana",
   "needsYouBillDueOn": "{amount} · vence el {weekday}",
@@ -5554,10 +5301,9 @@
   "memberSearchNoMatch": "Nadie con ese nombre",
   "memberListShowAll": "Mostrar los {count}",
   "memberListShowFewer": "Mostrar menos",
-  "sheetGroupSettingsFormerMembersCount": "Antiguos miembros ({count})",
   "expenseCreationSplitEveryone": "Todos",
   "expenseCreationSplitNoOne": "Nadie",
-  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 más no comparte calendario} other{{count} más no comparten calendario}}",
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Sin datos de 1 más} other{Sin datos de {count} más}}",
   "weekStoryTitle": "Tu semana en casa",
   "weekStoryLastWeek": "La semana pasada: {parts}.",
   "weekStoryThisWeek": "Esta semana: {parts}.",
@@ -5603,24 +5349,23 @@
   "notificationMemberClaimBody": "{actorName} dice que la cuenta de invitado {guestName} en {groupName} era suya, en otro teléfono. Di si es cierto en los ajustes del hogar.",
   "notificationMemberClaimYouTitle": "¿Sigues siendo tú?",
   "notificationMemberClaimYouBody": "{actorName} dice que esta cuenta de invitado en {groupName} era suya. Si es tuya, abre mitlist y seguirá siendo tuya.",
-  "recurringSplitEveryone": "Dividido entre todos los que viven aquí",
-  "activityAddedManyToList": "{count, plural, =1{1 cosa añadida} other{{count} cosas añadidas}} a {list} · {when}",
-  "activityTickedOff": "Tachado en {list}: {name} · {when}",
-  "activityTickedOffMany": "{count, plural, =1{1 cosa tachada} other{{count} cosas tachadas}} en {list} · {when}",
-  "activityDeletedExpense": "Gasto eliminado: {name} ({amount}) · {when}",
-  "activityDeletedExpenseGeneric": "Un gasto eliminado · {when}",
-  "activityPaid": "Pagado {amount} a {name} · {when}",
-  "activityConfirmedPaymentFrom": "Confirmado: {amount} de {name} · {when}",
-  "activityConfirmedPaymentTo": "Confirmado: {amount} pagados a {name} · {when}",
-  "activityDeclinedPaymentFrom": "Rechazado: {amount} de {name} · {when}",
-  "activityDeclinedPaymentTo": "Rechazado: {amount} pagados a {name} · {when}",
+  "activityAddedManyToList": "{count, plural, =1{1 cosa añadida} other{{count} cosas añadidas}} a {list}",
+  "activityTickedOff": "Tachado en {list}: {name}",
+  "activityTickedOffMany": "{count, plural, =1{1 cosa tachada} other{{count} cosas tachadas}} en {list}",
+  "activityDeletedExpense": "Gasto eliminado: {name} ({amount})",
+  "activityDeletedExpenseGeneric": "Un gasto eliminado",
+  "activityPaid": "Pagado {amount} a {name}",
+  "activityConfirmedPaymentFrom": "Confirmado: {amount} de {name}",
+  "activityConfirmedPaymentTo": "Confirmado: {amount} pagados a {name}",
+  "activityDeclinedPaymentFrom": "Rechazado: {amount} de {name}",
+  "activityDeclinedPaymentTo": "Rechazado: {amount} pagados a {name}",
   "activityYouObject": "ti",
-  "activitySkippedChore": "Turno saltado: {name} · {when}",
-  "activityMovedChore": "Pasado al {day}: {name} · {when}",
-  "activityHandedOnChore": "Pasado a {person}: {name} · {when}",
-  "activityHandedOnChoreToYou": "Te pasó {name} · {when}",
-  "activityPinnedNote": "Nota fijada: {text} · {when}",
-  "activityPinnedNoteGeneric": "Una nota fijada · {when}",
+  "activitySkippedChore": "Turno saltado: {name}",
+  "activityMovedChore": "Pasado al {day}: {name}",
+  "activityHandedOnChore": "Pasado a {person}: {name}",
+  "activityHandedOnChoreToYou": "Te pasó {name}",
+  "activityPinnedNote": "Nota fijada: {text}",
+  "activityPinnedNoteGeneric": "Una nota fijada",
   "hubActivitySeeAll": "Ver todo",
   "activityFeedLoadMoreError": "No se ha podido cargar más.",
   "tabIntroMoney": "¿Has pagado algo para la casa? Añádelo y se reparte solo.",
@@ -5661,7 +5406,6 @@
   "saveAccountBody": "Guarda tu cuenta para poder volver a entrar desde un móvil nuevo. Tus listas se quedan como están.",
   "handoverTitle": "mitlist en otro dispositivo",
   "handoverPageTitle": "Otro dispositivo",
-  "handoverRowValue": "Tu móvil u ordenador, y sigues siendo {name}",
   "handoverIntroPhoneBrowser": "Instala la app, vuelve aquí y ábrela. Sigues como {name}, con todo lo que tienes aquí.",
   "handoverIntroScan": "Escanea esto con la cámara de tu móvil. Allí sigues como {name}, con todo lo que tienes aquí.",
   "handoverIntroApp": "En un ordenador, abre {address}, elige «{signIn}» y luego «{device}», y escribe este código.",
@@ -5754,15 +5498,15 @@
   "formerMoneyPayments": "Pagos",
   "formerMoneyExpenses": "Gastos en los que estás",
   "formerHouseholdsSection": "Hogares que has dejado",
-  "activityRemovedMember": "{person} ya no está en el hogar · {when}",
-  "activityRestoredMember": "{person} vuelve a estar en el hogar · {when}",
-  "activityAskedMovedOut": "Aviso: {person} se ha mudado · {when}",
-  "activityAskedMovedOutYou": "Dijo que te has mudado · {when}",
-  "activityStillLivesHere": "Todavía aquí · {when}",
-  "activityMovedOutWithdrawn": "{person} se queda al final · {when}",
-  "activityHouseholdRenamed": "Nuevo nombre del hogar: {name} · {when}",
-  "activityHouseholdEdited": "Ajustes del hogar cambiados · {when}",
-  "activitySectionEdited": "Sección cambiada: {name} · {when}",
+  "activityRemovedMember": "{person} ya no está en el hogar",
+  "activityRestoredMember": "{person} vuelve a estar en el hogar",
+  "activityAskedMovedOut": "Aviso: {person} se ha mudado",
+  "activityAskedMovedOutYou": "Dijo que te has mudado",
+  "activityStillLivesHere": "Todavía aquí",
+  "activityMovedOutWithdrawn": "{person} se queda al final",
+  "activityHouseholdRenamed": "Nuevo nombre del hogar: {name}",
+  "activityHouseholdEdited": "Ajustes del hogar cambiados",
+  "activitySectionEdited": "Sección cambiada: {name}",
   "memberClaimAction": "Era yo",
   "memberClaimTakeBack": "Retirar",
   "memberClaimReview": "Revisar",
@@ -5803,8 +5547,8 @@
   "thatWasMeSeenRecently": "{guest} usó mitlist en la última hora: esa cuenta sigue en uso.",
   "thatWasMeReturned": "{guest} ha usado mitlist desde entonces: es otra persona.",
   "thatWasMeRefusedRecently": "Alguien del hogar dijo que no sobre {guest} hace poco. Puedes volver a preguntar en un mes.",
-  "activityClaimedMember": "«Era yo»: {person} · {when}",
-  "activityMergedMember": "La misma persona que {person} · {when}",
+  "activityClaimedMember": "«Era yo»: {person}",
+  "activityMergedMember": "La misma persona que {person}",
   "accountGuestSaveRow": "Guardar tu cuenta",
   "accountSwitchHousehold": "Cambiar de hogar",
   "accountNotificationsRow": "Notificaciones",
@@ -5959,6 +5703,18 @@
   "serverCheckOn": "Activado.",
   "serverCheckOff": "Desactivado.",
   "serverCheckUnknown": "No se pudo comprobar ahora.",
+  "listSortLastUsed": "Último uso",
+  "listOlder": "{count, plural, =1{1 lista anterior} other{{count} listas anteriores}}",
+  "repeatingBills": "{count, plural, =1{1 factura} other{{count} facturas}}",
+  "accountExportExpenses": "Gastos",
+  "memberMenuLabel": "Más sobre {name}",
+  "memberStayMenu": "Fijar el último día",
+  "notifPrefAppBarTitle": "Push y correo",
+  "shoppingTripOtherLists": "En otras listas",
+  "hubActivityEmptyDesc": "Aquí verás lo que pasa en tu hogar.",
+  "loadErrorPage": "No se ha podido cargar",
+  "loadErrorNotifications": "No se han podido cargar tus notificaciones",
+  "householdMembersHeading": "Miembros",
   "outboxOpThankForChore": "Dar las gracias",
   "choreNoteEmpty": "¿Qué hay que hacer en casa?",
   "choreNoteMine": "Hoy te toca: {chores}.",
@@ -5994,7 +5750,6 @@
   "choreYouDidFor": "Tú, por {other}",
   "choreThanksFrom": "Gracias de {names}",
   "choreLatelyEmpty": "Todavía nada.",
-  "choreWhyRoundYou": "Va por turnos y ahora te toca a ti.",
   "choreComingEmpty": "No hay nada más previsto.",
   "choreWhoAlwaysYou": "Siempre tú",
   "chorePutOutOn": "Sacar el {day}",

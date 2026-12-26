@@ -23,7 +23,6 @@ import '../../utils/friendly_error.dart';
 import '../../utils/join_names.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
@@ -35,6 +34,11 @@ import '../../widgets/calendar_tour.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/day_heading.dart';
+import '../../widgets/row_group.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/chip.dart';
+import '../../widgets/load_error_state.dart';
 
 /// What the owner picks for a calendar in one household: the first choice
 /// offered is busy only; "not shared" is the default.
@@ -793,15 +797,11 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
               ),
             ),
           ),
-        final Object error => _ErrorState(error: error, onRetry: _load),
-        null => ListView(
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            children: const [
-              AppSkeleton(width: double.infinity, height: 120),
-              SizedBox(height: MitlistSpacing.md),
-              AppSkeleton(width: double.infinity, height: 120),
-            ],
+        final Object error => LoadErrorState(
+            message: friendlyErrorMessage(error, l10n),
+            onRetry: _load,
           ),
+        null => const RowsSkeleton(),
       };
     } else {
       final anyShared =
@@ -816,37 +816,20 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.sharedCalendarsIntro,
-                  style: theme.textTheme.bodyMedium),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: AppButton(
-                  key: const ValueKey('shared-calendars-show-me-how'),
-                  text: l10n.sharedCalendarsShowMeHow,
-                  icon: const AppIcon(name: 'lightbulb', size: 18),
-                  size: AppButtonSize.sm,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => _runTour(replay: true),
-                ),
-              ),
+              // What this is, until a calendar is there to show it.
+              if (connections.isEmpty) ...[
+                Text(l10n.sharedCalendarsIntro,
+                    style: theme.textTheme.bodyMedium),
+                const SizedBox(height: MitlistSpacing.md),
+              ],
               if (groups.isEmpty) ...[
-                const SizedBox(height: MitlistSpacing.sm),
                 Text(
                   l10n.sharedCalendarsNoHouseholds,
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.error),
                 ),
+                const SizedBox(height: MitlistSpacing.md),
               ],
-              const SizedBox(height: MitlistSpacing.lg),
-              if (connections.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-                  child: Text(
-                    l10n.sharedCalendarsEmpty,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ),
               for (final c in connections) ...[
                 _ConnectionCard(
                   isExpanded: _isExpanded,
@@ -867,7 +850,7 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
                   firstCalendarKey:
                       c.id == firstCalendarConnection ? _choicesKey : null,
                 ),
-                const SizedBox(height: MitlistSpacing.md),
+                const SizedBox(height: MitlistSpacing.lg),
               ],
               _AddCard(
                 key: _addKey,
@@ -900,7 +883,15 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.sharedCalendarsTitle,
-        showStandardActions: false,
+        actions: [
+          if (connections != null)
+            IconButton(
+              key: const ValueKey('shared-calendars-show-me-how'),
+              tooltip: l10n.sharedCalendarsShowMeHow,
+              icon: const AppIcon(name: 'lightbulb', size: 24),
+              onPressed: () => _runTour(replay: true),
+            ),
+        ],
       ),
       body: body,
     );
@@ -942,39 +933,6 @@ class _RenameFieldState extends State<_RenameField> {
       label: widget.label,
       maxLength: 60,
       onChanged: widget.onChanged,
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.error, required this.onRetry});
-
-  final Object error;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              friendlyErrorMessage(error, l10n),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.commonRetry,
-              variant: AppButtonVariant.outline,
-              onPressed: onRetry,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -1032,108 +990,108 @@ class _ConnectionCard extends StatelessWidget {
             : syncedLabel(synced, l10n, localeName);
     final error = connection.error;
 
-    return AppCard(
+    return Column(
       key: ValueKey('calendar-connection-${connection.id}'),
-      variant: AppCardVariant.outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AppIcon(
-                name: connection.isDevice ? 'devicePhoneMobile' : 'link',
-                color: cs.onSurfaceVariant,
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
                       connection.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium,
                     ),
-                    Text(
-                      '$kind · $syncText',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              if (onSync != null)
-                IconButton(
-                  icon: const AppIcon(name: 'arrowPath'),
-                  tooltip: l10n.sharedCalendarsSyncNow,
-                  onPressed: syncing ? null : onSync,
-                ),
-              IconButton(
-                icon: const AppIcon(name: 'pencil'),
-                tooltip: l10n.commonRename,
-                onPressed: onRename,
-              ),
-              IconButton(
-                icon: AppIcon(name: 'trashOutline', color: cs.error),
-                tooltip: l10n.commonRemove,
-                onPressed: onRemove,
-              ),
-            ],
-          ),
-          if (error != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppIcon(name: 'alertCircleOutline', size: 16, color: cs.error),
-                const SizedBox(width: MitlistSpacing.xs),
-                Expanded(
-                  child: Text(
-                    connectionErrorText(error, l10n),
-                    style: theme.textTheme.bodySmall?.copyWith(color: cs.error),
                   ),
+                  Text(
+                    '$kind · $syncText',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuButton<VoidCallback>(
+              key: ValueKey('calendar-connection-menu-${connection.id}'),
+              tooltip: l10n.memberMenuLabel(connection.name),
+              icon:
+                  AppIcon(name: 'ellipsisVertical', color: cs.onSurfaceVariant),
+              onSelected: (run) => run(),
+              itemBuilder: (_) => [
+                if (onSync case final sync?)
+                  PopupMenuItem(
+                    value: sync,
+                    enabled: !syncing,
+                    child: Text(l10n.sharedCalendarsSyncNow),
+                  ),
+                PopupMenuItem(value: onRename, child: Text(l10n.commonRename)),
+                PopupMenuItem(
+                  value: onRemove,
+                  child: Text(l10n.commonRemove,
+                      style: TextStyle(color: cs.error)),
                 ),
               ],
             ),
           ],
-          if (connection.isDevice && !isThisPhone) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              l10n.sharedCalendarsOtherPhoneNote,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ],
-          if (iosNote) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            const IosPrivacyNote(key: ValueKey('connection-ios-note')),
-          ],
-          if (connection.calendars.isEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              l10n.sharedCalendarsNoCalendars,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ],
-          for (final (i, cal) in connection.calendars.indexed) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            _CalendarShares(
-              key: i == 0 ? firstCalendarKey : null,
-              privateFlag: !iosNote,
-              calendar: cal,
-              groups: groups,
-              saving: savingCalendars.contains(cal.id),
-              onShare: (groupId, choice) => onShare(cal, groupId, choice),
-              expanded: isExpanded(connection, cal),
-              onToggle: () => onToggleCalendar(connection, cal),
-            ),
-          ],
+        ),
+        if (error != null) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppIcon(name: 'alertCircleOutline', size: 16, color: cs.error),
+              const SizedBox(width: MitlistSpacing.xs),
+              Expanded(
+                child: Text(
+                  connectionErrorText(error, l10n),
+                  style: theme.textTheme.bodySmall?.copyWith(color: cs.error),
+                ),
+              ),
+            ],
+          ),
         ],
-      ),
+        if (connection.isDevice && !isThisPhone) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Text(
+            l10n.sharedCalendarsOtherPhoneNote,
+            style:
+                theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ],
+        if (iosNote) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          const IosPrivacyNote(key: ValueKey('connection-ios-note')),
+        ],
+        if (connection.calendars.isEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Text(
+            l10n.sharedCalendarsNoCalendars,
+            style:
+                theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ],
+        for (final (i, cal) in connection.calendars.indexed) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          _CalendarShares(
+            key: i == 0 ? firstCalendarKey : null,
+            privateFlag: !iosNote,
+            calendar: cal,
+            groups: groups,
+            saving: savingCalendars.contains(cal.id),
+            onShare: (groupId, choice) => onShare(cal, groupId, choice),
+            expanded: isExpanded(connection, cal),
+            onToggle: () => onToggleCalendar(connection, cal),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -1239,26 +1197,24 @@ class _CalendarShares extends StatelessWidget {
           for (final g in groups)
             Padding(
               padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: 84,
-                    child: Text(
+                  if (groups.length > 1) ...[
+                    Text(
                       g.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelLarge,
                     ),
-                  ),
-                  const SizedBox(width: MitlistSpacing.sm),
-                  Expanded(
-                    child: ShareSegmentedChoice(
-                      keyPrefix: 'share-${calendar.id}-${g.id}',
-                      household: g.name,
-                      value: shareChoiceOf(calendar, g.id),
-                      enabled: !saving,
-                      onChanged: (choice) => onShare(g.id, choice),
-                    ),
+                    const SizedBox(height: MitlistSpacing.xs),
+                  ],
+                  ShareChoiceChips(
+                    keyPrefix: 'share-${calendar.id}-${g.id}',
+                    household: g.name,
+                    value: shareChoiceOf(calendar, g.id),
+                    enabled: !saving,
+                    onChanged: (choice) => onShare(g.id, choice),
                   ),
                 ],
               ),
@@ -1294,6 +1250,10 @@ String calendarShareSummary(
   if (!groups.any((g) => calendar.shareFor(g.id) != null)) {
     return l10n.sharedCalendarsSummaryNotShared;
   }
+  // With one household its name says nothing.
+  if (groups.length == 1) {
+    return shareChoiceLabel(shareChoiceOf(calendar, groups.single.id), l10n);
+  }
   return [
     for (final g in groups)
       switch (shareChoiceOf(calendar, g.id)) {
@@ -1310,10 +1270,9 @@ String shareChoiceLabel(ShareChoice c, AppLocalizations l10n) => switch (c) {
       ShareChoice.none => l10n.sharedCalendarsShareNone,
     };
 
-/// Busy only / With titles / Not shared for one household, as one
-/// square segmented control (2px outline, the selected segment filled).
-class ShareSegmentedChoice extends StatelessWidget {
-  const ShareSegmentedChoice({
+/// Busy only / With titles / Not shared for one household.
+class ShareChoiceChips extends StatelessWidget {
+  const ShareChoiceChips({
     super.key,
     required this.keyPrefix,
     required this.household,
@@ -1331,55 +1290,23 @@ class ShareSegmentedChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: cs.outline),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, choice) in ShareChoice.values.indexed) ...[
-              if (i > 0)
-                VerticalDivider(width: 1, thickness: 1, color: cs.outline),
-              Expanded(
-                child: AppTap(
-                  selected: value == choice,
-                  label: '$household: ${shareChoiceLabel(choice, l10n)}',
-                  key: ValueKey('$keyPrefix-${choice.name}'),
-                  onTap: enabled
-                      ? () {
-                          if (value != choice) onChanged(choice);
-                        }
-                      : null,
-                  ink: true,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: MitlistSpacing.xs,
-                      vertical: MitlistSpacing.xs,
-                    ),
-                    color: value == choice ? cs.onSurface : null,
-                    child: Text(
-                      shareChoiceLabel(choice, l10n),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: value == choice ? cs.surface : cs.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return Wrap(
+      spacing: MitlistSpacing.sm,
+      runSpacing: MitlistSpacing.sm,
+      children: [
+        for (final choice in ShareChoice.values)
+          AppChip(
+            key: ValueKey('$keyPrefix-${choice.name}'),
+            label: shareChoiceLabel(choice, l10n),
+            semanticLabel: '$household: ${shareChoiceLabel(choice, l10n)}',
+            selected: value == choice,
+            onSelected: enabled
+                ? (_) {
+                    if (value != choice) onChanged(choice);
+                  }
+                : null,
+          ),
+      ],
     );
   }
 }
@@ -1401,47 +1328,25 @@ class _AddCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.sharedCalendarsAdd,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
+    return RowGroup(
+      title: l10n.sharedCalendarsAdd,
+      children: [
+        if (showPhone)
+          LinkRow(
+            key: const ValueKey('add-phone-calendars'),
+            icon: 'devicePhoneMobile',
+            label: l10n.sharedCalendarsAddPhone,
+            subtitle: l10n.sharedCalendarsAddPhoneDesc,
+            onTap: busy ? null : onAddPhone,
           ),
-          if (showPhone) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              key: const ValueKey('add-phone-calendars'),
-              text: l10n.sharedCalendarsAddPhone,
-              icon: const AppIcon(name: 'devicePhoneMobile', size: 18),
-              isLoading: busy,
-              onPressed: busy ? null : onAddPhone,
-            ),
-            const SizedBox(height: MitlistSpacing.xs),
-            Text(l10n.sharedCalendarsAddPhoneDesc, style: muted),
-          ],
-          const SizedBox(height: MitlistSpacing.md),
-          AppButton(
-            key: const ValueKey('add-calendar-link'),
-            text: l10n.calendarLinkAddAction,
-            variant: AppButtonVariant.outline,
-            icon: const AppIcon(name: 'link', size: 18),
-            onPressed: onAddLink,
-          ),
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(l10n.sharedCalendarsAddLinkDesc, style: muted),
-        ],
-      ),
+        LinkRow(
+          key: const ValueKey('add-calendar-link'),
+          icon: 'link',
+          label: l10n.calendarLinkAddAction,
+          subtitle: l10n.sharedCalendarsAddLinkDesc,
+          onTap: onAddLink,
+        ),
+      ],
     );
   }
 }
@@ -1483,16 +1388,7 @@ class _UpcomingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.sharedCalendarsUpcomingTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
+        ListHeading(l10n.sharedCalendarsUpcomingTitle, first: true),
         Text(l10n.sharedCalendarsUpcomingIntro, style: muted),
         if (iosNote) ...[
           const SizedBox(height: MitlistSpacing.sm),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../widgets/whole_words.dart';
 import '../line_ink.dart';
 import '../pen.dart';
 import 'ink_marker.dart';
@@ -223,22 +224,30 @@ class MarkedName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = TextSpan(text: name, style: style);
     return LayoutBuilder(
-      builder: (context, room) => MarkedWords(
-        words: words,
-        at: MarkedLines.of(
-          words,
-          maxWidth: room.maxWidth,
-          scaler: MediaQuery.textScalerOf(context),
+      builder: (context, room) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final around = 2 * MarkedLines.pad(scaler.scale(style.fontSize ?? 14));
+        final words = TextSpan(
+          text: name,
+          style: WholeWords.styleFor(context, name, style,
+              maxWidth: room.maxWidth - around),
+        );
+        return MarkedWords(
+          words: words,
+          at: MarkedLines.of(
+            words,
+            maxWidth: room.maxWidth,
+            scaler: scaler,
+            maxLines: maxLines,
+          ),
+          marker: marker,
+          seed: InkMarkerPainter.seedOf(name),
           maxLines: maxLines,
-        ),
-        marker: marker,
-        seed: InkMarkerPainter.seedOf(name),
-        maxLines: maxLines,
-        crossed: crossed,
-        pen: pen,
-      ),
+          crossed: crossed,
+          pen: pen,
+        );
+      },
     );
   }
 }

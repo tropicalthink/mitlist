@@ -11,11 +11,11 @@ import '../../utils/format_number.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
-import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/load_error_state.dart';
 
 /// How a self-hosted server is doing, for the person who runs it
 /// (/you/server, from About): what `./mitlist doctor` says, in their
@@ -91,7 +91,6 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.serverStatusTitle,
-        showStandardActions: false,
       ),
       body: AppRefresh(
         onRefresh: () => _load(fresh: true),
@@ -101,23 +100,16 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
           children: _failed && (_checks?.isEmpty ?? true)
               ? [
                   const SizedBox(height: MitlistSpacing.xl),
-                  AppEmptyState(
+                  LoadErrorState(
                     title: l10n.serverStatusFailed,
-                    action: AppButton(
-                      text: l10n.commonRetry,
-                      onPressed: () {
-                        setState(() => _failed = false);
-                        unawaited(_load());
-                      },
-                    ),
+                    onRetry: () {
+                      setState(() => _failed = false);
+                      unawaited(_load());
+                    },
                   ),
                 ]
               : _checks == null
-                  ? const [
-                      AppSkeleton(height: 28, width: 200),
-                      SizedBox(height: MitlistSpacing.lg),
-                      AppSkeleton(height: 420, width: double.infinity),
-                    ]
+                  ? [for (var i = 0; i < 6; i++) const RowSkeleton()]
                   : _body(context, l10n, _checks!),
         ),
       ),
@@ -150,10 +142,10 @@ class _ServerScreenState extends ConsumerState<ServerScreen> {
       ),
       const SizedBox(height: MitlistSpacing.lg),
       if (needs.isNotEmpty) ...[
-        SettingsSection(children: [for (final c in needs) _CheckRow(c)]),
+        RowGroup(children: [for (final c in needs) _CheckRow(c)]),
         const SizedBox(height: MitlistSpacing.lg),
       ],
-      SettingsSection(children: [for (final c in rest) _CheckRow(c)]),
+      RowGroup(children: [for (final c in rest) _CheckRow(c)]),
       if (_check('backup') case final backup? when backup.code != 'off') ...[
         const SizedBox(height: MitlistSpacing.lg),
         AppButton(

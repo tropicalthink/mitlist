@@ -73,7 +73,7 @@ class CostSummarySheet extends StatelessWidget {
         const SizedBox(height: MitlistSpacing.md),
         if (!hasPrices) ...[
           _InfoRow(
-            iconName: 'infoOutline',
+            iconName: 'informationCircle',
             message: l10n.costSummaryNoPrices,
           ),
         ] else ...[

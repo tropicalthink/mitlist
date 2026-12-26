@@ -40,45 +40,49 @@ String _withInitial(String name) {
   return '${parts.first} ${firstLetter(parts.last)}.';
 }
 
-/// What each person's badge says: the first letter of their name, and a
-/// second one where housemates share the first and a colour alone would have
-/// to tell them apart ("An" and "Al", else "AC" and "AM").
+/// What a person's badge says, wherever they appear: the first letter of
+/// their first name and of their last ("Sam Ortiz" is SO, "Alex" is A).
+/// "?" for nobody. Where the household is known, take [badgeLetters], which
+/// also keeps two people apart.
+String memberInitials(String? name) {
+  final words = (name ?? '').trim().split(RegExp(r'\s+'));
+  if (words.length < 2) return firstLetter(words.first);
+  return firstLetter(words.first) + firstLetter(words.last);
+}
+
+/// What everybody's badge says in one household: their [memberInitials], and
+/// where two would wear the same, the first letter of their first name with
+/// one that tells them apart ("Al" and "An", "Sa" and "Si"), as their colour
+/// alone would have to do it.
 ///
 /// [fullNames] maps user id to display name; the result has the same keys.
 Map<String, String> badgeLetters(Map<String, String> fullNames) {
   final alike = <String, List<String>>{};
-  for (final id in fullNames.keys) {
-    (alike[firstLetter(fullNames[id]!)] ??= []).add(id);
+  for (final MapEntry(key: id, value: name) in fullNames.entries) {
+    (alike[memberInitials(name)] ??= []).add(id);
   }
   return {
-    for (final MapEntry(key: first, value: ids) in alike.entries)
-      if (ids.length == 1)
-        ids.single: first
+    for (final MapEntry(key: letters, value: ids) in alike.entries)
+      if (_tellingApart([for (final id in ids) fullNames[id]!])
+          case final second? when ids.length > 1)
+        for (final (i, id) in ids.indexed)
+          id: firstLetter(fullNames[id]!) + second[i]
       else
-        for (final (i, second)
-            in _secondLetters([for (final id in ids) fullNames[id]!]).indexed)
-          ids[i]: '$first$second',
+        for (final id in ids) id: letters,
   };
 }
 
-/// The first place in the first names where all [names] differ, else the
-/// last names' first letters, else what follows the first letter.
-List<String> _secondLetters(List<String> names) {
-  List<String> at(int place) => [
-        for (final name in names)
-          _first(name).characters.elementAtOrNull(place)?.toLowerCase() ?? '',
-      ];
-  final last = [
-    for (final name in names)
-      switch (name.trim().split(RegExp(r'\s+'))) {
-        [_, ..., final last] => firstLetter(last),
-        _ => '',
-      },
-  ];
-  for (final letters in [at(1), at(2), at(3), last]) {
+/// The letters at the first place in the first names where all [names]
+/// differ, or null where none is found early in them.
+List<String>? _tellingApart(List<String> names) {
+  for (final place in const [1, 2, 3, 4]) {
+    final letters = [
+      for (final name in names)
+        _first(name).characters.elementAtOrNull(place)?.toLowerCase() ?? '',
+    ];
     if (letters.toSet().length == names.length) return letters;
   }
-  return at(1);
+  return null;
 }
 
 /// The first letter of [text] as a badge shows it, a whole emoji or accented

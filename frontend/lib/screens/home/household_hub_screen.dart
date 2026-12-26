@@ -31,12 +31,10 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../moments/moment_director.dart';
-import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/fitting_title.dart';
 import '../../widgets/app_bottom_sheet.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/hub/activity_wall.dart';
@@ -62,6 +60,9 @@ import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -538,8 +539,6 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
 
     final hubContext = context;
     final rowStyle = Theme.of(hubContext).textTheme.bodyMedium;
-    final iconColor =
-        rowStyle?.color ?? Theme.of(hubContext).colorScheme.onSurface;
 
     late BuildContext sheetContext;
 
@@ -585,31 +584,11 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
             required String label,
             required VoidCallback onTap,
           }) {
-            return AppTap(
+            return LinkRow(
+              icon: iconName,
               label: label,
+              chevron: false,
               onTap: onTap,
-              ink: true,
-              child: Container(
-                constraints:
-                    const BoxConstraints(minHeight: MitlistSpacing.space11),
-                padding: const EdgeInsets.symmetric(
-                  vertical: MitlistSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    AppIcon(name: iconName, size: 22, color: iconColor),
-                    const SizedBox(width: MitlistSpacing.md),
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: rowStyle?.copyWith(fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             );
           }
 
@@ -731,57 +710,63 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
               ],
-              actionTile(
-                iconName: 'addHomeOutline',
-                label: l10n.hubCreateHousehold,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    final created = await CreateHouseholdSheet.show(hubContext);
-                    await onCreateResult(created);
-                  });
-                },
-              ),
-              actionTile(
-                iconName: 'keyOutline',
-                label: l10n.hubJoinHousehold,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    final joined = await JoinHouseholdSheet.show(hubContext);
-                    await onJoinResult(joined);
-                  });
-                },
-              ),
-              actionTile(
-                iconName: 'userPlus',
-                label: l10n.hubInviteToHousehold,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    await InviteHouseholdSheet.show(
-                      hubContext,
-                      groupId: _resolvedGroupId!,
-                    );
-                  });
-                },
-              ),
-              actionTile(
-                iconName: 'cog6ToothOutline',
-                label: l10n.hubHouseholdSettings,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  WidgetsBinding.instance.addPostFrameCallback((_) async {
-                    if (!hubContext.mounted) return;
-                    await GroupSettingsSheet.show(
-                      hubContext,
-                      groupId: _resolvedGroupId!,
-                    );
-                  });
-                },
+              RowGroup(
+                children: [
+                  actionTile(
+                    iconName: 'addHomeOutline',
+                    label: l10n.hubCreateHousehold,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        final created =
+                            await CreateHouseholdSheet.show(hubContext);
+                        await onCreateResult(created);
+                      });
+                    },
+                  ),
+                  actionTile(
+                    iconName: 'key',
+                    label: l10n.hubJoinHousehold,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        final joined =
+                            await JoinHouseholdSheet.show(hubContext);
+                        await onJoinResult(joined);
+                      });
+                    },
+                  ),
+                  actionTile(
+                    iconName: 'userPlus',
+                    label: l10n.hubInviteToHousehold,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        await InviteHouseholdSheet.show(
+                          hubContext,
+                          groupId: _resolvedGroupId!,
+                        );
+                      });
+                    },
+                  ),
+                  actionTile(
+                    iconName: 'cog6Tooth',
+                    label: l10n.hubHouseholdSettings,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) async {
+                        if (!hubContext.mounted) return;
+                        await GroupSettingsSheet.show(
+                          hubContext,
+                          groupId: _resolvedGroupId!,
+                        );
+                      });
+                    },
+                  ),
+                ],
               ),
             ],
           );
@@ -862,16 +847,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
               _resolvedGroupId == null ||
               ref.watch(householdInUseProvider(_resolvedGroupId!)) != true
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
+          : AddButton(
+              label: l10n.hubQuickAdd,
               onPressed: () {
                 final groupId = _resolvedGroupId;
                 if (groupId == null) return;
                 showQuickAddSheet(context, ref, groupId: groupId, me: _me);
               },
-              icon: const AppIcon(name: 'plus'),
-              text: l10n.hubQuickAdd,
-              tooltip: l10n.hubQuickAdd,
             ),
       // The feed re-inks a merged guest's lines once (plan 072).
       body: ReInkHost(
@@ -887,6 +869,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
     return LayoutBuilder(
       builder: (context, constraints) => _buildPage(
         l10n,
+        wide: constraints.maxWidth >= 900,
         pinInBar: hubBarHoldsPinwall(
           context,
           _data?.name ?? l10n.hubAppBarTitle,
@@ -898,32 +881,95 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
     );
   }
 
-  Widget _buildPage(AppLocalizations l10n, {required bool pinInBar}) {
+  static Widget _column(List<Widget> children) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+
+  /// What waits for the reader; on a wide window the left of two columns.
+  List<Widget> _asks() => [
+        // Someone said the reader moved out
+        // (D-82): their answer comes first.
+        MovedOutAskLine(groupId: _resolvedGroupId!),
+        // A housemate's "That was me" (D-83).
+        MemberClaimLine(groupId: _resolvedGroupId!),
+        NeedsYouSection(
+          groupId: _resolvedGroupId!,
+          me: _me,
+        ),
+        // A guest in a shared household: one quiet
+        // line to save the account (D-79).
+        if (ref.watch(canSaveAccountProvider))
+          SaveAccountLine(
+            groupId: _resolvedGroupId!,
+            inList: false,
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+          ),
+      ];
+
+  /// What the household put up and did.
+  List<Widget> _around(AppLocalizations l10n, {required bool pinInBar}) {
+    // Already fetched for the notes' authors.
+    final members =
+        ref.watch(boardMembersProvider(_resolvedGroupId!)).valueOrNull ??
+            const <GroupMemberProfile>[];
+    final names = {for (final m in members) m.userId: m.displayName};
+    return [
+      PinwallSection(
+        groupId: _resolvedGroupId!,
+        me: _me,
+        wayIn: !pinInBar,
+      ),
+      // An empty feed is one more section saying "nothing yet"; it arrives
+      // with the first thing that happens.
+      if (_snapshot!.activities.isNotEmpty || _snapshot!.activityError) ...[
+        const SizedBox(height: MitlistSpacing.lg),
+        ActivityWall(
+          activities: _snapshot!.activities,
+          activityError: _snapshot!.activityError,
+          currentUserId: _me?.id,
+          onSeeAll: () => context.pushNamed(
+            'activityFeed',
+            queryParameters: {'group': _resolvedGroupId!},
+            extra: _me?.id,
+          ),
+          names: shortMemberNames(names),
+          letters: badgeLetters(names),
+          former: {
+            for (final m in members)
+              if (!m.isActive) m.userId,
+          },
+        ),
+      ],
+    ];
+  }
+
+  Widget _buildPage(
+    AppLocalizations l10n, {
+    required bool pinInBar,
+    required bool wide,
+  }) {
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
-            ? ScreenErrorShown(
-                child: LoadErrorState(
-                  title: l10n.hubLoadErrorTitle,
-                  onRetry: () {
-                    setState(() {
-                      _isLoading = true;
-                      _error = null;
-                    });
-                    _resolveAndLoad();
-                  },
-                ),
+            ? LoadErrorState(
+                title: l10n.hubLoadErrorTitle,
+                onRetry: () {
+                  setState(() {
+                    _isLoading = true;
+                    _error = null;
+                  });
+                  _resolveAndLoad();
+                },
               )
             // No household: _resolveAndLoad already sent us to the board
             // setup flow; keep the skeleton up while the redirect lands.
             : _resolvedGroupId == null
                 ? const HubSkeleton()
                 : _error != null
-                    ? ScreenErrorShown(
-                        child: LoadErrorState(
-                          title: l10n.hubLoadErrorTitle,
-                          onRetry: _loadData,
-                        ),
+                    ? LoadErrorState(
+                        title: l10n.hubLoadErrorTitle,
+                        onRetry: _loadData,
                       )
                     : AppRefresh(
                         onRefresh: _onRefresh,
@@ -978,80 +1024,27 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                               padding: const EdgeInsets.all(MitlistSpacing.md),
                               sliver: SliverList(
                                 delegate: SliverChildListDelegate([
-                                  // Someone said the reader moved out
-                                  // (D-82): their answer comes first.
-                                  MovedOutAskLine(groupId: _resolvedGroupId!),
-                                  // A housemate's "That was me" (D-83).
-                                  MemberClaimLine(groupId: _resolvedGroupId!),
-                                  NeedsYouSection(
-                                    groupId: _resolvedGroupId!,
-                                    me: _me,
-                                  ),
-                                  // A guest in a shared household: one quiet
-                                  // line to save the account (D-79).
-                                  if (ref.watch(canSaveAccountProvider))
-                                    SaveAccountLine(
-                                      groupId: _resolvedGroupId!,
-                                      inList: false,
-                                      padding: const EdgeInsets.only(
-                                          bottom: MitlistSpacing.md),
-                                    ),
-                                  PinwallSection(
-                                    groupId: _resolvedGroupId!,
-                                    me: _me,
-                                    wayIn: !pinInBar,
-                                  ),
-                                  // An empty feed is one more section saying
-                                  // "nothing yet"; it arrives with the first
-                                  // thing that happens.
-                                  if (_snapshot!.activities.isNotEmpty ||
-                                      _snapshot!.activityError) ...[
-                                    const SizedBox(height: MitlistSpacing.lg),
-                                    ActivityWall(
-                                      activities: _snapshot!.activities,
-                                      activityError: _snapshot!.activityError,
-                                      currentUserId: _me?.id,
-                                      onSeeAll: () => context.pushNamed(
-                                        'activityFeed',
-                                        queryParameters: {
-                                          'group': _resolvedGroupId!,
-                                        },
-                                        extra: _me?.id,
-                                      ),
-                                      // Already fetched for the notes'
-                                      // authors.
-                                      roster: [
-                                        for (final m in ref
-                                                .watch(boardMembersProvider(
-                                                    _resolvedGroupId!))
-                                                .valueOrNull ??
-                                            const <GroupMemberProfile>[])
-                                          m.userId,
+                                  if (wide)
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(child: _column(_asks())),
+                                        const SizedBox(
+                                            width: MitlistSpacing.xl),
+                                        Expanded(
+                                            child: _column(_around(l10n,
+                                                pinInBar: pinInBar))),
                                       ],
-                                      letters: badgeLetters({
-                                        for (final m in ref
-                                                .watch(boardMembersProvider(
-                                                    _resolvedGroupId!))
-                                                .valueOrNull ??
-                                            const <GroupMemberProfile>[])
-                                          m.userId: m.displayName,
-                                      }),
-                                      former: {
-                                        for (final m in ref
-                                                .watch(boardMembersProvider(
-                                                    _resolvedGroupId!))
-                                                .valueOrNull ??
-                                            const <GroupMemberProfile>[])
-                                          if (!m.isActive) m.userId,
-                                      },
-                                    ),
+                                    )
+                                  else ...[
+                                    ..._asks(),
+                                    ..._around(l10n, pinInBar: pinInBar),
                                   ],
-                                  // Clear the Quick add FAB so it never sits
-                                  // on the last activity row.
-                                  SizedBox(
-                                    height:
-                                        MitlistSpacing.fabClearanceOf(context),
-                                  ),
+                                  // Clear the add button so it never sits on
+                                  // the last activity row.
+                                  const SizedBox(
+                                      height: MitlistSpacing.fabClearance),
                                 ]),
                               ),
                             ),

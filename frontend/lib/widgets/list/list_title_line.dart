@@ -151,7 +151,7 @@ class ListTitleLine extends StatelessWidget {
           if (bell)
             IconButton(
               key: const ValueKey('list-reminder'),
-              icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
+              icon: AppIcon(name: 'bell', size: 18, color: muted),
               tooltip: reminderTooltip,
               onPressed: onReminder,
             ),

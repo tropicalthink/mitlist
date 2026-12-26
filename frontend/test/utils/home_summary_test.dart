@@ -173,24 +173,37 @@ void main() {
   });
 
   group('openListItems', () {
-    test('sums open items over active lists and finds the busiest', () {
+    test('sums open items over active lists', () {
       final result = openListItems(
         [_list('a'), _list('b'), _list('gone', archived: true), _list('c')],
         {
-          'a': (open: 2, total: 5),
-          'b': (open: 7, total: 7),
-          'gone': (open: 40, total: 40),
+          'a': (open: 2, total: 5, touched: null),
+          'b': (open: 7, total: 7, touched: null),
+          'gone': (open: 40, total: 40, touched: null),
         },
       );
       expect(result.open, 9);
       expect(result.total, 12);
-      expect(result.busiest?.id, 'b');
-      expect(result.busiestOpen, 7);
     });
 
-    test('has no busiest list when everything is ticked off', () {
-      final result = openListItems([_list('a')], {'a': (open: 0, total: 3)});
-      expect(result.busiest, isNull);
+    test('the list in use is the one last touched, not the fullest', () {
+      final result = openListItems(
+        [_list('party'), _list('groceries'), _list('done')],
+        {
+          'party': (open: 112, total: 150, touched: DateTime.utc(2030, 3, 1)),
+          'groceries': (open: 6, total: 40, touched: DateTime.utc(2030, 6, 1)),
+          // Everything ticked: nothing left to open it for.
+          'done': (open: 0, total: 9, touched: DateTime.utc(2030, 6, 2)),
+        },
+      );
+      expect(result.inUse?.id, 'groceries');
+      expect(result.inUseOpen, 6);
+    });
+
+    test('no list is in use when everything is ticked off', () {
+      final result = openListItems(
+          [_list('a')], {'a': (open: 0, total: 3, touched: null)});
+      expect(result.inUse, isNull);
       expect(result.total, 3);
     });
   });

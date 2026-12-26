@@ -30,6 +30,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
+import '../../widgets/load_error_state.dart';
 
 class CookbooksScreen extends ConsumerStatefulWidget {
   const CookbooksScreen({super.key});
@@ -139,21 +141,14 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.cookbooksTitle),
-        showStandardActions: false,
+      appBar: MitlistAppBar.titleText(
+        l10n.cookbooksTitle,
       ),
       body: _buildBody(),
       // Empty, the page's own button says the same.
       floatingActionButton: _isLoading || (_error == null && _items.isEmpty)
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
-              onPressed: _openCreateSheet,
-              text: l10n.cookbooksAdd,
-              icon: const AppIcon(name: 'plus'),
-              tooltip: l10n.cookbooksAdd,
-            ),
+          : AddButton(label: l10n.cookbooksAdd, onPressed: _openCreateSheet),
     );
   }
 
@@ -181,27 +176,14 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
   Widget _buildBodyContent() {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 6,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppSkeleton(width: double.infinity, height: 88),
-        ),
-      );
+      return const RowsSkeleton(leading: 0);
     }
     if (_error != null) {
       return _wrapForRefresh(
         Center(
-          child: AppEmptyState(
-            title: l10n.commonSomethingWentWrong,
-            description: _error,
-            action: AppButton(
-              variant: AppButtonVariant.outline,
-              text: l10n.commonRetry,
-              onPressed: _load,
-            ),
+          child: LoadErrorState(
+            message: _error,
+            onRetry: _load,
           ),
         ),
       );
@@ -228,7 +210,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearanceOf(context),
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _items.length,
       separatorBuilder: (_, __) => const SizedBox.shrink(),

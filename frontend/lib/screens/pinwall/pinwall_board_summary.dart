@@ -128,29 +128,23 @@ class BoardStatsCard extends ConsumerWidget {
                     children: [
                       PinwallChoresStatRow(
                         groupId: groupId,
-                        style: PinwallStatRowStyle.indexCard,
                         ink: ink,
-                        muted: muted,
                         rule: rule,
                       ),
                       PinwallFinanceStatRow(
                         groupId: groupId,
                         currentUserId: currentUserId,
-                        style: PinwallStatRowStyle.indexCard,
                         ink: ink,
                         muted: muted,
                         rule: rule,
                       ),
                       PinwallListsStatRow(
                         groupId: groupId,
-                        style: PinwallStatRowStyle.indexCard,
                         ink: ink,
-                        muted: muted,
                         rule: reminderCount > 0 ? rule : Colors.transparent,
                       ),
                       if (reminderCount > 0)
                         PinwallStatRow(
-                          style: PinwallStatRowStyle.indexCard,
                           icon: Icons.alarm_outlined,
                           label: l10n.hubStatsReminders,
                           value: '$reminderCount',
@@ -160,7 +154,6 @@ class BoardStatsCard extends ConsumerWidget {
                           accent: MitlistTones.of(context).primaryText,
                           rule: Colors.transparent,
                           ink: ink,
-                          muted: muted,
                           onTap: null,
                         ),
                     ],

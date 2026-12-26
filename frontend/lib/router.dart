@@ -45,6 +45,7 @@ import 'screens/page_not_found_screen.dart';
 import 'screens/pinwall/pinwall_board_page.dart';
 import 'utils/loaded_prefs.dart';
 import 'utils/silent_failure.dart';
+import 'widgets/side_nav.dart';
 
 final currentGroupIdProvider =
     StateNotifierProvider<CurrentGroupIdNotifier, String?>(
@@ -150,6 +151,15 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
 const _firstListPageKey = ValueKey<String>('first-list-page');
 
 /// A page outside the first screen, by its route name (pages/app_pages.dart).
+/// A tab that lays itself out in columns on a wide window.
+GoRouterPageBuilder _widePage(GoRouterWidgetBuilder builder) =>
+    (context, state) => MaterialPage<void>(
+          key: state.pageKey,
+          name: state.name,
+          arguments: widePage,
+          child: builder(context, state),
+        );
+
 GoRouterWidgetBuilder _page(PageArea area, String name) =>
     (context, state) => areaPage(area, name, state);
 
@@ -340,7 +350,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 name: 'home',
-                builder: _page(PageArea.home, 'home'),
+                pageBuilder: _widePage(_page(PageArea.home, 'home')),
                 routes: [
                   GoRoute(
                     path: 'groups',
@@ -475,7 +485,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/lists',
                 name: 'lists',
-                builder: _page(PageArea.lists, 'lists'),
+                pageBuilder: _widePage(_page(PageArea.lists, 'lists')),
                 routes: [
                   GoRoute(
                     path: 'shopping-trip',
@@ -917,6 +927,8 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
           b,
     ];
 
+    final side = SideNav.fits(context);
+
     // Android back handling for the bottom-nav shell. Without this, pressing
     // system-back at the root of a tab falls through to the root navigator and
     // exits the app — on *any* tab, which reads as "back randomly quits the
@@ -930,20 +942,39 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
         _onTap(0);
       },
       child: Scaffold(
-        body: Visibility.maintain(
-          visible: _restoring == null,
-          child: ShellBranchSwitcher(
-            index: widget.navigationShell.currentIndex,
-            animate: _navMotionArmed,
-            child: widget.navigationShell,
-          ),
+        // The same widgets round the tabs at every width: they are kept when
+        // the window is made wider or narrower.
+        body: Row(
+          children: [
+            if (side)
+              SideNav(
+                currentIndex: branches.indexOf(current),
+                onTap: (i) => _onTap(branches[i]),
+                items: [for (final b in branches) allItems[b]],
+              ),
+            Expanded(
+              key: const ValueKey('tabs'),
+              child: BesideSideNav(
+                child: Visibility.maintain(
+                  visible: _restoring == null,
+                  child: ShellBranchSwitcher(
+                    index: widget.navigationShell.currentIndex,
+                    animate: _navMotionArmed,
+                    child: widget.navigationShell,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        bottomNavigationBar: MitlistBottomNav(
-          currentIndex: branches.indexOf(current),
-          animate: _navMotionArmed,
-          onTap: (i) => _onTap(branches[i]),
-          items: [for (final b in branches) allItems[b]],
-        ),
+        bottomNavigationBar: side
+            ? null
+            : MitlistBottomNav(
+                currentIndex: branches.indexOf(current),
+                animate: _navMotionArmed,
+                onTap: (i) => _onTap(branches[i]),
+                items: [for (final b in branches) allItems[b]],
+              ),
       ),
     );
   }

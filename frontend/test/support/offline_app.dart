@@ -26,6 +26,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
+import 'package:mitlist/widgets/load_error_state.dart';
 import 'package:mitlist/widgets/brand/brand_spinner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

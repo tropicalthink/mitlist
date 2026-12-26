@@ -380,7 +380,6 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.shareTargetAppBarTitle,
-        showStandardActions: false,
       ),
       body: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),

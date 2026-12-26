@@ -7,7 +7,7 @@ import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../providers/shopping_presence_provider.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/member_names.dart' show badgeLetters, firstLetter;
+import '../../utils/member_names.dart';
 import '../member_badge.dart';
 
 /// "Sam is shopping now": one quiet line with the housemate's badge in their
@@ -82,7 +82,7 @@ class ShoppingNowLine extends ConsumerWidget {
             MemberBadge(
               userId: first.userId,
               initials: badgeLetters(names)[first.userId] ??
-                  firstLetter(first.displayName),
+                  memberInitials(first.displayName),
               roster: names.keys,
               size: compact ? MitlistSpacing.space4 : MitlistSpacing.space5,
             ),

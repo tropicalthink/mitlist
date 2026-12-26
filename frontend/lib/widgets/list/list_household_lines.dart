@@ -202,10 +202,6 @@ class ListPeopleLine extends ConsumerWidget {
   }
 }
 
-/// The one letter a member's badge shows in these lines: the first of the
-/// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
-String memberInitial(String name) => firstLetter(name);
-
 /// The quiet lines under a list in its first days (D-79): news of who
 /// arrived, then at most one ask ([askFor] picks it):
 /// - "Alex joined · added coffee" when a member arrives while it is open
@@ -665,7 +661,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
                   for (final m in roster ?? const <GroupMemberProfile>[])
                     m.userId: m.displayName,
                 })[userId] ??
-                memberInitial(who),
+                memberInitials(member?.displayName ?? who),
             roster: [for (final m in roster ?? const []) m.userId],
           ),
           text: added == null

@@ -40,13 +40,6 @@ LATIN = [
     0x2212, 0x2215, 0x2248, 0x2260, 0x2264, 0x2265, 0x221E,
     0x25CF, 0x25CB, 0x2713, 0x2715, 0xFFFD,
 ]
-MONEY = [
-    *range(0x0020, 0x007F),
-    *range(0x00A0, 0x0100),
-    *range(0x2000, 0x2070),
-    *range(0x20A0, 0x20C1),
-    0x2212, 0x2192, 0x2248, 0xFFFD,
-]
 # What text uses without asking, and the figures MitlistTypography.figure asks
 # for.
 FEATURES = ["kern", "mark", "mkmk", "ccmp", "locl", "calt", "liga", "tnum"]
@@ -55,7 +48,6 @@ FEATURES = ["kern", "mark", "mkmk", "ccmp", "locl", "calt", "liga", "tnum"]
 FONTS = {
     "InterVariable.ttf": (LATIN, {"opsz": 14, "wght": (400, 800)}),
     "SpaceGrotesk.ttf": (LATIN, {"wght": (500, 700)}),
-    "JetBrainsMono.ttf": (MONEY, {"wght": (400, 800)}),
 }
 
 

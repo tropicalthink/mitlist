@@ -265,7 +265,6 @@ Future<void> _loadFonts() async {
   for (final (family, asset) in [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
     ('Inter', 'assets/fonts/InterVariable.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
     ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
     ('Noto Emoji Items', 'assets/fonts/NotoEmoji-ItemIcons.ttf'),
   ]) {

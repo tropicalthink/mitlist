@@ -137,11 +137,9 @@ void main() {
         db);
 
     expect(
-        find.byWidgetPredicate(
-            (w) => w is AppIcon && w.name == 'shoppingCartOutline'),
+        find.byWidgetPredicate((w) => w is AppIcon && w.name == 'shoppingCart'),
         findsOneWidget);
-    expect(
-        find.byWidgetPredicate((w) => w is AppIcon && w.name == 'bellOutline'),
+    expect(find.byWidgetPredicate((w) => w is AppIcon && w.name == 'bell'),
         findsNothing);
   });
 

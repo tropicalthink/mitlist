@@ -18,10 +18,10 @@ import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/theme/theme.dart';
-import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/memory_db.dart';
+import 'package:mitlist/widgets/link_row.dart';
 
 // Household settings without an admin (D-82): who moved in first decides.
 // Each row offers only what the server says the reader may do.
@@ -239,10 +239,21 @@ Future<void> openSettings(
 Finder rowOf(String name) =>
     find.ancestor(of: find.text(name), matching: find.byType(ListTile));
 
+/// Opens the menu of [name]'s row.
+Future<void> openMenu(WidgetTester tester, String name) async {
+  await tester.tap(find.byTooltip('More about $name'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> closeMenu(WidgetTester tester) async {
+  await tester.tapAt(const Offset(2, 2));
+  await tester.pumpAndSettle();
+}
+
 /// The household detail row labelled [label].
-SettingsRow _settingsRow(WidgetTester tester, String label) =>
-    tester.widget<SettingsRow>(find.ancestor(
-        of: find.text(label), matching: find.byType(SettingsRow)));
+LinkRow _settingsRow(WidgetTester tester, String label) =>
+    tester.widget<LinkRow>(
+        find.ancestor(of: find.text(label), matching: find.byType(LinkRow)));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -262,19 +273,20 @@ void main() {
     expect(find.text('Last here 9 days ago'), findsOneWidget);
     expect(find.text('Admin'), findsNothing, reason: 'no roles any more');
 
-    // Remove on the two who came later, nothing on the reader's own row.
-    expect(
-        find.descendant(of: rowOf('Sam Rivera'), matching: find.text('Remove')),
-        findsOneWidget);
-    expect(
-        find.descendant(
-            of: rowOf('Happy Otter'), matching: find.text('Remove')),
-        findsOneWidget);
+    // Remove for the two who came later, nothing on the reader's own row.
+    expect(find.text('Remove'), findsNothing, reason: 'it is in the menu');
+    await openMenu(tester, 'Mira Okafor');
+    expect(find.text('Set last day'), findsOneWidget);
+    expect(find.text('Remove'), findsNothing);
+    await closeMenu(tester);
+    await openMenu(tester, 'Happy Otter');
+    expect(find.text('Remove'), findsOneWidget);
+    await closeMenu(tester);
+    await openMenu(tester, 'Sam Rivera');
     expect(find.text('Moved out'), findsNothing);
 
     // Remove is at once, with Undo in the toast; Undo puts them back.
-    await tester.tap(find.descendant(
-        of: rowOf('Sam Rivera'), matching: find.text('Remove')));
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(groups.calls, ['remove $_sam']);
     expect(find.text('Sam Rivera removed'), findsOneWidget);
@@ -287,8 +299,8 @@ void main() {
       (tester) async {
     final groups = FakeGroups(roster(_mira));
     await openSettings(tester, groups, me: _mira);
-    await tester.tap(find.descendant(
-        of: rowOf('Sam Rivera'), matching: find.text('Remove')));
+    await openMenu(tester, 'Sam Rivera');
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     GoRouter.of(tester.element(find.byType(GroupSettingsSheet))).go('/you');
     await tester.pumpAndSettle();
@@ -304,18 +316,10 @@ void main() {
     final groups = FakeGroups(roster(_sam));
     await openSettings(tester, groups, me: _sam);
 
-    expect(
-        find.descendant(
-            of: rowOf('Mira Okafor'), matching: find.text('Remove')),
-        findsNothing);
-    final movedOut = find.descendant(
-        of: rowOf('Mira Okafor'), matching: find.text('Moved out'));
-    expect(movedOut, findsOneWidget);
     // The guest unseen for a week: anyone may remove them.
-    expect(
-        find.descendant(
-            of: rowOf('Happy Otter'), matching: find.text('Remove')),
-        findsOneWidget);
+    await openMenu(tester, 'Happy Otter');
+    expect(find.text('Remove'), findsOneWidget);
+    await closeMenu(tester);
 
     // Name, description and currency are open to everyone; deleting is for
     // the last member only.
@@ -323,7 +327,9 @@ void main() {
     expect(_settingsRow(tester, 'Currency').onTap, isNotNull);
     expect(find.text('Delete household'), findsNothing);
 
-    await tester.tap(movedOut);
+    await openMenu(tester, 'Mira Okafor');
+    expect(find.text('Remove'), findsNothing);
+    await tester.tap(find.text('Moved out'));
     await tester.pumpAndSettle();
     expect(find.text('Did Mira Okafor move out?'), findsOneWidget);
     expect(find.textContaining('has 7 days to answer'), findsOneWidget);
@@ -388,20 +394,18 @@ void main() {
     final groups = FakeGroups(roster(_sam));
     await openSettings(tester, groups, me: _sam, seniority: false);
     expect(find.text('Admin'), findsOneWidget);
-    expect(find.text('Moved out'), findsNothing);
-    expect(find.text('Remove'), findsNothing);
+    expect(find.byTooltip('More about Mira Okafor'), findsNothing);
     expect(find.textContaining('Moved in'), findsNothing);
     expect(_settingsRow(tester, 'Name').onTap, isNull);
     expect(_settingsRow(tester, 'Currency').onTap, isNull);
   });
 
-  testWidgets('an older server: the admin keeps the remove icon',
+  testWidgets('an older server: the admin may still remove someone',
       (tester) async {
     final admin = FakeGroups(roster(_mira));
     await openSettings(tester, admin, me: _mira, seniority: false);
-    expect(find.byTooltip('Remove Sam Rivera'), findsOneWidget);
-    expect(find.text('Remove'), findsNothing,
-        reason: 'the old icon, not the new row action');
+    await openMenu(tester, 'Sam Rivera');
+    expect(find.text('Remove'), findsOneWidget);
   });
 
   // "That was me" (D-83, plans/071).
@@ -425,11 +429,10 @@ void main() {
       final claim = find.descendant(
           of: rowOf('Happy Otter'), matching: find.text('That was me'));
       expect(claim, findsOneWidget);
-      expect(
-          find.descendant(
-              of: rowOf('Happy Otter'), matching: find.text('Remove')),
-          findsOneWidget,
+      await openMenu(tester, 'Happy Otter');
+      expect(find.text('Remove'), findsOneWidget,
           reason: 'removing the guest stays offered beside it');
+      await closeMenu(tester);
       expect(find.text('That was me'), findsOneWidget,
           reason: 'only on a guest the reader may claim');
 

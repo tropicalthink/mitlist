@@ -494,7 +494,7 @@ void main() {
           obscureText: true,
         ),
       ));
-      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     });
 
     testWidgets('shows clear button when clearable', (tester) async {
@@ -695,7 +695,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: const AppIcon(name: 'home'),
       ));
-      expect(find.byIcon(Icons.home), findsOneWidget);
+      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
     });
 
     testWidgets('renders with custom size', (tester) async {
@@ -716,7 +716,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: const AppIcon(name: 'trash', color: Colors.red),
       ));
-      expect(find.byIcon(Icons.delete), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
     });
   });
 

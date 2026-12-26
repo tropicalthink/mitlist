@@ -17,14 +17,13 @@ import '../../utils/friendly_error.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
-import '../../widgets/plain_row.dart';
-import 'cookbook_detail_screen.dart' show RecipeThumbnail;
+import '../../widgets/recipe_row.dart';
+import '../../widgets/load_error_state.dart';
 
 /// Full-screen picker for filing recipes into a cookbook.
 ///
@@ -184,14 +183,9 @@ class _CookbookAddRecipesScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.cookbookAddRecipesSheetTitle),
-        showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.pop(false),
-        ),
+      appBar: MitlistAppBar.titleText(
+        l10n.cookbookAddRecipesSheetTitle,
+        leading: MitlistBackButton(onPressed: () => context.pop(false)),
       ),
       body: _buildBody(),
       bottomNavigationBar: _isLoading || _error != null || _recipes.isEmpty
@@ -219,25 +213,13 @@ class _CookbookAddRecipesScreenState
   Widget _buildBody() {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return ListView.builder(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 8,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppSkeleton(width: double.infinity, height: 88),
-        ),
-      );
+      return const RowsSkeleton(leading: 0);
     }
     if (_error != null) {
       return Center(
-        child: AppEmptyState(
-          title: l10n.commonSomethingWentWrong,
-          description: _error,
-          action: AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: _load,
-          ),
+        child: LoadErrorState(
+          message: _error,
+          onRetry: _load,
         ),
       );
     }
@@ -294,6 +276,8 @@ class _CookbookAddRecipesScreenState
                     final alreadyIn = widget.excludedRecipeIds.contains(r.id);
                     return _PickRow(
                       recipe: r,
+                      showsPicture:
+                          visible.any((r) => r.imageUrl?.isNotEmpty ?? false),
                       selected: _selectedIds.contains(r.id),
                       alreadyIn: alreadyIn,
                       onTap:
@@ -309,12 +293,14 @@ class _CookbookAddRecipesScreenState
 
 class _PickRow extends StatelessWidget {
   final Recipe recipe;
+  final bool showsPicture;
   final bool selected;
   final bool alreadyIn;
   final VoidCallback? onTap;
 
   const _PickRow({
     required this.recipe,
+    required this.showsPicture,
     required this.selected,
     required this.alreadyIn,
     required this.onTap,
@@ -323,70 +309,28 @@ class _PickRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final String? subtitle = alreadyIn
-        ? l10n.cookbookAddRecipesAlreadyIn
-        : (recipe.isSharedWithHousehold ? null : l10n.recipeDetailPrivateLabel);
-    final hasImage = recipe.imageUrl?.isNotEmpty ?? false;
-
     return Opacity(
       opacity: alreadyIn ? 0.55 : 1,
-      child: PlainRow(
-        onTap: onTap,
-        child: Row(
-          children: [
-            // The row is the tick box; the square only shows it.
-            ExcludeFocus(
-              child: ExcludeSemantics(
-                child: AnimatedCheckToggle(
-                  value: selected || alreadyIn,
-                  onChanged: onTap == null ? null : (_) => onTap!(),
-                ),
-              ),
+      child: RecipeRow(
+        title: recipe.title,
+        imageUrl: recipe.imageUrl,
+        showsPicture: showsPicture,
+        about: alreadyIn
+            ? l10n.cookbookAddRecipesAlreadyIn
+            : recipe.isSharedWithHousehold
+                ? ''
+                : l10n.recipeDetailPrivateLabel,
+        checked: selected || alreadyIn,
+        // The row is the tick box; the square only shows it.
+        leading: ExcludeFocus(
+          child: ExcludeSemantics(
+            child: AnimatedCheckToggle(
+              value: selected || alreadyIn,
+              onChanged: onTap == null ? null : (_) => onTap!(),
             ),
-            const SizedBox(width: MitlistSpacing.md),
-            if (hasImage) ...[
-              ExcludeSemantics(
-                child: RecipeThumbnail(
-                  imageUrl: recipe.imageUrl,
-                  title: recipe.title,
-                  size: MitlistSpacing.space12,
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-            ],
-            Expanded(
-              child: TapWords(
-                checked: selected || alreadyIn,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      recipe.title,
-                      style: theme.textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w500),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: MitlistSpacing.space1),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
+        onTap: onTap,
       ),
     );
   }

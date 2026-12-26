@@ -247,10 +247,6 @@
   "@homeAssistantRevokedSuccess": {
     "description": "Successful Home Assistant credential revocation"
   },
-  "homeAssistantLoadFailed": "Could not load Home Assistant connections.",
-  "@homeAssistantLoadFailed": {
-    "description": "Home Assistant connection loading failure"
-  },
   "homeAssistantReadOnly": "Read only",
   "@homeAssistantReadOnly": {
     "description": "Integration credential access summary"
@@ -340,13 +336,9 @@
   "@groupsJoinWithCode": {
     "description": "Button tooltip to join via invite code"
   },
-  "groupsFailedLoad": "Failed to load households",
+  "groupsFailedLoad": "Couldn't load your households",
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
-  },
-  "groupsFailedMore": "Failed to load more households",
-  "@groupsFailedMore": {
-    "description": "Error when pagination fails"
   },
   "groupsEmptyTitle": "No households yet",
   "@groupsEmptyTitle": {
@@ -723,10 +715,6 @@
   "@recipeSortNewest": {
     "description": "Sort by newest"
   },
-  "recipeSortOldest": "Oldest",
-  "@recipeSortOldest": {
-    "description": "Sort by oldest"
-  },
   "recipeSortAZ": "A-Z",
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
@@ -792,10 +780,6 @@
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
   },
-  "recipeFailedMore": "The rest of your recipes didn't load",
-  "@recipeFailedMore": {
-    "description": "Error when recipe pagination fails"
-  },
   "recipeBuildKitchen": "Build your kitchen",
   "@recipeBuildKitchen": {
     "description": "Empty state title for no recipes"
@@ -827,10 +811,6 @@
         "type": "num"
       }
     }
-  },
-  "recipeFilterAll": "All",
-  "@recipeFilterAll": {
-    "description": "Filter chip: all recipes"
   },
   "recipeFilterShared": "Shared",
   "@recipeFilterShared": {
@@ -993,10 +973,6 @@
   "recipeCreationTitle": "New recipe",
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
-  },
-  "recipeCreationStartHeadline": "Start your recipe",
-  "@recipeCreationStartHeadline": {
-    "description": "Headline for recipe creation start"
   },
   "recipeCreationMoreDetails": "More details",
   "@recipeCreationMoreDetails": {
@@ -1580,14 +1556,6 @@
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
   },
-  "cookModeDecreaseServings": "Decrease servings",
-  "@cookModeDecreaseServings": {
-    "description": "Semantics: decrease servings"
-  },
-  "cookModeIncreaseServings": "Increase servings",
-  "@cookModeIncreaseServings": {
-    "description": "Semantics: increase servings"
-  },
   "cookModeStartCooking": "Start cooking",
   "@cookModeStartCooking": {
     "description": "Button to begin cooking"
@@ -1802,14 +1770,6 @@
   "expenseAddFirstExpense": "Add first expense",
   "@expenseAddFirstExpense": {
     "description": "CTA to add the first expense"
-  },
-  "expenseLoadError": "Couldn't load expenses. Check your connection.",
-  "@expenseLoadError": {
-    "description": "Error when expenses fail to load"
-  },
-  "expenseLoadMoreError": "Failed to load more expenses.",
-  "@expenseLoadMoreError": {
-    "description": "Error when expense pagination fails"
   },
   "expensePaidBy": "Paid by {payer}",
   "@expensePaidBy": {
@@ -2039,10 +1999,6 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Name, e.g. groceries",
-  "@listSearchHint": {
-    "description": "TextField hint for list search"
-  },
   "listScanTooltip": "Scan receipt or list",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
@@ -2050,14 +2006,6 @@
   "listSortLabel": "Sort",
   "@listSortLabel": {
     "description": "Disabled menu item for sort"
-  },
-  "listSortNewest": "Newest",
-  "@listSortNewest": {
-    "description": "Sort by newest"
-  },
-  "listSortOldest": "Oldest",
-  "@listSortOldest": {
-    "description": "Sort by oldest"
   },
   "listSortAZ": "A–Z",
   "@listSortAZ": {
@@ -2180,31 +2128,9 @@
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listQuickAddItemTooltip": "Quick add item",
-  "@listQuickAddItemTooltip": {
-    "description": "Tooltip for quick-add button"
-  },
-  "listQuickAddItemSemantics": "Quick add item to {name}",
-  "@listQuickAddItemSemantics": {
-    "description": "Semantics for quick-add",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listOptionsTooltip": "List options",
   "@listOptionsTooltip": {
     "description": "Tooltip for list options menu"
-  },
-  "listSharedWith": "Shared with {name}",
-  "@listSharedWith": {
-    "description": "Label showing which household a list is shared with",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "listDetailEditName": "Edit list name, {name}",
   "@listDetailEditName": {
@@ -2509,10 +2435,6 @@
   "@calendarDayMenuHint": {
     "description": "Semantics hint: long-press opens the day options menu"
   },
-  "calendarNothingPlanned": "Nothing planned",
-  "@calendarNothingPlanned": {
-    "description": "Empty day text"
-  },
   "calendarNothingAhead": "Nothing ahead",
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
@@ -2755,18 +2677,6 @@
   "calendarCreateHousehold": "Create household",
   "@calendarCreateHousehold": {
     "description": "CTA to create household"
-  },
-  "calendarWeekHeader": "{weekStart} – {weekEnd}",
-  "@calendarWeekHeader": {
-    "description": "Week range header",
-    "placeholders": {
-      "weekStart": {
-        "type": "String"
-      },
-      "weekEnd": {
-        "type": "String"
-      }
-    }
   },
   "calendarMonthHeader": "{month} {year}",
   "@calendarMonthHeader": {
@@ -3101,7 +3011,7 @@
   "@accountCreateFullAccount": {
     "description": "Button to upgrade from guest"
   },
-  "accountExportEverything": "All my data (JSON)",
+  "accountExportEverything": "All my data",
   "@accountExportEverything": {
     "description": "Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file"
   },
@@ -3109,25 +3019,9 @@
   "@accountExportUnsupported": {
     "description": "Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)"
   },
-  "accountExportCSV": "Export expenses (CSV)",
-  "@accountExportCSV": {
-    "description": "Menu row: export expenses as CSV"
-  },
-  "accountShareJSON": "Share expenses (JSON)",
-  "@accountShareJSON": {
-    "description": "Menu row: share expenses as JSON"
-  },
-  "accountCopyJSON": "Copy expenses (JSON)",
-  "@accountCopyJSON": {
-    "description": "Menu row: copy expenses JSON"
-  },
-  "accountExportCalendar": "Export calendar (.ics)",
+  "accountExportCalendar": "Calendar",
   "@accountExportCalendar": {
     "description": "Menu row: export the household calendar as an iCalendar file"
-  },
-  "accountJSONCopied": "Expenses JSON copied to clipboard",
-  "@accountJSONCopied": {
-    "description": "Snackbar when JSON is copied"
   },
   "accountCreateAccountTitle": "Create your account",
   "@accountCreateAccountTitle": {
@@ -3173,26 +3067,6 @@
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
   },
-  "notificationsMarkAllRead": "Mark all read",
-  "@notificationsMarkAllRead": {
-    "description": "Button to mark all notifications read"
-  },
-  "notificationsFailedLoad": "Couldn't load your notifications. Check your connection and try again.",
-  "@notificationsFailedLoad": {
-    "description": "Error when notifications fail to load"
-  },
-  "notificationsFailedLoadMore": "Couldn't load older notifications. Try again in a moment.",
-  "@notificationsFailedLoadMore": {
-    "description": "Error when notification pagination fails"
-  },
-  "notificationsFailedMarkAllRead": "Couldn't mark them as read. Try again in a moment.",
-  "@notificationsFailedMarkAllRead": {
-    "description": "Error when mark-all-read fails"
-  },
-  "notificationsFailedMarkRead": "Failed to mark as read.",
-  "@notificationsFailedMarkRead": {
-    "description": "Error when marking single notification fails"
-  },
   "notificationsNoHouseholdDesc": "Create or join a household to receive notifications.",
   "@notificationsNoHouseholdDesc": {
     "description": "No-household description for notifications"
@@ -3213,18 +3087,6 @@
         "type": "String"
       }
     }
-  },
-  "notificationsSectionToday": "Today",
-  "@notificationsSectionToday": {
-    "description": "Feed section header: notifications from today"
-  },
-  "notificationsSectionYesterday": "Yesterday",
-  "@notificationsSectionYesterday": {
-    "description": "Feed section header: notifications from yesterday"
-  },
-  "notificationsSectionEarlier": "Earlier",
-  "@notificationsSectionEarlier": {
-    "description": "Feed section header: older notifications"
   },
   "notificationsTimeNow": "now",
   "@notificationsTimeNow": {
@@ -3248,20 +3110,7 @@
       }
     }
   },
-  "notificationsTimeDays": "{days}d",
-  "@notificationsTimeDays": {
-    "description": "Compact relative time in days",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "notifPrefAppBarTitle": "Notification preferences",
-  "@notifPrefAppBarTitle": {
-    "description": "AppBar title for notification preferences"
-  },
-  "notifPrefFailedLoad": "Failed to load notification preferences.",
+  "notifPrefFailedLoad": "Couldn't load your notification settings",
   "@notifPrefFailedLoad": {
     "description": "Error when preferences fail to load"
   },
@@ -3679,10 +3528,6 @@
   "scanReviewAddToWhichList": "Add to which list?",
   "@scanReviewAddToWhichList": {
     "description": "Bottom sheet title for list picker"
-  },
-  "scanReviewNewListOption": "New list…",
-  "@scanReviewNewListOption": {
-    "description": "Option to create a new list"
   },
   "scanReviewScannedList": "Scanned list",
   "@scanReviewScannedList": {
@@ -5159,7 +5004,7 @@
   "@hubActivityTitle": {
     "description": "Activity wall section title"
   },
-  "hubActivityEmpty": "Nothing happening yet.\nActivity from your household will appear here.",
+  "hubActivityEmpty": "Nothing happening yet",
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
@@ -5207,11 +5052,7 @@
   "@appBottomSheetKeepEditing": {
     "description": "Keep editing button"
   },
-  "sheetExpenseDetailTitle": "Expense details",
-  "@sheetExpenseDetailTitle": {
-    "description": "Sheet title for expense detail"
-  },
-  "sheetExpenseDetailSplits": "Splits",
+  "sheetExpenseDetailSplits": "Shares",
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
   },
@@ -5630,17 +5471,9 @@
   "@sheetGroupSettingsSaveZones": {
     "description": "Button to save chore zones"
   },
-  "sheetGroupSettingsMembersLabel": "Members",
-  "@sheetGroupSettingsMembersLabel": {
-    "description": "Section label for household members"
-  },
   "sheetGroupSettingsFormerMembersLabel": "Former members",
   "@sheetGroupSettingsFormerMembersLabel": {
     "description": "Section label for people who left or were removed; their history stays"
-  },
-  "sheetGroupSettingsFormerMember": "No longer in the household",
-  "@sheetGroupSettingsFormerMember": {
-    "description": "Subtitle on a former member's tile in place of their role"
   },
   "sheetGroupSettingsVeryBigNote": "{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.",
   "@sheetGroupSettingsVeryBigNote": {
@@ -5700,15 +5533,6 @@
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
   },
-  "sheetGroupSettingsRemoveMemberTooltip": "Remove {name}",
-  "@sheetGroupSettingsRemoveMemberTooltip": {
-    "description": "Tooltip to remove a member",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "tonightRecipe": "Recipe",
   "@tonightRecipe": {
     "description": "Fallback recipe title for tonight card"
@@ -5729,165 +5553,34 @@
   "@tonightPlanDinner": {
     "description": "CTA to plan tonight's dinner"
   },
-  "activityAddedToList": "Added {name} to a list · {when}",
-  "@activityAddedToList": {
-    "description": "Activity: item added to list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAddedToNamedList": "Added {name} to {list} · {when}",
-  "@activityAddedToNamedList": {
-    "description": "Activity: item added to a named list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "list": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAddedItemToList": "Added an item to a list · {when}",
-  "@activityAddedItemToList": {
-    "description": "Activity: generic item added to list",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpense": "Logged {name} · {when}",
-  "activityChangedExpenseAmount": "Changed {name} from {before} to {after} · {when}",
-  "@activityChangedExpenseAmount": {
-    "description": "Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "before": {
-        "type": "String"
-      },
-      "after": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityEditedExpense": "Edited {name} · {when}",
-  "@activityEditedExpense": {
-    "description": "Activity feed on Home: someone edited an expense (not its amount)",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityEditedExpenseGeneric": "Edited an expense · {when}",
-  "@activityEditedExpenseGeneric": {
-    "description": "Activity feed on Home: someone edited an expense with no name",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "@activityLoggedExpense": {
-    "description": "Activity: expense logged",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpenseGeneric": "Logged an expense · {when}",
-  "@activityLoggedExpenseGeneric": {
-    "description": "Activity: generic expense logged",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChore": "Completed {name} · {when}",
-  "@activityCompletedChore": {
-    "description": "Activity: chore completed",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChoreGeneric": "Completed a chore · {when}",
-  "@activityCompletedChoreGeneric": {
-    "description": "Activity: generic chore completed",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipe": "Saved {name} · {when}",
-  "@activitySavedRecipe": {
-    "description": "Activity: recipe saved",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipeGeneric": "Saved a recipe · {when}",
-  "@activitySavedRecipeGeneric": {
-    "description": "Activity: generic recipe saved",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityPlannedMeal": "Planned {name} · {when}",
-  "@activityPlannedMeal": {
-    "description": "Activity: meal planned",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityUpdatedMealPlan": "Updated meal plan · {when}",
-  "@activityUpdatedMealPlan": {
-    "description": "Activity: meal plan updated",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityAddedToList": "Added {name} to a list",
+  "@activityAddedToList": {"description":"Activity: item added to list","placeholders":{"name":{"type":"String"}}},
+  "activityAddedToNamedList": "Added {name} to {list}",
+  "@activityAddedToNamedList": {"description":"Activity: item added to a named list","placeholders":{"name":{"type":"String"},"list":{"type":"String"}}},
+  "activityAddedItemToList": "Added an item to a list",
+  "@activityAddedItemToList": {"description":"Activity: generic item added to list"},
+  "activityLoggedExpense": "Logged {name}",
+  "activityChangedExpenseAmount": "Changed {name} from {before} to {after}",
+  "@activityChangedExpenseAmount": {"description":"Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts","placeholders":{"name":{"type":"String"},"before":{"type":"String"},"after":{"type":"String"}}},
+  "activityEditedExpense": "Edited {name}",
+  "@activityEditedExpense": {"description":"Activity feed on Home: someone edited an expense (not its amount)","placeholders":{"name":{"type":"String"}}},
+  "activityEditedExpenseGeneric": "Edited an expense",
+  "@activityEditedExpenseGeneric": {"description":"Activity feed on Home: someone edited an expense with no name"},
+  "@activityLoggedExpense": {"description":"Activity: expense logged","placeholders":{"name":{"type":"String"}}},
+  "activityLoggedExpenseGeneric": "Logged an expense",
+  "@activityLoggedExpenseGeneric": {"description":"Activity: generic expense logged"},
+  "activityCompletedChore": "Completed {name}",
+  "@activityCompletedChore": {"description":"Activity: chore completed","placeholders":{"name":{"type":"String"}}},
+  "activityCompletedChoreGeneric": "Completed a chore",
+  "@activityCompletedChoreGeneric": {"description":"Activity: generic chore completed"},
+  "activitySavedRecipe": "Saved {name}",
+  "@activitySavedRecipe": {"description":"Activity: recipe saved","placeholders":{"name":{"type":"String"}}},
+  "activitySavedRecipeGeneric": "Saved a recipe",
+  "@activitySavedRecipeGeneric": {"description":"Activity: generic recipe saved"},
+  "activityPlannedMeal": "Planned {name}",
+  "@activityPlannedMeal": {"description":"Activity: meal planned","placeholders":{"name":{"type":"String"}}},
+  "activityUpdatedMealPlan": "Updated meal plan",
+  "@activityUpdatedMealPlan": {"description":"Activity: meal plan updated"},
   "activityYou": "You",
   "@activityYou": {
     "description": "Display name for current user in activity feed"
@@ -6037,7 +5730,7 @@
   "@expenseCreationJoinHouseholdSplit": {
     "description": "Prompt when no household for expense split"
   },
-  "expenseDetailFailedLoadReceipt": "Failed to load receipt",
+  "expenseDetailFailedLoadReceipt": "Couldn't load the receipt",
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
@@ -7386,10 +7079,6 @@
   "@featureBoardAdd": {
     "description": "Action to create a feature-board request"
   },
-  "featureBoardIntroTitle": "Built with your input",
-  "@featureBoardIntroTitle": {
-    "description": "Feature-board introduction title"
-  },
   "featureBoardIntroBody": "Vote for ideas you want most, report what's broken, and follow along as we work on it.",
   "@featureBoardIntroBody": {
     "description": "Feature-board introduction body"
@@ -7397,10 +7086,6 @@
   "featureBoardLoadFailed": "Couldn't load the feature board",
   "@featureBoardLoadFailed": {
     "description": "Feature-board loading error"
-  },
-  "featureBoardTryAgain": "Check your connection and try again.",
-  "@featureBoardTryAgain": {
-    "description": "Feature-board retry guidance"
   },
   "featureBoardNoFeaturesTitle": "No ideas here yet",
   "@featureBoardNoFeaturesTitle": {
@@ -7667,10 +7352,6 @@
   "@weeklySummaryLoadFailed": {
     "description": "Weekly summary load error title"
   },
-  "weeklySummaryTryAgain": "Check your connection and try again.",
-  "@weeklySummaryTryAgain": {
-    "description": "Weekly summary load error body"
-  },
   "recipeCreationSharedWithHousehold": "Everyone in {name} can find and use this recipe.",
   "@recipeCreationSharedWithHousehold": {
     "description": "Switch subtitle naming the household a recipe is shared with",
@@ -7775,19 +7456,6 @@
         "type": "num"
       }
     }
-  },
-  "recipeSortChip": "Sort: {label}",
-  "@recipeSortChip": {
-    "description": "Chip that opens the sort picker, showing the active sort",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeFiltersClear": "Clear filters",
-  "@recipeFiltersClear": {
-    "description": "Clears search, scope and tag filters"
   },
   "cookbooksShareWithHousehold": "Share with household",
   "@cookbooksShareWithHousehold": {
@@ -8418,10 +8086,6 @@
   "@mealPlanImportRecipe": {
     "description": "Meal plan recipe picker with no recipes: secondary button, import a recipe from a web link"
   },
-  "calendarLongPressHint": "In Month view, long-press a day to add something on it.",
-  "@calendarLongPressHint": {
-    "description": "Calendar empty state: hint that long-pressing a day in the month view adds an item on that day"
-  },
   "emptyStateSuggestionsTitle": "Or start with one of these",
   "@emptyStateSuggestionsTitle": {
     "description": "Empty state: caption above tappable suggestion chips (common chores, common lists)"
@@ -8538,22 +8202,6 @@
   "@needsYouTitle": {
     "description": "Home: title of the card at the top listing what needs the signed-in member (their chores, what they owe, today's reminders, open lists, tonight's meal)"
   },
-  "needsYouKindChore": "Chore",
-  "@needsYouKindChore": {
-    "description": "Needs you card: small feature label above a chore row"
-  },
-  "needsYouKindMoney": "Money",
-  "@needsYouKindMoney": {
-    "description": "Needs you card: small feature label above a payment row"
-  },
-  "needsYouKindList": "List",
-  "@needsYouKindList": {
-    "description": "Needs you card: small feature label above a shopping/to-do list row"
-  },
-  "needsYouKindReminder": "Reminder",
-  "@needsYouKindReminder": {
-    "description": "Needs you card: small feature label above a pinwall reminder row"
-  },
   "needsYouDueToday": "Due today",
   "@needsYouDueToday": {
     "description": "Needs you card: a chore of the caller's that is due today"
@@ -8578,10 +8226,6 @@
   "needsYouAllCaughtUp": "All caught up",
   "@needsYouAllCaughtUp": {
     "description": "Needs you card: the household is in use but nothing is on the caller right now"
-  },
-  "needsYouAllCaughtUpDesc": "Nothing is on you right now.",
-  "@needsYouAllCaughtUpDesc": {
-    "description": "Needs you card: line under 'All caught up'"
   },
   "needsYouLoadError": "Couldn't load what needs you.",
   "@needsYouLoadError": {
@@ -8719,25 +8363,12 @@
   "@inviteJoinGuestNote": {
     "description": "Invite page: line under the Join button, saying no account is needed now"
   },
-  "activityMemberJoined": "Joined the household · {when}",
-  "@activityMemberJoined": {
-    "description": "Activity feed on Home: a member joined the household, under their name (or \"You\"); when is a relative day such as 'today'",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityMemberRejoined": "Back in the household · {when}",
-  "@activityMemberRejoined": {
-    "description": "Home feed: a former member joined the household again.",
-    "placeholders": {"when": {"type": "String"}}
-  },
-  "activityMemberLeft": "Left the household · {when}",
-  "@activityMemberLeft": {
-    "description": "Home feed: a member left the household or was removed.",
-    "placeholders": {"when": {"type": "String"}}
-  },
+  "activityMemberJoined": "Joined the household",
+  "@activityMemberJoined": {"description":"Activity feed on Home: a member joined the household, under their name (or \"You\"); when is a relative day such as 'today'"},
+  "activityMemberRejoined": "Back in the household",
+  "@activityMemberRejoined": {"description":"Home feed: a former member joined the household again."},
+  "activityMemberLeft": "Left the household",
+  "@activityMemberLeft": {"description":"Home feed: a member left the household or was removed."},
   "appAreasTitle": "What you use",
   "@appAreasTitle": {
     "description": "You screen row and sheet title: which parts of the app (tabs) this person sees"
@@ -8996,12 +8627,10 @@
   "@sharedCalendarsTitle": {"description":"Shared calendars page title"},
   "sharedCalendarsAccountRowValue": "Show the household when you're busy",
   "@sharedCalendarsAccountRowValue": {"description":"Subtitle of the You screen row"},
-  "sharedCalendarsIntro": "Connect your calendars so your household can see when you're busy or away. Nothing is shared until you choose it for a household below.",
+  "sharedCalendarsIntro": "Your household sees when you're busy or away. Nothing is shared until you choose it.",
   "@sharedCalendarsIntro": {"description":"Intro on the shared calendars page"},
   "sharedCalendarsNoHouseholds": "Join or create a household to share a calendar with it.",
   "@sharedCalendarsNoHouseholds": {"description":"Shown when the person has no household"},
-  "sharedCalendarsEmpty": "No calendars connected yet.",
-  "@sharedCalendarsEmpty": {"description":"Empty state"},
   "sharedCalendarsKindThisPhone": "On this phone",
   "@sharedCalendarsKindThisPhone": {"description":"Connection kind: this phone's calendars"},
   "sharedCalendarsKindOtherPhone": "On another phone",
@@ -9042,9 +8671,9 @@
   "@sharedCalendarsAdd": {"description":"Add section heading"},
   "sharedCalendarsAddPhone": "Calendars on this phone",
   "@sharedCalendarsAddPhone": {"description":"Add the phone's calendars"},
-  "sharedCalendarsAddPhoneDesc": "Every account on this phone: Google, iCloud, Outlook and more. Read on the phone; only what you share leaves it.",
+  "sharedCalendarsAddPhoneDesc": "Google, iCloud, Outlook and more. Only what you share leaves the phone.",
   "@sharedCalendarsAddPhoneDesc": {"description":"Description of the phone option"},
-  "sharedCalendarsAddLinkDesc": "Paste a private iCal link from Google, iCloud or Outlook. Works on every device.",
+  "sharedCalendarsAddLinkDesc": "A private iCal link from Google, iCloud or Outlook.",
   "@sharedCalendarsAddLinkDesc": {"description":"Description of the link option"},
   "sharedCalendarsAddedNotShared": "Calendar added. Choose below what each household sees.",
   "@sharedCalendarsAddedNotShared": {"description":"After adding a link: it is not shared yet"},
@@ -9064,9 +8693,9 @@
   "@sharedCalendarsRemoveTitle": {"description":"Remove dialog title","placeholders":{"name":{"type":"String"}}},
   "sharedCalendarsRemoveBody": "Its events disappear from every household calendar. Your calendar itself is not changed.",
   "@sharedCalendarsRemoveBody": {"description":"Remove dialog body"},
-  "sharedCalendarsUpcomingTitle": "Upcoming events",
+  "sharedCalendarsUpcomingTitle": "What the household sees",
   "@sharedCalendarsUpcomingTitle": {"description":"Upcoming section title"},
-  "sharedCalendarsUpcomingIntro": "What housemates see of your next two weeks. Tap an event to hide it or show more or less of it. A repeating event counts as one.",
+  "sharedCalendarsUpcomingIntro": "Your next two weeks. Tap an event to show more or less of it.",
   "@sharedCalendarsUpcomingIntro": {"description":"Upcoming section intro"},
   "sharedCalendarsUpcomingFailed": "Couldn't load upcoming events.",
   "@sharedCalendarsUpcomingFailed": {"description":"Upcoming events failed to load"},
@@ -9150,7 +8779,7 @@
   "@calendarWhosAroundBusyUntil": {"description":"Who's around, today: busy right now until","placeholders":{"time":{"type":"String"}}},
   "calendarWhosAroundBusyFrom": "Busy from {time}",
   "@calendarWhosAroundBusyFrom": {"description":"Who's around: busy from this time until midnight","placeholders":{"time":{"type":"String"}}},
-  "calendarWhosAroundNotSharing": "Doesn't share a calendar",
+  "calendarWhosAroundNotSharing": "Nothing known",
   "@calendarWhosAroundNotSharing": {"description":"Who's around: member who shares no calendar"},
   "calendarWhosAroundEveningAll": "Everyone's free all evening",
   "@calendarWhosAroundEveningAll": {"description":"Household summary: everyone free 18-23h"},
@@ -9256,7 +8885,7 @@
       }
     }
   },
-  "needsYouPaidYouDetail": "Confirm once it has arrived",
+  "needsYouPaidYouDetail": "Has it arrived?",
   "@needsYouPaidYouDetail": {
     "description": "Detail line under needsYouPaidYou"
   },
@@ -9687,6 +9316,10 @@
       }
     }
   },
+  "choreWhyRoundYou": "It goes round, and now it’s you.",
+  "@choreWhyRoundYou": {
+    "description": "Why a turn is the reader's: it goes round"
+  },
   "choreWhyRound": "It goes round, and now it’s {name}.",
   "@choreWhyRound": {
     "description": "Why a turn is someone's: it goes round",
@@ -10039,10 +9672,6 @@
   "@balanceExplainTitle": {
     "description": "Title of the sheet listing every expense and payment behind the reader's balance"
   },
-  "balanceExplainLink": "See how it adds up",
-  "@balanceExplainLink": {
-    "description": "Line under the Money balance that opens the breakdown of the balance"
-  },
   "balanceExplainEarlier": "Earlier expenses and payments",
   "@balanceExplainEarlier": {
     "description": "One line summing everything older than the listed expenses and payments"
@@ -10094,10 +9723,6 @@
   "@splitByItemHint": {"description":"Explanation at the top of the split by item page"},
   "monthSpendingTitle": "Spending",
   "@monthSpendingTitle": {"description":"Title of the month overview by category"},
-  "monthSpendingLink": "Spent this month · {amount}",
-  "@monthSpendingLink": {"description":"Row at the top of the Money timeline that opens the month overview","placeholders":{"amount":{"type":"String"}}},
-  "monthSpendingLinkPlain": "Spending this month",
-  "@monthSpendingLinkPlain": {"description":"The same row when the month total is not known yet"},
   "monthSpendingLastMonth": "{amount} the month before",
   "@monthSpendingLastMonth": {"description":"Under a total: the same figure for the month before","placeholders":{"amount":{"type":"String"}}},
   "monthSpendingNothing": "Nothing spent in {month}",
@@ -10106,8 +9731,8 @@
   "@monthSpendingPrevious": {"description":"Tooltip"},
   "monthSpendingNext": "Next month",
   "@monthSpendingNext": {"description":"Tooltip"},
-  "repeatingRow": "{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}",
-  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}},
+  "repeatingRow": "Repeating",
+  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses"},
   "splitByItemEveryone": "Everyone",
   "@splitByItemEveryone": {"description":"A receipt line shared by everyone in the split (large households)"},
   "splitByItemSomeMore": "{names} +{more}",
@@ -10412,10 +10037,6 @@
   "@needsYouTomorrow": {
     "description": "Home's Needs you: the meal row after dinner, which shows tomorrow's meal."
   },
-  "needsYouKindBill": "Bill",
-  "@needsYouKindBill": {
-    "description": "Home's Needs you: label of a repeating bill due in the next days."
-  },
   "needsYouBillDueToday": "{amount} · due today",
   "@needsYouBillDueToday": {
     "placeholders": {
@@ -10494,15 +10115,6 @@
   "@memberListShowFewer": {
     "description": "Button that shortens a big household's list of people again"
   },
-  "sheetGroupSettingsFormerMembersCount": "Former members ({count})",
-  "@sheetGroupSettingsFormerMembersCount": {
-    "description": "Folded heading of a big household's former members, with how many",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "expenseCreationSplitEveryone": "Everyone",
   "@expenseCreationSplitEveryone": {
     "description": "Chip in a big household's expense split that includes every member"
@@ -10511,7 +10123,7 @@
   "@expenseCreationSplitNoOne": {
     "description": "Chip in a big household's expense split that clears it, to pick a few people"
   },
-  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 more doesn't share a calendar} other{{count} more don't share a calendar}}",
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Nothing known about 1 more} other{Nothing known about {count} more}}",
   "@calendarWhosAroundOthersNotSharing": {
     "description": "Line under a big household's who's around card, in place of a row for each person who shares no calendar",
     "placeholders": {
@@ -10890,42 +10502,40 @@
       }
     }
   },
-  "recurringSplitEveryone": "Split among everyone living here",
-  "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"},
-  "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}",
-  "@activityAddedManyToList": {"description":"Home feed: one person added several things to a list in a row, shown as one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"},"when":{"type":"String"}}},
-  "activityTickedOff": "Ticked off {name} on {list} · {when}",
-  "@activityTickedOff": {"description":"Home feed: an item ticked off a list","placeholders":{"name":{"type":"String"},"list":{"type":"String"},"when":{"type":"String"}}},
-  "activityTickedOffMany": "Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}",
-  "@activityTickedOffMany": {"description":"Home feed: one person ticked off several things in a row (a shopping trip), one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeletedExpense": "Deleted {name} ({amount}) · {when}",
-  "@activityDeletedExpense": {"description":"Home feed: an expense was deleted; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeletedExpenseGeneric": "Deleted an expense · {when}",
-  "@activityDeletedExpenseGeneric": {"description":"Home feed: an expense without a name was deleted","placeholders":{"when":{"type":"String"}}},
-  "activityPaid": "Paid {name} {amount} · {when}",
-  "@activityPaid": {"description":"Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
-  "activityConfirmedPaymentFrom": "Confirmed {amount} from {name} · {when}",
-  "@activityConfirmedPaymentFrom": {"description":"Home feed: the person confirmed a payment name made to them","placeholders":{"amount":{"type":"String"},"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityConfirmedPaymentTo": "Confirmed paying {name} {amount} · {when}",
-  "@activityConfirmedPaymentTo": {"description":"Home feed: the person confirmed that they paid name","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeclinedPaymentFrom": "Declined {amount} from {name} · {when}",
-  "@activityDeclinedPaymentFrom": {"description":"Home feed: the person declined a payment name says they made","placeholders":{"amount":{"type":"String"},"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeclinedPaymentTo": "Declined paying {name} {amount} · {when}",
-  "@activityDeclinedPaymentTo": {"description":"Home feed: the person declined a payment name recorded from them","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
+  "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list}",
+  "@activityAddedManyToList": {"description":"Home feed: one person added several things to a list in a row, shown as one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"}}},
+  "activityTickedOff": "Ticked off {name} on {list}",
+  "@activityTickedOff": {"description":"Home feed: an item ticked off a list","placeholders":{"name":{"type":"String"},"list":{"type":"String"}}},
+  "activityTickedOffMany": "Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list}",
+  "@activityTickedOffMany": {"description":"Home feed: one person ticked off several things in a row (a shopping trip), one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"}}},
+  "activityDeletedExpense": "Deleted {name} ({amount})",
+  "@activityDeletedExpense": {"description":"Home feed: an expense was deleted; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
+  "activityDeletedExpenseGeneric": "Deleted an expense",
+  "@activityDeletedExpenseGeneric": {"description":"Home feed: an expense without a name was deleted"},
+  "activityPaid": "Paid {name} {amount}",
+  "@activityPaid": {"description":"Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
+  "activityConfirmedPaymentFrom": "Confirmed {amount} from {name}",
+  "@activityConfirmedPaymentFrom": {"description":"Home feed: the person confirmed a payment name made to them","placeholders":{"amount":{"type":"String"},"name":{"type":"String"}}},
+  "activityConfirmedPaymentTo": "Confirmed paying {name} {amount}",
+  "@activityConfirmedPaymentTo": {"description":"Home feed: the person confirmed that they paid name","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
+  "activityDeclinedPaymentFrom": "Declined {amount} from {name}",
+  "@activityDeclinedPaymentFrom": {"description":"Home feed: the person declined a payment name says they made","placeholders":{"amount":{"type":"String"},"name":{"type":"String"}}},
+  "activityDeclinedPaymentTo": "Declined paying {name} {amount}",
+  "@activityDeclinedPaymentTo": {"description":"Home feed: the person declined a payment name recorded from them","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
   "activityYouObject": "you",
   "@activityYouObject": {"description":"The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'"},
-  "activitySkippedChore": "Skipped {name} · {when}",
-  "@activitySkippedChore": {"description":"Home feed: a chore turn was skipped","placeholders":{"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityMovedChore": "Moved {name} to {day} · {when}",
-  "@activityMovedChore": {"description":"Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'","placeholders":{"name":{"type":"String"},"day":{"type":"String"},"when":{"type":"String"}}},
-  "activityHandedOnChore": "Handed {name} to {person} · {when}",
-  "@activityHandedOnChore": {"description":"Home feed: a chore turn was handed to person","placeholders":{"name":{"type":"String"},"person":{"type":"String"},"when":{"type":"String"}}},
-  "activityHandedOnChoreToYou": "Handed {name} to you · {when}",
-  "@activityHandedOnChoreToYou": {"description":"Home feed: a chore turn was handed to the reader","placeholders":{"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityPinnedNote": "Pinned a note: {text} · {when}",
-  "@activityPinnedNote": {"description":"Home feed: a note was pinned to the household board; text is its start","placeholders":{"text":{"type":"String"},"when":{"type":"String"}}},
-  "activityPinnedNoteGeneric": "Pinned a note · {when}",
-  "@activityPinnedNoteGeneric": {"description":"Home feed: a note without text (a photo) was pinned","placeholders":{"when":{"type":"String"}}},
+  "activitySkippedChore": "Skipped {name}",
+  "@activitySkippedChore": {"description":"Home feed: a chore turn was skipped","placeholders":{"name":{"type":"String"}}},
+  "activityMovedChore": "Moved {name} to {day}",
+  "@activityMovedChore": {"description":"Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'","placeholders":{"name":{"type":"String"},"day":{"type":"String"}}},
+  "activityHandedOnChore": "Handed {name} to {person}",
+  "@activityHandedOnChore": {"description":"Home feed: a chore turn was handed to person","placeholders":{"name":{"type":"String"},"person":{"type":"String"}}},
+  "activityHandedOnChoreToYou": "Handed {name} to you",
+  "@activityHandedOnChoreToYou": {"description":"Home feed: a chore turn was handed to the reader","placeholders":{"name":{"type":"String"}}},
+  "activityPinnedNote": "Pinned a note: {text}",
+  "@activityPinnedNote": {"description":"Home feed: a note was pinned to the household board; text is its start","placeholders":{"text":{"type":"String"}}},
+  "activityPinnedNoteGeneric": "Pinned a note",
+  "@activityPinnedNoteGeneric": {"description":"Home feed: a note without text (a photo) was pinned"},
   "hubActivitySeeAll": "See all",
   "@hubActivitySeeAll": {"description":"Home: link from the activity section to the whole feed"},
   "activityFeedLoadMoreError": "Couldn't load more.",
@@ -11126,13 +10736,6 @@
   "handoverPageTitle": "Another device",
   "@handoverPageTitle": {
     "description": "Title of the page behind handoverTitle, short enough for a narrow bar"
-  },
-  "handoverRowValue": "Your phone or computer, and you stay {name}",
-  "@handoverRowValue": {
-    "description": "You: line under that row.",
-    "placeholders": {
-      "name": {"type": "String"}
-    }
   },
   "handoverIntroPhoneBrowser": "Get the app, then come back here and open it. You go on as {name}, with everything you have here.",
   "@handoverIntroPhoneBrowser": {
@@ -11698,105 +11301,24 @@
   "@formerHouseholdsSection": {
     "description": "You screen: households left with money still in them"
   },
-  "activityRemovedMember": "Removed {person} · {when}",
-  "@activityRemovedMember": {
-    "description": "Home feed: the actor removed a member (D-82)",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityRestoredMember": "Put {person} back · {when}",
-  "@activityRestoredMember": {
-    "description": "Home feed: the actor undid a member's removal",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAskedMovedOut": "Said {person} moved out · {when}",
-  "@activityAskedMovedOut": {
-    "description": "Home feed: the actor said a housemate moved out",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAskedMovedOutYou": "Said you moved out · {when}",
-  "@activityAskedMovedOutYou": {
-    "description": "Home feed: the actor said the reader moved out",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityStillLivesHere": "Still living here · {when}",
-  "@activityStillLivesHere": {
-    "description": "Home feed: the actor answered I still live here",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityMovedOutWithdrawn": "{person} stays after all · {when}",
-  "@activityMovedOutWithdrawn": {
-    "description": "Home feed: the actor took back their Moved out about person",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityHouseholdRenamed": "Renamed the household to {name} · {when}",
-  "@activityHouseholdRenamed": {
-    "description": "Home feed: the actor renamed the household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityHouseholdEdited": "Changed the household's settings · {when}",
-  "@activityHouseholdEdited": {
-    "description": "Home feed: the actor changed the household's description, currency or time zone",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySectionEdited": "Changed the section {name} · {when}",
-  "@activitySectionEdited": {
-    "description": "Home feed: the actor changed a section of a big household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityRemovedMember": "Removed {person}",
+  "@activityRemovedMember": {"description":"Home feed: the actor removed a member (D-82)","placeholders":{"person":{"type":"String"}}},
+  "activityRestoredMember": "Put {person} back",
+  "@activityRestoredMember": {"description":"Home feed: the actor undid a member's removal","placeholders":{"person":{"type":"String"}}},
+  "activityAskedMovedOut": "Said {person} moved out",
+  "@activityAskedMovedOut": {"description":"Home feed: the actor said a housemate moved out","placeholders":{"person":{"type":"String"}}},
+  "activityAskedMovedOutYou": "Said you moved out",
+  "@activityAskedMovedOutYou": {"description":"Home feed: the actor said the reader moved out"},
+  "activityStillLivesHere": "Still living here",
+  "@activityStillLivesHere": {"description":"Home feed: the actor answered I still live here"},
+  "activityMovedOutWithdrawn": "{person} stays after all",
+  "@activityMovedOutWithdrawn": {"description":"Home feed: the actor took back their Moved out about person","placeholders":{"person":{"type":"String"}}},
+  "activityHouseholdRenamed": "Renamed the household to {name}",
+  "@activityHouseholdRenamed": {"description":"Home feed: the actor renamed the household","placeholders":{"name":{"type":"String"}}},
+  "activityHouseholdEdited": "Changed the household's settings",
+  "@activityHouseholdEdited": {"description":"Home feed: the actor changed the household's description, currency or time zone"},
+  "activitySectionEdited": "Changed the section {name}",
+  "@activitySectionEdited": {"description":"Home feed: the actor changed a section of a big household","placeholders":{"name":{"type":"String"}}},
   "memberClaimAction": "That was me",
   "@memberClaimAction": {
     "description": "Household settings: on a guest's row, say that guest account was you, on another phone (\"That was me\", D-83)",
@@ -12123,30 +11645,10 @@
       }
     }
   },
-  "activityClaimedMember": "“That was me”: {person} · {when}",
-  "@activityClaimedMember": {
-    "description": "Home feed: the actor said a guest account was them (D-83)",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityMergedMember": "The same person as {person} · {when}",
-  "@activityMergedMember": {
-    "description": "Home feed: the guest became the actor (D-83)",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityClaimedMember": "“That was me”: {person}",
+  "@activityClaimedMember": {"description":"Home feed: the actor said a guest account was them (D-83)","placeholders":{"person":{"type":"String"}}},
+  "activityMergedMember": "The same person as {person}",
+  "@activityMergedMember": {"description":"Home feed: the guest became the actor (D-83)","placeholders":{"person":{"type":"String"}}},
   "accountGuestSaveRow": "Save your account",
   "@accountGuestSaveRow": {
     "description": "You: a guest's one line that opens the save-account sheet"
@@ -13177,6 +12679,28 @@
   "@serverCheckUnknown": {
     "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
   },
+  "listSortLastUsed": "Last used",
+  "@listSortLastUsed": {"description":"Lists page, sort: the list somebody last did something on first"},
+  "listOlder": "{count, plural, =1{1 older list} other{{count} older lists}}",
+  "@listOlder": {"description":"Lists page: a row that unfolds the lists nobody has used for two months","placeholders":{"count":{"type":"int"}}},
+  "repeatingBills": "{count, plural, =1{1 bill} other{{count} bills}}",
+  "@repeatingBills": {"description":"At the end of the Repeating row: how many repeating expenses the household has","placeholders":{"count":{"type":"int"}}},
+  "accountExportExpenses": "Expenses",
+  "@accountExportExpenses": {"description":"Your data > Export: the household's expenses as a file; its kind (CSV) stands at the row's end"},
+  "memberMenuLabel": "More about {name}",
+  "@memberMenuLabel": {"description":"Tooltip and spoken name of the menu at the end of a housemate's row in household settings","placeholders":{"name":{"type":"String"}}},
+  "memberStayMenu": "Set last day",
+  "@memberStayMenu": {"description":"In the menu of a row in household settings: when this person moves out"},
+  "notifPrefAppBarTitle": "Push and email",
+  "@notifPrefAppBarTitle": {"description":"Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox."},
+  "shoppingTripOtherLists": "On other lists",
+  "hubActivityEmptyDesc": "What your household does shows up here.",
+  "@hubActivityEmptyDesc": {"description":"Under \"Nothing happening yet\" on the household's feed"},
+  "loadErrorPage": "This didn't load",
+  "@loadErrorPage": {"description":"Title where a page or sheet could not load and its own title says what it is"},
+  "loadErrorNotifications": "Couldn't load your notifications",
+  "householdMembersHeading": "Members",
+  "@householdMembersHeading": {"description":"Heading over the people of a household while it is not known how many there are"},
   "outboxOpThankForChore": "Say thanks",
   "@outboxOpThankForChore": {
     "description": "Outbox op label: thank a housemate for a chore they did"
@@ -13474,10 +12998,6 @@
   "choreLatelyEmpty": "Nothing here yet.",
   "@choreLatelyEmpty": {
     "description": "Done lately, before anything was done."
-  },
-  "choreWhyRoundYou": "It goes round, and now it’s you.",
-  "@choreWhyRoundYou": {
-    "description": "Why a turn is the reader's: it goes round"
   },
   "choreComingEmpty": "Nothing else coming up.",
   "@choreComingEmpty": {

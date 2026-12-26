@@ -109,9 +109,6 @@ class _AppAlertState extends State<AppAlert>
         border: Border.fromBorderSide(
           BorderSide(color: colorScheme.outlineVariant),
         ),
-        borderRadius: const BorderRadius.all(
-          Radius.circular(MitlistTheme.radiusMd),
-        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -123,7 +120,7 @@ class _AppAlertState extends State<AppAlert>
               widget.message,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colors.text,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                   ),
             ),
           ),

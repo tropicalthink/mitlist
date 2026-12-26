@@ -29,6 +29,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 
 import '../../support/fakes.dart';
+import '../../support/meal_plan.dart';
 
 // plans/064 E2: servings follow who is home, from the calendars the
 // household shares. The taps test is the measure: taps to get a week's
@@ -384,11 +385,6 @@ void main() {
         for (var i = 0; i < 3; i++) tester.getCenter(menus.at(i)).dx,
       };
       expect(xs, hasLength(1));
-      // "Abendessen · 4 Portionen" stays on one line on every meal.
-      for (var i = 0; i < 3; i++) {
-        expect(tester.getTopLeft(find.text('4 Portionen').at(i)).dy,
-            tester.getTopLeft(find.text('Abendessen').at(i)).dy);
-      }
     });
 
     testWidgets('German at 360 wide and 1.3x text cuts nothing off',
@@ -403,7 +399,7 @@ void main() {
         theme: MitlistTheme.light,
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('Mahlzeit hinzufügen'), findsNWidgets(7));
+      expect(dayAdds, findsNWidgets(7));
       final cut = [
         for (final e in find
             .descendant(

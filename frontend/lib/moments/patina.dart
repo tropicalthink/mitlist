@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'ink.dart';
 import 'pen.dart';
+import '../widgets/whole_words.dart';
 
 /// Things that are loved show it (plan 072, law 6): a recipe cooked often
 /// wears a little use, like a card from a recipe box: its title underlined
@@ -72,7 +73,15 @@ class PatinaTitle extends StatelessWidget {
   final int maxLines;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => WholeWords.mayShrink(context, text)
+      ? LayoutBuilder(
+          builder: (context, constraints) => _drawn(
+              context,
+              WholeWords.styleFor(context, text, style,
+                  maxWidth: constraints.maxWidth)))
+      : _drawn(context, style);
+
+  Widget _drawn(BuildContext context, TextStyle? style) {
     final title = Text(
       text,
       style: style,

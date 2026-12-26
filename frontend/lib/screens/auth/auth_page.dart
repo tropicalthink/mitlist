@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/spacing.dart';
 import '../../widgets/brand/brand_mark.dart';
+import '../../widgets/whole_words.dart';
 
 /// The page every sign-in screen sits on: the squirrel with the name (the
 /// same mark as the icon that was tapped to get here), an optional title,
@@ -50,7 +51,7 @@ class AuthPage extends StatelessWidget {
                   if (title != null) ...[
                     Semantics(
                       header: true,
-                      child: Text(
+                      child: WholeWords(
                         title!,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: scheme.onSurface,

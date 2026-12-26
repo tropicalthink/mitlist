@@ -51,6 +51,7 @@ class _Server implements HttpClientAdapter {
 
   final List<Map<String, dynamic>> rows;
   final List<String> deleted = [];
+  int readAll = 0;
 
   @override
   Future<ResponseBody> fetch(
@@ -63,6 +64,7 @@ class _Server implements HttpClientAdapter {
       deleted.add(path.split('/').last);
       return ResponseBody.fromString('', 204);
     }
+    if (path.endsWith('/read-all')) readAll++;
     final Object body =
         path.endsWith('/notifications') ? rows : {'count': rows.length};
     return ResponseBody.fromString(jsonEncode(body), 200, headers: {
@@ -194,12 +196,22 @@ void main() {
     expect(find.text('Chore due tomorrow'), findsNothing);
   });
 
+  testWidgets('opening the inbox reads it; what was new keeps its mark',
+      (tester) async {
+    final server = await _pumpInbox(tester, [
+      _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out', read: false),
+      _row('n2', 'chore_due', 'Chore due today', 'Plants'),
+    ]);
+    expect(server.readAll, 1);
+    expect(find.bySemanticsLabel(RegExp('^Unread')), findsOneWidget);
+  });
+
   testWidgets('what to be told about is one tap from the inbox',
       (tester) async {
     await _pumpInbox(tester, [
       _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out'),
     ]);
 
-    expect(find.byTooltip('Notification preferences'), findsOneWidget);
+    expect(find.byTooltip('Push and email'), findsOneWidget);
   });
 }

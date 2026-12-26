@@ -19,7 +19,6 @@ Future<void> _loadFonts() async {
   for (final (family, file) in const [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
     ('Inter', 'assets/fonts/InterVariable.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
   ]) {
     final loader = FontLoader(family)
       ..addFont(File(file)
@@ -84,8 +83,11 @@ void main() {
       final position = tester.state<ScrollableState>(scrollable).position;
       expect(position.maxScrollExtent, greaterThan(0),
           reason: 'the expenses fit on one screen');
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pump(const Duration(milliseconds: 300));
+      // The end is an estimate until the rows there are built.
+      for (var i = 0; i < 3; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
 
       final button = tester.getRect(find
           .ancestor(

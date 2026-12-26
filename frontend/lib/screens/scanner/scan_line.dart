@@ -363,7 +363,7 @@ class ScanLineRow extends StatelessWidget {
               ),
             AppChip(
               label: l10n.scanCheckType,
-              leading: const AppIcon(name: 'editOutline', size: 16),
+              leading: const AppIcon(name: 'pencil', size: 16),
               onSelected: (_) => onEdit(),
             ),
           ],

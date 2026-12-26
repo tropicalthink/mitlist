@@ -14,41 +14,18 @@ class ExpenseLoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-      child: Column(
-        children: [
-          const AppSkeleton(
-            width: double.infinity,
-            height: MitlistSpacing.space12,
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          const AppSkeleton(
-            width: double.infinity,
-            height: MitlistSpacing.space12,
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          const AppSkeleton(
-            width: double.infinity,
-            height: MitlistSpacing.space12,
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          AppSkeleton(
-            width: double.infinity,
-            height: MitlistSpacing.space12,
-          ),
-        ],
-      ),
+    return const RowsSkeleton(
+      leading: MitlistSpacing.space8,
+      padding: EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
     );
   }
 }
 
 /// Full-body error state with a retry action.
 class ExpenseErrorBody extends StatelessWidget {
-  final String? message;
   final VoidCallback onRetry;
 
-  const ExpenseErrorBody({super.key, this.message, required this.onRetry});
+  const ExpenseErrorBody({super.key, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {

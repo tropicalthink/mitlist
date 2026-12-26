@@ -187,6 +187,13 @@ class _AppButtonState extends State<AppButton> {
   bool get _spinsOverLabel =>
       widget.isLoading && widget.icon == null && widget.text != null;
 
+  /// A picture and its words are one ink: an [AppIcon] with no colour of its
+  /// own would be drawn in the page's, black beside an orange word.
+  Widget _inLabelColour(Widget icon, Color foreground) =>
+      icon is AppIcon && icon.color == null
+          ? AppIcon(name: icon.name, size: icon.size, color: foreground)
+          : icon;
+
   /// In the label's colour: one ink on the button's ground.
   Widget _spinner(Color foreground) =>
       AppSpinner(size: AppSpinnerSize.sm, color: foreground);
@@ -211,7 +218,7 @@ class _AppButtonState extends State<AppButton> {
       current = IconTheme(
         key: const ValueKey('icon'),
         data: IconThemeData(color: foreground, size: MitlistSpacing.space5),
-        child: widget.icon!,
+        child: _inLabelColour(widget.icon!, foreground),
       );
     } else {
       current = const SizedBox.shrink(key: ValueKey('empty'));
@@ -336,7 +343,7 @@ class _AppButtonState extends State<AppButton> {
       rowChildren.add(
         IconTheme(
           data: IconThemeData(color: foreground, size: MitlistSpacing.space5),
-          child: widget.suffixIcon!,
+          child: _inLabelColour(widget.suffixIcon!, foreground),
         ),
       );
     }

@@ -70,7 +70,6 @@ class _DeferredPageState extends State<DeferredPage> {
       appBar: Navigator.of(context).canPop()
           ? const MitlistAppBar(
               title: SizedBox.shrink(),
-              showStandardActions: false,
             )
           : null,
       body: _failed

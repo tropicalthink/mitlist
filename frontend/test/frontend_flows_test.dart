@@ -75,6 +75,8 @@ import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_card.dart';
+import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
 import 'package:mitlist/widgets/app_icon.dart';
@@ -254,7 +256,7 @@ void main() {
     await tester.tap(find.text('Groceries'));
     await _pumpAfter(tester);
 
-    expect(find.text('Expense details'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
   });
 
   testWidgets('recipe creation flow persists real recipe fields',
@@ -408,7 +410,7 @@ void main() {
     expect(find.text('Weekend Groceries'), findsOneWidget);
   });
 
-  testWidgets('a list card has one add button and its options on a long press',
+  testWidgets('a list card has its options on a long press, and no buttons',
       (tester) async {
     await _setLargeSurface(tester);
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -439,8 +441,10 @@ void main() {
     await _pumpUi(tester);
 
     expect(find.text('Weekly groceries'), findsOneWidget);
-    expect(find.byTooltip('Quick add item'), findsOneWidget);
-    expect(find.byTooltip('List options'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(AppCard), matching: find.byType(IconButton)),
+        findsNothing);
 
     await tester.longPress(find.text('Weekly groceries'));
     await _pumpAfter(tester);
@@ -552,16 +556,16 @@ void main() {
     await listRepo.refreshLists(groupId);
     await _pumpUi(tester);
 
-    expect(find.text('Shopping (1)'), findsOneWidget);
-    expect(find.text('To-do (1)'), findsOneWidget);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('To-do'), findsOneWidget);
     expect(find.text('Custom'), findsNothing);
 
     listService.lists.removeWhere((l) => l.id == 'l2');
     await listRepo.refreshLists(groupId);
     await _pumpUi(tester);
 
-    expect(find.text('All (1)'), findsNothing);
-    expect(find.text('Shopping (1)'), findsNothing);
+    expect(find.text('All'), findsNothing);
+    expect(find.text('Shopping'), findsNothing);
   });
 
   testWidgets(
@@ -1006,7 +1010,7 @@ void main() {
     ]) {
       expect(find.text(row), findsOneWidget, reason: row);
     }
-    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Expenses'), findsNothing);
     expect(find.text('Improve offline handwriting OCR'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
 
@@ -1028,9 +1032,9 @@ void main() {
         ),
       ],
     );
-    expect(find.text('All my data (JSON)'), findsOneWidget);
-    expect(find.text('Export expenses (CSV)'), findsOneWidget);
-    expect(find.text('Export calendar (.ics)'), findsOneWidget);
+    expect(find.text('All my data'), findsOneWidget);
+    expect(find.text('Expenses'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
     await tester.ensureVisible(find.text('Delete account'));
     expect(find.text('Delete account'), findsOneWidget);
@@ -1056,7 +1060,8 @@ void main() {
 
     final household = find.text('Test Household');
     expect(household, findsOneWidget);
-    expect(find.text('Household settings · 2 members'), findsOneWidget);
+    expect(find.text('Household settings'), findsOneWidget);
+    expect(find.text('2 members'), findsOneWidget);
     // Above every person-level row and the About links.
     final householdY = tester.getTopLeft(household).dy;
     for (final below in [
@@ -1085,9 +1090,9 @@ void main() {
       ],
     );
     await _pumpAfter(tester);
-    expect(find.text('Export expenses (CSV)'), findsNothing);
+    expect(find.text('Expenses'), findsNothing);
 
-    await tester.tap(find.text('All my data (JSON)'));
+    await tester.tap(find.text('All my data'));
     await _pumpAfter(tester);
     expect(authService.exportCalls, 1);
   });
@@ -2381,7 +2386,7 @@ void main() {
     // No activity yet, so no empty feed; it arrives with the first event.
     expect(find.text('Activity'), findsNothing);
     // Home opens with what needs you.
-    expect(find.text('Needs you'), findsOneWidget);
+    expect(find.byType(NeedsYouSection), findsOneWidget);
     // The board no longer carries its own "At a glance" summary.
     expect(find.text('At a glance'), findsNothing);
   });
@@ -2435,7 +2440,7 @@ void main() {
     );
 
     // Alone in the household: nobody has joined yet.
-    expect(find.text('Joined the household \u00b7 today'), findsNothing);
+    expect(find.text('Joined the household'), findsNothing);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -2477,7 +2482,7 @@ void main() {
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival starts the activity feed, read again without a reload.
-    expect(find.text('Joined the household \u00b7 today'), findsOneWidget);
+    expect(find.text('Joined the household'), findsOneWidget);
   });
 
   testWidgets(
@@ -2624,7 +2629,7 @@ void main() {
           cachedListsByGroupProvider
               .overrideWith((ref, id) => Stream.value([groceries])),
           listItemCountsProvider.overrideWith((ref, id) => Stream.value({
-                groceries.id: (open: 3, total: 4),
+                groceries.id: (open: 3, total: 4, touched: null),
               })),
           cachedCurrentChoresByGroupProvider
               .overrideWith((ref, id) => Stream.value(const <CurrentChore>[])),

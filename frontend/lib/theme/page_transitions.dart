@@ -23,9 +23,11 @@ const mitlistPageTransitions = PageTransitionsTheme(
 
 /// On a wide window a page keeps to a width that reads well.
 Widget _readable(PageRoute<Object?> route, Widget child) =>
-    route.settings.arguments == fullWidthPage
-        ? child
-        : ReadingWidth(child: child);
+    switch (route.settings.arguments) {
+      fullWidthPage => child,
+      widePage => ReadingWidth(width: ReadingWidth.wide, child: child),
+      _ => ReadingWidth(child: child),
+    };
 
 class _PredictiveBack extends PredictiveBackPageTransitionsBuilder {
   const _PredictiveBack();

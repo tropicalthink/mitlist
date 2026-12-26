@@ -15,11 +15,11 @@ import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/invite_link.dart';
 import '../../utils/list_share.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../utils/member_names.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
+import '../../widgets/load_error_state.dart';
 
 /// "Show a code" (D-79): the household's invite as a big QR code and the
 /// code itself in letters readable across a kitchen. From a server with
@@ -56,7 +56,6 @@ class InviteCodeScreen extends ConsumerWidget {
     final invite = ref.watch(householdInviteProvider(groupId));
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         title: const SizedBox.shrink(),
         leading: IconButton(
           icon: const AppIcon(name: 'xMark'),
@@ -67,25 +66,9 @@ class InviteCodeScreen extends ConsumerWidget {
       body: SafeArea(
         child: invite.when(
           loading: () => const Center(child: AppSpinner()),
-          error: (e, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(MitlistSpacing.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(friendlyErrorMessage(e, l10n),
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: MitlistSpacing.md),
-                  AppButton(
-                    text: l10n.commonRetry,
-                    variant: AppButtonVariant.outline,
-                    color: AppButtonColor.neutral,
-                    onPressed: () =>
-                        ref.invalidate(householdInviteProvider(groupId)),
-                  ),
-                ],
-              ),
-            ),
+          error: (e, _) => LoadErrorState(
+            message: friendlyErrorMessage(e, l10n),
+            onRetry: () => ref.invalidate(householdInviteProvider(groupId)),
           ),
           data: (invite) => _CodeView(
             invite: invite,

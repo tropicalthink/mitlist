@@ -213,7 +213,6 @@ class _HandoverCodeScreenState extends ConsumerState<HandoverCodeScreen>
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.handoverPageTitle,
-        showStandardActions: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

@@ -107,7 +107,6 @@ class ChoreFaces extends StatelessWidget {
                           initials: people.initials(id),
                           roster: people.names.keys,
                           size: _badge,
-                          inked: true,
                         ),
                       ),
                       if (giving == null && day == PersonDay.done)

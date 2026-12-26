@@ -16,10 +16,11 @@ import '../../utils/format_currency.dart';
 import '../../moments/moment_director.dart';
 import '../../utils/month_spending.dart';
 import '../../widgets/app_divider.dart';
-import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/period_bar.dart';
+import '../../widgets/icons.dart';
 
 /// What the household spent in a month, by category, against the month
 /// before. A tap on a category shows its expenses in place. Reads the
@@ -30,11 +31,15 @@ class MonthSpendingScreen extends ConsumerStatefulWidget {
     super.key,
     required this.groupId,
     required this.currency,
+    this.month,
     this.now,
   });
 
   final String groupId;
   final String currency;
+
+  /// The month it opens on; this one when null.
+  final DateTime? month;
 
   /// "This month"; the clock unless a test sets it.
   final DateTime? now;
@@ -43,10 +48,11 @@ class MonthSpendingScreen extends ConsumerStatefulWidget {
     BuildContext context, {
     required String groupId,
     required String currency,
+    DateTime? month,
   }) =>
       Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) =>
-            MonthSpendingScreen(groupId: groupId, currency: currency),
+        builder: (_) => MonthSpendingScreen(
+            groupId: groupId, currency: currency, month: month),
       ));
 
   @override
@@ -61,7 +67,11 @@ const int _maxPages = 5;
 
 class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
   late final DateTime _thisMonth = monthOf(widget.now ?? DateTime.now());
-  late DateTime _month = _thisMonth;
+  late DateTime _month = switch (widget.month) {
+    // What is dated ahead has no month of its own to show yet.
+    final month? when month.isBefore(_thisMonth) => monthOf(month),
+    _ => _thisMonth,
+  };
   final Map<String, Expense> _expenses = {};
   FinanceRepository? _repo;
   StreamSubscription<List<Expense>>? _savedSub;
@@ -177,42 +187,16 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.monthSpendingTitle,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: MitlistSpacing.xl),
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.xs),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.monthSpendingPrevious,
-                  icon: const AppIcon(name: 'arrowLeft'),
-                  onPressed: () => _moveMonth(-1),
-                ),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      monthLabel,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.monthSpendingNext,
-                  icon: AppIcon(
-                    name: 'arrowRight',
-                    color: atThisMonth ? scheme.outlineVariant : null,
-                  ),
-                  onPressed: atThisMonth ? null : () => _moveMonth(1),
-                ),
-              ],
-            ),
+          PeriodBar(
+            label: monthLabel,
+            previousTooltip: l10n.monthSpendingPrevious,
+            nextTooltip: l10n.monthSpendingNext,
+            onPrevious: () => _moveMonth(-1),
+            onNext: atThisMonth ? null : () => _moveMonth(1),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(MitlistSpacing.md,
@@ -225,8 +209,8 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
                 Text(
                   _loading ? '' : money(spending.total),
                   key: const ValueKey('month-spending-total'),
-                  style: MitlistTypography.money(color: scheme.onSurface)
-                      .copyWith(fontSize: textTheme.headlineMedium?.fontSize),
+                  style: textTheme.headlineMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
                 const SizedBox(height: MitlistSpacing.xs),
                 Text(
@@ -290,7 +274,7 @@ class _CategoryRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final icon = expenseCategoryIcon(category.key);
+    final icon = expenseCategoryIcon(category.key) ?? AppIcons.tagOutline;
     final label = expenseCategoryLabel(l10n, category.key);
     final dateFormat = DateFormat.MMMd(l10n.localeName);
     return Column(
@@ -311,9 +295,7 @@ class _CategoryRow extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: MitlistSpacing.lg,
-                    child: icon == null
-                        ? null
-                        : Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                    child: Icon(icon, size: 20, color: scheme.onSurfaceVariant),
                   ),
                   const SizedBox(width: MitlistSpacing.sm),
                   Expanded(
@@ -333,7 +315,7 @@ class _CategoryRow extends StatelessWidget {
                             Text(
                               money(category.cents),
                               maxLines: 1,
-                              style: MitlistTypography.money(
+                              style: MitlistTypography.figure(
                                   color: scheme.onSurface),
                             ),
                           ],
@@ -344,15 +326,6 @@ class _CategoryRow extends StatelessWidget {
                           previous: largest == 0
                               ? 0
                               : category.previousCents / largest,
-                        ),
-                        const SizedBox(height: MitlistSpacing.xs),
-                        Text(
-                          l10n.monthSpendingLastMonth(
-                              money(category.previousCents)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -377,7 +350,15 @@ class _CategoryRow extends StatelessWidget {
                     bottom: MitlistSpacing.sm,
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Text(
+                        l10n.monthSpendingLastMonth(
+                            money(category.previousCents)),
+                        style: textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: MitlistSpacing.xs),
                       for (final e in category.expenses)
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -401,7 +382,7 @@ class _CategoryRow extends StatelessWidget {
                               const SizedBox(width: MitlistSpacing.sm),
                               Text(
                                 money(householdCents(e)),
-                                style: MitlistTypography.money(
+                                style: MitlistTypography.figure(
                                     color: scheme.onSurface,
                                     weight: FontWeight.w500),
                               ),

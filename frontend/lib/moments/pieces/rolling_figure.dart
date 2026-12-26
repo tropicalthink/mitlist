@@ -5,7 +5,7 @@ import '../../theme/animations.dart';
 /// A figure that rolls like an odometer when it changes (plan 072, law 5):
 /// each digit turns on its own [MitlistSprings.roll] spring, the lower
 /// places a beat behind, with a hint of motion blur while it turns. Money
-/// passes [MitlistTypography.money] as [style].
+/// passes [MitlistTypography.figure] as [style].
 ///
 /// Only the digits repaint while it rolls (a custom painter over cached
 /// glyphs), never the row; at rest it is one painted string. [onLocked] is

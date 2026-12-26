@@ -8,6 +8,7 @@ import '../theme/theme.dart';
 import 'app_bottom_sheet.dart';
 import 'app_icon.dart';
 import 'spinner.dart';
+import 'link_row.dart';
 
 /// Lets the household choose which store they're shopping at. The choice drives
 /// shopping-path aisle sorting and is persisted on-device.
@@ -85,9 +86,11 @@ class _StoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(label),
-      subtitle: Text(subtitle),
+    return LinkRow(
+      label: label,
+      subtitle: subtitle,
+      selected: selected,
+      chevron: false,
       trailing: selected
           ? AppIcon(name: 'check', color: MitlistTones.of(context).primaryText)
           : null,

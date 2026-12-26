@@ -163,11 +163,11 @@ void main() {
     // The page has finished sliding in.
     await tester.pump(const Duration(seconds: 1));
     for (var s = 2; s < servings; s++) {
-      await tester.tap(find.byTooltip('Increase servings'));
+      await tester.tap(find.byTooltip('More servings'));
       await tester.pump();
     }
     for (var s = 2; s > servings; s--) {
-      await tester.tap(find.byTooltip('Decrease servings'));
+      await tester.tap(find.byTooltip('Fewer servings'));
       await tester.pump();
     }
     await before?.call();

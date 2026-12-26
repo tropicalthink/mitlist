@@ -91,12 +91,6 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> {
       backgroundColor: colorScheme.surface,
       appBar: MitlistAppBar.titleText(
         widget.title,
-        showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.smartCaptureBack,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
       body: SafeArea(
         child: Column(

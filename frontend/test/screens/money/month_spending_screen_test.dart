@@ -65,8 +65,8 @@ void main() {
 
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('€70.00'), findsOneWidget);
-    // The total's and the groceries row's.
-    expect(find.text('€30.00 the month before'), findsNWidgets(2));
+    // The total's; a category says its own once it is open.
+    expect(find.text('€30.00 the month before'), findsOneWidget);
     expect(find.text('Groceries'), findsOneWidget);
     expect(find.byIcon(AppIcons.categoryGroceries), findsOneWidget);
     expect(find.text('Lidl'), findsNothing);
@@ -74,6 +74,7 @@ void main() {
     await tester.tap(find.text('Groceries'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Lidl'), findsOneWidget);
+    expect(find.text('€30.00 the month before'), findsNWidgets(2));
     expect(find.text('Pizza night'), findsNothing);
   });
 

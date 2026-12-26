@@ -175,7 +175,7 @@ class _BalanceExplainerSheetState extends ConsumerState<BalanceExplainerSheet> {
             const SizedBox(width: MitlistSpacing.sm),
             Text(
               _signed(line.effect),
-              style: MitlistTypography.money(
+              style: MitlistTypography.figure(
                 weight: FontWeight.w500,
                 color: line.waiting
                     ? theme.colorScheme.onSurfaceVariant
@@ -224,8 +224,8 @@ class _BalanceExplainerSheetState extends ConsumerState<BalanceExplainerSheet> {
               ),
               Text(
                 formatCurrency(total.abs(), widget.currency),
-                style:
-                    MitlistTypography.money(color: theme.colorScheme.onSurface),
+                style: MitlistTypography.figure(
+                    color: theme.colorScheme.onSurface),
               ),
             ],
           ),

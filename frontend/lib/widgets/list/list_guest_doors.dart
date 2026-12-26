@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../app_button.dart';
+import '../mitlist_app_bar.dart';
 
 /// "Invite code" and "Sign in" in a list's app bar, for a guest on their
 /// own (D-79): the first launch's list and the real list that takes over
@@ -18,10 +19,6 @@ class ListGuestDoors {
   /// The room the list's name keeps, at most: about "Groceries" at the app
   /// bar's title size.
   static const _titleRoom = 120.0;
-
-  /// The back arrow's box in a bar with the doors (`MitlistAppBar`'s
-  /// `leadingWidth`, with `titleSpacing` 0): a full touch target, no more.
-  static const leadingWidth = MitlistSpacing.space11;
 
   /// Whether both doors fit in an app bar of a back arrow, [title], the
   /// doors, [otherActions] icon buttons and the menu. The list's undo arrow
@@ -61,7 +58,7 @@ class ListGuestDoors {
     final titleStyle =
         theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge;
     final titleRoom = widthOf(title, titleStyle).clamp(0.0, _titleRoom) + 1;
-    final taken = leadingWidth + // back, the title right after it
+    final taken = MitlistAppBar.leadingWidth + // back, the title right after it
         door(l10n.coldStartHaveInvite) +
         door(l10n.coldStartSignIn) +
         kMinInteractiveDimension * (otherActions + 1) + // the rest, the menu

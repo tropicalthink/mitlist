@@ -22,6 +22,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/spinner.dart';
+import '../widgets/load_error_state.dart';
 
 /// Files one recipe into a cookbook, from the recipe itself.
 ///
@@ -148,28 +149,21 @@ class _RecipeAddToCookbookSheetState
     final l10n = AppLocalizations.of(context)!;
 
     if (_isLoading) {
-      return Column(
+      return const Column(
         mainAxisSize: MainAxisSize.min,
-        children: const [
-          AppSkeleton(width: double.infinity, height: 64),
-          SizedBox(height: MitlistSpacing.sm),
-          AppSkeleton(width: double.infinity, height: 64),
-          SizedBox(height: MitlistSpacing.sm),
-          AppSkeleton(width: double.infinity, height: 64),
+        children: [
+          RowSkeleton(leading: 0),
+          RowSkeleton(leading: 0),
+          RowSkeleton(leading: 0),
         ],
       );
     }
 
     if (_error != null) {
-      return AppEmptyState(
+      return LoadErrorState(
+        message: _error,
         paddingPreset: AppEmptyStatePadding.md,
-        title: l10n.commonSomethingWentWrong,
-        description: _error,
-        action: AppButton(
-          variant: AppButtonVariant.outline,
-          text: l10n.commonRetry,
-          onPressed: _load,
-        ),
+        onRetry: _load,
       );
     }
 

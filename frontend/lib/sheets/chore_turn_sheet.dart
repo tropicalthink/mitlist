@@ -296,7 +296,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
         Text(_plan(l10n), style: muted),
         const SizedBox(height: MitlistSpacing.xs),
         QuietActionRow(
-          icon: 'editOutline',
+          icon: 'pencil',
           text: l10n.choreEditTitle,
           onTap: widget.onEdit,
         ),
@@ -319,7 +319,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
             onTap: widget.onUndo,
           ),
         QuietActionRow(
-          icon: 'trashOutline',
+          icon: 'trash',
           text: l10n.choreDetailDeleteTitleDialog,
           destructive: true,
           onTap: _confirmDelete,

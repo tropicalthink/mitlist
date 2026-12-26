@@ -160,17 +160,21 @@ void main() {
     expect(find.textContaining(yesterday), findsNothing);
   });
 
-  testWidgets('only planned meals show, with one Add meal per day', (
+  testWidgets('only planned meals show, and every day takes one more', (
     tester,
   ) async {
     await pump(tester);
 
     expect(find.text('Thai green curry'), findsOneWidget);
-    expect(find.text(l10n.mealPlanDinner), findsOneWidget);
+    // A dinner alone on its day need not say that it is one.
+    expect(find.text(l10n.mealPlanDinner), findsNothing);
     // No empty Breakfast or Lunch slots anywhere in the week.
     expect(find.text(l10n.mealPlanBreakfast), findsNothing);
     expect(find.text(l10n.mealPlanLunch), findsNothing);
-    expect(find.text(l10n.mealPlanAddMeal), findsNWidgets(7));
+    // Six free days, each one line to press, and a plus on the planned one.
+    expect(find.bySemanticsLabel(RegExp('^${l10n.mealPlanAddMeal}, ')),
+        findsNWidgets(6));
+    expect(find.byTooltip(l10n.mealPlanAddMeal), findsOneWidget);
   });
 
   testWidgets("a day's Add meal offers the meals it does not have yet", (
@@ -178,14 +182,14 @@ void main() {
   ) async {
     await pump(tester);
 
-    // The second Add meal belongs to tomorrow, which has its dinner.
-    await tester.tap(find.text(l10n.mealPlanAddMeal).at(1));
+    // Tomorrow has its dinner.
+    await tester.tap(find.byTooltip(l10n.mealPlanAddMeal));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.mealPlanBreakfast), findsOneWidget);
     expect(find.text(l10n.mealPlanLunch), findsOneWidget);
-    // Dinner is planned already: only the planned row says Dinner.
-    expect(find.text(l10n.mealPlanDinner), findsOneWidget);
+    // Dinner is planned already.
+    expect(find.text(l10n.mealPlanDinner), findsNothing);
   });
 
   // plans/052 journey 4 asked for fewer than four taps. A day's Add meal
@@ -197,7 +201,8 @@ void main() {
     await pump(tester);
 
     // Today has nothing planned yet.
-    await tester.tap(find.text(l10n.mealPlanAddMeal).first);
+    await tester
+        .tap(find.bySemanticsLabel(RegExp('^${l10n.mealPlanAddMeal}, ')).first);
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -207,7 +212,6 @@ void main() {
     }
 
     expect(find.text('Shakshuka'), findsOneWidget);
-    expect(find.text(l10n.mealPlanDinner), findsNWidgets(2));
     // Planned for 4 like the rest of the week, not the recipe's 2.
     expect(find.text(l10n.mealPlanServings(4)), findsNWidgets(2));
   });

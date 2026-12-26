@@ -47,7 +47,6 @@ import 'expenses_controller.dart';
 import 'widgets/expense_balance_card.dart';
 import 'month_spending_screen.dart';
 import 'receipt_scan.dart';
-import 'widgets/money_link_row.dart';
 import 'widgets/expense_chip_bar.dart';
 import 'widgets/expense_settlements_body.dart';
 import 'widgets/expense_states.dart';
@@ -55,6 +54,8 @@ import 'widgets/expense_timeline_body.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../moments/re_ink_host.dart';
+import '../../widgets/add_button.dart';
+import '../../widgets/link_row.dart';
 // ---------------------------------------------------------------------------
 // Screen
 // ---------------------------------------------------------------------------
@@ -237,7 +238,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
   void _noticeBalance() {
     final c = _controller;
     final gid = c.groupId;
-    if (c.isLoading || gid == null || c.errorMessage != null) return;
+    if (c.isLoading || gid == null || c.loadFailed) return;
     // Not read yet is not zero: nothing to compare, nothing to remember.
     if (!c.balanceKnown) return;
     final cents = (c.balance * 100).round();
@@ -329,7 +330,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         _shopLooked ||
         _controller.isLoading ||
         !_controller.balanceKnown ||
-        _controller.errorMessage != null ||
+        _controller.loadFailed ||
         _controller.groupId == null) {
       return;
     }
@@ -588,30 +589,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
     if (mounted) unawaited(_loadRecurringCount());
   }
 
-  /// This month's spending from the loaded rows; null while the loaded rows
-  /// may not reach back to the month's start.
-  int? _thisMonthCents() {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month);
-    var cents = 0;
-    DateTime? oldest;
-    for (final group in _controller.timelineGroups) {
-      for (final e in group.expenses) {
-        final date = e.date.toLocal();
-        if (oldest == null || date.isBefore(oldest)) oldest = date;
-        if (!date.isBefore(start)) cents += (e.baseAmount * 100).round();
-      }
-    }
-    if (_controller.hasMore && (oldest == null || !oldest.isBefore(start))) {
-      return null;
-    }
-    return cents;
-  }
-
   List<Widget> _timelineHeader(AppLocalizations l10n) {
     final groupId = _controller.groupId;
     if (groupId == null) return const [];
-    final month = _thisMonthCents();
     return [
       RippleLine(
         groupId: groupId,
@@ -620,27 +600,24 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         icon: 'repeat',
         wordsFor: _rippleWords,
       ),
-      MoneyLinkRow(
-        key: const ValueKey('money-month-row'),
-        icon: 'chartBar',
-        text: month == null
-            ? l10n.monthSpendingLinkPlain
-            : l10n.monthSpendingLink(
-                formatCurrency(month, _controller.groupCurrency)),
-        onTap: () {
-          MomentDirector.of(context).touch();
-          MonthSpendingScreen.open(context,
-              groupId: groupId, currency: _controller.groupCurrency);
-        },
-      ),
       if (_recurringCount > 0)
-        MoneyLinkRow(
+        LinkRow(
           key: const ValueKey('money-repeating-row'),
           icon: 'repeat',
-          text: l10n.repeatingRow(_recurringCount),
+          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+          label: l10n.repeatingRow,
+          value: l10n.repeatingBills(_recurringCount),
           onTap: _openRecurring,
         ),
     ];
+  }
+
+  void _openMonth(DateTime month) {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    MomentDirector.of(context).touch();
+    MonthSpendingScreen.open(context,
+        groupId: groupId, currency: _controller.groupCurrency, month: month);
   }
 
   void _activateTabIfNeeded() {
@@ -944,29 +921,29 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
 
     final canSettle = _controller.hasHousehold &&
         !_controller.isLoading &&
-        _controller.errorMessage == null;
+        !_controller.loadFailed;
     final needsMyAnswer = _controller.settlementsNeedingMyResponse.isNotEmpty;
     final awaitingAnswer = _controller.settlementsAwaitingOthers.isNotEmpty;
-    final showSettlementsNudge = canSettle &&
-        (_controller.suggestions.isNotEmpty || needsMyAnswer || awaitingAnswer);
     // Before the first expense, a $0.00 balance and a Settlements tab only
     // add things to read around the one thing to do: add an expense. A
     // failed load has no balance to show: the error and Retry are the
     // screen, never a made-up "All square" (plans/051).
     // Nor without a household: someone who left with money open owes it there.
-    final showBalance = _controller.errorMessage == null &&
+    final showBalance = !_controller.loadFailed &&
         (_controller.isLoading || _controller.hasHousehold) &&
         (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
-    // "Settle up" records the largest suggested payment the current user is
-    // part of; payments between housemates stay on the Settlements tab.
+    // "Settle up" goes to the payments; with a single one, and nothing to
+    // confirm, it records that one at once. On their own tab each has its
+    // button.
     final me = _controller.currentUserId;
-    final mySuggestion = !canSettle || me == null
-        ? null
-        : _controller.suggestions
-            .where((s) => s.from == me || s.to == me)
-            .sortedBy<num>((s) => -s.amount)
-            .firstOrNull;
+    final mine = !canSettle || me == null || selectedTab == 1
+        ? const <SettlementSuggestionDisplay>[]
+        : [
+            for (final s in _controller.suggestions)
+              if (s.from == me || s.to == me) s,
+          ];
+    final waitsForMe = canSettle && selectedTab == 0 && needsMyAnswer;
 
     // Before the household's first expense (or without a household) the
     // screen offers one thing, the add button in its empty state: the receipt
@@ -974,7 +951,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
     // first expense.
     final beforeFirstExpense = !_controller.hasHousehold ||
         (!_controller.isLoading &&
-            _controller.errorMessage == null &&
+            !_controller.loadFailed &&
             !_controller.hasMoneyActivity);
 
     // The first-visit line (D-79) while the household has no money yet.
@@ -987,7 +964,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
       introScope,
       areaEmpty: !_controller.hasHousehold ||
               _controller.isLoading ||
-              _controller.errorMessage != null
+              _controller.loadFailed
           ? null
           : !_controller.hasMoneyActivity,
     );
@@ -1031,10 +1008,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
                   suggestionCount: _controller.suggestions.length,
                   needsMyAnswer: needsMyAnswer,
                   awaitingAnswer: awaitingAnswer,
-                  onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
-                  onSettleUp: mySuggestion == null
+                  onSettleUp: mine.isEmpty && !waitsForMe
                       ? null
-                      : () => _recordSettlement(mySuggestion),
+                      : mine.length == 1 && !waitsForMe
+                          ? () => _recordSettlement(mine.single)
+                          : () => _onTabChanged(1),
                   onExplain:
                       _controller.hasMoneyActivity ? _explainBalance : null,
                   onRolled: _onBalanceRolled,
@@ -1042,6 +1020,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
                   rollFrom: _rollFrom,
                   note: _threadNote,
                   uncounted: _uncounted(),
+                  listsPayments: selectedTab == 1,
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -1060,9 +1039,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
             Expanded(
               child: _controller.isLoading
                   ? const ExpenseLoadingBody()
-                  : _controller.errorMessage != null
+                  : _controller.loadFailed
                       ? ExpenseErrorBody(
-                          message: _controller.errorMessage,
                           onRetry: () =>
                               _controller.load(AppLocalizations.of(context)!),
                         )
@@ -1077,10 +1055,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
                                   controller: _timelineScrollController,
                                   isLoadingMore: _controller.isLoadingMore,
                                   hasPageError: _controller.hasPageError,
+                                  onLoadMore: _controller.loadMoreExpenses,
                                   onRefresh: () => _controller
                                       .load(AppLocalizations.of(context)!),
                                   onAddExpense: _openCreateExpense,
                                   onOpenExpense: _openExpenseDetail,
+                                  onOpenMonth: _openMonth,
+                                  hasMore: _controller.hasMore,
                                   initials: _controller.initialsByMember,
                                   roster: _controller.roster,
                                   badgesPending: _controller.membersPending,
@@ -1157,15 +1138,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         ),
       ),
       // The "No expenses yet" state carries its own add button; one primary
-      // action per screen, so the FAB waits for the first expense.
-      floatingActionButton: beforeFirstExpense
+      // action per screen, so the FAB waits for the first expense. Beside
+      // the payments there is nothing to add but a payment, and each has its
+      // button.
+      floatingActionButton: beforeFirstExpense || selectedTab == 1
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
+          : AddButton(
+              label: l10n.expenseAddExpense,
               onPressed: _openCreateExpense,
-              text: l10n.expenseAddExpense,
-              icon: const AppIcon(name: 'plus'),
-              tooltip: l10n.expenseAddExpense,
             ),
     );
   }

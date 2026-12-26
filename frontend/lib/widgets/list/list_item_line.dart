@@ -25,6 +25,7 @@ import '../item_icon.dart';
 import '../spinner.dart';
 import 'list_composer_bar.dart' show RuneLimitFormatter, kMaxItemNameRunes;
 import '../app_input.dart';
+import '../whole_words.dart';
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
 /// Keep): a checkbox and the words, nothing boxed around them.
@@ -334,20 +335,27 @@ class ListItemLine extends ConsumerWidget {
       }
     } else {
       final struck = checked ?? item.checked;
-      words = InkStrikeText(
-        text: item.name,
-        maxLines: InkStrikeText.linesFor(context),
-        struck: struck,
-        style: nameStyle ?? const TextStyle(),
-        color: scheme.onSurface,
-        struckColor: scheme.onSurfaceVariant,
-        hand: lineInk.hand,
-        ink: lineInk.ink,
-        animate: lineInk.animate,
-        speed: lineInk.speed,
-        // The strike follows the tick, as the pen leaves the box.
-        delay: InkStroke.strokeTime(lineInk.speed) * 0.55,
-      );
+      Widget name(TextStyle? style) => InkStrikeText(
+            text: item.name,
+            maxLines: InkStrikeText.linesFor(context),
+            struck: struck,
+            style: style ?? const TextStyle(),
+            color: scheme.onSurface,
+            struckColor: scheme.onSurfaceVariant,
+            hand: lineInk.hand,
+            ink: lineInk.ink,
+            animate: lineInk.animate,
+            speed: lineInk.speed,
+            // The strike follows the tick, as the pen leaves the box.
+            delay: InkStroke.strokeTime(lineInk.speed) * 0.55,
+          );
+      TextStyle? fitting(double room) =>
+          WholeWords.styleFor(context, item.name, nameStyle, maxWidth: room);
+      words = WholeWords.mayShrink(context, item.name)
+          ? LayoutBuilder(
+              builder: (context, constraints) =>
+                  name(fitting(constraints.maxWidth)))
+          : name(nameStyle);
       if (onEditAt != null) {
         final shown = words;
         words = LayoutBuilder(
@@ -362,7 +370,7 @@ class ListItemLine extends ConsumerWidget {
               caretOffsetAt(
                 context,
                 item.name,
-                nameStyle,
+                fitting(constraints.maxWidth),
                 details.localPosition,
                 constraints.maxWidth,
               ),
@@ -633,7 +641,11 @@ class ListLineRuler {
               MitlistSpacing.sm -
               math.min(
                   _factsRoom, _measure(facts, _detail, double.infinity).width);
-      height = _measure(item.name, _name, free).height;
+      height = _measure(
+              item.name,
+              WholeWords.styleFor(_context, item.name, _name, maxWidth: free),
+              free)
+          .height;
     }
     final details = failed
         ? _l10n.listItemFailedSave
