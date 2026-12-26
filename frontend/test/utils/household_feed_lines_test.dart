@@ -57,19 +57,17 @@ void main() {
   });
 
   test('removals, moved-out asks and answers read as what happened', () {
-    expect(formatActivityLine(_line('member_removed'), en),
-        'Removed Alex · today');
-    expect(formatActivityLine(_line('member_restored'), en),
-        'Put Alex back · today');
+    expect(formatActivityLine(_line('member_removed'), en), 'Removed Alex');
+    expect(formatActivityLine(_line('member_restored'), en), 'Put Alex back');
     expect(formatActivityLine(_line('moved_out_asked'), en),
-        'Said Alex moved out · today');
+        'Said Alex moved out');
     expect(
         formatActivityLine(_line('moved_out_asked'), de, currentUserId: 'u3'),
-        'Sagt, du bist ausgezogen · heute');
-    expect(formatActivityLine(_line('still_lives_here'), en),
-        'Still living here · today');
+        'Sagt, du bist ausgezogen');
+    expect(
+        formatActivityLine(_line('still_lives_here'), en), 'Still living here');
     expect(formatActivityLine(_line('moved_out_withdrawn'), en),
-        'Alex stays after all · today');
+        'Alex stays after all');
   });
 
   test('a household edit names a new name, else says settings', () {
@@ -78,27 +76,27 @@ void main() {
             _line('household_edited',
                 title: 'Linden St', context: 'name,currency', target: null),
             en),
-        'Renamed the household to Linden St · today');
+        'Renamed the household to Linden St');
     expect(
         formatActivityLine(
             _line('household_edited',
                 title: 'Linden St', context: 'currency', target: null),
             en),
-        "Changed the household's settings · today");
+        "Changed the household's settings");
     expect(
         formatActivityLine(
             _line('section_edited', title: 'Floor 2', target: null), en),
-        'Changed the section Floor 2 · today');
+        'Changed the section Floor 2');
   });
 
   test('"That was me" lines (D-83) are asked for and read as what happened',
       () {
     expect(activityFeedInclude.split(','), contains('member_merge'));
-    expect(formatActivityLine(_line('member_claimed'), en),
-        '“That was me”: Alex · today');
+    expect(
+        formatActivityLine(_line('member_claimed'), en), '“That was me”: Alex');
     expect(formatActivityLine(_line('member_merged'), en),
-        'The same person as Alex · today');
+        'The same person as Alex');
     expect(formatActivityLine(_line('member_merged'), de),
-        'Dieselbe Person wie Alex · heute');
+        'Dieselbe Person wie Alex');
   });
 }

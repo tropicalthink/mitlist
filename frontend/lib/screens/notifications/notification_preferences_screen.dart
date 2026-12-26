@@ -394,11 +394,6 @@ class _NotificationPreferencesScreenState
       appBar: MitlistAppBar.titleText(
         l10n.notifPrefAppBarTitle,
         showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
       body: _isLoading
           ? ListView(

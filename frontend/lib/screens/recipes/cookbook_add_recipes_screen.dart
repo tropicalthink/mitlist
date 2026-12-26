@@ -187,11 +187,7 @@ class _CookbookAddRecipesScreenState
       appBar: MitlistAppBar(
         title: Text(l10n.cookbookAddRecipesSheetTitle),
         showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.pop(false),
-        ),
+        leading: MitlistBackButton(onPressed: () => context.pop(false)),
       ),
       body: _buildBody(),
       bottomNavigationBar: _isLoading || _error != null || _recipes.isEmpty

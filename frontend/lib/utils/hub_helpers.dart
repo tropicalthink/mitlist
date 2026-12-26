@@ -4,12 +4,11 @@ import '../l10n/app_localizations.dart';
 import '../models/activity_models.dart';
 import 'calendar_days.dart';
 import 'format_currency.dart';
-import 'member_names.dart';
 
+/// What happened, in one line, without who did it and when: the feed says
+/// those once for everything a person did in a row (`activityLines`).
 String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
     {String? currentUserId}) {
-  final when = relativeDay(a.createdAt, l10n);
-
   String? name = a.title;
   if (name == null && a.metadata is Map) {
     final m = a.metadata as Map;
@@ -40,29 +39,29 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
     case 'list_item_added':
       // A run of adds by one person to one list is one line (plans/069).
       if (a.count > 1 && list != null) {
-        return l10n.activityAddedManyToList(a.count, list, when);
+        return l10n.activityAddedManyToList(a.count, list);
       }
       if (name != null && list != null) {
-        return l10n.activityAddedToNamedList(name, list, when);
+        return l10n.activityAddedToNamedList(name, list);
       }
       return name != null
-          ? l10n.activityAddedToList(name, when)
-          : l10n.activityAddedItemToList(when);
+          ? l10n.activityAddedToList(name)
+          : l10n.activityAddedItemToList;
     case 'list_item_checked':
       if (list != null && a.count > 1) {
-        return l10n.activityTickedOffMany(a.count, list, when);
+        return l10n.activityTickedOffMany(a.count, list);
       }
       if (list != null && name != null) {
-        return l10n.activityTickedOff(name, list, when);
+        return l10n.activityTickedOff(name, list);
       }
-      return l10n.activityTickedOffMany(a.count, list ?? '', when);
+      return l10n.activityTickedOffMany(a.count, list ?? '');
     case 'expense_deleted':
       // A deletion stays visible, with what it was (D-76).
       final amount = money();
       if (name != null && amount != null) {
-        return l10n.activityDeletedExpense(name, amount, when);
+        return l10n.activityDeletedExpense(name, amount);
       }
-      return l10n.activityDeletedExpenseGeneric(when);
+      return l10n.activityDeletedExpenseGeneric;
     case 'settlement_sent':
     case 'settlement_confirmed':
     case 'settlement_declined':
@@ -70,35 +69,35 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
       // "from": the other side paid the person; "to": the person paid them.
       final paidThem = a.context != 'from';
       return switch (a.action) {
-        'settlement_sent' => l10n.activityPaid(other(), amount, when),
+        'settlement_sent' => _begun(l10n.activityPaid(other(), amount)),
         'settlement_confirmed' => paidThem
-            ? l10n.activityConfirmedPaymentTo(other(), amount, when)
-            : l10n.activityConfirmedPaymentFrom(amount, other(), when),
+            ? l10n.activityConfirmedPaymentTo(other(), amount)
+            : l10n.activityConfirmedPaymentFrom(amount, other()),
         _ => paidThem
-            ? l10n.activityDeclinedPaymentTo(other(), amount, when)
-            : l10n.activityDeclinedPaymentFrom(amount, other(), when),
+            ? l10n.activityDeclinedPaymentTo(other(), amount)
+            : l10n.activityDeclinedPaymentFrom(amount, other()),
       };
     case 'chore_skipped':
-      return l10n.activitySkippedChore(name ?? '', when);
+      return l10n.activitySkippedChore(name ?? '');
     case 'chore_rescheduled':
       final due = a.dueAt;
-      if (due == null) return l10n.activitySkippedChore(name ?? '', when);
-      return l10n.activityMovedChore(name ?? '',
-          DateFormat.MMMEd(l10n.localeName).format(due.toLocal()), when);
+      if (due == null) return l10n.activitySkippedChore(name ?? '');
+      return l10n.activityMovedChore(
+          name ?? '', DateFormat.MMMEd(l10n.localeName).format(due.toLocal()));
     case 'chore_handed_on':
       if (a.targetUserId != null && a.targetUserId == currentUserId) {
-        return l10n.activityHandedOnChoreToYou(name ?? '', when);
+        return l10n.activityHandedOnChoreToYou(name ?? '');
       }
-      return l10n.activityHandedOnChore(name ?? '', other(), when);
+      return l10n.activityHandedOnChore(name ?? '', other());
     case 'pinwall_post_created':
       final text = name?.trim();
       return text != null && text.isNotEmpty
-          ? l10n.activityPinnedNote(text, when)
-          : l10n.activityPinnedNoteGeneric(when);
+          ? l10n.activityPinnedNote(text)
+          : l10n.activityPinnedNoteGeneric;
     case 'expense_created':
       return name != null
-          ? l10n.activityLoggedExpense(name, when)
-          : l10n.activityLoggedExpenseGeneric(when);
+          ? l10n.activityLoggedExpense(name)
+          : l10n.activityLoggedExpenseGeneric;
     case 'expense_edited':
       // Anyone may change an expense amount (D-22); the feed says so.
       final change = a.change;
@@ -118,61 +117,64 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
           name,
           formatCurrency(before, beforeCurrency, locale: l10n.localeName),
           formatCurrency(after, currency, locale: l10n.localeName),
-          when,
         );
       }
       return name != null
-          ? l10n.activityEditedExpense(name, when)
-          : l10n.activityEditedExpenseGeneric(when);
+          ? l10n.activityEditedExpense(name)
+          : l10n.activityEditedExpenseGeneric;
     case 'chore_completed':
       return name != null
-          ? l10n.activityCompletedChore(name, when)
-          : l10n.activityCompletedChoreGeneric(when);
+          ? l10n.activityCompletedChore(name)
+          : l10n.activityCompletedChoreGeneric;
     case 'recipe_added':
       return name != null
-          ? l10n.activitySavedRecipe(name, when)
-          : l10n.activitySavedRecipeGeneric(when);
+          ? l10n.activitySavedRecipe(name)
+          : l10n.activitySavedRecipeGeneric;
     case 'meal_plan_created':
       return name != null
-          ? l10n.activityPlannedMeal(name, when)
-          : l10n.activityUpdatedMealPlan(when);
+          ? l10n.activityPlannedMeal(name)
+          : l10n.activityUpdatedMealPlan;
     case 'member_joined':
       // Someone who lived here before is back, not new (D-55).
       return a.context == 'rejoined'
-          ? l10n.activityMemberRejoined(when)
-          : l10n.activityMemberJoined(when);
+          ? l10n.activityMemberRejoined
+          : l10n.activityMemberJoined;
     case 'member_left':
-      return l10n.activityMemberLeft(when);
+      return l10n.activityMemberLeft;
     // The household's own changes (D-82, include=household): the member
     // they are about by name, the reader's own "moved out" as "you".
     case 'member_removed':
-      return l10n.activityRemovedMember(target(), when);
+      return l10n.activityRemovedMember(target());
     // "That was me" (D-83, include=member_merge).
     case 'member_claimed':
-      return l10n.activityClaimedMember(target(), when);
+      return l10n.activityClaimedMember(target());
     case 'member_merged':
-      return l10n.activityMergedMember(target(), when);
+      return l10n.activityMergedMember(target());
     case 'member_restored':
-      return l10n.activityRestoredMember(target(), when);
+      return l10n.activityRestoredMember(target());
     case 'moved_out_asked':
       return a.targetUserId != null && a.targetUserId == currentUserId
-          ? l10n.activityAskedMovedOutYou(when)
-          : l10n.activityAskedMovedOut(target(), when);
+          ? l10n.activityAskedMovedOutYou
+          : l10n.activityAskedMovedOut(target());
     case 'still_lives_here':
-      return l10n.activityStillLivesHere(when);
+      return l10n.activityStillLivesHere;
     case 'moved_out_withdrawn':
-      return l10n.activityMovedOutWithdrawn(target(), when);
+      return l10n.activityMovedOutWithdrawn(target());
     case 'household_edited':
       final fields = (a.context ?? '').split(',');
       return fields.contains('name') && name != null && name.trim().isNotEmpty
-          ? l10n.activityHouseholdRenamed(name.trim(), when)
-          : l10n.activityHouseholdEdited(when);
+          ? l10n.activityHouseholdRenamed(name.trim())
+          : l10n.activityHouseholdEdited;
     case 'section_edited':
-      return l10n.activitySectionEdited(name ?? '', when);
+      return l10n.activitySectionEdited(name ?? '');
     default:
-      return '${a.action} \u00b7 $when';
+      return a.action;
   }
 }
+
+/// A line may begin with "dir": it is still the beginning of a line.
+String _begun(String line) =>
+    line.isEmpty ? line : line[0].toUpperCase() + line.substring(1);
 
 /// "today", "yesterday", "3 days ago", then the date, in the app's language.
 String relativeDay(DateTime t, AppLocalizations l10n, {DateTime? now}) {
@@ -189,14 +191,6 @@ String formatUserLabel(String id, String? currentUserId, AppLocalizations l10n,
   if (id.isNotEmpty && id == currentUserId) return l10n.activityYou;
   if (name != null && name.trim().isNotEmpty) return name.trim();
   return l10n.activityMember;
-}
-
-String avatarInitials(String label) {
-  final parts = label.trim().split(RegExp(r'\s+'));
-  if (parts.length >= 2) {
-    return firstLetter(parts[0]) + firstLetter(parts[1]);
-  }
-  return firstLetter(label);
 }
 
 bool isNavigableAction(String entityType) {

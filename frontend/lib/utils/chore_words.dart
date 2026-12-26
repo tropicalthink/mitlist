@@ -60,15 +60,7 @@ class ChorePeople {
       isMe(id) ? l10n.activityYou : names[id] ?? l10n.choreLedgerSomeone;
 
   /// The letter, or two, a badge shows.
-  String initials(String? id) => switch (names[id]) {
-        final String name when name.trim().isNotEmpty => name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((w) => firstLetter(w))
-            .join(),
-        _ => '?',
-      };
+  String initials(String? id) => memberInitials(names[id]);
 }
 
 /// The day a turn is for, inside a line: "today", "tomorrow", the weekday

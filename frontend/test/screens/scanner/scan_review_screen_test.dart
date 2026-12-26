@@ -700,13 +700,18 @@ Future<void> _pumpReview(
         theme: theme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: ScanReviewScreen(
-          scanResult: scanResult,
-          groupId: '11111111-1111-1111-1111-111111111111',
-          userId: '22222222-2222-2222-2222-222222222222',
-          targetListId: targetListId,
-          targetListName: targetListName,
-        ),
+        // Opened over another page, as the app does, so it can be left.
+        initialRoute: '/scan',
+        routes: {
+          '/': (_) => const SizedBox.shrink(),
+          '/scan': (_) => ScanReviewScreen(
+                scanResult: scanResult,
+                groupId: '11111111-1111-1111-1111-111111111111',
+                userId: '22222222-2222-2222-2222-222222222222',
+                targetListId: targetListId,
+                targetListName: targetListName,
+              ),
+        },
       ),
     ),
   );

@@ -33,7 +33,7 @@ Future<void> _pump(WidgetTester tester, List<ActivityLogModel> rows,
         activityError: false,
         activities: rows,
         currentUserId: me,
-        roster: roster,
+        names: {for (final id in roster) id: id},
         onSeeAll: onSeeAll,
       ),
     ),
@@ -50,9 +50,9 @@ void main() {
       _row('a3', 'u4', 'Kim Lee', action: 'member_joined', title: 'Kim'),
     ]);
 
-    expect(find.text('Left the household · today'), findsOneWidget);
-    expect(find.text('Back in the household · today'), findsOneWidget);
-    expect(find.text('Joined the household · today'), findsOneWidget);
+    expect(find.text('Left the household'), findsOneWidget);
+    expect(find.text('Back in the household'), findsOneWidget);
+    expect(find.text('Joined the household'), findsOneWidget);
   });
 
   testWidgets('an activity row says when it happened once', (tester) async {
@@ -71,7 +71,7 @@ void main() {
     );
 
     expect(find.text('You'), findsOneWidget);
-    expect(find.text('Joined the household · today'), findsOneWidget);
+    expect(find.text('Joined the household'), findsOneWidget);
     expect(find.textContaining('Jo'), findsOneWidget);
   });
 
@@ -111,12 +111,29 @@ void main() {
     var opened = 0;
     await _pump(
       tester,
-      [for (var i = 0; i < 8; i++) _row('a$i', 'u2', 'Sam Rivera')],
+      [
+        for (var i = 0; i < 8; i++)
+          _row('a$i', 'u2', 'Sam Rivera', title: 'Chore $i'),
+      ],
       onSeeAll: () => opened++,
     );
 
-    expect(find.byType(ActivityRow), findsNWidgets(5));
+    expect(find.textContaining('Completed Chore'), findsNWidgets(5));
     await tester.tap(find.text('See all'));
     expect(opened, 1);
+  });
+
+  testWidgets('what one person did in a row names them once', (tester) async {
+    await _pump(tester, [
+      _row('a1', 'u2', 'Sam Rivera', title: 'Bins'),
+      _row('a2', 'u2', 'Sam Rivera', title: 'Dishes'),
+      _row('a3', 'u3', 'Alex Chen', title: 'Floor'),
+      _row('a4', 'u2', 'Sam Rivera', title: 'Windows'),
+    ]);
+
+    expect(find.byType(MemberBadge), findsNWidgets(3));
+    expect(find.text('Sam Rivera'), findsNWidgets(2));
+    expect(find.text('Alex Chen'), findsOneWidget);
+    expect(find.text('Completed Dishes'), findsOneWidget);
   });
 }

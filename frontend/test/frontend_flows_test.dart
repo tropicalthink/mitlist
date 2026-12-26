@@ -75,6 +75,7 @@ import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
 import 'package:mitlist/widgets/app_icon.dart';
@@ -2381,7 +2382,7 @@ void main() {
     // No activity yet, so no empty feed; it arrives with the first event.
     expect(find.text('Activity'), findsNothing);
     // Home opens with what needs you.
-    expect(find.text('Needs you'), findsOneWidget);
+    expect(find.byType(NeedsYouSection), findsOneWidget);
     // The board no longer carries its own "At a glance" summary.
     expect(find.text('At a glance'), findsNothing);
   });
@@ -2435,7 +2436,7 @@ void main() {
     );
 
     // Alone in the household: nobody has joined yet.
-    expect(find.text('Joined the household \u00b7 today'), findsNothing);
+    expect(find.text('Joined the household'), findsNothing);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -2624,7 +2625,7 @@ void main() {
           cachedListsByGroupProvider
               .overrideWith((ref, id) => Stream.value([groceries])),
           listItemCountsProvider.overrideWith((ref, id) => Stream.value({
-                groceries.id: (open: 3, total: 4),
+                groceries.id: (open: 3, total: 4, touched: null),
               })),
           cachedCurrentChoresByGroupProvider
               .overrideWith((ref, id) => Stream.value(const <CurrentChore>[])),

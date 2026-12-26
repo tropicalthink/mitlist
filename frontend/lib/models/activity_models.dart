@@ -79,6 +79,10 @@ class ActivityLogModel {
         count: ((json['count'] as num?)?.toInt() ?? 1).clamp(1, 1 << 30),
       );
 
+  /// This line standing for [count] things.
+  ActivityLogModel countedAs(int count) =>
+      ActivityLogModel.fromJson({...toJson(), 'count': count});
+
   /// The event as [ActivityLogModel.fromJson] reads it back (Home's saved
   /// copy keeps every field, so a line reads the same offline).
   Map<String, dynamic> toJson() => {

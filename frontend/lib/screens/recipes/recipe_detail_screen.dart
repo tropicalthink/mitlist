@@ -380,11 +380,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.pop(),
-        ),
         actions: [
           if (mine)
             IconButton(

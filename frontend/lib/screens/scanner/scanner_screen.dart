@@ -91,11 +91,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       appBar: MitlistAppBar.titleText(
         l10n.scannerAppBarTitle,
         showStandardActions: false,
-        leading: IconButton(
-          icon: AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
       ),
       // One sentence and the two ways to give it a photo. A store card and a
       // hint card promising receipts, recipes and chores (this screen reads

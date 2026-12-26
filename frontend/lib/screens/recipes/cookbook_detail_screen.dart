@@ -21,6 +21,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
 
 class CookbookDetailScreen extends ConsumerStatefulWidget {
   final String collectionId;
@@ -152,12 +153,9 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         body: _buildBody(),
         floatingActionButton: _isLoading || _error != null
             ? null
-            : AppButton(
-                size: AppButtonSize.lg,
+            : AddButton(
+                label: l10n.cookbookDetailAddRecipes,
                 onPressed: _openAddRecipes,
-                text: l10n.cookbookDetailAddRecipes,
-                icon: const AppIcon(name: 'plus'),
-                tooltip: l10n.cookbookDetailAddRecipes,
               ),
       ),
     );
@@ -271,7 +269,7 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         0,
         0,
         0,
-        MitlistSpacing.fabClearanceOf(context),
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _recipes.length + 1,
       separatorBuilder: (_, index) =>

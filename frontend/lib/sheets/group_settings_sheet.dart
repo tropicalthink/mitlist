@@ -1396,10 +1396,9 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           announcement: l10n.listMemberJoined(_firstNameOf(member)),
           child: MemberBadge(
             userId: member.userId,
-            initials: firstLetter(member.displayName),
+            initials: memberInitials(member.displayName),
             roster: _rosterIds,
             size: MitlistSpacing.space10,
-            inked: member.isActive,
             faded: !member.isActive,
           ),
         ),

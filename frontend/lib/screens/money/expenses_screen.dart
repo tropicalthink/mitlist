@@ -47,7 +47,6 @@ import 'expenses_controller.dart';
 import 'widgets/expense_balance_card.dart';
 import 'month_spending_screen.dart';
 import 'receipt_scan.dart';
-import 'widgets/money_link_row.dart';
 import 'widgets/expense_chip_bar.dart';
 import 'widgets/expense_settlements_body.dart';
 import 'widgets/expense_states.dart';
@@ -55,6 +54,8 @@ import 'widgets/expense_timeline_body.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../moments/re_ink_host.dart';
+import '../../widgets/add_button.dart';
+import '../../widgets/link_row.dart';
 // ---------------------------------------------------------------------------
 // Screen
 // ---------------------------------------------------------------------------
@@ -620,10 +621,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         icon: 'repeat',
         wordsFor: _rippleWords,
       ),
-      MoneyLinkRow(
+      LinkRow(
         key: const ValueKey('money-month-row'),
         icon: 'chartBar',
-        text: month == null
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+        title: month == null
             ? l10n.monthSpendingLinkPlain
             : l10n.monthSpendingLink(
                 formatCurrency(month, _controller.groupCurrency)),
@@ -634,10 +636,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         },
       ),
       if (_recurringCount > 0)
-        MoneyLinkRow(
+        LinkRow(
           key: const ValueKey('money-repeating-row'),
           icon: 'repeat',
-          text: l10n.repeatingRow(_recurringCount),
+          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+          title: l10n.repeatingRow(_recurringCount),
           onTap: _openRecurring,
         ),
     ];
@@ -1160,12 +1163,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
       // action per screen, so the FAB waits for the first expense.
       floatingActionButton: beforeFirstExpense
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
+          : AddButton(
+              label: l10n.expenseAddExpense,
               onPressed: _openCreateExpense,
-              text: l10n.expenseAddExpense,
-              icon: const AppIcon(name: 'plus'),
-              tooltip: l10n.expenseAddExpense,
             ),
     );
   }

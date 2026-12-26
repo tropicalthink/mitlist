@@ -4663,75 +4663,63 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tonightPlanDinner => 'Avondeten plannen';
 
   @override
-  String activityAddedToList(String name, String when) {
-    return '$name aan een lijst toegevoegd · $when';
+  String activityAddedToList(String name) {
+    return '$name aan een lijst toegevoegd';
   }
 
   @override
-  String activityAddedToNamedList(String name, String list, String when) {
-    return '$name toegevoegd aan $list · $when';
+  String activityAddedToNamedList(String name, String list) {
+    return '$name toegevoegd aan $list';
   }
 
   @override
-  String activityAddedItemToList(String when) {
-    return 'Een item aan een lijst toegevoegd · $when';
-  }
+  String get activityAddedItemToList => 'Een item aan een lijst toegevoegd';
 
   @override
-  String activityLoggedExpense(String name, String when) {
-    return '$name genoteerd · $when';
+  String activityLoggedExpense(String name) {
+    return '$name genoteerd';
   }
 
   @override
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when) {
-    return '$name gewijzigd van $before naar $after · $when';
+      String name, String before, String after) {
+    return '$name gewijzigd van $before naar $after';
   }
 
   @override
-  String activityEditedExpense(String name, String when) {
-    return '$name bewerkt · $when';
+  String activityEditedExpense(String name) {
+    return '$name bewerkt';
   }
 
   @override
-  String activityEditedExpenseGeneric(String when) {
-    return 'Een uitgave bewerkt · $when';
+  String get activityEditedExpenseGeneric => 'Een uitgave bewerkt';
+
+  @override
+  String get activityLoggedExpenseGeneric => 'Een uitgave genoteerd';
+
+  @override
+  String activityCompletedChore(String name) {
+    return '$name gedaan';
   }
 
   @override
-  String activityLoggedExpenseGeneric(String when) {
-    return 'Een uitgave genoteerd · $when';
+  String get activityCompletedChoreGeneric => 'Een klusje gedaan';
+
+  @override
+  String activitySavedRecipe(String name) {
+    return '$name opgeslagen';
   }
 
   @override
-  String activityCompletedChore(String name, String when) {
-    return '$name gedaan · $when';
+  String get activitySavedRecipeGeneric => 'Een recept opgeslagen';
+
+  @override
+  String activityPlannedMeal(String name) {
+    return '$name gepland';
   }
 
   @override
-  String activityCompletedChoreGeneric(String when) {
-    return 'Een klusje gedaan · $when';
-  }
-
-  @override
-  String activitySavedRecipe(String name, String when) {
-    return '$name opgeslagen · $when';
-  }
-
-  @override
-  String activitySavedRecipeGeneric(String when) {
-    return 'Een recept opgeslagen · $when';
-  }
-
-  @override
-  String activityPlannedMeal(String name, String when) {
-    return '$name gepland · $when';
-  }
-
-  @override
-  String activityUpdatedMealPlan(String when) {
-    return 'Maaltijdplanning bijgewerkt · $when';
-  }
+  String get activityUpdatedMealPlan => 'Maaltijdplanning bijgewerkt';
 
   @override
   String get activityYou => 'Jij';
@@ -6769,18 +6757,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get needsYouTitle => 'Voor jou';
 
   @override
-  String get needsYouKindChore => 'Klusje';
-
-  @override
-  String get needsYouKindMoney => 'Geld';
-
-  @override
-  String get needsYouKindList => 'Lijst';
-
-  @override
-  String get needsYouKindReminder => 'Herinnering';
-
-  @override
   String get needsYouDueToday => 'Vandaag';
 
   @override
@@ -6796,9 +6772,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get needsYouAllCaughtUp => 'Alles gedaan';
-
-  @override
-  String get needsYouAllCaughtUpDesc => 'Er ligt nu niets bij jou.';
 
   @override
   String get needsYouLoadError => 'Kon niet laden wat bij jou ligt.';
@@ -6895,19 +6868,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen e-mail of wachtwoord nodig. Je kunt ze later toevoegen.';
 
   @override
-  String activityMemberJoined(String when) {
-    return 'Bij het huishouden gekomen · $when';
-  }
+  String get activityMemberJoined => 'Bij het huishouden gekomen';
 
   @override
-  String activityMemberRejoined(String when) {
-    return 'Terug in het huishouden · $when';
-  }
+  String get activityMemberRejoined => 'Terug in het huishouden';
 
   @override
-  String activityMemberLeft(String when) {
-    return 'Uit het huishouden vertrokken · $when';
-  }
+  String get activityMemberLeft => 'Uit het huishouden vertrokken';
 
   @override
   String get appAreasTitle => 'Wat je gebruikt';
@@ -7612,7 +7579,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get needsYouPaidYouDetail => 'Bevestig zodra het binnen is';
+  String get needsYouPaidYouDetail => 'Is het binnen?';
 
   @override
   String needsYouPaidYouConfirmed(String name, String amount) {
@@ -8674,9 +8641,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get needsYouTomorrow => 'Morgen';
 
   @override
-  String get needsYouKindBill => 'Rekening';
-
-  @override
   String needsYouBillDueToday(String amount) {
     return '$amount · vandaag';
   }
@@ -8987,99 +8951,95 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recurringSplitEveryone => 'Gedeeld door iedereen die hier woont';
 
   @override
-  String activityAddedManyToList(int count, String list, String when) {
+  String activityAddedManyToList(int count, String list) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count dingen',
       one: '1 ding',
     );
-    return '$_temp0 toegevoegd aan $list · $when';
+    return '$_temp0 toegevoegd aan $list';
   }
 
   @override
-  String activityTickedOff(String name, String list, String when) {
-    return '$name afgevinkt op $list · $when';
+  String activityTickedOff(String name, String list) {
+    return '$name afgevinkt op $list';
   }
 
   @override
-  String activityTickedOffMany(int count, String list, String when) {
+  String activityTickedOffMany(int count, String list) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count dingen',
       one: '1 ding',
     );
-    return '$_temp0 afgevinkt op $list · $when';
+    return '$_temp0 afgevinkt op $list';
   }
 
   @override
-  String activityDeletedExpense(String name, String amount, String when) {
-    return '$name ($amount) verwijderd · $when';
+  String activityDeletedExpense(String name, String amount) {
+    return '$name ($amount) verwijderd';
   }
 
   @override
-  String activityDeletedExpenseGeneric(String when) {
-    return 'Een uitgave verwijderd · $when';
+  String get activityDeletedExpenseGeneric => 'Een uitgave verwijderd';
+
+  @override
+  String activityPaid(String name, String amount) {
+    return '$amount aan $name betaald';
   }
 
   @override
-  String activityPaid(String name, String amount, String when) {
-    return '$amount aan $name betaald · $when';
+  String activityConfirmedPaymentFrom(String amount, String name) {
+    return '$amount van $name bevestigd';
   }
 
   @override
-  String activityConfirmedPaymentFrom(String amount, String name, String when) {
-    return '$amount van $name bevestigd · $when';
+  String activityConfirmedPaymentTo(String name, String amount) {
+    return 'Betaling van $amount aan $name bevestigd';
   }
 
   @override
-  String activityConfirmedPaymentTo(String name, String amount, String when) {
-    return 'Betaling van $amount aan $name bevestigd · $when';
+  String activityDeclinedPaymentFrom(String amount, String name) {
+    return '$amount van $name afgewezen';
   }
 
   @override
-  String activityDeclinedPaymentFrom(String amount, String name, String when) {
-    return '$amount van $name afgewezen · $when';
-  }
-
-  @override
-  String activityDeclinedPaymentTo(String name, String amount, String when) {
-    return 'Betaling van $amount aan $name afgewezen · $when';
+  String activityDeclinedPaymentTo(String name, String amount) {
+    return 'Betaling van $amount aan $name afgewezen';
   }
 
   @override
   String get activityYouObject => 'jou';
 
   @override
-  String activitySkippedChore(String name, String when) {
-    return '$name overgeslagen · $when';
+  String activitySkippedChore(String name) {
+    return '$name overgeslagen';
   }
 
   @override
-  String activityMovedChore(String name, String day, String when) {
-    return '$name verzet naar $day · $when';
+  String activityMovedChore(String name, String day) {
+    return '$name verzet naar $day';
   }
 
   @override
-  String activityHandedOnChore(String name, String person, String when) {
-    return '$name doorgegeven aan $person · $when';
+  String activityHandedOnChore(String name, String person) {
+    return '$name doorgegeven aan $person';
   }
 
   @override
-  String activityHandedOnChoreToYou(String name, String when) {
-    return '$name aan jou doorgegeven · $when';
+  String activityHandedOnChoreToYou(String name) {
+    return '$name aan jou doorgegeven';
   }
 
   @override
-  String activityPinnedNote(String text, String when) {
-    return 'Briefje geprikt: $text · $when';
+  String activityPinnedNote(String text) {
+    return 'Briefje geprikt: $text';
   }
 
   @override
-  String activityPinnedNoteGeneric(String when) {
-    return 'Een briefje geprikt · $when';
-  }
+  String get activityPinnedNoteGeneric => 'Een briefje geprikt';
 
   @override
   String get hubActivitySeeAll => 'Alles bekijken';
@@ -9674,48 +9634,42 @@ class AppLocalizationsNl extends AppLocalizations {
   String get formerHouseholdsSection => 'Huishoudens die je hebt verlaten';
 
   @override
-  String activityRemovedMember(String person, String when) {
-    return '$person verwijderd · $when';
+  String activityRemovedMember(String person) {
+    return '$person verwijderd';
   }
 
   @override
-  String activityRestoredMember(String person, String when) {
-    return '$person teruggezet · $when';
+  String activityRestoredMember(String person) {
+    return '$person teruggezet';
   }
 
   @override
-  String activityAskedMovedOut(String person, String when) {
-    return 'Gemeld: $person is verhuisd · $when';
+  String activityAskedMovedOut(String person) {
+    return 'Gemeld: $person is verhuisd';
   }
 
   @override
-  String activityAskedMovedOutYou(String when) {
-    return 'Zegt dat je bent verhuisd · $when';
+  String get activityAskedMovedOutYou => 'Zegt dat je bent verhuisd';
+
+  @override
+  String get activityStillLivesHere => 'Nog steeds hier thuis';
+
+  @override
+  String activityMovedOutWithdrawn(String person) {
+    return '$person blijft toch';
   }
 
   @override
-  String activityStillLivesHere(String when) {
-    return 'Nog steeds hier thuis · $when';
+  String activityHouseholdRenamed(String name) {
+    return 'Huishouden hernoemd naar $name';
   }
 
   @override
-  String activityMovedOutWithdrawn(String person, String when) {
-    return '$person blijft toch · $when';
-  }
+  String get activityHouseholdEdited => 'Huishoudinstellingen gewijzigd';
 
   @override
-  String activityHouseholdRenamed(String name, String when) {
-    return 'Huishouden hernoemd naar $name · $when';
-  }
-
-  @override
-  String activityHouseholdEdited(String when) {
-    return 'Huishoudinstellingen gewijzigd · $when';
-  }
-
-  @override
-  String activitySectionEdited(String name, String when) {
-    return 'Afdeling $name gewijzigd · $when';
+  String activitySectionEdited(String name) {
+    return 'Afdeling $name gewijzigd';
   }
 
   @override
@@ -9925,13 +9879,13 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String activityClaimedMember(String person, String when) {
-    return '‘Dat was ik’: $person · $when';
+  String activityClaimedMember(String person) {
+    return '‘Dat was ik’: $person';
   }
 
   @override
-  String activityMergedMember(String person, String when) {
-    return 'Dezelfde persoon als $person · $when';
+  String activityMergedMember(String person) {
+    return 'Dezelfde persoon als $person';
   }
 
   @override

@@ -53,7 +53,7 @@ import '../../utils/active_group_context.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import 'account_leaving.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/app_refresh.dart';
@@ -513,7 +513,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   : FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        avatarInitials(_name),
+                        memberInitials(_name),
                         style: textTheme.titleMedium?.copyWith(
                           color:
                               Theme.of(context).colorScheme.onPrimaryContainer,
@@ -1040,11 +1040,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         leading: GoRouter.maybeOf(context) == null ||
                 (ModalRoute.canPopOf(context) ?? true)
             ? null
-            : IconButton(
-                icon: const Icon(Icons.home_outlined),
-                tooltip: l10n.navHome,
-                onPressed: () => context.go('/home'),
-              ),
+            : MitlistBackButton(onPressed: () => context.go('/home')),
       ),
       body: AppRefresh(
         onRefresh: _loadData,

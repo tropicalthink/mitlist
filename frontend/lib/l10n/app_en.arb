@@ -5814,165 +5814,34 @@
   "@tonightPlanDinner": {
     "description": "CTA to plan tonight's dinner"
   },
-  "activityAddedToList": "Added {name} to a list · {when}",
-  "@activityAddedToList": {
-    "description": "Activity: item added to list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAddedToNamedList": "Added {name} to {list} · {when}",
-  "@activityAddedToNamedList": {
-    "description": "Activity: item added to a named list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "list": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAddedItemToList": "Added an item to a list · {when}",
-  "@activityAddedItemToList": {
-    "description": "Activity: generic item added to list",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpense": "Logged {name} · {when}",
-  "activityChangedExpenseAmount": "Changed {name} from {before} to {after} · {when}",
-  "@activityChangedExpenseAmount": {
-    "description": "Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "before": {
-        "type": "String"
-      },
-      "after": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityEditedExpense": "Edited {name} · {when}",
-  "@activityEditedExpense": {
-    "description": "Activity feed on Home: someone edited an expense (not its amount)",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityEditedExpenseGeneric": "Edited an expense · {when}",
-  "@activityEditedExpenseGeneric": {
-    "description": "Activity feed on Home: someone edited an expense with no name",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "@activityLoggedExpense": {
-    "description": "Activity: expense logged",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpenseGeneric": "Logged an expense · {when}",
-  "@activityLoggedExpenseGeneric": {
-    "description": "Activity: generic expense logged",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChore": "Completed {name} · {when}",
-  "@activityCompletedChore": {
-    "description": "Activity: chore completed",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChoreGeneric": "Completed a chore · {when}",
-  "@activityCompletedChoreGeneric": {
-    "description": "Activity: generic chore completed",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipe": "Saved {name} · {when}",
-  "@activitySavedRecipe": {
-    "description": "Activity: recipe saved",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipeGeneric": "Saved a recipe · {when}",
-  "@activitySavedRecipeGeneric": {
-    "description": "Activity: generic recipe saved",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityPlannedMeal": "Planned {name} · {when}",
-  "@activityPlannedMeal": {
-    "description": "Activity: meal planned",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityUpdatedMealPlan": "Updated meal plan · {when}",
-  "@activityUpdatedMealPlan": {
-    "description": "Activity: meal plan updated",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityAddedToList": "Added {name} to a list",
+  "@activityAddedToList": {"description":"Activity: item added to list","placeholders":{"name":{"type":"String"}}},
+  "activityAddedToNamedList": "Added {name} to {list}",
+  "@activityAddedToNamedList": {"description":"Activity: item added to a named list","placeholders":{"name":{"type":"String"},"list":{"type":"String"}}},
+  "activityAddedItemToList": "Added an item to a list",
+  "@activityAddedItemToList": {"description":"Activity: generic item added to list"},
+  "activityLoggedExpense": "Logged {name}",
+  "activityChangedExpenseAmount": "Changed {name} from {before} to {after}",
+  "@activityChangedExpenseAmount": {"description":"Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts","placeholders":{"name":{"type":"String"},"before":{"type":"String"},"after":{"type":"String"}}},
+  "activityEditedExpense": "Edited {name}",
+  "@activityEditedExpense": {"description":"Activity feed on Home: someone edited an expense (not its amount)","placeholders":{"name":{"type":"String"}}},
+  "activityEditedExpenseGeneric": "Edited an expense",
+  "@activityEditedExpenseGeneric": {"description":"Activity feed on Home: someone edited an expense with no name"},
+  "@activityLoggedExpense": {"description":"Activity: expense logged","placeholders":{"name":{"type":"String"}}},
+  "activityLoggedExpenseGeneric": "Logged an expense",
+  "@activityLoggedExpenseGeneric": {"description":"Activity: generic expense logged"},
+  "activityCompletedChore": "Completed {name}",
+  "@activityCompletedChore": {"description":"Activity: chore completed","placeholders":{"name":{"type":"String"}}},
+  "activityCompletedChoreGeneric": "Completed a chore",
+  "@activityCompletedChoreGeneric": {"description":"Activity: generic chore completed"},
+  "activitySavedRecipe": "Saved {name}",
+  "@activitySavedRecipe": {"description":"Activity: recipe saved","placeholders":{"name":{"type":"String"}}},
+  "activitySavedRecipeGeneric": "Saved a recipe",
+  "@activitySavedRecipeGeneric": {"description":"Activity: generic recipe saved"},
+  "activityPlannedMeal": "Planned {name}",
+  "@activityPlannedMeal": {"description":"Activity: meal planned","placeholders":{"name":{"type":"String"}}},
+  "activityUpdatedMealPlan": "Updated meal plan",
+  "@activityUpdatedMealPlan": {"description":"Activity: meal plan updated"},
   "activityYou": "You",
   "@activityYou": {
     "description": "Display name for current user in activity feed"
@@ -8623,22 +8492,6 @@
   "@needsYouTitle": {
     "description": "Home: title of the card at the top listing what needs the signed-in member (their chores, what they owe, today's reminders, open lists, tonight's meal)"
   },
-  "needsYouKindChore": "Chore",
-  "@needsYouKindChore": {
-    "description": "Needs you card: small feature label above a chore row"
-  },
-  "needsYouKindMoney": "Money",
-  "@needsYouKindMoney": {
-    "description": "Needs you card: small feature label above a payment row"
-  },
-  "needsYouKindList": "List",
-  "@needsYouKindList": {
-    "description": "Needs you card: small feature label above a shopping/to-do list row"
-  },
-  "needsYouKindReminder": "Reminder",
-  "@needsYouKindReminder": {
-    "description": "Needs you card: small feature label above a pinwall reminder row"
-  },
   "needsYouDueToday": "Due today",
   "@needsYouDueToday": {
     "description": "Needs you card: a chore of the caller's that is due today"
@@ -8663,10 +8516,6 @@
   "needsYouAllCaughtUp": "All caught up",
   "@needsYouAllCaughtUp": {
     "description": "Needs you card: the household is in use but nothing is on the caller right now"
-  },
-  "needsYouAllCaughtUpDesc": "Nothing is on you right now.",
-  "@needsYouAllCaughtUpDesc": {
-    "description": "Needs you card: line under 'All caught up'"
   },
   "needsYouLoadError": "Couldn't load what needs you.",
   "@needsYouLoadError": {
@@ -8804,25 +8653,12 @@
   "@inviteJoinGuestNote": {
     "description": "Invite page: line under the Join button, saying no account is needed now"
   },
-  "activityMemberJoined": "Joined the household · {when}",
-  "@activityMemberJoined": {
-    "description": "Activity feed on Home: a member joined the household, under their name (or \"You\"); when is a relative day such as 'today'",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityMemberRejoined": "Back in the household · {when}",
-  "@activityMemberRejoined": {
-    "description": "Home feed: a former member joined the household again.",
-    "placeholders": {"when": {"type": "String"}}
-  },
-  "activityMemberLeft": "Left the household · {when}",
-  "@activityMemberLeft": {
-    "description": "Home feed: a member left the household or was removed.",
-    "placeholders": {"when": {"type": "String"}}
-  },
+  "activityMemberJoined": "Joined the household",
+  "@activityMemberJoined": {"description":"Activity feed on Home: a member joined the household, under their name (or \"You\"); when is a relative day such as 'today'"},
+  "activityMemberRejoined": "Back in the household",
+  "@activityMemberRejoined": {"description":"Home feed: a former member joined the household again."},
+  "activityMemberLeft": "Left the household",
+  "@activityMemberLeft": {"description":"Home feed: a member left the household or was removed."},
   "appAreasTitle": "What you use",
   "@appAreasTitle": {
     "description": "You screen row and sheet title: which parts of the app (tabs) this person sees"
@@ -9341,7 +9177,7 @@
       }
     }
   },
-  "needsYouPaidYouDetail": "Confirm once it has arrived",
+  "needsYouPaidYouDetail": "Has it arrived?",
   "@needsYouPaidYouDetail": {
     "description": "Detail line under needsYouPaidYou"
   },
@@ -10587,10 +10423,6 @@
   "@needsYouTomorrow": {
     "description": "Home's Needs you: the meal row after dinner, which shows tomorrow's meal."
   },
-  "needsYouKindBill": "Bill",
-  "@needsYouKindBill": {
-    "description": "Home's Needs you: label of a repeating bill due in the next days."
-  },
   "needsYouBillDueToday": "{amount} · due today",
   "@needsYouBillDueToday": {
     "placeholders": {
@@ -11067,40 +10899,40 @@
   },
   "recurringSplitEveryone": "Split among everyone living here",
   "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"},
-  "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}",
-  "@activityAddedManyToList": {"description":"Home feed: one person added several things to a list in a row, shown as one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"},"when":{"type":"String"}}},
-  "activityTickedOff": "Ticked off {name} on {list} · {when}",
-  "@activityTickedOff": {"description":"Home feed: an item ticked off a list","placeholders":{"name":{"type":"String"},"list":{"type":"String"},"when":{"type":"String"}}},
-  "activityTickedOffMany": "Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}",
-  "@activityTickedOffMany": {"description":"Home feed: one person ticked off several things in a row (a shopping trip), one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeletedExpense": "Deleted {name} ({amount}) · {when}",
-  "@activityDeletedExpense": {"description":"Home feed: an expense was deleted; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeletedExpenseGeneric": "Deleted an expense · {when}",
-  "@activityDeletedExpenseGeneric": {"description":"Home feed: an expense without a name was deleted","placeholders":{"when":{"type":"String"}}},
-  "activityPaid": "Paid {name} {amount} · {when}",
-  "@activityPaid": {"description":"Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
-  "activityConfirmedPaymentFrom": "Confirmed {amount} from {name} · {when}",
-  "@activityConfirmedPaymentFrom": {"description":"Home feed: the person confirmed a payment name made to them","placeholders":{"amount":{"type":"String"},"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityConfirmedPaymentTo": "Confirmed paying {name} {amount} · {when}",
-  "@activityConfirmedPaymentTo": {"description":"Home feed: the person confirmed that they paid name","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeclinedPaymentFrom": "Declined {amount} from {name} · {when}",
-  "@activityDeclinedPaymentFrom": {"description":"Home feed: the person declined a payment name says they made","placeholders":{"amount":{"type":"String"},"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityDeclinedPaymentTo": "Declined paying {name} {amount} · {when}",
-  "@activityDeclinedPaymentTo": {"description":"Home feed: the person declined a payment name recorded from them","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
+  "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list}",
+  "@activityAddedManyToList": {"description":"Home feed: one person added several things to a list in a row, shown as one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"}}},
+  "activityTickedOff": "Ticked off {name} on {list}",
+  "@activityTickedOff": {"description":"Home feed: an item ticked off a list","placeholders":{"name":{"type":"String"},"list":{"type":"String"}}},
+  "activityTickedOffMany": "Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list}",
+  "@activityTickedOffMany": {"description":"Home feed: one person ticked off several things in a row (a shopping trip), one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"}}},
+  "activityDeletedExpense": "Deleted {name} ({amount})",
+  "@activityDeletedExpense": {"description":"Home feed: an expense was deleted; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
+  "activityDeletedExpenseGeneric": "Deleted an expense",
+  "@activityDeletedExpenseGeneric": {"description":"Home feed: an expense without a name was deleted"},
+  "activityPaid": "Paid {name} {amount}",
+  "@activityPaid": {"description":"Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
+  "activityConfirmedPaymentFrom": "Confirmed {amount} from {name}",
+  "@activityConfirmedPaymentFrom": {"description":"Home feed: the person confirmed a payment name made to them","placeholders":{"amount":{"type":"String"},"name":{"type":"String"}}},
+  "activityConfirmedPaymentTo": "Confirmed paying {name} {amount}",
+  "@activityConfirmedPaymentTo": {"description":"Home feed: the person confirmed that they paid name","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
+  "activityDeclinedPaymentFrom": "Declined {amount} from {name}",
+  "@activityDeclinedPaymentFrom": {"description":"Home feed: the person declined a payment name says they made","placeholders":{"amount":{"type":"String"},"name":{"type":"String"}}},
+  "activityDeclinedPaymentTo": "Declined paying {name} {amount}",
+  "@activityDeclinedPaymentTo": {"description":"Home feed: the person declined a payment name recorded from them","placeholders":{"name":{"type":"String"},"amount":{"type":"String"}}},
   "activityYouObject": "you",
   "@activityYouObject": {"description":"The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'"},
-  "activitySkippedChore": "Skipped {name} · {when}",
-  "@activitySkippedChore": {"description":"Home feed: a chore turn was skipped","placeholders":{"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityMovedChore": "Moved {name} to {day} · {when}",
-  "@activityMovedChore": {"description":"Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'","placeholders":{"name":{"type":"String"},"day":{"type":"String"},"when":{"type":"String"}}},
-  "activityHandedOnChore": "Handed {name} to {person} · {when}",
-  "@activityHandedOnChore": {"description":"Home feed: a chore turn was handed to person","placeholders":{"name":{"type":"String"},"person":{"type":"String"},"when":{"type":"String"}}},
-  "activityHandedOnChoreToYou": "Handed {name} to you · {when}",
-  "@activityHandedOnChoreToYou": {"description":"Home feed: a chore turn was handed to the reader","placeholders":{"name":{"type":"String"},"when":{"type":"String"}}},
-  "activityPinnedNote": "Pinned a note: {text} · {when}",
-  "@activityPinnedNote": {"description":"Home feed: a note was pinned to the household board; text is its start","placeholders":{"text":{"type":"String"},"when":{"type":"String"}}},
-  "activityPinnedNoteGeneric": "Pinned a note · {when}",
-  "@activityPinnedNoteGeneric": {"description":"Home feed: a note without text (a photo) was pinned","placeholders":{"when":{"type":"String"}}},
+  "activitySkippedChore": "Skipped {name}",
+  "@activitySkippedChore": {"description":"Home feed: a chore turn was skipped","placeholders":{"name":{"type":"String"}}},
+  "activityMovedChore": "Moved {name} to {day}",
+  "@activityMovedChore": {"description":"Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'","placeholders":{"name":{"type":"String"},"day":{"type":"String"}}},
+  "activityHandedOnChore": "Handed {name} to {person}",
+  "@activityHandedOnChore": {"description":"Home feed: a chore turn was handed to person","placeholders":{"name":{"type":"String"},"person":{"type":"String"}}},
+  "activityHandedOnChoreToYou": "Handed {name} to you",
+  "@activityHandedOnChoreToYou": {"description":"Home feed: a chore turn was handed to the reader","placeholders":{"name":{"type":"String"}}},
+  "activityPinnedNote": "Pinned a note: {text}",
+  "@activityPinnedNote": {"description":"Home feed: a note was pinned to the household board; text is its start","placeholders":{"text":{"type":"String"}}},
+  "activityPinnedNoteGeneric": "Pinned a note",
+  "@activityPinnedNoteGeneric": {"description":"Home feed: a note without text (a photo) was pinned"},
   "hubActivitySeeAll": "See all",
   "@hubActivitySeeAll": {"description":"Home: link from the activity section to the whole feed"},
   "activityFeedLoadMoreError": "Couldn't load more.",
@@ -11883,105 +11715,24 @@
   "@formerHouseholdsSection": {
     "description": "You screen: households left with money still in them"
   },
-  "activityRemovedMember": "Removed {person} · {when}",
-  "@activityRemovedMember": {
-    "description": "Home feed: the actor removed a member (D-82)",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityRestoredMember": "Put {person} back · {when}",
-  "@activityRestoredMember": {
-    "description": "Home feed: the actor undid a member's removal",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAskedMovedOut": "Said {person} moved out · {when}",
-  "@activityAskedMovedOut": {
-    "description": "Home feed: the actor said a housemate moved out",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAskedMovedOutYou": "Said you moved out · {when}",
-  "@activityAskedMovedOutYou": {
-    "description": "Home feed: the actor said the reader moved out",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityStillLivesHere": "Still living here · {when}",
-  "@activityStillLivesHere": {
-    "description": "Home feed: the actor answered I still live here",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityMovedOutWithdrawn": "{person} stays after all · {when}",
-  "@activityMovedOutWithdrawn": {
-    "description": "Home feed: the actor took back their Moved out about person",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityHouseholdRenamed": "Renamed the household to {name} · {when}",
-  "@activityHouseholdRenamed": {
-    "description": "Home feed: the actor renamed the household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityHouseholdEdited": "Changed the household's settings · {when}",
-  "@activityHouseholdEdited": {
-    "description": "Home feed: the actor changed the household's description, currency or time zone",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySectionEdited": "Changed the section {name} · {when}",
-  "@activitySectionEdited": {
-    "description": "Home feed: the actor changed a section of a big household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityRemovedMember": "Removed {person}",
+  "@activityRemovedMember": {"description":"Home feed: the actor removed a member (D-82)","placeholders":{"person":{"type":"String"}}},
+  "activityRestoredMember": "Put {person} back",
+  "@activityRestoredMember": {"description":"Home feed: the actor undid a member's removal","placeholders":{"person":{"type":"String"}}},
+  "activityAskedMovedOut": "Said {person} moved out",
+  "@activityAskedMovedOut": {"description":"Home feed: the actor said a housemate moved out","placeholders":{"person":{"type":"String"}}},
+  "activityAskedMovedOutYou": "Said you moved out",
+  "@activityAskedMovedOutYou": {"description":"Home feed: the actor said the reader moved out"},
+  "activityStillLivesHere": "Still living here",
+  "@activityStillLivesHere": {"description":"Home feed: the actor answered I still live here"},
+  "activityMovedOutWithdrawn": "{person} stays after all",
+  "@activityMovedOutWithdrawn": {"description":"Home feed: the actor took back their Moved out about person","placeholders":{"person":{"type":"String"}}},
+  "activityHouseholdRenamed": "Renamed the household to {name}",
+  "@activityHouseholdRenamed": {"description":"Home feed: the actor renamed the household","placeholders":{"name":{"type":"String"}}},
+  "activityHouseholdEdited": "Changed the household's settings",
+  "@activityHouseholdEdited": {"description":"Home feed: the actor changed the household's description, currency or time zone"},
+  "activitySectionEdited": "Changed the section {name}",
+  "@activitySectionEdited": {"description":"Home feed: the actor changed a section of a big household","placeholders":{"name":{"type":"String"}}},
   "memberClaimAction": "That was me",
   "@memberClaimAction": {
     "description": "Household settings: on a guest's row, say that guest account was you, on another phone (\"That was me\", D-83)",
@@ -12308,30 +12059,10 @@
       }
     }
   },
-  "activityClaimedMember": "“That was me”: {person} · {when}",
-  "@activityClaimedMember": {
-    "description": "Home feed: the actor said a guest account was them (D-83)",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityMergedMember": "The same person as {person} · {when}",
-  "@activityMergedMember": {
-    "description": "Home feed: the guest became the actor (D-83)",
-    "placeholders": {
-      "person": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityClaimedMember": "“That was me”: {person}",
+  "@activityClaimedMember": {"description":"Home feed: the actor said a guest account was them (D-83)","placeholders":{"person":{"type":"String"}}},
+  "activityMergedMember": "The same person as {person}",
+  "@activityMergedMember": {"description":"Home feed: the guest became the actor (D-83)","placeholders":{"person":{"type":"String"}}},
   "accountGuestSaveRow": "Save your account",
   "@accountGuestSaveRow": {
     "description": "You: a guest's one line that opens the save-account sheet"

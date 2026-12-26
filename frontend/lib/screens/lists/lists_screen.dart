@@ -53,6 +53,7 @@ import 'list_detail_screen.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
 
 enum _SortOption { newest, oldest, az, mostItems }
 
@@ -484,15 +485,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   Widget _buildScaffold(AppLocalizations l10n) {
     return Scaffold(
       appBar: MitlistAppBar(
-        centerTitle: false,
         showHousehold: !_showSearch,
-        leading: _showSearch
-            ? IconButton(
-                icon: const AppIcon(name: 'arrowLeft'),
-                tooltip: l10n.commonBack,
-                onPressed: _clearSearch,
-              )
-            : null,
+        leading:
+            _showSearch ? MitlistBackButton(onPressed: _clearSearch) : null,
         title: _showSearch
             ? TextField(
                 controller: _searchController,
@@ -644,14 +639,11 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       // primary action per screen.
       floatingActionButton: _showsEmptyState
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
+          : AddButton(
+              label: l10n.listNewList,
               onPressed: _hasHousehold
                   ? _showCreateSheet
                   : () => context.goNamed('groupsList'),
-              icon: const AppIcon(name: 'plus'),
-              text: l10n.listNewList,
-              tooltip: l10n.listNewList,
             ),
     );
   }
@@ -843,7 +835,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearanceOf(context),
+        MitlistSpacing.fabClearance,
       );
 
   /// Large text needs the room: two cards side by side on a phone would break

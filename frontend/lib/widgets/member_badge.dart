@@ -7,9 +7,10 @@ import '../theme/member_colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 
-/// A household member's initials in their own colour (distinct within the
-/// household, see [MemberColors]). Decorative: the row it sits in names the
-/// person.
+/// A household member's initials ([memberInitials]) in their own colour
+/// (distinct within the household, see [MemberColors]), ringed in their ink:
+/// the same badge wherever a person appears. Decorative: the row it sits in
+/// names the person.
 class MemberBadge extends StatelessWidget {
   const MemberBadge({
     super.key,
@@ -17,7 +18,6 @@ class MemberBadge extends StatelessWidget {
     required this.initials,
     this.roster = const [],
     this.size = MitlistSpacing.space6,
-    this.inked = false,
     this.faded = false,
   });
 
@@ -25,10 +25,6 @@ class MemberBadge extends StatelessWidget {
   final String initials;
   final Iterable<String> roster;
   final double size;
-
-  /// Ring the badge in the person's ink (plan 072, law 1) instead of the
-  /// controls' outline: where the badge stands for the person's own marks.
-  final bool inked;
 
   /// Someone who no longer lives there: their colour stays on what they
   /// did, faded, never removed (plan 072, thread 8).
@@ -56,10 +52,8 @@ class MemberBadge extends StatelessWidget {
             progress: reInk.progress,
             from: from.background,
             to: to.background,
-            border: inked
-                ? (inkFrom, inkTo)
-                : (theme.colorScheme.outline, theme.colorScheme.outline),
-            width: inked ? 1.5 : 1,
+            border: (inkFrom, inkTo),
+            width: 1.5,
           ),
           child: _letters(theme, to),
         ),
@@ -69,14 +63,12 @@ class MemberBadge extends StatelessWidget {
       badge = _paint(
         theme,
         colors,
-        inked
-            ? InkColor.of(
-                userId,
-                theme.brightness,
-                roster: roster,
-                surface: theme.colorScheme.surface,
-              )
-            : null,
+        InkColor.of(
+          userId,
+          theme.brightness,
+          roster: roster,
+          surface: theme.colorScheme.surface,
+        ),
       );
     }
     if (faded) badge = Opacity(opacity: fadedOpacity, child: badge);
@@ -103,16 +95,14 @@ class MemberBadge extends StatelessWidget {
     );
   }
 
-  Widget _paint(ThemeData theme, MemberColors colors, Color? ink) {
+  Widget _paint(ThemeData theme, MemberColors colors, Color ink) {
     return SizedBox.square(
       dimension: size,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.background,
           shape: BoxShape.circle,
-          border: inked && ink != null
-              ? Border.all(color: ink, width: 1.5)
-              : Border.all(color: theme.colorScheme.outline, width: 1),
+          border: Border.all(color: ink, width: 1.5),
         ),
         child: _letters(theme, colors),
       ),

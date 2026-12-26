@@ -44,6 +44,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/tab_intro_line.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
 
 class RecipesScreen extends ConsumerStatefulWidget {
   const RecipesScreen({super.key});
@@ -770,7 +771,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     );
     return Scaffold(
       appBar: MitlistAppBar(
-        centerTitle: false,
         showHousehold: true,
         title: Text(
           l10n.recipeAppBarTitle,
@@ -783,13 +783,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
       // primary action per screen.
       floatingActionButton: !_hasHousehold || _viewState == _ViewState.empty
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
-              icon: const AppIcon(name: 'plus'),
-              text: l10n.recipeAddRecipe,
-              onPressed: _onAddRecipe,
-              tooltip: l10n.recipeAddRecipe,
-            ),
+          : AddButton(label: l10n.recipeAddRecipe, onPressed: _onAddRecipe),
     );
   }
 
@@ -937,7 +931,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
               ),
             ),
           SliverToBoxAdapter(
-            child: SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
+            child: SizedBox(height: MitlistSpacing.fabClearance),
           ),
         ],
       ),

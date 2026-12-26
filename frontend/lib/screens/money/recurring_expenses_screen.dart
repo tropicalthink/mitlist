@@ -38,6 +38,7 @@ import '../../widgets/money_text.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -295,12 +296,9 @@ class _RecurringExpensesScreenState
       floatingActionButton:
           !_hasHousehold || _isLoading || _error != null || _items.isEmpty
               ? null
-              : AppButton(
-                  size: AppButtonSize.lg,
+              : AddButton(
+                  label: l10n.recurringAddRecurringTooltip,
                   onPressed: () => _openSheet(),
-                  text: l10n.recurringAddRecurring,
-                  icon: const AppIcon(name: 'plus'),
-                  tooltip: l10n.recurringAddRecurringTooltip,
                 ),
     );
   }
@@ -388,7 +386,7 @@ class _RecurringExpensesScreenState
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearanceOf(context),
+        MitlistSpacing.fabClearance,
       ),
       children: [
         AppCard(

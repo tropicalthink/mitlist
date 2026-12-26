@@ -518,12 +518,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         showStandardActions: false,
-        centerTitle: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
         title: Text(
           l10n.notificationsAppBarTitle,
           maxLines: 1,

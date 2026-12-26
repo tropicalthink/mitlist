@@ -36,7 +36,6 @@ import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/fitting_title.dart';
 import '../../widgets/app_bottom_sheet.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/hub/activity_wall.dart';
@@ -62,6 +61,7 @@ import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -862,16 +862,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
               _resolvedGroupId == null ||
               ref.watch(householdInUseProvider(_resolvedGroupId!)) != true
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
+          : AddButton(
+              label: l10n.hubQuickAdd,
               onPressed: () {
                 final groupId = _resolvedGroupId;
                 if (groupId == null) return;
                 showQuickAddSheet(context, ref, groupId: groupId, me: _me);
               },
-              icon: const AppIcon(name: 'plus'),
-              text: l10n.hubQuickAdd,
-              tooltip: l10n.hubQuickAdd,
             ),
       // The feed re-inks a merged guest's lines once (plan 072).
       body: ReInkHost(
@@ -1020,14 +1017,14 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                                       ),
                                       // Already fetched for the notes'
                                       // authors.
-                                      roster: [
+                                      names: shortMemberNames({
                                         for (final m in ref
                                                 .watch(boardMembersProvider(
                                                     _resolvedGroupId!))
                                                 .valueOrNull ??
                                             const <GroupMemberProfile>[])
-                                          m.userId,
-                                      ],
+                                          m.userId: m.displayName,
+                                      }),
                                       former: {
                                         for (final m in ref
                                                 .watch(boardMembersProvider(
@@ -1040,10 +1037,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                                   ],
                                   // Clear the Quick add FAB so it never sits
                                   // on the last activity row.
-                                  SizedBox(
-                                    height:
-                                        MitlistSpacing.fabClearanceOf(context),
-                                  ),
+                                  const SizedBox(
+                                      height: MitlistSpacing.fabClearance),
                                 ]),
                               ),
                             ),

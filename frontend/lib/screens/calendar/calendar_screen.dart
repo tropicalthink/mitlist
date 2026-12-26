@@ -19,7 +19,7 @@ import '../../services/sse_service.dart';
 import '../../utils/loaded_prefs.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/household_availability.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
 import '../../providers/group_provider.dart';
@@ -1901,10 +1901,8 @@ class _PersonBadge extends StatelessWidget {
         play: drawIn,
         child: MemberBadge(
           userId: userId,
-          initials: name.isEmpty ? '?' : avatarInitials(name),
+          initials: memberInitials(name),
           roster: roster,
-          // Who's around shows each person in their own ink (plan 072).
-          inked: true,
         ),
       );
 }

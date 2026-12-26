@@ -30,6 +30,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/add_button.dart';
 
 class CookbooksScreen extends ConsumerStatefulWidget {
   const CookbooksScreen({super.key});
@@ -147,13 +148,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
       // Empty, the page's own button says the same.
       floatingActionButton: _isLoading || (_error == null && _items.isEmpty)
           ? null
-          : AppButton(
-              size: AppButtonSize.lg,
-              onPressed: _openCreateSheet,
-              text: l10n.cookbooksAdd,
-              icon: const AppIcon(name: 'plus'),
-              tooltip: l10n.cookbooksAdd,
-            ),
+          : AddButton(label: l10n.cookbooksAdd, onPressed: _openCreateSheet),
     );
   }
 
@@ -228,7 +223,7 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearanceOf(context),
+        MitlistSpacing.fabClearance,
       ),
       itemCount: _items.length,
       separatorBuilder: (_, __) => const SizedBox.shrink(),

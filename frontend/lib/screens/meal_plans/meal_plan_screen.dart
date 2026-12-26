@@ -1339,11 +1339,6 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
 
     return Scaffold(
       appBar: MitlistAppBar(
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
         title: Text(l10n.mealPlanAppBarTitle),
         showStandardActions: false,
       ),

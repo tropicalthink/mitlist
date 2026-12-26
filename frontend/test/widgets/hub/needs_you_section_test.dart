@@ -233,7 +233,7 @@ Future<void> _pump(
   FinanceSummary finance =
       const FinanceSummary(balances: [], reimbursements: []),
   List<ItemList> lists = const [],
-  Map<String, ({int open, int total})> counts = const {},
+  Map<String, ListCounts> counts = const {},
   List<Settlement> settlements = const [],
   List<TodayMeal> meals = const [],
   _FakeChoreRepository? choreRepo,
@@ -360,7 +360,7 @@ void main() {
       ],
       finance: _iOweSam,
       lists: [_groceries],
-      counts: {'list-1': (open: 3, total: 5)},
+      counts: {'list-1': (open: 3, total: 5, touched: null)},
       meals: [
         (
           plan: MealPlan(
@@ -406,7 +406,7 @@ void main() {
       ],
       finance: _iOweSam,
       lists: [_groceries],
-      counts: {'list-1': (open: 3, total: 5)},
+      counts: {'list-1': (open: 3, total: 5, touched: null)},
     );
 
     expect(_rows('chore'), findsNWidgets(3));
@@ -423,7 +423,7 @@ void main() {
       tester,
       chores: [_chore('c1', 'Clean bathroom', mine: false, daysLate: 1)],
       lists: [_groceries],
-      counts: {'list-1': (open: 3, total: 5)},
+      counts: {'list-1': (open: 3, total: 5, touched: null)},
     );
 
     expect(find.text('All caught up'), findsOneWidget);
@@ -610,7 +610,7 @@ void main() {
       chores: [_chore('c1', 'Take out bins', daysLate: 1)],
       finance: _iOweSam,
       lists: [_groceries],
-      counts: {'list-1': (open: 14, total: 20)},
+      counts: {'list-1': (open: 14, total: 20, touched: null)},
     );
 
     // Leave room for the bottom navigation bar.
@@ -642,7 +642,7 @@ void main() {
           _chore('c4', 'Defrost freezer', mine: false, daysLate: -3),
         ],
         lists: [_groceries],
-        counts: {'list-1': (open: 3, total: 5)},
+        counts: {'list-1': (open: 3, total: 5, touched: null)},
       );
 
       expect(find.text('Nothing on you yet'), findsOneWidget);

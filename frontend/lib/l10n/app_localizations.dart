@@ -7691,87 +7691,86 @@ abstract class AppLocalizations {
   /// Activity: item added to list
   ///
   /// In en, this message translates to:
-  /// **'Added {name} to a list · {when}'**
-  String activityAddedToList(String name, String when);
+  /// **'Added {name} to a list'**
+  String activityAddedToList(String name);
 
   /// Activity: item added to a named list
   ///
   /// In en, this message translates to:
-  /// **'Added {name} to {list} · {when}'**
-  String activityAddedToNamedList(String name, String list, String when);
+  /// **'Added {name} to {list}'**
+  String activityAddedToNamedList(String name, String list);
 
   /// Activity: generic item added to list
   ///
   /// In en, this message translates to:
-  /// **'Added an item to a list · {when}'**
-  String activityAddedItemToList(String when);
+  /// **'Added an item to a list'**
+  String get activityAddedItemToList;
 
   /// Activity: expense logged
   ///
   /// In en, this message translates to:
-  /// **'Logged {name} · {when}'**
-  String activityLoggedExpense(String name, String when);
+  /// **'Logged {name}'**
+  String activityLoggedExpense(String name);
 
   /// Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts
   ///
   /// In en, this message translates to:
-  /// **'Changed {name} from {before} to {after} · {when}'**
-  String activityChangedExpenseAmount(
-      String name, String before, String after, String when);
+  /// **'Changed {name} from {before} to {after}'**
+  String activityChangedExpenseAmount(String name, String before, String after);
 
   /// Activity feed on Home: someone edited an expense (not its amount)
   ///
   /// In en, this message translates to:
-  /// **'Edited {name} · {when}'**
-  String activityEditedExpense(String name, String when);
+  /// **'Edited {name}'**
+  String activityEditedExpense(String name);
 
   /// Activity feed on Home: someone edited an expense with no name
   ///
   /// In en, this message translates to:
-  /// **'Edited an expense · {when}'**
-  String activityEditedExpenseGeneric(String when);
+  /// **'Edited an expense'**
+  String get activityEditedExpenseGeneric;
 
   /// Activity: generic expense logged
   ///
   /// In en, this message translates to:
-  /// **'Logged an expense · {when}'**
-  String activityLoggedExpenseGeneric(String when);
+  /// **'Logged an expense'**
+  String get activityLoggedExpenseGeneric;
 
   /// Activity: chore completed
   ///
   /// In en, this message translates to:
-  /// **'Completed {name} · {when}'**
-  String activityCompletedChore(String name, String when);
+  /// **'Completed {name}'**
+  String activityCompletedChore(String name);
 
   /// Activity: generic chore completed
   ///
   /// In en, this message translates to:
-  /// **'Completed a chore · {when}'**
-  String activityCompletedChoreGeneric(String when);
+  /// **'Completed a chore'**
+  String get activityCompletedChoreGeneric;
 
   /// Activity: recipe saved
   ///
   /// In en, this message translates to:
-  /// **'Saved {name} · {when}'**
-  String activitySavedRecipe(String name, String when);
+  /// **'Saved {name}'**
+  String activitySavedRecipe(String name);
 
   /// Activity: generic recipe saved
   ///
   /// In en, this message translates to:
-  /// **'Saved a recipe · {when}'**
-  String activitySavedRecipeGeneric(String when);
+  /// **'Saved a recipe'**
+  String get activitySavedRecipeGeneric;
 
   /// Activity: meal planned
   ///
   /// In en, this message translates to:
-  /// **'Planned {name} · {when}'**
-  String activityPlannedMeal(String name, String when);
+  /// **'Planned {name}'**
+  String activityPlannedMeal(String name);
 
   /// Activity: meal plan updated
   ///
   /// In en, this message translates to:
-  /// **'Updated meal plan · {when}'**
-  String activityUpdatedMealPlan(String when);
+  /// **'Updated meal plan'**
+  String get activityUpdatedMealPlan;
 
   /// Display name for current user in activity feed
   ///
@@ -10878,30 +10877,6 @@ abstract class AppLocalizations {
   /// **'Needs you'**
   String get needsYouTitle;
 
-  /// Needs you card: small feature label above a chore row
-  ///
-  /// In en, this message translates to:
-  /// **'Chore'**
-  String get needsYouKindChore;
-
-  /// Needs you card: small feature label above a payment row
-  ///
-  /// In en, this message translates to:
-  /// **'Money'**
-  String get needsYouKindMoney;
-
-  /// Needs you card: small feature label above a shopping/to-do list row
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get needsYouKindList;
-
-  /// Needs you card: small feature label above a pinwall reminder row
-  ///
-  /// In en, this message translates to:
-  /// **'Reminder'**
-  String get needsYouKindReminder;
-
   /// Needs you card: a chore of the caller's that is due today
   ///
   /// In en, this message translates to:
@@ -10931,12 +10906,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All caught up'**
   String get needsYouAllCaughtUp;
-
-  /// Needs you card: line under 'All caught up'
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing is on you right now.'**
-  String get needsYouAllCaughtUpDesc;
 
   /// Needs you card: the household data could not be read
   ///
@@ -11073,20 +11042,20 @@ abstract class AppLocalizations {
   /// Activity feed on Home: a member joined the household, under their name (or "You"); when is a relative day such as 'today'
   ///
   /// In en, this message translates to:
-  /// **'Joined the household · {when}'**
-  String activityMemberJoined(String when);
+  /// **'Joined the household'**
+  String get activityMemberJoined;
 
   /// Home feed: a former member joined the household again.
   ///
   /// In en, this message translates to:
-  /// **'Back in the household · {when}'**
-  String activityMemberRejoined(String when);
+  /// **'Back in the household'**
+  String get activityMemberRejoined;
 
   /// Home feed: a member left the household or was removed.
   ///
   /// In en, this message translates to:
-  /// **'Left the household · {when}'**
-  String activityMemberLeft(String when);
+  /// **'Left the household'**
+  String get activityMemberLeft;
 
   /// You screen row and sheet title: which parts of the app (tabs) this person sees
   ///
@@ -12225,7 +12194,7 @@ abstract class AppLocalizations {
   /// Detail line under needsYouPaidYou
   ///
   /// In en, this message translates to:
-  /// **'Confirm once it has arrived'**
+  /// **'Has it arrived?'**
   String get needsYouPaidYouDetail;
 
   /// Toast after confirming a settlement from Home
@@ -13524,12 +13493,6 @@ abstract class AppLocalizations {
   /// **'Tomorrow'**
   String get needsYouTomorrow;
 
-  /// Home's Needs you: label of a repeating bill due in the next days.
-  ///
-  /// In en, this message translates to:
-  /// **'Bill'**
-  String get needsYouKindBill;
-
   /// No description provided for @needsYouBillDueToday.
   ///
   /// In en, this message translates to:
@@ -13915,62 +13878,62 @@ abstract class AppLocalizations {
   /// Home feed: one person added several things to a list in a row, shown as one line
   ///
   /// In en, this message translates to:
-  /// **'Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}'**
-  String activityAddedManyToList(int count, String list, String when);
+  /// **'Added {count, plural, =1{1 thing} other{{count} things}} to {list}'**
+  String activityAddedManyToList(int count, String list);
 
   /// Home feed: an item ticked off a list
   ///
   /// In en, this message translates to:
-  /// **'Ticked off {name} on {list} · {when}'**
-  String activityTickedOff(String name, String list, String when);
+  /// **'Ticked off {name} on {list}'**
+  String activityTickedOff(String name, String list);
 
   /// Home feed: one person ticked off several things in a row (a shopping trip), one line
   ///
   /// In en, this message translates to:
-  /// **'Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}'**
-  String activityTickedOffMany(int count, String list, String when);
+  /// **'Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list}'**
+  String activityTickedOffMany(int count, String list);
 
   /// Home feed: an expense was deleted; amount is formatted money
   ///
   /// In en, this message translates to:
-  /// **'Deleted {name} ({amount}) · {when}'**
-  String activityDeletedExpense(String name, String amount, String when);
+  /// **'Deleted {name} ({amount})'**
+  String activityDeletedExpense(String name, String amount);
 
   /// Home feed: an expense without a name was deleted
   ///
   /// In en, this message translates to:
-  /// **'Deleted an expense · {when}'**
-  String activityDeletedExpenseGeneric(String when);
+  /// **'Deleted an expense'**
+  String get activityDeletedExpenseGeneric;
 
   /// Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money
   ///
   /// In en, this message translates to:
-  /// **'Paid {name} {amount} · {when}'**
-  String activityPaid(String name, String amount, String when);
+  /// **'Paid {name} {amount}'**
+  String activityPaid(String name, String amount);
 
   /// Home feed: the person confirmed a payment name made to them
   ///
   /// In en, this message translates to:
-  /// **'Confirmed {amount} from {name} · {when}'**
-  String activityConfirmedPaymentFrom(String amount, String name, String when);
+  /// **'Confirmed {amount} from {name}'**
+  String activityConfirmedPaymentFrom(String amount, String name);
 
   /// Home feed: the person confirmed that they paid name
   ///
   /// In en, this message translates to:
-  /// **'Confirmed paying {name} {amount} · {when}'**
-  String activityConfirmedPaymentTo(String name, String amount, String when);
+  /// **'Confirmed paying {name} {amount}'**
+  String activityConfirmedPaymentTo(String name, String amount);
 
   /// Home feed: the person declined a payment name says they made
   ///
   /// In en, this message translates to:
-  /// **'Declined {amount} from {name} · {when}'**
-  String activityDeclinedPaymentFrom(String amount, String name, String when);
+  /// **'Declined {amount} from {name}'**
+  String activityDeclinedPaymentFrom(String amount, String name);
 
   /// Home feed: the person declined a payment name recorded from them
   ///
   /// In en, this message translates to:
-  /// **'Declined paying {name} {amount} · {when}'**
-  String activityDeclinedPaymentTo(String name, String amount, String when);
+  /// **'Declined paying {name} {amount}'**
+  String activityDeclinedPaymentTo(String name, String amount);
 
   /// The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'
   ///
@@ -13981,38 +13944,38 @@ abstract class AppLocalizations {
   /// Home feed: a chore turn was skipped
   ///
   /// In en, this message translates to:
-  /// **'Skipped {name} · {when}'**
-  String activitySkippedChore(String name, String when);
+  /// **'Skipped {name}'**
+  String activitySkippedChore(String name);
 
   /// Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'
   ///
   /// In en, this message translates to:
-  /// **'Moved {name} to {day} · {when}'**
-  String activityMovedChore(String name, String day, String when);
+  /// **'Moved {name} to {day}'**
+  String activityMovedChore(String name, String day);
 
   /// Home feed: a chore turn was handed to person
   ///
   /// In en, this message translates to:
-  /// **'Handed {name} to {person} · {when}'**
-  String activityHandedOnChore(String name, String person, String when);
+  /// **'Handed {name} to {person}'**
+  String activityHandedOnChore(String name, String person);
 
   /// Home feed: a chore turn was handed to the reader
   ///
   /// In en, this message translates to:
-  /// **'Handed {name} to you · {when}'**
-  String activityHandedOnChoreToYou(String name, String when);
+  /// **'Handed {name} to you'**
+  String activityHandedOnChoreToYou(String name);
 
   /// Home feed: a note was pinned to the household board; text is its start
   ///
   /// In en, this message translates to:
-  /// **'Pinned a note: {text} · {when}'**
-  String activityPinnedNote(String text, String when);
+  /// **'Pinned a note: {text}'**
+  String activityPinnedNote(String text);
 
   /// Home feed: a note without text (a photo) was pinned
   ///
   /// In en, this message translates to:
-  /// **'Pinned a note · {when}'**
-  String activityPinnedNoteGeneric(String when);
+  /// **'Pinned a note'**
+  String get activityPinnedNoteGeneric;
 
   /// Home: link from the activity section to the whole feed
   ///
@@ -14845,56 +14808,56 @@ abstract class AppLocalizations {
   /// Home feed: the actor removed a member (D-82)
   ///
   /// In en, this message translates to:
-  /// **'Removed {person} · {when}'**
-  String activityRemovedMember(String person, String when);
+  /// **'Removed {person}'**
+  String activityRemovedMember(String person);
 
   /// Home feed: the actor undid a member's removal
   ///
   /// In en, this message translates to:
-  /// **'Put {person} back · {when}'**
-  String activityRestoredMember(String person, String when);
+  /// **'Put {person} back'**
+  String activityRestoredMember(String person);
 
   /// Home feed: the actor said a housemate moved out
   ///
   /// In en, this message translates to:
-  /// **'Said {person} moved out · {when}'**
-  String activityAskedMovedOut(String person, String when);
+  /// **'Said {person} moved out'**
+  String activityAskedMovedOut(String person);
 
   /// Home feed: the actor said the reader moved out
   ///
   /// In en, this message translates to:
-  /// **'Said you moved out · {when}'**
-  String activityAskedMovedOutYou(String when);
+  /// **'Said you moved out'**
+  String get activityAskedMovedOutYou;
 
   /// Home feed: the actor answered I still live here
   ///
   /// In en, this message translates to:
-  /// **'Still living here · {when}'**
-  String activityStillLivesHere(String when);
+  /// **'Still living here'**
+  String get activityStillLivesHere;
 
   /// Home feed: the actor took back their Moved out about person
   ///
   /// In en, this message translates to:
-  /// **'{person} stays after all · {when}'**
-  String activityMovedOutWithdrawn(String person, String when);
+  /// **'{person} stays after all'**
+  String activityMovedOutWithdrawn(String person);
 
   /// Home feed: the actor renamed the household
   ///
   /// In en, this message translates to:
-  /// **'Renamed the household to {name} · {when}'**
-  String activityHouseholdRenamed(String name, String when);
+  /// **'Renamed the household to {name}'**
+  String activityHouseholdRenamed(String name);
 
   /// Home feed: the actor changed the household's description, currency or time zone
   ///
   /// In en, this message translates to:
-  /// **'Changed the household\'s settings · {when}'**
-  String activityHouseholdEdited(String when);
+  /// **'Changed the household\'s settings'**
+  String get activityHouseholdEdited;
 
   /// Home feed: the actor changed a section of a big household
   ///
   /// In en, this message translates to:
-  /// **'Changed the section {name} · {when}'**
-  String activitySectionEdited(String name, String when);
+  /// **'Changed the section {name}'**
+  String activitySectionEdited(String name);
 
   /// Household settings: on a guest's row, say that guest account was you, on another phone ("That was me", D-83)
   ///
@@ -15139,14 +15102,14 @@ abstract class AppLocalizations {
   /// Home feed: the actor said a guest account was them (D-83)
   ///
   /// In en, this message translates to:
-  /// **'“That was me”: {person} · {when}'**
-  String activityClaimedMember(String person, String when);
+  /// **'“That was me”: {person}'**
+  String activityClaimedMember(String person);
 
   /// Home feed: the guest became the actor (D-83)
   ///
   /// In en, this message translates to:
-  /// **'The same person as {person} · {when}'**
-  String activityMergedMember(String person, String when);
+  /// **'The same person as {person}'**
+  String activityMergedMember(String person);
 
   /// You: a guest's one line that opens the save-account sheet
   ///

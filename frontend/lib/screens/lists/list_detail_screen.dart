@@ -2184,11 +2184,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.go('/lists'),
-        ),
+        leading: MitlistBackButton(onPressed: () => context.go('/lists')),
         title: Text(
           _controller.listName,
           maxLines: 1,
@@ -2235,14 +2231,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           children: [
             MitlistAppBar(
               showStandardActions: false,
-              // The title's room: a lone guest's bar also holds two doors.
-              leadingWidth: ListGuestDoors.leadingWidth,
-              titleSpacing: 0,
-              leading: IconButton(
-                icon: const AppIcon(name: 'arrowLeft'),
-                tooltip: l10n.commonBack,
-                onPressed: () => Navigator.of(context).pop(_controller.dirty),
-              ),
+              leading: MitlistBackButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop(_controller.dirty)),
               title: _editingTitle
                   ? FieldName(
                       name: l10n.commonListName,

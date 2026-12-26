@@ -143,7 +143,7 @@ class ListPeopleLine extends ConsumerWidget {
                           size: size,
                           child: MemberBadge(
                             userId: m.userId,
-                            initials: memberInitial(m.displayName),
+                            initials: memberInitials(m.displayName),
                             roster: ids,
                           ),
                         ),
@@ -199,10 +199,6 @@ class ListPeopleLine extends ConsumerWidget {
     return l10n.listStartedBy(who, when);
   }
 }
-
-/// The one letter a member's badge shows in these lines: the first of the
-/// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
-String memberInitial(String name) => firstLetter(name);
 
 /// The quiet lines under a list in its first days (D-79): news of who
 /// arrived, then at most one ask ([askFor] picks it):
@@ -659,7 +655,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
           pictures: pictures,
           leading: MemberBadge(
             userId: userId,
-            initials: memberInitial(member?.displayName ?? who),
+            initials: memberInitials(member?.displayName ?? who),
             roster: [for (final m in roster ?? const []) m.userId],
           ),
           text: added == null

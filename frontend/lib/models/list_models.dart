@@ -15,6 +15,11 @@ class ListFollow {
   final bool bigHousehold;
 }
 
+/// How many lines of a list are open and how many there are, and when one of
+/// them last changed (null for a list without any), from what is on this
+/// device.
+typedef ListCounts = ({int open, int total, DateTime? touched});
+
 class ItemList {
   final String id;
   final String groupId;

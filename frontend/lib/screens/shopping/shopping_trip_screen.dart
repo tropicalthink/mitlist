@@ -1091,11 +1091,6 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
         title: Text(l10n.shoppingTripAppBarTitle),
         actions: [
           IconButton(

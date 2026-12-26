@@ -40,6 +40,15 @@ String _withInitial(String name) {
   return '${parts.first} ${firstLetter(parts.last)}.';
 }
 
+/// What a person's badge says, wherever they appear: the first letter of
+/// their first name and of their last ("Sam Ortiz" is SO, "Alex" is A).
+/// "?" for nobody.
+String memberInitials(String? name) {
+  final words = (name ?? '').trim().split(RegExp(r'\s+'));
+  if (words.length < 2) return firstLetter(words.first);
+  return firstLetter(words.first) + firstLetter(words.last);
+}
+
 /// The first letter of [text] as a badge shows it, a whole emoji or accented
 /// letter included: half of one ("🦊"[0]) is not text and cannot be drawn.
 /// "?" for no text.

@@ -661,11 +661,6 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           appBar: MitlistAppBar.titleText(
             l10n.scanReviewReviewItems,
             showStandardActions: false,
-            leading: IconButton(
-              icon: const AppIcon(name: 'arrowLeft'),
-              tooltip: l10n.commonBack,
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
           ),
           body: AnimatedSwitcher(
             duration:

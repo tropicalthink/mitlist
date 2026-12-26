@@ -110,7 +110,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
           MitlistSpacing.md,
           MitlistSpacing.sm,
           MitlistSpacing.md,
-          MitlistSpacing.fabClearanceOf(context),
+          MitlistSpacing.fabClearance,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

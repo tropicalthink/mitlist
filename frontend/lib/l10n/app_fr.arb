@@ -3213,119 +3213,34 @@
   "passwordStrengthStrong": "Fort",
   "checkToggleChecked": "Coché",
   "checkToggleNotChecked": "Non coché",
-  "activityAddedToNamedList": "Ajouté à {list} : {name} · {when}",
-  "activityAddedItemToList": "Un article ajouté à une liste · {when}",
-  "@activityAddedItemToList": {
-    "description": "Activity: generic item added to list",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityAddedToList": "Ajouté à une liste : {name} · {when}",
-  "@activityAddedToList": {
-    "description": "Activity: item added to list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChore": "Fait : {name} · {when}",
-  "@activityCompletedChore": {
-    "description": "Activity: chore completed",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityCompletedChoreGeneric": "Une tâche faite · {when}",
-  "@activityCompletedChoreGeneric": {
-    "description": "Activity: generic chore completed",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpense": "Dépense ajoutée : {name} · {when}",
-  "activityChangedExpenseAmount": "Dépense modifiée : {name}, de {before} à {after} · {when}",
-  "activityEditedExpense": "Dépense modifiée : {name} · {when}",
-  "activityEditedExpenseGeneric": "Une dépense modifiée · {when}",
-  "@activityLoggedExpense": {
-    "description": "Activity: expense logged",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityLoggedExpenseGeneric": "Une dépense ajoutée · {when}",
-  "@activityLoggedExpenseGeneric": {
-    "description": "Activity: generic expense logged",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityAddedToNamedList": "Ajouté à {list} : {name}",
+  "activityAddedItemToList": "Un article ajouté à une liste",
+  "@activityAddedItemToList": {"description":"Activity: generic item added to list"},
+  "activityAddedToList": "Ajouté à une liste : {name}",
+  "@activityAddedToList": {"description":"Activity: item added to list","placeholders":{"name":{"type":"String"}}},
+  "activityCompletedChore": "Fait : {name}",
+  "@activityCompletedChore": {"description":"Activity: chore completed","placeholders":{"name":{"type":"String"}}},
+  "activityCompletedChoreGeneric": "Une tâche faite",
+  "@activityCompletedChoreGeneric": {"description":"Activity: generic chore completed"},
+  "activityLoggedExpense": "Dépense ajoutée : {name}",
+  "activityChangedExpenseAmount": "Dépense modifiée : {name}, de {before} à {after}",
+  "activityEditedExpense": "Dépense modifiée : {name}",
+  "activityEditedExpenseGeneric": "Une dépense modifiée",
+  "@activityLoggedExpense": {"description":"Activity: expense logged","placeholders":{"name":{"type":"String"}}},
+  "activityLoggedExpenseGeneric": "Une dépense ajoutée",
+  "@activityLoggedExpenseGeneric": {"description":"Activity: generic expense logged"},
   "activityMember": "Membre",
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "activityPlannedMeal": "Repas prévu : {name} · {when}",
-  "@activityPlannedMeal": {
-    "description": "Activity: meal planned",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipe": "Recette enregistrée : {name} · {when}",
-  "@activitySavedRecipe": {
-    "description": "Activity: recipe saved",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activitySavedRecipeGeneric": "Une recette enregistrée · {when}",
-  "@activitySavedRecipeGeneric": {
-    "description": "Activity: generic recipe saved",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "activityUpdatedMealPlan": "Menu mis à jour · {when}",
-  "@activityUpdatedMealPlan": {
-    "description": "Activity: meal plan updated",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "activityPlannedMeal": "Repas prévu : {name}",
+  "@activityPlannedMeal": {"description":"Activity: meal planned","placeholders":{"name":{"type":"String"}}},
+  "activitySavedRecipe": "Recette enregistrée : {name}",
+  "@activitySavedRecipe": {"description":"Activity: recipe saved","placeholders":{"name":{"type":"String"}}},
+  "activitySavedRecipeGeneric": "Une recette enregistrée",
+  "@activitySavedRecipeGeneric": {"description":"Activity: generic recipe saved"},
+  "activityUpdatedMealPlan": "Menu mis à jour",
+  "@activityUpdatedMealPlan": {"description":"Activity: meal plan updated"},
   "activityYou": "Toi",
   "@activityYou": {
     "description": "Display name for current user in activity feed"
@@ -5040,16 +4955,11 @@
   "listSuggestionSupplies": "Produits ménagers",
   "listSuggestionTodo": "À faire",
   "needsYouTitle": "Pour toi",
-  "needsYouKindChore": "Tâche",
-  "needsYouKindMoney": "Argent",
-  "needsYouKindList": "Liste",
-  "needsYouKindReminder": "Rappel",
   "needsYouDueToday": "À faire aujourd'hui",
   "needsYouReminderAt": "Aujourd'hui à {time}",
   "needsYouSettle": "Régler",
   "needsYouOpen": "Ouvrir",
   "needsYouAllCaughtUp": "Tout est à jour",
-  "needsYouAllCaughtUpDesc": "Rien ne t'attend pour l'instant.",
   "needsYouLoadError": "Impossible de charger ce qui t'attend.",
   "authOnboardingCurrency": "Devise : {code}",
   "authOnboardingNameSuggestion": "Chez {name}",
@@ -5072,9 +4982,9 @@
   "inviteJoinNameHint": "Comme on t’appelle à la maison",
   "inviteJoinHousehold": "Rejoindre {household}",
   "inviteJoinGuestNote": "Ni e-mail ni mot de passe. Tu pourras les ajouter plus tard.",
-  "activityMemberJoined": "Arrivée dans le foyer · {when}",
-  "activityMemberRejoined": "De retour dans le foyer · {when}",
-  "activityMemberLeft": "Départ du foyer · {when}",
+  "activityMemberJoined": "Arrivée dans le foyer",
+  "activityMemberRejoined": "De retour dans le foyer",
+  "activityMemberLeft": "Départ du foyer",
   "appAreasTitle": "Ce que tu utilises",
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
@@ -5402,7 +5312,7 @@
   "expenseReceiptUploading": "Envoi du ticket…",
   "expenseReceiptUploadFailed": "Le ticket n'a pas été envoyé",
   "needsYouPaidYou": "{name} t’a payé {amount}",
-  "needsYouPaidYouDetail": "Confirme une fois reçu",
+  "needsYouPaidYouDetail": "C’est arrivé ?",
   "needsYouPaidYouConfirmed": "Confirmé : {name} t’a payé {amount}",
   "shoppingTripItemsDone": "{count, plural, =1{Courses faites, {count} article} other{Courses faites, {count} articles}}",
   "scanReviewAddItems": "{count, plural, =1{Ajouter {count} article} other{Ajouter {count} articles}}",
@@ -5619,7 +5529,6 @@
   "recipeDuplicateOpen": "L’ouvrir",
   "needsYouDueTomorrow": "À faire demain",
   "needsYouTomorrow": "Demain",
-  "needsYouKindBill": "Facture",
   "needsYouBillDueToday": "{amount} · à payer aujourd’hui",
   "needsYouBillDueTomorrow": "{amount} · à payer demain",
   "needsYouBillDueOn": "{amount} · à payer {weekday}",
@@ -5683,23 +5592,23 @@
   "notificationMemberClaimYouTitle": "C’est encore toi ?",
   "notificationMemberClaimYouBody": "{actorName} dit que ce compte invité dans {groupName} était le sien. S’il est à toi, ouvre mitlist et il reste à toi.",
   "recurringSplitEveryone": "Partagé entre tous ceux qui vivent ici",
-  "activityAddedManyToList": "{count, plural, =1{1 article ajouté} other{{count} articles ajoutés}} à {list} · {when}",
-  "activityTickedOff": "Coché sur {list} : {name} · {when}",
-  "activityTickedOffMany": "{count, plural, =1{1 article coché} other{{count} articles cochés}} sur {list} · {when}",
-  "activityDeletedExpense": "Dépense supprimée : {name} ({amount}) · {when}",
-  "activityDeletedExpenseGeneric": "Une dépense supprimée · {when}",
-  "activityPaid": "Payé {amount} à {name} · {when}",
-  "activityConfirmedPaymentFrom": "Confirmé : {amount} de {name} · {when}",
-  "activityConfirmedPaymentTo": "Confirmé : {amount} payés à {name} · {when}",
-  "activityDeclinedPaymentFrom": "Refusé : {amount} de {name} · {when}",
-  "activityDeclinedPaymentTo": "Contesté : {amount} payés à {name} · {when}",
+  "activityAddedManyToList": "{count, plural, =1{1 article ajouté} other{{count} articles ajoutés}} à {list}",
+  "activityTickedOff": "Coché sur {list} : {name}",
+  "activityTickedOffMany": "{count, plural, =1{1 article coché} other{{count} articles cochés}} sur {list}",
+  "activityDeletedExpense": "Dépense supprimée : {name} ({amount})",
+  "activityDeletedExpenseGeneric": "Une dépense supprimée",
+  "activityPaid": "Payé {amount} à {name}",
+  "activityConfirmedPaymentFrom": "Confirmé : {amount} de {name}",
+  "activityConfirmedPaymentTo": "Confirmé : {amount} payés à {name}",
+  "activityDeclinedPaymentFrom": "Refusé : {amount} de {name}",
+  "activityDeclinedPaymentTo": "Contesté : {amount} payés à {name}",
   "activityYouObject": "toi",
-  "activitySkippedChore": "Tour passé : {name} · {when}",
-  "activityMovedChore": "Déplacé au {day} : {name} · {when}",
-  "activityHandedOnChore": "Confié à {person} : {name} · {when}",
-  "activityHandedOnChoreToYou": "T'a confié {name} · {when}",
-  "activityPinnedNote": "Note épinglée : {text} · {when}",
-  "activityPinnedNoteGeneric": "Une note épinglée · {when}",
+  "activitySkippedChore": "Tour passé : {name}",
+  "activityMovedChore": "Déplacé au {day} : {name}",
+  "activityHandedOnChore": "Confié à {person} : {name}",
+  "activityHandedOnChoreToYou": "T'a confié {name}",
+  "activityPinnedNote": "Note épinglée : {text}",
+  "activityPinnedNoteGeneric": "Une note épinglée",
   "hubActivitySeeAll": "Tout voir",
   "activityFeedLoadMoreError": "Impossible de charger la suite.",
   "tabIntroChoresTurns": "Les tâches tournent. À qui le tour de sortir les poubelles ?",
@@ -5838,15 +5747,15 @@
   "formerMoneyPayments": "Paiements",
   "formerMoneyExpenses": "Dépenses qui te concernent",
   "formerHouseholdsSection": "Foyers que tu as quittés",
-  "activityRemovedMember": "{person} ne fait plus partie du foyer · {when}",
-  "activityRestoredMember": "{person} fait de nouveau partie du foyer · {when}",
-  "activityAskedMovedOut": "Signalé : {person} a déménagé · {when}",
-  "activityAskedMovedOutYou": "Dit que tu as déménagé · {when}",
-  "activityStillLivesHere": "Toujours là · {when}",
-  "activityMovedOutWithdrawn": "{person} reste finalement · {when}",
-  "activityHouseholdRenamed": "Foyer renommé : {name} · {when}",
-  "activityHouseholdEdited": "Réglages du foyer modifiés · {when}",
-  "activitySectionEdited": "Section modifiée : {name} · {when}",
+  "activityRemovedMember": "{person} ne fait plus partie du foyer",
+  "activityRestoredMember": "{person} fait de nouveau partie du foyer",
+  "activityAskedMovedOut": "Signalé : {person} a déménagé",
+  "activityAskedMovedOutYou": "Dit que tu as déménagé",
+  "activityStillLivesHere": "Toujours là",
+  "activityMovedOutWithdrawn": "{person} reste finalement",
+  "activityHouseholdRenamed": "Foyer renommé : {name}",
+  "activityHouseholdEdited": "Réglages du foyer modifiés",
+  "activitySectionEdited": "Section modifiée : {name}",
   "memberClaimAction": "C’était moi",
   "memberClaimTakeBack": "Annuler",
   "memberClaimReview": "Voir",
@@ -5887,8 +5796,8 @@
   "thatWasMeSeenRecently": "{guest} a utilisé mitlist dans la dernière heure : ce compte sert encore.",
   "thatWasMeReturned": "{guest} a utilisé mitlist depuis : c’est quelqu’un d’autre.",
   "thatWasMeRefusedRecently": "Un colocataire a dit non pour {guest} récemment. Tu pourras redemander dans un mois.",
-  "activityClaimedMember": "« C’était moi » : {person} · {when}",
-  "activityMergedMember": "La même personne que {person} · {when}",
+  "activityClaimedMember": "« C’était moi » : {person}",
+  "activityMergedMember": "La même personne que {person}",
   "accountGuestSaveRow": "Enregistrer ton compte",
   "accountSwitchHousehold": "Changer de foyer",
   "accountNotificationsRow": "Notifications",

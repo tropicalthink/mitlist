@@ -13,10 +13,13 @@ import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/sse_service.dart' show SseEvent;
 import '../../theme/spacing.dart';
+import '../../utils/activity_lines.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/live_events.dart';
+import '../../utils/member_names.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/day_heading.dart';
 import '../../widgets/hub/activity_wall.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -27,7 +30,7 @@ import '../../widgets/app_refresh.dart';
 const activityFeedPageSize = 30;
 
 /// The household's whole feed, newest first, a page at a time (plans/069):
-/// Home's "See all". Plain rows in one surface, the same rows as Home's.
+/// Home's "See all". The same rows as Home's, under the day they happened.
 class ActivityFeedScreen extends ConsumerStatefulWidget {
   const ActivityFeedScreen({super.key, this.groupId, this.currentUserId});
 
@@ -160,9 +163,6 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
     }
   }
 
-  /// Who no longer lives there: their lines keep their colour, faded.
-  Set<String> _former = const {};
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -171,8 +171,9 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         ? const <GroupMemberProfile>[]
         : ref.watch(boardMembersProvider(groupId)).valueOrNull ??
             const <GroupMemberProfile>[];
-    final roster = [for (final m in members) m.userId];
-    _former = {
+    final names =
+        shortMemberNames({for (final m in members) m.userId: m.displayName});
+    final former = {
       for (final m in members)
         if (!m.isActive) m.userId,
     };
@@ -186,13 +187,13 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
           ? const Center(child: AppSpinner())
           : AppRefresh(
               onRefresh: _load,
-              child: _body(context, l10n, roster),
+              child: _body(context, l10n, names, former),
             ),
     );
   }
 
-  Widget _body(
-      BuildContext context, AppLocalizations l10n, List<String> roster) {
+  Widget _body(BuildContext context, AppLocalizations l10n,
+      Map<String, String> names, Set<String> former) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     const padding = EdgeInsets.all(MitlistSpacing.md);
@@ -214,23 +215,29 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
       );
     }
 
+    final lines = activityLines(_events);
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: padding,
-      itemCount: _events.length + 1,
+      itemCount: lines.length + 1,
       itemBuilder: (context, i) {
-        if (i == _events.length) return _footer(context, l10n);
+        if (i == lines.length) return _footer(context, l10n);
+        final line = lines[i];
+        final newDay = i == 0 || lines[i - 1].day != line.day;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (i > 0) Divider(height: 1, color: colorScheme.outlineVariant),
+            if (newDay)
+              DayHeading(line.day, first: i == 0)
+            else if (line.first)
+              Divider(height: 1, color: colorScheme.outlineVariant),
             ListEntrance(
               index: i,
               child: ActivityRow(
-                item: _events[i],
+                line,
                 currentUserId: _me,
-                roster: roster,
-                former: _former,
+                names: names,
+                former: former,
               ),
             ),
           ],

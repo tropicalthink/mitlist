@@ -25,7 +25,6 @@ import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/calendar_days.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/live_events.dart';
 import '../../utils/member_names.dart';
 import 'settlement_response.dart';
@@ -340,7 +339,7 @@ class ExpensesController extends ChangeNotifier {
   /// Initials per user id, from the full name ("AD" for Aylin Demir).
   Map<String, String> get initialsByMember => {
         for (final e in _memberFullNames.entries)
-          e.key: avatarInitials(e.value),
+          e.key: memberInitials(e.value),
       };
 
   /// Member ids, the stable order [MemberColors] numbers colours by.
