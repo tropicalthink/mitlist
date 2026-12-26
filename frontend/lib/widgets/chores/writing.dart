@@ -177,31 +177,48 @@ class SentenceBlank extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = writtenStyle(context);
+    Widget blank = Underlined(
+      broken: !open,
+      color: open ? theme.colorScheme.primary : theme.colorScheme.outline,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Text(
+          words,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: open
+              ? style.copyWith(color: MitlistTones.of(context).primaryText)
+              : style,
+        ),
+      ),
+    );
+    if (_GoesOn.of(context)) {
+      blank = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: blank),
+          Text(
+            ' · ',
+            style: style.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      );
+    }
     return AppTap(
       onTap: onTap,
       focusNode: focusNode,
       expanded: open,
       label: '$what: $words',
       child: ConstrainedBox(
-        // A short word has a finger's width, and its line with it.
+        // A finger's width, also where the word is short.
         constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-          child: Underlined(
-            broken: !open,
-            color: open ? theme.colorScheme.primary : theme.colorScheme.outline,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Text(
-                words,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: open
-                    ? style.copyWith(
-                        color: MitlistTones.of(context).primaryText)
-                    : style,
-              ),
-            ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: blank,
           ),
         ),
       ),
@@ -260,6 +277,20 @@ class _UnderlinePainter extends CustomPainter {
       old.color != color || old.broken != broken;
 }
 
+/// Whether another blank follows this one. The dot between the two is pressed
+/// with the first, which may be as short as "All".
+class _GoesOn extends InheritedWidget {
+  const _GoesOn(this.goesOn, {required super.child});
+
+  final bool goesOn;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_GoesOn>()?.goesOn ?? false;
+
+  @override
+  bool updateShouldNotify(_GoesOn old) => old.goesOn != goesOn;
+}
+
 /// The blanks of one sentence, a dot between them.
 class SentenceLine extends StatelessWidget {
   const SentenceLine({super.key, required this.blanks});
@@ -271,21 +302,7 @@ class SentenceLine extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final (i, blank) in blanks.indexed)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: blank),
-                if (i < blanks.length - 1)
-                  ExcludeSemantics(
-                    child: Text(
-                      ' · ',
-                      style: writtenStyle(context).copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            _GoesOn(i < blanks.length - 1, child: blank),
         ],
       );
 }

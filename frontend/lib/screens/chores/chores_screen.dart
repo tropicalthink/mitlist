@@ -1962,8 +1962,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         rows.add((
           id: 'day-${on.toIso8601String()}',
           build: () => Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                padding: EdgeInsets.fromLTRB(MitlistSpacing.md,
+                    first ? MitlistSpacing.sm : 0, MitlistSpacing.md, 0),
                 child: DayHeading(on, first: first),
               ),
         ));

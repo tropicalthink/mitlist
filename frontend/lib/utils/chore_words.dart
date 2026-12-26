@@ -139,8 +139,11 @@ String? choreHandedLine(
   return daysBetween(today, until) < 7
       ? l10n.momentAwayHandedDay(
           name, DateFormat.EEEE(l10n.localeName).format(until))
-      : l10n.momentAwayHandedDate(
-          name, DateFormat.MMMd(l10n.localeName).format(until));
+      : l10n
+          .momentAwayHandedDate(
+              name, DateFormat.MMMd(l10n.localeName).format(until))
+          // French shortens January to "janv." and the sentence ends there.
+          .replaceFirst('..', '.');
 }
 
 /// The change to the plan [offer] is about, as a question answered with one

@@ -1378,16 +1378,26 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         choreRhythmLabel(l10n, _rhythm.frequency, _rhythm.interval),
       if (_zoneGuessed && _zone != null) _zone!,
     ];
+    final style = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
       child: Semantics(
         liveRegion: what.isNotEmpty,
-        child: Text(
-          what.isEmpty ? ' ' : l10n.choreGuessedFromName(what.join(', ')),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        child: SizedBox(
+          height: MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+              style.height!,
+          width: double.infinity,
+          // Large text is written smaller here before it is cut.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              what.isEmpty ? ' ' : l10n.choreGuessedFromName(what.join(', ')),
+              maxLines: 1,
+              style: style,
+            ),
           ),
         ),
       ),

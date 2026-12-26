@@ -175,6 +175,7 @@ class FlowBit extends ParentDataWidget<FlowParentData> {
     required Key key,
     required this.paragraph,
     this.place = FlowPlace.word,
+    this.lines = 1,
     this.lastEnd,
     this.gap = 0,
     this.shown = true,
@@ -186,8 +187,12 @@ class FlowBit extends ParentDataWidget<FlowParentData> {
   final int paragraph;
   final FlowPlace place;
 
-  /// Where the last line of a child taller than a line ends: the sentence
-  /// goes on behind it.
+  /// How many lines a child has of its own: with more than one it starts on a
+  /// line of its own, and the lines keep the sentence's distance above and
+  /// below.
+  final int lines;
+
+  /// Where the last of them ends: the sentence goes on behind it.
   final double? lastEnd;
 
   /// Above a child that goes [FlowPlace.under]; before one that is a tail.
@@ -203,12 +208,14 @@ class FlowBit extends ParentDataWidget<FlowParentData> {
     if (data.id != id ||
         data.paragraph != paragraph ||
         data.place != place ||
+        data.lines != lines ||
         data.lastEnd != lastEnd ||
         data.gap != gap) {
       data
         ..id = id
         ..paragraph = paragraph
         ..place = place
+        ..lines = lines
         ..lastEnd = lastEnd
         ..gap = gap;
       if (parent is RenderObject) parent.markNeedsLayout();
@@ -227,6 +234,7 @@ class FlowParentData extends ContainerBoxParentData<RenderBox> {
   Key? id;
   int paragraph = 0;
   FlowPlace place = FlowPlace.word;
+  int lines = 1;
   double? lastEnd;
   double gap = 0;
   bool shown = true;
@@ -388,7 +396,10 @@ class RenderWordFlow extends RenderBox
           child.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
           final tail = data.place == FlowPlace.tail;
           if (!tail && x > 0) x += set.space;
-          final tall = child.size.height > set.height * 1.5;
+          final tall = data.lines > 1 || child.size.height > set.height * 1.5;
+          final lead = tall
+              ? math.max(0.0, (set.height - child.size.height / data.lines) / 2)
+              : 0.0;
           if (!tail &&
               x > 0 &&
               (tall || x + child.size.width + _tailsOf(child, width) > width)) {
@@ -397,10 +408,10 @@ class RenderWordFlow extends RenderBox
           }
           data.offset = Offset(
             x + (tail ? data.gap : 0),
-            tall ? y : y + (set.height - child.size.height) / 2,
+            tall ? y + lead : y + (set.height - child.size.height) / 2,
           );
           if (tall) {
-            y += child.size.height - set.height;
+            y += child.size.height + 2 * lead - set.height;
             x = data.lastEnd ?? child.size.width;
           } else {
             x = data.offset.dx + child.size.width;

@@ -3,7 +3,9 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/chore_provider.dart';
@@ -13,6 +15,8 @@ import 'package:mitlist/providers/ripple_provider.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/storage/app_database.dart' show AppDatabase;
+import 'package:mitlist/utils/chore_turn.dart';
+import 'package:mitlist/utils/chore_words.dart';
 import 'package:mitlist/utils/ripples.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -112,6 +116,21 @@ void main() {
           .momentAwayHandedDate('Aylin', DateFormat.MMMd('en').format(until))),
       findsOneWidget,
     );
+  });
+
+  test('a shortened month at the end of the sentence has one full stop',
+      () async {
+    await initializeDateFormatting('fr');
+    final line = choreHandedLine(
+      lookupAppLocalizations(const Locale('fr')),
+      ChoreTurn.of(_handed('c1', 'Bins', DateTime(2027, 1, 4)),
+          me: theoId, now: DateTime(2026, 12, 26)),
+      ChorePeople(
+          me: theoId, fullNames: const {theoId: 'Theo', aylinId: 'Aylin'}),
+      now: DateTime(2026, 12, 26),
+    );
+    expect(line, endsWith('jusqu’au 4 janv.'));
+    expect(line, isNot(contains('..')));
   });
 
   testWidgets('a turn passed on because someone left says nothing more',

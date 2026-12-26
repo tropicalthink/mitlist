@@ -438,7 +438,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
         TextSpan(text: chore.name),
         if (chore.parts > 0)
           TextSpan(
-            text: '\u{2002}${chore.ticked}/${chore.parts}',
+            text: '\u{2007}${chore.ticked}/${chore.parts}',
             style: theme.textTheme.labelLarge!.copyWith(
               fontSize: style.fontSize! * 0.6,
               color: theme.colorScheme.onSurfaceVariant,
@@ -651,6 +651,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
               bits.add(FlowBit(
                 key: key,
                 paragraph: i,
+                lines: mark.at.lines.length,
                 lastEnd: mark.at.lastEnd,
                 shown: _carried?.key != key,
                 child: chore.turn == null
@@ -878,8 +879,8 @@ class _Plain extends StatelessWidget {
       ExcludeSemantics(child: Text(text, style: style));
 }
 
-/// "Ana says thanks for Water the plants", and a heart, on one line; large
-/// text has two. Nothing in it can be pressed, so nothing is marked.
+/// "Ana says thanks for Water the plants", and a heart behind it. Nothing in
+/// it can be pressed, so nothing is marked.
 class _Thanked extends StatelessWidget {
   const _Thanked({
     required this.pieces,
@@ -894,38 +895,32 @@ class _Thanked extends StatelessWidget {
   final LineInk ink;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text.rich(
-              TextSpan(children: [
-                for (final (i, piece) in pieces.indexed)
-                  TextSpan(
-                    text: '${i == 0 || piece is NoteTail ? '' : ' '}'
-                        '${switch (piece) {
-                      NoteWord(:final text) ||
-                      NoteMore(:final text) ||
-                      NoteTail(:final text) =>
-                        text,
-                      NoteName(:final chore) => chore.name,
-                    }}',
-                    style: piece is NoteName ? name : null,
-                  ),
-              ]),
-              style: style,
-              maxLines:
-                  MediaQuery.textScalerOf(context).scale(1) > 1.35 ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(children: [
+          for (final (i, piece) in pieces.indexed)
+            TextSpan(
+              text: '${i == 0 || piece is NoteTail ? '' : ' '}'
+                  '${switch (piece) {
+                NoteWord(:final text) ||
+                NoteMore(:final text) ||
+                NoteTail(:final text) =>
+                  text,
+                NoteName(:final chore) => chore.name,
+              }}',
+              style: piece is NoteName ? name : null,
+            ),
+          // Never alone on a line.
+          const TextSpan(text: '\u00a0'),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: InkHeart(
+              writes: true,
+              delay: const Duration(milliseconds: 400),
+              ink: ink,
             ),
           ),
-          const SizedBox(width: MitlistSpacing.space1),
-          InkHeart(
-            writes: true,
-            delay: const Duration(milliseconds: 400),
-            ink: ink,
-          ),
-        ],
+        ]),
+        style: style,
       );
 }
 

@@ -182,8 +182,10 @@ void main() {
 
   /// What a blank of the sentence says.
   String said(WidgetTester tester, String blank) => tester
-      .widget<Text>(find.descendant(
-          of: key('chore-blank-$blank'), matching: find.byType(Text)))
+      .widget<Text>(find
+          .descendant(
+              of: key('chore-blank-$blank'), matching: find.byType(Text))
+          .first)
       .data!;
 
   group('the name tells the rest', () {
