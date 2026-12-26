@@ -35,6 +35,10 @@
 // change to that page or to the look of a list, also with --lang, --dark 1 and
 // --text (the browser's text size, 16 by default).
 //
+// --patience 10 waits ten times as long for each thing before it calls it
+// missing: for a machine whose disk is so busy that the browser's own storage
+// takes seconds to open. What was only late passes then, what was lost fails.
+//
 // Prints each step with its wait and the taps so far. "wait" is what the
 // person waits after their last tap or key until the step is on the screen;
 // "stall" the longest gap between two frames meanwhile (headless software
@@ -63,6 +67,7 @@ const lang = args.lang ?? 'en-US';
 const width = Number(args.width ?? 360);
 const height = Number(args.height ?? 780);
 const engine = args.engine ?? 'chromium';
+const patience = Number(args.patience ?? 1);
 if (!['chromium', 'webkit', 'firefox'].includes(engine)) {
   console.error('--engine is chromium, webkit or firefox');
   process.exit(2);
@@ -274,7 +279,7 @@ class Phone {
 
   /// What matches [text] on the screen, a control before plain words.
   async see(text, { kind, on, ms = 15000 } = {}) {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * patience;
     for (;;) {
       const hits = ((await this.js('window.__find?.()')) ?? []).filter((e) =>
         (text instanceof RegExp ? text.test(e.text) : e.text === text) &&
@@ -647,7 +652,7 @@ async function writesThrough(line, pause) {
     }
     if (!through || through === things.length) problems.push('the app came while nobody was typing: ' + through);
     for (let i = 0; !things.every((thing) => line.sent.includes('"' + thing + '"')); i++) {
-      if (i > 150) throw new Error('Never reached the list: ' + things.filter((thing) => !line.sent.includes('"' + thing + '"')) + '. Sent: ' + (line.sent.match(/"name":"[^"]*"/g) ?? []).join(' '));
+      if (i > 150 * patience) throw new Error('Never reached the list: ' + things.filter((thing) => !line.sent.includes('"' + thing + '"')) + '. Sent: ' + (line.sent.match(/"name":"[^"]*"/g) ?? []).join(' '));
       await sleep(100);
     }
   });
