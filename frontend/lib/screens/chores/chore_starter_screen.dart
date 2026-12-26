@@ -16,6 +16,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/chore_icon.dart';
+import '../../widgets/fitting_title.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
 /// Common chores by room, the usual ones ticked: a home's chores set up in
@@ -125,7 +126,9 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
     ].where((r) => r.kinds.isNotEmpty).toList();
 
     return Scaffold(
-      appBar: MitlistAppBar.titleText(l10n.choreStarterTitle),
+      appBar: MitlistAppBar(
+        title: FittingTitle(l10n.choreStarterTitle, style: null, maxLines: 2),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           MitlistSpacing.md,

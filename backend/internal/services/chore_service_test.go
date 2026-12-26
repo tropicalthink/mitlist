@@ -268,7 +268,7 @@ func TestChoreService_ListCurrentChores(t *testing.T) {
 	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	choreRepo.On("ListCurrentChoresByGroup", mock.Anything, groupID, 50, 0).Return([]models.CurrentChore{
 		{
-			Chore: models.Chore{ID: choreID, GroupID: groupID, Name: "Vacuum"},
+			Chore: models.Chore{ID: choreID, GroupID: groupID, Name: "Vacuum", IsActive: true},
 			PendingAssignment: &models.ChoreAssignment{
 				ID:         assignmentID,
 				ChoreID:    choreID,
@@ -303,7 +303,7 @@ func TestChoreService_ListCurrentChores_NextAssignee(t *testing.T) {
 	groupRepo.On("GetMembership", mock.Anything, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	choreRepo.On("ListCurrentChoresByGroup", mock.Anything, groupID, 50, 0).Return([]models.CurrentChore{
 		{
-			Chore: models.Chore{ID: roundRobinID, GroupID: groupID, Name: "Vacuum", AssignmentType: "round-robin"},
+			Chore: models.Chore{ID: roundRobinID, GroupID: groupID, Name: "Vacuum", AssignmentType: "round-robin", IsActive: true},
 			PendingAssignment: &models.ChoreAssignment{
 				ChoreID: roundRobinID, UserID: user.ID, Status: "pending",
 				DueDate: &due, AssignedAt: time.Now().UTC(),
@@ -311,7 +311,7 @@ func TestChoreService_ListCurrentChores_NextAssignee(t *testing.T) {
 		},
 		{
 			// Random rotation is not predictable: no rotation-state lookup, no next.
-			Chore: models.Chore{ID: randomID, GroupID: groupID, Name: "Trash", AssignmentType: "random"},
+			Chore: models.Chore{ID: randomID, GroupID: groupID, Name: "Trash", AssignmentType: "random", IsActive: true},
 			PendingAssignment: &models.ChoreAssignment{
 				ChoreID: randomID, UserID: user.ID, Status: "pending",
 				DueDate: &due, AssignedAt: time.Now().UTC(),
@@ -486,12 +486,12 @@ func TestChoreService_RescheduleChore(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestChoreService_RescheduleChore_RejectsPastDueDate(t *testing.T) {
+func TestChoreService_RescheduleChore_RejectsADayLongGone(t *testing.T) {
 	ctx := context.Background()
 	user := validUser()
 	choreID := uuid.New()
 	groupID := uuid.New()
-	past := time.Now().UTC().Add(-2 * time.Hour)
+	past := time.Now().UTC().AddDate(-2, 0, 0)
 
 	choreRepo := new(mocks.MockChoreRepo)
 	groupRepo := new(mocks.MockGroupRepo)

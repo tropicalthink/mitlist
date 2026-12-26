@@ -119,7 +119,8 @@ class _FakeChoreRepository implements ChoreRepository {
   final completed = <String>[];
 
   @override
-  Future<void> completeOfflineFirst(String choreId, {String? groupId}) async {
+  Future<void> completeOfflineFirst(String choreId,
+      {String? groupId, String? doneBy}) async {
     completed.add(choreId);
   }
 
@@ -379,9 +380,10 @@ void main() {
 
     expect(find.text('Needs you'), findsOneWidget);
     expect(find.text('Take out bins'), findsOneWidget);
-    expect(find.text('2 days overdue'), findsOneWidget);
     expect(find.text('Vacuum'), findsOneWidget);
-    expect(find.text('Due today'), findsOneWidget);
+    // Neither has been done before; how late one is stays unsaid.
+    expect(find.text('Due today'), findsNWidgets(2));
+    expect(find.textContaining('overdue'), findsNothing);
     // A flatmate's turn is not on the caller.
     expect(find.text('Clean bathroom'), findsNothing);
     expect(find.text('Sam'), findsOneWidget);

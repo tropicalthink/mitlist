@@ -30,7 +30,6 @@ const Map<String, int> allowedSpatialCurves = {
   'lib/screens/money/widgets/expense_settlements_body.dart': 1,
   'lib/screens/pinwall/pinwall_board_presence.dart': 1,
   'lib/screens/premium/premium_screen.dart': 1,
-  'lib/sheets/chore_creation_sheet.dart': 6,
   'lib/sheets/expense_creation_sheet.dart': 5,
   'lib/sheets/invite_household_sheet.dart': 1,
   'lib/widgets/alert.dart': 1,

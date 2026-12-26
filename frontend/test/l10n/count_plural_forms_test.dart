@@ -47,13 +47,10 @@ const _invariant = <String, Set<String>>{
   // Big households (plans/064): the number stands alone ("Show all 30",
   // "Former members (40)"), and the size note is only shown past 300.
   'memberListShowAll': {},
+  'choreShowAll': {},
   'sheetGroupSettingsFormerMembersCount': {},
   'sheetGroupSettingsVeryBigNote': {},
-  // An abbreviation: "3 h", "3 Std.", "3 u".
-  'choreLedgerHoursAgo': {},
   // The number stands alone in brackets or as an ordinal.
-  'choreMeLabel': {},
-  'choreEveryoneLabel': {},
   'recipeRatingLabel': {},
   // "Line 3 of 20".
   'scanCheckProgress': {},
@@ -66,8 +63,6 @@ const _invariant = <String, Set<String>>{
   'weeklySummaryPersonalUp': {},
   'weeklySummaryPersonalDown': {},
   // The caller picks the singular or the plural key.
-  'choreHeroDescSingular': {},
-  'choreHeroDescPlural': {},
   'choreSupplySingular': {},
   'choreSupplyPlural': {},
   // Only ever given more than one: the caller has its own one-item message
@@ -97,7 +92,6 @@ const _invariant = <String, Set<String>>{
   // régler" in French).
   'choreDoneLast30Days': {'en', 'de', 'nl'},
   'expenseBalancesOpen': {'en', 'de', 'nl', 'fr'},
-  'hubStatsOverdueCount': {'en', 'de', 'fr', 'nl'},
   // "1 Posten", "2 Posten".
   'splitByItemLine': {'de'},
   // "1 already on it", "1 schon drauf", "1 déjà dans la liste".

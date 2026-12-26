@@ -46,7 +46,7 @@ func TestListCurrentChores_DayOnlyTurnIsDueTodayAllDay(t *testing.T) {
 	turn := func(name string, dayOnly bool, due time.Time) models.CurrentChore {
 		choreID := uuid.New()
 		return models.CurrentChore{
-			Chore: models.Chore{ID: choreID, GroupID: groupID, Name: name, TrackDateOnly: dayOnly},
+			Chore: models.Chore{ID: choreID, GroupID: groupID, Name: name, TrackDateOnly: dayOnly, IsActive: true},
 			PendingAssignment: &models.ChoreAssignment{
 				ID: uuid.New(), ChoreID: choreID, UserID: user.ID, Status: "pending",
 				DueDate: &due, AssignedAt: yesterdayMidnight,

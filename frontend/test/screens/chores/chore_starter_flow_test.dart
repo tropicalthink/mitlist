@@ -20,13 +20,13 @@ void main() {
     await h.settle(tester);
     expect(find.byType(ChoreStarterScreen), findsOneWidget);
 
-    await tester.tap(find.text(h.l10n.choreStarterAdd(8)));
+    await tester.tap(find.text(h.l10n.choreStarterAdd(4)));
     taps++;
     await h.settle(tester);
 
     expect(taps, 2);
     final created = h.repo.created;
-    expect(created, hasLength(8));
+    expect(created, hasLength(4));
     for (final chore in created) {
       expect(chore.frequency, isNot('none'), reason: chore.name);
       expect(chore.category, isNotNull, reason: chore.name);
@@ -37,7 +37,7 @@ void main() {
     expect(h.groups.savedZones.single,
         containsAll(['Kitchen', 'Bathroom', 'Living room']));
     expect(find.byType(ChoreStarterScreen), findsNothing);
-    expect(find.text(h.l10n.choreStarterAdded(8)), findsOneWidget);
+    expect(find.text(h.l10n.choreStarterAdded(4)), findsOneWidget);
   });
 
   testWidgets('a chore can be ticked off the set before adding',
@@ -46,16 +46,16 @@ void main() {
     await tester.tap(find.text(h.l10n.choreStarterOpen));
     await h.settle(tester);
 
-    await tester.tap(find.text('Do the dishes'));
+    await tester.tap(find.text('Take out the bins'));
     await tester.pump();
     await tester.scrollUntilVisible(find.text('Clean the windows'), 200);
     await tester.tap(find.text('Clean the windows'));
     await tester.pump();
-    await tester.tap(find.text(h.l10n.choreStarterAdd(8)));
+    await tester.tap(find.text(h.l10n.choreStarterAdd(4)));
     await h.settle(tester);
 
     final names = h.repo.created.map((c) => c.name).toList();
-    expect(names, isNot(contains('Do the dishes')));
+    expect(names, isNot(contains('Take out the bins')));
     expect(names, contains('Clean the windows'));
   });
 
@@ -69,7 +69,7 @@ void main() {
     await h.settle(tester);
 
     expect(find.text('Take out the bins'), findsNothing);
-    expect(find.text(h.l10n.choreStarterAdd(7)), findsOneWidget);
+    expect(find.text(h.l10n.choreStarterAdd(3)), findsOneWidget);
   });
 
   testWidgets('German at 360 wide: the page and its button fit',
