@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/chore_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../theme/spacing.dart';
 import '../../utils/chore_catalog.dart';
+import '../../utils/chore_day.dart';
 import '../../utils/chore_rhythm_label.dart';
 import '../../utils/chore_starter.dart';
 import '../../utils/friendly_error.dart';
@@ -27,9 +29,16 @@ class ChoreStarterScreen extends ConsumerStatefulWidget {
     super.key,
     required this.groupId,
     this.existingChoreNames = const [],
+    this.order = const [],
+    this.away = const [],
   });
 
   final String groupId;
+
+  /// Who lives here, in the order a rotation goes, and who is away: each
+  /// chore says at once with whom it starts.
+  final List<String> order;
+  final List<MemberAway> away;
 
   /// The household's chores, so the page leaves out what it already has.
   final List<String> existingChoreNames;
@@ -39,12 +48,16 @@ class ChoreStarterScreen extends ConsumerStatefulWidget {
     BuildContext context, {
     required String groupId,
     List<String> existingChoreNames = const [],
+    List<String> order = const [],
+    List<MemberAway> away = const [],
   }) async {
     final added = await Navigator.of(context).push<int>(
       MaterialPageRoute(
         builder: (_) => ChoreStarterScreen(
           groupId: groupId,
           existingChoreNames: existingChoreNames,
+          order: order,
+          away: away,
         ),
       ),
     );
@@ -96,11 +109,34 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
         ref.invalidate(cachedGroupsProvider);
       }
       final choreRepo = await ref.read(choreRepositoryProvider.future);
-      for (final chore in plan.chores) {
-        await choreRepo.createOfflineFirst(chore);
+      final made = <Chore>[];
+      for (final request in plan.chores) {
+        final rows = await choreRepo.getCurrentChoresOnce(widget.groupId);
+        final result = await choreRepo.createOfflineFirst(
+          request,
+          startsWith: whoStarts(
+            rows,
+            order: widget.order,
+            due: DateTime.now(),
+            away: widget.away,
+          ),
+        );
+        made.add(result.chore);
       }
       if (!mounted) return;
-      AppToast.success(context, l10n.choreStarterAdded(plan.chores.length));
+      AppToast.undo(
+        context,
+        message: l10n.choreStarterAdded(made.length),
+        onUndo: () async {
+          for (final chore in made) {
+            await choreRepo.deleteOfflineFirst(
+              choreRepo.resolveId(chore.id),
+              groupId: widget.groupId,
+              name: chore.name,
+            );
+          }
+        },
+      );
       Navigator.of(context).pop(plan.chores.length);
     } catch (e) {
       if (!mounted) return;

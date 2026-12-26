@@ -100,7 +100,7 @@ class MarkedNameField extends StatelessWidget {
           return CustomPaint(
             painter: InkMarkerPainter(
               lines: [
-                for (final stroke in at?.strokes ?? const <Rect>[])
+                for (final stroke in at?.strokes() ?? const <Rect>[])
                   stroke.translate(0, _above),
               ],
               ink: marker,

@@ -136,8 +136,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   /// lasts.
   bool _suggests = false;
 
-  /// Thanks told on this visit.
-  List<NoteThanks> _thanks = const [];
+  /// The newest thank you not told before, until it is read.
+  NoteThanks? _thanks;
+  Timer? _thanksGo;
 
   /// The person has crossed something off before: no more hints.
   bool _knowsHow = false;
@@ -279,7 +280,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   @override
   void leftScreen() => setState(() {
         _awayBackLine = null;
-        _thanks = const [];
+        _thanksGo?.cancel();
+        _thanks = null;
         _open = null;
         _about = null;
         _suggests = false;
@@ -302,6 +304,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _rewrite?.cancel();
     _allTicked?.cancel();
     _clock?.cancel();
+    _thanksGo?.cancel();
     _life.dispose();
     _sub?.cancel();
     _groupEventsSub?.cancel();
@@ -427,7 +430,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _here.clear();
     _writeAnew();
     _open = _about = null;
-    _thanks = const [];
+    _thanks = null;
     _lately = _suggests = false;
     _laterOpen = _neededOpen = _putAwayOpen = _asked = false;
     _askShown = null;
@@ -842,35 +845,36 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     if (unseenThanks(turns, _people, told: (_) => false).isEmpty) return;
     final prefs = loadedPrefs ?? await SharedPreferences.getInstance();
     if (!mounted || _groupId != gid || !onScreen) return;
-    final shown = {
-      for (final one in _thanks)
-        for (final chore in one.chores) thanksKey(chore.turnId, one.from),
-    };
     final fresh = unseenThanks(turns, _people,
         told: (key) =>
-            shown.contains(key) ||
+            key == _thanks?.key ||
             ThreadLedger.toldOf(prefs, me, [key]).isNotEmpty);
     if (fresh.isEmpty) return;
-    setState(() => _thanks = [
-          // One sentence for each person.
-          for (final from in {
-            for (final one in [..._thanks, ...fresh]) one.from,
-          })
-            NoteThanks(from: from, chores: [
-              for (final one in [..._thanks, ...fresh])
-                if (one.from == from) ...one.chores,
-            ]),
-        ]);
-    await ThreadLedger.markTold(prefs, me, [
-      for (final one in fresh)
-        for (final chore in one.chores) thanksKey(chore.turnId, one.from),
-    ]);
+    setState(() => _thanks = fresh.first);
+    _thanksSeen(const Duration(seconds: 8));
+    await ThreadLedger.markTold(prefs, me, [for (final one in fresh) one.key]);
+  }
+
+  /// Read, the line goes; it waits while a finger is on the note, so that
+  /// nothing moves away from under it.
+  void _thanksSeen(Duration after) {
+    _thanksGo?.cancel();
+    _thanksGo = Timer(after, () {
+      if (!mounted) return;
+      if (_touched || _crossed.isNotEmpty) {
+        return _thanksSeen(const Duration(seconds: 2));
+      }
+      setState(() => _thanks = null);
+    });
   }
 
   Future<void> _addChore({String? initialTitle}) async {
     MomentDirector.of(context).touch();
-    final created =
-        await ChoreCreationSheet.show(context, initialTitle: initialTitle);
+    final created = await ChoreCreationSheet.show(
+      context,
+      initialTitle: initialTitle,
+      people: _people.living.isEmpty ? null : _people,
+    );
     if (created != true || !mounted) return;
     // The new one is on screen, wherever it is filed.
     setState(() {
@@ -1079,8 +1083,16 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       context,
       groupId: gid,
       existingChoreNames: [for (final c in _current) c.chore.name],
+      order: _order,
+      away: _away ?? const [],
     );
   }
+
+  /// Who lives here, in the order a rotation goes.
+  List<String> get _order => [
+        for (final m in _members)
+          if (m.isActive) m.userId,
+      ];
 
   /// What nearly every home does, to press in one without chores.
   static const _common = [
@@ -1118,10 +1130,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final lang = ChoreCatalog.languages.contains(code) ? code : 'en';
     final who = whoStarts(
       _current,
-      order: [
-        for (final m in _members)
-          if (m.isActive) m.userId,
-      ],
+      order: _order,
       due: now,
       away: _away ?? const [],
     );

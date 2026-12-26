@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show immutable, listEquals;
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
@@ -160,10 +160,22 @@ enum PersonDay { toDo, done, free }
 /// the reader's turns.
 @immutable
 class NoteThanks {
-  const NoteThanks({required this.from, required this.chores});
+  const NoteThanks({
+    required this.from,
+    required this.id,
+    required this.turnId,
+    required this.name,
+  });
 
   final String from;
-  final List<({String id, String turnId, String name})> chores;
+
+  /// The chore, and which time of it.
+  final String id;
+  final String turnId;
+  final String name;
+
+  /// What the ledger keeps once it was told.
+  String get key => thanksKey(turnId, from);
 }
 
 @immutable
@@ -252,7 +264,7 @@ ChoreNote writeChoreNote({
   required ChorePeople people,
   required DateTime now,
   String? about,
-  List<NoteThanks> thanks = const [],
+  NoteThanks? thanks,
   Set<String> gone = const {},
 }) {
   final today = dateOnly(now);
@@ -421,14 +433,10 @@ ChoreNote writeChoreNote({
       NoteSentence(NoteSays.anyone, chores: anyone),
     ]));
   }
-  for (final one in thanks) {
+  if (thanks != null) {
     paragraphs.add(NoteParagraph(NotePart.thanks, [
-      NoteSentence(NoteSays.thanks, who: one.from, chores: [
-        // Thanked for twice, named once.
-        for (final MapEntry(key: id, value: name) in {
-          for (final chore in one.chores) chore.id: chore.name,
-        }.entries)
-          NoteChore(id: id, name: name, holder: one.from),
+      NoteSentence(NoteSays.thanks, who: thanks.from, chores: [
+        NoteChore(id: thanks.id, name: thanks.name, holder: thanks.from),
       ]),
     ]));
   }
@@ -461,30 +469,33 @@ ChoreNote writeChoreNote({
 int _compareNames(String a, String b) =>
     a.toLowerCase().compareTo(b.toLowerCase());
 
-/// The thanks for the reader's turns that [told] does not hold yet, one
-/// sentence for each person. [NoteThanks.chores] carry the turn, so that
-/// each is told once.
+/// The thanks for the reader's turns that [told] does not hold yet, newest
+/// first. The note says the first; all of them stand under Done lately.
 List<NoteThanks> unseenThanks(
   Iterable<ChoreTurn> turns,
   ChorePeople people, {
   required bool Function(String key) told,
 }) {
-  final from = <String, List<({String id, String turnId, String name})>>{};
-  for (final turn in turns) {
-    for (final time in turn.times) {
-      final turnId = time.turnId;
-      if (turnId == null || !people.isMe(time.by)) continue;
-      for (final who in time.thanks) {
-        if (people.isMe(who) || people.names[who] == null) continue;
-        if (told(thanksKey(turnId, who))) continue;
-        (from[who] ??= []).add((id: turn.id, turnId: turnId, name: turn.name));
-      }
-    }
-  }
-  return [
-    for (final MapEntry(key: who, value: chores) in from.entries)
-      NoteThanks(from: who, chores: chores),
+  final unseen = [
+    for (final turn in turns)
+      for (final time in turn.times)
+        if (time.turnId case final turnId? when people.isMe(time.by))
+          for (final who in time.thanks.reversed)
+            if (!people.isMe(who) &&
+                people.names[who] != null &&
+                !told(thanksKey(turnId, who)))
+              (
+                on: time.on,
+                said: NoteThanks(
+                  from: who,
+                  id: turn.id,
+                  turnId: turnId,
+                  name: turn.name,
+                ),
+              ),
   ];
+  mergeSort(unseen, compare: (a, b) => b.on.compareTo(a.on));
+  return [for (final one in unseen) one.said];
 }
 
 /// What the ledger keeps once a thank you was told.

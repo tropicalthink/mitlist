@@ -1534,18 +1534,21 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           )
         : null;
     final at = _supplyAt ?? _supplies.length;
+    // The line under a supply has its room below; words without one stand on
+    // the same height.
+    const beside = EdgeInsets.only(bottom: MitlistSpacing.xs);
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Padding(
-          padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+          padding: beside.copyWith(right: MitlistSpacing.sm),
           child: Text(l10n.choreSuppliesLead, style: muted),
         ),
         for (final (i, supply) in _supplies.indexed) ...[
           if (i == at && field != null) ...[
-            field,
+            Padding(padding: beside, child: field),
             Padding(
-              padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+              padding: beside.copyWith(right: MitlistSpacing.sm),
               child: Text(',', style: words),
             ),
           ],
@@ -1584,7 +1587,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
             ),
           ),
         ],
-        if (at >= _supplies.length && field != null) field,
+        if (at >= _supplies.length && field != null)
+          Padding(padding: beside, child: field),
         if (field == null)
           AppTap(
             key: const ValueKey('chore-supply-more'),

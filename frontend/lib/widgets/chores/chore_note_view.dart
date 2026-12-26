@@ -569,10 +569,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
           child: const SizedBox.expand(),
         ),
       ));
-      final group = switch (paragraph.sentences.first.says) {
-        NoteSays.thanks => 'thanks-${paragraph.sentences.first.who}',
-        _ => paragraph.part.name,
-      };
+      final group = paragraph.part.name;
       Key word(String text) {
         final id = '$group-$text';
         final n = seen[id] = (seen[id] ?? 0) + 1;
@@ -580,9 +577,33 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       }
 
       said.write('\n$group ');
+      if (paragraph.part == NotePart.thanks) {
+        said.write(text);
+        bits.add(FlowBit(
+          key: ValueKey('note-$text'),
+          paragraph: i,
+          child: ExcludeSemantics(
+            child: _Thanked(
+              pieces: notePieces(l10n, paragraph.sentences.single, people),
+              style: style,
+              name: _named(style),
+              ink: LineInk.of(
+                makerId: paragraph.sentences.single.who,
+                meId: people.me,
+                roster: people.names.keys,
+                theme: theme,
+              ),
+            ),
+          ),
+        ));
+        continue;
+      }
       var open = false;
       for (final sentence in paragraph.sentences) {
-        for (final piece in notePieces(l10n, sentence, people, whole: whole)) {
+        final pieces =
+            notePieces(l10n, sentence, people, whole: whole).toList();
+        for (final (at, piece) in pieces.indexed) {
+          final closed = pieces.elementAtOrNull(at + 1) is NoteTail;
           said.write('$piece ');
           switch (piece) {
             case NoteWord(:final text):
@@ -596,7 +617,10 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                 key: word(text),
                 paragraph: i,
                 place: FlowPlace.tail,
-                gap: 1,
+                gap: at > 0 && pieces[at - 1] is NoteName
+                    ? MarkedLines.tail(
+                        MediaQuery.textScalerOf(context).scale(style.fontSize!))
+                    : 1,
                 child: _Plain(text, style),
               ));
             case NoteMore(:final text):
@@ -612,13 +636,6 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                     onTap: () => setState(() => _whole.add(paragraph.part)),
                   ),
                 ),
-              ));
-            case NoteName(:final chore) when paragraph.part == NotePart.thanks:
-              // Said, not marked: there is nothing to do about it.
-              bits.add(FlowBit(
-                key: _keyOf(chore),
-                paragraph: i,
-                child: _Plain(chore.name, _named(style)),
               ));
             case NoteName(:final chore):
               said.write('${chore.ticked}/${chore.parts} ');
@@ -637,11 +654,12 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                           at: mark.at,
                           marker: mark.marker,
                           seed: mark.seed,
+                          closed: closed,
                         ),
                       )
                     : Semantics(
                         sortKey: next(),
-                        child: _live(l10n, chore, mark),
+                        child: _live(l10n, chore, mark, closed: closed),
                       ),
               ));
           }
@@ -670,24 +688,6 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                   theme: theme,
                 ),
                 onTap: () => widget.onThanks!(open),
-              ),
-            ),
-          ));
-        }
-        if (sentence.says == NoteSays.thanks) {
-          bits.add(FlowBit(
-            key: ValueKey('note-heart-${sentence.who}'),
-            paragraph: i,
-            child: ExcludeSemantics(
-              child: InkHeart(
-                writes: true,
-                delay: const Duration(milliseconds: 400),
-                ink: LineInk.of(
-                  makerId: sentence.who,
-                  meId: people.me,
-                  roster: people.names.keys,
-                  theme: theme,
-                ),
               ),
             ),
           ));
@@ -731,8 +731,9 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
   Widget _live(
     AppLocalizations l10n,
     NoteChore chore,
-    ({TextSpan words, MarkedLines at, MarkerInk marker, int seed}) mark,
-  ) {
+    ({TextSpan words, MarkedLines at, MarkerInk marker, int seed}) mark, {
+    required bool closed,
+  }) {
     final people = widget.people;
     final pen = widget.crossed[chore.id];
     final give = widget.onGive;
@@ -766,6 +767,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
           at: mark.at,
           marker: mark.marker,
           seed: mark.seed,
+          closed: closed,
           crossed: pen != null,
           pen: pen,
           onCrossed: () => widget.onCrossed?.call(chore.id),
@@ -860,6 +862,57 @@ class _Plain extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       ExcludeSemantics(child: Text(text, style: style));
+}
+
+/// "Ana says thanks for Water the plants", and a heart, on one line; large
+/// text has two. Nothing in it can be pressed, so nothing is marked.
+class _Thanked extends StatelessWidget {
+  const _Thanked({
+    required this.pieces,
+    required this.style,
+    required this.name,
+    required this.ink,
+  });
+
+  final List<NotePiece> pieces;
+  final TextStyle style;
+  final TextStyle name;
+  final LineInk ink;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text.rich(
+              TextSpan(children: [
+                for (final (i, piece) in pieces.indexed)
+                  TextSpan(
+                    text: '${i == 0 || piece is NoteTail ? '' : ' '}'
+                        '${switch (piece) {
+                      NoteWord(:final text) ||
+                      NoteMore(:final text) ||
+                      NoteTail(:final text) =>
+                        text,
+                      NoteName(:final chore) => chore.name,
+                    }}',
+                    style: piece is NoteName ? name : null,
+                  ),
+              ]),
+              style: style,
+              maxLines:
+                  MediaQuery.textScalerOf(context).scale(1) > 1.35 ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: MitlistSpacing.space1),
+          InkHeart(
+            writes: true,
+            delay: const Duration(milliseconds: 400),
+            ink: ink,
+          ),
+        ],
+      );
 }
 
 /// "4 more".

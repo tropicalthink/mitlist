@@ -35,19 +35,25 @@ class MarkedLines {
   /// The room they take, marker included.
   Size get box => Size(size.width + 2 * pad(fontSize), size.height);
 
-  /// Each line's marker, inside [box].
-  List<Rect> get strokes {
+  /// Each line's marker, inside [box]. With [closed] it stops right behind
+  /// the last word, where a comma or a full stop follows.
+  List<Rect> strokes({bool closed = false}) {
     final out = reach(fontSize) - pad(fontSize);
     return [
-      for (final line in lines)
+      for (final (i, line) in lines.indexed)
         Rect.fromLTRB(
           line.left - out,
           line.center.dy - fontSize * 0.63,
-          line.right + 2 * pad(fontSize) + out,
+          closed && i == lines.length - 1
+              ? line.right + pad(fontSize) + fontSize * 0.2
+              : line.right + 2 * pad(fontSize) + out,
           line.center.dy + fontSize * 0.64,
         ),
     ];
   }
+
+  /// From the end of [box] back to where a comma or a full stop goes.
+  static double tail(double fontSize) => fontSize * 0.15 - pad(fontSize);
 
   static final LinkedHashMap<(TextSpan, double, double, int?), MarkedLines>
       _cache = LinkedHashMap();
@@ -103,6 +109,7 @@ class MarkedWords extends StatelessWidget {
     required this.marker,
     required this.seed,
     this.maxLines,
+    this.closed = false,
     this.crossed = false,
     this.pen,
     this.onCrossed,
@@ -116,6 +123,9 @@ class MarkedWords extends StatelessWidget {
   final MarkerInk marker;
   final int seed;
   final int? maxLines;
+
+  /// A comma or a full stop follows.
+  final bool closed;
 
   /// Crossed off with [pen], which writes it when this turns on and takes
   /// it back when it turns off.
@@ -141,7 +151,7 @@ class MarkedWords extends StatelessWidget {
       size: at.box,
       child: CustomPaint(
         painter: InkMarkerPainter(
-          lines: at.strokes,
+          lines: at.strokes(closed: closed),
           ink: marker,
           seed: seed,
           reInk: merging ? reInk : null,
