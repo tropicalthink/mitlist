@@ -117,7 +117,7 @@ class WordFlowState extends State<WordFlow>
     _render?.hold(widget.from);
     _time
       ..value = 0
-      ..animateTo(_all, duration: const Duration(milliseconds: _all ~/ 1));
+      ..animateTo(_all, duration: RenderWordFlow.time);
   }
 
   @override
@@ -256,8 +256,10 @@ class RenderWordFlow extends RenderBox
         _over = over,
         _overColor = overColor;
 
-  /// A word that stays glides for this long,
-  static const double glide = 460;
+  /// A word that stays glides on this spring, for as long as it takes,
+  static const _spring = SpringCurve(MitlistSprings.settle);
+  static final double glide =
+      SpringCurve.settleTime(MitlistSprings.settle).inMilliseconds.toDouble();
 
   /// a new one rises this long, one [step] after the other from [rest] on,
   static const double rise = 260;
@@ -267,6 +269,7 @@ class RenderWordFlow extends RenderBox
   /// as far as this many: then they come together.
   static const int steps = 12;
   static const double whole = rest + steps * step + rise;
+  static const time = Duration(milliseconds: whole ~/ 1);
 
   /// How far below its place a new word starts.
   static const double below = 6;
@@ -468,7 +471,7 @@ class RenderWordFlow extends RenderBox
     final held = data.held;
     if (held == null) return Offset(0, below * (1 - _shown(data)));
     if (now >= glide) return Offset.zero;
-    final left = 1 - MitlistAnimations.easeEnter.transform(now / glide);
+    final left = 1 - _spring.transform(now / glide);
     return (held - data.offset) * left;
   }
 

@@ -626,8 +626,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       if (!mounted || at == null || !at.mounted) return;
       await Scrollable.ensureVisible(
         at,
-        duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-        curve: MitlistAnimations.easeMove,
+        duration: MitlistAnimations.resolve(
+            context, SpringCurve.settleTime(MitlistSprings.snap)),
+        curve: const SpringCurve(MitlistSprings.snap),
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       );
     }
@@ -845,8 +846,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         if (!mounted || line is! RenderBox) return;
         line.showOnScreen(
           rect: (Offset.zero & line.size).inflate(MitlistSpacing.md),
-          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-          curve: MitlistAnimations.easeMove,
+          duration: MitlistAnimations.resolve(
+              context, SpringCurve.settleTime(MitlistSprings.snap)),
+          curve: const SpringCurve(MitlistSprings.snap),
         );
       });
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/screens/chores/chore_rows.dart';
 import 'package:mitlist/widgets/app_button.dart';
 
 import 'support/chores_harness.dart';
@@ -31,6 +32,13 @@ void main() {
     );
   }
 
+  /// Held down: everything about its turn.
+  Future<void> hold(WidgetTester tester, String id) async {
+    await tester.longPress(h.mark(id));
+    await h.settle(tester);
+    taps++;
+  }
+
   Future<void> press(WidgetTester tester, Finder what) async {
     await tester.ensureVisible(what.first);
     await tester.pump();
@@ -41,7 +49,7 @@ void main() {
 
   testWidgets('done in one, taken back in one more', (tester) async {
     await open(tester);
-    await press(tester, find.byTooltip(h.l10n.choreMarkDone('Bins')));
+    await press(tester, h.mark('bins'));
     expect(h.repo.calls.last, 'complete bins');
     expect(taps, 1);
     await press(tester, find.text(h.l10n.commonUndo));
@@ -76,35 +84,56 @@ void main() {
       (tester) async {
     final ways = <(String, String, Finder Function())>[
       (
-        'Bins',
+        'bins',
         'hand bins $theoId',
         () => find.bySemanticsLabel(h.l10n.choreTurnTakesBy('Theo'))
       ),
-      ('Hall', 'hand hall me', () => find.text(h.l10n.choreTurnTake)),
-      ('Bins', 'move bins 1', () => find.text(h.l10n.choreTurnTomorrow)),
-      ('Bins', 'move bins 7', () => find.text(h.l10n.choreTurnNextTime)),
+      ('hall', 'hand hall me', () => find.text(h.l10n.choreTurnTake)),
+      ('bins', 'move bins 1', () => find.text(h.l10n.choreTurnTomorrow)),
+      ('bins', 'move bins 7', () => find.text(h.l10n.choreTurnNextTime)),
       (
-        'Bins',
+        'bins',
         'complete bins by $theoId',
         () => find.bySemanticsLabel(h.l10n.choreTurnDidItBy('Theo'))
       ),
     ];
-    for (final (row, call, button) in ways) {
+    for (final (chore, call, button) in ways) {
       await tester.pumpWidget(const SizedBox());
       await open(tester);
-      await press(tester, find.text(row));
+      await hold(tester, chore);
       await press(tester, button());
       expect(h.repo.calls, contains(call));
       expect(taps, 2, reason: call);
     }
   });
 
-  testWidgets('who did it last, and whose it is, in none', (tester) async {
+  testWidgets('given or taken with one drag', (tester) async {
+    for (final (chore, onto, call) in [
+      ('bins', 'hall', 'hand bins $theoId'),
+      ('hall', 'bins', 'hand hall me'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await open(tester);
+      final finger = await tester.startGesture(tester.getCenter(h.mark(chore)));
+      await tester.pump(const Duration(milliseconds: 160));
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.moveTo(tester.getCenter(h.mark(onto)));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.up();
+      await h.settle(tester);
+      expect(h.repo.calls, contains(call));
+    }
+  });
+
+  testWidgets('whose it is in none, who did it last in one', (tester) async {
     await open(tester);
-    expect(find.text('Theo did it 6 days ago'), findsOneWidget);
-    expect(find.text(h.l10n.choreSomeonesTurn('Theo')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chores-done-lately')), findsOneWidget);
+    expect(h.note(tester), ['You’ve got Bins today.', 'Theo’s got Hall.']);
     expect(taps, 0);
+    await press(tester, find.text(h.l10n.choreDoneLatelyTitle));
+    expect(find.text('Bins'), findsWidgets);
+    expect(find.byType(ChoreDoneRow), findsNWidgets(3));
+    expect(taps, 1);
   });
 
   testWidgets('a chore of its own: its name, and two', (tester) async {

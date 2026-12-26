@@ -659,7 +659,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final actions =
         ChoreActions(context, ref, groupId: _groupId, people: people);
     final turn = ChoreTurn.of(chore, me: people.me, now: clock.now());
-    final ok = await actions.done(turn, by: by, onUndo: () async {
+    final ok = await actions.done(turn, by: by, penned: true, onUndo: () async {
       // The line runs back while it is taken back.
       if (mounted) setState(() => _pressed[id] = pressed(crossed: false));
       await actions.undoLast(turn);

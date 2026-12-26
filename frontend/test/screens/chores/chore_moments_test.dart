@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/moments/ink.dart';
 import 'package:mitlist/moments/pieces/closing_line.dart';
-import 'package:mitlist/moments/pieces/ink_arrival.dart';
+import 'package:mitlist/moments/pieces/ink_stroke.dart';
 import 'package:mitlist/utils/chore_turn.dart';
 
 import 'support/chores_harness.dart';
 
-/// Plan 072 on the Chores tab: a turn done is written in the person's ink
-/// where it stood; a housemate's arrives in theirs, with their name and no
+/// Plan 072 on the Chores tab: a chore done is crossed off in the person's
+/// ink where it stood; a housemate's is crossed off in theirs, without a
 /// buzz; the week's last turn done says so once.
 void main() {
   final h = ChoresHarness();
@@ -31,10 +32,15 @@ void main() {
     }
   }
 
-  /// Long enough for the stroke, the rest after it and the move.
+  /// Long enough for the stroke, the rest after it and the rewrite.
   Future<void> letGo(WidgetTester tester) => frames(tester, 60);
 
-  Finder ring(String chore) => find.byTooltip(h.l10n.choreMarkDone(chore));
+  /// Whose hand crosses [id] off.
+  InkHand hand(WidgetTester tester, String id) => tester
+      .widget<InkStroke>(find
+          .descendant(of: h.mark(id), matching: find.byType(InkStroke))
+          .first)
+      .hand;
 
   /// [entry] with its open turn done by [by] just now, as a housemate's
   /// comes in.
@@ -49,17 +55,19 @@ void main() {
           tester,
           [
             rhythmChore('c1', 'Bins', did: [(theoId, 7)]),
-            rhythmChore('c2', 'Hall', due: 1),
+            rhythmChore('c2', 'Hall'),
           ],
           mode: mode);
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse,
           reason: 'the tab at rest schedules nothing');
-      await tester.tap(ring('Bins'));
+      await tester.tap(h.mark('c1'));
       await tester.pump();
       expect(h.repo.calls, contains('complete c1'));
+      expect(hand(tester, 'c1'), InkHand.of('me'));
       await frames(tester, 6);
-      expect(h.haptics, isNotEmpty);
+      expect(h.haptics, hasLength(1));
       await letGo(tester);
+      expect(h.haptics, hasLength(1));
       expect(tester.takeException(), isNull);
       // The toast's own time runs out too.
       await frames(tester, 60);
@@ -67,7 +75,7 @@ void main() {
     });
   }
 
-  testWidgets("a housemate's arrives in their ink, without a buzz",
+  testWidgets("a housemate's is crossed off in their ink, without a buzz",
       (tester) async {
     final bins = rhythmChore('c1', 'Bins', who: theoId, did: [('me', 7)]);
     final dishes = rhythmChore('c2', 'Dishes');
@@ -77,15 +85,27 @@ void main() {
     h.repo.become([doneBy(bins, theoId), dishes]);
     await frames(tester, 6);
 
-    expect(find.byType(InkArrival), findsOneWidget);
-    expect(find.text('Theo'), findsWidgets,
-        reason: 'their first name, for a moment');
-    expect(find.text('Bins'), findsOneWidget, reason: 'held while it lands');
+    expect(h.crossed(tester, 'c1'), isTrue, reason: 'where it stands');
+    expect(hand(tester, 'c1'), InkHand.of(theoId));
     expect(h.haptics, isEmpty, reason: 'not the reader\'s hand');
 
     await letGo(tester);
-    expect(find.byType(InkArrival), findsNothing);
+    expect(h.note(tester).last, 'Theo did Bins.');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a burst of a housemate’s lands without motion', (tester) async {
+    final rows = [
+      for (var i = 0; i < 8; i++)
+        rhythmChore('c$i', 'Chore $i', who: theoId, did: [('me', 7)]),
+    ];
+    await open(tester, rows);
+    h.haptics.clear();
+    h.repo.become([for (final row in rows) doneBy(row, theoId)]);
+    await tester.pump();
+    await tester.pump();
+    expect(h.note(tester).last, startsWith('Theo did Chore 0'));
+    expect(h.haptics, isEmpty);
   });
 
   testWidgets('with reduced motion a housemate\'s is simply there',
@@ -95,8 +115,7 @@ void main() {
     h.repo.become([doneBy(bins, theoId)]);
     await tester.pump();
     await tester.pump();
-    expect(find.byType(InkArrival), findsNothing);
-    expect(find.byKey(const ValueKey('chores-done-lately')), findsOneWidget);
+    expect(h.note(tester).last, 'Theo did Bins.');
     await frames(tester, 40);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
   });
@@ -167,11 +186,11 @@ void main() {
     expect(find.byType(ClosingLine), findsNothing,
         reason: 'never on the first read');
 
-    await tester.tap(ring('Bins'));
+    await tester.tap(h.mark('c1'));
     await tester.pump();
     await frames(tester, 6);
     expect(find.byType(ClosingLine), findsNothing,
-        reason: 'one thing at a time: the row plays first');
+        reason: 'one thing at a time: the pen crosses it off first');
 
     await letGo(tester);
     expect(find.text(h.l10n.momentChoresWeekDone), findsOneWidget);

@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/moments/pieces/marked_words.dart';
+import 'package:mitlist/moments/pieces/word_flow.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart'
@@ -539,6 +542,7 @@ class ChoresHarness {
     List<Override> overrides = const [],
     ThemeMode? mode,
     Widget Function(Widget child)? wrap,
+    String? item,
   }) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     haptics.clear();
@@ -587,18 +591,18 @@ class ChoresHarness {
               (ref) async => FakeGroupService(moreMembers, solo, members)),
           ...overrides,
         ],
-        child: MaterialApp(
+        child: _app(
+          item: item,
           locale: locale,
-          debugShowCheckedModeBanner: false,
           theme: mode == null ? null : MitlistTheme.light,
           darkTheme: mode == null ? null : MitlistTheme.dark,
           themeMode: mode ?? ThemeMode.system,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
+          home: (item) => Builder(
             builder: (context) {
               l10n = AppLocalizations.of(context)!;
-              const screen = ChoresScreen();
+              final screen = ChoresScreen(item: item);
               return wrap?.call(screen) ?? screen;
             },
           ),
@@ -606,6 +610,80 @@ class ChoresHarness {
       ),
     );
     await settle(tester);
+  }
+
+  /// The router over the tab, once it was opened by a link ([pump]'s item).
+  late GoRouter router;
+
+  Widget _app({
+    required String? item,
+    required Locale? locale,
+    required ThemeData? theme,
+    required ThemeData? darkTheme,
+    required ThemeMode themeMode,
+    required List<LocalizationsDelegate<dynamic>> localizationsDelegates,
+    required List<Locale> supportedLocales,
+    required Widget Function(String? item) home,
+  }) {
+    if (item == null) {
+      return MaterialApp(
+        locale: locale,
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        darkTheme: darkTheme,
+        themeMode: themeMode,
+        localizationsDelegates: localizationsDelegates,
+        supportedLocales: supportedLocales,
+        home: home(null),
+      );
+    }
+    router = GoRouter(
+      initialLocation: '/chores?item=$item',
+      routes: [
+        GoRoute(
+          path: '/chores',
+          name: 'chores',
+          pageBuilder: (context, state) => NoTransitionPage(
+            key: const ValueKey('chores'),
+            child: home(state.uri.queryParameters['item']),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    return MaterialApp.router(
+      locale: locale,
+      debugShowCheckedModeBanner: false,
+      theme: theme,
+      darkTheme: darkTheme,
+      themeMode: themeMode,
+      localizationsDelegates: localizationsDelegates,
+      supportedLocales: supportedLocales,
+      routerConfig: router,
+    );
+  }
+
+  /// The note as it is read out, paragraph by paragraph.
+  List<String> note(WidgetTester tester) => [
+        for (final bit in tester.widgetList<FlowBit>(find.byType(FlowBit)))
+          if (bit.place == FlowPlace.behind)
+            (bit.child as Semantics).properties.label!,
+      ];
+
+  /// A chore in the note.
+  Finder mark(String id) => find.byKey(ValueKey('note-mark-$id'));
+
+  /// Whether the pen has crossed a chore off where it stands in the note.
+  bool crossed(WidgetTester tester, String id) => tester
+      .widget<MarkedWords>(
+          find.descendant(of: mark(id), matching: find.byType(MarkedWords)))
+      .crossed;
+
+  /// Long enough for the note to be written anew and to have come to rest.
+  Future<void> rest(WidgetTester tester) async {
+    for (var i = 0; i < 25; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
 
   Future<void> settle(WidgetTester tester) async {

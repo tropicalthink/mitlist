@@ -1,41 +1,54 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
-import 'package:mitlist/screens/chores/chore_row.dart';
+import 'package:mitlist/screens/chores/chore_rows.dart';
+import 'package:mitlist/utils/chore_day.dart' show dateOnly;
+import 'package:mitlist/utils/chore_turn.dart' show doneNow;
 
 import 'support/chores_harness.dart';
 
-/// The Chores tab: one line per chore, today upright through all of them,
-/// what was done to the left of it and what comes to the right.
+const _anaId = 'a7a00000-3333-4333-8333-333333333333';
+const _names = {
+  'me': 'Aylin Demir',
+  theoId: 'Theo Laurent',
+  _anaId: 'Ana Silva',
+  'ben': 'Ben Okoro',
+  'mia': 'Mia Rossi',
+  'jonas': 'Jonas Weber',
+  'lea': 'Lea Brandt',
+};
+
+/// The Chores tab: a note that says who has what today, and under it what
+/// comes up and what was done. The reader is Aylin.
 void main() {
   final h = ChoresHarness();
 
-  /// The reader is Aylin; Theo lives there too.
   Future<void> open(
     WidgetTester tester,
     List<CurrentChore> chores, {
-    bool solo = false,
+    List<String> people = const ['me', theoId],
     bool still = false,
     double textScale = 1,
     Size size = const Size(360, 900),
     Locale? locale,
     ThemeMode? mode,
     Map<String, Object> prefs = const {},
+    Group? group,
+    List<MemberAway>? away,
+    String? item,
   }) =>
       h.pump(
         tester,
         chores: chores,
         userId: 'me',
-        solo: solo,
         members: [
-          const GroupMemberProfile(
-              userId: 'me', displayName: 'Aylin Demir', role: 'member'),
-          if (!solo)
-            const GroupMemberProfile(
-                userId: theoId, displayName: 'Theo Laurent', role: 'member'),
+          for (final id in people)
+            GroupMemberProfile(
+                userId: id, displayName: _names[id]!, role: 'member'),
         ],
         still: still,
         textScale: textScale,
@@ -43,24 +56,21 @@ void main() {
         locale: locale,
         mode: mode,
         prefs: prefs,
+        group: group,
+        away: away,
+        item: item,
       );
 
-  Finder ring(String chore) => find.byTooltip(h.l10n.choreMarkDone(chore));
-  double top(WidgetTester tester, String text) =>
-      tester.getTopLeft(find.text(text)).dy;
-  List<String> names(WidgetTester tester) => [
-        for (final row in tester.widgetList<ChoreRow>(find.byType(ChoreRow)))
+  List<String> coming(WidgetTester tester) => [
+        for (final row
+            in tester.widgetList<ChoreComingRow>(find.byType(ChoreComingRow)))
           row.turn.name,
       ];
 
-  /// Long enough for a row to have told its news and gone to its place.
-  Future<void> rest(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
+  /// What the reader has been asked for since the last look, without reads.
+  List<String> calls() => [...h.repo.calls.where((c) => c != 'refresh')];
 
-  testWidgets('what is mine first, then anyone\'s, the house, and later',
+  testWidgets('who has what today, and under it the days after',
       (tester) async {
     await open(tester, [
       rhythmChore('oven', 'Oven', due: 40),
@@ -70,54 +80,24 @@ void main() {
       rhythmChore('bathroom', 'Bathroom', due: -2, did: [(theoId, 9)]),
       rhythmChore('dishes', 'Dishes', did: [('me', 1), (theoId, 2)]),
       rhythmChore('hall', 'Hall', who: theoId, due: -1, did: [('me', 8)]),
+      rhythmChore('beds', 'Beds', due: 1, did: [('me', 6)]),
     ]);
 
-    expect(names(tester), ['Bathroom', 'Dishes', 'Bins', 'Hall', 'Floors']);
-    expect(
-      [
-        h.l10n.choreYourTurn,
-        'Bathroom',
-        h.l10n.choreAnyoneTitle,
-        'Bins',
-        h.l10n.choreAroundTitle,
-        'Hall',
-      ].map((t) => top(tester, t)),
-      orderedEquals([
-        for (final t in [
-          h.l10n.choreYourTurn,
-          'Bathroom',
-          h.l10n.choreAnyoneTitle,
-          'Bins',
-          h.l10n.choreAroundTitle,
-          'Hall',
-        ])
-          top(tester, t),
-      ]..sort()),
-    );
-    // Mine and anyone's say who did it last; a housemate's, whose it is.
-    expect(find.text('Theo did it 9 days ago'), findsNWidgets(2));
-    expect(find.text(h.l10n.choreSomeonesTurn('Theo')), findsOneWidget);
-    expect(find.text('Tomorrow · Theo'), findsOneWidget);
+    expect(h.note(tester), [
+      'You’ve got Bathroom and Dishes today.',
+      'Theo’s got Hall.',
+      'Anyone can take Bins.',
+    ]);
+    // Mine first within a day.
+    expect(coming(tester), ['Beds', 'Floors']);
     // What is weeks away, and what was put away, wait behind a line each.
     expect(find.text('Oven'), findsNothing);
     expect(find.text('Attic'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('chores-later')));
     await h.settle(tester);
-    expect(find.text('Oven'), findsOneWidget);
-  });
-
-  testWidgets('nothing for me today says so, and what is next', (tester) async {
-    await open(tester, [
-      rhythmChore('bathroom', 'Bathroom', due: 1, did: [(theoId, 6)]),
-      rhythmChore('floors', 'Floors', who: theoId),
-    ]);
-    expect(find.text(h.l10n.choreNothingToday), findsOneWidget);
-    expect(
-      find.text(
-          h.l10n.choreNothingTodayNext('Bathroom', h.l10n.momentDayTomorrow)),
-      findsOneWidget,
-    );
-    expect(find.text(h.l10n.choreYourTurn), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('chores-put-away')));
+    await h.settle(tester);
+    expect(coming(tester), ['Beds', 'Floors', 'Oven', 'Attic']);
   });
 
   testWidgets(
@@ -130,24 +110,34 @@ void main() {
           rhythmChore('c$i', 'Chore $i',
               who: i < 5 ? 'me' : theoId, due: -21, did: [(theoId, 28)]),
       ],
-      size: const Size(360, 2400),
+      size: const Size(360, 1600),
       mode: ThemeMode.light,
     );
-    expect(find.textContaining(RegExp('overdue|late', caseSensitive: false)),
+    expect(
+        find.textContaining(
+            RegExp(r'\b(overdue|late)\b', caseSensitive: false)),
         findsNothing);
     final error =
-        Theme.of(tester.element(find.byType(ChoreRow).first)).colorScheme.error;
+        Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.error;
     for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
-      expect(text.text.style?.color, isNot(error), reason: '${text.text}');
+      text.text.visitChildren((span) {
+        expect(span.style?.color, isNot(error), reason: '${text.text}');
+        return true;
+      });
     }
 
-    // By now each of them is for whoever gets to it.
-    expect(find.text(h.l10n.choreAnyoneTitle), findsOneWidget);
-    expect(find.text(h.l10n.choreYourTurn), findsNothing);
+    // By now each of them is for whoever gets to it, three named.
+    expect(h.note(tester).last, startsWith('Anyone can take Chore 0'));
+    expect(find.text('6 more'), findsOneWidget);
+    expect(h.mark('c5'), findsNothing);
+    await tester.tap(find.text('6 more'));
+    await h.settle(tester);
+    expect(h.mark('c5'), findsOneWidget);
+
     expect(find.byKey(const ValueKey('chores-start-again')), findsOneWidget);
     await tester.tap(find.text(h.l10n.choreStartAgain));
     await h.settle(tester);
-    final moved = h.repo.calls.where((c) => c.startsWith('move')).toList();
+    final moved = calls().where((c) => c.startsWith('move')).toList();
     expect(moved, hasLength(9));
     expect(
       moved.map((c) => c.split(' ').last).toSet().length,
@@ -159,122 +149,504 @@ void main() {
     // And back, all of it.
     await tester.tap(find.text(h.l10n.commonUndo));
     await h.settle(tester);
-    expect(h.repo.calls.where((c) => c == 'move c0 -21'), hasLength(1));
+    expect(calls().where((c) => c == 'move c0 -21'), hasLength(1));
   });
 
   testWidgets('"Keep it as it is" is not asked again for two weeks',
       (tester) async {
-    final late = [
+    final waiting = [
       for (var i = 0; i < 5; i++)
         rhythmChore('c$i', 'Chore $i', due: -9, did: [('me', 16)]),
     ];
-    await open(tester, late);
+    await open(tester, waiting);
     await tester.tap(find.text(h.l10n.choreOfferNo));
     await h.settle(tester);
     expect(find.byKey(const ValueKey('chores-start-again')), findsNothing);
-    expect(h.repo.calls.where((c) => c.startsWith('move')), isEmpty);
+    expect(calls().where((c) => c.startsWith('move')), isEmpty);
 
     await tester.pumpWidget(const SizedBox());
     final until = DateTime.now().add(const Duration(days: 13));
-    await open(tester, late, prefs: {
+    await open(tester, waiting, prefs: {
       'chores_start_again_quiet:$choresGroupId': until.toIso8601String(),
     });
     expect(find.byKey(const ValueKey('chores-start-again')), findsNothing);
   });
 
-  group('done', () {
-    testWidgets('one press; the row tells it, then goes to its next day',
+  group('crossing off', () {
+    List<CurrentChore> three() => [
+          rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
+          rhythmChore('dishes', 'Dishes', did: [(theoId, 1)]),
+          rhythmChore('hall', 'Hall', did: [(theoId, 7)]),
+        ];
+
+    testWidgets('one press; the note is written anew once all is quiet',
         (tester) async {
-      await open(tester, [
-        rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
-        rhythmChore('dishes', 'Dishes', did: [(theoId, 1)]),
-        rhythmChore('hall', 'Hall', did: [(theoId, 7)]),
-      ]);
-      final before = top(tester, 'Dishes');
-      await tester.tap(ring('Bins'));
+      await open(tester, three());
+      final place = tester.getTopLeft(h.mark('hall'));
+      await tester.tap(h.mark('bins'));
       await tester.pump();
-      expect(h.repo.calls, contains('complete bins'));
+      expect(calls(), ['complete bins']);
+      expect(h.crossed(tester, 'bins'), isTrue);
       // Not a second time by a second press on the same spot.
-      expect(ring('Bins').hitTestable(), findsOneWidget);
-      await tester.tap(ring('Bins'));
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(h.repo.calls.where((c) => c == 'complete bins'), hasLength(1));
+      await tester.tap(h.mark('bins'), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(calls(), ['complete bins']);
       expect(find.text(h.l10n.choreDoneSnackbar('Bins')), findsOneWidget);
       // The next one stays where the finger is going.
-      expect(top(tester, 'Dishes'), before);
+      expect(tester.getTopLeft(h.mark('hall')), place);
 
-      await rest(tester);
-      expect(names(tester), ['Dishes', 'Hall', 'Bins']);
-      // Theo's next, a week from the turn's day.
-      final day =
-          DateFormat.MMMd().format(DateTime.now().add(const Duration(days: 7)));
-      expect(find.text('$day · Theo'), findsOneWidget);
+      // And each one crossed off gives the others that time again.
+      await tester.tap(h.mark('dishes'));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(h.crossed(tester, 'bins'), isTrue);
+      expect(h.note(tester).first, 'You’ve got Bins, Dishes and Hall today.');
+      await h.rest(tester);
+      expect(h.note(tester).first, 'Just Hall left.');
+      expect(h.mark('bins'), findsNothing);
+      // Where they come up again, a week on, and Theo's.
+      expect(coming(tester), ['Bins', 'Dishes']);
     });
 
-    testWidgets('undo puts it back where it was', (tester) async {
-      await open(tester, [
-        rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
-        rhythmChore('dishes', 'Dishes', did: [(theoId, 1)]),
-      ]);
-      await tester.tap(ring('Bins'));
-      await h.settle(tester);
+    testWidgets('nothing moves while a finger is on the note', (tester) async {
+      await open(tester, three());
+      await tester.tap(h.mark('bins'));
+      await tester.pump(const Duration(milliseconds: 100));
+      final finger = await tester
+          .startGesture(tester.getCenter(find.text('today.').first));
+      await tester.pump(const Duration(seconds: 3));
+      expect(h.crossed(tester, 'bins'), isTrue);
+      await finger.up();
+      await h.rest(tester);
+      expect(h.mark('bins'), findsNothing);
+    });
+
+    testWidgets('undo while the pen is drawing, and after', (tester) async {
+      await open(tester, three());
+      await tester.tap(h.mark('bins'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 750));
       await tester.tap(find.text(h.l10n.commonUndo));
-      await h.settle(tester);
-      expect(h.repo.calls, contains('undo bins'));
-      await rest(tester);
-      expect(names(tester), ['Bins', 'Dishes']);
-      expect(ring('Bins'), findsOneWidget);
-      expect(find.text('Theo did it 7 days ago'), findsOneWidget);
+      await tester.pump();
+      expect(h.crossed(tester, 'bins'), isFalse);
+      await h.rest(tester);
+      expect(calls(), ['complete bins', 'undo bins']);
+      expect(h.note(tester).first, 'You’ve got Bins, Dishes and Hall today.');
+
+      await tester.tap(h.mark('bins'));
+      await h.rest(tester);
+      expect(h.note(tester).first, 'You’ve still got Dishes and Hall.');
+      await tester.tap(find.text(h.l10n.commonUndo));
+      await h.rest(tester);
+      expect(h.note(tester).first, 'You’ve got Bins, Dishes and Hall today.');
+      expect(coming(tester), isEmpty);
     });
 
-    testWidgets('one that does not come back goes', (tester) async {
+    testWidgets('one that does not come back goes, and stands in Done lately',
+        (tester) async {
       await open(tester, [
         rhythmChore('shelf', 'Put up the shelf', frequency: 'none'),
         rhythmChore('dishes', 'Dishes'),
       ]);
-      await tester.tap(ring('Put up the shelf'));
-      await rest(tester);
-      expect(names(tester), ['Dishes']);
-      expect(find.byKey(const ValueKey('chores-done-lately')), findsOneWidget);
+      await tester.tap(h.mark('shelf'));
+      await h.rest(tester);
+      expect(h.note(tester).first, 'Just Dishes left.');
+      expect(coming(tester), isEmpty);
+      await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
+      await h.settle(tester);
+      expect(find.text('Put up the shelf'), findsOneWidget);
+    });
+
+    testWidgets('all of it done, the note says so', (tester) async {
+      await open(tester, [
+        rhythmChore('bins', 'Bins', did: [(theoId, 7)])
+      ]);
+      await tester.tap(h.mark('bins'));
+      await h.rest(tester);
+      expect(h.note(tester), ['That’s you done for today.']);
     });
 
     testWidgets('with reduced motion it is simply there', (tester) async {
-      await open(
-        tester,
-        [
-          rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
-          rhythmChore('dishes', 'Dishes', did: [(theoId, 1)]),
-        ],
-        still: true,
-      );
-      await tester.tap(ring('Bins'));
+      await open(tester, three(), still: true);
+      await tester.tap(h.mark('bins'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(h.note(tester).first, 'You’ve still got Dishes and Hall.');
       await tester.pump();
-      expect(names(tester), ['Dishes', 'Bins']);
+      expect(coming(tester), ['Bins']);
     });
 
     testWidgets('with the keyboard', (tester) async {
-      await open(tester, [
-        rhythmChore('bins', 'Bins'),
-      ]);
-      final turn = tester.getRect(ring('Bins'));
+      await open(tester, three());
+      final turn = tester.getRect(h.mark('bins')).inflate(8);
       var there = false;
       for (var i = 0; i < 12 && !there; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         final at = FocusManager.instance.primaryFocus?.rect;
-        there = at != null && turn.contains(at.center) && at.width < 60;
+        there = at != null && turn.contains(at.center) && at.width < 200;
       }
       expect(there, isTrue, reason: 'the turn can be reached');
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await h.settle(tester);
-      expect(h.repo.calls, contains('complete bins'));
+      expect(calls(), ['complete bins']);
+    });
+
+    testWidgets('the hint is there until it was done once', (tester) async {
+      await open(tester, three());
+      expect(find.text(h.l10n.choreNoteHint), findsOneWidget);
+      await tester.tap(h.mark('bins'));
+      await h.rest(tester);
+      expect(find.text(h.l10n.choreNoteHint), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, three(), prefs: {'chore_note_used': true});
+      expect(find.text(h.l10n.choreNoteHint), findsNothing);
     });
   });
 
-  group('its turn, one tap away', () {
-    Future<void> openTurn(WidgetTester tester, String name) async {
-      await tester.tap(find.text(name).first);
+  group('subtasks', () {
+    CurrentChore bathroom({
+      String who = 'me',
+      List<(String, String?, Duration)> parts = const [
+        ('Sink', null, Duration.zero),
+        ('Toilet', null, Duration.zero),
+      ],
+    }) =>
+        rhythmChore('bath', 'Bathroom', who: who, parts: parts);
+
+    testWidgets('open under the sentence; the last one crosses it off',
+        (tester) async {
+      await open(tester, [bathroom(), rhythmChore('bins', 'Bins')]);
+      await tester.tap(h.mark('bath'));
+      await h.settle(tester);
+      expect(calls(), isEmpty, reason: 'a press opens them');
+      expect(find.text('Sink'), findsOneWidget);
+      await tester.tap(find.text('Sink'));
+      await h.settle(tester);
+      expect(h.crossed(tester, 'bath'), isFalse);
+      await tester.tap(find.text('Toilet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(calls(), ['tick bath-0', 'tick bath-1']);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(calls().last, 'complete bath');
+      await h.rest(tester);
+      expect(find.text('Sink'), findsNothing);
+      expect(h.note(tester).first, 'Just Bins left.');
+    });
+
+    testWidgets('the last one unticked in time leaves it open', (tester) async {
+      await open(tester, [
+        bathroom(parts: const [
+          ('Sink', 'me', Duration(minutes: 2)),
+          ('Toilet', null, Duration.zero),
+        ]),
+      ]);
+      await tester.tap(h.mark('bath'));
+      await h.settle(tester);
+      await tester.tap(find.text('Toilet'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Toilet'));
+      await h.rest(tester);
+      expect(calls(), ['tick bath-1', 'untick bath-1']);
+      expect(h.crossed(tester, 'bath'), isFalse);
+    });
+
+    testWidgets('done with some left is a press of its own', (tester) async {
+      await open(tester, [bathroom()]);
+      await tester.tap(h.mark('bath'));
+      await h.settle(tester);
+      await tester.tap(find.text(h.l10n.choreDetailMarkDone));
+      await h.settle(tester);
+      expect(calls(), ['complete bath']);
+    });
+
+    testWidgets('a housemate at theirs is on it now', (tester) async {
+      await open(tester, [
+        bathroom(who: theoId, parts: const [
+          ('Sink', theoId, Duration(minutes: 4)),
+          ('Toilet', null, Duration.zero),
+        ]),
+      ]);
+      expect(h.note(tester).last, 'Theo’s on Bathroom now.');
+    });
+
+    testWidgets('a housemate finishes it while they are open', (tester) async {
+      await open(tester, [bathroom()], people: const ['me', theoId, _anaId]);
+      await tester.tap(h.mark('bath'));
+      await h.settle(tester);
+      final done =
+          doneNow(h.repo.chores.single, by: _anaId, now: DateTime.now());
+      h.repo.become([done]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.crossed(tester, 'bath'), isTrue);
+      await h.rest(tester);
+      expect(find.text('Sink'), findsNothing);
+      expect(h.note(tester), ['Nothing for you today.', 'Ana did Bathroom.']);
+      expect(calls(), isEmpty);
+    });
+
+    testWidgets('it is deleted while they are open', (tester) async {
+      await open(tester, [bathroom(), rhythmChore('bins', 'Bins')]);
+      await tester.tap(h.mark('bath'));
+      await h.settle(tester);
+      h.repo.become([h.repo.chores.last]);
+      await h.rest(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sink'), findsNothing);
+      expect(h.note(tester).first, 'You’ve got Bins today.');
+    });
+  });
+
+  group('handing over', () {
+    Future<TestGesture> pickUp(WidgetTester tester, String id) async {
+      final finger = await tester.startGesture(tester.getCenter(h.mark(id)),
+          kind: PointerDeviceKind.touch);
+      await tester.pump(const Duration(milliseconds: 160));
+      await finger.moveBy(const Offset(14, 4));
+      await tester.pump(const Duration(milliseconds: 16));
+      return finger;
+    }
+
+    testWidgets('two people: into the other one\'s sentence, and back',
+        (tester) async {
+      await open(tester, [
+        rhythmChore('bins', 'Bins'),
+        rhythmChore('hall', 'Hall', who: theoId),
+      ]);
+      var finger = await pickUp(tester, 'bins');
+      await finger.moveTo(tester.getCenter(h.mark('hall')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.up();
+      await tester.pump();
+      // In the frame it is let go.
+      expect(h.note(tester),
+          ['Nothing for you today.', 'Theo’s got Bins and Hall.']);
+      await h.settle(tester);
+      expect(calls(), ['hand bins $theoId']);
+      expect(find.text(h.l10n.choreToastGiven('Bins', 'Theo')), findsOneWidget);
+      await tester.tap(find.text(h.l10n.commonUndo));
+      await h.settle(tester);
+      expect(h.note(tester), ['You’ve got Bins today.', 'Theo’s got Hall.']);
+
+      finger = await pickUp(tester, 'hall');
+      await finger.moveTo(tester.getCenter(h.mark('bins')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.up();
+      await h.settle(tester);
+      expect(calls().last, 'hand hall me');
+    });
+
+    testWidgets('more people: their badges come up, and go again',
+        (tester) async {
+      await open(tester, [rhythmChore('bins', 'Bins')],
+          people: const ['me', theoId, _anaId]);
+      expect(find.byKey(const ValueKey('chore-face-$theoId')), findsNothing);
+      final finger = await pickUp(tester, 'bins');
+      await tester.pump(const Duration(milliseconds: 300));
+      final ana = find.byKey(const ValueKey('chore-face-$_anaId'));
+      expect(ana, findsOneWidget);
+      await finger.moveTo(tester.getCenter(ana));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.up();
+      await h.settle(tester);
+      expect(calls(), ['hand bins $_anaId']);
+      expect(ana, findsNothing);
+      expect(h.note(tester), ['Nothing for you today.', 'Ana’s got Bins.']);
+    });
+
+    testWidgets('let go over nobody it goes home', (tester) async {
+      await open(tester, [rhythmChore('bins', 'Bins')]);
+      final finger = await pickUp(tester, 'bins');
+      await finger.moveTo(const Offset(200, 700));
+      await tester.pump(const Duration(milliseconds: 16));
+      await finger.up();
+      await h.settle(tester);
+      expect(calls(), isEmpty);
+      expect(h.crossed(tester, 'bins'), isFalse);
+      expect(h.note(tester).first, 'You’ve got Bins today.');
+    });
+
+    testWidgets('done by somebody else while it is carried', (tester) async {
+      await open(tester, [rhythmChore('bins', 'Bins')]);
+      final finger = await pickUp(tester, 'bins');
+      h.repo.become([
+        doneNow(h.repo.chores.single, by: theoId, now: DateTime.now()),
+      ]);
+      await tester.pump(const Duration(milliseconds: 50));
+      await finger.moveBy(const Offset(0, 40));
+      await finger.up();
+      await h.rest(tester);
+      expect(tester.takeException(), isNull);
+      expect(calls(), isEmpty);
+      expect(h.note(tester).last, 'Theo did Bins.');
+    });
+
+    testWidgets('a quick flick over a name scrolls the page', (tester) async {
+      await open(tester, [
+        rhythmChore('bins', 'Bins'),
+        for (var i = 0; i < 20; i++)
+          rhythmChore('c$i', 'Chore $i', due: 1 + i % 6, did: [('me', 6)]),
+      ]);
+      final before = tester.getTopLeft(h.mark('bins')).dy;
+      final finger = await tester.startGesture(tester.getCenter(h.mark('bins')),
+          kind: PointerDeviceKind.touch);
+      for (var i = 1; i < 6; i++) {
+        await finger.moveBy(const Offset(0, -12),
+            timeStamp: Duration(milliseconds: 12 * i));
+        await tester.pump(const Duration(milliseconds: 12));
+      }
+      expect(tester.getTopLeft(h.mark('bins')).dy, lessThan(before - 20));
+      await finger.up(timeStamp: const Duration(milliseconds: 80));
+      await h.settle(tester);
+      expect(calls(), isEmpty);
+    });
+
+    testWidgets('without the drag: a screen reader has it as an action',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [rhythmChore('bins', 'Bins')]);
+      final node = tester
+          .getSemantics(find.bySemanticsLabel('Bins, ${h.l10n.choreYourTurn}'));
+      final actions = [
+        for (final id in node.getSemanticsData().customSemanticsActionIds!)
+          CustomSemanticsAction.getAction(id)!.label,
+      ];
+      expect(actions,
+          containsAll([h.l10n.choreNoteOpen, h.l10n.choreNoteGive('Theo')]));
+      tester.binding.performSemanticsAction(SemanticsActionEvent(
+        type: SemanticsAction.customAction,
+        nodeId: node.id,
+        viewId: tester.view.viewId,
+        arguments: CustomSemanticsAction.getIdentifier(
+            CustomSemanticsAction(label: h.l10n.choreNoteGive('Theo'))),
+      ));
+      await h.settle(tester);
+      expect(calls(), ['hand bins $theoId']);
+      handle.dispose();
+    });
+
+    testWidgets('alone there is nobody to give it to', (tester) async {
+      await open(tester, [rhythmChore('bins', 'Bins')], people: const ['me']);
+      final finger = await pickUp(tester, 'bins');
+      await finger.moveBy(const Offset(0, 80));
+      await finger.up();
+      await h.settle(tester);
+      expect(calls(), isEmpty);
+      expect(find.text(h.l10n.choreNoteHintAlone), findsOneWidget);
+    });
+  });
+
+  testWidgets('a big household: together, and one at a time by their badge',
+      (tester) async {
+    await open(
+      tester,
+      [
+        rhythmChore('bins', 'Bins'),
+        rhythmChore('hall', 'Hall', who: theoId),
+        rhythmChore('oven', 'Oven', who: _anaId, due: 1, did: [(_anaId, 0)]),
+        rhythmChore('beds', 'Beds', who: 'ben', due: 2),
+      ],
+      people: _names.keys.toList(),
+    );
+    expect(h.note(tester),
+        ['You’ve got Bins today.', 'Everyone else: 1 to do, 1 done.']);
+    expect(coming(tester), ['Oven', 'Beds']);
+    final theo = find.byKey(const ValueKey('chore-face-$theoId'));
+    await tester.tap(theo);
+    await h.settle(tester);
+    expect(h.note(tester).last, 'Theo’s got Hall.');
+    expect(h.mark('hall'), findsOneWidget);
+    expect(find.text(h.l10n.choreComingEmpty), findsOneWidget,
+        reason: 'the rows under it are Theo’s too');
+    await tester.tap(theo);
+    await h.settle(tester);
+    expect(h.note(tester).last, 'Everyone else: 1 to do, 1 done.');
+    expect(coming(tester), ['Oven', 'Beds']);
+  });
+
+  group('thanks', () {
+    TimeDone time(String by, int ago, String id,
+            {List<String> thanks = const [], String? of}) =>
+        TimeDone(
+          by: by,
+          on: dateOnly(DateTime.now().subtract(Duration(days: ago))),
+          turnId: id,
+          thanks: thanks,
+          turnOf: of,
+        );
+
+    testWidgets('one press in the note', (tester) async {
+      await open(tester, [
+        rhythmChore('hall', 'Hall',
+            who: theoId, due: 7, times: [time(theoId, 0, 't1')]),
+      ]);
+      expect(h.note(tester).last, 'Theo did Hall.');
+      h.haptics.clear();
+      await tester.tap(find.text(h.l10n.choreThanks));
+      await h.settle(tester);
+      expect(calls(), ['thank t1']);
+      expect(h.haptics, hasLength(1), reason: 'the pen, no toast');
+      expect(find.text(h.l10n.choreThanks), findsNothing);
+    });
+
+    testWidgets('and in Done lately, where it is taken back too',
+        (tester) async {
+      await open(tester, [
+        rhythmChore('hall', 'Hall', who: theoId, due: 5, times: [
+          time(theoId, 2, 't1', of: 'me'),
+          time('me', 9, 't0', thanks: [theoId]),
+        ]),
+      ]);
+      await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
+      await h.settle(tester);
+      expect(find.text(h.l10n.choreDidForYou('Theo')), findsOneWidget);
+      expect(find.bySemanticsLabel(h.l10n.choreThanksFrom('Theo')),
+          findsOneWidget);
+      final heart =
+          find.bySemanticsLabel(h.l10n.choreThanksFor('Theo', 'Hall'));
+      expect(heart, findsOneWidget, reason: 'nobody thanks themselves');
+      await tester.tap(heart);
+      await h.settle(tester);
+      await tester.tap(heart);
+      await h.settle(tester);
+      expect(calls(), ['thank t1', 'unthank t1']);
+    });
+
+    testWidgets('one the reader was given is told once, on one line',
+        (tester) async {
+      final chores = [
+        rhythmChore('hall', 'Hall', who: theoId, due: 5, times: [
+          time('me', 1, 't1', thanks: [theoId]),
+          time('me', 8, 't0', thanks: [theoId]),
+        ]),
+      ];
+      await open(tester, chores);
+      expect(h.note(tester).last, 'Theo says thanks for Hall');
+      expect(h.haptics, isEmpty);
+      // Read, it goes by itself.
+      await tester.pump(const Duration(seconds: 9));
+      await h.settle(tester);
+      expect(h.note(tester), ['Nothing to do today.']);
+    });
+
+    testWidgets('a server that cannot keep them is not offered any',
+        (tester) async {
+      await open(tester, [
+        rhythmChore('hall', 'Hall', who: theoId, due: 7, did: [(theoId, 0)]),
+      ]);
+      expect(h.note(tester).last, 'Theo did Hall.');
+      expect(find.text(h.l10n.choreThanks), findsNothing);
+      await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
+      await h.settle(tester);
+      expect(find.bySemanticsLabel(h.l10n.choreThanksFor('Theo', 'Hall')),
+          findsNothing);
+    });
+  });
+
+  group('its turn, one press away', () {
+    Future<void> openTurn(WidgetTester tester, String id) async {
+      await tester.longPress(h.mark(id));
       await h.settle(tester);
     }
 
@@ -282,31 +654,26 @@ void main() {
       await open(tester, [
         rhythmChore('bins', 'Bins', who: theoId, did: [('me', 7)]),
       ]);
-      await openTurn(tester, 'Bins');
-      expect(find.text(h.l10n.choreWhyRound('Theo')), findsOneWidget);
+      await openTurn(tester, 'bins');
+      expect(find.textContaining(h.l10n.choreWhyRound('Theo')), findsOneWidget);
       await tester.tap(find.text(h.l10n.choreTurnTake));
       await h.settle(tester);
-      expect(h.repo.calls, contains('hand bins me'));
+      expect(calls(), ['hand bins me']);
+      expect(h.note(tester).first, 'You’ve got Bins today.');
       await tester.tap(find.text(h.l10n.commonUndo));
       await h.settle(tester);
-      expect(h.repo.calls.last, 'hand bins $theoId');
-
-      await openTurn(tester, 'Bins');
-      await tester.tap(find.text(h.l10n.choreTurnTake));
-      await rest(tester);
-      expect(find.text(h.l10n.choreYourTurn), findsOneWidget);
+      expect(calls().last, 'hand bins $theoId');
     });
 
     testWidgets('mine: given to somebody', (tester) async {
       await open(tester, [
         rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
       ]);
-      await openTurn(tester, 'Bins');
+      await openTurn(tester, 'bins');
       expect(find.text(h.l10n.choreTurnTake), findsNothing);
-      // Two people-rows, each a name to press.
       await tester.tap(find.bySemanticsLabel(h.l10n.choreTurnTakesBy('Theo')));
       await h.settle(tester);
-      expect(h.repo.calls, contains('hand bins $theoId'));
+      expect(calls(), ['hand bins $theoId']);
       expect(find.text(h.l10n.choreToastGiven('Bins', 'Theo')), findsOneWidget);
     });
 
@@ -314,15 +681,17 @@ void main() {
       await open(tester, [
         rhythmChore('bins', 'Bins', did: [('me', 7)]),
       ]);
-      await openTurn(tester, 'Bins');
+      await openTurn(tester, 'bins');
       final did = find.bySemanticsLabel(h.l10n.choreTurnDidItBy('Theo'));
       await tester.ensureVisible(did);
       await tester.pump();
       await tester.tap(did);
       await h.settle(tester);
-      expect(h.repo.calls, contains('complete bins by $theoId'));
+      expect(calls(), ['complete bins by $theoId']);
       expect(
           find.text(h.l10n.choreToastDoneBy('Bins', 'Theo')), findsOneWidget);
+      await h.rest(tester);
+      expect(h.note(tester), ['Nothing for you today.', 'Theo did Bins.']);
     });
 
     testWidgets('another day, or not this time', (tester) async {
@@ -330,19 +699,22 @@ void main() {
         rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
         rhythmChore('hall', 'Hall', did: [(theoId, 7)]),
       ]);
-      await openTurn(tester, 'Bins');
+      await openTurn(tester, 'bins');
+      await tester.ensureVisible(find.text(h.l10n.choreTurnTomorrow));
       await tester.tap(find.text(h.l10n.choreTurnTomorrow));
       await h.settle(tester);
-      expect(h.repo.calls, contains('move bins 1'));
+      expect(calls(), ['move bins 1']);
+      expect(h.note(tester).first, 'You’ve got Hall today.');
+      expect(coming(tester), ['Bins']);
       await tester.tap(find.text(h.l10n.commonUndo));
       await h.settle(tester);
-      expect(h.repo.calls.last, 'move bins 0');
+      expect(calls().last, 'move bins 0');
 
-      await openTurn(tester, 'Hall');
+      await openTurn(tester, 'hall');
+      await tester.ensureVisible(find.text(h.l10n.choreTurnNextTime));
       await tester.tap(find.text(h.l10n.choreTurnNextTime));
       await h.settle(tester);
-      expect(h.repo.calls, contains('move hall 7'),
-          reason: 'still mine, a round later');
+      expect(calls().last, 'move hall 7', reason: 'still mine, a round later');
     });
 
     testWidgets('put away and taken up again', (tester) async {
@@ -350,26 +722,80 @@ void main() {
         rhythmChore('oven', 'Oven', did: [(theoId, 30)]),
         rhythmChore('attic', 'Attic', active: false, due: null),
       ]);
-      await openTurn(tester, 'Oven');
+      await openTurn(tester, 'oven');
       await tester.ensureVisible(find.text(h.l10n.chorePutAwayAction));
       await tester.tap(find.text(h.l10n.chorePutAwayAction));
       await h.settle(tester);
-      expect(h.repo.calls, contains('put away oven'));
+      expect(calls(), ['put away oven']);
 
       await tester.tap(find.byKey(const ValueKey('chores-put-away')));
       await h.settle(tester);
-      await openTurn(tester, 'Attic');
+      await tester.tap(find.text('Attic'));
+      await h.settle(tester);
       await tester.tap(find.text(h.l10n.choreTakeUpAction));
       await h.settle(tester);
-      expect(h.repo.calls, contains('take up attic'));
+      expect(calls().last, 'take up attic');
+    });
+
+    testWidgets('notes, subtasks and supplies stand in it', (tester) async {
+      await open(
+        tester,
+        [
+          rhythmChore('bath', 'Bathroom',
+              notes: 'The mop is behind the door.',
+              supplies: [
+                'Sponges'
+              ],
+              parts: const [
+                ('Sink', null, Duration.zero),
+                ('Toilet', null, Duration.zero),
+              ]),
+        ],
+        size: const Size(360, 1500),
+      );
+      await openTurn(tester, 'bath');
+      expect(find.text('The mop is behind the door.'), findsOneWidget);
+      expect(find.text('Sponges'), findsOneWidget);
+      await tester.tap(find.text('Sink'));
+      await h.settle(tester);
+      await tester.tap(find.text('Toilet'));
+      await h.settle(tester);
+      expect(calls(), ['tick bath-0', 'tick bath-1', 'complete bath']);
+      expect(find.text('Sponges'), findsNothing, reason: 'over with the turn');
     });
 
     testWidgets('alone, nobody else is offered', (tester) async {
-      await open(tester, [rhythmChore('bins', 'Bins')], solo: true);
-      await openTurn(tester, 'Bins');
+      await open(tester, [rhythmChore('bins', 'Bins')], people: const ['me']);
+      await openTurn(tester, 'bins');
       expect(find.text(h.l10n.choreGiveTo), findsNothing);
       expect(find.text(h.l10n.choreDoneByOther), findsNothing);
       expect(find.text(h.l10n.choreDetailMarkDone), findsOneWidget);
+    });
+
+    testWidgets('a link opens it, and leaves the tab\'s own address',
+        (tester) async {
+      await open(
+        tester,
+        [rhythmChore('bins', 'Bins'), rhythmChore('hall', 'Hall', due: 3)],
+        item: 'hall',
+      );
+      expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
+      expect(find.textContaining('Hall'), findsWidgets);
+      await tester.binding.handlePopRoute();
+      await h.settle(tester);
+      expect(find.text(h.l10n.choreGiveTo), findsNothing);
+      expect('${h.router.state.uri}', '/chores');
+      // And the next link is a new one.
+      h.router.go('/chores?item=bins');
+      await h.settle(tester);
+      expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
+    });
+
+    testWidgets('a link to a chore that is gone is only the tab',
+        (tester) async {
+      await open(tester, [rhythmChore('bins', 'Bins')], item: 'gone');
+      expect(tester.takeException(), isNull);
+      expect(h.note(tester).first, 'You’ve got Bins today.');
     });
   });
 
@@ -385,45 +811,86 @@ void main() {
       expect(find.text(h.l10n.choreOfferRhythm('Hall', 10)), findsNothing);
       await tester.tap(find.text(h.l10n.chorePutAwayAction));
       await h.settle(tester);
-      expect(h.repo.calls, contains('yes put_away oven'));
+      expect(calls(), ['yes put_away oven']);
       // The next one waits for another day.
       expect(find.text(h.l10n.choreOfferRhythm('Hall', 10)), findsNothing);
     });
 
-    testWidgets('it does not jump away while the chores are being done',
+    testWidgets('it stays while the chores it is about are being done',
         (tester) async {
       await open(tester, [
         for (var i = 0; i < 4; i++)
           rhythmChore('c$i', 'Chore $i', due: -5, did: [(theoId, 12)]),
       ]);
-      final before = top(tester, 'Chore 1');
-      await tester.tap(ring('Chore 0'));
-      await h.settle(tester);
-      expect(top(tester, 'Chore 1'), before);
-      await rest(tester);
-      // Three wait now: it still stands, with the number as it is.
-      expect(find.text(h.l10n.chorePiledUp(3)), findsOneWidget);
+      final ask = find.byKey(const ValueKey('chores-start-again'));
+      final before = tester.getTopLeft(ask).dy;
+      await tester.tap(h.mark('c0'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.getTopLeft(ask).dy, before);
+      await h.rest(tester);
+      expect(ask, findsOneWidget);
     });
   });
 
-  testWidgets('who did what these days, and four weeks behind it',
+  group('done lately', () {
+    testWidgets('who did what, day by day, nothing counted', (tester) async {
+      await open(tester, [
+        rhythmChore('bins', 'Bins', due: 5, did: [('me', 2), (theoId, 30)]),
+        rhythmChore('dishes', 'Dishes',
+            who: theoId, due: 1, did: [(theoId, 1), (theoId, 3), ('me', 2)]),
+      ]);
+      await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
+      await h.settle(tester);
+      expect(
+        [
+          for (final row
+              in tester.widgetList<ChoreDoneRow>(find.byType(ChoreDoneRow)))
+            (row.done.turn.name, row.done.time.by),
+        ],
+        [
+          ('Dishes', theoId),
+          ('Bins', 'me'),
+          ('Dishes', 'me'),
+          ('Dishes', theoId)
+        ],
+        reason: 'four weeks back, no further',
+      );
+      expect(find.byType(ChoreDayHead), findsNWidgets(3));
+      expect(find.textContaining(RegExp('%|×')), findsNothing);
+      // A row opens its chore.
+      await tester.tap(find.text('Bins'));
+      await h.settle(tester);
+      expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
+    });
+  });
+
+  testWidgets('in a home with zones the rows are narrowed, never the note',
       (tester) async {
     await open(
       tester,
       [
-        rhythmChore('bins', 'Bins', due: 5, did: [('me', 2)]),
-        rhythmChore('dishes', 'Dishes',
-            who: theoId, due: 1, did: [(theoId, 1), (theoId, 3), ('me', 2)]),
+        rhythmChore('bins', 'Bins', category: 'Kitchen'),
+        rhythmChore('oven', 'Oven', category: 'Kitchen', due: 2),
+        rhythmChore('sink', 'Sink', category: 'Bathroom', due: 2),
       ],
-      size: const Size(360, 1400),
+      people: const ['me', theoId, _anaId, 'ben'],
+      group: Group(
+        id: choresGroupId,
+        name: 'Lindenstrasse 12',
+        memberCount: 4,
+        choreZones: const ['Kitchen', 'Bathroom', 'Garden'],
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
     );
-    expect(find.byKey(const ValueKey('chores-done-lately')), findsOneWidget);
-    // Names and what they did; no sums side by side.
-    expect(find.textContaining('Dishes ×2'), findsOneWidget);
-    expect(find.textContaining('%'), findsNothing);
-    await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
+    expect(coming(tester), ['Oven', 'Sink']);
+    await tester.ensureVisible(find.text(h.l10n.choreZoneAll));
+    await tester.tap(find.text(h.l10n.choreZoneAll));
     await h.settle(tester);
-    expect(find.text(h.l10n.choreWeeksTitle), findsWidgets);
+    await tester.tap(find.text('Bathroom'));
+    await h.settle(tester);
+    expect(coming(tester), ['Sink']);
+    expect(h.note(tester).first, 'You’ve got Bins today.');
   });
 
   // A server from before the plan was learned: it does not say who did what
@@ -440,90 +907,104 @@ void main() {
           assignedAt: now.subtract(const Duration(days: 9)),
           completedAt: now.subtract(const Duration(days: 3)),
         ));
-    await open(tester, [
-      rhythmChore('bins', 'Bins', did: null),
-      old,
-    ]);
-    expect(names(tester), ['Bins', 'Hall']);
+    await open(tester, [rhythmChore('bins', 'Bins', did: null), old]);
+    expect(h.note(tester).first, 'You’ve got Bins today.');
+    expect(coming(tester), ['Hall']);
     // The one time it does know of.
-    expect(find.byKey(const ValueKey('chores-done-lately')), findsOneWidget);
-    await tester.tap(find.byTooltip(h.l10n.commonOptions));
+    await tester.tap(find.text(h.l10n.choreDoneLatelyTitle));
     await h.settle(tester);
-    expect(find.text(h.l10n.choreWeeksTitle), findsNothing);
-    await tester.binding.handlePopRoute();
-    await h.settle(tester);
+    expect(find.byType(ChoreDoneRow), findsOneWidget);
 
-    await tester.tap(find.text('Bins'));
+    await tester.longPress(h.mark('bins'));
     await h.settle(tester);
     expect(find.text(h.l10n.choreDoneByOther), findsNothing);
     // Handing a turn on is older than that.
     expect(find.text(h.l10n.choreGiveTo), findsOneWidget);
     await tester.tap(find.text(h.l10n.choreDetailMarkDone));
     await h.settle(tester);
-    expect(h.repo.calls, contains('complete bins'));
+    expect(calls(), ['complete bins']);
   });
 
-  testWidgets('a screen reader hears all the picture says', (tester) async {
+  testWidgets('a screen reader hears the sentence, then its chores',
+      (tester) async {
     final handle = tester.ensureSemantics();
     await open(tester, [
-      rhythmChore('bins', 'Bins',
-          due: -6, did: [(theoId, 13)], category: 'Kitchen'),
-      rhythmChore('hall', 'Hall', who: theoId, due: 1, did: [('me', 6)]),
+      rhythmChore('bins', 'Bins', did: [(theoId, 7)]),
+      rhythmChore('bath', 'Bathroom', parts: const [
+        ('Sink', 'me', Duration(minutes: 3)),
+        ('Toilet', null, Duration.zero),
+      ]),
+      rhythmChore('hall', 'Hall', who: theoId, did: [('me', 6)]),
+      rhythmChore('beds', 'Beds', who: theoId, due: 1, did: [('me', 6)]),
     ]);
-    expect(
-      find.bySemanticsLabel('Bins, Your turn, today, Theo did it 13 days ago, '
-          'Weekly, Kitchen'),
-      findsOneWidget,
-    );
-    expect(
-      find.bySemanticsLabel("Hall, Theo's turn, tomorrow, You did it 6 days "
-          'ago, Weekly'),
-      findsOneWidget,
-    );
-    expect(
-      tester.getSemantics(ring('Bins')),
-      matchesSemantics(
-        label: h.l10n.choreMarkDone('Bins'),
-        isButton: true,
-        hasTapAction: true,
-        isFocusable: true,
-        hasFocusAction: true,
-        hasEnabledState: true,
-        isEnabled: true,
-      ),
-    );
+    final heard = <String>[];
+    void visit(SemanticsNode node) {
+      final label = node.getSemanticsData().label;
+      if (label.isNotEmpty) heard.add(label);
+      node
+          .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
+          .forEach(visit);
+    }
+
+    visit(tester.binding.renderViews.single.debugSemantics!);
+    final from = heard.indexOf('You’ve got Bathroom and Bins today.');
+    expect(from, greaterThanOrEqualTo(0), reason: '$heard');
+    expect(heard.sublist(from, from + 5), [
+      'You’ve got Bathroom and Bins today.',
+      'Bathroom, Your turn, 1 of 2 subtasks done',
+      'Bins, Your turn',
+      'Theo’s got Hall.',
+      "Hall, Theo's turn",
+    ]);
+    expect(heard, contains("Beds, Tomorrow, Theo's turn"));
     handle.dispose();
   });
 
-  for (final locale in const [Locale('de'), Locale('fr'), Locale('en')]) {
-    for (final scale in const [1.0, 2.0]) {
-      testWidgets('$locale at 360 wide, text at $scale', (tester) async {
+  final wide = [
+    rhythmChore('a', 'Arbeitsplatten und Spritzschutz abwischen',
+        did: [(theoId, 1), ('me', 3), (theoId, 6)]),
+    rhythmChore('b', 'Bettwäsche wechseln', due: -9, did: [('me', 30)]),
+    rhythmChore('c', 'Kühlschrank ausmisten', who: null),
+    rhythmChore('d', 'Treppenhausreinigungsdienst', who: theoId, parts: const [
+      ('Geländer und Fensterbänke im Treppenhaus', theoId, Duration.zero),
+      ('Stufen', null, Duration.zero),
+    ]),
+    rhythmChore('e', 'Fenster', due: 60),
+    rhythmChore('f',
+        'Den Dachboden aufräumen und alles, was keiner braucht, zum Hof bringen',
+        due: 2),
+  ];
+  for (final locale in const ['de', 'fr', 'es', 'nl', 'en']) {
+    for (final (size, scale) in const [
+      (Size(360, 800), 1.0),
+      (Size(320, 640), 1.0),
+      (Size(360, 800), 2.0),
+      (Size(800, 360), 1.3),
+    ]) {
+      testWidgets(
+          '$locale, ${size.width.round()} by ${size.height.round()}, text at '
+          '$scale: nothing is cut or broken', (tester) async {
         await open(
           tester,
-          [
-            rhythmChore('a', 'Arbeitsplatten und Spritzschutz abwischen',
-                did: [(theoId, 1), ('me', 3), (theoId, 6)]),
-            rhythmChore('b', 'Bettwäsche wechseln', due: -9, did: [('me', 30)]),
-            rhythmChore('c', 'Kühlschrank ausmisten', who: null),
-            rhythmChore('d', 'Treppenhaus', who: theoId, due: 2),
-            rhythmChore('e', 'Fenster', due: 60),
-          ],
-          locale: locale,
+          wide,
+          locale: Locale(locale),
+          size: size,
           textScale: scale,
           mode: ThemeMode.dark,
         );
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('Kühlschrank ausmisten'));
+        for (final id in ['a', 'b', 'c', 'd']) {
+          final at = tester.getRect(h.mark(id));
+          expect(at.left, greaterThanOrEqualTo(0));
+          expect(at.right, lessThanOrEqualTo(size.width));
+        }
+        await tester.ensureVisible(h.mark('d'));
+        await tester.tap(h.mark('d'));
         await h.settle(tester);
         expect(tester.takeException(), isNull);
-        // The turn stands on one line of the screen in every row.
-        await tester.binding.handlePopRoute();
+        await tester.longPress(h.mark('c'));
         await h.settle(tester);
-        final centres = {
-          for (final name in ['Bettwäsche wechseln', 'Kühlschrank ausmisten'])
-            tester.getCenter(ring(name)).dx.round(),
-        };
-        expect(centres, hasLength(1));
+        expect(tester.takeException(), isNull);
       });
     }
   }

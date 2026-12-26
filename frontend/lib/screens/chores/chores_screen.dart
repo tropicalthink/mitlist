@@ -604,6 +604,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     return row == null ? null : _turnOf(_shown(row), DateTime.now());
   }
 
+  /// The chores the note names, as drawn last.
+  Set<String> _named = const {};
+
   /// How long a chore stands crossed off before the note is written anew.
   static const _rest = Duration(milliseconds: 900);
 
@@ -611,16 +614,22 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   void _rewriteSoon() {
     _rewrite?.cancel();
     if (_crossed.isEmpty || _touched) return;
-    _rewrite = Timer(
-      MitlistAnimations.enabled(context)
-          ? _rest
-          : MitlistAnimations.checkToggle,
-      () {
-        if (!mounted) return;
-        setState(_writeAnew);
-        if (_weekClosingOwed) setState(_playWeekClosing);
-      },
-    );
+    final rest = MitlistAnimations.enabled(context)
+        ? _rest
+        : MitlistAnimations.checkToggle;
+    _rewrite = Timer(rest, () {
+      if (!mounted) return;
+      setState(_writeAnew);
+      if (!_weekClosingOwed) return;
+      // One thing at a time: the week's line is drawn once the sentences
+      // stand, and the toast has been read.
+      _rewrite = Timer(
+        MomentDirector.stageHold - rest + const Duration(milliseconds: 300),
+        () {
+          if (mounted && _crossed.isEmpty) setState(_playWeekClosing);
+        },
+      );
+    });
   }
 
   void _writeAnew() {
@@ -683,8 +692,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     });
     _rewriteSoon();
     _learned();
-    final ok =
-        await _actions.done(turn, by: by, onUndo: () => _undo(id, row, turn));
+    final ok = await _actions.done(
+      turn,
+      by: by,
+      penned: _named.contains(id),
+      onUndo: () => _undo(id, row, turn),
+    );
     await _settle(id, failed: !ok);
   }
 
@@ -816,7 +829,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   Future<void> _thank(List<DoneTurn> done, bool thanks) async {
     final me = _myUserId;
     if (me == null) return;
-    MomentDirector.of(context).touch();
+    // Given, the heart's own pen is felt.
+    if (!thanks) MomentDirector.of(context).touch();
     try {
       final repo = await ref.read(choreRepositoryProvider.future);
       for (final (:turn, :time) in done) {
@@ -1004,7 +1018,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final byId = {for (final entry in rows) entry.chore.id: entry};
     if (!last.entries.every((e) => _turnDone(byId[e.key], e.value))) return;
     _weekClosingOwed = true;
-    if (_crossed.isEmpty) _playWeekClosing();
+    if (_crossed.isEmpty && !(_rewrite?.isActive ?? false)) _playWeekClosing();
   }
 
   void _playWeekClosing() {
@@ -1568,6 +1582,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
           if (a.covers(now)) a.userId,
       },
     );
+    _named = {
+      for (final p in note.paragraphs)
+        for (final c in p.chores)
+          if (c.turn != null) c.id,
+    };
     final any = turns.isNotEmpty;
     final zones = [
       for (final zone in _activeZones() ?? const <String>[])

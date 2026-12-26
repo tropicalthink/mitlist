@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import '../../moments/pieces/ink_marker.dart';
 import '../../moments/pieces/marked_words.dart';
 import '../../moments/pieces/word_flow.dart';
 import '../../theme/animations.dart';
+import '../../theme/shadows.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
@@ -238,11 +240,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                     at: mark.at,
                     marker: mark.marker,
                     seed: mark.seed,
-                    lifted: BoxShadow(
-                      color: theme.colorScheme.shadow.withValues(alpha: 0.22),
-                      offset: const Offset(0, 5),
-                      blurRadius: 8,
-                    ),
+                    lifted: MitlistShadows.lifted.single,
                   ),
                 ),
               ),
@@ -299,14 +297,14 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     final home = _homeOf(carried);
     if (home == null || !MitlistAnimations.enabled(context)) return _putDown();
     final start = carried.at.value;
-    final back = _back ??= AnimationController(vsync: this);
-    back
-      ..duration = const Duration(milliseconds: 240)
-      ..value = 0;
-    void move() => carried.at.value = Offset.lerp(
-        start, home, MitlistAnimations.easeEnter.transform(back.value))!;
+    final back = _back ??= AnimationController.unbounded(vsync: this);
+    back.value = 0;
+    void move() => carried.at.value = start + (home - start) * back.value;
     back.addListener(move);
-    back.forward().whenCompleteOrCancel(() {
+    back
+        .animateWith(SpringSimulation(MitlistSprings.settle, 0, 1, 0,
+            tolerance: MitlistSprings.progress))
+        .whenCompleteOrCancel(() {
       back.removeListener(move);
       if (mounted && _carried == carried) _putDown();
     });
@@ -489,8 +487,9 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       onPointerUp: (_) => widget.onTouch?.call(false),
       onPointerCancel: (_) => widget.onTouch?.call(false),
       child: MotionSize(
-        duration: const Duration(milliseconds: 460),
-        curve: MitlistAnimations.easeEnter,
+        // With the words: they glide on the same spring.
+        duration: SpringCurve.settleTime(MitlistSprings.settle),
+        curve: const SpringCurve(MitlistSprings.settle),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,

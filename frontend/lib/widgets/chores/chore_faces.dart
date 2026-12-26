@@ -128,9 +128,9 @@ class ChoreFaces extends StatelessWidget {
                     : giving != null
                         ? 1.06
                         : 1,
-                duration:
-                    MitlistAnimations.resolve(context, MitlistAnimations.fast),
-                curve: MitlistAnimations.easeEnter,
+                duration: MitlistAnimations.resolve(
+                    context, SpringCurve.settleTime(MitlistSprings.snap)),
+                curve: const SpringCurve(MitlistSprings.snap),
                 child: face,
               );
               return KeyedSubtree(
