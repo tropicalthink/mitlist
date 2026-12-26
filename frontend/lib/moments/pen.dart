@@ -20,6 +20,9 @@ enum StrokeKind {
 
   /// One stroke of a tally, top to bottom: something done, once.
   mark,
+
+  /// A small heart in one go: thanks for something done.
+  heart,
 }
 
 /// A modelled pen stroke (plan 072, law 5): a variable-width outline built
@@ -68,7 +71,8 @@ class PenStroke {
     final w = switch (kind) {
       StrokeKind.tick ||
       StrokeKind.ring ||
-      StrokeKind.mark =>
+      StrokeKind.mark ||
+      StrokeKind.heart =>
         (size.width * 2).round(),
       StrokeKind.strike || StrokeKind.underline => (size.width / 4).round(),
     };
@@ -85,6 +89,7 @@ class PenStroke {
       StrokeKind.underline => _line(hand, Size(w * 4.0, size.height), 1.6),
       StrokeKind.ring => _ring(hand, size),
       StrokeKind.mark => _mark(hand, size),
+      StrokeKind.heart => _heart(hand, size),
     };
     _cache[key] = built;
     if (_cache.length > _cacheLimit) _cache.remove(_cache.keys.first);
@@ -342,6 +347,58 @@ class PenStroke {
       final lift = 1 - 0.7 * _smoothstep(1 - hand.taper, 1.0, at);
       widths.add(base * land * lift);
       speeds.add(0.6 + 0.6 * _smoothstep(0.0, 0.4, at));
+    }
+    return PenStroke._(points, widths, arc, _timeOf(arc, speeds));
+  }
+
+  /// A heart as one writes it at the foot of a note: from the point up
+  /// round the left side, over the dip and back down past where it began,
+  /// so the ends cross rather than meet.
+  static PenStroke _heart(InkHand hand, Size size) {
+    const box = Size(24, 22);
+    const from = Offset(12.4, 19.4);
+    const curves = [
+      (Offset(8, 15.6), Offset(3, 12), Offset(3.2, 7.2)),
+      (Offset(3.4, 3.4), Offset(8.6, 2.2), Offset(11.7, 7.6)),
+      (Offset(13.6, 2.3), Offset(20, 2.3), Offset(20.7, 6.7)),
+      (Offset(21.4, 11.3), Offset(16, 15.6), Offset(11.3, 20.3)),
+    ];
+    final s = math.min(size.width / box.width, size.height / box.height);
+    final centre = box.center(Offset.zero);
+    final cos = math.cos(hand.angle * 0.8);
+    final sin = math.sin(hand.angle * 0.8);
+    Offset place(Offset p) {
+      final d = (p - centre) * s;
+      return Offset(
+        size.width / 2 + d.dx * cos - d.dy * sin,
+        size.height / 2 + d.dx * sin + d.dy * cos,
+      );
+    }
+
+    final points = <Offset>[place(from)];
+    var at = from;
+    for (final (a, b, to) in curves) {
+      for (var i = 1; i <= 14; i++) {
+        final t = i / 14;
+        final u = 1 - t;
+        points.add(place(at * (u * u * u) +
+            a * (3 * u * u * t) +
+            b * (3 * u * t * t) +
+            to * (t * t * t)));
+      }
+      at = to;
+    }
+    final arc = _arcOf(points);
+    final base = s * 2.3 * hand.weight;
+    final widths = <double>[];
+    final speeds = <double>[];
+    for (final at in arc) {
+      final land = 0.6 + 0.4 * _smoothstep(0.0, 0.08, at);
+      final lift = 1 - 0.6 * _smoothstep(1 - hand.taper * 0.5, 1.0, at);
+      // Into the dip the pen slows.
+      final dip = 1 - 0.45 * (1 - ((at - 0.47).abs() / 0.1).clamp(0.0, 1.0));
+      widths.add(base * land * lift);
+      speeds.add((0.6 + 0.5 * _smoothstep(0.0, 0.25, at)) * dip);
     }
     return PenStroke._(points, widths, arc, _timeOf(arc, speeds));
   }
