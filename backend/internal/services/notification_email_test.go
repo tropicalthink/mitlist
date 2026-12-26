@@ -24,7 +24,7 @@ func TestNotificationEmailLeadsSomewhereAndCanBeSwitchedOff(t *testing.T) {
 		require.Equal(t, "Groceries", subject)
 		require.True(t, strings.HasPrefix(text, "Anna paid\n\n"), text)
 		require.Contains(t, text, "\nhttps://home.example/money?group=g1&item=e1&tab=timeline\n")
-		require.True(t, strings.HasSuffix(text, "\nhttps://home.example/you/notification-preferences\n"), text)
+		require.True(t, strings.HasSuffix(text, "\nhttps://home.example/you/notification-preferences"), text)
 		require.False(t, seen[text], "%s says it in another language", lang)
 		seen[text] = true
 
@@ -32,7 +32,7 @@ func TestNotificationEmailLeadsSomewhereAndCanBeSwitchedOff(t *testing.T) {
 		require.NotContains(t, text, "notification-preferences", "no switch holds this one")
 	}
 	_, text := (&NotificationService{}).emailText("en", "t", "b", models.NotificationTypeExpenseCreated, payload)
-	require.Equal(t, "b\n", text, "a server without a web app promises no link")
+	require.Equal(t, "b", text, "a server without a web app promises no link")
 }
 
 // The page an email opens is the one a push's tap opens.

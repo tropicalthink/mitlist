@@ -72,7 +72,7 @@ func (s *NotificationService) emailText(language, title, body, nType string, pay
 	case s.webApp != "":
 		text += "\n\n" + words.Why + "\n" + s.webApp + "/you/notification-preferences"
 	}
-	return title, text + "\n"
+	return title, text
 }
 
 // notificationPath is the page a notification is about, in the web app: the
