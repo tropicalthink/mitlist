@@ -5754,5 +5754,6 @@
   "choreWhoAlwaysYou": "Siempre tú",
   "chorePutOutOn": "Sacar el {day}",
   "choreSuppliesLead": "Productos:",
-  "choreAddSupply": "Añadir un producto"
+  "choreAddSupply": "Añadir un producto",
+  "choreNoSetDay": "Sin día fijo"
 }

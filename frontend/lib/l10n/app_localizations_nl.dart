@@ -10495,4 +10495,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreAddSupply => 'Iets toevoegen dat nodig is';
+
+  @override
+  String get choreNoSetDay => 'Geen vaste dag';
 }

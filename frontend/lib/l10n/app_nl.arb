@@ -5754,5 +5754,6 @@
   "choreWhoAlwaysYou": "Altijd jij",
   "chorePutOutOn": "Buiten zetten op {day}",
   "choreSuppliesLead": "Benodigdheden:",
-  "choreAddSupply": "Iets toevoegen dat nodig is"
+  "choreAddSupply": "Iets toevoegen dat nodig is",
+  "choreNoSetDay": "Geen vaste dag"
 }

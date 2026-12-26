@@ -15854,6 +15854,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a supply'**
   String get choreAddSupply;
+
+  /// In place of the weekday, for a weekly chore that has none: "Every week · No set day". Pressed, a day can be chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No set day'**
+  String get choreNoSetDay;
 }
 
 class _AppLocalizationsDelegate

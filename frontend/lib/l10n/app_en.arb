@@ -13023,5 +13023,9 @@
   "choreAddSupply": "Add a supply",
   "@choreAddSupply": {
     "description": "The plus at the end of a chore's supplies, for screen readers."
+  },
+  "choreNoSetDay": "No set day",
+  "@choreNoSetDay": {
+    "description": "In place of the weekday, for a weekly chore that has none: \"Every week · No set day\". Pressed, a day can be chosen."
   }
 }

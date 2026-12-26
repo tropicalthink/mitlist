@@ -117,8 +117,8 @@
   "choreCreationAssignAlphabetical": "Alphabetisch",
   "choreCreationAssignRandom": "Zufällig",
   "choreCreationAssignHintTurns": "Wechselt jedes Mal zur nächsten Person.",
-  "choreCreationAssignHintAlpha": "Reihum in alphabetischer Reihenfolge der Namen.",
-  "choreCreationAssignHintLeast": "Geht an die Person, die sie am seltensten gemacht hat.",
+  "choreCreationAssignHintAlpha": "Reihum nach dem Alphabet.",
+  "choreCreationAssignHintLeast": "Wer sie am seltensten gemacht hat.",
   "choreCreationAssignHintRandom": "Wählt jedes Mal zufällig jemanden aus.",
   "choreCreationLogWhenDone": "Nur aufzeichnen, nicht abhaken",
   "choreCreationLogWhenDoneHelper": "Hält das Datum fest, ohne sie abzuhaken. Gut für Aufgaben, deren Verlauf du sehen willst.",
@@ -3167,5 +3167,6 @@
   "choreWhoAlwaysYou": "Immer du",
   "chorePutOutOn": "Rausstellen am {day}",
   "choreSuppliesLead": "Material:",
-  "choreAddSupply": "Material hinzufügen"
+  "choreAddSupply": "Material hinzufügen",
+  "choreNoSetDay": "Kein fester Tag"
 }

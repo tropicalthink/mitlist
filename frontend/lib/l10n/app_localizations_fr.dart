@@ -506,11 +506,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreCreationAssignHintAlpha =>
-      'Suit l\'ordre alphabétique des prénoms.';
+      'Suit l’ordre alphabétique des prénoms.';
 
   @override
   String get choreCreationAssignHintLeast =>
-      'Va à la personne qui l\'a le moins faite.';
+      'Va à la personne qui l’a le moins faite.';
 
   @override
   String get choreCreationAssignHintRandom =>
@@ -10527,4 +10527,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreAddSupply => 'Ajouter une fourniture';
+
+  @override
+  String get choreNoSetDay => 'Pas de jour fixe';
 }

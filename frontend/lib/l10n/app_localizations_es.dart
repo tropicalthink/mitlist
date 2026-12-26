@@ -10504,4 +10504,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get choreAddSupply => 'Añadir un producto';
+
+  @override
+  String get choreNoSetDay => 'Sin día fijo';
 }

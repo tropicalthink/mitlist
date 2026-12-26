@@ -10425,4 +10425,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choreAddSupply => 'Add a supply';
+
+  @override
+  String get choreNoSetDay => 'No set day';
 }

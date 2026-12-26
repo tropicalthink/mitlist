@@ -508,12 +508,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wechselt jedes Mal zur nächsten Person.';
 
   @override
-  String get choreCreationAssignHintAlpha =>
-      'Reihum in alphabetischer Reihenfolge der Namen.';
+  String get choreCreationAssignHintAlpha => 'Reihum nach dem Alphabet.';
 
   @override
   String get choreCreationAssignHintLeast =>
-      'Geht an die Person, die sie am seltensten gemacht hat.';
+      'Wer sie am seltensten gemacht hat.';
 
   @override
   String get choreCreationAssignHintRandom =>
@@ -10528,4 +10527,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get choreAddSupply => 'Material hinzufügen';
+
+  @override
+  String get choreNoSetDay => 'Kein fester Tag';
 }

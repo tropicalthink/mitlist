@@ -260,6 +260,46 @@ class FakeChoreRepo implements ChoreRepository {
     return ChoreCreateResult(chore: chore, synced: false);
   }
 
+  /// What a chore was changed to, newest last.
+  final List<UpdateChoreRequest> updated = [];
+
+  /// The subtasks each edit left it with, and the ones it took away.
+  final List<({List<({String? id, String title})> lines, List<String> removed})>
+      rewritten = [];
+
+  @override
+  Future<void> updateOfflineFirst(
+      Chore existing, UpdateChoreRequest req) async {
+    calls.add('update ${existing.id}');
+    updated.add(req);
+  }
+
+  @override
+  Future<List<String>> setSubtasksOfflineFirst(
+    Chore chore, {
+    required List<({String? id, String title})> lines,
+    List<String> removed = const [],
+  }) async {
+    rewritten.add((lines: lines, removed: removed));
+    final made = [
+      for (final (i, line) in lines.indexed)
+        if (line.id == null) 'made-$i',
+    ];
+    _parts(
+      chore.id,
+      (_) => [
+        for (final (i, line) in lines.indexed)
+          ChoreSubtask(
+            id: line.id ?? 'made-$i',
+            choreId: chore.id,
+            title: line.title,
+            position: i,
+          ),
+      ],
+    );
+    return made;
+  }
+
   void _parts(String choreId,
           List<ChoreSubtask> Function(List<ChoreSubtask> parts) change) =>
       _put(choreId, (c) => c.withSubtasks(change(c.subtasks ?? const [])));

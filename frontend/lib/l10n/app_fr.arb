@@ -410,11 +410,11 @@
   "@choreCreationAssignHintTurns": {
     "description": "Description of rotation assignment"
   },
-  "choreCreationAssignHintAlpha": "Suit l'ordre alphabétique des prénoms.",
+  "choreCreationAssignHintAlpha": "Suit l’ordre alphabétique des prénoms.",
   "@choreCreationAssignHintAlpha": {
     "description": "Description of alphabetical assignment"
   },
-  "choreCreationAssignHintLeast": "Va à la personne qui l'a le moins faite.",
+  "choreCreationAssignHintLeast": "Va à la personne qui l’a le moins faite.",
   "@choreCreationAssignHintLeast": {
     "description": "Description of least-done assignment"
   },
@@ -5754,5 +5754,6 @@
   "choreWhoAlwaysYou": "Toujours toi",
   "chorePutOutOn": "À sortir le {day}",
   "choreSuppliesLead": "Fournitures :",
-  "choreAddSupply": "Ajouter une fourniture"
+  "choreAddSupply": "Ajouter une fourniture",
+  "choreNoSetDay": "Pas de jour fixe"
 }

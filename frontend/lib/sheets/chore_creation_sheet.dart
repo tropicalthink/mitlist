@@ -284,7 +284,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       frequency: chore.frequency,
       interval: chore.periodInterval < 1 ? 1 : chore.periodInterval,
     );
-    _daysSet = chore.frequency == 'weekly' && chore.periodConfig.isNotEmpty;
+    // One that was never put on a day is not put on one by an edit.
+    _daysSet = chore.frequency == 'weekly';
     _days.addAll(chore.periodConfig);
     _trackDateOnly = chore.trackDateOnly;
     _rollover = chore.rollover;
@@ -1188,8 +1189,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
       },
       child: SteadyPage(
         // Room to write from the start, so that the sheet does not grow at
-        // every line.
-        least: (height * 0.9).clamp(0, 612) - MitlistSpacing.xxl,
+        // every line, and for the tallest choices under a whole sentence.
+        least: (height * 0.9).clamp(0, 640) - MitlistSpacing.xxl,
         footAtRest: _open == null &&
             _writing != _Writing.parts &&
             _writing != _Writing.supplies,
@@ -1472,6 +1473,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   /// "Sunday", or "Mon and Thu".
   String _dayWords(AppLocalizations l10n) {
     final days = _weekdays;
+    if (days.isEmpty) return l10n.choreNoSetDay;
     final format = days.length == 1
         ? DateFormat.EEEE(l10n.localeName)
         : DateFormat.E(l10n.localeName);
