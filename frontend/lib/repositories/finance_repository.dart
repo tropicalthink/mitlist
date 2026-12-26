@@ -159,11 +159,9 @@ class FinanceRepository {
           return;
         }
         final previous = await _db.getExpensesByGroupOnce(groupId);
-        final merged = await _mergePending(
-          groupId,
-          server: _keepSyncedDuring(asked, expenses, previous),
-          previous: previous,
-        );
+        final kept = _keepSyncedDuring(asked, expenses, previous);
+        final merged =
+            await _mergePending(groupId, server: kept, previous: previous);
         if (!first) {
           await _db.upsertExpensesRows(merged.map(_toExpensesRow));
           return;
@@ -188,6 +186,12 @@ class FinanceRepository {
                 when !_sameRow(stored[expense.id], row))
               row,
         ]);
+        if (!identical(kept, expenses)) {
+          // The rows are not what the answer says: "unchanged" since it still
+          // has something to write.
+          _applied.remove(groupId);
+          return;
+        }
         _applied[groupId] = (
           answer: expenses,
           rows: Object.hashAll(await _db.getExpensesByGroupOnce(groupId)),

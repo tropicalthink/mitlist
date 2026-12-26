@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
-/// Browser tabs share one database and tell each other of a sign-out through
-/// it. The word of an old one stays there.
+/// Browser tabs share one database and tell each other through it of a sign-out
+/// and of what the server answered. The word of an old one stays there.
 void main() {
   late sqlite.Database raw;
   final open = <AppDatabase>[];
@@ -46,6 +46,31 @@ void main() {
       expect(next.isCurrent(asked), isTrue);
     });
     expect(next.isCurrent(asked), isTrue);
+  });
+
+  // The change of a page that is gone counted as answered while this one waited
+  // for its first list, and an expense a housemate had deleted stayed in it.
+  test('what was answered before a page opened is no news to it', () async {
+    Future<void> answered(AppDatabase db, String id) async {
+      await db.enqueueOutbox(
+          id: id, type: 'updateExpense', payload: const {}, entityId: 'e1');
+      await db.markOutboxAttempt(id);
+      await db.transaction(() => db.deleteOutboxOp(id));
+    }
+
+    final before = page();
+    await answered(before, 'old');
+    await later();
+
+    final here = page();
+    final asked = here.moment;
+    await here.transaction(() async {
+      expect(here.answeredSince(asked), isEmpty);
+    });
+    await answered(before, 'new');
+    await here.transaction(() async {
+      expect(here.answeredSince(asked).map((op) => op.id), ['new']);
+    });
   });
 
   test('a sign-out in another tab drops what this one was asking', () async {

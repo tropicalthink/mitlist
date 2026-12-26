@@ -1216,7 +1216,12 @@ FROM recipes_table;
     for (final op in ops) {
       if (!op.sent) continue;
       _answered.add((at: ++_answeredCount, op: op));
-      if (here) _tellTabs({'op': op.toJson()});
+      if (here) {
+        _tellTabs({
+          'op': op.toJson(),
+          'at': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
     }
     if (_answered.length > _answeredCapacity) {
       _answered.removeRange(0, _answered.length - _answeredCapacity);
@@ -1256,8 +1261,9 @@ FROM recipes_table;
   /// The number of the last entry read or written here.
   int _heard = 0;
 
-  /// When this page opened the database. A sign-out before that is no news:
-  /// taken for one, it threw away the first answers of every new page.
+  /// When this page opened the database. What other tabs did before that is no
+  /// news: a sign-out taken for one threw away the first answers of every new
+  /// page.
   final int _openedAt = DateTime.now().millisecondsSinceEpoch;
   final List<Map<String, Object?>> _untold = [];
 
@@ -1325,6 +1331,9 @@ FROM recipes_table;
       if (entry['out'] case final int at) {
         if (at >= _openedAt) _userCount++;
       } else if (entry['op'] case final Map op) {
+        // Answered before this page asked for anything: every answer it gets
+        // knows of it. Taken for news, it kept what a housemate had deleted.
+        if (entry['at'] case final int at when at < _openedAt) continue;
         _noteAnswered([OutboxOp.fromJson(op.cast<String, dynamic>())],
             here: false);
       } else if (entry
