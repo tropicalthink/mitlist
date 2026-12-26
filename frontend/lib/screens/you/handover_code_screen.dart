@@ -212,7 +212,7 @@ class _HandoverCodeScreenState extends ConsumerState<HandoverCodeScreen>
     final error = _error;
     return Scaffold(
       appBar: MitlistAppBar.titleText(
-        l10n.handoverTitle,
+        l10n.handoverPageTitle,
         showStandardActions: false,
       ),
       body: SafeArea(

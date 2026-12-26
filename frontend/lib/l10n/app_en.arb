@@ -7053,6 +7053,10 @@
   "@errorTooManyTries": {
     "description": "The server asks to slow down (429)"
   },
+  "errorManyFromHere": "Very many people have started from this network. Try another one (mobile data or Wi-Fi), or try again later.",
+  "@errorManyFromHere": {
+    "description": "A new person is refused because very many have started from the same network (one address), not because of anything they did; another network is another address"
+  },
   "errorWrongEmailOrPassword": "That email and password don't match.",
   "@errorWrongEmailOrPassword": {
     "description": "Sign-in refused: wrong email or password"
@@ -11282,6 +11286,10 @@
   "handoverTitle": "mitlist on another device",
   "@handoverTitle": {
     "description": "You: row and page title. The page shows a code that lets this person go on as themselves in the app or in another browser."
+  },
+  "handoverPageTitle": "Another device",
+  "@handoverPageTitle": {
+    "description": "Title of the page behind handoverTitle, short enough for a narrow bar"
   },
   "handoverRowValue": "Your phone or computer, and you stay {name}",
   "@handoverRowValue": {

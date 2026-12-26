@@ -5530,6 +5530,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Te veel pogingen. Wacht even en probeer het dan opnieuw.';
 
   @override
+  String get errorManyFromHere =>
+      'Heel veel mensen zijn vanaf dit netwerk begonnen. Probeer een ander netwerk (mobiele data of wifi), of probeer het later opnieuw.';
+
+  @override
   String get errorWrongEmailOrPassword =>
       'Dit e-mailadres en wachtwoord horen niet bij elkaar.';
 
@@ -9213,6 +9217,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get handoverTitle => 'mitlist op een ander apparaat';
+
+  @override
+  String get handoverPageTitle => 'Ander apparaat';
 
   @override
   String handoverRowValue(String name) {

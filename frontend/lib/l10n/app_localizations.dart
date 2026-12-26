@@ -8922,6 +8922,12 @@ abstract class AppLocalizations {
   /// **'Too many tries. Wait a moment, then try again.'**
   String get errorTooManyTries;
 
+  /// A new person is refused because very many have started from the same network (one address), not because of anything they did; another network is another address
+  ///
+  /// In en, this message translates to:
+  /// **'Very many people have started from this network. Try another one (mobile data or Wi-Fi), or try again later.'**
+  String get errorManyFromHere;
+
   /// Sign-in refused: wrong email or password
   ///
   /// In en, this message translates to:
@@ -14331,6 +14337,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'mitlist on another device'**
   String get handoverTitle;
+
+  /// Title of the page behind handoverTitle, short enough for a narrow bar
+  ///
+  /// In en, this message translates to:
+  /// **'Another device'**
+  String get handoverPageTitle;
 
   /// You: line under that row.
   ///

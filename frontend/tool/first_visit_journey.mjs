@@ -625,7 +625,7 @@ async function aSharedList() {
   let code;
   await step('gets a code for another device', sam, async () => {
     await sam.open(base + '/you');
-    await sam.tap('mitlist on another device', { ms: 30000 });
+    await sam.tap(/^mitlist on another device/, { ms: 30000 });
     code = (await sam.see(/^([A-Z2-9] ){4}/)).text.match(/[A-Z2-9-]/g).join('');
   });
   await step('goes on as Sam there', other, async () => {

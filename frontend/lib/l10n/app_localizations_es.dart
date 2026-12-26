@@ -5508,6 +5508,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
 
   @override
+  String get errorManyFromHere =>
+      'Muchas personas han empezado desde esta red. Prueba con otra (datos móviles o wifi) o inténtalo más tarde.';
+
+  @override
   String get errorWrongEmailOrPassword =>
       'El correo y la contraseña no coinciden.';
 
@@ -9214,6 +9218,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get handoverTitle => 'mitlist en otro dispositivo';
+
+  @override
+  String get handoverPageTitle => 'Otro dispositivo';
 
   @override
   String handoverRowValue(String name) {
