@@ -41,7 +41,7 @@ func TestNotificationPathKnowsEveryScreenThePushKnows(t *testing.T) {
 	require.NoError(t, err)
 	from := strings.Index(string(worker), "function urlForPayload")
 	require.Positive(t, from)
-	screens := regexp.MustCompile("case '(\\w+)':\\s+(?:path = [^/']*)?['`]?([^'`$?;]*)").FindAllStringSubmatch(string(worker)[from:], -1)
+	screens := regexp.MustCompile("case '(\\w+)':(?: +path = [\\w. ?]*['`]([\\w/-]+))?").FindAllStringSubmatch(string(worker)[from:], -1)
 	require.GreaterOrEqual(t, len(screens), 9)
 	for _, screen := range screens {
 		path := notificationPath(models.NotificationPayload{Screen: screen[1], ID: "x", GroupID: "g"})
