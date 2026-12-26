@@ -596,7 +596,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get choreCreationRollOverHelper =>
-      'Rückt zum nächsten Termin vor, statt sich als überfällig zu stapeln.';
+      'Kommt niemand dazu, geht es am nächsten Termin weiter, statt liegen zu bleiben.';
 
   @override
   String get choreCreationNotesHint =>
@@ -10843,4 +10843,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get choreComingEmpty => 'Sonst steht nichts an.';
+
+  @override
+  String get choreWhoAlwaysYou => 'Immer du';
+
+  @override
+  String chorePutOutOn(String day) {
+    return 'Rausstellen am $day';
+  }
+
+  @override
+  String get choreSuppliesLead => 'Material:';
+
+  @override
+  String get choreAddSupply => 'Material hinzufügen';
 }

@@ -708,7 +708,7 @@
   "@choreCreationRollOver": {
     "description": "Toggle for roll-over behavior"
   },
-  "choreCreationRollOverHelper": "Shifts to the next due date instead of piling up as overdue.",
+  "choreCreationRollOverHelper": "If nobody gets to it, it moves on to its next day instead of waiting.",
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
@@ -13666,5 +13666,26 @@
   "choreComingEmpty": "Nothing else coming up.",
   "@choreComingEmpty": {
     "description": "Under Coming up on the Chores tab, when no other chore is planned"
+  },
+  "choreWhoAlwaysYou": "Always you",
+  "@choreWhoAlwaysYou": {
+    "description": "Who does a chore, when it is one person's and that is the reader. See choreWhoAlways."
+  },
+  "chorePutOutOn": "Put out on {day}",
+  "@chorePutOutOn": {
+    "description": "The day of the bins, in the sheet a chore is written down in; {day} is a weekday (\"Thursday\"), or short ones joined (\"Mon and Thu\").",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSuppliesLead": "Supplies:",
+  "@choreSuppliesLead": {
+    "description": "Starts the line of a chore's supplies: \"Supplies: Sponges, Bin bags\"."
+  },
+  "choreAddSupply": "Add a supply",
+  "@choreAddSupply": {
+    "description": "The plus at the end of a chore's supplies, for screen readers."
   }
 }

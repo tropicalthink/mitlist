@@ -1435,13 +1435,15 @@ class ChoreRepository {
 
   /// Makes the subtasks of [chore] what [lines] say, in that order: a line
   /// without an id is new, [removed] are gone. One a housemate added
-  /// meanwhile stays, at the end.
-  Future<void> setSubtasksOfflineFirst(
+  /// meanwhile stays, at the end. Answers the ids of the new ones.
+  Future<List<String>> setSubtasksOfflineFirst(
     Chore chore, {
     required List<({String? id, String title})> lines,
     List<String> removed = const [],
   }) async {
+    final made = <String>[];
     await _db.transaction(() async {
+      made.clear();
       final cid = resolveId(chore.id);
       final cached = await _db.getCurrentChoresOnce(chore.groupId);
       final entry = _entryFor(_decodeList(cached?.choresJson), cid);
@@ -1454,7 +1456,6 @@ class ChoreRepository {
         await _queueSubtaskDelete(cid, chore.groupId, id);
       }
       final order = <String>[];
-      final made = <String>[];
       for (final line in lines) {
         if (line.id == null) {
           final id = await _queueNewSubtask(cid, chore.groupId, line.title);
@@ -1480,6 +1481,7 @@ class ChoreRepository {
           'orderChoreSubtasks', cid, chore.groupId, cid, {'order': order});
     });
     _afterLocalWrite(chore.groupId);
+    return made;
   }
 
   /// Queues a new subtask of [choreId]; answers its id. In a transaction.

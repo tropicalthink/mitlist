@@ -594,7 +594,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreCreationRollOverHelper =>
-      'Schuift door naar de volgende datum in plaats van zich als te laat op te stapelen.';
+      'Komt niemand eraan toe, dan schuift het door naar de volgende keer in plaats van te blijven liggen.';
 
   @override
   String get choreCreationNotesHint =>
@@ -10808,4 +10808,18 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get choreComingEmpty => 'Verder staat er niks gepland.';
+
+  @override
+  String get choreWhoAlwaysYou => 'Altijd jij';
+
+  @override
+  String chorePutOutOn(String day) {
+    return 'Buiten zetten op $day';
+  }
+
+  @override
+  String get choreSuppliesLead => 'Benodigdheden:';
+
+  @override
+  String get choreAddSupply => 'Iets toevoegen dat nodig is';
 }

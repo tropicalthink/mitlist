@@ -502,7 +502,7 @@
   "@choreCreationRollOver": {
     "description": "Toggle for roll-over behavior"
   },
-  "choreCreationRollOverHelper": "Décale à la prochaine échéance au lieu de s'accumuler en retard.",
+  "choreCreationRollOverHelper": "Si personne ne s’en occupe, elle passe à la fois suivante au lieu d’attendre.",
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
@@ -6078,5 +6078,9 @@
   "choreThanksFrom": "Remerciements : {names}",
   "choreLatelyEmpty": "Rien pour l’instant.",
   "choreWhyRoundYou": "On tourne, et c’est à ton tour.",
-  "choreComingEmpty": "Rien d’autre de prévu."
+  "choreComingEmpty": "Rien d’autre de prévu.",
+  "choreWhoAlwaysYou": "Toujours toi",
+  "chorePutOutOn": "À sortir le {day}",
+  "choreSuppliesLead": "Fournitures :",
+  "choreAddSupply": "Ajouter une fourniture"
 }

@@ -592,7 +592,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreCreationRollOverHelper =>
-      'Décale à la prochaine échéance au lieu de s\'accumuler en retard.';
+      'Si personne ne s’en occupe, elle passe à la fois suivante au lieu d’attendre.';
 
   @override
   String get choreCreationNotesHint =>
@@ -10838,4 +10838,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreComingEmpty => 'Rien d’autre de prévu.';
+
+  @override
+  String get choreWhoAlwaysYou => 'Toujours toi';
+
+  @override
+  String chorePutOutOn(String day) {
+    return 'À sortir le $day';
+  }
+
+  @override
+  String get choreSuppliesLead => 'Fournitures :';
+
+  @override
+  String get choreAddSupply => 'Ajouter une fourniture';
 }

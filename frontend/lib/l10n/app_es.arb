@@ -502,7 +502,7 @@
   "@choreCreationRollOver": {
     "description": "Toggle for roll-over behavior"
   },
-  "choreCreationRollOverHelper": "Pasa a la siguiente fecha en vez de quedarse atrasada.",
+  "choreCreationRollOverHelper": "Si nadie la hace, pasa a la siguiente vez en lugar de quedarse esperando.",
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
@@ -6078,5 +6078,9 @@
   "choreThanksFrom": "Gracias de {names}",
   "choreLatelyEmpty": "Todavía nada.",
   "choreWhyRoundYou": "Va por turnos y ahora te toca a ti.",
-  "choreComingEmpty": "No hay nada más previsto."
+  "choreComingEmpty": "No hay nada más previsto.",
+  "choreWhoAlwaysYou": "Siempre tú",
+  "chorePutOutOn": "Sacar el {day}",
+  "choreSuppliesLead": "Productos:",
+  "choreAddSupply": "Añadir un producto"
 }

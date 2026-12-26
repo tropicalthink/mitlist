@@ -1019,7 +1019,7 @@ abstract class AppLocalizations {
   /// Helper text for roll-over toggle
   ///
   /// In en, this message translates to:
-  /// **'Shifts to the next due date instead of piling up as overdue.'**
+  /// **'If nobody gets to it, it moves on to its next day instead of waiting.'**
   String get choreCreationRollOverHelper;
 
   /// Placeholder for chore notes field
@@ -16287,6 +16287,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing else coming up.'**
   String get choreComingEmpty;
+
+  /// Who does a chore, when it is one person's and that is the reader. See choreWhoAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always you'**
+  String get choreWhoAlwaysYou;
+
+  /// The day of the bins, in the sheet a chore is written down in; {day} is a weekday ("Thursday"), or short ones joined ("Mon and Thu").
+  ///
+  /// In en, this message translates to:
+  /// **'Put out on {day}'**
+  String chorePutOutOn(String day);
+
+  /// Starts the line of a chore's supplies: "Supplies: Sponges, Bin bags".
+  ///
+  /// In en, this message translates to:
+  /// **'Supplies:'**
+  String get choreSuppliesLead;
+
+  /// The plus at the end of a chore's supplies, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supply'**
+  String get choreAddSupply;
 }
 
 class _AppLocalizationsDelegate

@@ -101,7 +101,11 @@ Future<void> openChoreTurn(
               then(() => actions.setPlanned(now.chore, planned: planned)),
           onEdit: () => then(() async {
             if (!context.mounted) return;
-            await ChoreCreationSheet.show(context, existingChore: now.chore);
+            await ChoreCreationSheet.show(
+              context,
+              current: now.current,
+              people: people,
+            );
           }),
           onDelete: () => then(() => actions.delete(now.chore)),
           onTick: (part, ticked) => repo
@@ -431,25 +435,17 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
   /// "Every week · Take turns · Bathroom · Quick".
   String _plan(AppLocalizations l10n) {
     final chore = widget.turn.chore;
-    final who = chore.assignmentConfig.length == 1
-        ? l10n.choreWhoAlways(
-            widget.people.called(l10n, chore.assignmentConfig.single))
-        : switch (chore.assignmentType) {
-            'no-assignment' => l10n.choreAnyoneTitle,
-            'who-least-did-first' => l10n.choreCreationAssignLeastDone,
-            'random' => l10n.choreCreationAssignRandom,
-            _ => l10n.choreCreationAssignTakeTurns,
-          };
+    final who = chore.assignmentType == 'no-assignment'
+        ? l10n.choreAnyoneTitle
+        : chore.assignmentConfig.length == 1
+            ? choreAlwaysLabel(
+                l10n, widget.people, chore.assignmentConfig.single)
+            : choreOrderLabel(l10n, chore.assignmentType);
     return [
       choreRhythmLabel(l10n, chore.frequency, chore.periodInterval),
       if (widget.people.together) who,
       if ((chore.category ?? '').isNotEmpty) chore.category!,
-      switch (chore.effort) {
-        1 => l10n.choreEffortQuick,
-        2 => l10n.choreEffortMedium,
-        3 => l10n.choreEffortBig,
-        _ => '',
-      },
+      if (chore.effort case final effort?) choreEffortLabel(l10n, effort),
     ].where((s) => s.isNotEmpty).join(' · ');
   }
 

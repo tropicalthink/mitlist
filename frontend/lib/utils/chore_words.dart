@@ -71,6 +71,28 @@ class ChorePeople {
       };
 }
 
+/// How the turn moves on between people ("Take turns").
+String choreOrderLabel(AppLocalizations l10n, String assignmentType) =>
+    switch (assignmentType) {
+      'who-least-did-first' => l10n.choreCreationAssignLeastDone,
+      'random' => l10n.choreCreationAssignRandom,
+      'in-alphabetical-order' => l10n.choreCreationAssignAlphabetical,
+      _ => l10n.choreCreationAssignTakeTurns,
+    };
+
+/// "Always Ana", and "Always you" to Ana.
+String choreAlwaysLabel(AppLocalizations l10n, ChorePeople people, String id) =>
+    people.isMe(id)
+        ? l10n.choreWhoAlwaysYou
+        : l10n.choreWhoAlways(people.called(l10n, id));
+
+/// How big a job it is.
+String choreEffortLabel(AppLocalizations l10n, int effort) => switch (effort) {
+      1 => l10n.choreEffortQuick,
+      3 => l10n.choreEffortBig,
+      _ => l10n.choreEffortMedium,
+    };
+
 /// The day a turn is for, inside a line: "today", "tomorrow", the weekday
 /// within the week ahead, else the date.
 String choreDay(AppLocalizations l10n, DateTime day, {DateTime? now}) {

@@ -99,7 +99,7 @@ class _ChorePartsState extends State<ChoreParts> {
                         children: [
                           // The words press it as well as the box.
                           IgnorePointer(
-                            child: _AtTheEdge(
+                            child: AtTheEdge(
                               child: InkCheck(
                                 value: ticked,
                                 hand: ink.hand,
@@ -148,8 +148,8 @@ class _ChorePartsState extends State<ChoreParts> {
 
 /// A box with room round it for a finger, set so that the box itself starts
 /// where the words of the page do.
-class _AtTheEdge extends StatelessWidget {
-  const _AtTheEdge({required this.child});
+class AtTheEdge extends StatelessWidget {
+  const AtTheEdge({super.key, required this.child});
 
   final Widget child;
 
@@ -213,7 +213,7 @@ class _ChorePartFieldState extends State<ChorePartField> {
     final style = widget.style ?? theme.textTheme.bodyLarge;
     return Row(
       children: [
-        _AtTheEdge(
+        AtTheEdge(
           child: Center(child: AppIcon(name: 'plus', size: 22, color: muted)),
         ),
         Expanded(

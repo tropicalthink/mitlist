@@ -502,7 +502,7 @@
   "@choreCreationRollOver": {
     "description": "Toggle for roll-over behavior"
   },
-  "choreCreationRollOverHelper": "Schuift door naar de volgende datum in plaats van zich als te laat op te stapelen.",
+  "choreCreationRollOverHelper": "Komt niemand eraan toe, dan schuift het door naar de volgende keer in plaats van te blijven liggen.",
   "@choreCreationRollOverHelper": {
     "description": "Helper text for roll-over toggle"
   },
@@ -6078,5 +6078,9 @@
   "choreThanksFrom": "Bedankt door {names}",
   "choreLatelyEmpty": "Nog niets.",
   "choreWhyRoundYou": "Om de beurt, en nu ben jij.",
-  "choreComingEmpty": "Verder staat er niks gepland."
+  "choreComingEmpty": "Verder staat er niks gepland.",
+  "choreWhoAlwaysYou": "Altijd jij",
+  "chorePutOutOn": "Buiten zetten op {day}",
+  "choreSuppliesLead": "Benodigdheden:",
+  "choreAddSupply": "Iets toevoegen dat nodig is"
 }

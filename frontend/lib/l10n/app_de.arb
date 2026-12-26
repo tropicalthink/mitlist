@@ -139,7 +139,7 @@
   "choreCreationLogWhenDone": "Nur aufzeichnen, nicht abhaken",
   "choreCreationLogWhenDoneHelper": "Hält das Datum fest, ohne sie abzuhaken. Gut für Aufgaben, deren Verlauf du sehen willst.",
   "choreCreationRollOver": "Verschieben, wenn verpasst",
-  "choreCreationRollOverHelper": "Rückt zum nächsten Termin vor, statt sich als überfällig zu stapeln.",
+  "choreCreationRollOverHelper": "Kommt niemand dazu, geht es am nächsten Termin weiter, statt liegen zu bleiben.",
   "choreCreationNotesHint": "Notizen (optional): Schritte, Erinnerungen, alles Nützliche",
   "choreCreationChoreAdded": "Aufgabe hinzugefügt",
   "choreCreationJoinFirst": "Erstelle zuerst einen Haushalt oder tritt einem bei.",
@@ -3239,5 +3239,9 @@
   "choreThanksFrom": "Danke von {names}",
   "choreLatelyEmpty": "Noch nichts.",
   "choreWhyRoundYou": "Es geht reihum, und jetzt bist du dran.",
-  "choreComingEmpty": "Sonst steht nichts an."
+  "choreComingEmpty": "Sonst steht nichts an.",
+  "choreWhoAlwaysYou": "Immer du",
+  "chorePutOutOn": "Rausstellen am {day}",
+  "choreSuppliesLead": "Material:",
+  "choreAddSupply": "Material hinzufügen"
 }
