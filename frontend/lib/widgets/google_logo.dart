@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/colors.dart';
 
 /// The four-colour Google "G", for "Continue with Google" buttons.
 ///
@@ -28,7 +29,7 @@ class _Mark extends CustomPainter {
 
   // The mark's four pieces as the official file has them, in a square of 48.
   static final _pieces = {
-    const Color(0xFFEA4335): Path()
+    MitlistColors.googleRed: Path()
       ..moveTo(24, 9.5)
       ..relativeCubicTo(3.54, 0, 6.71, 1.22, 9.21, 3.6)
       ..relativeLineTo(6.85, -6.85)
@@ -37,7 +38,7 @@ class _Mark extends CustomPainter {
       ..relativeLineTo(7.98, 6.19)
       ..cubicTo(12.43, 13.72, 17.74, 9.5, 24, 9.5)
       ..close(),
-    const Color(0xFF4285F4): Path()
+    MitlistColors.googleBlue: Path()
       ..moveTo(46.98, 24.55)
       ..relativeCubicTo(0, -1.57, -.15, -3.09, -.38, -4.55)
       ..lineTo(24, 20)
@@ -47,7 +48,7 @@ class _Mark extends CustomPainter {
       ..relativeLineTo(7.73, 6)
       ..relativeCubicTo(4.51, -4.18, 7.09, -10.36, 7.09, -17.65)
       ..close(),
-    const Color(0xFFFBBC05): Path()
+    MitlistColors.googleYellow: Path()
       ..moveTo(10.53, 28.59)
       ..relativeCubicTo(-.48, -1.45, -.76, -2.99, -.76, -4.59)
       ..relativeCubicTo(0, -1.6, .27, -3.14, .76, -4.59)
@@ -56,7 +57,7 @@ class _Mark extends CustomPainter {
       ..relativeCubicTo(0, 3.88, .92, 7.54, 2.56, 10.78)
       ..relativeLineTo(7.97, -6.19)
       ..close(),
-    const Color(0xFF34A853): Path()
+    MitlistColors.googleGreen: Path()
       ..moveTo(24, 48)
       ..relativeCubicTo(6.48, 0, 11.93, -2.13, 15.89, -5.81)
       ..relativeLineTo(-7.73, -6)
