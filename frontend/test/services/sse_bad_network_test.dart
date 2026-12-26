@@ -120,6 +120,30 @@ void main() {
     });
   });
 
+  testWidgets(
+      'a replay that starts before the cursor brings what never came, and '
+      'nothing twice', (tester) async {
+    final server = FakeSseServer()..replaysBefore = 3;
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final got = <String>[];
+      sse.events.listen((e) => got.add('${e.payload['n']}'));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      server.publish('member:joined', 'g1', {'n': 1});
+      server.publish('list:item_created', 'g1', {'n': 2}, true);
+      server.publish('settlement:created', 'g1', {'n': 3});
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(got, ['1', '3']);
+
+      server.endOpenStreams();
+      server.publish('member:left', 'g1', {'n': 4});
+      await _elapse(tester, const Duration(seconds: 5));
+      expect(got, ['1', '3', '2', '4']);
+      return sse;
+    });
+  });
+
   testWidgets('a half-open connection is dropped after 65 s of silence',
       (tester) async {
     final server = FakeSseServer();

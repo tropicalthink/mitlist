@@ -110,7 +110,8 @@ final class _SignedOut extends _Attempt {
 /// Built for a bad network. Every durable event carries an `id:`; the
 /// service keeps the last one per household and sends it back as
 /// `Last-Event-ID` when it reconnects, so the server replays what the gap
-/// missed through the normal listeners. When it cannot (the cursor expired,
+/// missed through the normal listeners (and a little from before it, of which
+/// what was heard already is left out). When it cannot (the cursor expired,
 /// or there was none), it emits one [SseEvent.resyncType] event instead. A
 /// connection that has been silent for [_readIdleTimeout] (the server sends
 /// a keep-alive every 25 s) is dead, typically half-open after the phone
@@ -155,6 +156,13 @@ class SseService {
 
   /// The last event id seen per household: where a reconnect picks up.
   final Map<String, String> _cursors = {};
+
+  /// The events heard lately per household, by their id and time. A replay
+  /// starts a moment before the cursor, as events can come in the wrong
+  /// order, so most of its first ones were heard before. (The time, too: a
+  /// server put back from a backup hands out its last ids again.)
+  final Map<String, Set<String>> _heard = {};
+  static const _heardKept = 1000;
 
   /// Households this service has had an open stream to. Opening one of these
   /// again without a cursor means a gap nothing can replay.
@@ -492,7 +500,13 @@ class SseService {
   void _emitData(String data, String? id) {
     try {
       final map = jsonDecode(data) as Map<String, dynamic>;
-      _emit(SseEvent.fromJson(map, id: id));
+      final event = SseEvent.fromJson(map, id: id);
+      if (id != null) {
+        final heard = _heard[event.groupId] ??= {};
+        if (!heard.add('$id ${map['time']}')) return;
+        if (heard.length > _heardKept) heard.remove(heard.first);
+      }
+      _emit(event);
     } catch (e) {
       _log.w('SSE: dropping malformed event: $e');
     }

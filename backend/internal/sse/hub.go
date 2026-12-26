@@ -365,6 +365,10 @@ type RecentReader interface {
 	// ListRecent returns the newest events of a group, oldest first: those
 	// stored within the last `within` and not before notBefore, limit at most.
 	ListRecent(ctx context.Context, groupID string, within time.Duration, notBefore time.Time, limit int) ([]Event, error)
+	// ListUpTo returns the newest events of a group up to a cursor, its own
+	// event among them, oldest first: those stored in the last `within`
+	// before it and not before notBefore, limit at most.
+	ListUpTo(ctx context.Context, groupID, cursor string, within time.Duration, notBefore time.Time, limit int) ([]Event, error)
 }
 
 // Recent returns what a group's log holds of the last moments, nothing
@@ -375,6 +379,19 @@ func (h *Hub) Recent(ctx context.Context, groupID string, within time.Duration, 
 		return nil, nil
 	}
 	return reader.ListRecent(ctx, groupID, within, notBefore, limit)
+}
+
+// UpTo returns what a group's log holds of the moments up to cursor, nothing
+// without a store that can say. An app whose stream ended at cursor
+// may not have heard all of it: an id is handed out before its row is saved,
+// and an event of the other node takes a moment longer to come than one of
+// its own, so a later id can reach an app first.
+func (h *Hub) UpTo(ctx context.Context, groupID, cursor string, within time.Duration, notBefore time.Time, limit int) ([]Event, error) {
+	reader, ok := h.store.(RecentReader)
+	if !ok || within <= 0 || cursor == "" {
+		return nil, nil
+	}
+	return reader.ListUpTo(ctx, groupID, cursor, within, notBefore, limit)
 }
 
 // Replay returns events after cursor for a group. A nil store simply reports

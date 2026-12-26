@@ -377,6 +377,39 @@ func (s *PostgresStore) ListRecent(ctx context.Context, groupID string, within t
 	return scanEvents(rows)
 }
 
+// ListUpTo returns the newest events of a group up to cursor, stored in the
+// last `within` before the event the cursor names (of any household) and not
+// before notBefore, oldest first.
+func (s *PostgresStore) ListUpTo(ctx context.Context, groupID, cursor string, within time.Duration, notBefore time.Time, limit int) ([]Event, error) {
+	if s == nil || s.db == nil {
+		return nil, fmt.Errorf("sse postgres store is not configured")
+	}
+	last, err := strconv.ParseInt(cursor, 10, 64)
+	if err != nil || last < 0 {
+		return nil, fmt.Errorf("invalid sse cursor %q", cursor)
+	}
+	if limit <= 0 {
+		limit = 500
+	}
+	rows, err := s.db.Query(ctx, `
+		SELECT id, version, origin, created_at, event_type, group_id, payload
+		FROM (
+			SELECT id, version, origin, created_at, event_type, group_id::text AS group_id, payload
+			FROM sse_events
+			WHERE group_id = $1 AND id <= $2
+			ORDER BY id DESC
+			LIMIT $5
+		) newest
+		WHERE created_at > (SELECT created_at FROM sse_events WHERE id = $2) - make_interval(secs => $3)
+			AND created_at >= $4
+		ORDER BY id ASC`, groupID, last, within.Seconds(), notBefore, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanEvents(rows)
+}
+
 // Watch listens for cross-instance event notifications. The listener is
 // re-established after a connection failure, retrying for as long as ctx
 // lives: a relay that gave up would leave this process's streams without the

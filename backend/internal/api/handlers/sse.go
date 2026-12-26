@@ -39,8 +39,8 @@ type SSEHandler struct {
 	// replayLimit is the most events a reconnect is replayed; a client that
 	// missed more is told to start over (409 cursor_expired).
 	replayLimit int
-	// openingReplay is how far back a stream that starts without a cursor is
-	// told what the household did (see Events).
+	// openingReplay is how far back a stream is told what the household did:
+	// from now without a cursor, else from the cursor (see Events).
 	openingReplay time.Duration
 }
 
@@ -175,6 +175,15 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// with what the household did in the last moments (since they moved in,
 	// if that was later). An app hears again what its reads already hold, and
 	// takes it as it takes any replay.
+	// A stream may have ended between two events that came in the wrong order:
+	// the cursor is then past one the app never heard, and nothing would ever
+	// bring that. So a replay starts a moment before the cursor, and the app
+	// leaves out what it heard already. Not for connections: an automation
+	// would run twice.
+	var before []sse.Event
+	if lastEventID != "" && replayErr == nil && !subscribeOpts.Unseen {
+		before, replayErr = h.hub.UpTo(r.Context(), groupID, lastEventID, h.openingReplay, membership.JoinedAt, openingReplayMost)
+	}
 	if lastEventID == "" && replayErr == nil {
 		if recent, err := h.hub.Recent(r.Context(), groupID, h.openingReplay, membership.JoinedAt, openingReplayMost); err == nil {
 			replay = recent
@@ -194,7 +203,14 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	replay = withoutUndoneGoing(replay, user.ID.String())
+	replay = withoutUndoneGoing(append(before, replay...), user.ID.String())
+	replay = slices.DeleteFunc(replay, func(event sse.Event) bool {
+		// An app too old to leave out what it heard (1.2.0 and before) would
+		// say a second time that somebody joined.
+		again := subscribeOpts.App == "" && event.Type == "member:joined" &&
+			slices.ContainsFunc(before, func(b sse.Event) bool { return b.ID == event.ID })
+		return again || event.ID != "" && event.ID == lastEventID
+	})
 
 	if !subscribeOpts.Unseen {
 		h.hub.Describe(r.Context(), replay, func(_, writer string) bool { return writer == "" || writer != subscribeOpts.App })
@@ -442,8 +458,7 @@ func eventScopeDomain(eventType string) string {
 	}
 }
 
-// openingReplayMost is how many of a household's newest events a stream
-// without a cursor may start with.
+// openingReplayMost is how many events openingReplay may bring.
 const openingReplayMost = 500
 
 // replaysBefore reports whether replay holds an event from before joined.

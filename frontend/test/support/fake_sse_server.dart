@@ -64,6 +64,10 @@ class FakeSseServer extends HttpOverrides {
   final List<({int status, Map<String, String> headers, String body})>
       nextAnswers = [];
 
+  /// How many events before the cursor a replay starts, as the server's does
+  /// (its measure is a few seconds): the cursor may have passed one.
+  int replaysBefore = 0;
+
   /// Cursors below this have left the server's replay window.
   int cursorFloor = 0;
 
@@ -82,9 +86,10 @@ class FakeSseServer extends HttpOverrides {
   int get liveStreams => _streams.where((s) => !s.closed && !s.dead).length;
 
   /// A housemate's change: logged under the next id and sent down every
-  /// live stream of [groupId].
+  /// live stream of [groupId]. One that is [overtaken] has not reached any
+  /// stream when the next one does (the other server wrote it).
   void publish(String type, String groupId,
-      [Map<String, dynamic> payload = const {}]) {
+      [Map<String, dynamic> payload = const {}, bool overtaken = false]) {
     final id = _nextId++;
     final data = jsonEncode({
       'id': '$id',
@@ -94,6 +99,7 @@ class FakeSseServer extends HttpOverrides {
       'payload': payload,
     });
     _log.add((id: id, groupId: groupId, data: data));
+    if (overtaken) return;
     for (final stream in [..._streams]) {
       if (stream.groupId == groupId) stream.send('id: $id\ndata: $data\n\n');
     }
@@ -166,7 +172,7 @@ class FakeSseServer extends HttpOverrides {
     stream.send(': ping\n\n');
     if (cursor != null) {
       for (final e in _log) {
-        if (e.groupId == groupId && e.id > cursor) {
+        if (e.groupId == groupId && e.id > cursor - replaysBefore) {
           stream.send('id: ${e.id}\ndata: ${e.data}\n\n');
         }
       }

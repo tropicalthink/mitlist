@@ -62,6 +62,26 @@ func (m *memoryEventLog) ListRecent(_ context.Context, groupID string, within ti
 	return out, nil
 }
 
+func (m *memoryEventLog) ListUpTo(_ context.Context, groupID, cursor string, within time.Duration, notBefore time.Time, limit int) ([]sse.Event, error) {
+	last, err := strconv.Atoi(cursor)
+	if err != nil {
+		return nil, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if last < 1 || last > len(m.events) {
+		return nil, nil
+	}
+	since := m.events[last-1].Time.Add(-within)
+	var out []sse.Event
+	for _, e := range m.events[:last] {
+		if e.GroupID == groupID && e.Time.After(since) && !e.Time.Before(notBefore) && len(out) < limit {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
 func (m *memoryEventLog) Head(context.Context) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -183,11 +203,16 @@ func TestEventStream_ReplayDoesNotRemoveSomeoneWhoIsBack(t *testing.T) {
 		})
 	}
 
-	// Taken out while this stream was opening: that they do hear.
+	// Taken out while this stream was opening: that they do hear, and nothing
+	// of the first time, which came just before their cursor.
 	say("member:removed", back.ID.String())
 	_, body := openFrames(t, srv, group.ID, token, "4")
 	require.Equal(t, ": ping", nextFrame(t, body))
-	require.Contains(t, nextFrame(t, body), "member:removed")
+	require.Contains(t, nextFrame(t, body), "id: 1\n")
+	require.Contains(t, nextFrame(t, body), "id: 3\n")
+	last := nextFrame(t, body)
+	require.Contains(t, last, "id: 5\n")
+	require.Contains(t, last, "member:removed")
 }
 
 // An app that opens reads the household's things and opens its stream at the
@@ -222,6 +247,51 @@ func TestEventStream_OpensWithWhatTheHouseholdJustDid(t *testing.T) {
 	require.Equal(t, http.StatusOK, code)
 	require.Equal(t, ": ping", nextFrame(t, body))
 	require.Equal(t, "id: 3", nextFrame(t, body), "only where the log stands")
+}
+
+// Two servers' events can reach an app in the wrong order: it heard the later
+// one, its connection ended, and the cursor it comes back with is past the one
+// it never heard. That one is replayed, too; nothing older is.
+func TestEventStream_ReplaysWhatTheCursorMayHavePassed(t *testing.T) {
+	clearTables(t)
+	srv, hub := newReplayServer(t, 0)
+	admin := createTestUser(t, "stream-overtaken@example.com", "Password123!")
+	group := newStreamHousehold(t, admin)
+	token := generateTestToken(admin.ID)
+	now := time.Now().Add(time.Hour) // They live there for an hour by then.
+
+	hub.Publish(group.ID.String(), sse.Event{Type: "list:item_created", Time: now.Add(-time.Minute), Payload: []byte(`{"id":"long-heard"}`)})
+	hub.Publish(group.ID.String(), sse.Event{Type: "member:joined", Time: now.Add(-20 * time.Millisecond), Payload: []byte(`{"id":"moved-in"}`)})
+	hub.Publish(group.ID.String(), sse.Event{Type: "list:item_created", Time: now.Add(-15 * time.Millisecond), Payload: []byte(`{"id":"overtaken"}`)})
+	hub.Publish(group.ID.String(), sse.Event{Type: "settlement:created", Time: now, Payload: []byte(`{"id":"heard"}`)})
+	hub.Publish(group.ID.String(), sse.Event{Type: "member:left", Time: now, Payload: []byte(`{"id":"missed"}`)})
+
+	open := func(app string) *bufio.Reader {
+		req, err := http.NewRequest(http.MethodGet, srv.URL+"/api/v1/events?group_id="+group.ID.String(), nil)
+		require.NoError(t, err)
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Last-Event-ID", "4")
+		if app != "" {
+			req.Header.Set(listOpsClientHeader, app)
+		}
+		resp, err := srv.Client().Do(req)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = resp.Body.Close() })
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		body := bufio.NewReader(resp.Body)
+		require.Equal(t, ": ping", nextFrame(t, body))
+		return body
+	}
+	body := open(uuid.NewString())
+	require.Contains(t, nextFrame(t, body), "id: 2\n")
+	require.Contains(t, nextFrame(t, body), "id: 3\n", "the event the cursor passed")
+	require.Contains(t, nextFrame(t, body), "id: 5\n", "then the ones after the cursor")
+
+	// An older app cannot leave out what it heard: it would say again that
+	// somebody joined.
+	body = open("")
+	require.Contains(t, nextFrame(t, body), "id: 3\n", "the event the cursor passed")
+	require.Contains(t, nextFrame(t, body), "id: 5\n")
 }
 
 // A gap longer than one replay is not sent in part: the client is told to
