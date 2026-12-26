@@ -1496,6 +1496,13 @@ class ListRepository {
       existingRow = row;
       existing = _toListItem(row);
       req = req.pointingAt(_knownNow);
+      // A receipt whose expense was deleted since it was saved (in another
+      // tab, say) ticks the line and is not named: never sent, the server
+      // would hear of it by an id only this device knew.
+      if (req.tickedByExpenseId case final receipt?
+          when !await _expenseIsHere(receipt)) {
+        req = req.pointingAt((id) => id == receipt ? null : id);
+      }
       patched = req.applyTo(existing, at: clock.now());
       await _db.upsertListItemsRows([_toListItemsRow(patched)]);
       // The list card previews the first open names by position; a note or an
@@ -1552,6 +1559,11 @@ class ListRepository {
     _afterLocalWrite();
     return patched;
   }
+
+  Future<bool> _expenseIsHere(String id) async =>
+      await (_db.select(_db.expensesTable)..where((t) => t.id.equals(id)))
+          .getSingleOrNull() !=
+      null;
 
   Future<bool> _hasQueuedOpFor(String itemId) async =>
       (await (_db.select(_db.outboxOps)

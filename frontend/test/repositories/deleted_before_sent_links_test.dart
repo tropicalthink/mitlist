@@ -88,4 +88,33 @@ void main() {
     expect(note.payloadJson, contains('Who pays this?'));
     expect((await board.getPostsOnce('g1')).single.linkedEntityId, isNull);
   });
+
+  test('a line ticked by a receipt whose expense is already deleted again',
+      () async {
+    await lists.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'Milk'));
+    await lists.drainOutboxOnce();
+    final milk = (await db.getItemsByListOnce(_listId)).single.id;
+    final receipt = await money.createExpenseOfflineFirst(CreateExpenseRequest(
+      groupId: 'g1',
+      payerId: 'me',
+      amount: 250,
+      baseAmount: 250,
+      description: 'Groceries',
+      date: DateTime.utc(2026, 12, 20),
+    ));
+
+    // Another tab deletes it before this one gets to the list.
+    await money.deleteExpenseOfflineFirst(receipt.id);
+    await lists.completeItemsOfflineFirst({
+      _listId: [milk]
+    }, tickedByExpenseId: receipt.id);
+
+    final line = (await db.getItemsByListOnce(_listId)).single;
+    expect(line.checked, isTrue, reason: 'it was bought all the same');
+    expect(line.tickedByExpenseId, isNull);
+    await lists.drainOutboxOnce();
+    expect(listServer.updateItemCalls.single.req.toJson(),
+        isNot(contains('ticked_by_expense_id')));
+  });
 }

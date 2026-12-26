@@ -91,6 +91,19 @@ void main() {
         updatedAt: drift.Value(DateTime.utc(2026)),
       ),
     ]);
+    // The receipt's expense, as the scan saved it before it ticks anything.
+    await db.into(db.expensesTable).insert(ExpensesTableCompanion.insert(
+          id: _expense,
+          groupId: 'g1',
+          payerId: 'me',
+          amount: 300,
+          description: 'Groceries',
+          category: 'groceries',
+          currency: 'EUR',
+          notes: '',
+          date: DateTime.utc(2026, 12, 20),
+          createdAt: DateTime.utc(2026, 12, 20),
+        ));
   });
 
   tearDown(() => db.close());
