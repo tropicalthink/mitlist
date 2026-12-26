@@ -470,6 +470,7 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec("SET ticks").WithArgs(assignID).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectExec("INSERT INTO chore_completions").
 		WithArgs(pgxmock.AnyArg(), assignID, completion.CompletedBy, completion.CompletedAt, completion.Notes).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
@@ -527,6 +528,7 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_NoAdvance(t *testing.T) {
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec("SET ticks").WithArgs(assignID).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectExec("INSERT INTO chore_completions").
 		WithArgs(pgxmock.AnyArg(), assignID, completion.CompletedBy, completion.CompletedAt, completion.Notes).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))

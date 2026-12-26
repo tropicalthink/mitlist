@@ -45,6 +45,8 @@ func (h *ChoreHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/chores/{id}/offer", middleware.Hasty(h.AnswerOffer))
 	r.Patch("/chores/{id}/pending", middleware.Hasty(h.RescheduleChore))
 	r.Post("/chores/{id}/undo", middleware.Hasty(h.UndoLastChoreExecution))
+	r.Put("/chores/{id}/turns/{turn_id}/thanks", middleware.Hasty(h.Thank))
+	r.Delete("/chores/{id}/turns/{turn_id}/thanks", middleware.Hasty(h.TakeThanksBack))
 	r.Get("/chores/{id}/assignments", h.GetAssignments)
 	r.Get("/chores/{id}/subtasks", h.ListSubtasks)
 	r.Post("/chores/{id}/subtasks", middleware.Hasty(h.CreateSubtask))
@@ -543,6 +545,35 @@ func (h *ChoreHandler) AnswerOffer(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusNoContent, nil)
 }
 
+// Thank PUT /api/v1/chores/{id}/turns/{turn_id}/thanks
+func (h *ChoreHandler) Thank(w http.ResponseWriter, r *http.Request) { h.thank(w, r, true) }
+
+// TakeThanksBack DELETE /api/v1/chores/{id}/turns/{turn_id}/thanks
+func (h *ChoreHandler) TakeThanksBack(w http.ResponseWriter, r *http.Request) { h.thank(w, r, false) }
+
+func (h *ChoreHandler) thank(w http.ResponseWriter, r *http.Request, thanks bool) {
+	user, ok := readerFromContext(r)
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid chore id"})
+		return
+	}
+	turn, err := uuid.Parse(chi.URLParam(r, "turn_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "turn_id", Message: "invalid turn id"})
+		return
+	}
+	if err := h.service.Thank(r.Context(), user, id, turn, thanks); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusNoContent, nil)
+}
+
 // SkipChore POST /api/v1/chores/{id}/skip
 func (h *ChoreHandler) SkipChore(w http.ResponseWriter, r *http.Request) {
 	user, ok := readerFromContext(r)
@@ -757,9 +788,20 @@ func (h *ChoreHandler) UpdateSubtask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	subtask, err := h.service.UpdateSubtask(r.Context(), user, subtaskID, services.SubtaskChanges{
-		Title: req.Title, Completed: req.Completed, Position: req.Position,
-	})
+	changes := models.SubtaskChanges{Title: req.Title, Completed: req.Completed, Position: req.Position}
+	// The turn it is ticked for, and when, for a tick queued and sent later:
+	// query parameters, so a server that predates them ignores them instead of
+	// refusing the body. A time that does not parse counts as now.
+	if raw := r.URL.Query().Get("assignment_id"); raw != "" {
+		turn, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "assignment_id", Message: "invalid assignment id"})
+			return
+		}
+		changes.Turn = &turn
+	}
+	changes.At, _ = time.Parse(time.RFC3339, r.URL.Query().Get("ticked_at"))
+	subtask, err := h.service.UpdateSubtask(r.Context(), user, subtaskID, changes)
 	if err != nil {
 		api.RespondError(w, err)
 		return

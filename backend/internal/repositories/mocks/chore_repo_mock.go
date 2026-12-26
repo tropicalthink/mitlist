@@ -238,9 +238,28 @@ func (m *MockChoreRepo) ListSubtasksByChore(ctx context.Context, choreID uuid.UU
 	return nil, args.Error(1)
 }
 
-func (m *MockChoreRepo) UpdateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error {
-	args := m.Called(ctx, subtask)
-	return args.Error(0)
+func (m *MockChoreRepo) UpdateSubtask(ctx context.Context, id uuid.UUID, changes models.SubtaskChanges) (*models.ChoreSubtask, error) {
+	args := m.Called(ctx, id, changes)
+	subtask, _ := args.Get(0).(*models.ChoreSubtask)
+	return subtask, args.Error(1)
+}
+
+func (m *MockChoreRepo) TakeBackExecution(ctx context.Context, id uuid.UUID) error {
+	return m.Called(ctx, id).Error(0)
+}
+
+func (m *MockChoreRepo) GetTurnOf(ctx context.Context, choreID, turnID uuid.UUID) (*models.ChoreAssignment, error) {
+	args := m.Called(ctx, choreID, turnID)
+	turn, _ := args.Get(0).(*models.ChoreAssignment)
+	return turn, args.Error(1)
+}
+
+func (m *MockChoreRepo) GiveThanks(ctx context.Context, choreID, turnID, from uuid.UUID) error {
+	return m.Called(ctx, choreID, turnID, from).Error(0)
+}
+
+func (m *MockChoreRepo) TakeThanksBack(ctx context.Context, turnID, from uuid.UUID) error {
+	return m.Called(ctx, turnID, from).Error(0)
 }
 
 func (m *MockChoreRepo) DeleteSubtask(ctx context.Context, id uuid.UUID) error {

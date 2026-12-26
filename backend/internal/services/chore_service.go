@@ -320,6 +320,8 @@ func (s *ChoreService) currentChores(ctx context.Context, user *models.User, gro
 		zone      string
 		order     rotations
 		past      map[uuid.UUID]models.ChorePast
+		subtasks  []models.ChoreSubtask
+		thanks    map[uuid.UUID][]uuid.UUID
 		household *choreschedule.Household
 	)
 	reads := []func(context.Context) error{}
@@ -329,6 +331,12 @@ func (s *ChoreService) currentChores(ctx context.Context, user *models.User, gro
 			return err
 		}, func(ctx context.Context) (err error) {
 			household, err = s.choreRepo.RotationOf(ctx, groupID)
+			return err
+		}, func(ctx context.Context) (err error) {
+			subtasks, err = history.ListSubtasksByGroup(ctx, groupID)
+			return err
+		}, func(ctx context.Context) (err error) {
+			thanks, err = history.ListThanks(ctx, groupID, time.Now().AddDate(0, 0, -marksDays))
 			return err
 		})
 	}
@@ -356,12 +364,24 @@ func (s *ChoreService) currentChores(ctx context.Context, user *models.User, gro
 	s.fillNextAssignees(ctx, groupID, current, order, now)
 	if plan {
 		tellPlan(current, user.ID, past, order, household, now)
+		parts := map[uuid.UUID][]models.ChoreSubtask{}
+		for _, part := range subtasks {
+			parts[part.ChoreID] = append(parts[part.ChoreID], part)
+		}
+		for i := range current {
+			current[i].Subtasks = parts[current[i].Chore.ID]
+			for j := range current[i].Marks {
+				current[i].Marks[j].Thanks = thanks[current[i].Marks[j].ID]
+			}
+		}
 	}
 	return current, nil
 }
 
 type choreHistoryReader interface {
 	ChorePasts(ctx context.Context, groupID uuid.UUID, since time.Time) (map[uuid.UUID]models.ChorePast, error)
+	ListSubtasksByGroup(ctx context.Context, groupID uuid.UUID) ([]models.ChoreSubtask, error)
+	ListThanks(ctx context.Context, groupID uuid.UUID, since time.Time) (map[uuid.UUID][]uuid.UUID, error)
 }
 
 // oneOffDone is when a chore that does not come back was done, else nil.
@@ -393,7 +413,11 @@ func tellPlan(current []models.CurrentChore, reader uuid.UUID, past map[uuid.UUI
 		c.Marks = []models.ChoreMark{}
 		for _, m := range history.Marks {
 			if at := m.At.In(now.Location()); now.Sub(at) < marksDays*24*time.Hour {
-				c.Marks = append(c.Marks, models.ChoreMark{By: m.By, On: at.Format(time.DateOnly)})
+				mark := models.ChoreMark{By: m.By, On: at.Format(time.DateOnly), ID: m.Turn}
+				if m.Holder != m.By && m.Holder != uuid.Nil {
+					mark.For = &m.Holder
+				}
+				c.Marks = append(c.Marks, mark)
 			}
 		}
 		plans = append(plans, choreschedule.Plan{
@@ -1253,7 +1277,7 @@ func (s *ChoreService) UndoChoreTurn(ctx context.Context, user *models.User, cho
 	// removes it, completion and all, rather than handing the chore to
 	// whoever had done it.
 	if chore.AssignmentType == "no-assignment" {
-		if err := s.choreRepo.DeleteAssignment(ctx, latestFinished.ID); err != nil {
+		if err := s.choreRepo.TakeBackExecution(ctx, latestFinished.ID); err != nil {
 			return fmt.Errorf("failed to remove execution: %w", err)
 		}
 		s.publishChore("chore:rescheduled", chore.GroupID, choreID)
@@ -1782,43 +1806,70 @@ func (s *ChoreService) CreateSubtask(ctx context.Context, user *models.User, sub
 	return subtask, nil
 }
 
-// SubtaskChanges are the fields a subtask edit sends; nil leaves a field as
-// it is. Ticking sends only Completed, a rename only Title.
-type SubtaskChanges struct {
-	Title     *string
-	Completed *bool
-	Position  *int
-}
-
-// UpdateSubtask applies the fields set in changes to a subtask.
-func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, subtaskID uuid.UUID, changes SubtaskChanges) (*models.ChoreSubtask, error) {
+// UpdateSubtask applies the fields set in changes to a subtask. A tick is the
+// user's, made at changes.At (now, when it names no time of the past week).
+func (s *ChoreService) UpdateSubtask(ctx context.Context, user *models.User, subtaskID uuid.UUID, changes models.SubtaskChanges) (*models.ChoreSubtask, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
-	existing, chore, err := s.subtaskWithChore(ctx, user, subtaskID)
+	_, chore, err := s.subtaskWithChore(ctx, user, subtaskID)
 	if err != nil {
 		return nil, err
 	}
-	if changes.Title != nil {
-		if *changes.Title == "" {
-			return nil, &api.ValidationError{Field: "title", Message: "subtask title is required"}
-		}
-		existing.Title = *changes.Title
+	if changes.Title != nil && *changes.Title == "" {
+		return nil, &api.ValidationError{Field: "title", Message: "subtask title is required"}
 	}
-	if changes.Completed != nil {
-		existing.Completed = *changes.Completed
+	if p := changes.Position; p != nil && (*p < 0 || *p > math.MaxInt32) {
+		return nil, &api.ValidationError{Field: "position", Message: "position is out of range"}
 	}
-	if p := changes.Position; p != nil {
-		if *p < 0 || *p > math.MaxInt32 {
-			return nil, &api.ValidationError{Field: "position", Message: "position is out of range"}
-		}
-		existing.Position = *p
+	changes.By, changes.At = user.ID, finishedAt(time.Now(), &changes.At)
+	subtask, err := s.choreRepo.UpdateSubtask(ctx, subtaskID, changes)
+	if errors.Is(err, repositories.ErrTurnMovedOn) {
+		return nil, &api.ConflictError{Message: "that turn of the chore is already done"}
 	}
-	if err := s.choreRepo.UpdateSubtask(ctx, existing); err != nil {
+	if err != nil {
 		return nil, fmt.Errorf("failed to update subtask: %w", err)
 	}
-	s.publishChore("chore:subtask_updated", chore.GroupID, existing.ChoreID)
-	return existing, nil
+	s.publishChore("chore:subtask_updated", chore.GroupID, chore.ID)
+	return subtask, nil
+}
+
+// Thank says thanks for a done turn of a chore, or takes that back; again is
+// the same as once.
+func (s *ChoreService) Thank(ctx context.Context, user *models.User, choreID, turnID uuid.UUID, thanks bool) error {
+	if err := s.requireActiveVerifiedUser(user); err != nil {
+		return err
+	}
+	var chore *models.Chore
+	var turn *models.ChoreAssignment
+	err := trip.Together(ctx, func(ctx context.Context) (err error) {
+		chore, err = s.GetChore(ctx, user, choreID)
+		return err
+	}, func(ctx context.Context) (err error) {
+		turn, err = s.choreRepo.GetTurnOf(ctx, choreID, turnID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return &api.NotFoundError{Resource: "turn", ID: turnID.String()}
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	switch {
+	case !thanks:
+		err = s.choreRepo.TakeThanksBack(ctx, turnID, user.ID)
+	case turn.CompletedBy == nil:
+		return &api.ConflictError{Message: "that turn of the chore is not done"}
+	case *turn.CompletedBy == user.ID:
+		return &api.ValidationError{Message: "nobody thanks themselves"}
+	default:
+		err = s.choreRepo.GiveThanks(ctx, choreID, turnID, user.ID)
+	}
+	if err != nil {
+		return fmt.Errorf("failed to keep the thanks: %w", err)
+	}
+	s.publishChore("chore:thanks", chore.GroupID, choreID)
+	return nil
 }
 
 // DeleteSubtask deletes a subtask.

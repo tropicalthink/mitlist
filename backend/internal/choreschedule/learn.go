@@ -39,10 +39,11 @@ const (
 	givenUpDays = 56
 )
 
-// Mark is one time a chore was done, in the household's zone.
+// Mark is one time a chore was done, in the household's zone: the turn it
+// was, whose, and who did it.
 type Mark struct {
-	By uuid.UUID
-	At time.Time
+	By, Turn, Holder uuid.UUID
+	At               time.Time
 }
 
 // Plan is a chore as Learn needs to know it.

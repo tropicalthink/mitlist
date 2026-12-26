@@ -56,6 +56,8 @@
  1 GET /chores/{id}/subtasks
  2 POST /chores/{id}/subtasks
  2 PUT /chores/{id}/subtasks/reorder
+ 2 DELETE /chores/{id}/turns/{turn_id}/thanks
+ 2 PUT /chores/{id}/turns/{turn_id}/thanks
  2 POST /chores/{id}/undo
  1 GET /collections
  2 POST /collections

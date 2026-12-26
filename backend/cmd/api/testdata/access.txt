@@ -78,6 +78,8 @@ POST /api/v1/chores/{id}/skip | let through -> chores:write | 401 -> deleted sig
 PUT /api/v1/chores/{id}/subtasks/reorder | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/chores/{id}/subtasks | 200 chore (unasked 403) -> chores:read | 200 chore -> member guest | 401 -> deleted signed-out | 403 -> others
 POST /api/v1/chores/{id}/subtasks | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+DELETE /api/v1/chores/{id}/turns/{turn_id}/thanks | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
+PUT /api/v1/chores/{id}/turns/{turn_id}/thanks | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 POST /api/v1/chores/{id}/undo | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 DELETE /api/v1/chores/{id} | let through -> chores:write | 401 -> deleted signed-out | 403 -> former removed merged guest-elsewhere stranger | no right -> others
 GET /api/v1/chores/{id} | 200 chore (unasked 403) -> chores:read | 200 chore -> member guest | 401 -> deleted signed-out | 403 -> others

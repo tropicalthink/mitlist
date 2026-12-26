@@ -420,7 +420,7 @@ func (h *household) fill(pattern string) (string, bool) {
 			prev = segs[i-1]
 		}
 		kind := map[string]string{
-			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "expenses": "expense",
+			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "turns": "turn", "expenses": "expense",
 			"splits": "split", "settlements": "settlement", "recurring-expenses": "recurring", "recipes": "recipe",
 			"meal-plans": "meal_plan", "posts": "post", "collections": "collection", "groups": "group",
 			"members": "member", "invites": "code", "cooks": "cook",

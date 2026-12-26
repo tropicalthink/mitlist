@@ -945,6 +945,33 @@ var _ = register("chores", 2, "a turn, named", func(h *home, r *rand.Rand) {
 	}
 })
 
+var _ = register("chores", 4, "what the note says", func(h *home, r *rand.Rand) {
+	// A part ticked for the turn on screen, thanks for one done before.
+	p := h.me(r)
+	var chores []struct {
+		Chore    struct{ ID string }
+		Pending  *struct{ ID string } `json:"pending_assignment"`
+		Subtasks []struct{ ID string }
+		Marks    []struct{ ID, By string }
+	}
+	_ = json.Unmarshal(h.l.get(p.node, p, "/chores/current?include=plan&group_id="+h.id, nil).body, &chores)
+	c, ok := pick(r, chores)
+	if !ok {
+		return
+	}
+	if part, ok := pick(r, c.Subtasks); ok && c.Pending != nil && chance(r, 50) {
+		h.do(r, p, "PATCH", "/chores/subtasks/"+part.ID+"?assignment_id="+c.Pending.ID+"&ticked_at="+h.l.w.now().Add(-time.Duration(r.Intn(90))*time.Minute).UTC().Format(time.RFC3339),
+			m{"completed": chance(r, 80)}, either)
+	}
+	if done, ok := pick(r, c.Marks); ok {
+		path := "/chores/" + c.Chore.ID + "/turns/" + done.ID + "/thanks"
+		h.do(r, p, "PUT", path, nil, either)
+		if chance(r, 25) {
+			h.do(r, p, "DELETE", path, nil, either)
+		}
+	}
+})
+
 var _ = register("chores", 3, "a chore is changed", func(h *home, r *rand.Rand) {
 	t := h.one(r, "chore")
 	if t == nil {
