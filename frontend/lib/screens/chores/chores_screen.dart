@@ -78,7 +78,11 @@ enum _ChoreMenuAction { starter, away, manageZones }
 /// few sentences that write themselves anew, and under it what comes up or
 /// what was done.
 class ChoresScreen extends ConsumerStatefulWidget {
-  const ChoresScreen({super.key});
+  const ChoresScreen({super.key, this.item});
+
+  /// The chore a link or a notification is about: its turn opens over the
+  /// note.
+  final String? item;
 
   @override
   ConsumerState<ChoresScreen> createState() => _ChoresScreenState();
@@ -94,6 +98,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   bool _refreshFailed = false;
   bool _hasHousehold = false;
   String? _groupId;
+
+  /// [ChoresScreen.item], until its turn has been opened.
+  late String? _linked = widget.item;
 
   /// The household's chores as the device has them.
   List<CurrentChore> _current = const [];
@@ -231,6 +238,29 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       if (mounted) setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
+  }
+
+  @override
+  void didUpdateWidget(ChoresScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.item == old.item || widget.item == null) return;
+    _linked = widget.item;
+    _openLinked();
+  }
+
+  /// Opens what a link asked for, once the chore and the household's people
+  /// are there; afterwards the address is the tab's own again, so that the
+  /// next link to it is a new one.
+  void _openLinked() {
+    final id = _linked;
+    if (id == null || _people.living.isEmpty || _turn(id) == null) return;
+    _linked = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await _openTurn(id);
+      if (!mounted || widget.item != id) return;
+      Router.neglect(context, () => context.goNamed('chores'));
+    });
   }
 
   @override
@@ -419,6 +449,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         _members = members;
         _people = ChorePeople.of(members, me: me);
       });
+      _openLinked();
     } catch (_) {
       // Never read here: the household is asked for it (_loadMembers).
     }
@@ -447,6 +478,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         _people = ChorePeople.of(members, me: _myUserId);
       });
       unawaited(_lookForThanks());
+      _openLinked();
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
@@ -496,6 +528,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       _noticeWeek(next, now);
     });
     unawaited(_lookForThanks());
+    _openLinked();
   }
 
   /// A chore made here has its id from the server now.

@@ -148,7 +148,7 @@ class ActivityRow extends StatelessWidget {
       case 'pinwall_post':
         context.pushNamed('pinwallBoard', queryParameters: {'note': entityId});
       case 'chore':
-        context.goNamed('chores');
+        context.goNamed('chores', queryParameters: {'item': entityId});
       case 'recipe':
         context.goNamed('recipes');
       case 'meal_plan':

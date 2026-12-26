@@ -62,8 +62,15 @@ Future<bool> navigateNotificationPayload(
   }
 
   switch (screen) {
+    // The one chore's turn opens over the tab; with several due, the tab
+    // says them all.
     case 'choreDetail':
-      open('chores');
+      open('chores', queryParameters: {
+        if (id != null &&
+            id.isNotEmpty &&
+            !'${payload['copy']}'.contains('chores_today'))
+          'item': id,
+      });
     // Money opens on the tab the notification is about; the item makes a
     // later notification switch the tab again while Money stays open.
     case 'expenseDetail':

@@ -405,7 +405,8 @@ function urlForPayload(d) {
   let query = {};
   switch (d.screen) {
     case 'listDetail':        path = id ? `/lists/${id}` : '/lists'; break;
-    case 'choreDetail':       path = '/chores'; break;
+    // One chore opens its turn over the tab; several, the tab.
+    case 'choreDetail':       path = '/chores'; if (!JSON.stringify(d.copy || '').includes('chores_today')) query = { item: id }; break;
     case 'expenseDetail':     path = '/money'; query = { tab: 'timeline', item: id }; break;
     case 'recipeDetail':      path = id ? `/recipes/${id}` : '/recipes'; break;
     case 'mealPlan':          path = '/recipes/meal-plan'; break;
