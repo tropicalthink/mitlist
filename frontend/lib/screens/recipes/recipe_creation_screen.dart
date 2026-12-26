@@ -1042,14 +1042,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         }
       },
       child: Scaffold(
-        appBar: MitlistAppBar(
-          title: Text(
-            widget.editing != null
-                ? l10n.recipeEditTitle
-                : l10n.recipeCreationTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+        appBar: MitlistAppBar.titleText(
+          widget.editing != null
+              ? l10n.recipeEditTitle
+              : l10n.recipeCreationTitle,
           leading: IconButton(
             icon: const AppIcon(name: 'xMark'),
             tooltip: l10n.commonClose,

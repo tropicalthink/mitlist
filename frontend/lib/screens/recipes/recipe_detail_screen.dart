@@ -382,12 +382,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       onPressed: _addToList,
     );
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(
-          l10n.recipeDetailTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+      appBar: MitlistAppBar.titleText(
+        l10n.recipeDetailTitle,
         actions: [
           if (mine)
             IconButton(

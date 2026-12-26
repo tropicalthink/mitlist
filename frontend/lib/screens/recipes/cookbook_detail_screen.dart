@@ -142,12 +142,8 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
         context.pop(_changed);
       },
       child: Scaffold(
-        appBar: MitlistAppBar(
-          title: Text(
-            _collection?.name ?? l10n.cookbooksTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+        appBar: MitlistAppBar.titleText(
+          _collection?.name ?? l10n.cookbooksTitle,
         ),
         body: _buildBody(),
         floatingActionButton: _isLoading || _error != null

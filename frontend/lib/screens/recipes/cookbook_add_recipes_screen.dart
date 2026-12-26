@@ -182,8 +182,8 @@ class _CookbookAddRecipesScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.cookbookAddRecipesSheetTitle),
+      appBar: MitlistAppBar.titleText(
+        l10n.cookbookAddRecipesSheetTitle,
         leading: MitlistBackButton(onPressed: () => context.pop(false)),
       ),
       body: _buildBody(),

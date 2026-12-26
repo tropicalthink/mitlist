@@ -140,8 +140,8 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.cookbooksTitle),
+      appBar: MitlistAppBar.titleText(
+        l10n.cookbooksTitle,
       ),
       body: _buildBody(),
       // Empty, the page's own button says the same.

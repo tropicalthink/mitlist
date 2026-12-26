@@ -425,12 +425,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(
-          l10n.notificationsAppBarTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+      appBar: MitlistAppBar.titleText(
+        l10n.notificationsAppBarTitle,
         actions: [
           // What to be told about lives one tap from what was told.
           IconButton(

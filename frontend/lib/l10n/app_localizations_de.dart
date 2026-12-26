@@ -5143,8 +5143,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Jemand anderes hat das geändert. Aktualisiere und versuche es erneut.';
 
   @override
-  String get errorNotFound =>
-      'Nicht gefunden. Es wurde möglicherweise gelöscht.';
+  String get errorNotFound => 'Nicht gefunden. Vielleicht wurde es gelöscht.';
 
   @override
   String get errorNoPermission => 'Du hast keine Berechtigung dafür.';

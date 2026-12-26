@@ -1,7 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter/material.dart' show EditableText, Scaffold;
 import 'package:flutter_test/flutter_test.dart';
 
 /// What can be wrong with a screen for someone who hears it or works it
@@ -279,3 +279,38 @@ Future<List<String>> fieldsReplacedByTyping(WidgetTester tester) async {
   }
   return replaced;
 }
+
+/// Words the screen breaks in the middle ("Benachrichtigun-gen" without its
+/// hyphen), as `word in "text"`: a word too long for its line is written
+/// smaller (WholeWords, FittingTitle) or gets a line of its own.
+List<String> brokenWords(WidgetTester tester) {
+  final found = <String>{};
+  void visit(RenderObject object) {
+    if (object is RenderParagraph && object.hasSize) {
+      final text = object.text.toPlainText();
+      for (final word
+          in RegExp(r'[\p{L}\p{N}]{5,}', unicode: true).allMatches(text)) {
+        final lines = {
+          for (final part in object.getBoxesForSelection(
+              TextSelection(baseOffset: word.start, extentOffset: word.end)))
+            part.top.round(),
+        };
+        if (lines.length > 1) found.add('${word[0]} in "$text"');
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  visit(tester.binding.renderViews.first);
+  return found.toList();
+}
+
+/// Bars at the foot of a page that take more than half of it.
+List<String> tallFootBars(WidgetTester tester) => [
+      for (final element in find.byType(Scaffold).evaluate())
+        if ((element.widget as Scaffold).bottomNavigationBar case final bar?)
+          for (final e in find.byWidget(bar).evaluate())
+            if (e.size case final size?)
+              if (size.height > (element.size?.height ?? 0) / 2)
+                '${bar.runtimeType} is ${size.height.round()} high',
+    ];

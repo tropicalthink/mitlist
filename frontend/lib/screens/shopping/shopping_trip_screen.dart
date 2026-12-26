@@ -1089,8 +1089,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (_groupId case final groupId?) ref.watch(boardMembersProvider(groupId));
 
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.shoppingTripAppBarTitle),
+      appBar: MitlistAppBar.titleText(
+        l10n.shoppingTripAppBarTitle,
         actions: [
           IconButton(
             icon: const AppIcon(name: 'storeOutline'),

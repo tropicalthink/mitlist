@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/spacing.dart';
+import 'whole_words.dart';
 
 enum AppEmptyStatePadding {
   sm,
@@ -63,14 +64,14 @@ class AppEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (title.isNotEmpty)
-              Text(
+              WholeWords(
                 title,
                 style: theme.textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
             if (description != null) ...[
               const SizedBox(height: MitlistSpacing.sm),
-              Text(
+              WholeWords(
                 description!,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

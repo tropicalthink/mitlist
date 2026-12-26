@@ -1329,8 +1329,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
     final allInWords = _allInWords;
 
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(l10n.mealPlanAppBarTitle),
+      appBar: MitlistAppBar.titleText(
+        l10n.mealPlanAppBarTitle,
       ),
       body: ReInkHost(
         groupId: groupId,

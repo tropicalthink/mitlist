@@ -35,6 +35,8 @@ class AppButtonPair extends StatelessWidget {
   Widget build(BuildContext context) {
     if (stacks(context)) {
       return Column(
+        // In a bar at the foot of a page: no more than they need.
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           primary,

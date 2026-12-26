@@ -43,6 +43,7 @@ import '../../widgets/recipe_row.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/app_divider.dart';
 import '../../utils/recipe_minutes.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 
 class RecipesScreen extends ConsumerStatefulWidget {
   const RecipesScreen({super.key});
@@ -751,13 +752,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
       },
     );
     return Scaffold(
-      appBar: MitlistAppBar(
+      appBar: MitlistAppBar.titleText(
+        l10n.recipeAppBarTitle,
         showHousehold: true,
-        title: Text(
-          l10n.recipeAppBarTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
         actions: [
           // How the recipes stand, where the lists keep it, too.
           if (_viewState == _ViewState.loaded && _needsFindingTools)
@@ -926,6 +923,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
                                 cooked[recipe.id] ?? _tally(recipe).count),
                         seed: patinaSeed(recipe.id),
                         style: RecipeRow.titleStyle(context),
+                        maxLines: InkStrikeText.linesFor(context),
                       ),
                       imageUrl: recipe.imageUrl,
                       showsPicture: pictures,

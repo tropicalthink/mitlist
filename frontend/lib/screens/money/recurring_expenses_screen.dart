@@ -291,7 +291,9 @@ class _RecurringExpensesScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: MitlistAppBar(title: Text(l10n.recurringAppBarTitle)),
+      appBar: MitlistAppBar.titleText(
+        l10n.recurringAppBarTitle,
+      ),
       body: _buildBody(),
       // The empty state carries its own add button; one is enough.
       floatingActionButton:

@@ -62,6 +62,7 @@ import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
+import '../../widgets/whole_words.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -600,10 +601,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                     AppIcon(name: iconName, size: 22, color: iconColor),
                     const SizedBox(width: MitlistSpacing.md),
                     Expanded(
-                      child: Text(
+                      child: WholeWords(
                         label,
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: rowStyle?.copyWith(fontWeight: FontWeight.w500),
                       ),
                     ),
