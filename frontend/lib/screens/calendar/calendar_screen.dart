@@ -1119,6 +1119,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // ── Month View ──────────────────────────────────────────────────────────
 
+  static const double _monthWidth = 560;
+
   Widget _buildMonthView() {
     final l10n = AppLocalizations.of(context)!;
     final daysInMonth =
@@ -1136,23 +1138,28 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           onPrevious: _prevMonth,
           onNext: _nextMonth,
         ),
-        // Weekday headers
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          child: Row(
-            children: _weekdayHeaders(l10n)
-                .map((h) => Expanded(
-                      child: Center(
-                        child: Text(
-                          h,
-                          style: MitlistTypography.labelXSmall(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
+        // As wide as the days below, so each letter stands over its column.
+        ConstrainedBox(
+          key: const ValueKey('calendar-month-letters'),
+          constraints: const BoxConstraints(maxWidth: _monthWidth),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
+            child: Row(
+              children: _weekdayHeaders(l10n)
+                  .map((h) => Expanded(
+                        child: Center(
+                          child: Text(
+                            h,
+                            style: MitlistTypography.labelXSmall(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      ),
-                    ))
-                .toList(),
+                      ))
+                  .toList(),
+            ),
           ),
         ),
         const SizedBox(height: MitlistSpacing.sm),
@@ -1164,7 +1171,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(maxWidth: _monthWidth),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                         horizontal: MitlistSpacing.sm),

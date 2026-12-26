@@ -576,6 +576,33 @@ void main() {
         lessThanOrEqualTo(list.bottom));
   });
 
+  for (final width in [360.0, 900.0]) {
+    testWidgets('the month: each letter stands over its days at $width',
+        (tester) async {
+      await pumpCalendar(tester,
+          events: [todayEvent()], size: Size(width, 900));
+      await tester.tap(find.text('Month').first);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      double middle(Finder f) => tester.getCenter(f).dx;
+      final letters = [
+        for (final e in find
+            .descendant(
+                of: find.byKey(const ValueKey('calendar-month-letters')),
+                matching: find.byType(Text))
+            .evaluate())
+          middle(find.byWidget(e.widget)),
+      ]..sort();
+      final days = [for (var d = 8; d <= 14; d++) middle(find.text('$d'))]
+        ..sort();
+      expect(letters, hasLength(7));
+      for (var i = 0; i < 7; i++) {
+        expect(letters[i], moreOrLessEquals(days[i], epsilon: 0.5));
+      }
+    });
+  }
+
   testWidgets('back from the month, the week opens on today again',
       (tester) async {
     await pumpCalendar(tester,
