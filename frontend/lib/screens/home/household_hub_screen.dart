@@ -1028,6 +1028,14 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
                                             const <GroupMemberProfile>[])
                                           m.userId,
                                       ],
+                                      letters: badgeLetters({
+                                        for (final m in ref
+                                                .watch(boardMembersProvider(
+                                                    _resolvedGroupId!))
+                                                .valueOrNull ??
+                                            const <GroupMemberProfile>[])
+                                          m.userId: m.displayName,
+                                      }),
                                       former: {
                                         for (final m in ref
                                                 .watch(boardMembersProvider(

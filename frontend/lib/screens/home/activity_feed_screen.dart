@@ -22,6 +22,7 @@ import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../utils/member_names.dart';
 
 /// Lines per page of the whole feed.
 const activityFeedPageSize = 30;
@@ -171,7 +172,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         ? const <GroupMemberProfile>[]
         : ref.watch(boardMembersProvider(groupId)).valueOrNull ??
             const <GroupMemberProfile>[];
-    final roster = [for (final m in members) m.userId];
+    final names = {for (final m in members) m.userId: m.displayName};
     _former = {
       for (final m in members)
         if (!m.isActive) m.userId,
@@ -186,13 +187,14 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
           ? const Center(child: AppSpinner())
           : AppRefresh(
               onRefresh: _load,
-              child: _body(context, l10n, roster),
+              child: _body(context, l10n, names),
             ),
     );
   }
 
   Widget _body(
-      BuildContext context, AppLocalizations l10n, List<String> roster) {
+      BuildContext context, AppLocalizations l10n, Map<String, String> names) {
+    final letters = badgeLetters(names);
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     const padding = EdgeInsets.all(MitlistSpacing.md);
@@ -229,7 +231,8 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
               child: ActivityRow(
                 item: _events[i],
                 currentUserId: _me,
-                roster: roster,
+                roster: names.keys,
+                letters: letters,
                 former: _former,
               ),
             ),

@@ -109,10 +109,10 @@ void main() {
     expect(find.text('Sam is shopping now'), findsOneWidget);
     final badge = tester.widget<MemberBadge>(find.byType(MemberBadge));
     expect(badge.userId, 'sam');
-    expect(badge.initials, 'SB');
+    expect(badge.initials, 'S');
     // A screen reader reads the words; the badge is decoration.
     expect(find.bySemanticsLabel('Sam is shopping now'), findsOneWidget);
-    expect(find.bySemanticsLabel('SB'), findsNothing);
+    expect(find.bySemanticsLabel('S'), findsNothing);
     semantics.dispose();
   });
 

@@ -102,6 +102,8 @@ class ListPeopleLine extends ConsumerWidget {
     }
     final scheme = Theme.of(context).colorScheme;
     final ids = [for (final m in roster) m.userId];
+    final letters =
+        badgeLetters({for (final m in roster) m.userId: m.displayName});
     final sentence =
         startedLine(l10n, items: items, roster: roster, meId: meId, now: at);
     final shown = roster.take(5).toList();
@@ -143,7 +145,7 @@ class ListPeopleLine extends ConsumerWidget {
                           size: size,
                           child: MemberBadge(
                             userId: m.userId,
-                            initials: memberInitial(m.displayName),
+                            initials: letters[m.userId]!,
                             roster: ids,
                           ),
                         ),
@@ -659,7 +661,11 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
           pictures: pictures,
           leading: MemberBadge(
             userId: userId,
-            initials: memberInitial(member?.displayName ?? who),
+            initials: badgeLetters({
+                  for (final m in roster ?? const <GroupMemberProfile>[])
+                    m.userId: m.displayName,
+                })[userId] ??
+                memberInitial(who),
             roster: [for (final m in roster ?? const []) m.userId],
           ),
           text: added == null

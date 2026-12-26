@@ -16,7 +16,8 @@ class ChorePeople {
     required this.fullNames,
     this.living = const [],
     this.former = const {},
-  }) : names = shortMemberNames(fullNames);
+  })  : names = shortMemberNames(fullNames),
+        _letters = badgeLetters(fullNames);
 
   /// The household's [members], as [me] sees them.
   factory ChorePeople.of(
@@ -43,6 +44,7 @@ class ChorePeople {
   final String? me;
   final Map<String, String> fullNames;
   final Map<String, String> names;
+  final Map<String, String> _letters;
 
   /// Who lives there now, the reader first.
   final List<String> living;
@@ -60,15 +62,7 @@ class ChorePeople {
       isMe(id) ? l10n.activityYou : names[id] ?? l10n.choreLedgerSomeone;
 
   /// The letter, or two, a badge shows.
-  String initials(String? id) => switch (names[id]) {
-        final String name when name.trim().isNotEmpty => name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((w) => firstLetter(w))
-            .join(),
-        _ => '?',
-      };
+  String initials(String? id) => _letters[id] ?? '?';
 }
 
 /// How the turn moves on between people ("Take turns").

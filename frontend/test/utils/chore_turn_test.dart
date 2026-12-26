@@ -67,7 +67,10 @@ CurrentChore _chore({
       nextAssigneeUserId: next,
       marks: did == null
           ? null
-          : [for (final (by, ago) in did) TimeDone(by: by, on: dateOnly(_day(-ago)))],
+          : [
+              for (final (by, ago) in did)
+                TimeDone(by: by, on: dateOnly(_day(-ago)))
+            ],
     );
 
 ChoreTurn _turn(CurrentChore c) => ChoreTurn.of(c, me: 'me', now: _now);
@@ -178,7 +181,7 @@ void main() {
 
   test('a turn says why it is whose it is', () {
     String? why(CurrentChore c) => choreWhyWords(en, _turn(c), _people());
-    expect(why(_chore(did: const [('ana', 7)])), en.choreWhyRoundYou('Ana'));
+    expect(why(_chore(did: const [('ana', 7)])), en.choreWhyRoundYou);
     expect(why(_chore(type: 'who-least-did-first')), en.choreWhyLeastYou);
     expect(why(_chore(who: 'ana', people: const ['ana'])),
         en.choreWhyAlways('Ana'));

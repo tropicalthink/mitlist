@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/activity_models.dart';
 import '../../theme/spacing.dart';
 import '../../utils/hub_helpers.dart';
+import '../../utils/member_names.dart';
 import '../alert.dart';
 import '../app_button.dart';
 import '../member_badge.dart';
@@ -20,6 +21,7 @@ class ActivityWall extends StatelessWidget {
     required this.activityError,
     this.currentUserId,
     this.roster = const [],
+    this.letters = const {},
     this.former = const {},
     this.onSeeAll,
   });
@@ -34,6 +36,9 @@ class ActivityWall extends StatelessWidget {
   /// The household's member ids, so each person wears the colour they have
   /// on Money and the calendar ([MemberColors]).
   final Iterable<String> roster;
+
+  /// What each person's badge says ([badgeLetters]).
+  final Map<String, String> letters;
 
   /// Who no longer lives there: their lines keep their colour, faded.
   final Set<String> former;
@@ -97,6 +102,7 @@ class ActivityWall extends StatelessWidget {
                   item: activities[i],
                   currentUserId: currentUserId,
                   roster: roster,
+                  letters: letters,
                   former: former,
                 ),
               ],
@@ -115,12 +121,16 @@ class ActivityRow extends StatelessWidget {
     required this.item,
     this.currentUserId,
     required this.roster,
+    this.letters = const {},
     this.former = const {},
   });
 
   final ActivityLogModel item;
   final String? currentUserId;
   final Iterable<String> roster;
+
+  /// What each person's badge says ([badgeLetters]).
+  final Map<String, String> letters;
 
   /// Who no longer lives there: their badge stays, faded (plan 072).
   final Set<String> former;
@@ -167,10 +177,12 @@ class ActivityRow extends StatelessWidget {
           children: [
             MemberBadge(
               userId: item.userId ?? '',
-              // The person's own initials, also on the reader's rows ("You").
-              initials: avatarInitials(item.userName?.trim().isNotEmpty == true
-                  ? item.userName!
-                  : userLabel),
+              // From the person's own name, also on the reader's rows
+              // ("You").
+              initials: letters[item.userId] ??
+                  firstLetter(item.userName?.trim().isNotEmpty == true
+                      ? item.userName!
+                      : userLabel),
               roster: roster,
               size: MitlistSpacing.space9,
               faded: former.contains(item.userId),

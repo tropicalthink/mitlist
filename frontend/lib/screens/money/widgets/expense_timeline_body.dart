@@ -18,7 +18,7 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/list_entrance.dart';
 import '../../../widgets/member_badge.dart';
-import '../../../utils/hub_helpers.dart' show avatarInitials;
+import '../../../utils/member_names.dart' show firstLetter;
 import '../../../widgets/spinner.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
@@ -251,7 +251,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                       child: _ExpenseRow(
                         expense: expense,
                         initials: widget.initials[expense.payerId] ??
-                            avatarInitials(expense.payer),
+                            firstLetter(expense.payer),
                         roster: widget.roster,
                         badgePending: widget.badgesPending,
                         faded: widget.former.contains(expense.payerId),

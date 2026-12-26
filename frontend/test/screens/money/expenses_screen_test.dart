@@ -252,13 +252,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('Groceries'), findsOneWidget);
-      expect(badges(), known ? [('TU', 3)] : isEmpty);
+      expect(badges(), known ? [('T', 3)] : isEmpty);
 
       live.complete();
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(badges(), [('TU', 3)]);
+      expect(badges(), [('T', 3)]);
       expect(tester.takeException(), isNull);
     });
   }
