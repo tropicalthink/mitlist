@@ -23,6 +23,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/row_group.dart';
 import '../../widgets/load_error_state.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/skeleton.dart';
 
 /// What a former member still has of a household (D-82): their money. The
@@ -217,6 +218,7 @@ class _FormerHouseholdMoneyScreenState
             const SizedBox(height: MitlistSpacing.md),
             if (_error != null && money == null)
               LoadErrorState(
+                paddingPreset: AppEmptyStatePadding.md,
                 message: friendlyErrorMessage(_error!, l10n),
                 onRetry: _load,
               )

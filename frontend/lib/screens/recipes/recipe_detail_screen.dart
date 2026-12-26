@@ -523,7 +523,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       children: [
         const AppSkeleton(width: double.infinity, height: 32),
         const SizedBox(height: MitlistSpacing.md),
-        const AppSkeleton(width: 160, height: 16),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppSkeleton(width: 160, height: 16),
+        ),
         const SizedBox(height: MitlistSpacing.lg),
         for (var i = 0; i < 6; i++) const RowSkeleton(),
       ],

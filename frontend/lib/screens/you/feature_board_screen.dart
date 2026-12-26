@@ -223,6 +223,7 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
               )
             else if (_error != null)
               LoadErrorState(
+                paddingPreset: AppEmptyStatePadding.md,
                 title: l10n.featureBoardLoadFailed,
                 onRetry: _load,
               )

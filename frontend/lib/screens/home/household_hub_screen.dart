@@ -31,7 +31,6 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../moments/moment_director.dart';
-import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
 import '../../widgets/fitting_title.dart';
@@ -959,28 +958,24 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
-            ? ScreenErrorShown(
-                child: LoadErrorState(
-                  title: l10n.hubLoadErrorTitle,
-                  onRetry: () {
-                    setState(() {
-                      _isLoading = true;
-                      _error = null;
-                    });
-                    _resolveAndLoad();
-                  },
-                ),
+            ? LoadErrorState(
+                title: l10n.hubLoadErrorTitle,
+                onRetry: () {
+                  setState(() {
+                    _isLoading = true;
+                    _error = null;
+                  });
+                  _resolveAndLoad();
+                },
               )
             // No household: _resolveAndLoad already sent us to the board
             // setup flow; keep the skeleton up while the redirect lands.
             : _resolvedGroupId == null
                 ? const HubSkeleton()
                 : _error != null
-                    ? ScreenErrorShown(
-                        child: LoadErrorState(
-                          title: l10n.hubLoadErrorTitle,
-                          onRetry: _loadData,
-                        ),
+                    ? LoadErrorState(
+                        title: l10n.hubLoadErrorTitle,
+                        onRetry: _loadData,
                       )
                     : AppRefresh(
                         onRefresh: _onRefresh,

@@ -2231,6 +2231,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     }
     if (_error != null) {
       return withChoices(LoadErrorState(
+        paddingPreset: AppEmptyStatePadding.md,
         title: l10n.mealPlanCouldNotLoadRecipes,
         message: _error,
         onRetry: _load,

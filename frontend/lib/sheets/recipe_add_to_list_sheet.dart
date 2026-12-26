@@ -541,6 +541,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     if (_error != null) {
       return LoadErrorState(
+        paddingPreset: AppEmptyStatePadding.md,
         message: _error,
         onRetry: _load,
       );

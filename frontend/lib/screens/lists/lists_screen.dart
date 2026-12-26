@@ -29,7 +29,6 @@ import '../../utils/friendly_error.dart';
 import '../../utils/home_summary.dart' show listLastTouched;
 import '../../moments/moment_director.dart';
 import '../../widgets/fitting_title.dart';
-import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -735,9 +734,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
               physics: const AlwaysScrollableScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: ScreenErrorShown(
-                  child: LoadErrorState(message: _error, onRetry: _loadLists),
-                ),
+                child: LoadErrorState(message: _error, onRetry: _loadLists),
               ),
             );
           },

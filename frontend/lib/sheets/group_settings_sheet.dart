@@ -1058,7 +1058,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ),
         // Somebody always lives here: with nobody known, they are still on
         // their way or did not come.
-        if (active.isEmpty)
+        if (active.isEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
           _membersFailed
               ? WordsWithButton(
                   words: Text(
@@ -1074,6 +1075,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
                   ),
                 )
               : const Column(children: [RowSkeleton(), RowSkeleton()]),
+        ],
         if (active.length > kHouseholdSizeNote) ...[
           const SizedBox(height: MitlistSpacing.xs),
           Text(

@@ -363,6 +363,7 @@ class _NotificationPreferencesScreenState
                 children: [
                   if (_error != null)
                     LoadErrorState(
+                      paddingPreset: AppEmptyStatePadding.md,
                       title: l10n.notifPrefFailedLoad,
                       message: _error,
                       onRetry: _load,

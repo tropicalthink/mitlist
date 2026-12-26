@@ -59,6 +59,7 @@ import '../whole_words.dart';
 import '../app_button_pair.dart';
 import '../../moments/pieces/ink_strike_text.dart';
 import '../skeleton.dart';
+import '../load_error_state.dart';
 
 /// At most this many rows wait in the card; the rest live on their tabs.
 @visibleForTesting
@@ -165,7 +166,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // Chores, money and lists decide the card; wait for their caches.
     final core = [chores, finance, lists];
     if (core.any((a) => a.hasError && !a.hasValue)) {
-      return _LoadError(onRetry: _retry);
+      return ScreenErrorShown(child: _LoadError(onRetry: _retry));
     }
     // Just signed in on this device: with no balance saved yet, "All caught
     // up" would stand over a debt that is still on its way.
@@ -425,7 +426,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       }
       // Never read here, and it did not come: that is not an empty household.
       if (sync == InitialSyncStatus.failed && finance.value == null) {
-        return _LoadError(onRetry: _retry);
+        return ScreenErrorShown(child: _LoadError(onRetry: _retry));
       }
       if (!counted || unread) return null;
       // Someone who does not use lists starts in the first tab they do use.
