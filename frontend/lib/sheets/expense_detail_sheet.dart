@@ -28,6 +28,8 @@ import '../l10n/app_localizations.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/attachment_image.dart';
 import '../widgets/pending_photo_tile.dart';
+import '../widgets/link_row.dart';
+import '../widgets/row_group.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
   const ExpenseDetailSheet({
@@ -351,21 +353,21 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
     final action = await showAppBottomSheet<String>(
       context: context,
       title: l10n.expenseDetailReceipt,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
+      body: RowGroup(
         children: [
-          ListTile(
-            leading: const AppIcon(name: 'openInFull'),
-            title: Text(l10n.expenseDetailView),
+          LinkRow(
+            icon: 'openInFull',
+            label: l10n.expenseDetailView,
+            chevron: false,
             onTap: () => Navigator.of(context).pop('view'),
           ),
-          ListTile(
-            leading: const AppIcon(name: 'minusCircleOutline'),
-            title: Text(
-                _removing ? l10n.expenseDetailRemoving : l10n.commonRemove),
+          LinkRow(
+            icon: 'trash',
+            label: _removing ? l10n.expenseDetailRemoving : l10n.commonRemove,
+            color: Theme.of(context).colorScheme.error,
+            chevron: false,
             onTap: _removing ? null : () => Navigator.of(context).pop('remove'),
           ),
-          const SizedBox(height: MitlistSpacing.sm),
         ],
       ),
     );

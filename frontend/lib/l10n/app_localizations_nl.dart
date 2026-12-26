@@ -906,9 +906,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationTitle => 'Nieuw recept';
 
   @override
-  String get recipeCreationStartHeadline => 'Begin je recept';
-
-  @override
   String get recipeCreationMoreDetails => 'Meer details';
 
   @override
@@ -2953,9 +2950,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get scanReviewAddToWhichList => 'Aan welke lijst toevoegen?';
-
-  @override
-  String get scanReviewNewListOption => 'Nieuwe lijst…';
 
   @override
   String get scanReviewScannedList => 'Gescande lijst';
@@ -5765,9 +5759,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get featureBoardAdd => 'Verzoek toevoegen';
 
   @override
-  String get featureBoardIntroTitle => 'Gebouwd met jouw ideeën';
-
-  @override
   String get featureBoardIntroBody =>
       'Stem op de ideeën die je het liefst wilt, meld wat kapot is en volg waar we aan werken.';
 
@@ -6582,10 +6573,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get mealPlanImportRecipe => 'Importeren via een link';
-
-  @override
-  String get calendarLongPressHint =>
-      'Houd in de maandweergave een dag ingedrukt om er iets aan toe te voegen.';
 
   @override
   String get emptyStateSuggestionsTitle => 'Of begin met een van deze';
@@ -10523,4 +10510,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notifPrefAppBarTitle => 'Push en e-mail';
+
+  @override
+  String get shoppingTripOtherLists => 'Op andere lijsten';
 }

@@ -212,7 +212,6 @@
   "cookbookRecipesAdded": "{count, plural, =1{{count} Rezept hinzugefügt} other{{count} Rezepte hinzugefügt}}",
   "recipeRatingLabel": "{rating} ({count})",
   "recipeCreationTitle": "Neues Rezept",
-  "recipeCreationStartHeadline": "Womit fängst du an?",
   "recipeCreationMoreDetails": "Weitere Angaben",
   "recipeCreationImportURL": "Link oder Rezept einfügen",
   "recipeCreationImportURLDesc": "Füge einen Link, eine Videobeschreibung oder ein Rezept ein, das dir jemand geschickt hat",
@@ -840,7 +839,6 @@
   "scanReviewIgnored": "Weggelassen",
   "scanReviewNewList": "Neue Liste",
   "scanReviewAddToWhichList": "Zu welcher Liste hinzufügen?",
-  "scanReviewNewListOption": "Neue Liste…",
   "scanReviewScannedList": "Gescannte Liste",
   "scanReviewCreateList": "Liste erstellen",
   "scanReviewRemoveItem": "{item} entfernen",
@@ -1888,7 +1886,6 @@
   "featureBoardBannerBody": "Sieh, woran wir arbeiten, schlag Ideen vor und stimme für die Funktionen, die dir wichtig sind.",
   "featureBoardBannerAction": "Ideensammlung öffnen",
   "featureBoardAdd": "Anfrage hinzufügen",
-  "featureBoardIntroTitle": "Mit deinen Ideen entwickelt",
   "featureBoardIntroBody": "Stimme für deine wichtigsten Ideen, melde Fehler und verfolge, woran wir arbeiten.",
   "featureBoardLoadFailed": "Die Ideensammlung konnte nicht geladen werden",
   "featureBoardTryAgain": "Prüfe deine Verbindung und versuche es erneut.",
@@ -2153,7 +2150,6 @@
   "shoppingTripCreateList": "Einkaufsliste erstellen",
   "mealPlanAddRecipe": "Rezept hinzufügen",
   "mealPlanImportRecipe": "Aus einem Link importieren",
-  "calendarLongPressHint": "In der Monatsansicht einen Tag lange drücken, um dort etwas hinzuzufügen.",
   "emptyStateSuggestionsTitle": "Oder fang mit einem dieser Vorschläge an",
   "choreGuessedFromName": "Aus dem Namen: {what}",
   "choreEffortLabel": "Aufwand",
@@ -3171,5 +3167,6 @@
   "accountExportExpenses": "Ausgaben",
   "memberMenuLabel": "Mehr zu {name}",
   "memberStayMenu": "Letzten Tag festlegen",
-  "notifPrefAppBarTitle": "Push und E-Mail"
+  "notifPrefAppBarTitle": "Push und E-Mail",
+  "shoppingTripOtherLists": "Auf anderen Listen"
 }

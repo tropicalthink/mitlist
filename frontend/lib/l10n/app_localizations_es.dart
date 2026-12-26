@@ -262,7 +262,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubInviteToHousehold => 'Invitar al hogar';
 
   @override
-  String get hubHouseholdSettings => 'Configuración del hogar';
+  String get hubHouseholdSettings => 'Ajustes del hogar';
 
   @override
   String get hubQuickAdd => 'Añadir rápido';
@@ -892,9 +892,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeCreationTitle => 'Nueva receta';
-
-  @override
-  String get recipeCreationStartHeadline => 'Empieza tu receta';
 
   @override
   String get recipeCreationMoreDetails => 'Más detalles';
@@ -2946,9 +2943,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get scanReviewAddToWhichList => '¿Añadir a qué lista?';
-
-  @override
-  String get scanReviewNewListOption => 'Nueva lista…';
 
   @override
   String get scanReviewScannedList => 'Lista escaneada';
@@ -5749,9 +5743,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureBoardAdd => 'Añadir una solicitud';
 
   @override
-  String get featureBoardIntroTitle => 'Creado con tus ideas';
-
-  @override
   String get featureBoardIntroBody =>
       'Vota las ideas que más quieres, informa de lo que falla y sigue en qué estamos trabajando.';
 
@@ -6563,10 +6554,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mealPlanImportRecipe => 'Importar desde un enlace';
-
-  @override
-  String get calendarLongPressHint =>
-      'En la vista Mes, mantén pulsado un día para añadir algo en él.';
 
   @override
   String get emptyStateSuggestionsTitle => 'O empieza con una de estas';
@@ -10518,4 +10505,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifPrefAppBarTitle => 'Push y correo';
+
+  @override
+  String get shoppingTripOtherLists => 'En otras listas';
 }

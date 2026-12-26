@@ -33,7 +33,6 @@ import '../../utils/recipe_inference.dart';
 import '../../utils/recipe_ingredient_sections.dart';
 import '../../utils/recipe_nutrition.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
@@ -47,6 +46,8 @@ import '../../widgets/recipe_import_queue_listener.dart';
 import '../../models/recipe_edit_start.dart';
 import '../scanner/document_photo_reader.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 /// The title a server before the fix sends for a page without one ("Untitled
 /// Recipe" from v1.0.5). Read as no title, in any case, so the recipe is
@@ -1070,7 +1071,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                   duration: MitlistAnimations.resolve(
                       context, MitlistAnimations.fast),
                   child: mode == null
-                      ? _buildChooser(colorScheme)
+                      ? _buildChooser()
                       : _buildForm(colorScheme, mode),
                 ),
               ),
@@ -1092,44 +1093,27 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
 
   /// Three ways in, none picked for the person: preselecting the link left a
   /// newcomer facing an empty URL field and two buttons that did nothing.
-  Widget _buildChooser(ColorScheme colorScheme) {
+  Widget _buildChooser() {
     final l10n = AppLocalizations.of(context)!;
-    return Column(
+    return RowGroup(
       key: const ValueKey('chooser'),
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.recipeCreationStartHeadline,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.lg),
-        _buildEntryOption(
-          colorScheme: colorScheme,
+        LinkRow(
           icon: 'editNote',
-          title: l10n.recipeCreationTypeItIn,
+          label: l10n.recipeCreationTypeItIn,
           subtitle: l10n.recipeCreationTypeItInDesc,
-          selected: false,
           onTap: _isSaving ? null : () => _choose(_RecipeEntryMode.manual),
         ),
-        const SizedBox(height: MitlistSpacing.sm),
-        _buildEntryOption(
-          colorScheme: colorScheme,
+        LinkRow(
           icon: 'link',
-          title: l10n.recipeCreationImportURL,
+          label: l10n.recipeCreationImportURL,
           subtitle: l10n.recipeCreationImportURLDesc,
-          selected: false,
           onTap: _isSaving ? null : () => _choose(_RecipeEntryMode.url),
         ),
-        const SizedBox(height: MitlistSpacing.sm),
-        _buildEntryOption(
-          colorScheme: colorScheme,
+        LinkRow(
           icon: 'camera',
-          title: l10n.recipeCreationFromPhoto,
+          label: l10n.recipeCreationFromPhoto,
           subtitle: l10n.recipeCreationFromPhotoDesc,
-          selected: false,
           onTap: _isSaving ? null : _readFromPhoto,
         ),
       ],
@@ -1531,82 +1515,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           maxLines: 4,
         ),
       ],
-    );
-  }
-
-  Widget _buildEntryOption({
-    required ColorScheme colorScheme,
-    required String icon,
-    required String title,
-    required String subtitle,
-    required bool selected,
-    required VoidCallback? onTap,
-  }) {
-    return AppCard(
-      variant: selected ? AppCardVariant.outlined : AppCardVariant.soft,
-      tint: selected ? AppCardTint.primary : AppCardTint.neutral,
-      padding: AppCardPadding.md,
-      interactive: onTap != null,
-      onTap: onTap,
-      selected: selected,
-      child: Row(
-        children: [
-          Container(
-            width: MitlistSpacing.space11,
-            height: MitlistSpacing.space11,
-            decoration: BoxDecoration(
-              color: selected
-                  ? colorScheme.primaryContainer
-                  : colorScheme.surfaceContainerHighest,
-              border: Border.all(
-                color: selected ? colorScheme.primary : colorScheme.outline,
-                width: 2,
-              ),
-            ),
-            child: Center(
-              child: AppIcon(
-                name: icon,
-                size: 20,
-                color: selected
-                    ? MitlistTones.of(context).primaryText
-                    : colorScheme.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: selected
-                            ? MitlistTones.of(context).primaryText
-                            : colorScheme.onSurface,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: MitlistSpacing.xs),
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          if (selected)
-            AppIcon(
-                name: 'check',
-                size: 18,
-                color: MitlistTones.of(context).primaryText),
-        ],
-      ),
     );
   }
 

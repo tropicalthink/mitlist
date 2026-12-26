@@ -10,12 +10,13 @@ import '../../providers/weekly_summary_provider.dart';
 import '../../utils/week_story_text.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 /// The household's week in review, opened from the weekly digest notification.
 ///
@@ -116,54 +117,29 @@ class _WeeklySummaryBody extends StatelessWidget {
     }
 
     // The week as the Monday push tells it: what got done, what is coming.
-    // Plain lines in two quiet cards; no totals, streaks or percentages.
+    // Plain lines; no totals, streaks or percentages.
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(MitlistSpacing.md),
       children: [
-        _WeekSection(
+        RowGroup(
           title: l10n.weekStoryLastWeekHeader,
-          lines: done.isEmpty ? [l10n.weekStoryQuietWeek] : done,
+          children: [
+            for (final line in done.isEmpty ? [l10n.weekStoryQuietWeek] : done)
+              LinkRow(label: line),
+          ],
         ),
-        const SizedBox(height: MitlistSpacing.md),
-        _WeekSection(
+        const SizedBox(height: MitlistSpacing.xl),
+        RowGroup(
           title: l10n.weekStoryThisWeekHeader,
-          lines: ahead.isEmpty ? [l10n.weekStoryNothingAhead] : ahead,
+          children: [
+            for (final line
+                in ahead.isEmpty ? [l10n.weekStoryNothingAhead] : ahead)
+              LinkRow(label: line),
+          ],
         ),
         const SizedBox(height: MitlistSpacing.xl),
       ],
-    );
-  }
-}
-
-class _WeekSection extends StatelessWidget {
-  const _WeekSection({required this.title, required this.lines});
-
-  final String title;
-  final List<String> lines;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final divider = Theme.of(context).colorScheme.outlineVariant;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: textTheme.titleMedium),
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          for (var i = 0; i < lines.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: divider),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-              child: Text(lines[i], style: textTheme.bodyLarge),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

@@ -726,10 +726,6 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStartHeadline": "Begin je recept",
-  "@recipeCreationStartHeadline": {
-    "description": "Headline for recipe creation start"
-  },
   "recipeCreationMoreDetails": "Meer details",
   "@recipeCreationMoreDetails": {
     "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
@@ -2716,10 +2712,6 @@
   "@scanReviewAddToWhichList": {
     "description": "Bottom sheet title for list picker"
   },
-  "scanReviewNewListOption": "Nieuwe lijst…",
-  "@scanReviewNewListOption": {
-    "description": "Option to create a new list"
-  },
   "scanReviewScannedList": "Gescande lijst",
   "@scanReviewScannedList": {
     "description": "Default name for a scanned list"
@@ -4551,7 +4543,6 @@
   "featureBoardBannerBody": "Bekijk waar we aan werken, stel een idee voor en stem op belangrijke functies.",
   "featureBoardBannerAction": "Functiebord openen",
   "featureBoardAdd": "Verzoek toevoegen",
-  "featureBoardIntroTitle": "Gebouwd met jouw ideeën",
   "featureBoardIntroBody": "Stem op de ideeën die je het liefst wilt, meld wat kapot is en volg waar we aan werken.",
   "featureBoardLoadFailed": "Het functiebord kon niet worden geladen",
   "featureBoardTryAgain": "Controleer je verbinding en probeer het opnieuw.",
@@ -4824,7 +4815,6 @@
   "shoppingTripCreateList": "Boodschappenlijst maken",
   "mealPlanAddRecipe": "Recept toevoegen",
   "mealPlanImportRecipe": "Importeren via een link",
-  "calendarLongPressHint": "Houd in de maandweergave een dag ingedrukt om er iets aan toe te voegen.",
   "emptyStateSuggestionsTitle": "Of begin met een van deze",
   "choreGuessedFromName": "Uit de naam: {what}",
   "choreEffortLabel": "Moeite",
@@ -5842,5 +5832,6 @@
   "accountExportExpenses": "Uitgaven",
   "memberMenuLabel": "Meer over {name}",
   "memberStayMenu": "Laatste dag instellen",
-  "notifPrefAppBarTitle": "Push en e-mail"
+  "notifPrefAppBarTitle": "Push en e-mail",
+  "shoppingTripOtherLists": "Op andere lijsten"
 }

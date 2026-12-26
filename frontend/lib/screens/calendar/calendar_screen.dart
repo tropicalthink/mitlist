@@ -1371,8 +1371,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           Center(
             child: AppEmptyState(
               title: l10n.calendarNothingAhead,
-              description: '${l10n.calendarNothingAheadDesc}\n'
-                  '${l10n.calendarLongPressHint}',
+              description: l10n.calendarNothingAheadDesc,
               action: AppButton(
                 text: l10n.calendarAddChore,
                 icon: const AppIcon(name: 'plus'),
@@ -1385,7 +1384,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+      padding: const EdgeInsets.all(MitlistSpacing.md),
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: days.length,
       itemBuilder: (context, index) {
@@ -1555,7 +1554,7 @@ class _EmptyRange extends StatelessWidget {
     return Center(
       child: AppEmptyState(
         title: title,
-        description: '$description\n${l10n.calendarLongPressHint}',
+        description: description,
         action: AppButton(
           text: l10n.calendarAddChore,
           icon: const AppIcon(name: 'plus'),

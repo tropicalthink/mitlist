@@ -37,6 +37,7 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/day_heading.dart';
 import '../../widgets/row_group.dart';
 import '../../widgets/link_row.dart';
+import '../../widgets/chip.dart';
 
 /// What the owner picks for a calendar in one household: the first choice
 /// offered is busy only; "not shared" is the default.
@@ -1244,7 +1245,7 @@ class _CalendarShares extends StatelessWidget {
                     ),
                     const SizedBox(height: MitlistSpacing.xs),
                   ],
-                  ShareSegmentedChoice(
+                  ShareChoiceChips(
                     keyPrefix: 'share-${calendar.id}-${g.id}',
                     household: g.name,
                     value: shareChoiceOf(calendar, g.id),
@@ -1305,10 +1306,9 @@ String shareChoiceLabel(ShareChoice c, AppLocalizations l10n) => switch (c) {
       ShareChoice.none => l10n.sharedCalendarsShareNone,
     };
 
-/// Busy only / With titles / Not shared for one household, as one
-/// square segmented control (2px outline, the selected segment filled).
-class ShareSegmentedChoice extends StatelessWidget {
-  const ShareSegmentedChoice({
+/// Busy only / With titles / Not shared for one household.
+class ShareChoiceChips extends StatelessWidget {
+  const ShareChoiceChips({
     super.key,
     required this.keyPrefix,
     required this.household,
@@ -1326,55 +1326,23 @@ class ShareSegmentedChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: cs.outline),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, choice) in ShareChoice.values.indexed) ...[
-              if (i > 0)
-                VerticalDivider(width: 1, thickness: 1, color: cs.outline),
-              Expanded(
-                child: AppTap(
-                  selected: value == choice,
-                  label: '$household: ${shareChoiceLabel(choice, l10n)}',
-                  key: ValueKey('$keyPrefix-${choice.name}'),
-                  onTap: enabled
-                      ? () {
-                          if (value != choice) onChanged(choice);
-                        }
-                      : null,
-                  ink: true,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: MitlistSpacing.xs,
-                      vertical: MitlistSpacing.xs,
-                    ),
-                    color: value == choice ? cs.onSurface : null,
-                    child: Text(
-                      shareChoiceLabel(choice, l10n),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: value == choice ? cs.surface : cs.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return Wrap(
+      spacing: MitlistSpacing.sm,
+      runSpacing: MitlistSpacing.sm,
+      children: [
+        for (final choice in ShareChoice.values)
+          AppChip(
+            key: ValueKey('$keyPrefix-${choice.name}'),
+            label: shareChoiceLabel(choice, l10n),
+            semanticLabel: '$household: ${shareChoiceLabel(choice, l10n)}',
+            selected: value == choice,
+            onSelected: enabled
+                ? (_) {
+                    if (value != choice) onChanged(choice);
+                  }
+                : null,
+          ),
+      ],
     );
   }
 }

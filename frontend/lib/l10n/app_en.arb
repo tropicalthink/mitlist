@@ -1071,10 +1071,6 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStartHeadline": "Start your recipe",
-  "@recipeCreationStartHeadline": {
-    "description": "Headline for recipe creation start"
-  },
   "recipeCreationMoreDetails": "More details",
   "@recipeCreationMoreDetails": {
     "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
@@ -3653,10 +3649,6 @@
   "scanReviewAddToWhichList": "Add to which list?",
   "@scanReviewAddToWhichList": {
     "description": "Bottom sheet title for list picker"
-  },
-  "scanReviewNewListOption": "New list…",
-  "@scanReviewNewListOption": {
-    "description": "Option to create a new list"
   },
   "scanReviewScannedList": "Scanned list",
   "@scanReviewScannedList": {
@@ -7212,10 +7204,6 @@
   "@featureBoardAdd": {
     "description": "Action to create a feature-board request"
   },
-  "featureBoardIntroTitle": "Built with your input",
-  "@featureBoardIntroTitle": {
-    "description": "Feature-board introduction title"
-  },
   "featureBoardIntroBody": "Vote for ideas you want most, report what's broken, and follow along as we work on it.",
   "@featureBoardIntroBody": {
     "description": "Feature-board introduction body"
@@ -8230,10 +8218,6 @@
   "mealPlanImportRecipe": "Import from a link",
   "@mealPlanImportRecipe": {
     "description": "Meal plan recipe picker with no recipes: secondary button, import a recipe from a web link"
-  },
-  "calendarLongPressHint": "In Month view, long-press a day to add something on it.",
-  "@calendarLongPressHint": {
-    "description": "Calendar empty state: hint that long-pressing a day in the month view adds an item on that day"
   },
   "emptyStateSuggestionsTitle": "Or start with one of these",
   "@emptyStateSuggestionsTitle": {
@@ -12949,5 +12933,6 @@
   "memberStayMenu": "Set last day",
   "@memberStayMenu": {"description":"In the menu of a row in household settings: when this person moves out"},
   "notifPrefAppBarTitle": "Push and email",
-  "@notifPrefAppBarTitle": {"description":"Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox."}
+  "@notifPrefAppBarTitle": {"description":"Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox."},
+  "shoppingTripOtherLists": "On other lists"
 }

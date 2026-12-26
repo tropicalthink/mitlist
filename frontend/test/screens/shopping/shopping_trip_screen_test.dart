@@ -30,6 +30,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _gid = '11111111-1111-1111-1111-111111111111';
 const _l1 = '44444444-4444-4444-4444-444444444444';
+const _l2 = '55555555-5555-5555-5555-555555555555';
 
 /// Records what the trip tells the household ("shopping now").
 class _Presence implements ListService {
@@ -54,6 +55,9 @@ class _Repo implements ListRepository {
 
   /// Lines made here that have synced: their id then, their id now.
   final Map<String, String> synced = {};
+
+  @override
+  String resolveListId(String listId) => listId;
 
   @override
   String resolveItemId(String itemId) => synced[itemId] ?? itemId;
@@ -81,6 +85,15 @@ class _Repo implements ListRepository {
           createdAt: DateTime.utc(2026, 1, 1),
           updatedAt: DateTime.utc(2026, 1, 1),
         ),
+        if (items.containsKey(_l2))
+          ItemList(
+            id: _l2,
+            groupId: _gid,
+            name: 'Summer party',
+            type: 'shopping',
+            createdAt: DateTime.utc(2026, 6, 1),
+            updatedAt: DateTime.utc(2026, 6, 1),
+          ),
       ];
 
   @override
@@ -159,6 +172,8 @@ Future<_Repo> _open(WidgetTester tester,
     SyncScheduler? scheduler,
     int? milkPriceCents,
     List<ListItem>? items,
+    List<ListItem>? partyItems,
+    String? startListId,
     _Presence? presence,
     Locale? locale,
     double width = 390,
@@ -181,6 +196,7 @@ Future<_Repo> _open(WidgetTester tester,
           _item('a', 'Milk', priceCents: milkPriceCents),
           _item('b', 'Eggs'),
         ],
+    if (partyItems != null) _l2: partyItems,
   });
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -214,7 +230,7 @@ Future<_Repo> _open(WidgetTester tester,
       supportedLocales: AppLocalizations.supportedLocales,
       navigatorKey: navigator,
       home: navigator == null
-          ? const ShoppingTripScreen()
+          ? ShoppingTripScreen(startListId: startListId)
           : const Scaffold(body: Text('Home')),
     ),
   ));
@@ -246,6 +262,45 @@ double _top(WidgetTester tester, String name) =>
     tester.getTopLeft(find.text(name)).dy;
 
 void main() {
+  group('with several lists', () {
+    final party = [_item('p', 'Charcoal'), _item('q', 'Napkins')];
+
+    testWidgets('a trip started from one is that list, the others fold',
+        (tester) async {
+      final presence = _Presence();
+      await _open(tester,
+          partyItems: party, startListId: _l1, presence: presence);
+
+      expect(find.text('Milk'), findsOneWidget);
+      expect(find.text('Charcoal'), findsNothing);
+      expect(find.text('On other lists'), findsOneWidget);
+      expect(find.text('Summer party'), findsOneWidget);
+      expect(find.textContaining('/ 2'), findsOneWidget);
+      // Housemates hear of the list this person shops for, not of the party.
+      expect(presence.said.where((s) => s.contains(_l2)), isEmpty);
+
+      await tester.tap(find.text('Summer party'));
+      await _settle(tester);
+
+      expect(find.text('Charcoal'), findsOneWidget);
+      expect(find.text('On other lists'), findsNothing);
+      expect(find.textContaining('/ 4'), findsOneWidget);
+      expect(_top(tester, 'Milk'), lessThan(_top(tester, 'Charcoal')));
+    });
+
+    testWidgets('started from none, all are along, the last used first',
+        (tester) async {
+      await _open(tester, partyItems: party);
+      expect(find.text('On other lists'), findsNothing);
+      expect(_top(tester, 'Charcoal'), lessThan(_top(tester, 'Milk')));
+
+      // A tick on the other list does not swap them.
+      await tester.tap(find.text('Milk'));
+      await _settle(tester);
+      expect(_top(tester, 'Charcoal'), lessThan(_top(tester, 'Milk')));
+    });
+  });
+
   group('two people in one shop', () {
     late AppDatabase db;
     // A housemate's change lands in the device's copy of the list.

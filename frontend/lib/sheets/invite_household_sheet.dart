@@ -24,6 +24,7 @@ import '../l10n/app_localizations.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tap.dart';
 import '../widgets/spinner.dart';
+import '../widgets/app_button_pair.dart';
 
 class InviteHouseholdSheet extends ConsumerStatefulWidget {
   const InviteHouseholdSheet({super.key, required this.groupId});
@@ -326,39 +327,18 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
           const SizedBox(height: MitlistSpacing.md),
 
           // Action buttons
-          Row(
-            children: [
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: MitlistAnimations.resolve(
-                      context, MitlistAnimations.fast),
-                  child: AppButton(
-                    key: ValueKey(_copied),
-                    text:
-                        _copied ? l10n.sheetInviteCopied : l10n.sheetInviteCopy,
-                    icon: _copied
-                        ? const AppIcon(name: 'checkCircle', size: 18)
-                        : const AppIcon(name: 'copy', size: 18),
-                    onPressed: code.isEmpty ? null : _copyCode,
-                    variant: _copied
-                        ? AppButtonVariant.solid
-                        : AppButtonVariant.outline,
-                    color: _copied
-                        ? AppButtonColor.success
-                        : AppButtonColor.neutral,
-                  ),
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  variant: AppButtonVariant.outline,
-                  text: _isLoading ? l10n.inviteGenerating : l10n.inviteNewCode,
-                  isLoading: _isLoading,
-                  onPressed: _isLoading ? null : _createInvite,
-                ),
-              ),
-            ],
+          AppButtonPair(
+            secondary: AppButton(
+              variant: AppButtonVariant.outline,
+              text: _isLoading ? l10n.inviteGenerating : l10n.inviteNewCode,
+              isLoading: _isLoading,
+              onPressed: _isLoading ? null : _createInvite,
+            ),
+            primary: AppButton(
+              variant: AppButtonVariant.outline,
+              text: _copied ? l10n.sheetInviteCopied : l10n.sheetInviteCopy,
+              onPressed: code.isEmpty ? null : _copyCode,
+            ),
           ),
           const SizedBox(height: MitlistSpacing.sm),
           AppButton(

@@ -328,7 +328,7 @@ void main() {
 
     await tester.tap(find.text('Add 1 item to a list'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New list…'));
+    await tester.tap(find.text('New list'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).last, 'Weekend shop');

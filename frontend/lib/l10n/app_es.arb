@@ -214,7 +214,7 @@
   "@hubInviteToHousehold": {
     "description": "Button to invite someone to the household"
   },
-  "hubHouseholdSettings": "Configuración del hogar",
+  "hubHouseholdSettings": "Ajustes del hogar",
   "@hubHouseholdSettings": {
     "description": "Button to open household settings"
   },
@@ -725,10 +725,6 @@
   "recipeCreationTitle": "Nueva receta",
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
-  },
-  "recipeCreationStartHeadline": "Empieza tu receta",
-  "@recipeCreationStartHeadline": {
-    "description": "Headline for recipe creation start"
   },
   "recipeCreationMoreDetails": "Más detalles",
   "@recipeCreationMoreDetails": {
@@ -2716,10 +2712,6 @@
   "@scanReviewAddToWhichList": {
     "description": "Bottom sheet title for list picker"
   },
-  "scanReviewNewListOption": "Nueva lista…",
-  "@scanReviewNewListOption": {
-    "description": "Option to create a new list"
-  },
   "scanReviewScannedList": "Lista escaneada",
   "@scanReviewScannedList": {
     "description": "Default name for a scanned list"
@@ -4551,7 +4543,6 @@
   "featureBoardBannerBody": "Consulta en qué trabajamos, propón ideas y vota las funciones que más te importan.",
   "featureBoardBannerAction": "Abrir tablero",
   "featureBoardAdd": "Añadir una solicitud",
-  "featureBoardIntroTitle": "Creado con tus ideas",
   "featureBoardIntroBody": "Vota las ideas que más quieres, informa de lo que falla y sigue en qué estamos trabajando.",
   "featureBoardLoadFailed": "No se pudo cargar el tablero",
   "featureBoardTryAgain": "Comprueba tu conexión e inténtalo de nuevo.",
@@ -4824,7 +4815,6 @@
   "shoppingTripCreateList": "Crear una lista de la compra",
   "mealPlanAddRecipe": "Añadir una receta",
   "mealPlanImportRecipe": "Importar desde un enlace",
-  "calendarLongPressHint": "En la vista Mes, mantén pulsado un día para añadir algo en él.",
   "emptyStateSuggestionsTitle": "O empieza con una de estas",
   "choreGuessedFromName": "Por el nombre: {what}",
   "choreEffortLabel": "Esfuerzo",
@@ -5842,5 +5832,6 @@
   "accountExportExpenses": "Gastos",
   "memberMenuLabel": "Más sobre {name}",
   "memberStayMenu": "Fijar el último día",
-  "notifPrefAppBarTitle": "Push y correo"
+  "notifPrefAppBarTitle": "Push y correo",
+  "shoppingTripOtherLists": "En otras listas"
 }

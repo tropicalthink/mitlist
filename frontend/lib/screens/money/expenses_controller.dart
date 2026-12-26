@@ -157,10 +157,11 @@ class _Month implements ExpenseGroupDisplay {
   final List<ExpenseDisplay> expenses = [];
 
   @override
-  late final String label = (date.year == DateTime.now().year
-          ? DateFormat.MMMM()
-          : DateFormat.yMMMM())
-      .format(date);
+  late final String label = toBeginningOfSentenceCase(
+      (date.year == DateTime.now().year
+              ? DateFormat.MMMM()
+              : DateFormat.yMMMM())
+          .format(date));
 
   @override
   late final String total = formatCurrency(

@@ -9,7 +9,9 @@ import '../screens/shopping/shopping_trip_screen.dart';
 /// screen, so the router builds it directly.
 Widget listsPage(String name, GoRouterState state) => switch (name) {
       'lists' => const ListsScreen(),
-      'shoppingTrip' => const ShoppingTripScreen(),
+      'shoppingTrip' => ShoppingTripScreen(
+          startListId: state.uri.queryParameters['list'],
+        ),
       'shareTarget' => ShareTargetScreen(
           initialText: state.uri.queryParameters['text'],
         ),

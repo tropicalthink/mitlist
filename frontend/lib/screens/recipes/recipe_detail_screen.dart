@@ -415,43 +415,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   if (mine)
                     PopupMenuItem(
                       value: _RecipeMenuAction.edit,
-                      child: Row(
-                        children: [
-                          AppIcon(
-                              name: 'pencil',
-                              size: 18,
-                              color: scheme.onSurface),
-                          const SizedBox(width: MitlistSpacing.sm),
-                          Text(l10n.recipeDetailEdit),
-                        ],
-                      ),
+                      child: Text(l10n.recipeDetailEdit),
                     ),
                   PopupMenuItem(
                     value: _RecipeMenuAction.addToCookbook,
-                    child: Row(
-                      children: [
-                        AppIcon(
-                            name: 'squares2x2',
-                            size: 18,
-                            color: scheme.onSurface),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(l10n.recipeDetailAddToCookbook),
-                      ],
-                    ),
+                    child: Text(l10n.recipeDetailAddToCookbook),
                   ),
                   if (mine) ...[
                     const PopupMenuDivider(),
                     PopupMenuItem(
                       value: _RecipeMenuAction.delete,
-                      child: Row(
-                        children: [
-                          AppIcon(name: 'trash', size: 18, color: scheme.error),
-                          const SizedBox(width: MitlistSpacing.sm),
-                          Text(
-                            l10n.recipeDetailDeleteTooltip,
-                            style: TextStyle(color: scheme.error),
-                          ),
-                        ],
+                      child: Text(
+                        l10n.recipeDetailDeleteTooltip,
+                        style: TextStyle(color: scheme.error),
                       ),
                     ),
                   ],

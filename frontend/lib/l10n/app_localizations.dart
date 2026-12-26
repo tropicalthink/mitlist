@@ -1454,12 +1454,6 @@ abstract class AppLocalizations {
   /// **'New recipe'**
   String get recipeCreationTitle;
 
-  /// Headline for recipe creation start
-  ///
-  /// In en, this message translates to:
-  /// **'Start your recipe'**
-  String get recipeCreationStartHeadline;
-
   /// Recipe form: folds notes, times, servings, tags and nutrition away
   ///
   /// In en, this message translates to:
@@ -4741,12 +4735,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to which list?'**
   String get scanReviewAddToWhichList;
-
-  /// Option to create a new list
-  ///
-  /// In en, this message translates to:
-  /// **'New list…'**
-  String get scanReviewNewListOption;
 
   /// Default name for a scanned list
   ///
@@ -9257,12 +9245,6 @@ abstract class AppLocalizations {
   /// **'Add a request'**
   String get featureBoardAdd;
 
-  /// Feature-board introduction title
-  ///
-  /// In en, this message translates to:
-  /// **'Built with your input'**
-  String get featureBoardIntroTitle;
-
   /// Feature-board introduction body
   ///
   /// In en, this message translates to:
@@ -10588,12 +10570,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import from a link'**
   String get mealPlanImportRecipe;
-
-  /// Calendar empty state: hint that long-pressing a day in the month view adds an item on that day
-  ///
-  /// In en, this message translates to:
-  /// **'In Month view, long-press a day to add something on it.'**
-  String get calendarLongPressHint;
 
   /// Empty state: caption above tappable suggestion chips (common chores, common lists)
   ///
@@ -15878,6 +15854,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Push and email'**
   String get notifPrefAppBarTitle;
+
+  /// No description provided for @shoppingTripOtherLists.
+  ///
+  /// In en, this message translates to:
+  /// **'On other lists'**
+  String get shoppingTripOtherLists;
 }
 
 class _AppLocalizationsDelegate

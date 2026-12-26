@@ -48,7 +48,8 @@ class WeekDayHead extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final small = theme.textTheme.bodySmall?.copyWith(color: muted);
     final locale = Localizations.localeOf(context).toString();
-    final weekday = DateFormat.EEEE(locale).format(date);
+    final weekday =
+        toBeginningOfSentenceCase(DateFormat.EEEE(locale).format(date), locale);
     final dayOfMonth = DateFormat.MMMd(locale).format(date);
     final isToday = DateUtils.isSameDay(date, DateTime.now());
 

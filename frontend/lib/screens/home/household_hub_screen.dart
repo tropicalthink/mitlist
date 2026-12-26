@@ -62,7 +62,7 @@ import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
-import '../../widgets/whole_words.dart';
+import '../../widgets/link_row.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -539,8 +539,6 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
 
     final hubContext = context;
     final rowStyle = Theme.of(hubContext).textTheme.bodyMedium;
-    final iconColor =
-        rowStyle?.color ?? Theme.of(hubContext).colorScheme.onSurface;
 
     late BuildContext sheetContext;
 
@@ -586,30 +584,11 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
             required String label,
             required VoidCallback onTap,
           }) {
-            return AppTap(
+            return LinkRow(
+              icon: iconName,
               label: label,
+              chevron: false,
               onTap: onTap,
-              ink: true,
-              child: Container(
-                constraints:
-                    const BoxConstraints(minHeight: MitlistSpacing.space11),
-                padding: const EdgeInsets.symmetric(
-                  vertical: MitlistSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    AppIcon(name: iconName, size: 22, color: iconColor),
-                    const SizedBox(width: MitlistSpacing.md),
-                    Expanded(
-                      child: WholeWords(
-                        label,
-                        maxLines: 2,
-                        style: rowStyle?.copyWith(fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             );
           }
 

@@ -726,10 +726,6 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStartHeadline": "Commence ta recette",
-  "@recipeCreationStartHeadline": {
-    "description": "Headline for recipe creation start"
-  },
   "recipeCreationMoreDetails": "Plus de détails",
   "@recipeCreationMoreDetails": {
     "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
@@ -2716,10 +2712,6 @@
   "@scanReviewAddToWhichList": {
     "description": "Bottom sheet title for list picker"
   },
-  "scanReviewNewListOption": "Nouvelle liste…",
-  "@scanReviewNewListOption": {
-    "description": "Option to create a new list"
-  },
   "scanReviewScannedList": "Liste scannée",
   "@scanReviewScannedList": {
     "description": "Default name for a scanned list"
@@ -4551,7 +4543,6 @@
   "featureBoardBannerBody": "Découvre nos projets, propose une idée et vote pour les fonctionnalités qui comptent.",
   "featureBoardBannerAction": "Ouvrir le tableau",
   "featureBoardAdd": "Ajouter une demande",
-  "featureBoardIntroTitle": "Créé avec tes idées",
   "featureBoardIntroBody": "Vote pour tes idées préférées, signale ce qui ne va pas et suis ce sur quoi nous travaillons.",
   "featureBoardLoadFailed": "Impossible de charger le tableau",
   "featureBoardTryAgain": "Vérifie ta connexion et réessaie.",
@@ -4824,7 +4815,6 @@
   "shoppingTripCreateList": "Créer une liste de courses",
   "mealPlanAddRecipe": "Ajouter une recette",
   "mealPlanImportRecipe": "Importer depuis un lien",
-  "calendarLongPressHint": "En vue Mois, appuie longuement sur un jour pour y ajouter quelque chose.",
   "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci",
   "choreGuessedFromName": "D’après le nom : {what}",
   "choreEffortLabel": "Effort",
@@ -5842,5 +5832,6 @@
   "accountExportExpenses": "Dépenses",
   "memberMenuLabel": "Plus sur {name}",
   "memberStayMenu": "Fixer le dernier jour",
-  "notifPrefAppBarTitle": "Push et e-mail"
+  "notifPrefAppBarTitle": "Push et e-mail",
+  "shoppingTripOtherLists": "Sur d’autres listes"
 }

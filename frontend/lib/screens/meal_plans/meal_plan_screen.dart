@@ -74,6 +74,8 @@ import '../../widgets/recipe_row.dart';
 import '../../utils/recipe_minutes.dart';
 import '../../widgets/week_day_head.dart';
 import '../../widgets/period_bar.dart';
+import '../../widgets/servings_stepper.dart';
+import '../../widgets/link_row.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -2370,12 +2372,11 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
   /// Leftovers or eating out: a plain row, its words only.
   Widget _choiceTile(BuildContext context, _EntryChoice c) {
     final detail = c.detail;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: detail == null
-          ? null
-          : Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+    return LinkRow(
+      label: c.label,
+      subtitle: detail,
+      selected: _isSelected(c.entry),
+      chevron: false,
       trailing: _isSelected(c.entry)
           ? AppIcon(name: 'check', color: MitlistTones.of(context).primaryText)
           : null,
@@ -2532,25 +2533,9 @@ class _ServingsPickerSheetState extends State<_ServingsPickerSheet> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              icon: const AppIcon(name: 'minusCircleOutline'),
-              tooltip: l10n.mealPlanFewerServings,
-              onPressed:
-                  _servings > 1 ? () => setState(() => _servings--) : null,
-            ),
-            Text(
-              '$_servings',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            IconButton(
-              icon: const AppIcon(name: 'addCircleOutline'),
-              tooltip: l10n.mealPlanMoreServings,
-              onPressed: () => setState(() => _servings++),
-            ),
-          ],
+        ServingsStepper(
+          servings: _servings,
+          onChanged: (servings) => setState(() => _servings = servings),
         ),
         const SizedBox(height: MitlistSpacing.md),
         SizedBox(

@@ -19,6 +19,7 @@ class LinkRow extends StatelessWidget {
     this.subtitleLines = 3,
     this.trailing,
     this.button,
+    this.chevron = true,
     this.onTap,
     this.color,
     this.semanticsLabel,
@@ -45,6 +46,10 @@ class LinkRow extends StatelessWidget {
 
   /// Takes the chevron's place and is pressed for itself ("Done").
   final Widget? button;
+
+  /// Off in a sheet of things to do, where a row does something at once
+  /// instead of leading to a page.
+  final bool chevron;
 
   /// Null for a row that only says something.
   final VoidCallback? onTap;
@@ -124,7 +129,7 @@ class LinkRow extends StatelessWidget {
             else if (trailing != null) ...[
               const SizedBox(width: MitlistSpacing.sm),
               ExcludeFocus(child: trailing),
-            ] else if (onTap != null) ...[
+            ] else if (onTap != null && chevron) ...[
               const SizedBox(width: MitlistSpacing.sm),
               AppIcon(
                 name: switch (expanded) {

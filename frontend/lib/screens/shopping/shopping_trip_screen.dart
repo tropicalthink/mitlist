@@ -64,6 +64,8 @@ import '../../widgets/list/list_item_line.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../utils/connection_trouble.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
 
 /// An item's aisle for the selected store: a display name plus its shopping-path
 /// sort order (lower = earlier in the store).
@@ -88,7 +90,12 @@ final _tripCanonicalByWordsProvider =
     Provider<Map<String, String?>>((ref) => {});
 
 class ShoppingTripScreen extends ConsumerStatefulWidget {
-  const ShoppingTripScreen({super.key});
+  const ShoppingTripScreen({super.key, this.startListId});
+
+  /// The list the trip was started from: it is the trip. The household's
+  /// other lists stand folded under it until they are taken along. Null when
+  /// the trip was started from no list in particular: then all are along.
+  final String? startListId;
 
   @override
   ConsumerState<ShoppingTripScreen> createState() => _ShoppingTripScreenState();
@@ -100,6 +107,15 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   String? _error;
   final List<ItemList> _lists = [];
   final Map<String, List<ListItem>> _itemsByList = {};
+
+  /// Lists taken along on the way, beside the one the trip began with.
+  final Set<String> _taken = {};
+
+  /// How many lines are open on each list that is not along.
+  final Map<String, int> _aside = {};
+
+  /// The lists as they first stood: a tick must not move one.
+  final List<String> _order = [];
 
   /// Items ticked during this trip. Each tick is saved the moment it is made
   /// (the list, housemates and a killed app all see it); this set only keeps
@@ -407,17 +423,32 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     bool keepLoadingIfEmpty = false,
     bool onlyIfChanged = false,
   }) async {
-    final lists = (await repo.getListsByGroupOnce(groupId))
-        .where(_isTripList)
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final lists =
+        (await repo.getListsByGroupOnce(groupId)).where(_isTripList).toList();
     if (lists.isEmpty && keepLoadingIfEmpty) return false;
+    final rowsOf = {
+      for (final list in lists) list.id: await repo.getItemsByListOnce(list.id),
+    };
+    _putInOrder(lists, rowsOf);
+    final start = widget.startListId == null
+        ? null
+        : repo.resolveListId(widget.startListId!);
+    // A list that is gone since leaves the whole household's trip.
+    final along = lists.any((l) => l.id == start)
+        ? {start, for (final id in _taken) repo.resolveListId(id)}
+        : null;
+    final aside = <String, int>{};
     final itemsByList = <String, List<ListItem>>{};
     // Ticked by someone else while it was on this trip.
     final byOthers = <String>{}, onList = <String>{};
     final me = ref.read(currentUserIdProvider).valueOrNull;
     for (final list in lists) {
-      final rows = await repo.getItemsByListOnce(list.id);
+      final rows = rowsOf[list.id]!;
+      if (along != null && !along.contains(list.id)) {
+        final open = rows.where((i) => !i.checked).length;
+        if (open > 0) aside[list.id] = open;
+        continue;
+      }
       final mine = {for (final id in _checkedItemIds) repo.resolveItemId(id)};
       final onTrip = {
         for (final items in _itemsByList.values)
@@ -455,6 +486,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // one of them is told by the row alone.
     if (onlyIfChanged &&
         onList.isEmpty &&
+        mapEquals(aside, _aside) &&
         _shownOf(lists, itemsByList, byOthers) ==
             _shownOf(_lists, _itemsByList, _tickedByOthers) &&
         !itemsByList.values.any((items) =>
@@ -491,6 +523,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       _itemsByList
         ..clear()
         ..addAll(itemsByList);
+      _aside
+        ..clear()
+        ..addAll(aside);
       follow(_checkedItemIds);
       follow(_leaving);
       for (final id in [..._tickedAt.keys]) {
@@ -534,6 +569,61 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (itemsByList.isNotEmpty && !_tripFinished) _announcer.start();
     _followCache(repo, groupId);
     return lists.isNotEmpty;
+  }
+
+  /// The list the trip began with first, then the ones used last. Kept as it
+  /// first stood; a list that comes later goes to the end.
+  void _putInOrder(List<ItemList> lists, Map<String, List<ListItem>> rowsOf) {
+    DateTime touched(ItemList list) => [
+          list.updatedAt,
+          for (final row in rowsOf[list.id]!) row.updatedAt,
+        ].reduce((a, b) => a.isAfter(b) ? a : b);
+    int place(ItemList list) {
+      if (list.id == widget.startListId) return -1;
+      final at = _order.indexOf(list.id);
+      return at < 0 ? _order.length : at;
+    }
+
+    final lastUse = {for (final list in lists) list.id: touched(list)};
+    lists.sort((a, b) {
+      final byPlace = place(a).compareTo(place(b));
+      return byPlace != 0 ? byPlace : lastUse[b.id]!.compareTo(lastUse[a.id]!);
+    });
+    _order
+      ..clear()
+      ..addAll([for (final list in lists) list.id]);
+  }
+
+  Future<void> _takeAlong(String listId) async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    MomentDirector.of(context).touch();
+    _taken.add(listId);
+    final repo = await ref.read(listRepositoryProvider.future);
+    if (!mounted) return;
+    await _showCachedTrip(repo, groupId, _loadGuard.begin());
+  }
+
+  /// The household's other lists with something open, under the trip.
+  Widget _otherLists() {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md, MitlistSpacing.lg, MitlistSpacing.md, 0),
+      child: RowGroup(
+        title: l10n.shoppingTripOtherLists,
+        children: [
+          for (final MapEntry(key: id, value: open) in _aside.entries)
+            LinkRow(
+              key: ValueKey('trip-aside-$id'),
+              label: _listName(id),
+              value: l10n.listOpenCount(open),
+              expanded: false,
+              onTap: () => _takeAlong(id),
+            ),
+        ],
+      ),
+    );
   }
 
   /// A housemate's ticks arrive with their name for a moment, as on the list.
@@ -1160,12 +1250,12 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       );
     }
     if (_totalItems == 0) {
-      return Center(
-        child: AppEmptyState(
-          title: l10n.shoppingTripAllCaughtUp,
-          description: l10n.shoppingTripAllCaughtUpDesc,
-        ),
+      final done = AppEmptyState(
+        title: l10n.shoppingTripAllCaughtUp,
+        description: l10n.shoppingTripAllCaughtUpDesc,
       );
+      if (_aside.isEmpty) return Center(child: done);
+      return ListView(children: [done, _otherLists()]);
     }
 
     final storeId = ref.watch(selectedStoreIdProvider);
@@ -1177,8 +1267,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       onRefresh: _load,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        itemCount: _itemsByList.length,
+        itemCount: _itemsByList.length + (_aside.isEmpty ? 0 : 1),
         itemBuilder: (context, index) {
+          if (index == _itemsByList.length) return _otherLists();
           final listId = _itemsByList.keys.elementAt(index);
           final items = _itemsByList[listId]!;
           final listName = _listName(listId);
@@ -1213,8 +1304,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-      itemCount: groups.length + 1,
+      itemCount: groups.length + 1 + (_aside.isEmpty ? 0 : 1),
       itemBuilder: (context, index) {
+        if (index == groups.length + 1) return _otherLists();
         if (index == 0) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(

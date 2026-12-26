@@ -29,15 +29,14 @@ import '../utils/friendly_error.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
-import '../widgets/app_card.dart';
 import '../widgets/app_dropdown.dart';
-import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/item_icon.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/spinner.dart';
+import '../widgets/servings_stepper.dart';
 
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
@@ -561,39 +560,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: MitlistSpacing.md),
-        AppCard(
-          variant: AppCardVariant.outlined,
-          padding: AppCardPadding.md,
-          child: Row(
-            children: [
-              Text(l10n.recipeDetailServings,
-                  style: Theme.of(context).textTheme.bodyMedium),
-              const Spacer(),
-              IconButton(
-                icon: AppIcon(name: 'minusCircleOutline'),
-                tooltip: l10n.cookModeDecreaseServings,
-                onPressed:
-                    _servings > 1 ? () => setState(() => _servings--) : null,
-              ),
-              SizedBox(
-                width: 48,
-                child: Text(
-                  '$_servings',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: MitlistTypography.figure(
-                      color: Theme.of(context).colorScheme.onSurface),
-                ),
-              ),
-              IconButton(
-                icon: const AppIcon(name: 'addCircleOutline'),
-                tooltip: l10n.cookModeIncreaseServings,
-                onPressed:
-                    _servings < 99 ? () => setState(() => _servings++) : null,
-              ),
-            ],
-          ),
+        ServingsStepper(
+          servings: _servings,
+          onChanged: (servings) => setState(() => _servings = servings),
         ),
         const SizedBox(height: MitlistSpacing.md),
         if (_lists.isEmpty)

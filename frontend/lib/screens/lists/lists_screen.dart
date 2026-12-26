@@ -58,6 +58,7 @@ import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
 import '../../utils/on_screen.dart';
+import '../../widgets/row_group.dart';
 
 /// What the lists are ordered by, each kept in the settings as [saved] (1 was
 /// "oldest first", which put what nobody uses on top).
@@ -662,44 +663,17 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: _ListMenuAction.shoppingTrip,
-                    child: Row(
-                      children: [
-                        AppIcon(
-                            name: 'shoppingCart',
-                            size: 18,
-                            color: Theme.of(context).colorScheme.onSurface),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(l10n.listShoppingTripTooltip),
-                      ],
-                    ),
+                    child: Text(l10n.listShoppingTripTooltip),
                   ),
                   PopupMenuItem(
                     value: _ListMenuAction.toggleView,
-                    child: Row(
-                      children: [
-                        AppIcon(
-                            name: _isGrid ? 'listBullet' : 'squares2x2',
-                            size: 18,
-                            color: Theme.of(context).colorScheme.onSurface),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(_isGrid
-                            ? l10n.listSortListView
-                            : l10n.listSortGridView),
-                      ],
-                    ),
+                    child: Text(_isGrid
+                        ? l10n.listSortListView
+                        : l10n.listSortGridView),
                   ),
                   PopupMenuItem(
                     value: _ListMenuAction.scanReceipt,
-                    child: Row(
-                      children: [
-                        AppIcon(
-                            name: 'camera',
-                            size: 18,
-                            color: Theme.of(context).colorScheme.onSurface),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(l10n.listScanTooltip),
-                      ],
-                    ),
+                    child: Text(l10n.listScanTooltip),
                   ),
                   const PopupMenuDivider(),
                   PopupMenuItem(
@@ -1344,23 +1318,21 @@ class _ListCard extends ConsumerWidget {
     final action = await showAppBottomSheet<String>(
       context: context,
       title: list.name,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
+      body: RowGroup(
         children: [
-          ListTile(
-            leading: const AppIcon(name: 'pencil'),
-            title: Text(l10n.commonRename),
+          LinkRow(
+            icon: 'pencil',
+            label: l10n.commonRename,
+            chevron: false,
             onTap: () => Navigator.of(context).pop('rename'),
           ),
-          ListTile(
-            leading: AppIcon(name: 'trash', color: colorScheme.error),
-            title: Text(
-              l10n.listDeleteTitle,
-              style: TextStyle(color: colorScheme.error),
-            ),
+          LinkRow(
+            icon: 'trash',
+            label: l10n.listDeleteTitle,
+            color: colorScheme.error,
+            chevron: false,
             onTap: () => Navigator.of(context).pop('delete'),
           ),
-          const SizedBox(height: MitlistSpacing.sm),
         ],
       ),
     );

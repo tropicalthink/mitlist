@@ -20,6 +20,7 @@ import '../../widgets/app_tap.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/period_bar.dart';
+import '../../widgets/icons.dart';
 
 /// What the household spent in a month, by category, against the month
 /// before. A tap on a category shows its expenses in place. Reads the
@@ -273,7 +274,7 @@ class _CategoryRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final icon = expenseCategoryIcon(category.key);
+    final icon = expenseCategoryIcon(category.key) ?? AppIcons.tagOutline;
     final label = expenseCategoryLabel(l10n, category.key);
     final dateFormat = DateFormat.MMMd(l10n.localeName);
     return Column(
@@ -294,9 +295,7 @@ class _CategoryRow extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: MitlistSpacing.lg,
-                    child: icon == null
-                        ? null
-                        : Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                    child: Icon(icon, size: 20, color: scheme.onSurfaceVariant),
                   ),
                   const SizedBox(width: MitlistSpacing.sm),
                   Expanded(

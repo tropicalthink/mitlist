@@ -40,9 +40,9 @@ import 'scan_line.dart';
 import 'scan_photo.dart';
 import 'smart_capture_launcher.dart';
 import 'unfinished_scan.dart';
+import '../../sheets/pick_list_sheet.dart';
 
 const _uuid = Uuid();
-const _newListSentinel = '__new__';
 
 /// One photo of the list: while it is read, and what came of it.
 class _Sheet {
@@ -584,7 +584,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
     final picked = await _showListPicker();
     if (picked == null || !mounted) return null;
-    if (picked != _newListSentinel) return (id: picked, isNew: false);
+    if (picked != newListPicked) return (id: picked, isNew: false);
 
     final created = await _createTargetList();
     return created == null ? null : (id: created, isNew: true);
@@ -610,32 +610,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   }
 
   Future<String?> _showListPicker() async {
-    final l10n = AppLocalizations.of(context)!;
     final r = await ref.read(listRepositoryProvider.future);
     final lists = await r.getListsByGroupOnce(widget.groupId);
 
     if (!mounted) return null;
-
-    return showAppBottomSheet<String>(
-      context: context,
-      title: l10n.scanReviewAddToWhichList,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ...lists.map((list) => ListTile(
-                leading: const AppIcon(name: 'listBullet'),
-                title: Text(list.name),
-                onTap: () => Navigator.of(context).pop(list.id),
-              )),
-          const SizedBox(height: MitlistSpacing.sm),
-          ListTile(
-            leading: const AppIcon(name: 'plus'),
-            title: Text(l10n.scanReviewNewListOption),
-            onTap: () => Navigator.of(context).pop(_newListSentinel),
-          ),
-        ],
-      ),
-    );
+    return pickList(context, ref, groupId: widget.groupId, lists: lists);
   }
 
   // ---------------------------------------------------------------------------

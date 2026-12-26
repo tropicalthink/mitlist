@@ -2379,7 +2379,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   variant: _householdAsk == HouseholdAsk.share
                       ? AppButtonVariant.outline
                       : AppButtonVariant.solid,
-                  onPressed: () => context.pushNamed('shoppingTrip'),
+                  onPressed: () => context.pushNamed('shoppingTrip',
+                      queryParameters: {'list': _controller.listId}),
                 ),
               ),
             ),

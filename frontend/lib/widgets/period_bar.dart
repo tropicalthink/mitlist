@@ -47,7 +47,8 @@ class PeriodBar extends StatelessWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  label,
+                  toBeginningOfSentenceCase(
+                      label, Localizations.localeOf(context).toString()),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
