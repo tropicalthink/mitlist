@@ -12,6 +12,17 @@ import 'package:flutter/foundation.dart'
 /// Android application id, as declared in android/app/build.gradle.
 const androidPackageName = 'me.mitlist';
 
+/// The app in Google Play.
+const playStoreUrl =
+    'https://play.google.com/store/apps/details?id=$androidPackageName';
+
+/// Where a phone's browser gets the app: the store on Android, else the page
+/// that says how (the iPhone app is still a beta).
+Uri getTheAppUri({required bool isAndroid, required String language}) =>
+    Uri.parse(isAndroid
+        ? playStoreUrl
+        : 'https://mitlist.me/${language == 'en' ? '' : '$language/'}mobile-beta');
+
 /// True in a phone browser, the one place an app hand-off can succeed. On a
 /// desktop browser the same navigation only produces a "no application"
 /// error, so callers should not offer it there.

@@ -283,8 +283,9 @@ func TestGuestRefreshTokenRetainsRecoveryWindow(t *testing.T) {
 	if err != nil || regularExpiry == nil {
 		t.Fatalf("regular refresh expiry missing: %v", err)
 	}
-	if remaining := time.Until(regularExpiry.Time); remaining > 8*24*time.Hour {
-		t.Fatalf("regular refresh remaining = %s, want at most 8 days", remaining)
+	// Saving a guest's account must not shorten how long it stays signed in.
+	if remaining := time.Until(regularExpiry.Time); remaining < 364*24*time.Hour {
+		t.Fatalf("regular refresh remaining = %s, want at least 364 days", remaining)
 	}
 }
 

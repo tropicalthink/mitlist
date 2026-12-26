@@ -208,6 +208,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         final title = message.notification?.title;
         final body = message.notification?.body;
         if (title == null && body == null) return;
+        if (notificationIsOnScreen(
+            ref.read(routerProvider).routerDelegate.currentConfiguration.uri,
+            message.data,
+            household: ref.read(currentGroupIdProvider))) {
+          final seen = message.data['notification_id'];
+          if (seen is String) unawaited(_markPushNotificationRead(seen));
+          return;
+        }
         final messenger = _scaffoldMessengerKey.currentState;
         if (messenger == null || !messenger.mounted) return;
         final l10n = AppLocalizations.of(messenger.context);
@@ -262,10 +270,12 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   }
 
   Future<void> _handleNotificationTap(RemoteMessage message) async {
-    final bootstrap = ref.read(authBootstrapProvider);
-    if (bootstrap.isLoading || !ref.read(authStateProvider)) {
-      return;
-    }
+    // A tap that started the app comes before it knows who is signed in.
+    await ref
+        .read(authBootstrapProvider.future)
+        .catchError((Object _) => false);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !ref.read(authStateProvider)) return;
     final data = message.data;
     final notificationId = data['notification_id'];
     if (notificationId != null && notificationId.isNotEmpty) {

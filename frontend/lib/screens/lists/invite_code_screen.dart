@@ -17,7 +17,7 @@ import '../../utils/invite_link.dart';
 import '../../utils/list_share.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
-import '../../widgets/list/list_household_lines.dart' show firstNameOf;
+import '../../utils/member_names.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
 

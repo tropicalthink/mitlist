@@ -329,6 +329,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 	turnstileVerifier := turnstileservice.New(cfg)
 	authHandler.SetTurnstileVerifier(turnstileVerifier)
 	authHandler.SetSignupPolicy(cnt.SignupPolicy())
+	authHandler.SetHandover(cnt.HandoverService())
 	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
 	var mountErr error
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {

@@ -40,6 +40,8 @@ type AuthHandler struct {
 	signup *services.SignupPolicy
 	// dataExport serves GET /auth/me/export; nil leaves the route out.
 	dataExport *repositories.DataExportRepository
+	// handover serves POST /auth/handover; nil leaves the routes out.
+	handover *services.HandoverService
 }
 
 // SetSignupPolicy sets who may create a guest account.
@@ -134,6 +136,7 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 		r.Post("/token/refresh", h.Refresh)
 		r.Post("/logout", h.Logout)
 		r.With(h.requireGuestAuth).Post("/guest", h.CreateGuest)
+		h.registerHandover(r)
 
 		// Email + password (public), only where the operator turned it on.
 		r.Group(func(r chi.Router) {
@@ -160,6 +163,7 @@ func (h *AuthHandler) RegisterRoutes(r chi.Router) {
 			r.With(h.requirePasswordAuth).Post("/claim-account", h.ClaimAccount)
 			r.Post("/oauth-link", h.CreateOAuthLink)
 			r.Post("/oauth-link/complete", h.CompleteOAuthLink)
+			h.registerOwnHandover(r)
 
 			// Push subscriptions (web push)
 			r.Post("/push-subscriptions", h.CreatePushSubscription)
@@ -280,6 +284,10 @@ type tokenPairResp struct {
 
 const refreshCookieName = "mitlist_refresh"
 
+// unrememberedIdle is how long a browser session without "Remember me" may go
+// unused.
+const unrememberedIdle = 7 * 24 * time.Hour
+
 func isWebClient(r *http.Request) bool { return r.Header.Get("X-Mitlist-Client") == "web" }
 
 // setBrowserRefreshCookie sets the web refresh cookie. A zero until makes it
@@ -310,6 +318,13 @@ func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh str
 // the account and its household with it.
 func outlivesBrowser(claims *jwtservice.Claims) bool {
 	return claims.Remember || slices.Contains(claims.Roles, "guest")
+}
+
+// lapsed reports whether a browser session that was not asked to stay has gone
+// unused for a week: its cookie goes with the browser, but some browsers bring
+// their cookies back.
+func lapsed(claims *jwtservice.Claims, now time.Time) bool {
+	return !outlivesBrowser(claims) && claims.IssuedAt != nil && now.Sub(claims.IssuedAt.Time) > unrememberedIdle
 }
 
 // rememberedUntil is when the web cookie for a refresh token expires: the
@@ -522,6 +537,10 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	claims, err := h.jwtService.ParseRefreshToken(credential)
 	if err != nil {
 		tried(err)
+		respondRefreshError(w, jwtservice.ErrInvalidToken)
+		return
+	}
+	if isWebClient(r) && lapsed(claims, time.Now()) {
 		respondRefreshError(w, jwtservice.ErrInvalidToken)
 		return
 	}

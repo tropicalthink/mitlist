@@ -68,6 +68,19 @@ class _Auth implements AuthService {
     );
   }
 
+  /// Whether the browser holds someone's session, once the server says so.
+  final cookie = Completer<User?>();
+
+  @override
+  Future<User?> whoseBrowser() async {
+    final who = await cookie.future;
+    signedIn = who != null;
+    return who;
+  }
+
+  @override
+  User? get cachedMe => null;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
@@ -300,6 +313,33 @@ void main() {
       expect(s.lists.created, isNull);
       await _end(tester);
       expect(s.auth.guestsAsked, 0);
+    });
+
+    testWidgets(
+        'whoever its cookie still stands for, once a slow server says so, is '
+        'taken in without a word typed', (tester) async {
+      final s = await _pump(tester, server: server, inBrowser: true);
+      await tester.pump(const Duration(seconds: 5));
+      expect(s.auth.guestsAsked, 0);
+      final now = DateTime.now();
+      s.auth.cookie.complete(User(
+        id: 'sam',
+        email: 'sam@example.com',
+        firstName: 'Sam',
+        lastName: '',
+        isActive: true,
+        isVerified: true,
+        isGuest: false,
+        createdAt: now,
+        updatedAt: now,
+      ));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(s.auth.guestsAsked, 0);
+      expect(s.container.read(authStateProvider), isTrue);
+      expect(s.container.read(isGuestProvider), isFalse);
+      await _end(tester);
     });
 
     testWidgets('the first line added makes them, once', (tester) async {

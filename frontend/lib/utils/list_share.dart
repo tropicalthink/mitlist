@@ -108,6 +108,27 @@ abstract final class ListShareStore {
   static Future<void> markDone(String groupId) async =>
       (await SharedPreferences.getInstance()).setBool(key(groupId), true);
 
+  /// The last invite sent with a list, while nobody has come: when it was
+  /// sent and until when its link works.
+  static String sentKey(String groupId) => 'list_share_sent:$groupId';
+
+  static Future<({DateTime at, DateTime until})?> sent(String groupId) async {
+    final raw =
+        (await SharedPreferences.getInstance()).getStringList(sentKey(groupId));
+    if (raw == null || raw.length != 2) return null;
+    final at = DateTime.tryParse(raw[0]), until = DateTime.tryParse(raw[1]);
+    return at == null || until == null ? null : (at: at, until: until);
+  }
+
+  static Future<void> markSent(String groupId, DateTime until) async =>
+      (await SharedPreferences.getInstance()).setStringList(sentKey(groupId), [
+        DateTime.now().toIso8601String(),
+        until.toIso8601String(),
+      ]);
+
+  static Future<void> forgetSent(String groupId) async =>
+      (await SharedPreferences.getInstance()).remove(sentKey(groupId));
+
   /// "Just me": this person lives alone in this household, so the list
   /// stops asking them who they live with. Per person and household, like
   /// the tabs' intro lines; sharing stays in the list menu and household
@@ -196,6 +217,7 @@ Future<bool> shareList(
     if (!context.mounted) return false;
     await shareText(context, text: message, subject: listName, files: files);
     await ListShareStore.markDone(groupId);
+    await ListShareStore.markSent(groupId, invite.expiresAt);
     return true;
   } catch (e) {
     if (e is ApiException && e.isPaymentRequired) {

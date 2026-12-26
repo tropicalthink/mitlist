@@ -298,6 +298,18 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     ref.read(authStateProvider.notifier).state = true;
   }
 
+  /// Back to the form, with everything still in it but the code: a mistyped
+  /// address is the one thing to correct.
+  void _otherAddress() {
+    setState(() {
+      _awaitingVerification = false;
+      _claim = null;
+      _errorMessage = null;
+      _verificationController.clear();
+    });
+    _emailFocus.requestFocus();
+  }
+
   Future<void> _resendVerification() async {
     setState(() => _errorMessage = null);
     try {
@@ -564,6 +576,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             variant: AppButtonVariant.ghost,
             color: AppButtonColor.primary,
             onPressed: _isLoading ? null : _resendVerification,
+          ),
+          AppButton(
+            text: l10n.accountVerifyUseDifferentAddress,
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.primary,
+            onPressed: _isLoading ? null : _otherAddress,
           ),
           const SizedBox(height: MitlistSpacing.space3),
         ],

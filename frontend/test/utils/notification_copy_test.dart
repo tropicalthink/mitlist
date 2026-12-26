@@ -279,8 +279,10 @@ void main() {
         fallbackTitle: '',
         fallbackBody: '',
         data: data(1),
-      ).body,
-      'Mina added Milk to Groceries in Flatmates.',
+      ),
+      isA<NotificationText>()
+          .having((t) => t.title, 'title', 'Mina added to Groceries')
+          .having((t) => t.body, 'body', 'Milk'),
     );
     expect(
       resolveNotificationText(
@@ -317,7 +319,7 @@ void main() {
         fallbackBody: '',
         data: data,
       ).body,
-      'Mina added 4 items to Groceries in Flatmates: Milk, Eggs, Bread, …',
+      'Milk, Eggs, Bread, …',
     );
   });
 
@@ -348,7 +350,7 @@ void main() {
     expect(body(AppLocalizationsEn(), data('2')),
         'Mina and 2 others added 9 items to Groceries in Hall.');
     expect(body(AppLocalizationsEn(), data('1', names: 'Milk, Rice, …')),
-        'Mina and 1 other added 9 items to Groceries in Hall: Milk, Rice, …');
+        'Milk, Rice, …');
     expect(body(AppLocalizationsDe(), data('2')),
         'Mina und 2 weitere haben 9 Einträge zu Groceries in Hall hinzugefügt.');
   });
@@ -518,26 +520,26 @@ void main() {
             'params': {'actor_name': 'Jonas', 'group_name': 'Flat', ...amount},
           },
         };
-    String body(AppLocalizations l10n, Map<String, String> amount) =>
+    String title(AppLocalizations l10n, Map<String, String> amount) =>
         resolveNotificationText(
           l10n: l10n,
           fallbackTitle: 't',
           fallbackBody: 'b',
           data: data(amount),
-        ).body.replaceAll('\u{a0}', ' ');
+        ).title.replaceAll('\u{a0}', ' ');
 
     // What servers sent before: the amount pre-formatted with its code.
     expect(
-      body(AppLocalizationsEn(), {'amount': '20.00 EUR'}),
+      title(AppLocalizationsEn(), {'amount': '20.00 EUR'}),
       contains('€20.00'),
     );
     expect(
-      body(AppLocalizationsDe(), {'amount': '20.00 EUR'}),
+      title(AppLocalizationsDe(), {'amount': '20.00 EUR'}),
       contains('20,00 €'),
     );
     // What servers send now: minor units and the code.
     expect(
-      body(AppLocalizationsEn(), {
+      title(AppLocalizationsEn(), {
         'amount': '€20.00',
         'amount_minor': '2000',
         'currency': 'EUR',
@@ -545,7 +547,7 @@ void main() {
       contains('€20.00'),
     );
     expect(
-      body(AppLocalizationsDe(), {
+      title(AppLocalizationsDe(), {
         'amount': '€20.00',
         'amount_minor': '2000',
         'currency': 'EUR',
@@ -553,7 +555,7 @@ void main() {
       contains('20,00 €'),
     );
     expect(
-      body(AppLocalizationsEn(), {'amount': '20.00 EUR'}),
+      title(AppLocalizationsEn(), {'amount': '20.00 EUR'}),
       isNot(contains('EUR')),
     );
   });

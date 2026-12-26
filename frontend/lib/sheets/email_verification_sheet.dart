@@ -24,17 +24,19 @@ import '../widgets/email_delay_note.dart';
 /// dismissed. With [sendCodeOnOpen] a fresh code is requested as the sheet
 /// opens, for the case where the old one is likely expired. [claim] names
 /// the pending claim the code belongs to, when the caller knows it, so the
-/// sheet's resend and code apply to it alone.
-Future<bool> showEmailVerificationSheet({
+/// sheet's resend and code apply to it alone. With [canChangeAddress] someone
+/// who mistyped theirs can say so, and the answer is null.
+Future<bool?> showEmailVerificationSheet({
   required BuildContext context,
   required WidgetRef ref,
   required String email,
   String? claim,
   bool rememberMe = true,
   bool sendCodeOnOpen = false,
+  bool canChangeAddress = false,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final result = await showAppBottomSheet<bool>(
+  final result = await showAppBottomSheet<Object>(
     context: context,
     title: l10n.authVerifyTitle,
     body: _EmailVerificationBody(
@@ -42,10 +44,13 @@ Future<bool> showEmailVerificationSheet({
       claim: claim,
       rememberMe: rememberMe,
       sendCodeOnOpen: sendCodeOnOpen,
+      canChangeAddress: canChangeAddress,
     ),
   );
-  return result == true;
+  return result == _otherAddress ? null : result == true;
 }
+
+const _otherAddress = 'other address';
 
 /// Owns the field's controller and focus so they live exactly as long as the
 /// sheet does, closing animation included.
@@ -55,12 +60,14 @@ class _EmailVerificationBody extends ConsumerStatefulWidget {
     required this.claim,
     required this.rememberMe,
     required this.sendCodeOnOpen,
+    required this.canChangeAddress,
   });
 
   final String email;
   final String? claim;
   final bool rememberMe;
   final bool sendCodeOnOpen;
+  final bool canChangeAddress;
 
   @override
   ConsumerState<_EmailVerificationBody> createState() =>
@@ -144,7 +151,7 @@ class _EmailVerificationBodyState
         claim: widget.claim,
       );
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop<Object>(true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -202,6 +209,15 @@ class _EmailVerificationBodyState
           isLoading: _isSending,
           onPressed: busy ? null : _resend,
         ),
+        if (widget.canChangeAddress)
+          AppButton(
+            text: l10n.accountVerifyUseDifferentAddress,
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            onPressed: busy
+                ? null
+                : () => Navigator.of(context).pop<Object>(_otherAddress),
+          ),
       ],
     );
   }

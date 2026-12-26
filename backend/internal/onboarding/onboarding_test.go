@@ -158,8 +158,8 @@ func TestRender_CarriesUnsubscribeAndButton(t *testing.T) {
 	if !strings.Contains(msg.HTML, `<img src="https://app.mitlist.me/icons/Icon-192.png" width="40" height="40" alt=""`) {
 		t.Error("HTML lacks the squirrel from the server's own web app")
 	}
-	if !strings.Contains(msg.HTML, "EMAIL 2 / 5") {
-		t.Error("HTML lacks the series progress marker")
+	if strings.Contains(msg.HTML, " / 5") {
+		t.Error("HTML counts mails, and few people get all of them")
 	}
 	if !strings.Contains(msg.HTML, `alt="Scan a paper list, sort it by aisle, and add meal-plan ingredients"`) {
 		t.Error("linked hero lacks an accessible action label")
@@ -345,9 +345,6 @@ func TestChromeCopies_CoverEverySupportedLanguage(t *testing.T) {
 		if strings.Count(c.Greeting, "%s") != 1 {
 			t.Errorf("%s: greeting %q must take exactly one name", lang, c.Greeting)
 		}
-		if strings.Count(c.EmailCounter, "%d") != 2 {
-			t.Errorf("%s: counter %q must take position and total", lang, c.EmailCounter)
-		}
 	}
 }
 
@@ -406,9 +403,6 @@ func TestRender_UsesStoredLanguage(t *testing.T) {
 		}
 		if !strings.Contains(msg.HTML, `<html lang="`+lang+`"`) {
 			t.Errorf("%s: html lang attribute missing", lang)
-		}
-		if !strings.Contains(msg.HTML, template.HTMLEscapeString(fmt.Sprintf(chrome.EmailCounter, 3, len(Steps)))) {
-			t.Errorf("%s: series marker missing", lang)
 		}
 		if !strings.Contains(msg.Text, fmt.Sprintf(chrome.Greeting, "Ada")) {
 			t.Errorf("%s: greeting missing", lang)

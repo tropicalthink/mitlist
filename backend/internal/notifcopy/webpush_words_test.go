@@ -53,13 +53,14 @@ func TestWebPushShowsTheWordsInTheAppsLanguage(t *testing.T) {
 	// The browser speaks a language the app does not: the app's choice decides.
 	script := "globalThis.self = globalThis;\n" +
 		"Object.defineProperty(globalThis, 'navigator', { value: { language: 'es-ES' } });\n" +
-		"const handlers = {}, shown = [];\n" +
+		"const handlers = {}, shown = [], done = [];\n" +
+		"globalThis.clients = { matchAll: async () => [] };\n" +
 		"globalThis.registration = { showNotification: (title, o) => shown.push({ Title: title, Body: o.body }) };\n" +
 		"globalThis.importScripts = () => {};\n" +
 		"globalThis.addEventListener = (name, f) => { handlers[name] = f; };\n" +
 		string(catalog) + "\n" + string(worker) +
-		"\nfor (const d of " + string(encoded) + ") handlers.push({ data: { json: () => d }, waitUntil() {} });\n" +
-		"console.log(JSON.stringify(shown));\n"
+		"\nfor (const d of " + string(encoded) + ") handlers.push({ data: { json: () => d }, waitUntil: p => done.push(p) });\n" +
+		"Promise.all(done).then(() => console.log(JSON.stringify(shown)));\n"
 	cmd := exec.Command(node, "-")
 	cmd.Stdin = strings.NewReader(script)
 	out, err := cmd.CombinedOutput()
