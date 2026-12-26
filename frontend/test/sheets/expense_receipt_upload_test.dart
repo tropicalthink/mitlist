@@ -245,6 +245,7 @@ void main() {
               controller: scroll,
               isLoadingMore: false,
               hasPageError: false,
+              onLoadMore: () {},
               onRefresh: () async {},
               onAddExpense: () {},
               onOpenExpense: (_) {},

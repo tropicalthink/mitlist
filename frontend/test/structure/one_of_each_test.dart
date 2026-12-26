@@ -53,6 +53,27 @@ void main() {
     );
   });
 
+  test('a page that could not load is LoadErrorState', () {
+    expect(
+      found(r'commonRetry', but: [
+        ...chores,
+        'lib/widgets/load_error_state.dart',
+        // One part of a page that is otherwise there: a line with Retry.
+        'lib/widgets/hub/',
+        'lib/sheets/group_settings_sheet.dart',
+        'lib/sheets/expense_creation_sheet.dart',
+        'lib/screens/you/shared_calendars_screen.dart',
+        'lib/screens/you/account_screen.dart',
+        // A receipt's photo that did not upload.
+        'lib/screens/money/widgets/expense_timeline_body.dart',
+        // Steps of signing in.
+        'lib/screens/auth/',
+        'lib/screens/you/handover_code_screen.dart',
+      ]),
+      isEmpty,
+    );
+  });
+
   test('a row that does something is LinkRow', () {
     expect(
       found(r'(?<![A-Za-z])ListTile\(', but: [

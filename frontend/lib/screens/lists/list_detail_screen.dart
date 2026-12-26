@@ -49,7 +49,6 @@ import '../../widgets/list/list_detail_skeleton.dart';
 import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
-import '../../widgets/list/list_detail_states.dart';
 import '../../widgets/list/list_done_section_header.dart';
 import '../../widgets/list/list_item_edit_accessory.dart';
 import '../../widgets/list/list_item_photo_viewer.dart';
@@ -82,6 +81,7 @@ import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/load_error_state.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -2462,13 +2462,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ));
     }
     if (_controller.hasError) {
-      return _wrapForRefresh(ListDetailErrorView(
-        message: AppLocalizations.of(context)!.listDetailCouldNotLoad,
+      return _wrapForRefresh(LoadErrorState(
+        title: AppLocalizations.of(context)!.listDetailCouldNotLoad,
         onRetry: _runLoad,
-        // With no usable local snapshot, dismissing into an empty composer
-        // produces a screen whose actions cannot succeed. Leave the detail
-        // instead; cached lists never enter this full-screen error state.
-        onDismiss: () => Navigator.of(context).maybePop(),
       ));
     }
 

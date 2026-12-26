@@ -247,10 +247,6 @@
   "@homeAssistantRevokedSuccess": {
     "description": "Successful Home Assistant credential revocation"
   },
-  "homeAssistantLoadFailed": "Could not load Home Assistant connections.",
-  "@homeAssistantLoadFailed": {
-    "description": "Home Assistant connection loading failure"
-  },
   "homeAssistantReadOnly": "Read only",
   "@homeAssistantReadOnly": {
     "description": "Integration credential access summary"
@@ -343,10 +339,6 @@
   "groupsFailedLoad": "Failed to load households",
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
-  },
-  "groupsFailedMore": "Failed to load more households",
-  "@groupsFailedMore": {
-    "description": "Error when pagination fails"
   },
   "groupsEmptyTitle": "No households yet",
   "@groupsEmptyTitle": {
@@ -872,10 +864,6 @@
   "recipeFailedLoad": "Your kitchen didn't load",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
-  },
-  "recipeFailedMore": "The rest of your recipes didn't load",
-  "@recipeFailedMore": {
-    "description": "Error when recipe pagination fails"
   },
   "recipeBuildKitchen": "Build your kitchen",
   "@recipeBuildKitchen": {
@@ -1867,14 +1855,6 @@
   "expenseAddFirstExpense": "Add first expense",
   "@expenseAddFirstExpense": {
     "description": "CTA to add the first expense"
-  },
-  "expenseLoadError": "Couldn't load expenses. Check your connection.",
-  "@expenseLoadError": {
-    "description": "Error when expenses fail to load"
-  },
-  "expenseLoadMoreError": "Failed to load more expenses.",
-  "@expenseLoadMoreError": {
-    "description": "Error when expense pagination fails"
   },
   "expensePaidBy": "Paid by {payer}",
   "@expensePaidBy": {
@@ -3171,14 +3151,6 @@
   "notificationsAppBarTitle": "Notifications",
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
-  },
-  "notificationsFailedLoad": "Couldn't load your notifications. Check your connection and try again.",
-  "@notificationsFailedLoad": {
-    "description": "Error when notifications fail to load"
-  },
-  "notificationsFailedLoadMore": "Couldn't load older notifications. Try again in a moment.",
-  "@notificationsFailedLoadMore": {
-    "description": "Error when notification pagination fails"
   },
   "notificationsNoHouseholdDesc": "Create or join a household to receive notifications.",
   "@notificationsNoHouseholdDesc": {
@@ -7200,10 +7172,6 @@
   "@featureBoardLoadFailed": {
     "description": "Feature-board loading error"
   },
-  "featureBoardTryAgain": "Check your connection and try again.",
-  "@featureBoardTryAgain": {
-    "description": "Feature-board retry guidance"
-  },
   "featureBoardNoFeaturesTitle": "No ideas here yet",
   "@featureBoardNoFeaturesTitle": {
     "description": "Feature-board empty-state title"
@@ -7468,10 +7436,6 @@
   "weeklySummaryLoadFailed": "Couldn't load your week",
   "@weeklySummaryLoadFailed": {
     "description": "Weekly summary load error title"
-  },
-  "weeklySummaryTryAgain": "Check your connection and try again.",
-  "@weeklySummaryTryAgain": {
-    "description": "Weekly summary load error body"
   },
   "recipeCreationSharedWithHousehold": "Everyone in {name} can find and use this recipe.",
   "@recipeCreationSharedWithHousehold": {
@@ -12924,5 +12888,10 @@
   "@notifPrefAppBarTitle": {"description":"Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox."},
   "shoppingTripOtherLists": "On other lists",
   "hubActivityEmptyDesc": "What your household does shows up here.",
-  "@hubActivityEmptyDesc": {"description":"Under \"Nothing happening yet\" on the household's feed"}
+  "@hubActivityEmptyDesc": {"description":"Under \"Nothing happening yet\" on the household's feed"},
+  "loadErrorPage": "This didn't load",
+  "@loadErrorPage": {"description":"Title where a page or sheet could not load and its own title says what it is"},
+  "loadErrorNotifications": "Couldn't load your notifications",
+  "householdMembersHeading": "Members",
+  "@householdMembersHeading": {"description":"Heading over the people of a household while it is not known how many there are"}
 }

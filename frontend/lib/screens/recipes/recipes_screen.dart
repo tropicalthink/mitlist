@@ -25,7 +25,6 @@ import '../../utils/on_screen.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
 import '../../services/sse_service.dart' show SseEvent;
-import '../../widgets/alert.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -112,8 +111,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
 
   bool _hasHousehold = true;
   _ViewState _viewState = _ViewState.loading;
-  String? _errorMessage;
-  String? _loadMoreErrorMessage;
+  bool _moreFailed = false;
   final List<_Recipe> _recipes = <_Recipe>[];
   final List<RecipeCollection> _collections = <RecipeCollection>[];
   final ScrollController _scrollController = ScrollController();
@@ -400,7 +398,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
   }
 
   Future<void> _loadKitchen() async {
-    final l10n = AppLocalizations.of(context)!;
     // Pulling to refresh keeps the page; a first load, a retry or another
     // household shows the skeleton.
     final keeps =
@@ -408,8 +405,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
             ref.read(currentGroupIdProvider) == _groupId;
     setState(() {
       if (!keeps) _viewState = _ViewState.loading;
-      _errorMessage = null;
-      _loadMoreErrorMessage = null;
+      _moreFailed = false;
       _hasMore = true;
     });
 
@@ -479,7 +475,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
       } catch (_) {
         if (!mounted) return;
         setState(() {
-          _errorMessage = l10n.recipeFailedLoad;
           _viewState = _ViewState.error;
         });
       }
@@ -504,7 +499,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = l10n.recipeFailedLoad;
         _viewState = _ViewState.error;
       });
     }
@@ -592,11 +586,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
       return;
     }
 
-    final l10n = AppLocalizations.of(context)!;
-
     setState(() {
       _isLoadingMore = true;
-      _loadMoreErrorMessage = null;
+      _moreFailed = false;
     });
 
     try {
@@ -623,7 +615,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _loadMoreErrorMessage = l10n.recipeFailedMore;
+        _moreFailed = true;
         _isLoadingMore = false;
       });
     }
@@ -665,7 +657,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
   /// skeleton of [_loadKitchen]: the already-loaded rows stay up (locally
   /// filtered the same way) until the server answers.
   Future<void> _reloadRecipes() async {
-    final l10n = AppLocalizations.of(context)!;
     final seq = ++_recipesRequestSeq;
     try {
       final repo = await ref.read(recipeRepositoryProvider.future);
@@ -682,14 +673,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
           ..addAll(page.recipes.map(_fromApi));
         _serverOffset = page.serverCount;
         _hasMore = page.hasMore;
-        _loadMoreErrorMessage = null;
+        _moreFailed = false;
         _viewState = _recipes.isEmpty && _selectedTags.isEmpty
             ? _ViewState.empty
             : _ViewState.loaded;
       });
     } catch (_) {
       if (!mounted || seq != _recipesRequestSeq) return;
-      setState(() => _loadMoreErrorMessage = l10n.recipeFailedLoad);
+      setState(() => _moreFailed = true);
     }
   }
 
@@ -805,7 +796,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     }
     switch (_viewState) {
       case _ViewState.loading:
-        return const _LoadingListBody();
+        return const RowsSkeleton(count: 8, leading: 0);
       case _ViewState.error:
         return _buildErrorState();
       case _ViewState.empty:
@@ -821,7 +812,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     // house cooks most.
     final cooked = {for (final r in _recipes) r.id: _tally(r).count};
     final favouriteId = houseFavourite(cooked);
-    final footerCount = _isLoadingMore || _loadMoreErrorMessage != null ? 1 : 0;
+    final footerCount = _isLoadingMore || _moreFailed ? 1 : 0;
     final pictures = _recipes.any((r) => r.imageUrl?.isNotEmpty ?? false);
 
     return AppRefresh(
@@ -879,21 +870,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
               ),
             ),
           ),
-          if (_loadMoreErrorMessage != null && visible.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  0,
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                ),
-                child: AppAlert(
-                  type: AppAlertType.error,
-                  message: _loadMoreErrorMessage!,
-                ),
-              ),
-            ),
           if (visible.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
@@ -1021,12 +997,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
   }
 
   Widget _buildLoadMoreFooter() {
-    if (_loadMoreErrorMessage != null) {
-      return _LoadMoreErrorTile(
-        message: _loadMoreErrorMessage!,
-        onRetry: _loadMoreRecipes,
-      );
-    }
+    if (_moreFailed) return LoadMoreError(onRetry: _loadMoreRecipes);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
       child: Center(
@@ -1044,8 +1015,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: LoadErrorState(
-        title: l10n.commonSomethingWentWrong,
-        message: _errorMessage,
+        title: l10n.recipeFailedLoad,
         onRetry: _loadKitchen,
       ),
     );
@@ -1198,61 +1168,6 @@ class _KitchenLinks extends ConsumerWidget {
             onTap: onCookbooks,
           ),
         ],
-      ],
-    );
-  }
-}
-
-class _LoadingListBody extends StatelessWidget {
-  const _LoadingListBody();
-
-  @override
-  Widget build(BuildContext context) {
-    // The shape of the recipe rows it stands in for.
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      itemCount: 8,
-      itemBuilder: (_, __) => const Padding(
-        padding: EdgeInsets.symmetric(vertical: MitlistSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            AppSkeleton(width: 200, height: MitlistSpacing.space5),
-            SizedBox(height: MitlistSpacing.xs),
-            AppSkeleton(width: 140, height: MitlistSpacing.space4),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LoadMoreErrorTile extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-
-  const _LoadMoreErrorTile({
-    required this.message,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        AppAlert(
-          type: AppAlertType.error,
-          message: message,
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
-        AppButton(
-          text: l10n.commonRetry,
-          onPressed: onRetry,
-        ),
       ],
     );
   }

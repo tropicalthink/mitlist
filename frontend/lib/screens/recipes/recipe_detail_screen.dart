@@ -52,6 +52,7 @@ import '../../widgets/app_refresh.dart';
 import '../../utils/recipe_minutes.dart';
 import '../../widgets/whole_words.dart';
 import '../../widgets/app_button_pair.dart';
+import '../../widgets/load_error_state.dart';
 
 enum _RecipeMenuAction { edit, addToCookbook, delete }
 
@@ -500,14 +501,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     }
     if (_hasError || _recipe == null) {
       return Center(
-        child: AppEmptyState(
+        child: LoadErrorState(
           title: l10n.recipeDetailCouldNotLoad,
-          description: l10n.commonCheckConnection,
-          action: AppButton(
-            text: l10n.commonRetry,
-            variant: AppButtonVariant.outline,
-            onPressed: _load,
-          ),
+          onRetry: _load,
         ),
       );
     }
@@ -524,16 +520,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Widget _buildLoading() {
     return ListView(
       padding: const EdgeInsets.all(MitlistSpacing.md),
-      children: const [
-        AppSkeleton(width: 80, height: 28),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 32),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 200),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 160),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 240),
+      children: [
+        const AppSkeleton(width: double.infinity, height: 32),
+        const SizedBox(height: MitlistSpacing.md),
+        const AppSkeleton(width: 160, height: 16),
+        const SizedBox(height: MitlistSpacing.lg),
+        for (var i = 0; i < 6; i++) const RowSkeleton(),
       ],
     );
   }

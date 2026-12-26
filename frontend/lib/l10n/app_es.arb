@@ -239,10 +239,6 @@
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
   },
-  "groupsFailedMore": "No se pudieron cargar más hogares",
-  "@groupsFailedMore": {
-    "description": "Error when pagination fails"
-  },
   "groupsEmptyTitle": "Aún no hay hogares",
   "@groupsEmptyTitle": {
     "description": "Empty state when no households exist"
@@ -620,10 +616,6 @@
   "recipeFailedLoad": "Tu cocina no se ha cargado",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
-  },
-  "recipeFailedMore": "El resto de tus recetas no se ha cargado",
-  "@recipeFailedMore": {
-    "description": "Error when recipe pagination fails"
   },
   "recipeBuildKitchen": "Monta tu cocina",
   "@recipeBuildKitchen": {
@@ -1400,14 +1392,6 @@
   "expenseAddFirstExpense": "Añadir primer gasto",
   "@expenseAddFirstExpense": {
     "description": "CTA to add the first expense"
-  },
-  "expenseLoadError": "No se pudieron cargar los gastos. Comprueba tu conexión.",
-  "@expenseLoadError": {
-    "description": "Error when expenses fail to load"
-  },
-  "expenseLoadMoreError": "No se pudieron cargar más gastos.",
-  "@expenseLoadMoreError": {
-    "description": "Error when expense pagination fails"
   },
   "expensePaidBy": "Pagado por {payer}",
   "@expensePaidBy": {
@@ -2411,14 +2395,6 @@
   "notificationsAppBarTitle": "Notificaciones",
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
-  },
-  "notificationsFailedLoad": "No se pudieron cargar tus notificaciones. Revisa la conexión y vuelve a intentarlo.",
-  "@notificationsFailedLoad": {
-    "description": "Error when notifications fail to load"
-  },
-  "notificationsFailedLoadMore": "No se pudieron cargar las notificaciones anteriores. Inténtalo de nuevo en un momento.",
-  "@notificationsFailedLoadMore": {
-    "description": "Error when notification pagination fails"
   },
   "notificationsNoHouseholdDesc": "Crea un hogar o únete a uno para recibir notificaciones.",
   "@notificationsNoHouseholdDesc": {
@@ -4533,7 +4509,6 @@
   "featureBoardAdd": "Añadir una solicitud",
   "featureBoardIntroBody": "Vota las ideas que más quieres, informa de lo que falla y sigue en qué estamos trabajando.",
   "featureBoardLoadFailed": "No se pudo cargar el tablero",
-  "featureBoardTryAgain": "Comprueba tu conexión e inténtalo de nuevo.",
   "featureBoardNoFeaturesTitle": "Todavía no hay ideas",
   "featureBoardNoFeaturesBody": "Sé la primera persona en proponer algo que mejore mitlist.",
   "featureBoardNewTitle": "Nueva solicitud",
@@ -4594,7 +4569,6 @@
   "weeklySummaryEmptyTitle": "Una semana tranquila",
   "weeklySummaryEmptyBody": "No se registró nada en los últimos siete días. Añade algo y aparecerá aquí la semana que viene.",
   "weeklySummaryLoadFailed": "No se pudo cargar tu semana",
-  "weeklySummaryTryAgain": "Comprueba tu conexión e inténtalo de nuevo.",
   "recipeCreationSharedWithHousehold": "Todos en {name} pueden encontrar y usar esta receta.",
   "recipeCreationNoHousehold": "Únete a un hogar para compartir recetas con quienes cocinas.",
   "recipeDetailShareTooltip": "Compartir receta",
@@ -4662,7 +4636,6 @@
   "homeAssistantFinanceAccess": "Incluir datos financieros",
   "homeAssistantHouseholds": "Hogares",
   "homeAssistantLastUsed": "Último uso: {date}",
-  "homeAssistantLoadFailed": "No se pudieron cargar las conexiones de Home Assistant.",
   "homeAssistantNeverUsed": "Sin usar",
   "homeAssistantNoConnections": "Aún no hay conexiones de Home Assistant.",
   "homeAssistantPermissions": "Permisos",
@@ -5822,5 +5795,8 @@
   "memberStayMenu": "Fijar el último día",
   "notifPrefAppBarTitle": "Push y correo",
   "shoppingTripOtherLists": "En otras listas",
-  "hubActivityEmptyDesc": "Aquí verás lo que pasa en tu hogar."
+  "hubActivityEmptyDesc": "Aquí verás lo que pasa en tu hogar.",
+  "loadErrorPage": "No se ha podido cargar",
+  "loadErrorNotifications": "No se han podido cargar tus notificaciones",
+  "householdMembersHeading": "Miembros"
 }

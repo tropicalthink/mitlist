@@ -30,7 +30,6 @@ import '../../utils/home_summary.dart' show listLastTouched;
 import '../../moments/moment_director.dart';
 import '../../widgets/fitting_title.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
-import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -59,6 +58,7 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
 import '../../utils/on_screen.dart';
 import '../../widgets/row_group.dart';
+import '../../widgets/load_error_state.dart';
 
 /// What the lists are ordered by, each kept in the settings as [saved] (1 was
 /// "oldest first", which put what nobody uses on top).
@@ -104,7 +104,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
   /// offset skipped or duplicated server pages.
   int _serverOffset = 0;
   String? _error;
-  String? _loadMoreError;
+  bool _moreFailed = false;
   final List<ItemList> _lists = [];
 
   /// The section chip chosen (plans/064), null for every list.
@@ -239,7 +239,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
     setState(() {
       _isLoading = true;
       _error = null;
-      _loadMoreError = null;
+      _moreFailed = false;
       _hasMore = true;
     });
 
@@ -309,7 +309,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
         // If we have cached content, don't replace it with an error state.
         if (!hadCache && mounted) {
           setState(() {
-            _error = l10n.commonFailedToLoad;
+            _error = friendlyErrorMessage(e, l10n);
           });
         }
       }
@@ -339,10 +339,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
   Future<void> _loadMoreLists() async {
     if (_isLoadingMore || !_hasMore || _isLoading) return;
 
-    final l10n = AppLocalizations.of(context)!;
     setState(() {
       _isLoadingMore = true;
-      _loadMoreError = null;
+      _moreFailed = false;
     });
 
     try {
@@ -361,13 +360,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
           _hasHousehold = true;
           _hasMore = fetchedCount == _pageLimit;
           _isLoadingMore = false;
-          _loadMoreError = null;
+          _moreFailed = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _loadMoreError = l10n.commonFailedToLoad;
+          _moreFailed = true;
           _isLoadingMore = false;
         });
       }
@@ -732,29 +731,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
         onRefresh: _loadLists,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final l10n = AppLocalizations.of(context)!;
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(MitlistSpacing.md),
-                    child: ScreenErrorShown(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppAlert(type: AppAlertType.error, message: _error!),
-                          const SizedBox(height: MitlistSpacing.md),
-                          AppButton(
-                            text: l10n.commonRetry,
-                            icon: const AppIcon(name: 'arrowPath'),
-                            onPressed: _loadLists,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                child: ScreenErrorShown(
+                  child: LoadErrorState(message: _error, onRetry: _loadLists),
                 ),
               ),
             );
@@ -771,16 +753,6 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              MitlistSpacing.md,
-              MitlistSpacing.md,
-              MitlistSpacing.md,
-              0,
-            ),
-            child: AppAlert(type: AppAlertType.error, message: _error!),
-          ),
         // Filters over no lists at all are only more to read; they come
         // back with the first list (or stay while a filter is still set, so
         // it can be cleared).
@@ -1014,7 +986,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
                 const SizedBox(height: MitlistSpacing.sm),
                 waterfall(older),
               ],
-              if (_isLoadingMore || _loadMoreError != null) ...[
+              if (_isLoadingMore || _moreFailed) ...[
                 gap,
                 _buildPaginationFooter(),
               ],
@@ -1033,7 +1005,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
       if (olderRow != null) olderRow,
       if (olderRow != null && _showsOlder)
         for (final list in older) _cardOf(list, _CardShape.row),
-      if (_isLoadingMore || _loadMoreError != null) _buildPaginationFooter(),
+      if (_isLoadingMore || _moreFailed) _buildPaginationFooter(),
     ];
     return ListView.separated(
       controller: _scrollController,
@@ -1049,23 +1021,10 @@ class _ListsScreenState extends ConsumerState<ListsScreen> with OnScreen {
   }
 
   Widget _buildPaginationFooter() {
-    final l10n = AppLocalizations.of(context)!;
-    if (_loadMoreError != null) {
+    if (_moreFailed) {
       return Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppAlert(type: AppAlertType.error, message: _loadMoreError!),
-            const SizedBox(height: MitlistSpacing.sm),
-            AppButton(
-              text: l10n.commonRetry,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.sm,
-              onPressed: _loadMoreLists,
-            ),
-          ],
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+        child: LoadMoreError(onRetry: _loadMoreLists),
       );
     }
 

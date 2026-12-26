@@ -38,6 +38,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/spinner.dart';
 import '../widgets/servings_stepper.dart';
 import '../utils/home_summary.dart';
+import '../widgets/load_error_state.dart';
 
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
@@ -539,14 +540,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     }
 
     if (_error != null) {
-      return AppEmptyState(
-        title: l10n.commonFailedToLoad,
-        description: _error,
-        action: AppButton(
-          variant: AppButtonVariant.outline,
-          text: l10n.commonRetry,
-          onPressed: _load,
-        ),
+      return LoadErrorState(
+        message: _error,
+        onRetry: _load,
       );
     }
 

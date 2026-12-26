@@ -7,7 +7,6 @@ import '../../models/activity_models.dart';
 import '../../theme/spacing.dart';
 import '../../utils/activity_lines.dart';
 import '../../utils/hub_helpers.dart';
-import '../alert.dart';
 import '../app_button.dart';
 import '../member_badge.dart';
 import '../../utils/member_names.dart';
@@ -77,9 +76,10 @@ class ActivityWall extends StatelessWidget {
         ),
         const SizedBox(height: MitlistSpacing.sm),
         if (activityError)
-          AppAlert(
-            type: AppAlertType.error,
-            message: l10n.hubActivityError,
+          Text(
+            l10n.hubActivityError,
+            style: textTheme.bodySmall
+                ?.copyWith(color: colorScheme.onSurfaceVariant),
           )
         else if (activities.isEmpty)
           Text(

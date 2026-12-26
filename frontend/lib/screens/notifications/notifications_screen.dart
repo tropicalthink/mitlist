@@ -26,14 +26,13 @@ import '../../utils/notification_navigation.dart';
 import '../../utils/notification_copy.dart';
 import '../../providers/group_provider.dart';
 import '../../theme/spacing.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/day_heading.dart';
-import '../../widgets/hub/hub_skeleton.dart' show HubRowSkeleton;
+import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/connection_trouble.dart';
 import '../../utils/silent_failure.dart';
@@ -43,6 +42,7 @@ import '../../widgets/whole_words.dart';
 import '../../moments/pieces/ink_strike_text.dart';
 import '../../models/finance_models.dart';
 import '../../providers/finance_provider.dart';
+import '../../widgets/load_error_state.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -67,6 +67,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// it, so the bell is quiet again; the marks stay until the person leaves.
   final Set<String> _new = {};
   String? _error;
+  bool _moreFailed = false;
   final List<NotificationModel> _items = [];
   final ScrollController _scrollController = ScrollController();
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
@@ -196,11 +197,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         // Offline, the inbox on screen is all there is; a refresh that could
         // not reach the server is not news.
         if (!isConnectionTrouble(e)) {
-          AppToast.error(context, l10n.notificationsFailedLoad);
+          AppToast.error(context, l10n.loadErrorNotifications);
         }
       } else {
         setState(() {
-          _error = l10n.notificationsFailedLoad;
+          _error = friendlyErrorMessage(e, l10n);
           _isLoading = false;
         });
       }
@@ -233,10 +234,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (_isLoadingMore || !_hasMore || _isLoading) return;
     final request = _pageGuard.begin();
     final cursor = _items.last;
-    final l10n = AppLocalizations.of(context)!;
     setState(() {
       _isLoadingMore = true;
-      _error = null;
+      _moreFailed = false;
     });
 
     try {
@@ -257,7 +257,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     } catch (e) {
       if (!mounted || !_pageGuard.isCurrent(request)) return;
       setState(() {
-        _error = l10n.notificationsFailedLoadMore;
+        _moreFailed = true;
         _isLoadingMore = false;
       });
     }
@@ -347,8 +347,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() =>
-          _error = friendlyErrorMessage(e, AppLocalizations.of(context)!));
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
       unawaited(_load());
     }
   }
@@ -464,22 +464,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   if (_isLoading)
                     ...List.generate(
                       5,
-                      (_) => const HubRowSkeleton(),
+                      (_) => const RowSkeleton(),
                     ),
-                  if (_error != null) ...[
-                    AppAlert(type: AppAlertType.error, message: _error!),
-                    const SizedBox(height: MitlistSpacing.sm),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AppButton(
-                        variant: AppButtonVariant.outline,
-                        color: AppButtonColor.neutral,
-                        text: l10n.commonRetry,
-                        onPressed: _load,
-                      ),
+                  if (_error != null)
+                    LoadErrorState(
+                      title: l10n.loadErrorNotifications,
+                      message: _error,
+                      onRetry: _load,
                     ),
-                    const SizedBox(height: MitlistSpacing.md),
-                  ],
                   if (!_hasHousehold)
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -507,6 +499,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   horizontal: MitlistSpacing.md,
                 ),
                 sliver: _buildFeed(l10n),
+              ),
+            if (_moreFailed)
+              SliverPadding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                sliver: SliverToBoxAdapter(
+                  child: LoadMoreError(onRetry: _loadMore),
+                ),
               ),
             if (_isLoadingMore)
               const SliverPadding(

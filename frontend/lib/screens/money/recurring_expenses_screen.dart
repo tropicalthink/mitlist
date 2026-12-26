@@ -330,15 +330,7 @@ class _RecurringExpensesScreenState
   Widget _buildBodyContent() {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 6,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppSkeleton(width: double.infinity, height: 72),
-        ),
-      );
+      return const RowsSkeleton(leading: 0);
     }
     if (_error != null) {
       return _wrapForRefresh(

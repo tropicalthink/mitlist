@@ -17,8 +17,6 @@ import '../../utils/activity_lines.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/live_events.dart';
 import '../../utils/member_names.dart';
-import '../../widgets/alert.dart';
-import '../../widgets/app_button.dart';
 import '../../widgets/day_heading.dart';
 import '../../widgets/hub/activity_wall.dart';
 import '../../widgets/list_entrance.dart';
@@ -26,6 +24,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/skeleton.dart';
+import '../../widgets/load_error_state.dart';
 
 /// Lines per page of the whole feed.
 const activityFeedPageSize = 30;
@@ -184,7 +184,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         l10n.hubActivityTitle,
       ),
       body: _loading
-          ? const Center(child: AppSpinner())
+          ? const RowsSkeleton(count: 8, leading: MitlistSpacing.space9)
           : AppRefresh(
               onRefresh: _load,
               child: _body(context, l10n, names, former),
@@ -203,7 +203,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         padding: padding,
         children: [
           if (_failed)
-            AppAlert(type: AppAlertType.error, message: l10n.hubActivityError)
+            LoadErrorState(onRetry: _load)
           else
             Center(
               child: AppEmptyState(
@@ -248,27 +248,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
 
   Widget _footer(BuildContext context, AppLocalizations l10n) {
     if (_moreFailed) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.activityFeedLoadMoreError,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            AppButton(
-              text: l10n.commonRetry,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.sm,
-              onPressed: _loadMore,
-            ),
-          ],
-        ),
-      );
+      return LoadMoreError(onRetry: _loadMore);
     }
     if (_next != null) {
       // Reaching the end asks for the next page.

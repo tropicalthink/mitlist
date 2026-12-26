@@ -16,6 +16,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import 'feature_board_widgets.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/load_error_state.dart';
 
 /// One board request: what it is, where it stands, and the conversation
 /// underneath it. Team replies are how "we're working on it" reaches people.
@@ -157,10 +158,9 @@ class _FeatureBoardDetailScreenState
         l10n.featureBoardTitle,
       ),
       body: _loadFailed && item == null
-          ? AppEmptyState(
+          ? LoadErrorState(
               title: l10n.featureBoardDetailLoadFailed,
-              description: l10n.featureBoardTryAgain,
-              action: AppButton(text: l10n.commonRetry, onPressed: _load),
+              onRetry: _load,
             )
           : AppRefresh(
               onRefresh: _load,
@@ -187,12 +187,10 @@ class _FeatureBoardDetailScreenState
                       child: Center(child: AppSpinner.page()),
                     )
                   else if (_loadFailed)
-                    AppEmptyState(
+                    LoadErrorState(
                       title: l10n.featureBoardDetailLoadFailed,
-                      description: l10n.featureBoardTryAgain,
                       paddingPreset: AppEmptyStatePadding.sm,
-                      action:
-                          AppButton(text: l10n.commonRetry, onPressed: _load),
+                      onRetry: _load,
                     )
                   else if (_detail?.comments.isEmpty ?? true)
                     Padding(

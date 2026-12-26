@@ -17,7 +17,6 @@ import '../../services/push_prompt_gate.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
@@ -30,6 +29,8 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/row_group.dart';
 import '../../widgets/whole_words.dart';
+import '../../utils/friendly_error.dart';
+import '../../widgets/load_error_state.dart';
 
 class NotificationPreferencesScreen extends ConsumerStatefulWidget {
   const NotificationPreferencesScreen({super.key, this.browserCannot});
@@ -220,7 +221,7 @@ class _NotificationPreferencesScreenState
         return;
       }
       setState(() {
-        _error = l10n.notifPrefFailedLoad;
+        _error = friendlyErrorMessage(e, l10n);
         _isLoading = false;
       });
     }
@@ -354,31 +355,19 @@ class _NotificationPreferencesScreenState
         l10n.notifPrefAppBarTitle,
       ),
       body: _isLoading
-          ? ListView(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              children: [
-                const AppSkeleton(width: 160, height: 20),
-                for (var i = 0; i < 6; i++) ...const [
-                  SizedBox(height: MitlistSpacing.lg),
-                  AppSkeleton(width: double.infinity, height: 24),
-                ],
-              ],
-            )
+          ? const RowsSkeleton(leading: 0)
           : AppRefresh(
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
                 children: [
-                  if (_error != null) ...[
-                    AppAlert(type: AppAlertType.error, message: _error!),
-                    const SizedBox(height: MitlistSpacing.md),
-                    AppButton(
-                      text: l10n.commonRetry,
-                      onPressed: _load,
-                    ),
-                    const SizedBox(height: MitlistSpacing.md),
-                  ],
-                  if (!_hasHousehold) ...[
+                  if (_error != null)
+                    LoadErrorState(
+                      title: l10n.notifPrefFailedLoad,
+                      message: _error,
+                      onRetry: _load,
+                    )
+                  else if (!_hasHousehold) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(
                           vertical: MitlistSpacing.xl),

@@ -273,7 +273,12 @@ class ExpensesController extends ChangeNotifier {
   bool _isRefreshing = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
-  String? _errorMessage;
+
+  /// The load itself threw.
+  bool _failed = false;
+
+  /// The server could not be asked for the expenses.
+  bool _refreshFailed = false;
   bool _hasPageError = false;
   bool _hasHousehold = false;
   bool _isSettling = false;
@@ -328,7 +333,11 @@ class ExpensesController extends ChangeNotifier {
   bool get isRefreshing => _isRefreshing;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
-  String? get errorMessage => _errorMessage;
+
+  /// Nothing to show, and it did not come: neither here nor "no expenses
+  /// yet", which would be a guess about a household this device never read.
+  bool get loadFailed =>
+      _failed || _refreshFailed && _timelineExpenses.isEmpty && !_balanceKnown;
   bool get hasPageError => _hasPageError;
   bool get hasHousehold => _hasHousehold;
   bool get isSettling => _isSettling;
@@ -556,7 +565,8 @@ class ExpensesController extends ChangeNotifier {
     _isLoading =
         _groupId == null || _timelineExpenses.isEmpty && !_balanceKnown;
     _isRefreshing = false;
-    _errorMessage = null;
+    _failed = false;
+    _refreshFailed = false;
     _hasPageError = false;
     _hasMore = true;
     _isLoadingMore = false;
@@ -673,7 +683,7 @@ class ExpensesController extends ChangeNotifier {
       }
     } catch (e) {
       if (_disposed) return;
-      _errorMessage = l10n.expenseLoadError;
+      _failed = true;
       _isLoading = false;
       _notify();
     }
@@ -798,6 +808,7 @@ class ExpensesController extends ChangeNotifier {
       );
       if (_disposed) return;
       _isRefreshing = false;
+      _refreshFailed = false;
       _awaitingServer = false;
       _isLoading = false;
       _hasMore = fetchedCount == limit;
@@ -806,6 +817,7 @@ class ExpensesController extends ChangeNotifier {
       _logger.w('Background expenses refresh failed', error: e);
       if (_disposed) return;
       _isRefreshing = false;
+      _refreshFailed = true;
       _awaitingServer = false;
       _isLoading = false;
       _notify();

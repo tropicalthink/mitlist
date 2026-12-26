@@ -23,6 +23,8 @@ import '../../widgets/app_refresh.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/row_group.dart';
 import '../../widgets/day_heading.dart';
+import '../../widgets/load_error_state.dart';
+import '../../widgets/empty_state.dart';
 
 class HomeAssistantConnectionsScreen extends ConsumerWidget {
   const HomeAssistantConnectionsScreen({super.key});
@@ -95,9 +97,10 @@ class HomeAssistantConnectionsScreen extends ConsumerWidget {
             ListHeading(l10n.homeAssistantConnections, first: true),
             credentials.when(
               loading: () => const Center(child: AppSpinner.page()),
-              error: (_, __) => AppAlert(
-                type: AppAlertType.error,
-                message: l10n.homeAssistantLoadFailed,
+              error: (e, _) => LoadErrorState(
+                paddingPreset: AppEmptyStatePadding.sm,
+                message: friendlyErrorMessage(e, l10n),
+                onRetry: () => ref.invalidate(integrationCredentialsProvider),
               ),
               data: (items) {
                 if (items.isEmpty) {
@@ -313,9 +316,10 @@ class _HomeAssistantConnectionCreateScreenState
           const SizedBox(height: MitlistSpacing.sm),
           groups.when(
             loading: () => const Center(child: AppSpinner.page()),
-            error: (_, __) => AppAlert(
-              type: AppAlertType.error,
-              message: l10n.commonFailedToLoad,
+            error: (e, _) => LoadErrorState(
+              paddingPreset: AppEmptyStatePadding.sm,
+              message: friendlyErrorMessage(e, l10n),
+              onRetry: () => ref.invalidate(cachedGroupsProvider),
             ),
             data: (items) => AppCard(
               variant: AppCardVariant.outlined,

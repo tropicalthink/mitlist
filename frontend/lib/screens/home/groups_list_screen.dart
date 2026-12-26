@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../theme/spacing.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -119,7 +117,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = AppLocalizations.of(context)!.groupsFailedMore;
+        _errorMessage = AppLocalizations.of(context)!.groupsFailedLoad;
         _isLoadingMore = false;
       });
     }
@@ -167,25 +165,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
 
   Widget _buildBody() {
     if (_isLoading && _groups.isEmpty) {
-      return ListView.builder(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 4,
-        itemBuilder: (_, __) => Padding(
-          padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppCard(
-            variant: AppCardVariant.outlined,
-            padding: AppCardPadding.md,
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSkeleton(width: 160, height: 16),
-                SizedBox(height: MitlistSpacing.sm),
-                AppSkeleton(width: double.infinity, height: 40),
-              ],
-            ),
-          ),
-        ),
-      );
+      return const RowsSkeleton(count: 3);
     }
 
     if (_errorMessage != null && _groups.isEmpty) {
@@ -202,7 +182,6 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
   Widget _buildError(VoidCallback onRetry) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final l10n = AppLocalizations.of(context)!;
         final availableHeight = constraints.maxHeight;
         final contentHeight = availableHeight - (MitlistSpacing.md * 2);
         return ListView(
@@ -213,8 +192,7 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
             SizedBox(
               height: contentHeight.clamp(100.0, double.infinity),
               child: LoadErrorState(
-                title: l10n.commonSomethingWentWrong,
-                message: _errorMessage,
+                title: _errorMessage,
                 onRetry: onRetry,
               ),
             ),
@@ -286,8 +264,8 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
               ),
           ],
         ),
-        if (_errorMessage case final message?)
-          AppAlert(type: AppAlertType.error, message: message)
+        if (_errorMessage != null)
+          LoadMoreError(onRetry: _loadMoreGroups)
         else if (_isLoadingMore)
           const Center(
             child: Padding(

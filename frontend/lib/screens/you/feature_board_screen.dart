@@ -21,6 +21,7 @@ import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
 import '../../widgets/app_divider.dart';
+import '../../widgets/load_error_state.dart';
 
 class FeatureBoardScreen extends ConsumerStatefulWidget {
   const FeatureBoardScreen({super.key});
@@ -221,14 +222,9 @@ class _FeatureBoardScreenState extends ConsumerState<FeatureBoardScreen> {
                 child: Center(child: AppSpinner.page()),
               )
             else if (_error != null)
-              AppEmptyState(
+              LoadErrorState(
                 title: l10n.featureBoardLoadFailed,
-                description: l10n.featureBoardTryAgain,
-                action: AppButton(
-                  text: l10n.commonRetry,
-                  variant: AppButtonVariant.outline,
-                  onPressed: _load,
-                ),
+                onRetry: _load,
               )
             else if (items.isEmpty && _items.isNotEmpty)
               AppEmptyState(

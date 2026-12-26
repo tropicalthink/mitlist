@@ -76,6 +76,7 @@ import '../../widgets/week_day_head.dart';
 import '../../widgets/period_bar.dart';
 import '../../widgets/servings_stepper.dart';
 import '../../widgets/link_row.dart';
+import '../../widgets/load_error_state.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -1419,14 +1420,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
             else if (_error != null)
               Expanded(
                 child: Center(
-                  child: AppEmptyState(
-                    title: l10n.commonSomethingWentWrong,
-                    description: _error,
-                    action: AppButton(
-                      variant: AppButtonVariant.outline,
-                      text: l10n.commonRetry,
-                      onPressed: _load,
-                    ),
+                  child: LoadErrorState(
+                    message: _error,
+                    onRetry: _load,
                   ),
                 ),
               )
@@ -2234,14 +2230,10 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
       ));
     }
     if (_error != null) {
-      return withChoices(AppEmptyState(
+      return withChoices(LoadErrorState(
         title: l10n.mealPlanCouldNotLoadRecipes,
-        description: _error,
-        action: AppButton(
-          variant: AppButtonVariant.outline,
-          text: l10n.commonRetry,
-          onPressed: _load,
-        ),
+        message: _error,
+        onRetry: _load,
       ));
     }
     if (_recipes.isEmpty) {

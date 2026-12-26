@@ -38,6 +38,7 @@ import '../../widgets/day_heading.dart';
 import '../../widgets/row_group.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/chip.dart';
+import '../../widgets/load_error_state.dart';
 
 /// What the owner picks for a calendar in one household: the first choice
 /// offered is busy only; "not shared" is the default.
@@ -796,15 +797,11 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
               ),
             ),
           ),
-        final Object error => _ErrorState(error: error, onRetry: _load),
-        null => ListView(
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            children: const [
-              AppSkeleton(width: double.infinity, height: 120),
-              SizedBox(height: MitlistSpacing.md),
-              AppSkeleton(width: double.infinity, height: 120),
-            ],
+        final Object error => LoadErrorState(
+            message: friendlyErrorMessage(error, l10n),
+            onRetry: _load,
           ),
+        null => const RowsSkeleton(),
       };
     } else {
       final anyShared =
@@ -936,39 +933,6 @@ class _RenameFieldState extends State<_RenameField> {
       label: widget.label,
       maxLength: 60,
       onChanged: widget.onChanged,
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.error, required this.onRetry});
-
-  final Object error;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              friendlyErrorMessage(error, l10n),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.commonRetry,
-              variant: AppButtonVariant.outline,
-              onPressed: onRetry,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

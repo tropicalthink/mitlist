@@ -756,7 +756,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _rebuildIndex(data);
     }
     if (data != null) _prefetchNeighbours(range);
-    if (eventsAsync.hasError) _maybeShowErrorSnack(l10n, eventsAsync.error);
+    // With nothing to show, the page itself says it.
+    if (eventsAsync.hasError && _lastEvents != null) {
+      _maybeShowErrorSnack(l10n, eventsAsync.error);
+    }
 
     // The range on screen has not answered yet; the last one's events stand
     // in, but an empty week must not claim "nothing planned" meanwhile.
@@ -856,14 +859,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             AppSkeleton(width: double.infinity, height: double.infinity),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      itemCount: 7,
-      itemBuilder: (_, __) => const Padding(
-        padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-        child: AppSkeleton(width: double.infinity, height: 80),
-      ),
-    );
+    return const RowsSkeleton(leading: 0);
   }
 
   Widget _errorState(AppLocalizations l10n, Object? error) {

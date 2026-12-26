@@ -31,6 +31,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/add_button.dart';
+import '../../widgets/load_error_state.dart';
 
 class CookbooksScreen extends ConsumerStatefulWidget {
   const CookbooksScreen({super.key});
@@ -175,27 +176,14 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
   Widget _buildBodyContent() {
     final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        itemCount: 6,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: AppSkeleton(width: double.infinity, height: 88),
-        ),
-      );
+      return const RowsSkeleton(leading: 0);
     }
     if (_error != null) {
       return _wrapForRefresh(
         Center(
-          child: AppEmptyState(
-            title: l10n.commonSomethingWentWrong,
-            description: _error,
-            action: AppButton(
-              variant: AppButtonVariant.outline,
-              text: l10n.commonRetry,
-              onPressed: _load,
-            ),
+          child: LoadErrorState(
+            message: _error,
+            onRetry: _load,
           ),
         ),
       );

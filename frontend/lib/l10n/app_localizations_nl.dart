@@ -210,10 +210,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Home Assistant-verbinding ingetrokken';
 
   @override
-  String get homeAssistantLoadFailed =>
-      'Kan de Home Assistant-verbindingen niet laden.';
-
-  @override
   String get homeAssistantReadOnly => 'Alleen lezen';
 
   @override
@@ -282,9 +278,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get groupsFailedLoad => 'Huishoudens laden mislukt';
-
-  @override
-  String get groupsFailedMore => 'Meer huishoudens laden mislukt';
 
   @override
   String get groupsEmptyTitle => 'Nog geen huishoudens';
@@ -736,10 +729,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeFailedLoad => 'Je keuken kon niet worden geladen';
-
-  @override
-  String get recipeFailedMore =>
-      'De rest van je recepten kon niet worden geladen';
 
   @override
   String get recipeBuildKitchen => 'Richt je keuken in';
@@ -1549,13 +1538,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseAddFirstExpense => 'Eerste uitgave toevoegen';
-
-  @override
-  String get expenseLoadError =>
-      'Kon uitgaven niet laden. Controleer je verbinding.';
-
-  @override
-  String get expenseLoadMoreError => 'Meer uitgaven laden mislukt.';
 
   @override
   String expensePaidBy(String payer) {
@@ -2580,14 +2562,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationsAppBarTitle => 'Meldingen';
-
-  @override
-  String get notificationsFailedLoad =>
-      'Je meldingen konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.';
-
-  @override
-  String get notificationsFailedLoadMore =>
-      'Oudere meldingen konden niet worden geladen. Probeer het zo opnieuw.';
 
   @override
   String get notificationsNoHouseholdDesc =>
@@ -5757,10 +5731,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Het functiebord kon niet worden geladen';
 
   @override
-  String get featureBoardTryAgain =>
-      'Controleer je verbinding en probeer het opnieuw.';
-
-  @override
   String get featureBoardNoFeaturesTitle => 'Nog geen ideeën';
 
   @override
@@ -5998,10 +5968,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get weeklySummaryLoadFailed => 'Je week kon niet worden geladen';
-
-  @override
-  String get weeklySummaryTryAgain =>
-      'Controleer je verbinding en probeer het opnieuw.';
 
   @override
   String recipeCreationSharedWithHousehold(String name) {
@@ -10506,4 +10472,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get hubActivityEmptyDesc => 'Wat je huishouden doet, staat hier.';
+
+  @override
+  String get loadErrorPage => 'Dit kon niet worden geladen';
+
+  @override
+  String get loadErrorNotifications =>
+      'Je meldingen konden niet worden geladen';
+
+  @override
+  String get householdMembersHeading => 'Leden';
 }

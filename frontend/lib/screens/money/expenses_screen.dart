@@ -238,7 +238,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
   void _noticeBalance() {
     final c = _controller;
     final gid = c.groupId;
-    if (c.isLoading || gid == null || c.errorMessage != null) return;
+    if (c.isLoading || gid == null || c.loadFailed) return;
     // Not read yet is not zero: nothing to compare, nothing to remember.
     if (!c.balanceKnown) return;
     final cents = (c.balance * 100).round();
@@ -330,7 +330,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
         _shopLooked ||
         _controller.isLoading ||
         !_controller.balanceKnown ||
-        _controller.errorMessage != null ||
+        _controller.loadFailed ||
         _controller.groupId == null) {
       return;
     }
@@ -921,7 +921,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
 
     final canSettle = _controller.hasHousehold &&
         !_controller.isLoading &&
-        _controller.errorMessage == null;
+        !_controller.loadFailed;
     final needsMyAnswer = _controller.settlementsNeedingMyResponse.isNotEmpty;
     final awaitingAnswer = _controller.settlementsAwaitingOthers.isNotEmpty;
     // Before the first expense, a $0.00 balance and a Settlements tab only
@@ -929,7 +929,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
     // failed load has no balance to show: the error and Retry are the
     // screen, never a made-up "All square" (plans/051).
     // Nor without a household: someone who left with money open owes it there.
-    final showBalance = _controller.errorMessage == null &&
+    final showBalance = !_controller.loadFailed &&
         (_controller.isLoading || _controller.hasHousehold) &&
         (!canSettle || _controller.hasMoneyActivity);
     final selectedTab = showBalance ? _selectedTab : 0;
@@ -951,7 +951,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
     // first expense.
     final beforeFirstExpense = !_controller.hasHousehold ||
         (!_controller.isLoading &&
-            _controller.errorMessage == null &&
+            !_controller.loadFailed &&
             !_controller.hasMoneyActivity);
 
     // The first-visit line (D-79) while the household has no money yet.
@@ -964,7 +964,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
       introScope,
       areaEmpty: !_controller.hasHousehold ||
               _controller.isLoading ||
-              _controller.errorMessage != null
+              _controller.loadFailed
           ? null
           : !_controller.hasMoneyActivity,
     );
@@ -1039,9 +1039,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
             Expanded(
               child: _controller.isLoading
                   ? const ExpenseLoadingBody()
-                  : _controller.errorMessage != null
+                  : _controller.loadFailed
                       ? ExpenseErrorBody(
-                          message: _controller.errorMessage,
                           onRetry: () =>
                               _controller.load(AppLocalizations.of(context)!),
                         )
@@ -1056,6 +1055,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> with OnScreen {
                                   controller: _timelineScrollController,
                                   isLoadingMore: _controller.isLoadingMore,
                                   hasPageError: _controller.hasPageError,
+                                  onLoadMore: _controller.loadMoreExpenses,
                                   onRefresh: () => _controller
                                       .load(AppLocalizations.of(context)!),
                                   onAddExpense: _openCreateExpense,

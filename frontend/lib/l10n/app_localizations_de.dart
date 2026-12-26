@@ -211,10 +211,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Home-Assistant-Verbindung widerrufen';
 
   @override
-  String get homeAssistantLoadFailed =>
-      'Home-Assistant-Verbindungen konnten nicht geladen werden.';
-
-  @override
   String get homeAssistantReadOnly => 'Nur lesen';
 
   @override
@@ -283,10 +279,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get groupsFailedLoad => 'Haushalte konnten nicht geladen werden';
-
-  @override
-  String get groupsFailedMore =>
-      'Weitere Haushalte konnten nicht geladen werden';
 
   @override
   String get groupsEmptyTitle => 'Noch keine Haushalte';
@@ -738,10 +730,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recipeFailedLoad => 'Deine Küche konnte nicht geladen werden';
-
-  @override
-  String get recipeFailedMore =>
-      'Die übrigen Rezepte konnten nicht geladen werden';
 
   @override
   String get recipeBuildKitchen => 'Richte deine Küche ein';
@@ -1559,14 +1547,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get expenseAddFirstExpense => 'Erste Ausgabe hinzufügen';
-
-  @override
-  String get expenseLoadError =>
-      'Ausgaben konnten nicht geladen werden. Überprüfe deine Verbindung.';
-
-  @override
-  String get expenseLoadMoreError =>
-      'Weitere Ausgaben konnten nicht geladen werden.';
 
   @override
   String expensePaidBy(String payer) {
@@ -2599,14 +2579,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get notificationsAppBarTitle => 'Benachrichtigungen';
-
-  @override
-  String get notificationsFailedLoad =>
-      'Benachrichtigungen konnten nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.';
-
-  @override
-  String get notificationsFailedLoadMore =>
-      'Ältere Benachrichtigungen konnten nicht geladen werden. Versuche es gleich noch einmal.';
 
   @override
   String get notificationsNoHouseholdDesc =>
@@ -5792,10 +5764,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Ideensammlung konnte nicht geladen werden';
 
   @override
-  String get featureBoardTryAgain =>
-      'Prüfe deine Verbindung und versuche es erneut.';
-
-  @override
   String get featureBoardNoFeaturesTitle => 'Noch keine Ideen';
 
   @override
@@ -6033,10 +6001,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get weeklySummaryLoadFailed =>
       'Deine Woche konnte nicht geladen werden';
-
-  @override
-  String get weeklySummaryTryAgain =>
-      'Prüfe deine Verbindung und versuche es erneut.';
 
   @override
   String recipeCreationSharedWithHousehold(String name) {
@@ -10541,4 +10505,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get hubActivityEmptyDesc => 'Was dein Haushalt macht, steht hier.';
+
+  @override
+  String get loadErrorPage => 'Das konnte nicht geladen werden';
+
+  @override
+  String get loadErrorNotifications =>
+      'Benachrichtigungen konnten nicht geladen werden';
+
+  @override
+  String get householdMembersHeading => 'Mitglieder';
 }

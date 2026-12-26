@@ -239,10 +239,6 @@
   "@groupsFailedLoad": {
     "description": "Error message when household list fails"
   },
-  "groupsFailedMore": "Meer huishoudens laden mislukt",
-  "@groupsFailedMore": {
-    "description": "Error when pagination fails"
-  },
   "groupsEmptyTitle": "Nog geen huishoudens",
   "@groupsEmptyTitle": {
     "description": "Empty state when no households exist"
@@ -620,10 +616,6 @@
   "recipeFailedLoad": "Je keuken kon niet worden geladen",
   "@recipeFailedLoad": {
     "description": "Error when recipes fail to load"
-  },
-  "recipeFailedMore": "De rest van je recepten kon niet worden geladen",
-  "@recipeFailedMore": {
-    "description": "Error when recipe pagination fails"
   },
   "recipeBuildKitchen": "Richt je keuken in",
   "@recipeBuildKitchen": {
@@ -1400,14 +1392,6 @@
   "expenseAddFirstExpense": "Eerste uitgave toevoegen",
   "@expenseAddFirstExpense": {
     "description": "CTA to add the first expense"
-  },
-  "expenseLoadError": "Kon uitgaven niet laden. Controleer je verbinding.",
-  "@expenseLoadError": {
-    "description": "Error when expenses fail to load"
-  },
-  "expenseLoadMoreError": "Meer uitgaven laden mislukt.",
-  "@expenseLoadMoreError": {
-    "description": "Error when expense pagination fails"
   },
   "expensePaidBy": "Betaald door {payer}",
   "@expensePaidBy": {
@@ -2411,14 +2395,6 @@
   "notificationsAppBarTitle": "Meldingen",
   "@notificationsAppBarTitle": {
     "description": "AppBar title for notifications screen"
-  },
-  "notificationsFailedLoad": "Je meldingen konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.",
-  "@notificationsFailedLoad": {
-    "description": "Error when notifications fail to load"
-  },
-  "notificationsFailedLoadMore": "Oudere meldingen konden niet worden geladen. Probeer het zo opnieuw.",
-  "@notificationsFailedLoadMore": {
-    "description": "Error when notification pagination fails"
   },
   "notificationsNoHouseholdDesc": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden om meldingen te ontvangen.",
   "@notificationsNoHouseholdDesc": {
@@ -4533,7 +4509,6 @@
   "featureBoardAdd": "Verzoek toevoegen",
   "featureBoardIntroBody": "Stem op de ideeën die je het liefst wilt, meld wat kapot is en volg waar we aan werken.",
   "featureBoardLoadFailed": "Het functiebord kon niet worden geladen",
-  "featureBoardTryAgain": "Controleer je verbinding en probeer het opnieuw.",
   "featureBoardNoFeaturesTitle": "Nog geen ideeën",
   "featureBoardNoFeaturesBody": "Stel als eerste iets voor dat mitlist beter maakt.",
   "featureBoardNewTitle": "Nieuw verzoek",
@@ -4594,7 +4569,6 @@
   "weeklySummaryEmptyTitle": "Een rustige week",
   "weeklySummaryEmptyBody": "In de afgelopen zeven dagen is niets vastgelegd. Voeg iets toe en het staat hier volgende week.",
   "weeklySummaryLoadFailed": "Je week kon niet worden geladen",
-  "weeklySummaryTryAgain": "Controleer je verbinding en probeer het opnieuw.",
   "recipeCreationSharedWithHousehold": "Iedereen in {name} kan dit recept vinden en gebruiken.",
   "recipeCreationNoHousehold": "Word lid van een huishouden om recepten te delen met de mensen met wie je kookt.",
   "recipeDetailShareTooltip": "Recept delen",
@@ -4662,7 +4636,6 @@
   "homeAssistantFinanceAccess": "Financiële gegevens meenemen",
   "homeAssistantHouseholds": "Huishoudens",
   "homeAssistantLastUsed": "Laatst gebruikt op {date}",
-  "homeAssistantLoadFailed": "Kan de Home Assistant-verbindingen niet laden.",
   "homeAssistantNeverUsed": "Nooit gebruikt",
   "homeAssistantNoConnections": "Nog geen Home Assistant-verbindingen.",
   "homeAssistantPermissions": "Machtigingen",
@@ -5822,5 +5795,8 @@
   "memberStayMenu": "Laatste dag instellen",
   "notifPrefAppBarTitle": "Push en e-mail",
   "shoppingTripOtherLists": "Op andere lijsten",
-  "hubActivityEmptyDesc": "Wat je huishouden doet, staat hier."
+  "hubActivityEmptyDesc": "Wat je huishouden doet, staat hier.",
+  "loadErrorPage": "Dit kon niet worden geladen",
+  "loadErrorNotifications": "Je meldingen konden niet worden geladen",
+  "householdMembersHeading": "Leden"
 }

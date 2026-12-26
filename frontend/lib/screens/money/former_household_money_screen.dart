@@ -15,15 +15,15 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
-import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/former_households_card.dart'
     show formerHouseholdsProvider;
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/row_group.dart';
+import '../../widgets/load_error_state.dart';
+import '../../widgets/skeleton.dart';
 
 /// What a former member still has of a household (D-82): their money. The
 /// expenses and payments they are in, what they owe or are owed and to
@@ -215,22 +215,13 @@ class _FormerHouseholdMoneyScreenState
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: MitlistSpacing.md),
-            if (_error != null && money == null) ...[
-              AppAlert(
-                type: AppAlertType.error,
+            if (_error != null && money == null)
+              LoadErrorState(
                 message: friendlyErrorMessage(_error!, l10n),
-              ),
-              const SizedBox(height: MitlistSpacing.md),
-              AppButton(
-                text: l10n.commonRetry,
-                variant: AppButtonVariant.outline,
-                onPressed: _load,
-              ),
-            ] else if (money == null)
-              const Padding(
-                padding: EdgeInsets.all(MitlistSpacing.xl),
-                child: Center(child: AppSpinner.page()),
+                onRetry: _load,
               )
+            else if (money == null)
+              for (var i = 0; i < 4; i++) const RowSkeleton(leading: 0)
             else
               ..._body(money, l10n),
           ],

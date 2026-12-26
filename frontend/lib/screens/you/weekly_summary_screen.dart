@@ -17,6 +17,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/row_group.dart';
+import '../../widgets/load_error_state.dart';
 
 /// The household's week in review, opened from the weekly digest notification.
 ///
@@ -53,19 +54,16 @@ class WeeklySummaryScreen extends ConsumerWidget {
           }
         },
         child: summary.when(
-          loading: () => const _WeeklySummarySkeleton(),
+          loading: () => const RowsSkeleton(),
           error: (_, __) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(MitlistSpacing.md),
             children: [
               const SizedBox(height: MitlistSpacing.xl),
-              AppEmptyState(
+              LoadErrorState(
                 title: l10n.weeklySummaryLoadFailed,
-                description: l10n.weeklySummaryTryAgain,
-                action: AppButton(
-                  text: l10n.commonRetry,
-                  onPressed: () =>
-                      ref.invalidate(weeklySummaryProvider(groupId)),
+                onRetry: () => ref.invalidate(
+                  weeklySummaryProvider(groupId),
                 ),
               ),
             ],
@@ -143,34 +141,6 @@ class _WeeklySummaryBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: MitlistSpacing.xl),
-      ],
-    );
-  }
-}
-
-class _WeeklySummarySkeleton extends StatelessWidget {
-  const _WeeklySummarySkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      children: const [
-        AppSkeleton(
-            width: double.infinity,
-            height: 220,
-            borderRadius: AppSkeletonRadius.sm),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(
-            width: double.infinity,
-            height: 150,
-            borderRadius: AppSkeletonRadius.sm),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(
-            width: double.infinity,
-            height: 220,
-            borderRadius: AppSkeletonRadius.sm),
       ],
     );
   }

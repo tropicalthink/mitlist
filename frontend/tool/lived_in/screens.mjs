@@ -41,6 +41,9 @@ export const looks = {
   'de-200': { lang: 'de', text: 2, ...phone },
   'de-tall': { lang: 'de', ...phone, height: 2400, scale: 1.5 },
   'de-offline': { lang: 'de', offline: true, ...phone },
+  // On a device that has nothing yet: every answer is still on its way, or a failure.
+  'de-waiting': { lang: 'de', answers: 'never', ...phone },
+  'de-failing': { lang: 'de', answers: 'failure', ...phone },
   tablet: { lang: 'de', width: 834, height: 1112, scale: 1 },
   desktop: { lang: 'de', width: 1440, height: 900, scale: 1 },
   'desktop-dark': { lang: 'de', width: 1440, height: 900, scale: 1, dark: true },
@@ -116,8 +119,15 @@ class Hand {
   async tap(what, how = {}) {
     const e = await this.find(what, how);
     if (!e) throw new Error('nothing says ' + what + '; there is: ' + (await this.seen()).map((x) => x.text.replace(/\n/g, ' / ')).slice(0, 60).join(' | '));
-    if (how.hold) { await this.page.mouse.move(e.x, e.y); await this.page.mouse.down(); await sleep(700); await this.page.mouse.up(); } else await this.page.mouse.click(e.x, e.y);
+    if (how.hold) await this.hold(e); else await this.page.mouse.click(e.x, e.y);
     await this.settle();
+  }
+  // A finger, as a browser follows a held mouse button with a click.
+  async hold({ x, y }) {
+    const touch = await this.page.context().newCDPSession(this.page);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await sleep(700);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
   async at(x, y) { await this.page.mouse.click(x, y); await this.settle(); }
   async type(text) { await this.page.keyboard.type(text, { delay: 25 }); await this.settle(4000, 500); }
@@ -154,6 +164,10 @@ async function hand(look, home, viewer) {
     const r = await context.request.post(web + '/api/v1/auth/login', { headers: { 'X-Mitlist-Client': 'web', 'X-Forwarded-For': '10.1.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250) }, data: { email: viewer.email, password: viewer.password, remember_me: true } });
     if (!r.ok()) throw new Error('sign in: ' + r.status() + ' ' + await r.text());
     await fetch(server.base + '/api/v1/auth/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await r.json()).access_token }, body: JSON.stringify({ language: look.lang }) });
+  }
+  if (look.answers) {
+    await context.route((url) => /\/api\/v1\/(?!auth\/|oauth\/|groups$|events)/.test(url.pathname), (route) =>
+      look.answers === 'failure' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"internal"}' }) : undefined);
   }
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log('  page error', String(e).slice(0, 200)));

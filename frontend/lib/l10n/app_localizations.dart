@@ -452,12 +452,6 @@ abstract class AppLocalizations {
   /// **'Home Assistant connection revoked'**
   String get homeAssistantRevokedSuccess;
 
-  /// Home Assistant connection loading failure
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load Home Assistant connections.'**
-  String get homeAssistantLoadFailed;
-
   /// Integration credential access summary
   ///
   /// In en, this message translates to:
@@ -589,12 +583,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to load households'**
   String get groupsFailedLoad;
-
-  /// Error when pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load more households'**
-  String get groupsFailedMore;
 
   /// Empty state when no households exist
   ///
@@ -1225,12 +1213,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your kitchen didn\'t load'**
   String get recipeFailedLoad;
-
-  /// Error when recipe pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'The rest of your recipes didn\'t load'**
-  String get recipeFailedMore;
 
   /// Empty state title for no recipes
   ///
@@ -2407,18 +2389,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add first expense'**
   String get expenseAddFirstExpense;
-
-  /// Error when expenses fail to load
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load expenses. Check your connection.'**
-  String get expenseLoadError;
-
-  /// Error when expense pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load more expenses.'**
-  String get expenseLoadMoreError;
 
   /// Card subtitle showing who paid
   ///
@@ -4117,18 +4087,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get notificationsAppBarTitle;
-
-  /// Error when notifications fail to load
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load your notifications. Check your connection and try again.'**
-  String get notificationsFailedLoad;
-
-  /// Error when notification pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load older notifications. Try again in a moment.'**
-  String get notificationsFailedLoadMore;
 
   /// No-household description for notifications
   ///
@@ -9239,12 +9197,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load the feature board'**
   String get featureBoardLoadFailed;
 
-  /// Feature-board retry guidance
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection and try again.'**
-  String get featureBoardTryAgain;
-
   /// Feature-board empty-state title
   ///
   /// In en, this message translates to:
@@ -9604,12 +9556,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your week'**
   String get weeklySummaryLoadFailed;
-
-  /// Weekly summary load error body
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection and try again.'**
-  String get weeklySummaryTryAgain;
 
   /// Switch subtitle naming the household a recipe is shared with
   ///
@@ -15848,6 +15794,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What your household does shows up here.'**
   String get hubActivityEmptyDesc;
+
+  /// Title where a page or sheet could not load and its own title says what it is
+  ///
+  /// In en, this message translates to:
+  /// **'This didn\'t load'**
+  String get loadErrorPage;
+
+  /// No description provided for @loadErrorNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your notifications'**
+  String get loadErrorNotifications;
+
+  /// Heading over the people of a household while it is not known how many there are
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get householdMembersHeading;
 }
 
 class _AppLocalizationsDelegate

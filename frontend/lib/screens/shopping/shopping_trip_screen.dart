@@ -66,6 +66,7 @@ import '../../utils/connection_trouble.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/link_row.dart';
 import '../../widgets/row_group.dart';
+import '../../widgets/load_error_state.dart';
 
 /// An item's aisle for the selected store: a display name plus its shopping-path
 /// sort order (lower = earlier in the store).
@@ -1226,14 +1227,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
     if (_error != null) {
       return Center(
-        child: AppEmptyState(
-          title: l10n.commonSomethingWentWrong,
-          description: _error,
-          action: AppButton(
-            variant: AppButtonVariant.outline,
-            text: l10n.commonRetry,
-            onPressed: _load,
-          ),
+        child: LoadErrorState(
+          message: _error,
+          onRetry: _load,
         ),
       );
     }

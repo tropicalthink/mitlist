@@ -1037,6 +1037,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const SizedBox(height: MitlistSpacing.md),
               AppButton(
                 text: l10n.commonRetry,
+                variant: AppButtonVariant.outline,
+                color: AppButtonColor.neutral,
                 onPressed: _loadData,
               ),
               const SizedBox(height: MitlistSpacing.md),

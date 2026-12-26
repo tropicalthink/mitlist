@@ -24,9 +24,9 @@ class HubSkeleton extends StatelessWidget {
           padding: const EdgeInsets.all(MitlistSpacing.md),
           sliver: SliverList(
             delegate: SliverChildListDelegate(const [
-              HubRowSkeleton(),
-              HubRowSkeleton(),
-              HubRowSkeleton(),
+              RowSkeleton(),
+              RowSkeleton(),
+              RowSkeleton(),
               SizedBox(height: MitlistSpacing.lg),
               AppSkeleton(width: 80, height: 16),
               SizedBox(height: MitlistSpacing.md),
@@ -44,40 +44,12 @@ class HubSkeleton extends StatelessWidget {
               SizedBox(height: MitlistSpacing.lg),
               AppSkeleton(width: 80, height: 16),
               SizedBox(height: MitlistSpacing.sm),
-              HubRowSkeleton(leading: MitlistSpacing.space9),
-              HubRowSkeleton(leading: MitlistSpacing.space9),
+              RowSkeleton(leading: MitlistSpacing.space9),
+              RowSkeleton(leading: MitlistSpacing.space9),
             ]),
           ),
         ),
       ],
     );
   }
-}
-
-/// A row with something [leading] wide in front of its two lines.
-class HubRowSkeleton extends StatelessWidget {
-  const HubRowSkeleton({super.key, this.leading = MitlistSpacing.space5});
-
-  final double leading;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
-          children: [
-            ClipOval(child: AppSkeleton(width: leading, height: leading)),
-            const SizedBox(width: MitlistSpacing.space3),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppSkeleton(width: 180, height: 16),
-                  SizedBox(height: MitlistSpacing.sm),
-                  AppSkeleton(width: 100, height: 12),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
 }

@@ -14,7 +14,6 @@ import '../../../theme/theme.dart' show MitlistTones;
 import '../../../theme/typography.dart';
 import '../../../utils/calendar_days.dart';
 import '../../../widgets/app_divider.dart';
-import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/empty_state.dart';
@@ -25,6 +24,7 @@ import '../../../widgets/spinner.dart';
 import '../expense_format.dart';
 import '../expenses_controller.dart';
 import '../../../widgets/app_refresh.dart';
+import '../../../widgets/load_error_state.dart';
 
 /// The Timeline tab: a flat list of expense rows under sticky month headers,
 /// with pull-to-refresh and infinite scroll (via [controller]).
@@ -38,6 +38,7 @@ class ExpenseTimelineBody extends StatefulWidget {
   final ScrollController controller;
   final bool isLoadingMore;
   final bool hasPageError;
+  final VoidCallback onLoadMore;
   final Future<void> Function() onRefresh;
   final VoidCallback onAddExpense;
   final ValueChanged<ExpenseDisplay> onOpenExpense;
@@ -66,6 +67,7 @@ class ExpenseTimelineBody extends StatefulWidget {
     required this.controller,
     required this.isLoadingMore,
     required this.hasPageError,
+    required this.onLoadMore,
     required this.onRefresh,
     required this.onAddExpense,
     required this.onOpenExpense,
@@ -249,10 +251,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                     padding: const EdgeInsets.all(MitlistSpacing.md),
                     sliver: SliverToBoxAdapter(
                       child: widget.hasPageError
-                          ? AppAlert(
-                              type: AppAlertType.error,
-                              message: l10n.expenseLoadMoreError,
-                            )
+                          ? LoadMoreError(onRetry: widget.onLoadMore)
                           : Center(
                               child: AppSpinner(size: AppSpinnerSize.sm),
                             ),

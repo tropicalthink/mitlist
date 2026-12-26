@@ -54,11 +54,11 @@ import '../list/staple_chips.dart';
 import '../link_row.dart';
 import '../motion_size.dart';
 import 'hub_create_actions.dart';
-import 'hub_skeleton.dart';
 import '../../utils/silent_failure.dart';
 import '../whole_words.dart';
 import '../app_button_pair.dart';
 import '../../moments/pieces/ink_strike_text.dart';
+import '../skeleton.dart';
 
 /// At most this many rows wait in the card; the rest live on their tabs.
 @visibleForTesting
@@ -169,7 +169,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     }
     // Just signed in on this device: with no balance saved yet, "All caught
     // up" would stand over a debt that is still on its way.
-    final syncing = ref.watch(initialSyncProvider) == InitialSyncStatus.syncing;
+    final sync = ref.watch(initialSyncProvider);
+    final syncing = sync == InitialSyncStatus.syncing;
     if (core.any((a) => !a.hasValue) || (syncing && finance.value == null)) {
       return const _NeedsYouSkeleton();
     }
@@ -422,6 +423,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       if ((open.isEmpty || unread) && syncing) {
         return const _NeedsYouSkeleton();
       }
+      // Never read here, and it did not come: that is not an empty household.
+      if (sync == InitialSyncStatus.failed && finance.value == null) {
+        return _LoadError(onRetry: _retry);
+      }
       if (!counted || unread) return null;
       // Someone who does not use lists starts in the first tab they do use.
       if (!areas.contains(AppArea.lists)) {
@@ -502,6 +507,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     ref.invalidate(cachedCurrentChoresByGroupProvider(_groupId));
     ref.invalidate(cachedFinanceSummaryByGroupProvider(_groupId));
     ref.invalidate(cachedListsByGroupProvider(_groupId));
+    unawaited(ref.read(initialSyncProvider.notifier).retry());
   }
 
   /// Dinner first, then breakfast or lunch: the same pick the old "Tonight"
@@ -923,23 +929,18 @@ class _LoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.needsYouLoadError,
-            style: Theme.of(context).textTheme.bodySmall,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        AppButton(
-          text: l10n.commonRetry,
-          variant: AppButtonVariant.ghost,
-          size: AppButtonSize.sm,
-          onPressed: onRetry,
-        ),
-      ],
+    return WordsWithButton(
+      words: Text(
+        l10n.needsYouLoadError,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      button: AppButton(
+        text: l10n.commonRetry,
+        variant: AppButtonVariant.outline,
+        color: AppButtonColor.neutral,
+        size: AppButtonSize.sm,
+        onPressed: onRetry,
+      ),
     );
   }
 }
@@ -951,6 +952,6 @@ class _NeedsYouSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Column(
-        children: [HubRowSkeleton(), HubRowSkeleton(), HubRowSkeleton()],
+        children: [RowSkeleton(), RowSkeleton(), RowSkeleton()],
       );
 }

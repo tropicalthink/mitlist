@@ -22,7 +22,6 @@ import '../utils/calendar_days.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/row_group.dart';
 import '../theme/spacing.dart';
-import '../widgets/alert.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_currency_dropdown.dart';
 import '../widgets/app_dialog.dart';
@@ -55,9 +54,11 @@ import '../moments/re_ink_host.dart';
 import '../providers/ripple_provider.dart';
 import '../utils/ripples.dart';
 import '../widgets/member_badge.dart';
-import '../widgets/spinner.dart';
 import '../widgets/link_row.dart';
 import '../widgets/day_heading.dart';
+import '../widgets/skeleton.dart';
+import '../widgets/load_error_state.dart';
+import '../widgets/app_button_pair.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -93,6 +94,9 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   /// Null until the person folds or unfolds them.
   bool? _showFormerMembers;
+
+  /// Who lives here could not be read, now or before.
+  bool _membersFailed = false;
 
   bool _isSaving = false;
 
@@ -189,6 +193,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Future<void> _loadData({bool quiet = false}) async {
     setState(() {
       _isLoading = _group == null;
+      _membersFailed = false;
       _error = null;
     });
     var liveLanded = false;
@@ -245,6 +250,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           return await svc.listMembers(widget.groupId);
         } catch (_) {
           if (await repo.getCachedGroup(widget.groupId) == null) rethrow;
+          _membersFailed = _members.isEmpty;
           return _members;
         }
       }
@@ -795,26 +801,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return const Padding(
-        padding: EdgeInsets.all(MitlistSpacing.md),
-        child: Center(child: AppSpinner.page()),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (var i = 0; i < 5; i++) const RowSkeleton()],
       );
     }
 
     if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppAlert(type: AppAlertType.error, message: _error!),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(text: l10n.commonRetry, onPressed: _loadData),
-          ],
-        ),
-      );
+      return LoadErrorState(message: _error, onRetry: _loadData);
     }
 
     // Who lives here first: it is what people come for. Then the
@@ -841,7 +836,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           const SizedBox(height: MitlistSpacing.lg),
           _buildRowGroup(),
           const SizedBox(height: MitlistSpacing.lg),
-          _buildDangerZone(),
+          // Leaving or deleting: which one, the members say.
+          if (_members.isNotEmpty) _buildDangerZone(),
         ],
       ),
     );
@@ -1042,7 +1038,12 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              ListHeading(l10n.commonMember(active.length), first: true),
+              ListHeading(
+                active.isEmpty
+                    ? l10n.householdMembersHeading
+                    : l10n.commonMember(active.length),
+                first: true,
+              ),
               AppButton(
                 size: AppButtonSize.sm,
                 variant: AppButtonVariant.outline,
@@ -1055,6 +1056,24 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             ],
           ),
         ),
+        // Somebody always lives here: with nobody known, they are still on
+        // their way or did not come.
+        if (active.isEmpty)
+          _membersFailed
+              ? WordsWithButton(
+                  words: Text(
+                    l10n.expenseCreationCouldNotLoadMembers,
+                    style: textTheme.bodyMedium,
+                  ),
+                  button: AppButton(
+                    text: l10n.commonRetry,
+                    variant: AppButtonVariant.outline,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.sm,
+                    onPressed: _loadData,
+                  ),
+                )
+              : const Column(children: [RowSkeleton(), RowSkeleton()]),
         if (active.length > kHouseholdSizeNote) ...[
           const SizedBox(height: MitlistSpacing.xs),
           Text(

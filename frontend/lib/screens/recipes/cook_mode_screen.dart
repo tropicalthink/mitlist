@@ -42,13 +42,13 @@ import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/chip.dart';
-import '../../widgets/empty_state.dart';
 import '../../widgets/item_icon.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/servings_stepper.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../widgets/spinner.dart';
+import '../../widgets/load_error_state.dart';
 // ---------------------------------------------------------------------------
 // Screen entry point
 // ---------------------------------------------------------------------------
@@ -557,14 +557,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     if (_hasError || _recipe == null) {
       return Scaffold(
         body: Center(
-          child: AppEmptyState(
+          child: LoadErrorState(
             title: l10n.cookModeCouldNotLoad,
-            description: l10n.commonCheckConnection,
-            action: AppButton(
-              text: l10n.commonRetry,
-              variant: AppButtonVariant.outline,
-              onPressed: _load,
-            ),
+            onRetry: _load,
           ),
         ),
       );

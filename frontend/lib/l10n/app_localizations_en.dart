@@ -205,10 +205,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeAssistantRevokedSuccess => 'Home Assistant connection revoked';
 
   @override
-  String get homeAssistantLoadFailed =>
-      'Could not load Home Assistant connections.';
-
-  @override
   String get homeAssistantReadOnly => 'Read only';
 
   @override
@@ -277,9 +273,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupsFailedLoad => 'Failed to load households';
-
-  @override
-  String get groupsFailedMore => 'Failed to load more households';
 
   @override
   String get groupsEmptyTitle => 'No households yet';
@@ -726,9 +719,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeFailedLoad => 'Your kitchen didn\'t load';
-
-  @override
-  String get recipeFailedMore => 'The rest of your recipes didn\'t load';
 
   @override
   String get recipeBuildKitchen => 'Build your kitchen';
@@ -1525,13 +1515,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseAddFirstExpense => 'Add first expense';
-
-  @override
-  String get expenseLoadError =>
-      'Couldn\'t load expenses. Check your connection.';
-
-  @override
-  String get expenseLoadMoreError => 'Failed to load more expenses.';
 
   @override
   String expensePaidBy(String payer) {
@@ -2551,14 +2534,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsAppBarTitle => 'Notifications';
-
-  @override
-  String get notificationsFailedLoad =>
-      'Couldn\'t load your notifications. Check your connection and try again.';
-
-  @override
-  String get notificationsFailedLoadMore =>
-      'Couldn\'t load older notifications. Try again in a moment.';
 
   @override
   String get notificationsNoHouseholdDesc =>
@@ -5700,9 +5675,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureBoardLoadFailed => 'Couldn\'t load the feature board';
 
   @override
-  String get featureBoardTryAgain => 'Check your connection and try again.';
-
-  @override
   String get featureBoardNoFeaturesTitle => 'No ideas here yet';
 
   @override
@@ -5935,9 +5907,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklySummaryLoadFailed => 'Couldn\'t load your week';
-
-  @override
-  String get weeklySummaryTryAgain => 'Check your connection and try again.';
 
   @override
   String recipeCreationSharedWithHousehold(String name) {
@@ -10421,4 +10390,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubActivityEmptyDesc => 'What your household does shows up here.';
+
+  @override
+  String get loadErrorPage => 'This didn\'t load';
+
+  @override
+  String get loadErrorNotifications => 'Couldn\'t load your notifications';
+
+  @override
+  String get householdMembersHeading => 'Members';
 }
