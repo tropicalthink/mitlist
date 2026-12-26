@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import '../app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +15,11 @@ import '../../models/finance_models.dart';
 import '../../models/group_models.dart';
 import '../../models/list_models.dart';
 import '../../models/pinwall_models.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../moments/pieces/ink_marker.dart';
+import '../../moments/pieces/marked_words.dart';
 import '../../providers/app_areas_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../providers/chore_provider.dart';
@@ -31,11 +36,14 @@ import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
 import '../../screens/money/expense_format.dart';
 import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
+import '../../services/chore_actions.dart';
+import '../../sheets/chore_turn_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/chore_day.dart';
+import '../../utils/chore_turn.dart';
 import '../../utils/chore_words.dart';
-import '../../moments/moment_director.dart';
 import '../../utils/meal_entry_label.dart';
 import '../../services/first_home.dart';
 import '../../services/product_events.dart';
@@ -46,6 +54,7 @@ import '../../utils/meal_home_line.dart';
 import '../../utils/meal_servings.dart';
 import '../app_button.dart';
 import '../app_card.dart';
+import '../app_tap.dart';
 import '../app_toast.dart';
 import '../list/staple_chips.dart';
 import '../pinwall/pinwall_stat_rows.dart';
@@ -79,9 +88,22 @@ class NeedsYouSection extends ConsumerStatefulWidget {
   ConsumerState<NeedsYouSection> createState() => _NeedsYouSectionState();
 }
 
+/// A chore crossed off on this card: where it stood, and whether it was
+/// taken back again.
+typedef _Pressed = ({
+  CurrentChore row,
+  int at,
+  bool tomorrow,
+  bool crossed,
+});
+
 class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   /// Rows whose action is running, so a second tap does nothing.
   final Set<String> _busy = {};
+
+  /// Chores pressed here a moment ago, by id.
+  final Map<String, _Pressed> _pressed = {};
+  Timer? _leaving;
 
   String get _groupId => widget.groupId;
 
@@ -99,6 +121,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
   @override
   void dispose() {
     _dayTimer?.cancel();
+    _leaving?.cancel();
     super.dispose();
   }
 
@@ -190,28 +213,53 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final rows = <_RowData>[];
 
     final mine = choresOnMe(chores.value!, now);
-    final onMe = [...mine.overdue, ...mine.dueToday];
-    final people = onMe.isEmpty
+    final onMe = _asPressed([...mine.overdue, ...mine.dueToday], _maxChoreRows,
+        tomorrow: false);
+    final ahead = homeLooksAhead(now)
+        ? _asPressed(choresOnMeTomorrow(chores.value!, now).toList(),
+            _maxChoreRows - onMe.length,
+            tomorrow: true)
+        : const <CurrentChore>[];
+    final people = onMe.isEmpty && ahead.isEmpty
         ? ChorePeople.none
         : ChorePeople.of(
             ref.watch(boardMembersProvider(_groupId)).valueOrNull ?? const [],
             me: userId,
           );
-    for (final c in onMe.take(_maxChoreRows)) {
+    _RowData choreRow(CurrentChore c, int at, {required bool tomorrow}) {
       final last = choreLastDone(c, me: userId ?? '');
-      rows.add(_RowData(
+      return _RowData(
         id: 'chore:${c.chore.id}',
         kind: l10n.needsYouKindChore,
         accent: scheme.secondary,
         title: c.chore.name,
+        chore: (
+          people: people,
+          holder: ChoreTurn.of(c, me: userId, now: now).holder,
+          crossed: _pressed[c.chore.id]?.crossed ?? false,
+        ),
         // As on the Chores tab: who did it last, not how late it is.
-        detail: last == null
-            ? l10n.needsYouDueToday
-            : choreLastWords(l10n, last, people, now: now),
+        detail: tomorrow
+            ? l10n.needsYouDueTomorrow
+            : last == null
+                ? l10n.needsYouDueToday
+                : choreLastWords(l10n, last, people, now: now),
         action: l10n.commonDone,
-        onAction: () => _complete(c),
-        onTap: () => context.goNamed('chores'),
-      ));
+        onAction: () => _crossOff(c, people, at: at, tomorrow: tomorrow),
+        onTap: () => openChoreTurn(
+          context,
+          ref,
+          groupId: _groupId,
+          turn: ChoreTurn.of(c, me: userId, now: clock.now()),
+          people: people,
+          onDone: ({by}) =>
+              _crossOff(c, people, at: at, tomorrow: tomorrow, by: by),
+        ),
+      );
+    }
+
+    for (final (i, c) in onMe.indexed) {
+      rows.add(choreRow(c, i, tomorrow: false));
     }
 
     final debt = largestDebt(finance.value, settlements, userId);
@@ -296,21 +344,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // Everything above is on the caller today. In the evening the caller's
     // chores for tomorrow follow (an early tick is fine), then the house's.
     final onYou = rows.length;
-    if (homeLooksAhead(now)) {
-      final room =
-          _maxChoreRows - rows.where((r) => r.id.startsWith('chore:')).length;
-      for (final c in choresOnMeTomorrow(chores.value!, now).take(room)) {
-        rows.add(_RowData(
-          id: 'chore:${c.chore.id}',
-          kind: l10n.needsYouKindChore,
-          accent: scheme.secondary,
-          title: c.chore.name,
-          detail: l10n.needsYouDueTomorrow,
-          action: l10n.commonDone,
-          onAction: () => _complete(c),
-          onTap: () => context.goNamed('chores'),
-        ));
-      }
+    for (final (i, c) in ahead.indexed) {
+      rows.add(choreRow(c, i, tomorrow: true));
     }
     final items = openListItems(lists.value!, counts);
     final hasData = chores.value!.isNotEmpty ||
@@ -584,35 +619,69 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     return meals.firstOrNull;
   }
 
-  /// The Chores tab's write path: an optimistic local completion queued for
-  /// the outbox, so it works offline and the row leaves at once.
-  Future<void> _complete(CurrentChore chore) async {
-    final id = 'chore:${chore.chore.id}';
-    if (_busy.contains(id)) return;
-    setState(() => _busy.add(id));
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final repo = await ref.read(choreRepositoryProvider.future);
-      await repo.completeOfflineFirst(chore.chore.id, groupId: _groupId);
-      _trackAction('chore_done');
-      if (!mounted) return;
-      AppToast.undo(
-        context,
-        message: l10n.choreDoneSnackbar(chore.chore.name),
-        onUndo: () async {
-          try {
-            await repo.undoOfflineFirst(chore.chore.id, groupId: _groupId);
-          } catch (_) {
-            if (mounted) AppToast.error(context, l10n.choreFailedUndo);
-          }
-        },
-      );
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.error(context, l10n.choreFailedComplete);
-    } finally {
-      if (mounted) setState(() => _busy.remove(id));
+  /// [open] with what was just crossed off here still in its place, so that
+  /// the pen can be seen and no other row comes under the finger.
+  List<CurrentChore> _asPressed(List<CurrentChore> open, int most,
+      {required bool tomorrow}) {
+    final rows = [
+      for (final c in open)
+        if (!_pressed.containsKey(c.chore.id)) c,
+    ];
+    final here = _pressed.values.where((p) => p.tomorrow == tomorrow).toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    for (final pressed in here) {
+      rows.insert(math.min(pressed.at, rows.length), pressed.row);
     }
+    return rows.take(math.max(0, most)).toList();
+  }
+
+  /// Done, as on the Chores tab: the pen crosses it off where it stands and
+  /// the row leaves once nothing has been pressed for a moment. Written on
+  /// the device first, so it works offline.
+  Future<void> _crossOff(
+    CurrentChore chore,
+    ChorePeople people, {
+    required int at,
+    required bool tomorrow,
+    String? by,
+  }) async {
+    final id = chore.chore.id;
+    if (_pressed.containsKey(id)) return;
+    MomentDirector.of(context).play(
+      ChoreDone(id),
+      reduceMotion: !MitlistAnimations.enabled(context),
+      own: by == null || people.isMe(by),
+    );
+    _Pressed pressed({required bool crossed}) =>
+        (row: chore, at: at, tomorrow: tomorrow, crossed: crossed);
+    setState(() => _pressed[id] = pressed(crossed: true));
+    _leaveSoon();
+    final actions =
+        ChoreActions(context, ref, groupId: _groupId, people: people);
+    final turn = ChoreTurn.of(chore, me: people.me, now: clock.now());
+    final ok = await actions.done(turn, by: by, onUndo: () async {
+      // The line runs back while it is taken back.
+      if (mounted) setState(() => _pressed[id] = pressed(crossed: false));
+      await actions.undoLast(turn);
+      if (mounted) _leaveSoon();
+    });
+    if (ok) {
+      _trackAction('chore_done');
+    } else if (mounted) {
+      setState(() => _pressed.remove(id));
+    }
+  }
+
+  void _leaveSoon() {
+    _leaving?.cancel();
+    _leaving = Timer(
+      MitlistAnimations.enabled(context)
+          ? const Duration(milliseconds: 900)
+          : const Duration(milliseconds: 250),
+      () {
+        if (mounted) setState(_pressed.clear);
+      },
+    );
   }
 
   /// The Money tab's settle flow: confirm, then queue the settlement offline
@@ -689,6 +758,7 @@ class _RowData {
     this.action,
     this.onAction,
     required this.onTap,
+    this.chore,
   });
 
   final String id;
@@ -701,6 +771,10 @@ class _RowData {
   final String? action;
   final VoidCallback? onAction;
   final VoidCallback onTap;
+
+  /// Whose chore it is and whether it is crossed off: its name is marked as
+  /// on the Chores tab.
+  final ({ChorePeople people, String? holder, bool crossed})? chore;
 }
 
 class _NeedsYouCard extends StatelessWidget {
@@ -828,6 +902,41 @@ class _NeedsYouRow extends StatelessWidget {
   final _RowData data;
   final bool busy;
 
+  Widget _title(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium!.copyWith(
+      color: theme.colorScheme.onSurface,
+      fontWeight: FontWeight.w600,
+    );
+    final chore = data.chore;
+    if (chore == null || chore.people.names.isEmpty) {
+      return Text(
+        data.title,
+        style: style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    final (:people, :holder, :crossed) = chore;
+    return MarkedName(
+      name: data.title,
+      style: style,
+      marker: MarkerInk.of(
+        holder,
+        theme: theme,
+        roster: people.names.keys,
+        former: people.former,
+      ),
+      crossed: crossed,
+      pen: LineInk.of(
+        makerId: people.me,
+        meId: people.me,
+        roster: people.names.keys,
+        theme: theme,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -857,15 +966,7 @@ class _NeedsYouRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
-                      data.title,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    _title(context),
                     // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
                     // German on a small phone, or with large text.
                     Text(
@@ -882,13 +983,20 @@ class _NeedsYouRow extends StatelessWidget {
             ),
             if (data.action != null) ...[
               const SizedBox(width: MitlistSpacing.sm),
-              AppButton(
-                text: data.action,
-                semanticLabel: '${data.action}, ${data.title}',
-                size: AppButtonSize.sm,
-                variant: AppButtonVariant.outline,
-                isLoading: busy,
-                onPressed: busy ? null : data.onAction,
+              // Crossed off, there is nothing left to press; its room stays.
+              Visibility(
+                visible: !(data.chore?.crossed ?? false),
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: AppButton(
+                  text: data.action,
+                  semanticLabel: '${data.action}, ${data.title}',
+                  size: AppButtonSize.sm,
+                  variant: AppButtonVariant.outline,
+                  isLoading: busy,
+                  onPressed: busy ? null : data.onAction,
+                ),
               ),
             ],
           ],

@@ -191,3 +191,44 @@ class MarkedWords extends StatelessWidget {
   /// Over a marker a pencil's strength is lost: the pen stays a pen.
   static const double _dry = 0.9;
 }
+
+/// One [name] marked where it stands in a row, in the room it has there.
+class MarkedName extends StatelessWidget {
+  const MarkedName({
+    super.key,
+    required this.name,
+    required this.style,
+    required this.marker,
+    this.maxLines = 1,
+    this.crossed = false,
+    this.pen,
+  });
+
+  final String name;
+  final TextStyle style;
+  final MarkerInk marker;
+  final int maxLines;
+  final bool crossed;
+  final LineInk? pen;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = TextSpan(text: name, style: style);
+    return LayoutBuilder(
+      builder: (context, room) => MarkedWords(
+        words: words,
+        at: MarkedLines.of(
+          words,
+          maxWidth: room.maxWidth,
+          scaler: MediaQuery.textScalerOf(context),
+          maxLines: maxLines,
+        ),
+        marker: marker,
+        seed: InkMarkerPainter.seedOf(name),
+        maxLines: maxLines,
+        crossed: crossed,
+        pen: pen,
+      ),
+    );
+  }
+}

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:flutter_test/flutter_test.dart' as ft show testWidgets;
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/l10n/app_localizations_en.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/finance_models.dart';
@@ -17,6 +18,7 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
+import 'package:mitlist/moments/pieces/marked_words.dart';
 import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -25,6 +27,7 @@ import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
+import 'package:mitlist/sheets/chore_turn_sheet.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/widgets/app_card.dart';
@@ -117,6 +120,18 @@ final _groceries = ItemList(
 
 class _FakeChoreRepository implements ChoreRepository {
   final completed = <String>[];
+  Stream<List<CurrentChore>> Function() rows = () => const Stream.empty();
+
+  @override
+  Stream<List<CurrentChore>> watchCurrentChores(String groupId) => rows();
+
+  @override
+  String resolveId(String id) => id;
+
+  @override
+  Future<void> readSubtasks(Chore chore) async {}
+
+  final undone = <String>[];
 
   @override
   Future<void> completeOfflineFirst(String choreId,
@@ -126,7 +141,9 @@ class _FakeChoreRepository implements ChoreRepository {
 
   @override
   Future<void> undoOfflineFirst(String choreId,
-      {String? groupId, String? turnId}) async {}
+      {String? groupId, String? turnId, String? me}) async {
+    undone.add(choreId);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -325,6 +342,21 @@ void testWidgets(String description, WidgetTesterCallback callback) {
     );
   });
 }
+
+final _marked = find.byType(MarkedWords);
+
+final _two = [
+  GroupMemberProfile(
+    userId: _meId,
+    displayName: 'Me',
+    role: 'member',
+  ),
+  GroupMemberProfile(
+    userId: 'user-2',
+    displayName: 'Sam',
+    role: 'member',
+  ),
+];
 
 Finder _rows(String kind) => find.byWidgetPredicate((w) {
       final key = w.key;
@@ -582,6 +614,94 @@ void main() {
 
     expect(repo.completed, ['c1']);
     expect(find.text('Take out bins done'), findsOneWidget);
+  });
+
+  /// Two of the reader's chores on the card, in a household of two; the
+  /// device's own copy says a chore is done only when [done] is asked to.
+  Future<({_FakeChoreRepository repo, void Function(String id) done})>
+      twoChores(WidgetTester tester, {bool reduceMotion = false}) async {
+    final repo = _FakeChoreRepository();
+    final rows = StreamController<List<CurrentChore>>.broadcast();
+    addTearDown(rows.close);
+    final two = [
+      _chore('c1', 'Take out bins', daysLate: 2),
+      _chore('c2', 'Vacuum', daysLate: 1),
+    ];
+    repo.rows = () => Stream.value(two);
+    await _pump(tester, chores: two, choreStream: Stream.multi((to) {
+      to.add(two);
+      to.addStream(rows.stream);
+    }), choreRepo: repo, roster: _two, reduceMotion: reduceMotion);
+    return (
+      repo: repo,
+      done: (String id) => rows.add([
+            for (final c in two)
+              if (c.chore.id != id) c,
+          ]),
+    );
+  }
+
+  testWidgets(
+      'a chore done here is crossed off where it stands and leaves once '
+      'nothing has been pressed for a moment', (tester) async {
+    final (:repo, :done) = await twoChores(tester);
+    final before = tester.getTopLeft(find.text('Vacuum'));
+
+    await tester.tap(find.text('Done').first);
+    done('c1');
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getTopLeft(find.text('Vacuum')), before,
+          reason: 'nothing slides under the finger after ${i + 1}00 ms');
+    }
+    final name = tester.widget<MarkedWords>(
+        find.ancestor(of: find.text('Take out bins'), matching: _marked));
+    expect(name.crossed, isTrue);
+    // A second press where the button was is not a second time.
+    expect(find.text('Done').hitTestable(), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await _settle(tester);
+    expect(_rows('chore'), findsOneWidget);
+    expect(repo.completed, ['c1']);
+  });
+
+  testWidgets('taken back, the same row stands there as before',
+      (tester) async {
+    final (:repo, :done) = await twoChores(tester);
+    await tester.tap(find.text('Done').first);
+    await _settle(tester);
+    await _settle(tester);
+    await tester.tap(find.text('Undo'));
+    await _settle(tester);
+    expect(repo.undone, ['c1']);
+    final name = tester.widget<MarkedWords>(
+        find.ancestor(of: find.text('Take out bins'), matching: _marked));
+    expect(name.crossed, isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(_rows('chore'), findsNWidgets(2));
+  });
+
+  testWidgets('a chore opens its turn, and Done there crosses it off here',
+      (tester) async {
+    final (:repo, done: _) = await twoChores(tester);
+    await tester.tap(find.text('Take out bins'));
+    await _settle(tester);
+    expect(find.byType(ChoreTurnSheet), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(ChoreTurnSheet),
+        matching: find.text(AppLocalizationsEn().choreDetailMarkDone)));
+    await _settle(tester);
+    expect(find.byType(ChoreTurnSheet), findsNothing);
+    expect(repo.completed, ['c1']);
+    expect(
+        tester
+            .widget<MarkedWords>(find.ancestor(
+                of: find.text('Take out bins'), matching: _marked))
+            .crossed,
+        isTrue);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('Settle confirms, then queues the settlement', (tester) async {
