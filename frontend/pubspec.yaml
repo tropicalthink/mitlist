@@ -119,6 +119,9 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.1
   drift_dev: ^2.27.0
   fake_async: ^1.3.1
+  # Draws the brand's own SVG files beside the app's drawings of them
+  # (test/widgets/brand/); the app itself reads none.
+  flutter_svg: ^2.3.0
 
 # Launcher icon generation: `dart run flutter_launcher_icons`
 # Source art lives in assets/icon/: the squirrel, rendered by landing/scripts/brand-icons.mjs
