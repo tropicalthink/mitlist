@@ -48,6 +48,7 @@ const (
 	FlareSolverr Service = "flaresolverr"
 	ErrorReports Service = "error_reports"
 	Backups      Service = "backups"
+	Disk         Service = "disk"
 )
 
 // Mail are the ways an email can go out.

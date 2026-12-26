@@ -28,11 +28,18 @@ func startWatching(cfg *config.Config, cnt *container.Container, pool *pgxpool.P
 	if host.BackupsOn() {
 		watch.Here().InUse(watch.Backups, 30*time.Minute, host.LookAtBackups)
 	}
+	if host.WatchesDisk() {
+		watch.Here().InUse(watch.Disk, 10*time.Minute, host.LookAtDisk)
+	}
 	letters := cnt.Letters()
 	letters.SetNotices(cnt.NotificationService(), cnt.GroupService(), cnt.MemberClaimService())
 	watch.Here().OnRecovery(letters.Recovered)
 
-	watcher := watch.NewWatcher(pool, watch.Here(), watch.HereGates(), tellOutage(log))
+	watcher := watch.NewWatcher(pool, watch.Here(), watch.HereGates(), tellOutage(log, func(o watch.Outage) error {
+		ctx, cancel := context.WithTimeout(ctx, time.Minute)
+		defer cancel()
+		return host.TellOwner(ctx, o, cnt.Mail().Send)
+	}))
 	safego.Go("watch the services", func() { watcher.Run(ctx) })
 	safego.Go("deliver letters", func() { letters.Run(ctx) })
 	safego.Go("listen for silence", func() { listenForSilence(ctx, pool, openGates(cfg), log) })
@@ -50,9 +57,9 @@ func startWatching(cfg *config.Config, cnt *container.Container, pool *pgxpool.P
 }
 
 // tellOutage logs an outage and its end, once each, and reports them to the
-// error tracker. The log line skips the tracker's bridge: ReportOutage sends
-// the better one.
-func tellOutage(log *logger.Logger) watch.Report {
+// error tracker and, on a self-host, to its owner. The log line skips the
+// tracker's bridge: ReportOutage sends the better one.
+func tellOutage(log *logger.Logger, owner func(watch.Outage) error) watch.Report {
 	var mu sync.Mutex
 	logged := map[string]bool{}
 	return func(o watch.Outage) bool {
@@ -66,6 +73,13 @@ func tellOutage(log *logger.Logger) watch.Report {
 			logged[key] = true
 			event.Bool(logger.SentrySkipField, true).Str("service", string(o.Service)).
 				Str("kind", string(o.Kind)).Msg(observability.OutageLine(o))
+			// Once, and not again if it fails: with mail down too, the server
+			// page and the log have it.
+			safego.Go("tell the owner", func() {
+				if err := owner(o); err != nil {
+					log.Warn().Err(err).Msg("could not mail the owner about it")
+				}
+			})
 		}
 		mu.Unlock()
 		return observability.ReportOutage(o)

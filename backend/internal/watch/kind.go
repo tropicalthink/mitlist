@@ -33,6 +33,8 @@ const (
 	Failed Kind = "failed"
 	// Missing: work of our own that has not run when it should have.
 	Missing Kind = "missing"
+	// Full: there is hardly any room left for it.
+	Full Kind = "full"
 	// Nobody: people try and none gets through (a gate).
 	Nobody Kind = "nobody"
 	// Silent: nobody even tries any more, where people always did (a gate).
