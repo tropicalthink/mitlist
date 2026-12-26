@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/utils/calendar_days.dart';
+import 'package:mitlist/utils/chore_day.dart' show dateOnly;
 import 'package:mitlist/utils/chore_turn.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,7 +77,9 @@ CurrentChore houseChore(
 
 /// A chore whose turn is [who]'s (null: whoever gets to it), due in [due]
 /// days, done by [did] so many days ago each; [did] null is a server that
-/// does not say.
+/// does not say. [times] are the same with who it was done for and the
+/// thanks, [parts] its subtasks with who ticked each how long ago (null: to
+/// do); both come from a server with the note.
 CurrentChore rhythmChore(
   String id,
   String name, {
@@ -89,6 +93,12 @@ CurrentChore rhythmChore(
   String next = theoId,
   bool active = true,
   ChoreOffer? offer,
+  List<TimeDone>? times,
+  List<(String, String?, Duration)>? parts,
+  String? notes,
+  List<String> supplies = const [],
+  List<String> people = const [],
+  ChoreAssignment? turn,
 }) {
   final now = DateTime.now();
   DateTime day(int days) =>
@@ -98,6 +108,9 @@ CurrentChore rhythmChore(
       id: id,
       groupId: choresGroupId,
       name: name,
+      description: notes,
+      supplies: supplies,
+      assignmentConfig: people,
       rotationType: 'sequential',
       assignmentType: who == null ? 'no-assignment' : 'round-robin',
       frequency: frequency,
@@ -110,22 +123,42 @@ CurrentChore rhythmChore(
     ),
     pendingAssignment: due == null
         ? null
-        : ChoreAssignment(
-            id: 'a-$id',
-            choreId: id,
-            userId: who ?? '',
-            status: 'pending',
-            dueDate: day(due),
-            assignedAt: day(due - 7),
-            completedAt: null,
-          ),
+        : turn ??
+            ChoreAssignment(
+              id: 'a-$id',
+              choreId: id,
+              userId: who ?? '',
+              status: 'pending',
+              dueDate: day(due),
+              assignedAt: day(due - 7),
+              completedAt: null,
+            ),
     dueStatus: 'due_soon',
     assignedToMe: who == 'me',
     nextAssigneeUserId: who == null ? null : next,
-    marks: did == null
-        ? null
-        : [for (final (by, ago) in did) TimeDone(by: by, on: day(-ago))],
+    marks: times?.sorted((a, b) => a.on.compareTo(b.on)) ??
+        (did == null
+            ? null
+            : [
+                for (final (by, ago) in did)
+                  TimeDone(by: by, on: dateOnly(day(-ago))),
+              ]),
     offer: offer,
+    sharesSubtasks: parts != null || times != null,
+    subtasks: parts == null && times == null
+        ? null
+        : [
+            for (final (i, (title, by, ago)) in (parts ?? const []).indexed)
+              ChoreSubtask(
+                id: '$id-$i',
+                choreId: id,
+                title: title,
+                position: i,
+                completed: by != null,
+                tickedBy: by,
+                tickedAt: by == null ? null : now.subtract(ago),
+              ),
+          ],
   );
 }
 
@@ -137,6 +170,9 @@ class FakeChoreRepo implements ChoreRepository {
   /// The turn each undo named; null is the one finished on this device.
   final List<String?> undoneTurns = [];
   final List<CreateChoreRequest> created = [];
+
+  /// The subtasks each was made with.
+  final List<List<String>> createdParts = [];
   final _changes = StreamController<void>.broadcast(sync: true);
 
   /// The chores as they were before each one was done, for the undo.
@@ -175,23 +211,143 @@ class FakeChoreRepo implements ChoreRepository {
   @override
   Future<ChoreCreateResult> createOfflineFirst(
     CreateChoreRequest req, {
+    List<String> subtasks = const [],
+    String? startsWith,
+    DateTime? startsOn,
     Duration syncWindow = Duration.zero,
   }) async {
     created.add(req);
-    return ChoreCreateResult(
-      chore: Chore(
-        id: 'local-${created.length}',
-        groupId: req.groupId,
-        name: req.name,
-        rotationType: 'sequential',
-        frequency: req.frequency,
-        isActive: true,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
+    createdParts.add(subtasks);
+    final chore = Chore(
+      id: 'local-${created.length}',
+      groupId: req.groupId,
+      name: req.name,
+      description: req.description,
+      rotationType: 'sequential',
+      frequency: req.frequency,
+      periodInterval: req.periodInterval,
+      periodConfig: req.periodConfig,
+      assignmentType: req.assignmentType,
+      assignmentConfig: req.assignmentConfig,
+      supplies: req.supplies,
+      category: req.category,
+      effort: req.effort,
+      isActive: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    become([
+      ...chores,
+      CurrentChore(
+        chore: chore,
+        dueStatus: 'due_today',
+        assignedToMe: startsWith == 'me',
+        nextAssigneeUserId: startsWith,
+        starting: true,
+        startsOn: startsOn,
+        marks: const [],
+        sharesSubtasks: true,
+        subtasks: [
+          for (final (i, title) in subtasks.indexed)
+            ChoreSubtask(
+                id: 'part-$i', choreId: chore.id, title: title, position: i),
+        ],
       ),
-      synced: false,
+    ]);
+    return ChoreCreateResult(chore: chore, synced: false);
+  }
+
+  void _parts(String choreId,
+          List<ChoreSubtask> Function(List<ChoreSubtask> parts) change) =>
+      _put(choreId, (c) => c.withSubtasks(change(c.subtasks ?? const [])));
+
+  @override
+  Future<void> tickSubtaskOfflineFirst(
+      Chore chore, String subtaskId, bool ticked,
+      {String? me}) async {
+    calls.add('${ticked ? 'tick' : 'untick'} $subtaskId');
+    _parts(
+      chore.id,
+      (parts) => [
+        for (final p in parts)
+          p.id == subtaskId
+              ? ChoreSubtask(
+                  id: p.id,
+                  choreId: p.choreId,
+                  title: p.title,
+                  position: p.position,
+                  completed: ticked,
+                  tickedBy: ticked ? me : null,
+                  tickedAt: ticked ? DateTime.now() : null,
+                )
+              : p,
+      ],
     );
   }
+
+  @override
+  Future<String> addSubtaskOfflineFirst(Chore chore, String title) async {
+    calls.add('add $title');
+    _parts(
+      chore.id,
+      (parts) => [
+        ...parts,
+        ChoreSubtask(
+            id: 'new-${parts.length}',
+            choreId: chore.id,
+            title: title,
+            position: parts.length),
+      ],
+    );
+    return 'new';
+  }
+
+  @override
+  Future<void> deleteSubtaskOfflineFirst(Chore chore, String id) async {
+    calls.add('remove $id');
+    _parts(chore.id, (parts) => [...parts.where((p) => p.id != id)]);
+  }
+
+  @override
+  Future<void> thankOfflineFirst(Chore chore, String turnId,
+      {required bool thanks, required String me}) async {
+    calls.add('${thanks ? 'thank' : 'unthank'} $turnId');
+    _put(
+      chore.id,
+      (c) => _marked(c, [
+        for (final m in c.marks ?? const <TimeDone>[])
+          m.turnId != turnId
+              ? m
+              : TimeDone(
+                  by: m.by,
+                  on: m.on,
+                  turnId: m.turnId,
+                  turnOf: m.turnOf,
+                  thanks: [
+                    ...m.thanks.where((id) => id != me),
+                    if (thanks) me,
+                  ],
+                ),
+      ]),
+    );
+  }
+
+  static CurrentChore _marked(CurrentChore c, List<TimeDone> marks) =>
+      CurrentChore(
+        chore: c.chore,
+        pendingAssignment: c.pendingAssignment,
+        lastAssignment: c.lastAssignment,
+        dueStatus: c.dueStatus,
+        assignedToMe: c.assignedToMe,
+        nextAssigneeUserId: c.nextAssigneeUserId,
+        marks: marks,
+        offer: c.offer,
+        subtasks: c.subtasks,
+        sharesSubtasks: c.sharesSubtasks,
+      );
+
+  @override
+  Future<void> readSubtasks(Chore chore) async {}
 
   @override
   Future<void> completeOfflineFirst(String choreId,
@@ -205,7 +361,7 @@ class FakeChoreRepo implements ChoreRepository {
 
   @override
   Future<void> undoOfflineFirst(String choreId,
-      {String? groupId, String? turnId}) async {
+      {String? groupId, String? turnId, String? me}) async {
     calls.add('undo $choreId');
     undoneTurns.add(turnId);
     final before = _before.remove(choreId);
@@ -261,6 +417,8 @@ class FakeChoreRepo implements ChoreRepository {
       nextAssigneeUserId: c.nextAssigneeUserId,
       marks: c.marks,
       offer: c.offer,
+      subtasks: c.subtasks,
+      sharesSubtasks: c.sharesSubtasks,
     );
   }
 
@@ -276,13 +434,6 @@ class FakeChoreRepo implements ChoreRepository {
   @override
   Future<CurrentChore?> getCachedChore(String groupId, String choreId) async =>
       chores.where((c) => c.chore.id == choreId).firstOrNull;
-
-  @override
-  Future<List<ChoreSubtask>> getCachedSubtasks(String choreId) async =>
-      const [];
-
-  @override
-  Future<List<ChoreSubtask>> loadSubtasks(String choreId) async => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

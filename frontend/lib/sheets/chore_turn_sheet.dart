@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,18 +21,17 @@ import '../widgets/app_button.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/chip.dart';
+import '../widgets/chores/chore_parts.dart';
 import '../widgets/chores/person_chip.dart';
-import '../widgets/chores/chore_rhythm.dart';
-import '../widgets/chores/chore_subtasks.dart';
-import '../widgets/chores/rhythm_strip.dart';
 import '../widgets/member_search.dart';
 import '../widgets/quiet_action_row.dart';
 import 'chore_creation_sheet.dart';
 
 /// Opens a chore's turn wherever a chore is shown: all of it is on the
-/// device, so it opens at once and works offline. [onDone] and
-/// [beforeChange], called right before the turn moves, are for a screen that
-/// shows it happen; [afterChange] is called once anything is written.
+/// device, so it opens at once and works offline, and it follows the
+/// household while it is open. [onDone] and [beforeChange], called right
+/// before the turn moves, are for a screen that shows it happen;
+/// [afterChange] is called once anything is written.
 Future<void> openChoreTurn(
   BuildContext context,
   WidgetRef ref, {
@@ -44,84 +44,86 @@ Future<void> openChoreTurn(
 }) async {
   final actions = ChoreActions(context, ref, groupId: groupId, people: people);
   final repo = await ref.read(choreRepositoryProvider.future);
-  final subtasks = turn.current.subtasks ?? const <ChoreSubtask>[];
   if (!context.mounted) return;
+  final rows = repo.watchCurrentChores(groupId);
+  if (!turn.current.sharesSubtasks) {
+    // An older server is asked for them chore by chore.
+    unawaited(repo.readSubtasks(turn.chore).onError((_, __) {}));
+  }
 
   void failed(String message) {
     if (context.mounted) AppToast.error(context, message);
   }
 
   final l10n = AppLocalizations.of(context)!;
+  var over = false;
   await showAppBottomSheet<void>(
     context: context,
     title: turn.name,
-    body: Builder(builder: (sheet) {
-      // Everything here is about this turn, and over once it is said.
-      VoidCallback then(Future<void> Function() act) => () {
-            Navigator.of(sheet).pop();
-            unawaited(act().then((_) => afterChange?.call()));
-          };
-      return ChoreTurnSheet(
-        turn: turn,
-        people: people,
-        onDone: (by) => then(() =>
-            onDone != null ? onDone(by: by) : actions.done(turn, by: by))(),
-        onMove: (day) => then(() {
-          beforeChange?.call();
-          return actions.move(turn, day);
-        })(),
-        onGive: (to) => then(() {
-          beforeChange?.call();
-          return actions.give(turn, to);
-        })(),
-        onSupply: (supply) => actions.addSupply(turn.chore, supply),
-        onUndo: then(() {
-          beforeChange?.call();
-          return actions.undoLast(turn,
-              turnId: turn.current.lastTurnId, announce: true);
-        }),
-        onPlanned: (planned) =>
-            then(() => actions.setPlanned(turn.chore, planned: planned))(),
-        onEdit: then(() async {
-          if (context.mounted) {
-            await ChoreCreationSheet.show(context, existingChore: turn.chore);
-          }
-        }),
-        onDelete: then(() => actions.delete(turn.chore)),
-        hasSubtasks: subtasks.isNotEmpty,
-        subtasks: ChoreSubtasks(
-          choreId: turn.id,
-          subtasks: subtasks,
-          later: turn.current.sharesSubtasks
-              ? null
-              : repo
-                  .readSubtasks(turn.chore)
-                  .then((_) => repo.getCachedChore(groupId, turn.id))
-                  .then((c) => c?.subtasks)
-                  .onError((_, __) => null),
-          onToggle: (id, done) => repo
-              .tickSubtaskOfflineFirst(turn.chore, id, done, me: people.me)
+    body: StreamBuilder<List<CurrentChore>>(
+      stream: rows,
+      builder: (sheet, read) {
+        final row = read.data
+            ?.firstWhereOrNull((c) => c.chore.id == repo.resolveId(turn.id));
+        final now = row == null
+            ? turn
+            : ChoreTurn.of(row, me: people.me, now: DateTime.now());
+        if (read.hasData && row == null && !over) {
+          // A housemate deleted it meanwhile: there is nothing left to do.
+          over = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (sheet.mounted) Navigator.of(sheet).pop();
+          });
+        }
+        // Everything here is about this turn, and over once it is said.
+        void then(Future<void> Function() act) {
+          if (over) return;
+          over = true;
+          Navigator.of(sheet).pop();
+          unawaited(act().then((_) => afterChange?.call()));
+        }
+
+        void change(Future<void> Function() act) => then(() {
+              beforeChange?.call();
+              return act();
+            });
+        return ChoreTurnSheet(
+          turn: now,
+          people: people,
+          onDone: (by) => then(() =>
+              onDone != null ? onDone(by: by) : actions.done(now, by: by)),
+          onMove: (day) => change(() => actions.move(now, day)),
+          onGive: (to) => change(() => actions.give(now, to)),
+          onSupply: (supply) => actions.addSupply(now.chore, supply),
+          onUndo: () => change(() => actions.undoLast(now,
+              turnId: now.current.lastTurnId, announce: true)),
+          onPlanned: (planned) =>
+              then(() => actions.setPlanned(now.chore, planned: planned)),
+          onEdit: () => then(() async {
+            if (!context.mounted) return;
+            await ChoreCreationSheet.show(context, existingChore: now.chore);
+          }),
+          onDelete: () => then(() => actions.delete(now.chore)),
+          onTick: (part, ticked) => repo
+              .tickSubtaskOfflineFirst(now.chore, part.id, ticked,
+                  me: people.me)
               .onError((_, __) => failed(l10n.choreFailedUpdateSubtask)),
-          onAdd: (title) async {
-            try {
-              return await repo.addSubtaskOfflineFirst(turn.chore, title);
-            } catch (_) {
-              failed(l10n.choreFailedAddSubtask);
-              return null;
-            }
-          },
-          onDelete: (id) => repo
-              .deleteSubtaskOfflineFirst(turn.chore, id)
+          onAddPart: (title) => repo
+              .addSubtaskOfflineFirst(now.chore, title)
+              .then<void>((_) {})
+              .onError((_, __) => failed(l10n.choreFailedAddSubtask)),
+          onDeletePart: (part) => repo
+              .deleteSubtaskOfflineFirst(now.chore, part.id)
               .onError((Object e, _) => failed(friendlyErrorMessage(e, l10n))),
-        ),
-      );
-    }),
+        );
+      },
+    ),
   );
 }
 
-/// One chore's turn: why it is whose, done with one press, and right beside
-/// it another day, another person, or somebody who did it already. What the
-/// chore is (its steps, supplies and plan) comes after.
+/// One chore's turn: why it is whose and who did it last, done with one
+/// press, and what is still missing for it. Then another day, another
+/// person, somebody who did it already, and what the chore's plan is.
 class ChoreTurnSheet extends StatefulWidget {
   const ChoreTurnSheet({
     super.key,
@@ -135,8 +137,9 @@ class ChoreTurnSheet extends StatefulWidget {
     required this.onPlanned,
     required this.onEdit,
     required this.onDelete,
-    this.subtasks,
-    this.hasSubtasks = false,
+    required this.onTick,
+    required this.onAddPart,
+    required this.onDeletePart,
   });
 
   final ChoreTurn turn;
@@ -153,10 +156,9 @@ class ChoreTurnSheet extends StatefulWidget {
   final ValueChanged<bool> onPlanned;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
-  final Widget? subtasks;
-
-  /// Whether there are any yet.
-  final bool hasSubtasks;
+  final void Function(ChoreSubtask part, bool ticked) onTick;
+  final ValueChanged<String> onAddPart;
+  final ValueChanged<ChoreSubtask> onDeletePart;
 
   @override
   State<ChoreTurnSheet> createState() => _ChoreTurnSheetState();
@@ -164,6 +166,26 @@ class ChoreTurnSheet extends StatefulWidget {
 
 class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
   final _added = <String>{};
+
+  /// The first subtask is being written.
+  bool _firstPart = false;
+  Timer? _allTicked;
+
+  @override
+  void dispose() {
+    _allTicked?.cancel();
+    super.dispose();
+  }
+
+  void _tick(ChoreSubtask part, bool ticked, {required bool all}) {
+    _allTicked?.cancel();
+    widget.onTick(part, ticked);
+    if (!all || widget.turn.place == ChorePlace.putAway) return;
+    // The last one drawn, then the chore.
+    _allTicked = Timer(const Duration(milliseconds: 420), () {
+      if (mounted) widget.onDone(null);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,8 +196,8 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     final turn = widget.turn;
     final people = widget.people;
     final putAway = turn.place == ChorePlace.putAway;
-    final why = choreWhyWords(l10n, turn, people);
-    final head = _head(l10n);
+    final parts = turn.current.subtasks ?? const <ChoreSubtask>[];
+    final notes = turn.chore.description?.trim() ?? '';
     final others = [
       for (final id in people.living)
         if (!people.isMe(id)) id,
@@ -193,43 +215,19 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (head != null) Text(head, style: theme.textTheme.titleSmall),
-        if (why != null)
-          Padding(
-            padding: const EdgeInsets.only(top: MitlistSpacing.xs),
-            child: Text(why, style: muted),
-          ),
-        const SizedBox(height: MitlistSpacing.sm),
-        // As on the tab and as wide as the sheet: more of the past. The words
-        // under it say all of it.
-        ExcludeSemantics(
-          child: LayoutBuilder(builder: (context, box) {
-            final scale = RhythmScale(box.maxWidth);
-            return TodayLine(
-              scale: scale,
-              child: ChoreRhythm(
-                turn: turn,
-                people: people,
-                scale: scale,
-                height: MitlistSpacing.space12,
-              ),
-            );
-          }),
+        Text(
+          _whose(l10n),
+          style: theme.textTheme.bodyLarge
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
-        Text(_lastTimes(l10n), style: muted),
+        if (notes.isNotEmpty) _Notes(notes),
         const SizedBox(height: MitlistSpacing.md),
-        if (putAway)
-          _wide(AppButton(
-            size: AppButtonSize.lg,
-            text: l10n.choreTakeUpAction,
-            onPressed: () => widget.onPlanned(true),
-          ))
-        else
-          _wide(AppButton(
-            size: AppButtonSize.lg,
-            text: l10n.choreDetailMarkDone,
-            onPressed: () => widget.onDone(null),
-          )),
+        _wide(AppButton(
+          size: AppButtonSize.lg,
+          text: putAway ? l10n.choreTakeUpAction : l10n.choreDetailMarkDone,
+          onPressed: () =>
+              putAway ? widget.onPlanned(true) : widget.onDone(null),
+        )),
         // Doing it, or making it one's own: the two things to do with a
         // turn that is somebody else's.
         if (!putAway && turn.canMove && !turn.mine && people.me != null)
@@ -243,24 +241,16 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
               onPressed: () => widget.onGive(people.me!),
             )),
           ),
-        if (!putAway && turn.canMove) ..._otherDays(l10n),
-        if (!putAway && turn.canMove && takers.isNotEmpty)
-          ..._people(
-            l10n.choreGiveTo,
-            takers,
-            said: l10n.choreTurnTakesBy,
-            onTap: widget.onGive,
+        if (parts.isNotEmpty || _firstPart) ...[
+          _Label(l10n.choreDetailSubtasks),
+          ChoreParts(
+            parts: parts,
+            people: people,
+            onTick: _tick,
+            onDelete: widget.onDeletePart,
           ),
-        if (!putAway && turn.knowsPlan && others.isNotEmpty)
-          ..._people(
-            l10n.choreDoneByOther,
-            others,
-            said: l10n.choreTurnDidItBy,
-            onTap: widget.onDone,
-          ),
-        // Steps to tick stand with the turn; the way to add a first one is
-        // about the plan.
-        if (widget.hasSubtasks) widget.subtasks!,
+          ChorePartField(autofocus: _firstPart, onAdd: widget.onAddPart),
+        ],
         if (turn.chore.supplies.isNotEmpty) ...[
           _Label(l10n.choreDetailSupplies),
           Text(l10n.choreSuppliesRunOut, style: muted),
@@ -283,6 +273,21 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
             ],
           ),
         ],
+        if (!putAway && turn.canMove) ..._otherDays(l10n),
+        if (!putAway && turn.canMove && takers.isNotEmpty)
+          ..._people(
+            l10n.choreGiveTo,
+            takers,
+            said: l10n.choreTurnTakesBy,
+            onTap: widget.onGive,
+          ),
+        if (!putAway && turn.knowsPlan && others.isNotEmpty)
+          ..._people(
+            l10n.choreDoneByOther,
+            others,
+            said: l10n.choreTurnDidItBy,
+            onTap: widget.onDone,
+          ),
         _Label(l10n.choreTurnPlanLabel),
         Text(_plan(l10n), style: muted),
         const SizedBox(height: MitlistSpacing.xs),
@@ -291,7 +296,12 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
           text: l10n.choreEditTitle,
           onTap: widget.onEdit,
         ),
-        if (!widget.hasSubtasks && widget.subtasks != null) widget.subtasks!,
+        if (parts.isEmpty && !_firstPart)
+          QuietActionRow(
+            icon: 'plus',
+            text: l10n.choreDetailNewSubtask,
+            onTap: () => setState(() => _firstPart = true),
+          ),
         if (!putAway && turn.chore.frequency != 'none')
           QuietActionRow(
             icon: 'archiveBox',
@@ -346,35 +356,33 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
   static Widget _wide(Widget child) =>
       SizedBox(width: double.infinity, child: child);
 
-  /// "Your turn, Thursday": whose, and the day unless it has come.
-  String? _head(AppLocalizations l10n) {
+  /// "Your turn · Today. It goes round. Ana did it last time, so now it's
+  /// you. Ana did it 7 days ago."
+  String _whose(AppLocalizations l10n) {
     final turn = widget.turn;
-    if (turn.place == ChorePlace.putAway) return null;
-    final who = turn.place == ChorePlace.anyone ||
-            turn.holder == null && !turn.mine
-        ? l10n.choreAnyoneTitle
-        : turn.mine
-            ? l10n.choreYourTurn
-            : l10n.choreSomeonesTurn(widget.people.called(l10n, turn.holder));
+    final people = widget.people;
     final due = turn.due;
-    if (due == null) return who;
-    return turn.isNow ? who : '$who · ${choreDay(l10n, due)}';
-  }
-
-  /// The last few times in words, newest first: "Ana did it 4 days ago.
-  /// Before that: you on 1 Dec, Ben on 24 Nov."
-  String _lastTimes(AppLocalizations l10n) {
-    final times = widget.turn.times.reversed.toList();
-    final words = choreLastWords(l10n, times.firstOrNull, widget.people);
-    if (times.length < 2) return words;
-    final day = DateFormat.MMMd(l10n.localeName);
+    final whose = !people.together
+        ? null
+        : turn.place == ChorePlace.anyone || turn.holder == null && !turn.mine
+            ? l10n.choreAnyoneTitle
+            : turn.mine
+                ? l10n.choreYourTurn
+                : l10n.choreSomeonesTurn(people.called(l10n, turn.holder));
+    final head = turn.place == ChorePlace.putAway || turn.over
+        ? ''
+        : [
+            if (whose != null) whose,
+            if (due != null) toBeginningOfSentenceCase(choreDay(l10n, due)),
+          ].join(' · ');
     return [
-      words,
-      for (final t in times.skip(1).take(3))
-        // A name and its day stay on one line.
-        '${widget.people.called(l10n, t.by)} ${day.format(t.on)}'
-            .replaceAll(' ', '\xa0'),
-    ].join('\xa0· ');
+      head,
+      choreWhyWords(l10n, turn, people) ?? '',
+      choreLastWords(l10n, turn.last, people),
+    ]
+        .where((s) => s.isNotEmpty)
+        .map((s) => RegExp(r'[.!?]$').hasMatch(s) ? s : '$s.')
+        .join(' ');
   }
 
   List<Widget> _otherDays(AppLocalizations l10n) {
@@ -420,7 +428,7 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
     ];
   }
 
-  /// "Every week · Take turns · Bathroom".
+  /// "Every week · Take turns · Bathroom · Quick".
   String _plan(AppLocalizations l10n) {
     final chore = widget.turn.chore;
     final who = chore.assignmentConfig.length == 1
@@ -436,7 +444,13 @@ class _ChoreTurnSheetState extends State<ChoreTurnSheet> {
       choreRhythmLabel(l10n, chore.frequency, chore.periodInterval),
       if (widget.people.together) who,
       if ((chore.category ?? '').isNotEmpty) chore.category!,
-    ].join(' · ');
+      switch (chore.effort) {
+        1 => l10n.choreEffortQuick,
+        2 => l10n.choreEffortMedium,
+        3 => l10n.choreEffortBig,
+        _ => '',
+      },
+    ].where((s) => s.isNotEmpty).join(' · ');
   }
 
   Future<void> _confirmDelete() async {
@@ -480,4 +494,24 @@ class _Label extends StatelessWidget {
           child: Text(text, style: Theme.of(context).textTheme.titleSmall),
         ),
       );
+}
+
+/// What the household wrote down about it, between two lines.
+class _Notes extends StatelessWidget {
+  const _Notes(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final line = BorderSide(color: theme.colorScheme.outlineVariant);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: MitlistSpacing.md),
+      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.space3),
+      decoration: BoxDecoration(border: Border(top: line, bottom: line)),
+      child: Text(text, style: theme.textTheme.bodyLarge),
+    );
+  }
 }
