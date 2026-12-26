@@ -397,7 +397,11 @@
     name.maxLength = 80;
     name.placeholder = words.hint;
     name.enterKeyHint = 'go';
-    try { name.value = sessionStorage.getItem('invite_name') || ''; } catch (_) {}
+    try {
+      // Else who was here until the server ended their session (AuthService).
+      name.value = sessionStorage.getItem('invite_name') ||
+        JSON.parse(localStorage.getItem('flutter.lost_guest_name') || '""');
+    } catch (_) {}
     name.addEventListener('input', refresh);
     failure = el('p', 'failure');
     failure.setAttribute('role', 'alert');

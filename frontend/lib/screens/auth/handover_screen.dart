@@ -16,7 +16,6 @@ import '../../services/auth_service.dart';
 import '../../services/prompt_budget.dart';
 import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/remember_me_row.dart';
@@ -135,7 +134,6 @@ class _HandoverScreenState extends ConsumerState<HandoverScreen> {
       container.read(isGuestProvider.notifier).state =
           pair.user?.isGuest ?? view.isGuest;
       container.read(authStateProvider.notifier).state = true;
-      unawaited(Haptics.success());
       await resetLastShellTab();
       router.go('/home');
     } catch (e) {

@@ -69,9 +69,9 @@ class _HandoverCodeBodyState extends State<_HandoverCodeBody> {
           autocorrect: false,
           textInputAction: TextInputAction.done,
           maxLength: 9,
-          onChanged: (typed) {
-            final upper = typed.toUpperCase();
-            if (upper != typed) {
+          onChanged: (code) {
+            final upper = code.toUpperCase();
+            if (upper != code) {
               _typed.value = _typed.value.copyWith(text: upper);
             }
             setState(() {});

@@ -453,6 +453,7 @@ void main() {
       _Server.cookieOwner = null;
       _Server.refreshAnswer = null;
       _Server.sent.clear();
+      _Server.paths.clear();
       _Server.resets.clear();
       _Server.refusesRememberMe = false;
       _Server.takesSignOut = false;
@@ -571,6 +572,44 @@ void main() {
       addTearDown(db.close);
       expect(await (await _launch(db)).bootstrapSession(), isFalse);
       expect(_Server.refreshPatience, AuthService.webVisitorPatience);
+    });
+
+    test(
+        'a guest whose browser forgot everything but the cookie, on a slow '
+        'line: no new guest takes their place', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+      // The server did not answer in time, so the first screen came up.
+      expect(await auth.bootstrapSession(), isFalse);
+
+      // Still no answer: nobody new either.
+      await expectLater(auth.createGuest(), throwsA(isA<ApiException>()));
+      expect(_Server.paths, isNot(contains('/auth/guest')));
+
+      _Server.cookieOwner = 'guest';
+      final back = await auth.createGuest(firstName: 'Someone');
+      expect(back.cameBack, isTrue);
+      expect(back.user!.id, 'guest');
+      expect(_Server.paths, isNot(contains('/auth/guest')));
+      expect(await auth.isAuthenticated(), isTrue);
+      expect(auth.localDataOwner, endsWith(' guest'));
+    });
+
+    test('a guest the server signed out is known by name until someone is here',
+        () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      _Server.cookieOwner = 'guest';
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      await auth.getMe();
+      await auth.sessionRefused();
+      expect(auth.lostGuestName, 'G');
+      expect(auth.cachedMe, isNull);
+
+      await _signIn(auth, 'alice');
+      expect(auth.lostGuestName, isNull);
     });
 
     test(

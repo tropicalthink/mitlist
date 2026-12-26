@@ -347,6 +347,27 @@ class AuthService {
   /// anyone else's sign-in wipes it first ([_claimLocalData]).
   Future<void> clearLocalSession() => _endSession(keepQueuedWrites: true);
 
+  /// The server ended this session, the person did not. A guest has no
+  /// account to sign in to, so their name is kept until someone signs in
+  /// here: the first screen tells them the ways back ([lostGuestName]).
+  Future<void> sessionRefused() async {
+    final me = cachedMe;
+    await clearLocalSession();
+    await _rememberLostGuest(me);
+  }
+
+  Future<void> _rememberLostGuest(User? me) async {
+    if (me == null || !me.isGuest || !me.hasName) return;
+    final name = me.firstName.trim();
+    if (name.isNotEmpty) await _prefs.setString(_lostGuestKey, name);
+  }
+
+  /// web/invite_page.js reads it too, for the name on the next invite.
+  static const _lostGuestKey = 'lost_guest_name';
+
+  /// The guest who was here until the server ended their session.
+  String? get lostGuestName => _prefs.getString(_lostGuestKey);
+
   Future<void> _endSession({required bool keepQueuedWrites}) async {
     try {
       await _endDevicePush().timeout(const Duration(seconds: 2));
@@ -606,6 +627,10 @@ class AuthService {
   ///
   /// [firstName], [language] and [timeZone] go in the optional body a
   /// `guest_start` server takes (D-79); send them only to such a server.
+  /// In a browser that remembered nobody, the start may have gone on before
+  /// the server could say whose cookie it holds. Then that is asked first: a
+  /// new guest's cookie would take the place of the person who is here, and
+  /// a guest has no other way back in.
   Future<TokenPair> createGuest({
     bool rememberMe = true,
     String? inviteCode,
@@ -616,6 +641,10 @@ class AuthService {
     // Nobody asked for this account by name: a sign-in that goes through
     // while the answer is on its way wins ([SessionSuperseded]).
     final savedBefore = _sessionsSaved;
+    if (_cookieUnasked) {
+      final back = await _whoseCookie();
+      if (back != null) return back;
+    }
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
       // sensitive endpoint. Both tokens are fetched immediately before the
@@ -657,6 +686,34 @@ class AuthService {
     } on DioException catch (e) {
       _logFailure('Guest account creation', e);
       throw apiException(e);
+    }
+  }
+
+  /// The start of this browser ended before the server said whether its
+  /// cookie still stands for someone.
+  bool _cookieUnasked = false;
+
+  /// Who the cookie stands for, signed in; null: nobody.
+  Future<TokenPair?> _whoseCookie() async {
+    final outcome =
+        await TokenRefreshCoordinator(_tokenStore, _dio).refreshDetailed();
+    switch (outcome.type) {
+      case TokenRefreshOutcomeType.transportError:
+        throw apiException(DioException.connectionError(
+            requestOptions: RequestOptions(path: '/auth/token/refresh'),
+            reason: 'nobody said whose cookie this browser holds'));
+      case TokenRefreshOutcomeType.authRejected:
+        _cookieUnasked = false;
+        return null;
+      case TokenRefreshOutcomeType.success:
+        _cookieUnasked = false;
+        await _ownRestoredSession();
+        return TokenPair(
+          accessToken: outcome.tokenPair!.accessToken,
+          refreshToken: outcome.tokenPair!.refreshToken,
+          user: await getMe(),
+          cameBack: true,
+        );
     }
   }
 
@@ -925,7 +982,11 @@ class AuthService {
                 onTimeout: () => TokenRefreshOutcomeType.transportError)
             : await refresh;
         if (outcome == TokenRefreshOutcomeType.transportError) {
+          _cookieUnasked = !remembered;
           return remembered;
+        }
+        if (outcome == TokenRefreshOutcomeType.authRejected) {
+          await _rememberLostGuest(me);
         }
         return outcome == TokenRefreshOutcomeType.success;
       }
@@ -1052,6 +1113,7 @@ class AuthService {
     await _prefs.setBool(ApiConfig.persistSessionKey, persistSession);
     // This session's cookie replaced the one left to take away.
     await _prefs.remove(_signOutPendingKey);
+    await _prefs.remove(_lostGuestKey);
     if (tokenPair.user != null) {
       await _prefs.setString(
         ApiConfig.userDataKey,

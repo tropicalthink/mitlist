@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/api_config.dart';
 import '../l10n/app_localizations.dart';
 import '../models/auth_models.dart';
 import '../providers/auth_provider.dart';
@@ -102,7 +103,7 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          l10n.saveAccountBody,
+          ApiConfig.isWeb ? l10n.saveAccountBodyBrowser : l10n.saveAccountBody,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),

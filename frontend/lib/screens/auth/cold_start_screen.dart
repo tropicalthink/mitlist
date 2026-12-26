@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/auth_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/grocery_provider.dart'
@@ -358,6 +359,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
   }
 
+  /// Who this browser knew after all, in place of a new guest.
+  User? _cameBack;
+
   static bool _isRefusal(ApiException e) =>
       e is GuestCheckException ||
       const {401, 403, 429}.contains(e.cause?.response?.statusCode);
@@ -391,6 +395,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               .timeout(const Duration(seconds: 1), onTimeout: () => null),
         );
         guestId = made.user?.id;
+        _cameBack = made.cameBack ? made.user : null;
         _refusals = 0;
       } on ApiException catch (e) {
         _refusals = _isRefusal(e) ? _refusals + 1 : 0;
@@ -458,10 +463,12 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     ];
     _kept = false;
     unawaited(ColdStartLines.done());
-    ProductEvents.instance.track(
-      ProductEventName.signupCompleted,
-      props: {'method': 'guest', 'path': 'cold_start'},
-    );
+    if (_cameBack == null) {
+      ProductEvents.instance.track(
+        ProductEventName.signupCompleted,
+        props: {'method': 'guest', 'path': 'cold_start'},
+      );
+    }
     if (_backWanted || !mounted) {
       // Back (or away) from the first list goes where the list's own back
       // goes.
@@ -489,7 +496,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       app.read(pendingAuthNavigationProvider.notifier).state =
           firstListPath(listId);
     }
-    app.read(isGuestProvider.notifier).state = true;
+    app.read(isGuestProvider.notifier).state = _cameBack?.isGuest ?? true;
     app.read(authStateProvider.notifier).state = true;
   }
 

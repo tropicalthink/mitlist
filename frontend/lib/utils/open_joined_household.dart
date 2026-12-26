@@ -26,19 +26,25 @@ Future<String?> landingAfterJoinIn(
   } catch (e, st) {
     reportSilentFailure(e, st);
   }
-  await container.read(currentGroupIdProvider.notifier).set(group.id);
+  // The server names the list (`open_list_id` on the join's answer).
+  return landingAtHome(container, group.id, listId: group.openListId);
+}
+
+/// The same for someone who lives in [groupId] already and opens an invite to
+/// it again: for many people the link in the chat is how they get back.
+Future<String?> landingAtHome(ProviderContainer container, String groupId,
+    {String? listId}) async {
+  await container.read(currentGroupIdProvider.notifier).set(groupId);
   await resetLastShellTab();
   try {
     final lists = await container.read(listRepositoryProvider.future);
     try {
-      await lists.refreshLists(group.id);
+      await lists.refreshLists(groupId);
     } catch (_) {
-      // Offline right after joining: whatever this device already holds.
+      // Offline: whatever this device already holds.
     }
-    // The server names the list (`open_list_id` on the join's answer).
-    final named = group.openListId;
-    if (named != null) return await _filled(lists, named);
-    final open = (await lists.getListsByGroupOnce(group.id))
+    if (listId != null) return await _filled(lists, listId);
+    final open = (await lists.getListsByGroupOnce(groupId))
         .where((l) => !l.isArchived)
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));

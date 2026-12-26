@@ -122,11 +122,16 @@ class TokenPair {
   /// proves that conversion only.
   final String? claim;
 
+  /// Nobody new: asked for a guest, the device turned out to have someone
+  /// signed in after all (AuthService.createGuest).
+  final bool cameBack;
+
   const TokenPair({
     required this.accessToken,
     required this.refreshToken,
     this.user,
     this.claim,
+    this.cameBack = false,
   });
 
   factory TokenPair.fromJson(Map<String, dynamic> json) {
