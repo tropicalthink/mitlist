@@ -15,6 +15,13 @@
 //   stall   the longest stretch the UI isolate did not get a turn
 // FEEL_BENCH_OUT=<file> writes all of it as JSON; FEEL_BENCH_ONLY=tabs,list
 // runs only those parts (tabs, list, sheets, pinwall, calendar, money).
+// FEEL_BENCH_STACKS=1 names Flutter's own functions under a slow frame too, and
+// what each widget and render object cost (which itself costs: not for numbers).
+// "work" and "ours" leave out what a build waited for the laptop (another
+// program, a page of code from a busy disk: the kernel says how long the thread
+// really ran), so a loaded laptop measures the app too; raster has no such
+// figure. FEEL_BENCH_HOLD=1 ends with an error when a run is over [_limits]. Lower a
+// limit when the app got better, never raise one to let a change through.
 // Laptop numbers: compare builds with each other.
 //
 // ignore_for_file: avoid_print, invalid_use_of_visible_for_testing_member
@@ -26,9 +33,11 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:developer' show Timeline;
 import 'dart:io';
-import 'dart:isolate' show Isolate;
+import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:drift/drift.dart'
     show
         ApplyInterceptor,
@@ -39,13 +48,16 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show OffsetLayer;
+import 'package:flutter/rendering.dart'
+    show OffsetLayer, debugProfileLayoutsEnabled;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding, SemanticsHandle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mitlist/app.dart';
 import 'package:mitlist/config/api_config.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/moments/ink_shaders.dart';
 import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
@@ -179,24 +191,67 @@ class _Server extends ScaleServer {
             ]),
         'GET /recipes': (_) => FakeReply.ok(_recipes),
         'GET /calendar': (_) => FakeReply.ok({'events': _events}),
+        'GET /recurring-expenses': (_) => const FakeReply.ok([]),
+        'GET /recipes/cooks': (_) => const FakeReply.ok([]),
+        'GET /lists/sync': _sync,
       };
 
-  /// The extra lines as this phone holds them.
-  static Future<void> seedExtra(AppDatabase db) => db.upsertListItemsRows([
-        for (var i = 0; i < _extraLines; i++)
-          ListItemsTableCompanion(
-            id: Value(H.itemId(99, i)),
-            listId: const Value(H.bigListId),
-            name: Value('Thing ${i + 1}'),
-            quantity: const Value(1.0),
-            unit: const Value(''),
-            checked: const Value(false),
-            position: Value(H.bigListItems + i),
-            addedBy: Value(H.members[i % H.members.length]),
-            createdAt: Value(H.now),
-            updatedAt: Value(H.now),
-          ),
-      ]);
+  /// What this phone holds of a line, by the server's count of it.
+  static int _tag(String id) =>
+      id.codeUnits.fold(7, (sum, unit) => (sum * 31 + unit) & 0xffffff);
+
+  FakeReply _sync(RequestOptions request) {
+    final asked = request.uri.queryParameters;
+    final held = (asked['held'] ?? '').split(',');
+    return FakeReply.ok({
+      'lists': [
+        for (final list in H.listsJson)
+          if (list['group_id'] == asked['group_id'])
+            if ((list['id'] == H.bigListId
+                    ? items.values.toList()
+                    : (list['items'] as List).cast<Map<String, dynamic>>())
+                case final lines)
+              {
+                ...{...list}..remove('items'),
+                if (!held.contains(lines
+                    .fold<int>(0, (sum, l) => sum + _tag(l['id'] as String))
+                    .toRadixString(36)))
+                  'items': [
+                    for (final line in lines)
+                      {...line, 'tag': _tag(line['id'] as String)},
+                  ],
+              },
+      ],
+    });
+  }
+
+  /// The extra lines as this phone holds them, and every line's mark: they
+  /// are all as the server has them.
+  static Future<void> seedExtra(AppDatabase db) async {
+    await db.upsertListItemsRows([
+      for (var i = 0; i < _extraLines; i++)
+        ListItemsTableCompanion(
+          id: Value(H.itemId(99, i)),
+          listId: const Value(H.bigListId),
+          name: Value('Thing ${i + 1}'),
+          quantity: const Value(1.0),
+          unit: const Value(''),
+          checked: const Value(false),
+          position: Value(H.bigListItems + i),
+          addedBy: Value(H.members[i % H.members.length]),
+          createdAt: Value(H.now),
+          updatedAt: Value(H.now),
+        ),
+    ]);
+    final rows = await db.select(db.listItemsTable).get();
+    await db.batch((b) {
+      for (final row in rows) {
+        b.update(db.listItemsTable,
+            ListItemsTableCompanion(serverTag: Value(_tag(row.id))),
+            where: (t) => t.id.equals(row.id));
+      }
+    });
+  }
 }
 
 class _Auth implements AuthService {
@@ -403,9 +458,49 @@ class _Profiler {
       if (uri == null) return;
       _service = await vmServiceConnectUri(uri.toString());
       _isolate = developer.Service.getIsolateId(Isolate.current);
+      await _service!.setVMTimelineFlags(['Dart', 'Embedder', 'GC']);
     } catch (e) {
       _say('no profiler: $e');
     }
+  }
+
+  /// The first of [frames] over 32 ms: when after [t0], how long each waited
+  /// for its turn, was built and drawn, and what it did.
+  Future<List<String>> slowFrames(List<FrameTiming> frames, int t0) async {
+    int us(Duration d) => d.inMicroseconds;
+    return [
+      for (final f in frames.where((f) => us(f.totalSpan) > 32000).take(6))
+        '+${_ms(f.timestampInMicroseconds(FramePhase.vsyncStart) - t0)}: '
+            'waited ${_ms(us(f.vsyncOverhead))}, built '
+            '${_ms(us(f.buildDuration))}, drawn ${_ms(us(f.rasterDuration))}: '
+            '${await why(f.timestampInMicroseconds(FramePhase.vsyncStart), us(f.totalSpan))}',
+    ];
+  }
+
+  /// What the timeline has in [extentUs] from [fromUs]: the ms of each phase
+  /// of the frame, and of the garbage collector, where it is one or more.
+  Future<String> _phases(int fromUs, int extentUs) async {
+    final timeline = await _service!
+        .getVMTimeline(timeOriginMicros: fromUs, timeExtentMicros: extentUs);
+    final took = <String, int>{};
+    final open = <(Object?, String), int>{};
+    for (final event in timeline.traceEvents ?? const <vms.TimelineEvent>[]) {
+      final e = event.json ?? const {};
+      final name = '${e['name']}', key = (e['tid'], name);
+      final at = e['ts'] as int? ?? 0;
+      void add(int us) => took[name] = (took[name] ?? 0) + us;
+      switch (e['ph']) {
+        case 'X':
+          add(e['dur'] as int? ?? 0);
+        case 'B':
+          open[key] = at;
+        case 'E':
+          if (open.remove(key) case final from?) add(at - from);
+      }
+    }
+    final long = took.entries.where((e) => e.value >= 1000).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return ' [${long.take(90).map((e) => '${e.key} ${_ms(e.value)}').join(', ')}]';
   }
 
   /// The app's functions that were on the stack most in [extentUs] from
@@ -467,49 +562,117 @@ class _Profiler {
             .join(', ');
       }
 
-      return '${samples.length} samples. On the stack, ours: '
-          '${top(on, ours, 28)}. Time spent in: ${top(self, (_) => true, 12)}';
+      final all = Platform.environment['FEEL_BENCH_STACKS'] == null
+          ? ''
+          : ' On the stack, all: ${top(on, (_) => true, 140)}.';
+      return '${samples.length} samples${await _phases(fromUs, extentUs)}. '
+          'On the stack, ours: ${top(on, ours, 28)}.$all '
+          'Time spent in: ${top(self, (_) => true, 12)}';
     } catch (e) {
       return 'no samples: $e';
     }
   }
 }
 
-/// The server's routes, noting what the app asked that it has no answer
-/// for: a bench that leaves the app with a refused change measures an app
-/// with an error bar.
-class _Routes extends MapBase<String, FakeRoute> {
-  _Routes(this._routes);
+/// The server, 50 ms away and in an isolate of its own: packing 800 expenses
+/// into JSON is not the app's work, and beside it it took frames from it.
+class _FarServer {
+  _FarServer._(this._port);
 
-  final Map<String, FakeRoute> _routes;
+  static const latency = Duration(milliseconds: 50);
+
+  final int _port;
+  String get baseUrl => 'http://127.0.0.1:$_port${ApiConfig.apiPrefix}';
+
+  /// What the app asked that the server has no answer for: a bench that
+  /// leaves the app with a refused change measures an app with an error bar.
   final missed = <String, int>{};
 
   /// When the server answered what (after the line's latency).
   final served = <(int, String)>[];
 
-  @override
-  FakeRoute? operator [](Object? key) {
-    if (key is String) served.add((Timeline.now, key));
-    final route = _routes[key];
-    if (route == null && key is String) {
-      missed[key] = (missed[key] ?? 0) + 1;
-      // A write this server does not know is taken, so nothing stays queued.
-      if (!key.startsWith('GET ')) return (_) => const FakeReply.ok({});
-    }
-    return route;
+  /// Requests that came over the line; many reads can be one.
+  int requests = 0;
+
+  static Future<_FarServer> start() async {
+    final said = ReceivePort();
+    await Isolate.spawn(_serve, said.sendPort);
+    late final _FarServer server;
+    final up = Completer<void>();
+    said.listen((message) {
+      switch (message) {
+        case final int port:
+          server = _FarServer._(port);
+          up.complete();
+        case (final int at, final String key, final bool known):
+          server.served.add((at, key));
+          if (!known) server.missed[key] = (server.missed[key] ?? 0) + 1;
+        case null:
+          server.requests++;
+      }
+    });
+    await up.future;
+    return server;
   }
 
-  @override
-  void operator []=(String key, FakeRoute value) => _routes[key] = value;
+  static Future<void> _serve(SendPort app) async {
+    final routes = _Server().routes();
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    app.send(http.port);
 
-  @override
-  void clear() => _routes.clear();
+    Future<FakeReply> answer(String method, Uri uri, Object? body) async {
+      final key = '$method ${uri.path}';
+      final route = routes[key];
+      app.send((Timeline.now, key, route != null));
+      if (route == null) {
+        // A write this server does not know is taken, so nothing stays queued.
+        return method == 'GET'
+            ? const FakeReply(404, {'error': 'not found'})
+            : const FakeReply.ok({});
+      }
+      return route(RequestOptions(path: '$uri', method: method, data: body));
+    }
 
-  @override
-  Iterable<String> get keys => _routes.keys;
+    String markOf(FakeReply reply) => '"${jsonEncode(reply.body).hashCode}"';
 
-  @override
-  FakeRoute? remove(Object? key) => _routes.remove(key);
+    await for (final request in http) {
+      app.send(null);
+      unawaited(() async {
+        final text = await utf8.decodeStream(request);
+        final body = text.isEmpty ? null : jsonDecode(text);
+        final path = '${request.uri}'.substring(ApiConfig.apiPrefix.length);
+        final read = path == '/reads' ? (body as Map)['reads'] as List : null;
+        await Future<void>.delayed(latency);
+        final FakeReply reply;
+        if (read != null) {
+          reply = FakeReply.ok({
+            'answers': [
+              for (final one in read.cast<Map>())
+                switch (await answer(
+                    'GET', Uri.parse(one['path'] as String), null)) {
+                  final said when markOf(said) == one['etag'] => {
+                      'status': 304,
+                      'etag': one['etag'],
+                    },
+                  final said => {
+                      'status': said.status,
+                      if (said.status == 200) 'etag': markOf(said),
+                      'body': said.body,
+                    },
+                },
+            ],
+          });
+        } else {
+          reply = await answer(request.method, Uri.parse(path), body);
+        }
+        request.response
+          ..statusCode = reply.status
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode(reply.body));
+        await request.response.close();
+      }());
+    }
+  }
 }
 
 /// What the screens asked the database, with how long each answer took to
@@ -666,6 +829,8 @@ class _Bench {
       'answerMs': answerAt == null ? null : _ms(shownUs ?? answerAt),
       'frames': frames.length,
       'buildMs': _ms(worst((f) => us(f.buildDuration))),
+      'workMs': _ms(worst(_Ran.work)),
+      'over32Ours': frames.where(_Ran.over32).length,
       'rasterMs': _ms(worst((f) => us(f.rasterDuration))),
       'totalMs': _ms(worst((f) => us(f.totalSpan))),
       'over16': frames.where((f) => us(f.totalSpan) > 16667).length,
@@ -680,19 +845,8 @@ class _Bench {
       'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
     };
     // A slow frame says what it was doing.
-    FrameTiming? slowest;
-    for (final f in frames) {
-      if (slowest == null || us(f.buildDuration) > us(slowest.buildDuration)) {
-        slowest = f;
-      }
-    }
-    String? why;
-    if (slowest != null && us(slowest.buildDuration) > 24000) {
-      why = await profiler.why(
-          slowest.timestampInMicroseconds(FramePhase.buildStart),
-          us(slowest.buildDuration));
-      result['why'] = why;
-    }
+    final slowFrames = await profiler.slowFrames(frames, t0);
+    if (slowFrames.isNotEmpty) result['slowFrames'] = slowFrames;
     // So does a wait that was in no frame.
     String? whyStall;
     if (stalled.isNotEmpty) {
@@ -714,15 +868,17 @@ class _Bench {
                 : 'answer $answerFrames frame${answerFrames == 1 ? '' : 's'} '
                     '${result['answerMs']} ms; ';
     print('FEEL $name: ${answer}frames ${frames.length}, '
-        'build ${result['buildMs']} raster ${result['rasterMs']} '
+        'build ${result['buildMs']} (work ${result['workMs']}) raster ${result['rasterMs']} '
         'total ${result['totalMs']} ms, >16: ${result['over16']}, '
-        '>32: ${result['over32']}, stall ${result['stallMs']} ms');
+        '>32: ${result['over32']} (ours ${result['over32Ours']}), stall ${result['stallMs']} ms');
     if (answerFrames > 2) {
       print('  answered meanwhile, at ms: ${result['asked']}');
       final slow = sql.slow(t0, t0 + (answerAt ?? 0) + 200000);
       if (slow.isNotEmpty) print('  the database, at+ms: $slow');
     }
-    if (why != null) print('  its slowest frame: $why');
+    for (final f in slowFrames) {
+      print('  slow frame $f');
+    }
     if (whyStall != null) print('  its longest stall: $whyStall');
     await _shot(name);
     timings.clear();
@@ -813,12 +969,84 @@ void _type(EditableTextState field, String text) =>
       SelectionChangedCause.keyboard,
     );
 
+/// How long the UI thread ran in each build, as the kernel counts it.
+class _Ran {
+  static final _own = File('/proc/thread-self/schedstat').openSync();
+  static final _builds = <({int from, int to, int away})>[];
+  static int _from = 0, _ran = 0;
+
+  static int _ranSoFar() {
+    _own.setPositionSync(0);
+    return int.parse(
+            String.fromCharCodes(_own.readSync(64)).split(' ').first) ~/
+        1000;
+  }
+
+  static void begins() {
+    _from = Timeline.now;
+    _ran = _ranSoFar();
+  }
+
+  static void ends() {
+    final ran = _ranSoFar() - _ran, to = Timeline.now;
+    _builds.add((from: _from, to: to, away: math.max(0, to - _from - ran)));
+  }
+
+  /// The part of [frame]'s build in which the thread did not run.
+  static int away(FrameTiming frame) {
+    final start = frame.timestampInMicroseconds(FramePhase.buildStart);
+    for (final b in _builds.reversed) {
+      if (start <= b.to && b.from <= start + 5000) return b.away;
+      if (b.to < start) break;
+    }
+    return 0;
+  }
+
+  static int work(FrameTiming frame) =>
+      frame.buildDuration.inMicroseconds - away(frame);
+
+  /// Over 32 ms from the vsync to the glass, without what was waited.
+  static bool over32(FrameTiming frame) =>
+      frame.totalSpan.inMicroseconds - away(frame) > 32000;
+}
+
+/// A phone, not a desktop: a Linux window asks for the screen reader's view of
+/// every page for good, a phone only while something reads it.
+/// FEEL_BENCH_SEMANTICS=1 measures with it.
+class _PhoneBinding extends WidgetsFlutterBinding {
+  @override
+  void handleBeginFrame(Duration? rawTimeStamp) {
+    _Ran.begins();
+    super.handleBeginFrame(rawTimeStamp);
+  }
+
+  @override
+  void handleDrawFrame() {
+    super.handleDrawFrame();
+    _Ran.ends();
+  }
+
+  @override
+  SemanticsHandle ensureSemantics() {
+    final handle = super.ensureSemantics();
+    if (Platform.environment['FEEL_BENCH_SEMANTICS'] == null) handle.dispose();
+    return handle;
+  }
+}
+
 Future<void> main() => runZonedGuarded(_main, (e, st) {
       _say('error $e\n$st');
     })!;
 
 Future<void> _main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  _PhoneBinding();
+  if (Platform.environment['FEEL_BENCH_SEMANTICS'] == null) {
+    PlatformDispatcher.instance.onSemanticsEnabledChanged = null;
+  }
+  if (Platform.environment['FEEL_BENCH_STACKS'] != null) {
+    debugProfileBuildsEnabled = true;
+    debugProfileLayoutsEnabled = true;
+  }
   final only = Platform.environment['FEEL_BENCH_ONLY']?.split(',').toSet();
   bool runs(String part) => only == null || only.contains(part);
   _say('start');
@@ -834,6 +1062,7 @@ Future<void> _main() async {
   FlutterSecureStorage.setMockInitialValues({});
   loadedPrefs = await SharedPreferences.getInstance();
   ItemIcon.prepare();
+  InkShaders.warmWhenIdle();
 
   // FEEL_BENCH_DB: where the database goes. A disk whose every commit takes
   // 100 ms (a loop device, say) measures the disk, not the app.
@@ -857,17 +1086,12 @@ Future<void> _main() async {
   }
   _say(kept ? 'opened what an earlier run left' : 'seeded');
 
-  final server = _Server();
-  final routes = _Routes(server.routes());
-  final net = FakeNetwork(
-    routes: routes,
-    link: const Healthy(latency: Duration(milliseconds: 50)),
-  );
+  final server = await _FarServer.start();
   final tokens = FakeTokenStore();
   await tokens.save(accessToken: 'access', refreshToken: 'refresh');
 
   final bench = _Bench(sql)
-    ..served = (() => routes.served)
+    ..served = (() => server.served)
     ..start();
   await bench.profiler.start();
   final launchAt = Timeline.now;
@@ -892,8 +1116,8 @@ Future<void> _main() async {
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       connectivityServiceProvider.overrideWithValue(FakeConnectivityService()),
-      dioProvider.overrideWith(
-          (ref) => createApiClient(ref, tokens)..httpClientAdapter = net),
+      dioProvider.overrideWith((ref) =>
+          createApiClient(ref, tokens)..options.baseUrl = server.baseUrl),
       authServiceProviderAsync.overrideWith((ref) async => _Auth()),
       sseServiceProvider.overrideWithValue(_NoSse()),
     ],
@@ -912,16 +1136,19 @@ Future<void> _main() async {
       'shellMs': shell == null ? null : _ms(shell - launchAt),
       'contentMs': content == null ? null : _ms(content - launchAt),
       'requestsBefore': [
-        for (final (at, key) in routes.served)
+        for (final (at, key) in server.served)
           if (content == null || at <= content) '${_ms(at - launchAt)} $key'
       ],
       'frames': frames.length,
       'buildMs': _ms(frames.fold<int>(
           0, (a, f) => us(f.buildDuration) > a ? us(f.buildDuration) : a)),
+      'workMs': _ms(frames.fold<int>(0, (a, f) => math.max(a, _Ran.work(f)))),
+      'over32Ours': frames.where(_Ran.over32).length,
       'rasterMs': _ms(frames.fold<int>(
           0, (a, f) => us(f.rasterDuration) > a ? us(f.rasterDuration) : a)),
       'over32': frames.where((f) => us(f.totalSpan) > 32000).length,
       'builds': [for (final f in frames) _ms(us(f.buildDuration))],
+      'slowFrames': await bench.profiler.slowFrames(frames, launchAt),
     };
     final why = await bench.profiler
         .why(launchAt, (content ?? shell ?? launchAt + 3000000) - launchAt);
@@ -929,9 +1156,13 @@ Future<void> _main() async {
     bench.steps.add(launch);
     print('FEEL launch: tabs on screen after ${launch['shellMs']} ms, the '
         'lists after ${launch['contentMs']} ms; frames ${frames.length}, '
-        'build ${launch['buildMs']} raster ${launch['rasterMs']} ms, '
-        '>32: ${launch['over32']}');
+        'build ${launch['buildMs']} (work ${launch['workMs']}) '
+        'raster ${launch['rasterMs']} ms, '
+        '>32: ${launch['over32']} (ours ${launch['over32Ours']})');
     if (why != null) print('  until then: $why');
+    for (final f in launch['slowFrames']! as List<String>) {
+      print('  slow frame $f');
+    }
     print('  answered before the lists showed, at ms: '
         '${launch['requestsBefore']}');
     print('  the database, at+ms: ${sql.slow(launchAt, content)}');
@@ -1155,9 +1386,11 @@ Future<void> _main() async {
   final summary = {
     'steps': measured.length,
     'worstBuildMs': most('buildMs'),
+    'worstWorkMs': most('workMs'),
     'worstRasterMs': most('rasterMs'),
     'worstTotalMs': most('totalMs'),
     'framesOver32': sum('over32'),
+    'framesOver32Ours': sum('over32Ours'),
     'framesOver16': sum('over16'),
     'buildsOver16': sum('buildOver16'),
     'frames': sum('frames'),
@@ -1171,9 +1404,10 @@ Future<void> _main() async {
         if (((s['answerFrames'] as int?) ?? 0) > 1)
           '${s['step']} (${s['answerFrames']})'
     ],
-    'requests': net.requests.length,
-    'notAnswered': routes.missed,
+    'requests': server.requests,
+    'notAnswered': server.missed,
     'rssMb': ProcessInfo.currentRss ~/ (1024 * 1024),
+    'semantics': SemanticsBinding.instance.semanticsEnabled,
   };
   print('FEEL_BENCH ${jsonEncode(summary)}');
   final out = Platform.environment['FEEL_BENCH_OUT'];
@@ -1182,5 +1416,22 @@ Future<void> _main() async {
         .convert({'summary': summary, 'steps': bench.steps}));
   }
   await db.close();
+  if (Platform.environment['FEEL_BENCH_HOLD'] != null) {
+    final over = [
+      for (final MapEntry(:key, :value) in _limits.entries)
+        if ((summary[key]! as num) > value)
+          '$key ${summary[key]}, at most $value',
+      for (final step in summary['unanswered']! as List) 'no answer: $step',
+    ];
+    print(over.isEmpty ? 'HELD' : 'OVER THE LIMIT: ${over.join('; ')}');
+    if (over.isNotEmpty) exit(1);
+  }
   exit(0);
 }
+
+/// What a whole run may cost at most (all parts, the launch counted apart), on
+/// a laptop with nothing else to do.
+const _limits = <String, num>{
+  'framesOver32Ours': 7,
+  'worstWorkMs': 32,
+};

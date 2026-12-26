@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:collection' show ListBase;
 import 'dart:convert';
 
 import 'package:dio/dio.dart' show DioException;
@@ -121,8 +122,12 @@ class FinanceRepository {
 
   Future<int> _refreshGroup(String groupId, Asked asked,
       {required int limit, required int offset}) async {
-    final localRows =
-        offset == 0 ? await _db.getExpensesByGroupOnce(groupId) : null;
+    // Only to compare with the rows as the refresh before this one left them:
+    // a launch's first has none before it, and two years of expenses read for
+    // nothing cost the frame that shows the first screen.
+    final localRows = offset == 0 && _applied.containsKey(groupId)
+        ? await _db.getExpensesByGroupOnce(groupId)
+        : null;
     // Live only: the Drift table *is* the offline copy, so a stale cached body
     // must never replace it (it would drop expenses synced since).
     final answers = await Future.wait<Object>([
@@ -136,9 +141,10 @@ class FinanceRepository {
     final summary = offset == 0 ? answers.last as api.FinanceSummary : null;
     // The server's answer is the one this device last applied, and nothing
     // was written here since: applying it again would change nothing.
-    final unchanged = offset == 0 &&
-        identical(_applied[groupId]?.answer, expenses) &&
-        _applied[groupId]?.rows == Object.hashAll(localRows!);
+    final applied = _applied[groupId];
+    final unchanged = localRows != null &&
+        identical(applied?.answer, expenses) &&
+        applied?.rows == Object.hashAll(localRows);
     if (!unchanged) {
       // A server snapshot must not erase optimistic rows while their outbox
       // operations are still pending, nor resurrect rows the user deleted
@@ -156,7 +162,7 @@ class FinanceRepository {
         final merged = await _mergePending(
           groupId,
           server: _keepSyncedDuring(asked, expenses, previous),
-          previous: previous.map(_toExpense).toList(growable: false),
+          previous: previous,
         );
         if (!first) {
           await _db.upsertExpensesRows(merged.map(_toExpensesRow));
@@ -166,13 +172,21 @@ class FinanceRepository {
         // A full page is only the newest part of the history (the server
         // lists newest first): rows past its end are still the server's.
         final oldest = expenses.length >= limit ? expenses.last : null;
-        await _db.clearExpensesForGroup(groupId);
+        // Only what the answer changed is written: two years of a household
+        // are 800 rows, and writing them all again at every launch took a
+        // frame from the first screen.
+        final stored = {for (final row in previous) row.id: row};
+        await _db.deleteExpensesByIds([
+          for (final row in previous)
+            if (!mergedIds.contains(row.id) &&
+                (oldest == null || !_listedAfter(row, oldest)))
+              row.id,
+        ]);
         await _db.upsertExpensesRows([
-          ...merged.map(_toExpensesRow),
-          if (oldest != null)
-            for (final row in previous)
-              if (!mergedIds.contains(row.id) && _listedAfter(row, oldest))
-                row.toCompanion(false),
+          for (final expense in merged)
+            if (_toExpensesRow(expense) case final row
+                when !_sameRow(stored[expense.id], row))
+              row,
         ]);
         _applied[groupId] = (
           answer: expenses,
@@ -256,9 +270,9 @@ class FinanceRepository {
   Future<List<api.Expense>> _mergePending(
     String groupId, {
     required List<api.Expense> server,
-    required List<api.Expense> previous,
+    required List<ExpensesTableData> previous,
   }) async {
-    final previousById = {for (final expense in previous) expense.id: expense};
+    final previousById = {for (final row in previous) row.id: row};
     final listed = hideTwins(
       server,
       await _db.getOutboxOpsByType('createExpense'),
@@ -308,7 +322,8 @@ class FinanceRepository {
       // Refused, it waits in the sync sheet; the expense shows as the
       // server holds it.
       if (!outboxChangeShows(op, madeHere: madeHere.contains(id))) continue;
-      final old = byId[id] ?? previousById[id];
+      final stored = previousById[id];
+      final old = byId[id] ?? (stored == null ? null : _toExpense(stored));
       if (old == null || old.groupId != groupId) continue;
       try {
         byId[id] = _applyExpensePatch(old, patch.cast<String, dynamic>());
@@ -2223,6 +2238,21 @@ class FinanceRepository {
     );
   }
 
+  /// Whether writing [row] would leave [stored] as it is. The database keeps
+  /// times to the second, in no zone.
+  static bool _sameRow(ExpensesTableData? stored, ExpensesTableCompanion row) {
+    if (stored == null) return false;
+    DateTime kept(DateTime at) => DateTime.fromMillisecondsSinceEpoch(
+        at.millisecondsSinceEpoch ~/ 1000 * 1000);
+    final updatedAt = row.updatedAt.value;
+    return stored ==
+        stored.copyWithCompanion(row.copyWith(
+          date: Value(kept(row.date.value)),
+          createdAt: Value(kept(row.createdAt.value)),
+          updatedAt: Value(updatedAt == null ? null : kept(updatedAt)),
+        ));
+  }
+
   api.Expense _toExpense(ExpensesTableData row) {
     return api.Expense(
       id: row.id,
@@ -2243,25 +2273,41 @@ class FinanceRepository {
     );
   }
 
-  /// The shares a row holds, read once per text: Money reads every expense
-  /// of the household several times as it opens and again after each
-  /// change, and decoding 800 rows' shares took a frame or two each time.
+  /// The shares a row holds, one list per text: Money reads every expense of
+  /// the household several times as it opens and again after each change.
   static List<api.Split>? _splitsFrom(String? json) {
     if (json == null) return null;
     final known = _splitsRead[json];
     if (known != null || _splitsRead.containsKey(json)) return known;
-    List<api.Split>? splits;
-    try {
-      splits = List.unmodifiable([
-        for (final s in jsonDecode(json) as List)
-          api.Split.fromJson(s as Map<String, dynamic>),
-      ]);
-    } catch (_) {
-      splits = null;
-    }
     if (_splitsRead.length >= 4000) _splitsRead.clear();
-    return _splitsRead[json] = splits;
+    return _splitsRead[json] = json.startsWith('[') ? _KeptSplits(json) : null;
   }
 
   static final Map<String, List<api.Split>?> _splitsRead = {};
+}
+
+/// An expense's shares as its row keeps them, read when somebody asks: every
+/// start reads two years of expenses and shows a dozen.
+class _KeptSplits extends ListBase<api.Split> {
+  _KeptSplits(this._json);
+
+  final String _json;
+
+  late final List<api.Split> _splits = [
+    for (final s in jsonDecode(_json) as List)
+      api.Split.fromJson(s as Map<String, dynamic>),
+  ];
+
+  @override
+  int get length => _splits.length;
+
+  @override
+  api.Split operator [](int index) => _splits[index];
+
+  @override
+  set length(int _) => throw UnsupportedError('these are kept');
+
+  @override
+  void operator []=(int index, api.Split value) =>
+      throw UnsupportedError('these are kept');
 }

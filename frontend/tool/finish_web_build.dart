@@ -125,6 +125,10 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   at('sqlite3.wasm').copySync('$root/$sqlite');
   main = _replaceOnce(main, '"/sqlite3.wasm"', '"/$sqlite"');
   at('main.dart.js').writeAsStringSync(main);
+  // What the first list's page reads lines with, for whoever types before the
+  // app is there.
+  final reader = 'js/words.${_hash([at('first_list_words.dart.js')])}.js';
+  at('first_list_words.dart.js').renameSync('$root/$reader');
   final early = _partsFor(main, ['de', 'en', 'es', 'fr', 'nl', 'lists']);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
@@ -151,11 +155,28 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   var bootstrap = at('flutter_bootstrap.js').readAsStringSync();
   bootstrap = _replaceOnce(
       bootstrap, '"mainJsPath":"main.dart.js"', '"mainJsPath":"$mainJs"');
+  // The app's code has the line to itself, and the renderer comes while that
+  // code starts: side by side both arrive late, and a phone's processor then
+  // begins with nothing left to download. In the browser's cache the code has
+  // come at once.
   bootstrap = _replaceOnce(
     bootstrap,
     '_flutter.loader.load();',
-    '_flutter.loader.load({config: {assetBase: "/$assets/", '
-        'canvasKitBaseUrl: "/$canvasKit/"}});',
+    '(function () {\n'
+        'var started = false;\n'
+        'function start() {\n'
+        'if (started) return;\n'
+        'started = true;\n'
+        '_flutter.loader.load({config: {assetBase: "/$assets/", '
+        'canvasKitBaseUrl: "/$canvasKit/"}});\n'
+        '}\n'
+        'mitlistFiles.asked.then(function () {\n'
+        'var code = document.getElementById("app-code");\n'
+        'if (!code.relList.supports("preload") || '
+        'performance.getEntriesByName(code.href).length) return start();\n'
+        'code.came = start;\n'
+        '});\n'
+        '})();',
   ).replaceAll(RegExp(r'^//# sourceMappingURL=.*$', multiLine: true), '');
 
   final fonts = {
@@ -192,18 +213,24 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   html = _replaceOnce(
     html,
     '<link rel="manifest"',
-    [
-      '<link rel="preload" href="/$mainJs" as="script">',
-      for (final font in fonts)
-        '<link rel="preload" href="/$assets/assets/${Uri.encodeFull(font)}" '
-            'as="fetch" crossorigin fetchpriority="low">',
-      '<link rel="manifest"',
-    ].join('\n  '),
+    '<script>${_inline(_askForFiles('/$mainJs', [
+          for (final font in fonts) '/$assets/assets/${Uri.encodeFull(font)}',
+        ]))}</script>\n  <link rel="manifest"',
   );
   final invitePage = _replaceOnce(at('invite_page.js').readAsStringSync(),
       'var PARTS = {};', 'var PARTS = ${jsonEncode(early)};');
   html = _replaceOnce(html, '<script src="invite_page.js"></script>',
       '<script>${_inline(invitePage)}</script>');
+  var firstList = at('first_list.js').readAsStringSync();
+  firstList =
+      _replaceOnce(firstList, "'first_list_words.dart.js'", "'/$reader'");
+  if (!firstList.contains("'assets/assets/fonts/")) {
+    throw StateError('first_list.js names no fonts');
+  }
+  firstList = firstList.replaceAll(
+      "'assets/assets/fonts/", "'/$assets/assets/assets/fonts/");
+  html = _replaceOnce(html, '<script src="first_list.js"></script>',
+      '<script>${_inline(firstList)}</script>');
   html = _replaceOnce(
       html,
       '<script src="flutter_bootstrap.js" async></script>',
@@ -236,14 +263,19 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
     part.deleteSync();
   }
 
-  for (final gone in ['invite_page.js', 'flutter_bootstrap.js', 'flutter.js']) {
+  for (final gone in [
+    'invite_page.js',
+    'first_list.js',
+    'flutter_bootstrap.js',
+    'flutter.js',
+  ]) {
     at(gone).deleteSync();
   }
 }
 
 /// [address, size, hash] of each file kept on a device that has opened the app
 /// once. The licences (1.5 MB, one page about the app) stay with the server,
-/// and so do the scanner's models and runtime (21 MB): its worker keeps those
+/// as do the words of the first list's page (it never opens offline), and so do the scanner's models and runtime (21 MB): its worker keeps those
 /// itself from the first scan on.
 List<List<Object>> _filesToSave(Directory web) {
   final files = [
@@ -264,6 +296,7 @@ List<List<Object>> _filesToSave(Directory web) {
   return [
     for (final file in files)
       if (!file.path.endsWith('/NOTICES') &&
+          !file.path.contains('/js/words.') &&
           !file.path.contains('/assets/models/scan/'))
         [
           Uri.encodeFull(file.path.substring(web.path.length)),
@@ -276,8 +309,8 @@ List<List<Object>> _filesToSave(Directory web) {
 /// The files of [libraries], as dart2js lists them in the app: the page asks
 /// for the ones it knows will be needed while the app itself is on its way.
 Map<String, List<String>> _partsFor(String main, List<String> libraries) {
-  final parts = RegExp(r'deferredLibraryParts:(\{[^}]*\})').firstMatch(main);
-  final files = RegExp(r'deferredPartUris:(\[[^\]]*\])').firstMatch(main);
+  final parts = RegExp(r'deferredLibraryParts:\s*(\{[^}]*\})').firstMatch(main);
+  final files = RegExp(r'deferredPartUris:\s*(\[[^\]]*\])').firstMatch(main);
   if (parts == null || files == null) {
     throw StateError('main.dart.js does not list its parts');
   }
@@ -285,8 +318,9 @@ Map<String, List<String>> _partsFor(String main, List<String> libraries) {
   return {
     for (final library in libraries)
       library: [
-        for (final i in jsonDecode(RegExp('[{,]$library:(\\[[0-9,]*\\])')
-            .firstMatch(parts[1]!)![1]!) as List)
+        for (final i in jsonDecode(
+            RegExp('[{,]\\s*$library:\\s*(\\[[0-9,\\s]*\\])')
+                .firstMatch(parts[1]!)![1]!) as List)
           uris[i as int],
       ],
   };
@@ -331,8 +365,45 @@ String _attribute(String value) =>
     const HtmlEscape(HtmlEscapeMode.attribute).convert(value);
 
 /// A script inside a page ends at the first closing tag, wherever it is.
-String _inline(String script) =>
-    script.replaceAll('</script', r'<\/script').replaceAll('<!--', r'<\!--');
+/// Nor does a visitor's phone need the comments; only whole lines of them go,
+/// so nothing inside a string does.
+/// Asks for the app's code and fonts ahead of the loader. Where nobody is
+/// signed in the page has two small questions first (invite_page.js), which
+/// decide what it draws: on a slow line the answers would come behind 1.5 MB
+/// asked for before them. So the files wait for them, a second at most.
+String _askForFiles(String code, List<String> fonts) => '''
+(function () {
+  var asked, files = ${jsonEncode([code, ...fonts])};
+  window.mitlistFiles = function () {
+    files.splice(0).forEach(function (file, i) {
+      var link = document.createElement('link');
+      link.rel = 'preload';
+      if (i) {
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.setAttribute('fetchpriority', 'low');
+      } else {
+        // Tells the loader when it has come.
+        link.as = 'script';
+        link.id = 'app-code';
+        link.onload = link.onerror = function () { if (link.came) link.came(); };
+      }
+      link.href = file;
+      document.head.appendChild(link);
+    });
+    asked();
+  };
+  mitlistFiles.asked = new Promise(function (now) { asked = now; });
+  var signedIn = true;
+  try { signedIn = localStorage.getItem('flutter.user_data') !== null; } catch (_) {}
+  if (signedIn) mitlistFiles(); else setTimeout(mitlistFiles, 1000);
+})();
+''';
+
+String _inline(String script) => script
+    .replaceAll(RegExp(r'^[ \t]*(//.*)?\n', multiLine: true), '')
+    .replaceAll('</script', r'<\/script')
+    .replaceAll('<!--', r'<\!--');
 
 String _hash(List<File> files, {String? relativeTo}) {
   var hash = _seed;

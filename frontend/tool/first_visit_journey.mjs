@@ -3,7 +3,8 @@
 //
 //   node tool/first_visit_journey.mjs --base http://localhost:8080 \
 //     [--shots /tmp/dir] [--json out.json] [--dark 1] [--width 360] [--slow 1] \
-//     [--engine webkit|firefox] [--offline 1 [--next URL]]
+//     [--engine webkit|firefox] [--offline 1 [--next URL]] \
+//     [--takeover 1 [--lang de-DE] [--text 20]]
 //
 // --engine runs it in Safari's engine or in Firefox, both as Playwright builds
 // them (its WebKit is not an iPhone: no keyboard, no notch, no share sheet).
@@ -32,6 +33,17 @@
 // MITLIST_WEB_OFFLINE=off), it goes on to that one and back to --base, as a
 // roll back and a new release do.
 //
+// --takeover 1 is the third walk: the list that the page draws before the app
+// is there (web/first_list.js). It holds the app back, writes on that list,
+// lets the app come and fails when anything on the screen moved by more than a
+// pixel, or when the half-typed line or the keyboard was lost. Run it after a
+// change to that page or to the look of a list, also with --lang, --dark 1 and
+// --text (the browser's text size, 16 by default).
+//
+// --patience 10 waits ten times as long for each thing before it calls it
+// missing: for a machine whose disk is so busy that the browser's own storage
+// takes seconds to open. What was only late passes then, what was lost fails.
+//
 // Prints each step with its wait and the taps so far. "wait" is what the
 // person waits after their last tap or key until the step is on the screen;
 // "stall" the longest gap between two frames meanwhile (headless software
@@ -45,6 +57,7 @@ import http from 'node:http';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
+import { inkIn, readPng } from './picture_ink.mjs';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -55,9 +68,11 @@ if (/(^|\.)mitlist\.me$/.test(new URL(base).hostname)) {
   console.error('Not against production: this makes guests and a household.');
   process.exit(2);
 }
+const lang = args.lang ?? 'en-US';
 const width = Number(args.width ?? 360);
 const height = Number(args.height ?? 780);
 const engine = args.engine ?? 'chromium';
+const patience = Number(args.patience ?? 1);
 if (!['chromium', 'webkit', 'firefox'].includes(engine)) {
   console.error('--engine is chromium, webkit or firefox');
   process.exit(2);
@@ -73,7 +88,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Runs in every page before anything else.
 const probe = () => {
   // Flutter then lists what is on screen; nothing else says what a canvas shows.
-  try { sessionStorage.setItem('mitlist_screen_reader', '1'); } catch {}
+  try { if (!READS) sessionStorage.setItem('mitlist_screen_reader', '1'); } catch {}
+  // The text size set in the browser.
+  if (TEXT) {
+    const style = document.createElement('style');
+    style.textContent = 'html{font-size:' + TEXT + 'px}';
+    const put = () => document.documentElement ? document.documentElement.append(style) : setTimeout(put);
+    put();
+  }
   // The phone's share sheet.
   navigator.share = async (d) => { window.__shared = d.text ?? d.url; };
   navigator.canShare = () => true;
@@ -89,9 +111,9 @@ const probe = () => {
     return out;
   };
   window.__find = () => {
-    // While the HTML invite page is up, the app behind it cannot be reached.
-    const invite = document.getElementById('invite');
-    const page = invite?.getBoundingClientRect().width ? invite : null;
+    // While a page of our own HTML is up, the app behind it cannot be reached.
+    const before = document.querySelector('#invite, #first-list');
+    const page = before?.getBoundingClientRect().width ? before : null;
     const o = [];
     for (const e of all(page ?? document)) {
       const tag = e.tagName.toLowerCase();
@@ -112,14 +134,19 @@ const probe = () => {
   };
 };
 
-/// The line of --offline: passes everything on to [to], and can go away or
-/// fall silent.
+// What runs in every page first, with what this run asks for written into it.
+// --takeover goes without the screen reader's view of the app: that lays a
+// field of its own over the one in the picture.
+const probing = '(' + String(probe).replace('READS', !!args.takeover).replaceAll('TEXT', Number(args.text ?? 0)) + ')()';
+
+/// The line of --offline and --takeover: passes everything on to [to], and can
+/// go away, fall silent or hold back what [holds] matches.
 async function startLine(api) {
   const sockets = new Set();
-  const line = { to: api, hangs: false, bytes: 0, sent: '' };
+  const line = { to: api, hangs: false, holds: null, bytes: 0, sent: '' };
   const held = [];
   const pass = (asked, answer) => {
-    if (line.hangs) return held.push([asked, answer]);
+    if (line.hangs || line.holds?.test(asked.url)) return held.push([asked, answer]);
     // People's data stays where it is when the app changes.
     const to = /^\/(api\/|healthz)/.test(asked.url) ? api : line.to;
     const { host, protocol } = new URL(to);
@@ -146,9 +173,10 @@ async function startLine(api) {
   line.gone = () => new Promise((r) => { server.close(r); drop(); });
   line.back = () => new Promise((r) => server.listen(port, 'localhost', r));
   line.hang = () => { line.hangs = true; drop(); };
-  // What was asked meanwhile is answered now.
-  line.goOn = () => {
+  // What was asked meanwhile is answered now, but for what [holds] matches.
+  line.goOn = (holds = null) => {
     line.hangs = false;
+    line.holds = holds;
     for (const [asked, answer] of held.splice(0)) if (!asked.destroyed) pass(asked, answer);
   };
   return line;
@@ -163,6 +191,8 @@ async function startChromium() {
     '--disable-extensions', '--disable-background-networking', '--disable-component-update',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    // Emulated, it puts letters on whole CSS pixels, which no phone does.
+    '--force-device-scale-factor=' + (args.dpr ?? 2),
     '--user-data-dir=' + profile, '--remote-debugging-port=0', 'about:blank'],
   { stdio: ['ignore', 'ignore', 'pipe'] });
   const ws = new WebSocket(await new Promise((resolve, reject) => {
@@ -219,12 +249,12 @@ class Phone {
     await this.do('Page.enable');
     await this.do('Runtime.enable');
     await this.do('Network.enable');
-    await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+    await this.do('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: true });
     await this.do('Emulation.setTouchEmulationEnabled', { enabled: true });
-    await this.do('Emulation.setLocaleOverride', { locale: 'en-US' });
-    await this.do('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: 'en-US' });
+    await this.do('Emulation.setLocaleOverride', { locale: lang });
+    await this.do('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: lang });
     await this.do('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: args.dark ? 'dark' : 'light' }] });
-    await this.do('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe + ')()' });
+    await this.do('Page.addScriptToEvaluateOnNewDocument', { source: probing });
     if (args.slow) await this.do('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200e3, uploadThroughput: 94e3 });
     return this;
   }
@@ -254,7 +284,7 @@ class Phone {
 
   /// What matches [text] on the screen, a control before plain words.
   async see(text, { kind, on, ms = 15000 } = {}) {
-    const end = Date.now() + ms;
+    const end = Date.now() + ms * patience;
     for (;;) {
       const hits = ((await this.js('window.__find?.()')) ?? []).filter((e) =>
         (text instanceof RegExp ? text.test(e.text) : e.text === text) &&
@@ -336,12 +366,12 @@ class Phone {
 class PlaywrightPhone extends Phone {
   async start() {
     const context = await this.constructor.browser.newContext({
-      viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, locale: 'en-US',
+      viewport: { width, height }, deviceScaleFactor: Number(args.dpr ?? 2), hasTouch: true, locale: lang,
       colorScheme: args.dark ? 'dark' : 'light', ignoreHTTPSErrors: true,
       // Firefox has no phone mode, and answers as itself.
       ...(engine === 'webkit' ? { isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Safari/604.1' } : {}),
     });
-    await context.addInitScript(probe);
+    await context.addInitScript(probing);
     this.page = await context.newPage();
     this.page.on('response', (r) => this.answered(r.request().method() + ' ' + r.url().replace(base, ''), r.status()));
     this.page.on('pageerror', (e) => older || problems.push(this.name + ': ' + (e.message + '\n' + (e.stack ?? '')).slice(0, 300)));
@@ -512,6 +542,148 @@ async function withoutConnection(line) {
   }
 }
 
+/// What --takeover walks through, with [begun] in the add line as the app
+/// comes: nothing, so the list's lines are compared, or the start of a word
+/// and what is offered for it.
+async function theAppTakesOver(line, begun) {
+  const alex = await newPhone('Alex');
+  // Nor is a guest made yet: the real list would open while we look.
+  line.holds = /\/js\/main\./;
+  const field = '#first-list textarea';
+  await step('the list is there before the app', alex, async () => {
+    await alex.open(base + '/');
+    for (let i = 0; !(await alex.js("document.activeElement?.matches('" + field + "')")); i++) {
+      if (i > 200) throw new Error('The page drew no list, or its field has no keyboard');
+      await sleep(50);
+    }
+    // A finger on the words in the field, as people do, takes nothing away.
+    const { x, y } = await alex.see(/./, { kind: 'field' });
+    await alex.touch(x, y);
+    await sleep(100);
+    if (!(await alex.js("document.activeElement?.matches('" + field + "')"))) throw new Error('A tap on the field took the keyboard away');
+  });
+  await step('writes on it, ticks a line' + (begun && ', starts another'), alex, async () => {
+    for (const thing of ['Milk', '2 avocados', 'Bread']) await alex.type(thing, { enter: true });
+    // Once the words of lines are read here too.
+    for (let i = 0; !(await alex.js('!!window.mitlistWords')); i++) {
+      if (i > 200) throw new Error('What reads the lines never came');
+      await sleep(50);
+    }
+    const box = await alex.js("(() => { const r = document.querySelectorAll('#first-list .box')[1].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+    await alex.touch(box.x, box.y);
+    await sleep(600);
+    await alex.js("document.querySelector('" + field + "').focus()");
+    if (begun) await alex.type(begun);
+    await sleep(600);
+  });
+  // Every word, picture and icon, by where it is.
+  const places = await alex.js('(' + (() => {
+    const out = {};
+    const put = (name, e, pad = 2) => {
+      if (!e || !e.getClientRects().length) return;
+      let r = e.getBoundingClientRect();
+      if (e.firstChild && e.tagName !== 'svg') {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        r = words.getBoundingClientRect();
+      }
+      if (r.width && r.height) out[name] = [r.left - pad, r.top - pad, r.right + pad, r.bottom + pad];
+    };
+    const all = (what) => [...document.querySelectorAll('#first-list ' + what)];
+    put('the title', all('h1')[0], 0);
+    put('the household', all('.title p')[0], 0);
+    put('the count', all('.count')[0]);
+    put('the arrow', all('.back svg')[0]);
+    put('the menu', all('.menu svg')[0]);
+    put('the plus', all('.plus svg, .plus b')[0]);
+    all('.door').forEach((e) => put(e.textContent, e.firstChild));
+    if (all('.hint')[0] && !all('.hint')[0].hidden) put('the hint', all('.hint')[0], -3); // not the caret
+    all('.chip').forEach((e) => { put(e.textContent, e.lastChild, 1); put(e.textContent + "'s picture", e.querySelector('b'), 1); });
+    const offers = all('.offer');
+    if (offers.length && !all('.offers')[0].hidden) {
+      offers.forEach((e) => { const name = 'offered ' + e.querySelector('.name').textContent; put(name, e.querySelector('.name')); put(name + "'s picture", e.querySelector('b'), 1); });
+    } else {
+      all('.rows li').forEach((e) => {
+        const name = e.querySelector('.name span').textContent;
+        put(name + "'s box", e.querySelector('.square'), 2);
+        put(name + "'s picture", e.querySelector('.pic').firstChild, 1);
+        put(name, e.querySelector('.name span'), 1);
+        put(name + "'s amount", e.querySelector('.facts'), 1);
+      });
+    }
+    return out;
+  }) + ')()');
+  const scale = await alex.js('devicePixelRatio');
+  const page = readPng(await alex.picture());
+  await alex.shot('takeover' + (begun && '-' + begun) + '-page');
+  await step('the app takes its place', alex, async () => {
+    line.goOn(/\/auth\/guest/);
+    for (let i = 0; await alex.js("!!document.getElementById('first-list')"); i++) {
+      if (i > 1200) throw new Error('The app never took over');
+      await sleep(50);
+    }
+    alex.since = Date.now();
+  });
+  const app = readPng(await alex.picture());
+  await alex.shot('takeover' + (begun && '-' + begun) + '-app');
+  let far = 0;
+  for (const [name, place] of Object.entries(places)) {
+    const was = inkIn(page, place, scale), is = inkIn(app, place, scale);
+    const moved = was && is ? Math.max(Math.abs(is.x - was.x), Math.abs(is.y - was.y)) : Infinity;
+    far = Math.max(far, moved);
+    if (args.places) console.log('         ' + name.padEnd(28) + JSON.stringify(place.map((v) => +v.toFixed(1))) + ' ' + (is && was ? (is.x - was.x).toFixed(2) + ', ' + (is.y - was.y).toFixed(2) : was ? 'gone' : 'was not there'));
+    if (moved > 1) problems.push(name + ' moved by ' + moved.toFixed(1) + ' px as the app took over');
+  }
+  console.log('         ' + Object.keys(places).length + ' things on the screen, the furthest moved ' + far.toFixed(2) + ' px');
+  line.goOn();
+  const typed = () => alex.js("(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e?.value; })()");
+  if (await typed() !== begun) problems.push('the half-typed line or the keyboard was lost: ' + await typed());
+  if (!begun) return;
+  await step('goes on with the line', alex, async () => {
+    for (const c of 'atoes') await alex.insert(c);
+    await alex.enter();
+    alex.since = Date.now();
+    await sleep(300);
+    if (await typed() !== '') throw new Error('The line did not go on the list: ' + await typed());
+  });
+  const left = await alex.js("localStorage.getItem('flutter.cold_start_pending_lines') ?? ''");
+  const path = await alex.js('location.pathname');
+  if (!left.includes('omatoes') && !path.startsWith('/lists/')) problems.push('Tomatoes is not among what the app keeps: ' + left);
+}
+
+/// The same swap under someone who goes on writing. The page waits for a pause
+/// before it gives way, so there is one after every thing, and the next letters
+/// come while the app takes the field: every one has to reach the list.
+async function writesThrough(line, pause) {
+  const alex = await newPhone('Alex');
+  line.holds = /\/js\/main\./;
+  line.sent = '';
+  const things = ['Milk', 'Bread', 'Eggs', 'Butter', 'Coffee', 'Rice', 'Honey', 'Salt', 'Pasta', 'Onions', 'Cheese', 'Apples', 'Yoghurt', 'Lentils', 'Bananas', 'Carrots', 'Oats', 'Soap', 'Leeks', 'Olives'];
+  await step('writes twenty things while the app comes', alex, async () => {
+    await alex.open(base + '/');
+    for (let i = 0; !(await alex.js("document.activeElement?.matches('#first-list textarea')")); i++) {
+      if (i > 200) throw new Error('The page drew no list, or its field has no keyboard');
+      await sleep(50);
+    }
+    line.goOn();
+    let through = 0;
+    for (const thing of things) {
+      for (const c of thing) {
+        await alex.insert(c);
+        await sleep(30);
+      }
+      await alex.enter();
+      await sleep(pause);
+      if (!(await alex.js("!!document.getElementById('first-list')"))) through++;
+    }
+    if (!through || through === things.length) problems.push('the app came while nobody was typing: ' + through);
+    for (let i = 0; !things.every((thing) => line.sent.includes('"' + thing + '"')); i++) {
+      if (i > 150 * patience) throw new Error('Never reached the list: ' + things.filter((thing) => !line.sent.includes('"' + thing + '"')) + '. Sent: ' + (line.sent.match(/"name":"[^"]*"/g) ?? []).join(' '));
+      await sleep(100);
+    }
+  });
+}
+
 const buildOf = (html) => html.match(/name="mitlist-build" content="(\w+)"/)?.[1];
 
 let failed;
@@ -519,6 +691,11 @@ console.log(' # who   step                                                wait  
 try {
   if (args.offline) {
     await withoutConnection(await startLine(base));
+  } else if (args.takeover) {
+    const line = await startLine(base);
+    await theAppTakesOver(line, '');
+    await theAppTakesOver(line, 'tom');
+    for (const pause of [400, 430, 460, 500, 600]) await writesThrough(line, pause);
   } else {
     await aSharedList();
   }
@@ -548,6 +725,8 @@ async function aSharedList() {
     await alex.tap(/^Milk/, { kind: 'button' });
     await alex.tap(/price/i);
     await alex.see(/0\.00|price/i, { kind: 'field' });
+    // Nobody types within a frame of their tap; this walk does.
+    for (let i = 0; i < 100 && (await alex.js('document.activeElement?.value')) === 'Milk'; i++) await sleep(20);
     await alex.type('2.50', { enter: true });
     await alex.see(/2\.50/);
   });

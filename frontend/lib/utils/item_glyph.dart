@@ -145,27 +145,44 @@ final _uuid = RegExp(
 /// Lower case, accents folded (`ä` to `a`, `ß` to `ss`), amounts and
 /// punctuation dropped, single spaces.
 String foldItemWords(String text) {
-  final buffer = StringBuffer();
+  final lower = text.toLowerCase();
+  var at = 0;
   var space = true;
-  for (final rune in text.toLowerCase().runes) {
-    final mapped = _fold[rune];
-    if (mapped != null) {
-      if (mapped == ' ') {
-        if (!space) buffer.write(' ');
-        space = true;
-      } else {
-        buffer.write(mapped);
-        space = false;
-      }
-    } else if (rune >= 0x61 && rune <= 0x7a) {
-      buffer.writeCharCode(rune);
+  // Most names are letters with single spaces between, and are what they fold
+  // to: the word list folds 14,000 of them as the app starts.
+  for (; at < lower.length; at++) {
+    final unit = lower.codeUnitAt(at);
+    if (unit >= 0x61 && unit <= 0x7a) {
       space = false;
-    } else if (!space) {
-      buffer.write(' ');
+    } else if (unit == 0x20 && !space) {
       space = true;
+    } else {
+      break;
     }
   }
-  final folded = buffer.toString();
+  final String folded;
+  if (at == lower.length) {
+    folded = lower;
+  } else {
+    final buffer = StringBuffer(lower.substring(0, at));
+    for (; at < lower.length; at++) {
+      final unit = lower.codeUnitAt(at);
+      if (unit >= 0x61 && unit <= 0x7a) {
+        buffer.writeCharCode(unit);
+        space = false;
+        continue;
+      }
+      final mapped = unit < 0x80 ? null : _fold[unit];
+      if (mapped != null) {
+        buffer.write(mapped);
+        space = false;
+      } else if (!space) {
+        buffer.write(' ');
+        space = true;
+      }
+    }
+    folded = buffer.toString();
+  }
   return space && folded.isNotEmpty
       ? folded.substring(0, folded.length - 1)
       : folded;
@@ -180,7 +197,6 @@ const _fold = {
   0xe9: 'e', 0xe8: 'e', 0xea: 'e', 0xeb: 'e', // é è ê ë
   0xed: 'i', 0xec: 'i', 0xee: 'i', 0xef: 'i', // í ì î ï
   0xf1: 'n', 0xe7: 'c', 0xdf: 'ss', 0x153: 'oe', 0xe6: 'ae', // ñ ç ß œ æ
-  0x27: ' ', 0x2019: ' ', // apostrophes split "d'olive"
 };
 
 /// A name found inside longer words, from token [start] to [end].

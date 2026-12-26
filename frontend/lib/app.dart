@@ -32,10 +32,12 @@ import 'providers/home_widgets_provider.dart';
 import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/first_list_page.dart';
 import 'services/invite_door.dart';
 import 'services/live_follows_network.dart';
 import 'services/product_events.dart';
 import 'services/words/words.dart';
+import 'utils/silent_failure.dart';
 import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/menu_arrow_keys.dart';
@@ -46,6 +48,7 @@ import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
 import 'utils/notification_copy.dart';
 import 'utils/screen_reader_page.dart';
+import 'utils/when_quiet.dart';
 
 class MitlistApp extends ConsumerStatefulWidget {
   const MitlistApp({super.key});
@@ -62,6 +65,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   LiveFollowsNetwork? _liveFollowsNetwork;
   bool _wasPaused = false;
   bool _deferredInitDone = false;
+  WhenQuiet? _quiet;
   Future<void> _languageReport = Future.value();
 
   late final _screenReaderPage = ScreenReaderPage();
@@ -78,6 +82,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         ref.read(connectivityServiceProvider),
         () => ref.read(sseServiceProvider));
     unawaited(InviteDoor(ref).open());
+    if (ref.read(firstListPageProvider) case final page?) {
+      // They have an account here after all: the app's own way in.
+      unawaited(ref.read(authBootstrapProvider.future).then((signedIn) async {
+        if (!signedIn) return;
+        await WidgetsBinding.instance.endOfFrame;
+        await page.leave();
+      }).catchError(reportSilentFailure));
+    }
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
       // finishes. Subscribe immediately; failed delivery is retained and
@@ -98,13 +110,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     // Cold-start pull of the active household, so screens never sit on stale
     // cache without at least attempting (and surfacing) a refresh.
     unawaited(ref.read(initialSyncProvider.notifier).start());
-    // Read the word list and its model as early as possible (app bootstrap,
-    // right after auth) rather than waiting for whichever screen the user
-    // opens first, so the model has read the names before anyone types.
-    unawaited(ref
+    // Read the word list and its model once the first screen has settled
+    // rather than waiting for whichever screen the user opens first, so the
+    // model has read the names before anyone types. A list opened sooner
+    // reads them itself.
+    _quiet = WhenQuiet(() => unawaited(ref
         .read(grocerySeedProvider.future)
         .then((_) => Words.shipped.warm())
-        .catchError((Object _) {}));
+        .catchError((Object _) {})));
     if (IapService.isSupported) {
       unawaited(
         ref
@@ -296,6 +309,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
 
   @override
   void dispose() {
+    _quiet?.cancel();
     _fcmSub?.cancel();
     _fcmTapSub?.cancel();
     _liveFollowsNetwork?.dispose();

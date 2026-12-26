@@ -67,6 +67,7 @@ import '../../widgets/skeleton.dart';
 import '../../exceptions.dart';
 import '../../utils/connection_trouble.dart';
 import '../../moments/re_ink_host.dart';
+import '../../utils/on_screen.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
@@ -92,7 +93,7 @@ class MealPlanScreen extends ConsumerStatefulWidget {
   ConsumerState<MealPlanScreen> createState() => _MealPlanScreenState();
 }
 
-class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
+class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
   late DateTime _weekStart;
   bool _isLoading = true;
   String? _error;
@@ -210,6 +211,10 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       }
     });
   }
+
+  /// What came in while something else was open is noticed now.
+  @override
+  void cameOnScreen() => setState(() {});
 
   Future<void> _resolveAndLoad() async {
     if (widget.groupId.isNotEmpty) {
@@ -1321,7 +1326,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final allIn = groupId == null || groupId.isEmpty || _isLoading
         ? const <String>{}
         : _watchAllIn(groupId);
-    if (TickerMode.valuesOf(context).enabled) {
+    if (onScreen) {
       _noticeAllIn(allIn);
       _lookForLeftovers(cooks,
           keepsLeftovers:

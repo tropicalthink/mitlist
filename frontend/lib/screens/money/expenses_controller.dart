@@ -18,6 +18,7 @@ import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../repositories/finance_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
+import '../../services/tabs_ahead.dart';
 import '../../services/group_id_validator.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
@@ -87,6 +88,43 @@ class ExpenseDisplay {
   bool get isConverted => fxRate != 1.0 || currency != baseCurrency;
 }
 
+/// An expense of the reader's household. What it means for them is worked out
+/// when its row shows: Money opens with two years of expenses and a dozen
+/// rows.
+class _SharedExpense extends ExpenseDisplay {
+  _SharedExpense(this._expense, this._reader,
+      {required super.payer, required super.baseCurrency})
+      : super(
+          id: _expense.id,
+          description: _expense.description,
+          amount: _expense.amount / 100.0,
+          baseAmount: _expense.baseAmount / 100.0,
+          fxRate: _expense.fxRate,
+          payerId: _expense.payerId,
+          payerIsMe: _expense.payerId == _reader,
+          currency: _expense.currency,
+          category: _expense.category,
+          date: _expense.date,
+          createdAt: _expense.createdAt,
+          notes: _expense.notes,
+        );
+
+  final Expense _expense;
+  final String? _reader;
+
+  @override
+  int? get myNetMinor => switch (_reader) {
+        final reader? => _expense.netFor(reader),
+        null => null,
+      };
+
+  @override
+  bool? get deletableByMe => switch (_reader) {
+        final reader? => _expense.deletableBy(reader),
+        null => null,
+      };
+}
+
 class ExpenseGroupDisplay {
   final String label;
   final List<ExpenseDisplay> expenses;
@@ -94,6 +132,20 @@ class ExpenseGroupDisplay {
 
   const ExpenseGroupDisplay(
       {required this.label, required this.expenses, required this.date});
+}
+
+/// The expenses of one day, put into words when its header shows.
+class _Day implements ExpenseGroupDisplay {
+  _Day(this.date, this._words);
+
+  @override
+  final DateTime date;
+  @override
+  final List<ExpenseDisplay> expenses = [];
+  final String Function(DateTime date) _words;
+
+  @override
+  late final String label = _words(date);
 }
 
 class SettlementSuggestionDisplay {
@@ -479,7 +531,8 @@ class ExpensesController extends ChangeNotifier {
   /// for a screen with nothing to show yet.
   Future<void> load(AppLocalizations l10n) async {
     _l10n = l10n;
-    _isLoading = _groupId == null || _timelineExpenses.isEmpty;
+    _isLoading =
+        _groupId == null || _timelineExpenses.isEmpty && !_balanceKnown;
     _isRefreshing = false;
     _errorMessage = null;
     _hasPageError = false;
@@ -547,19 +600,7 @@ class ExpensesController extends ChangeNotifier {
 
       _groupId = validGroupId;
       _currentUserId = me?.id;
-      _applyFinanceSummary(summary, me?.id, l10n);
-      _timelineExpenses
-        ..clear()
-        ..addAll(expenses.map(_mapExpense));
-      _rebuildTimelineGroups(l10n);
-
-      _hasHousehold = validGroupId != null;
-      _hasMore = expenses.length == pageLimit;
-      // Keep skeleton until remote refresh when cache is empty; cached rows
-      // render immediately when present.
-      _isLoading = validGroupId != null && expenses.isEmpty;
-      _isRefreshing = validGroupId != null;
-      _awaitingServer = validGroupId != null;
+      _showSaved(expenses, summary, l10n);
       _notify();
 
       // Background refresh; keep cached UI if this fails.
@@ -614,6 +655,36 @@ class ExpensesController extends ChangeNotifier {
       _isLoading = false;
       _notify();
     }
+  }
+
+  /// Shows Money as the device has it before the screen's first frame
+  /// ([TabsAhead]); [load] goes on from there.
+  void openWith(MoneyCopy copy, AppLocalizations l10n) {
+    _l10n = l10n;
+    _groupId = copy.groupId;
+    _currentUserId = copy.me;
+    _groupCurrency = copy.currency;
+    _setMembers(copy.members, copy.me, l10n);
+    _membersPending = copy.members.isEmpty;
+    _settlements = copy.settlements;
+    _showSaved(copy.expenses, copy.summary, l10n);
+  }
+
+  void _showSaved(
+      List<Expense> expenses, FinanceSummary? summary, AppLocalizations l10n) {
+    final here = _groupId != null;
+    _applyFinanceSummary(summary, _currentUserId, l10n);
+    _timelineExpenses
+      ..clear()
+      ..addAll(expenses.map(_mapExpense));
+    _rebuildTimelineGroups(l10n);
+    _hasHousehold = here;
+    _hasMore = expenses.length == pageLimit;
+    // The skeleton is for a household whose expenses were never read here:
+    // they are kept before its balance is, so with one there are none.
+    _isLoading = here && expenses.isEmpty && summary == null;
+    _isRefreshing = here;
+    _awaitingServer = here;
   }
 
   Future<List<GroupMemberProfile>> _savedMembers(String groupId) async {
@@ -859,68 +930,47 @@ class ExpensesController extends ChangeNotifier {
     }
   }
 
-  ExpenseDisplay _mapExpense(Expense exp) {
-    return ExpenseDisplay(
-      id: exp.id,
-      description: exp.description,
-      amount: exp.amount / 100.0,
-      baseAmount: exp.baseAmount / 100.0,
-      fxRate: exp.fxRate,
-      baseCurrency: _groupCurrency,
-      payer: _userLabels[exp.payerId] ?? exp.payerId,
-      payerId: exp.payerId,
-      payerIsMe: exp.payerId == _currentUserId,
-      currency: exp.currency,
-      category: exp.category,
-      date: exp.date,
-      createdAt: exp.createdAt,
-      notes: exp.notes,
-      myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
-      deletableByMe:
-          _currentUserId == null ? null : exp.deletableBy(_currentUserId!),
-    );
-  }
+  ExpenseDisplay _mapExpense(Expense exp) => _SharedExpense(
+        exp,
+        _currentUserId,
+        payer: _userLabels[exp.payerId] ?? exp.payerId,
+        baseCurrency: _groupCurrency,
+      );
 
   void _rebuildTimelineGroups(AppLocalizations l10n) {
     final now = DateTime.now();
-
-    final timelineMap = <String, List<ExpenseDisplay>>{};
-    for (final exp in _timelineExpenses) {
-      final label = _dateLabel(exp.date, now, l10n);
-      timelineMap.putIfAbsent(label, () => []);
-      timelineMap[label]!.add(exp);
-    }
-
-    _timelineGroups = timelineMap.entries
-        .map((e) => ExpenseGroupDisplay(
-              label: e.key,
-              expenses: e.value,
-              date: e.value.first.date,
-            ))
-        .toList();
-    _timelineGroups.sort((a, b) {
-      final order = [l10n.expenseToday, l10n.expenseYesterday];
-      final ai = order.indexOf(a.label);
-      final bi = order.indexOf(b.label);
-      if (ai >= 0 && bi >= 0) return ai.compareTo(bi);
-      if (ai >= 0) return -1;
-      if (bi >= 0) return 1;
-      return b.date.compareTo(a.date);
-    });
-  }
-
-  String _dateLabel(DateTime date, DateTime now, AppLocalizations l10n) {
     final today = DateTime(now.year, now.month, now.day);
-    final d = DateTime(date.year, date.month, date.day);
-    if (d == today) return l10n.expenseToday;
-    if (d == addDays(today, -1)) {
-      return l10n.expenseYesterday;
-    }
+    final yesterday = addDays(today, -1);
     // The skeleton, not a pattern: German writes "8. Dezember".
-    return date.year == now.year
-        ? DateFormat.MMMMd().format(date)
-        : DateFormat.yMMMMd().format(date);
+    late final thisYear = DateFormat.MMMMd(), older = DateFormat.yMMMMd();
+    // Today and yesterday stand first, over what is dated ahead.
+    int rank(DateTime date) => switch (date) {
+          _ when _isOn(today, date) => 0,
+          _ when _isOn(yesterday, date) => 1,
+          _ => 2,
+        };
+    String words(DateTime date) => switch (rank(date)) {
+          0 => l10n.expenseToday,
+          1 => l10n.expenseYesterday,
+          _ => (date.year == now.year ? thisYear : older).format(date),
+        };
+
+    final days = <(int, int, int), _Day>{};
+    for (final exp in _timelineExpenses) {
+      final date = exp.date;
+      (days[(date.year, date.month, date.day)] ??= _Day(date, words))
+          .expenses
+          .add(exp);
+    }
+    _timelineGroups = days.values.toList()
+      ..sort((a, b) {
+        final first = rank(a.date).compareTo(rank(b.date));
+        return first != 0 ? first : b.date.compareTo(a.date);
+      });
   }
+
+  static bool _isOn(DateTime day, DateTime date) =>
+      date.day == day.day && date.month == day.month && date.year == day.year;
 
   // ---- Mutations (throw on failure) -----------------------------------------
 

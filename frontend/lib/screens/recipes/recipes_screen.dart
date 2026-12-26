@@ -14,6 +14,7 @@ import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
+import '../../services/tabs_ahead.dart';
 import '../../services/group_id_validator.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
@@ -22,6 +23,7 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/live_events.dart';
+import '../../utils/on_screen.dart';
 import '../../utils/format_number.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
@@ -102,15 +104,12 @@ class _Recipe {
 
 enum _ViewState { loading, error, empty, loaded }
 
-/// Pref (plus the household id): the kitchen was empty when last fetched.
-const _kitchenEmptyPrefPrefix = 'kitchen_empty.';
-
 enum _SortOption { newest, oldest, az, mostCooked }
 
 enum _FilterOption { all, household, private }
 
-class _RecipesScreenState extends ConsumerState<RecipesScreen> {
-  static const int _pageLimit = 50;
+class _RecipesScreenState extends ConsumerState<RecipesScreen> with OnScreen {
+  static const int _pageLimit = kitchenPage;
 
   bool _hasHousehold = true;
   _ViewState _viewState = _ViewState.loading;
@@ -163,6 +162,16 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    final ahead = ref
+        .read(tabsAheadProvider)
+        .takeKitchen(ref.read(currentGroupIdProvider));
+    if (ahead != null) {
+      _groupId = ahead.groupId;
+      _recipes.addAll(ahead.recipes.map(_fromApi));
+      _collections.addAll(ahead.collections);
+      _availableTags = ahead.tags;
+      _viewState = _recipes.isEmpty ? _ViewState.empty : _ViewState.loaded;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
     _liveSub = ref.read(sseServiceProvider).events.listen((event) {
       if (!_tabLoadStarted || event.groupId != _groupId) return;
@@ -209,6 +218,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           ? _ViewState.empty
           : _ViewState.loaded;
     });
+  }
+
+  @override
+  void cameOnScreen() {
+    if (!_householdChangedWhileHidden) return;
+    _householdChangedWhileHidden = false;
+    _loadKitchen();
   }
 
   void _activateTabIfNeeded() {
@@ -415,7 +431,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         tags: _selectedTags.toList(),
       );
       final prefs = await SharedPreferences.getInstance();
-      final emptyKey = '$_kitchenEmptyPrefPrefix${groupId ?? ''}';
+      final emptyKey = kitchenEmptyPref(groupId);
       if (!mounted) return;
       if (cached != null && cached.recipes.isNotEmpty) {
         setState(() {
@@ -728,18 +744,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _activateTabIfNeeded();
     });
     // A household switch reloads this tab now only while it is on screen;
-    // a hidden tab (kept alive by the shell with tickers off) reloads when it
-    // is shown again.
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && _householdChangedWhileHidden) {
-      _householdChangedWhileHidden = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadKitchen();
-      });
-    }
+    // a hidden tab reloads when it is shown again ([cameOnScreen]).
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
       if (previous == next || !_tabLoadStarted) return;
-      if (visible) {
+      if (onScreen) {
         _loadKitchen();
       } else {
         _householdChangedWhileHidden = true;

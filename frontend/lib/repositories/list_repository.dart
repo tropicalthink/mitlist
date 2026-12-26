@@ -1076,6 +1076,8 @@ class ListRepository {
         item = _withPosition(item, local.position);
         held = true;
       }
+      // By the server's mark this row is here as it is there.
+      if (item.tag != null && item.tag == local?.serverTag) continue;
       rows.add(_toListItemsRow(item));
     }
     if (rows.isNotEmpty) await _db.upsertListItemsRows(rows);

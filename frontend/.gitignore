@@ -36,6 +36,9 @@ migrate_working_dir/
 /third_party/**/build/
 
 
+web/first_list_words.dart.js
+web/first_list_words.dart.js.deps
+web/first_list_words.dart.js.map
 web/drift_worker.dart.js
 web/drift_worker.dart.js.deps
 web/drift_worker.dart.js.map

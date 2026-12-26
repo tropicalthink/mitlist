@@ -59,14 +59,15 @@ final householdCooksProvider = FutureProvider.autoDispose
         .listen((_) => reading ? changed = true : ref.invalidateSelf());
     ref.onDispose(queue.cancel);
   }
+  // From midnight, so that asking again asks the same thing: what is kept of
+  // the last answer serves until this one, and offline.
+  final now = DateTime.now();
+  final since = DateTime(now.year, now.month, now.day - 365);
   HouseholdCooks cooks;
   var reads = 0;
   do {
     changed = false;
-    cooks = await repo.loadCooks(
-      groupId,
-      since: DateTime.now().subtract(const Duration(days: 365)),
-    );
+    cooks = await repo.loadCooks(groupId, since: since);
   } while (changed && ++reads < 3);
   reading = false;
   return cooks;

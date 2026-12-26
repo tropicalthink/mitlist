@@ -63,12 +63,22 @@ void main() {
     'lib/screens/pinwall/pinwall_board_screen.dart',
     'lib/screens/scanner/scan_review_view.dart',
     'lib/screens/scanner/smart_capture_flow.dart',
+    'lib/services/read_tabs_ahead.dart',
     'lib/services/scan/scan_engine.dart',
     'lib/services/scan/web/scan_worker.dart',
     'lib/utils/recipe_inference.dart',
+    // Home screen widgets, which no browser has.
+    'lib/screens/you/widgets_screen.dart',
+    'lib/widgets/home_widget_preview.dart',
+    // The Google mark is drawn (widgets/google_logo.dart).
+    'package:flutter_svg/flutter_svg.dart',
+    'package:vector_graphics/vector_graphics.dart',
+    'package:xml/xml.dart',
+    'package:lottie/lottie.dart',
   ]) {
     test('$file loads on its own', () {
-      expect(File(file).existsSync(), isTrue, reason: 'renamed?');
+      expect(file.startsWith('package:') || File(file).existsSync(), isTrue,
+          reason: 'renamed?');
       expect(reached.containsKey(file), isFalse,
           reason: reached.containsKey(file) ? path(file) : '');
     });
