@@ -297,6 +297,18 @@ func (s *ChoreService) GetChoreLoad(ctx context.Context, user *models.User, grou
 }
 
 func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset, dueSoonDays int) ([]models.CurrentChore, error) {
+	return s.currentChores(ctx, user, groupID, limit, offset, dueSoonDays, false)
+}
+
+// ListChorePlan is ListCurrentChores for an app that shows the household's
+// whole plan: with who did what in the last weeks, the one change worth
+// offering the reader (choreschedule.Learn), the chores that were put away and
+// the one-offs done this week.
+func (s *ChoreService) ListChorePlan(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset, dueSoonDays int) ([]models.CurrentChore, error) {
+	return s.currentChores(ctx, user, groupID, limit, offset, dueSoonDays, true)
+}
+
+func (s *ChoreService) currentChores(ctx context.Context, user *models.User, groupID uuid.UUID, limit, offset, dueSoonDays int, plan bool) ([]models.CurrentChore, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -304,11 +316,23 @@ func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User,
 		return nil, err
 	}
 	var (
-		current []models.CurrentChore
-		zone    string
-		order   rotations
+		current   []models.CurrentChore
+		zone      string
+		order     rotations
+		past      map[uuid.UUID]models.ChorePast
+		household *choreschedule.Household
 	)
-	err := trip.Together(ctx,
+	reads := []func(context.Context) error{}
+	if history, ok := s.choreRepo.(choreHistoryReader); ok && plan {
+		reads = append(reads, func(ctx context.Context) (err error) {
+			past, err = history.ChorePasts(ctx, groupID, time.Now().AddDate(0, 0, -choreschedule.LearnDays))
+			return err
+		}, func(ctx context.Context) (err error) {
+			household, err = s.choreRepo.RotationOf(ctx, groupID)
+			return err
+		})
+	}
+	err := trip.Together(ctx, append(reads,
 		func(ctx context.Context) (err error) {
 			current, zone, err = s.choreRepo.ListCurrentChoresByGroup(ctx, groupID, limit, offset)
 			return err
@@ -316,17 +340,129 @@ func (s *ChoreService) ListCurrentChores(ctx context.Context, user *models.User,
 		func(ctx context.Context) error {
 			order = s.rotationsOf(ctx, groupID)
 			return nil
-		})
+		})...)
 	if err != nil {
 		return nil, err
 	}
 	now := time.Now().In(householdtime.Location(zone))
+	current = slices.DeleteFunc(current, func(c models.CurrentChore) bool {
+		done := oneOffDone(&c)
+		return !plan && (!c.Chore.IsActive || done != nil) || done != nil && now.Sub(*done) > 7*24*time.Hour
+	})
 	for i := range current {
 		current[i].DueStatus = dueStatus(current[i].PendingAssignment, current[i].Chore.TrackDateOnly, now, dueSoonDays)
 		current[i].AssignedToMe = current[i].PendingAssignment != nil && current[i].PendingAssignment.UserID == user.ID
 	}
 	s.fillNextAssignees(ctx, groupID, current, order, now)
+	if plan {
+		tellPlan(current, user.ID, past, order, household, now)
+	}
 	return current, nil
+}
+
+type choreHistoryReader interface {
+	ChorePasts(ctx context.Context, groupID uuid.UUID, since time.Time) (map[uuid.UUID]models.ChorePast, error)
+}
+
+// oneOffDone is when a chore that does not come back was done, else nil.
+func oneOffDone(c *models.CurrentChore) *time.Time {
+	if choreschedule.IsScheduled(c.Chore.Frequency) || c.PendingAssignment != nil ||
+		c.LastAssignment == nil || c.LastAssignment.Status != "completed" {
+		return nil
+	}
+	return c.LastAssignment.CompletedAt
+}
+
+// marksDays is how far back the app is told who did what: four weeks and the
+// days of the week begun.
+const marksDays = 35
+
+// tellPlan adds to current what ListChorePlan promises.
+func tellPlan(current []models.CurrentChore, reader uuid.UUID, past map[uuid.UUID]models.ChorePast, order rotations, household *choreschedule.Household, now time.Time) {
+	people := map[uuid.UUID][]uuid.UUID{}
+	for _, state := range order.states {
+		people[state.ChoreID] = state.MemberOrder
+	}
+	plans := make([]choreschedule.Plan, 0, len(current))
+	for i := range current {
+		c := &current[i]
+		if !c.Chore.IsActive {
+			c.PendingAssignment, c.NextAssigneeUserID, c.AssignedToMe = nil, nil, false
+		}
+		history := past[c.Chore.ID]
+		for _, m := range history.Marks {
+			if at := m.At.In(now.Location()); now.Sub(at) < marksDays*24*time.Hour {
+				c.Marks = append(c.Marks, models.ChoreMark{By: m.By, On: at.Format(time.DateOnly)})
+			}
+		}
+		plans = append(plans, choreschedule.Plan{
+			ID: c.Chore.ID, Name: c.Chore.Name, Rule: ruleOf(&c.Chore), Assignment: c.Chore.AssignmentType,
+			People: people[c.Chore.ID], Active: c.Chore.IsActive, Since: c.Chore.UpdatedAt,
+			Marks: history.Marks, Declined: history.Declined, AnsweredAt: history.AnsweredAt,
+		})
+	}
+	if household == nil {
+		return
+	}
+	chore, offer, ok := choreschedule.Learn(plans, reader, household.Ledger(now).Shares(), now)
+	for i := range current {
+		if ok && current[i].Chore.ID == chore {
+			current[i].Offer = &offer
+		}
+	}
+}
+
+// AnswerOffer takes a member's answer to an offer of choreschedule.Learn. A
+// yes changes the plan as offered; a no is kept, and it is never offered
+// again. Either way the household is left in peace for a while.
+func (s *ChoreService) AnswerOffer(ctx context.Context, user *models.User, choreID uuid.UUID, offer choreschedule.Offer, yes bool) error {
+	if _, err := s.GetChore(ctx, user, choreID); err != nil {
+		return err
+	}
+	switch offer.Kind {
+	case choreschedule.OfferPutAway, choreschedule.OfferMine:
+	case choreschedule.OfferRhythm:
+		if yes && (offer.EveryDays < 1 || offer.EveryDays > maxPeriodInterval) {
+			return &api.ValidationError{Field: "every_days", Message: "every_days must be a number of days"}
+		}
+	case choreschedule.OfferWeekday:
+		if yes && !choreschedule.IsWeekday(offer.Weekday) {
+			return &api.ValidationError{Field: "weekday", Message: "weekday must be a day of the week"}
+		}
+	default:
+		return &api.ValidationError{Field: "kind", Message: "unknown offer"}
+	}
+	history, ok := s.choreRepo.(interface {
+		AnswerChoreOffer(ctx context.Context, choreID uuid.UUID, declined string) error
+	})
+	if !ok {
+		return errors.New("offers cannot be answered here")
+	}
+	declined := ""
+	if yes {
+		_, err := s.EditChore(ctx, user, choreID, func(existing *models.Chore) *models.Chore {
+			chore := *existing
+			switch offer.Kind {
+			case choreschedule.OfferPutAway:
+				chore.IsActive = false
+			case choreschedule.OfferMine:
+				chore.AssignmentType, chore.AssignmentConfig = choreschedule.AssignRoundRobin, []uuid.UUID{user.ID}
+			default:
+				rule := choreschedule.AnsweredRule(ruleOf(existing), offer)
+				chore.Frequency, chore.PeriodInterval, chore.PeriodConfig = rule.Frequency, rule.Interval, rule.PeriodConfig
+			}
+			return &chore
+		})
+		if err != nil {
+			return err
+		}
+	} else {
+		declined = choreschedule.DeclinedAs(offer.Kind, user.ID)
+	}
+	if err := history.AnswerChoreOffer(ctx, choreID, declined); err != nil {
+		return fmt.Errorf("failed to keep the answer: %w", err)
+	}
+	return nil
 }
 
 // rotations is what "who is next" is told from. asked is false where the
@@ -540,8 +676,50 @@ func (s *ChoreService) EditChore(ctx context.Context, user *models.User, choreID
 	if err := s.matchTurnsToAssignment(ctx, existing, chore); err != nil {
 		return nil, err
 	}
+	if err := s.matchTurnToPlan(ctx, existing, chore); err != nil {
+		return nil, err
+	}
 	s.publishChore("chore:updated", chore.GroupID, chore.ID)
 	return chore, nil
+}
+
+// matchTurnToPlan moves a chore's open turn to the day its new plan says,
+// counted from when the turn was handed out: a chore moved to Fridays is due
+// on Friday, not once more on the old day. A chore taken up again after it was
+// put away is due today at the earliest, not on the day it was left.
+func (s *ChoreService) matchTurnToPlan(ctx context.Context, before, after *models.Chore) error {
+	replanned := before.Frequency != after.Frequency || before.PeriodInterval != after.PeriodInterval ||
+		!slices.Equal(before.PeriodConfig, after.PeriodConfig)
+	back := !before.IsActive && after.IsActive
+	if (!replanned && !back) || !after.IsActive || after.AssignmentType == choreschedule.AssignNone {
+		return nil
+	}
+	t := s.readTurn(ctx, after.ID)
+	if errors.Is(t.pendingErr, pgx.ErrNoRows) {
+		return nil
+	}
+	if t.pendingErr != nil {
+		return fmt.Errorf("failed to get pending assignment: %w", t.pendingErr)
+	}
+	if t.householdErr != nil {
+		return t.householdErr
+	}
+	due := t.pending.DueDate
+	if replanned {
+		due = nextDue(t.pending.AssignedAt.In(t.now.Location()), after)
+	}
+	if due != nil && due.Before(t.now) {
+		due = &t.now
+	}
+	if due == t.pending.DueDate || due != nil && t.pending.DueDate != nil && due.Equal(*t.pending.DueDate) {
+		return nil
+	}
+	turn := *t.pending
+	turn.DueDate = due
+	if err := s.choreRepo.UpdateAssignment(ctx, &turn, nil); err != nil {
+		return fmt.Errorf("failed to move open turn: %w", err)
+	}
+	return nil
 }
 
 // maxPeriodInterval bounds "every N periods": past any real chore, inside the
@@ -768,6 +946,14 @@ func (s *ChoreService) turnFor(ctx context.Context, user *models.User, choreID u
 // later: the completion is dated then and the next turn counts from then.
 // It is used only within the past week; a clock far off counts as now.
 func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, doneAt *time.Time, notes *string) error {
+	return s.CompleteChoreTurnBy(ctx, user, choreID, turn, doneAt, nil, notes)
+}
+
+// CompleteChoreTurnBy is CompleteChoreTurn, saying who did it: [doneBy] is a
+// member who did it without telling the app, nil the caller. Whoever did
+// somebody else's turn has done their own next one: they change places, so
+// that covering for someone is never answered with a turn on top.
+func (s *ChoreService) CompleteChoreTurnBy(ctx context.Context, user *models.User, choreID uuid.UUID, turn *uuid.UUID, doneAt *time.Time, doneBy *uuid.UUID, notes *string) error {
 	t, err := s.turnFor(ctx, user, choreID)
 	if err != nil {
 		return err
@@ -786,7 +972,13 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 				return &api.ConflictError{Message: "that turn of the chore is already done"}
 			}
 			if chore.AssignmentType == "no-assignment" {
-				if err := s.recordUnassignedExecution(ctx, user.ID, chore, notes, false, done); err != nil {
+				doer := user.ID
+				if doneBy != nil && *doneBy != user.ID {
+					if doer, err = memberNamed(ctx, s.groupRepo, chore.GroupID, *doneBy); err != nil {
+						return err
+					}
+				}
+				if err := s.recordUnassignedExecution(ctx, doer, chore, notes, false, done); err != nil {
 					return err
 				}
 				s.publishChore("chore:completed", chore.GroupID, choreID)
@@ -805,14 +997,27 @@ func (s *ChoreService) CompleteChoreTurn(ctx context.Context, user *models.User,
 		return err
 	}
 
-	nextState, nextAssignment, err := planRotation(chore, state, t.household, done, nextTurnFrom(done, assignment, t.now.Location()), &user.ID)
-	if err != nil {
-		return err
+	doer := user.ID
+	if doneBy != nil && *doneBy != user.ID {
+		if doer, err = memberNamed(ctx, s.groupRepo, chore.GroupID, *doneBy); err != nil {
+			return err
+		}
+	}
+	if doer != assignment.UserID && takesTurns(chore) {
+		choreschedule.SwapTurns(state.MemberOrder, assignment.UserID, doer)
+	}
+	var nextState *models.ChoreRotationState
+	var nextAssignment *models.ChoreAssignment
+	// A one-off is over once it is done: nobody has a next turn at it.
+	if choreschedule.IsScheduled(chore.Frequency) {
+		if nextState, nextAssignment, err = planRotation(chore, state, t.household, done, nextTurnFrom(done, assignment, t.now.Location()), &doer); err != nil {
+			return err
+		}
 	}
 
 	completion := &models.ChoreCompletion{
 		AssignmentID: assignment.ID,
-		CompletedBy:  user.ID,
+		CompletedBy:  doer,
 		CompletedAt:  done,
 		Notes:        notes,
 	}
@@ -938,11 +1143,32 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 	default:
 		change = nil
 	}
-	if err := s.choreRepo.UpdateAssignment(ctx, assignment, change); err != nil {
+	if assignment.UserID != before.UserID {
+		reason := models.HandedGiven
+		if assignment.UserID == user.ID {
+			reason = models.HandedTaken
+		}
+		assignment.HandedFrom, assignment.HandedReason = &before.UserID, &reason
+	}
+	// Whoever takes a turn has done their own next one, which goes to
+	// whoever had this one: a swap, not a turn on top.
+	if assignment.UserID != before.UserID && takesTurns(chore) && t.stateErr == nil && t.state != nil {
+		choreschedule.SwapTurns(t.state.MemberOrder, before.UserID, assignment.UserID)
+		err = s.choreRepo.HandTurnOn(ctx, assignment, t.state, change)
+	} else {
+		err = s.choreRepo.UpdateAssignment(ctx, assignment, change)
+	}
+	if err != nil {
 		return fmt.Errorf("failed to reschedule assignment: %w", err)
 	}
 	s.publishChore("chore:rescheduled", chore.GroupID, choreID)
 	return nil
+}
+
+// takesTurns reports whether a chore goes round in an order of its own,
+// which two people can swap places in.
+func takesTurns(chore *models.Chore) bool {
+	return chore.AssignmentType == choreschedule.AssignRoundRobin
 }
 
 // finishedTime is when a finished turn was done or skipped, else when it
@@ -1039,6 +1265,10 @@ func (s *ChoreService) UndoChoreTurn(ctx context.Context, user *models.User, cho
 	default:
 		state.CurrentIndex = indexOfUUID(state.MemberOrder, successor.UserID)
 	}
+	// Someone who had done another's turn changed places with them.
+	if by := latestFinished.CompletedBy; by != nil && *by != latestFinished.UserID && successor != nil && takesTurns(chore) {
+		choreschedule.SwapTurns(state.MemberOrder, latestFinished.UserID, *by)
+	}
 	latestFinished.Status = "pending"
 	latestFinished.CompletedAt = nil
 	if err := s.choreRepo.UndoTurn(ctx, latestFinished, successor, state); err != nil {
@@ -1102,7 +1332,15 @@ func (s *ChoreService) recordUnassignedExecution(ctx context.Context, userID uui
 // a chore that is not handed out. completedUserID is the user whose completion
 // (not skip) is recorded with it (see pickAssignee).
 func planRotation(chore *models.Chore, state *models.ChoreRotationState, household *choreschedule.Household, now, dueFrom time.Time, completedUserID *uuid.UUID) (*models.ChoreRotationState, *models.ChoreAssignment, error) {
-	assigneeID, nextIndex, err := pickAssignee(chore, state, household, completedUserID, now, dueDay(dueFrom, chore))
+	dueDate := nextDue(dueFrom, chore)
+	if dueDate != nil && dueFrom.Equal(now) && choreschedule.JustDone(ruleOf(chore), chore.Name, now, *dueDate) {
+		dueDate = nextDue(dueDate.In(now.Location()), chore)
+	}
+	due := now
+	if dueDate != nil {
+		due = dueDate.In(now.Location())
+	}
+	assigneeID, nextIndex, err := pickAssignee(chore, state, household, completedUserID, now, due)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1114,7 +1352,7 @@ func planRotation(chore *models.Chore, state *models.ChoreRotationState, househo
 		ChoreID:    chore.ID,
 		UserID:     *assigneeID,
 		Status:     "pending",
-		DueDate:    nextDue(dueFrom, chore),
+		DueDate:    dueDate,
 		AssignedAt: now,
 	}
 	return state, next, nil
@@ -1459,14 +1697,18 @@ func normalizeChoreDefaults(chore *models.Chore) {
 }
 
 func nextDue(from time.Time, chore *models.Chore) *time.Time {
-	return choreschedule.NextDueForRule(from, choreschedule.Rule{
+	return choreschedule.NextDueForRule(from, ruleOf(chore))
+}
+
+func ruleOf(chore *models.Chore) choreschedule.Rule {
+	return choreschedule.Rule{
 		Frequency:     chore.Frequency,
 		Interval:      chore.PeriodInterval,
 		PeriodConfig:  chore.PeriodConfig,
 		StartDate:     chore.StartDate,
 		TrackDateOnly: chore.TrackDateOnly,
 		Rollover:      chore.Rollover,
-	})
+	}
 }
 
 func containsUUID(values []uuid.UUID, target uuid.UUID) bool {

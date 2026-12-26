@@ -919,13 +919,73 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 	return r.saveTurns(ctx, assignment.ChoreID, &assignment.UserID, save...)
 }
 
+// HandTurnOn is UpdateAssignment for a turn given to someone else, who
+// changes places in the rotation with whoever had it: state is the rotation
+// after that.
+func (r *ChoreRepository) HandTurnOn(ctx context.Context, assignment *models.ChoreAssignment, state *models.ChoreRotationState, change *models.ChoreTurnChange) error {
+	save := append([]trip.Statement{updatingTurn(assignment), movingRotation(state)}, turnChanged(change)...)
+	return r.saveTurns(ctx, assignment.ChoreID, &assignment.UserID, save...)
+}
+
+// ChorePasts reads what a household did about each of its chores since then.
+func (r *ChoreRepository) ChorePasts(ctx context.Context, groupID uuid.UUID, since time.Time) (map[uuid.UUID]models.ChorePast, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT c.id, c.offers_declined, c.offer_answered_at, m.done_by, m.done_at
+		FROM chores c
+		LEFT JOIN (
+			SELECT ca.chore_id,
+				array_agg(cc.completed_by ORDER BY cc.completed_at, cc.id) AS done_by,
+				array_agg(cc.completed_at ORDER BY cc.completed_at, cc.id) AS done_at
+			FROM chore_completions cc
+			JOIN chore_assignments ca ON ca.id = cc.assignment_id
+			WHERE cc.group_id = $1 AND cc.completed_at >= $2
+			GROUP BY ca.chore_id
+		) m ON m.chore_id = c.id
+		WHERE c.group_id = $1
+	`, groupID, since)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read what was done: %w", err)
+	}
+	defer rows.Close()
+	pasts := map[uuid.UUID]models.ChorePast{}
+	for rows.Next() {
+		var id uuid.UUID
+		var past models.ChorePast
+		var by []uuid.UUID
+		var at []time.Time
+		if err := rows.Scan(&id, &past.Declined, &past.AnsweredAt, &by, &at); err != nil {
+			return nil, fmt.Errorf("failed to scan what was done: %w", err)
+		}
+		for i := range by {
+			past.Marks = append(past.Marks, choreschedule.Mark{By: by[i], At: at[i]})
+		}
+		pasts[id] = past
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("what was done rows error: %w", err)
+	}
+	return pasts, nil
+}
+
+// AnswerChoreOffer keeps that an offer about a chore was answered, and with
+// declined which one never to make again.
+func (r *ChoreRepository) AnswerChoreOffer(ctx context.Context, choreID uuid.UUID, declined string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE chores SET offer_answered_at = NOW(),
+			offers_declined = CASE WHEN $2 = '' OR $2 = ANY(offers_declined) THEN offers_declined
+				ELSE array_append(offers_declined, $2) END
+		WHERE id = $1
+	`, choreID, declined)
+	return err
+}
+
 func updatingTurn(a *models.ChoreAssignment) trip.Statement {
 	return trip.Statement{SQL: `
 		WITH updated AS (
 			UPDATE chore_assignments
 			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5,
-				handed_from = CASE WHEN user_id = $1::uuid THEN handed_from END,
-				handed_reason = CASE WHEN user_id = $1::uuid THEN handed_reason END,
+				handed_from = CASE WHEN user_id = $1::uuid THEN handed_from ELSE $7::uuid END,
+				handed_reason = CASE WHEN user_id = $1::uuid THEN handed_reason ELSE $8::text END,
 				reminder_sent_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
 					THEN reminder_sent_at END,
 				reminder_claimed_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
@@ -938,7 +998,7 @@ func updatingTurn(a *models.ChoreAssignment) trip.Statement {
 			WHERE cc.assignment_id = u.id AND u.status <> 'completed'
 		)
 		SELECT 1 / COUNT(*) FROM updated
-	`, Args: []any{a.UserID, a.Status, a.DueDate, a.CompletedAt, a.SkipReason, a.ID}, Else: notFound("assignment")}
+	`, Args: []any{a.UserID, a.Status, a.DueDate, a.CompletedAt, a.SkipReason, a.ID, a.HandedFrom, a.HandedReason}, Else: notFound("assignment")}
 }
 
 func turnChanged(c *models.ChoreTurnChange) []trip.Statement {
