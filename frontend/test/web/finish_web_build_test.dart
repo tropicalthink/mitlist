@@ -18,8 +18,13 @@ void main() {
   String page() => File('${web.path}/index.html').readAsStringSync();
 
   /// The files the page names, by where they are.
-  Iterable<String> named(String html) =>
-      RegExp(r'href="/([^"]+)"').allMatches(html).map((m) => m[1]!);
+  Iterable<String> named(String html) => [
+        for (final m in RegExp(r'href="/([^"]+)"').allMatches(html)) m[1]!,
+        for (final file
+            in jsonDecode(RegExp(r'files = (\[[^\]]*\])').firstMatch(html)![1]!)
+                as List)
+          (file as String).substring(1),
+      ];
 
   void build(
       {String part = 'part one',
@@ -151,6 +156,23 @@ void main() {
             utf8.decode(f.readAsBytesSync(), allowMalformed: true) ==
                 'left over'),
         isEmpty);
+  });
+
+  test('the page\'s own questions go before the 1.5 MB the app is made of', () {
+    build();
+    final html = page();
+    // A preload in the page itself is asked for before any script has run,
+    // and on a slow line the answers then come behind it: the first list came
+    // after 10 s instead of 1.
+    expect(html, isNot(contains('rel="preload"')));
+    // They are let go once the questions are answered, or after a second.
+    expect(
+        html,
+        matches(RegExp(r'\[early\.providers, early\.signedOut\][\s\S]{0,80}'
+            r'mitlistFiles\(\)')));
+    expect(html, contains('else setTimeout(mitlistFiles, 1000);'));
+    // Someone signed in waits for nothing.
+    expect(html, contains('if (signedIn) mitlistFiles();'));
   });
 
   /// What the page's build says a device keeps: size and hash by address.

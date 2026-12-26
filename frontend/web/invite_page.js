@@ -151,7 +151,9 @@
       document.head.appendChild(link);
     });
   }
-  fetchParts(language);
+  // The page's own questions go first (tool/finish_web_build.dart).
+  var filesAsked = window.mitlistFiles ? mitlistFiles.asked : Promise.resolve();
+  filesAsked.then(function () { fetchParts(language); });
 
   // The app could not be fetched, or not all of it: say so instead of showing
   // the name for ever. Loading the page again gets what is missing; the rest
@@ -299,6 +301,8 @@
       }).then(function (answer) { return answer.status === 401; }, function () { return false; })
     };
   }
+  Promise.all(early ? [early.providers, early.signedOut] : [])
+    .then(function () { if (window.mitlistFiles) mitlistFiles(); });
 
   // As Flutter tells phones from computers, whose buttons are smaller.
   var platform = navigator.platform || '';
@@ -310,7 +314,7 @@
   // one. It sets sayStuck while it is up.
   var shared = window.mitlistPage = {
     el: el, saved: saved, language: language, early: early,
-    fetchParts: fetchParts, cover: cover, uncover: uncover,
+    fetchParts: fetchParts, filesAsked: filesAsked, cover: cover, uncover: uncover,
     keepBehind: keepAppBehind, retry: words.retry, mobile: mobile,
     sayStuck: null,
     // It did not start; null while it may.

@@ -715,13 +715,15 @@
   // time, so this waits for them and then has them from the browser.
   function bytesOf(name) {
     var url = FACES[name];
-    var ahead = document.querySelector('link[rel=preload][href="' + url + '"]');
-    var come = !ahead || !ahead.relList.supports('preload') ||
-        performance.getEntriesByName(ahead.href).length;
-    return (come ? Promise.resolve() : new Promise(function (go) {
-      ahead.addEventListener('load', go);
-      ahead.addEventListener('error', go);
-    })).then(function () { return fetch(url); })
+    return page.filesAsked.then(function () {
+      var ahead = document.querySelector('link[rel=preload][href="' + url + '"]');
+      if (!ahead || !ahead.relList.supports('preload') ||
+          performance.getEntriesByName(ahead.href).length) return;
+      return new Promise(function (go) {
+        ahead.addEventListener('load', go);
+        ahead.addEventListener('error', go);
+      });
+    }).then(function () { return fetch(url); })
       .then(function (r) { return r.arrayBuffer(); });
   }
   Promise.all(['text', 'title'].map(function (name) {

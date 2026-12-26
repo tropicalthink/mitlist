@@ -163,16 +163,19 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
     bootstrap,
     '_flutter.loader.load();',
     '(function () {\n'
-        'var code = document.getElementById("app-code"), started = false;\n'
+        'var started = false;\n'
         'function start() {\n'
         'if (started) return;\n'
         'started = true;\n'
         '_flutter.loader.load({config: {assetBase: "/$assets/", '
         'canvasKitBaseUrl: "/$canvasKit/"}});\n'
         '}\n'
-        'if (!code || !code.relList.supports("preload") || '
+        'mitlistFiles.asked.then(function () {\n'
+        'var code = document.getElementById("app-code");\n'
+        'if (!code.relList.supports("preload") || '
         'performance.getEntriesByName(code.href).length) return start();\n'
         'code.came = start;\n'
+        '});\n'
         '})();',
   ).replaceAll(RegExp(r'^//# sourceMappingURL=.*$', multiLine: true), '');
 
@@ -210,15 +213,9 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   html = _replaceOnce(
     html,
     '<link rel="manifest"',
-    [
-      // Tells the loader below when it has come.
-      '<link rel="preload" href="/$mainJs" as="script" id="app-code" '
-          'onload="this.came?.()" onerror="this.came?.()">',
-      for (final font in fonts)
-        '<link rel="preload" href="/$assets/assets/${Uri.encodeFull(font)}" '
-            'as="fetch" crossorigin fetchpriority="low">',
-      '<link rel="manifest"',
-    ].join('\n  '),
+    '<script>${_inline(_askForFiles('/$mainJs', [
+          for (final font in fonts) '/$assets/assets/${Uri.encodeFull(font)}',
+        ]))}</script>\n  <link rel="manifest"',
   );
   final invitePage = _replaceOnce(at('invite_page.js').readAsStringSync(),
       'var PARTS = {};', 'var PARTS = ${jsonEncode(early)};');
@@ -370,6 +367,39 @@ String _attribute(String value) =>
 /// A script inside a page ends at the first closing tag, wherever it is.
 /// Nor does a visitor's phone need the comments; only whole lines of them go,
 /// so nothing inside a string does.
+/// Asks for the app's code and fonts ahead of the loader. Where nobody is
+/// signed in the page has two small questions first (invite_page.js), which
+/// decide what it draws: on a slow line the answers would come behind 1.5 MB
+/// asked for before them. So the files wait for them, a second at most.
+String _askForFiles(String code, List<String> fonts) => '''
+(function () {
+  var asked, files = ${jsonEncode([code, ...fonts])};
+  window.mitlistFiles = function () {
+    files.splice(0).forEach(function (file, i) {
+      var link = document.createElement('link');
+      link.rel = 'preload';
+      if (i) {
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.setAttribute('fetchpriority', 'low');
+      } else {
+        // Tells the loader when it has come.
+        link.as = 'script';
+        link.id = 'app-code';
+        link.onload = link.onerror = function () { if (link.came) link.came(); };
+      }
+      link.href = file;
+      document.head.appendChild(link);
+    });
+    asked();
+  };
+  mitlistFiles.asked = new Promise(function (now) { asked = now; });
+  var signedIn = true;
+  try { signedIn = localStorage.getItem('flutter.user_data') !== null; } catch (_) {}
+  if (signedIn) mitlistFiles(); else setTimeout(mitlistFiles, 1000);
+})();
+''';
+
 String _inline(String script) => script
     .replaceAll(RegExp(r'^[ \t]*(//.*)?\n', multiLine: true), '')
     .replaceAll('</script', r'<\/script')
