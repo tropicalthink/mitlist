@@ -2201,6 +2201,10 @@ class Life extends Surroundings {
         body: {'group_id': g, 'name': 'Groceries', 'type': 'shopping'});
     if (!list.ok) throw StateError('no list: $list');
     listId = list.map['id'] as String;
+    // Asked for here and not by a phone, whose answers are what counts as
+    // given: one that is quick puts something on the list before its own first
+    // read of it is answered.
+    _given.add(listId);
     for (final p in people) {
       await _sit(p);
       if (p.phone.web) await _opensTab(p);
