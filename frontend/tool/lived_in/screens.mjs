@@ -8,7 +8,8 @@
 //
 // --web is a finished web build (tool/finish_web_build.dart). --in names the
 // looks below, --only the screens. Without them it is everything, which takes
-// about an hour. The pictures are <out>/shots/<screen>.<look>.png and the
+// about an hour. --clock 1 goes with an API made by clock_api.mjs, which does
+// not start without it. The pictures are <out>/shots/<screen>.<look>.png and the
 // sheets <out>/sheets/*.jpg. Needs chromium (CHROMIUM=path to override) and
 // playwright-core (PLAYWRIGHT=path of its package).
 import { spawn } from 'node:child_process';
@@ -126,7 +127,8 @@ class Hand {
   async hold({ x, y }) {
     const touch = await this.page.context().newCDPSession(this.page);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    await sleep(700);
+    // With a screen reader on, the app hears of a finger 200 ms later.
+    await sleep(1200);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
   async at(x, y) { await this.page.mouse.click(x, y); await this.settle(); }
