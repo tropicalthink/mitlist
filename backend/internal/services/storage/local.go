@@ -18,11 +18,13 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
 
+	"github.com/mitlist-app/mitlist/internal/disk"
 	"github.com/mitlist-app/mitlist/internal/watch"
 )
 
@@ -81,6 +83,7 @@ var (
 	errBadSignature = errors.New("signature does not match")
 	errMalformedURL = errors.New("malformed signed URL")
 	errSizeMismatch = errors.New("body length does not match the signed length")
+	errNoRoom       = fmt.Errorf("the disk is nearly full and what is left is kept for the database: %w", syscall.ENOSPC)
 )
 
 // LocalStore stores objects on the local filesystem and serves them through
@@ -93,6 +96,8 @@ type LocalStore struct {
 	// issued and uploads fail, exactly like unconfigured S3.
 	baseURL string
 	now     func() time.Time
+	// free is what is left on the disk, in bytes.
+	free func() (int64, error)
 }
 
 // NewLocalStore opens (creating if needed) dir as the storage root. secret is
@@ -132,6 +137,7 @@ func NewLocalStore(dir string, secret []byte, publicAPIURL, apiPrefix string) (*
 		signKey: mac.Sum(nil),
 		baseURL: localBaseURL(publicAPIURL, apiPrefix),
 		now:     time.Now,
+		free:    func() (int64, error) { free, _, err := disk.Space(dir); return free, err },
 	}
 	l.removeStaleTemps()
 	return l, nil
@@ -351,6 +357,9 @@ func (l *LocalStore) Delete(key string) error {
 // put streams r into a temp file, checks it is exactly size bytes, and
 // renames it over objects/<key>; then records the content type.
 func (l *LocalStore) put(key string, r io.Reader, size int64, contentType string) error {
+	if free, err := l.free(); err == nil && free-size < disk.Kept {
+		return errNoRoom
+	}
 	if err := l.writeAtomic(path.Join(objectsDir, key), r, size); err != nil {
 		return err
 	}
@@ -480,6 +489,10 @@ func (l *LocalStore) servePut(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, errSizeMismatch.Error(), http.StatusRequestEntityTooLarge)
 		case errors.Is(err, errSizeMismatch), errors.Is(err, io.ErrUnexpectedEOF):
 			http.Error(w, errSizeMismatch.Error(), http.StatusBadRequest)
+		case errors.Is(err, syscall.ENOSPC):
+			// The photo stays on the phone, which offers to try again.
+			watch.Note(watch.Storage, diskNews(err))
+			http.Error(w, "the server's disk is full", http.StatusInsufficientStorage)
 		default:
 			watch.Note(watch.Storage, diskNews(err))
 			log.Error().Err(err).Str("key", key).Msg("local storage: upload failed")
