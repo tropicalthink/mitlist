@@ -508,6 +508,18 @@ class RenderWordFlow extends RenderBox
     }
   }
 
+  /// Where the picture of the child called [id] is now, seen from here, and
+  /// how much of it can be seen.
+  @visibleForTesting
+  (Offset, double) pictureOf(Key id) {
+    var child = firstChild;
+    while (child != null && _dataOf(child).id != id) {
+      child = childAfter(child);
+    }
+    final data = _dataOf(child!);
+    return (data.offset + _shift(data), _shown(data));
+  }
+
   void _paintOver(Canvas canvas, Rect room) {
     final box = room.inflate(1).expandToInclude(
         Rect.fromLTRB(room.left - 8, room.top, room.right + 8, room.bottom));

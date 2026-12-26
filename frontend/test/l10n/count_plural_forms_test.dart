@@ -59,6 +59,8 @@ const _invariant = <String, Set<String>>{
   // "and 1 more", "1 more than last week": nothing to agree.
   'offlineBannerQueueMore': {},
   'choreMorePeople': {},
+  // "and 2 more" chores in the note: never one, five are cut to three.
+  'choreNoteMore': {},
   'weeklySummaryPersonalUp': {},
   'weeklySummaryPersonalDown': {},
   // The caller picks the singular or the plural key.
