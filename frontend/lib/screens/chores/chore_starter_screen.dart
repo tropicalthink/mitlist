@@ -127,7 +127,7 @@ class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
 
     return Scaffold(
       appBar: MitlistAppBar(
-        title: FittingTitle(l10n.choreStarterTitle, style: null, maxLines: 1),
+        title: FittingTitle(l10n.choreStarterTitle, style: null, maxLines: 2),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(

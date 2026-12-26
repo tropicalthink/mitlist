@@ -90,16 +90,15 @@ class ChoreWeeksSheet extends StatelessWidget {
       );
     }
 
-    const cell = MitlistSpacing.space14;
+    // A name has a line of its own over its weeks: beside them a long word
+    // ("Staubsaugen") broke in two.
     return Column(
       children: [
         ExcludeSemantics(
           child: Row(
             children: [
-              const Spacer(),
               for (var i = 0; i < _weeks; i++)
-                SizedBox(
-                  width: cell,
+                Expanded(
                   child: Text(
                     weekName(i),
                     maxLines: 2,
@@ -127,27 +126,28 @@ class ChoreWeeksSheet extends StatelessWidget {
                   top: BorderSide(color: theme.colorScheme.outlineVariant),
                 ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: MitlistSpacing.space3,
-                      ),
-                      child: Text(
-                        row.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium,
-                      ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: MitlistSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: MitlistSpacing.xs,
+                  children: [
+                    Text(
+                      row.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium,
                     ),
-                  ),
-                  for (final week in row.weeks)
-                    SizedBox(
-                      width: cell,
-                      child: _Signed(week: week, people: people),
+                    Row(
+                      children: [
+                        for (final week in row.weeks)
+                          Expanded(child: _Signed(week: week, people: people)),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
