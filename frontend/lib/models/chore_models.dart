@@ -430,8 +430,15 @@ class CurrentChore {
   final bool assignedToMe;
 
   /// Who the turn passes to after the pending assignment; only set when the
-  /// rotation is deterministic (sequential assignment types).
+  /// rotation is deterministic (sequential assignment types). For a chore
+  /// made here and not sent yet, who the server will start with.
   final String? nextAssigneeUserId;
+
+  /// Made here, and the server's first turn has not been read yet: it is
+  /// [nextAssigneeUserId]'s, from [startsOn] where that is not the day its
+  /// plan says (both on this device only).
+  final bool starting;
+  final DateTime? startsOn;
 
   /// The times it was done in the last five weeks, oldest first: by whom, on
   /// which day. Null from a server that does not tell them; one that does
@@ -469,18 +476,61 @@ class CurrentChore {
   /// The same chore with [turn] as the one it is on.
   CurrentChore withTurn(ChoreAssignment turn) => _with(turn: turn);
 
+  /// The same chore with its open turn handed to [to], as the server does it
+  /// (`ChoreRepository._handTurn` writes the same down).
+  CurrentChore handedTo(String to, {required String? me}) {
+    final turn = pendingAssignment;
+    if (turn == null) return _with(next: to, toMe: to == me);
+    if (turn.userId == to) return this;
+    final from = turn.userId.isEmpty ? null : turn.userId;
+    // Handed back, it is simply theirs again.
+    final back = turn.handedFrom == to;
+    return _with(
+      turn: ChoreAssignment(
+        id: turn.id,
+        choreId: turn.choreId,
+        userId: to,
+        status: turn.status,
+        dueDate: turn.dueDate,
+        assignedAt: turn.assignedAt,
+        completedAt: turn.completedAt,
+        handedFrom: from == null
+            ? turn.handedFrom
+            : back
+                ? null
+                : from,
+        handedReason: from == null
+            ? turn.handedReason
+            : back
+                ? null
+                : to == me
+                    ? 'taken'
+                    : 'given',
+      ),
+      next: from != null && nextAssigneeUserId == to ? from : null,
+      toMe: to == me,
+    );
+  }
+
   /// The same chore with [subtasks].
   CurrentChore withSubtasks(List<ChoreSubtask> subtasks) =>
       _with(subtasks: subtasks);
 
-  CurrentChore _with({ChoreAssignment? turn, List<ChoreSubtask>? subtasks}) =>
+  CurrentChore _with({
+    ChoreAssignment? turn,
+    List<ChoreSubtask>? subtasks,
+    String? next,
+    bool? toMe,
+  }) =>
       CurrentChore(
         chore: chore,
         pendingAssignment: turn ?? pendingAssignment,
         lastAssignment: lastAssignment,
         dueStatus: dueStatus,
-        assignedToMe: assignedToMe,
-        nextAssigneeUserId: nextAssigneeUserId,
+        assignedToMe: toMe ?? assignedToMe,
+        nextAssigneeUserId: next ?? nextAssigneeUserId,
+        starting: starting,
+        startsOn: startsOn,
         marks: marks,
         offer: offer,
         subtasks: subtasks ?? this.subtasks,
@@ -494,6 +544,8 @@ class CurrentChore {
     required this.dueStatus,
     required this.assignedToMe,
     this.nextAssigneeUserId,
+    this.starting = false,
+    this.startsOn,
     this.marks,
     this.offer,
     this.subtasks,
@@ -515,6 +567,10 @@ class CurrentChore {
         dueStatus: json['due_status'] as String? ?? 'unscheduled',
         assignedToMe: json['assigned_to_me'] as bool? ?? false,
         nextAssigneeUserId: json['next_assignee_user_id'] as String?,
+        starting: json['pending_assignment'] == null &&
+            (json['starting'] == true ||
+                ((json['chore'] as Map)['id'] as String).startsWith('local-')),
+        startsOn: DateTime.tryParse(json['starts_on'] as String? ?? ''),
         marks: switch (json['marks']) {
           final List<dynamic> marks => [
               for (final m in marks.whereType<Map>())
@@ -538,7 +594,8 @@ class CurrentChore {
             ]..sort((a, b) => a.position.compareTo(b.position)),
           _ => null,
         },
-        sharesSubtasks: json['subtasks'] is List && json['own_subtasks'] != true,
+        sharesSubtasks:
+            json['subtasks'] is List && json['own_subtasks'] != true,
       );
 }
 

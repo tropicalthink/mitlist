@@ -57,16 +57,23 @@ class ChoreTurn {
               turnDue: turn.dueDate)
           : turn.dueDate;
     } else {
-      holder = turn == null || turn.userId.isEmpty ? null : turn.userId;
+      // Before the server made its first turn: who it will start with.
+      holder = turn == null
+          ? current.starting
+              ? current.nextAssigneeUserId
+              : null
+          : turn.userId.isEmpty
+              ? null
+              : turn.userId;
       mine = current.assignedToMe || holder != null && holder == me;
-      due = turn?.dueDate;
+      due = turn == null ? current.startsOn : turn.dueDate;
     }
     due ??= nextChoreDue(now, chore);
     final times = choreTimesDone(current, me: me ?? '');
-    // Made here, and only the server says who starts: nobody's for a moment,
-    // which is not the same as anyone's.
+    // Made here, and nobody known to start with: nobody's for a moment, which
+    // is not the same as anyone's.
     final settling = turn == null &&
-        chore.id.startsWith('local-') &&
+        current.starting &&
         chore.assignmentType != 'no-assignment';
     return ChoreTurn._(
       current: current,
@@ -119,7 +126,7 @@ class ChoreTurn {
   TimeDone? get last => times.lastOrNull;
 
   /// There is a turn the server can move or hand on.
-  bool get canMove => current.pendingAssignment != null;
+  bool get canMove => current.pendingAssignment != null || current.starting;
 
   /// The server keeps who did what, takes "Ben did it" and answers.
   bool get knowsPlan => current.marks != null;
@@ -147,7 +154,8 @@ class ChoreTurn {
   bool operator ==(Object other) =>
       other is ChoreTurn &&
       other._drawn == _drawn &&
-      listEquals(other.times, times);
+      listEquals(other.times, times) &&
+      listEquals(other.current.subtasks, current.subtasks);
 
   @override
   int get hashCode => Object.hash(_drawn, Object.hashAll(times));

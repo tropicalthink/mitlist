@@ -313,9 +313,10 @@ class ChoreRepository {
 
   /// Queues a chore for creation and shows it immediately.
   ///
-  /// The server owns rotation, so offline we cannot know who the chore lands
-  /// on: the optimistic entry carries a null `pending_assignment`, which
-  /// `chores_screen` already renders as an unassigned queue row.
+  /// The server owns rotation, so until it is read the entry has no
+  /// `pending_assignment`. It shows [startsWith] (`whoStarts`, the server's
+  /// own rule) meanwhile, from its plan's first day, or from [startsOn], to
+  /// which the first turn is moved once there is one.
   ///
   /// [syncWindow] lets a caller wait briefly for the create to reach the
   /// server, so an online creation can still report who the chore landed on.
@@ -327,6 +328,8 @@ class ChoreRepository {
   Future<ChoreCreateResult> createOfflineFirst(
     CreateChoreRequest req, {
     List<String> subtasks = const [],
+    String? startsWith,
+    DateTime? startsOn,
     Duration syncWindow = Duration.zero,
   }) async {
     final localId = 'local-${_uuid.v4()}';
@@ -335,6 +338,8 @@ class ChoreRepository {
       'localId': localId,
       'groupId': req.groupId,
       'request': req.toJson(),
+      // Shown until the server has said so itself.
+      if (startsWith != null) 'startsWith': startsWith,
     };
     await _db.transaction(() async {
       await _db.enqueueOutbox(
@@ -349,6 +354,24 @@ class ChoreRepository {
           req.groupId, (e) => _applyChoreOp(e, 'createChore', payload));
       for (final title in subtasks) {
         await _queueNewSubtask(localId, req.groupId, title);
+      }
+      if (startsOn != null) {
+        final moveId = _uuid.v4();
+        final move = {
+          'choreId': localId,
+          'groupId': req.groupId,
+          'dueDate': startsOn.toUtc().toIso8601String(),
+        };
+        await _db.enqueueOutbox(
+          id: moveId,
+          type: 'rescheduleChore',
+          payload: move,
+          idempotencyKey: 'rescheduleChore:$localId:$moveId',
+          entityType: 'chore',
+          entityId: localId,
+        );
+        await _patchCache(
+            req.groupId, (e) => _applyChoreOp(e, 'rescheduleChore', move));
       }
     });
 
@@ -426,7 +449,8 @@ class ChoreRepository {
       );
 
   /// The optimistic shape of a not-yet-created chore.
-  CurrentChore _localChore(String localId, CreateChoreRequest req) {
+  CurrentChore _localChore(String localId, CreateChoreRequest req,
+      {String? startsWith}) {
     final now = DateTime.now();
     return CurrentChore(
       chore: Chore(
@@ -454,6 +478,8 @@ class ChoreRepository {
       lastAssignment: null,
       dueStatus: _deriveDueStatus(req.startDate ?? now),
       assignedToMe: false,
+      nextAssigneeUserId: startsWith,
+      starting: true,
       subtasks: const [],
     );
   }
@@ -486,8 +512,7 @@ class ChoreRepository {
       final id = resolveId(choreId);
       if (!_isLocalId(id)) return false;
       var sent = false;
-      for (final op
-          in await _pendingOps(_shownOpTypes)) {
+      for (final op in await _pendingOps(_shownOpTypes)) {
         final payload = _decodePayload(op.payloadJson);
         if (op.entityId != id && payload?['choreId'] != id) continue;
         if (op.type == 'createChore') {
@@ -772,9 +797,8 @@ class ChoreRepository {
   /// Takes the tick out of a queued change of a subtask, and the change with
   /// it when it was nothing else.
   Future<void> _dropTick(OutboxOp op, Map<String, dynamic> payload) async {
-    final left = {...payload}
-      ..removeWhere((key, _) =>
-          const {'completed', 'by', 'at', 'assignmentId'}.contains(key));
+    final left = {...payload}..removeWhere((key, _) =>
+        const {'completed', 'by', 'at', 'assignmentId'}.contains(key));
     if (left.containsKey('title')) {
       await _db.setOutboxPayload(op.id, left);
     } else {
@@ -949,7 +973,8 @@ class ChoreRepository {
       if (localId == null || rawReq is! Map) return false;
       if (_entryFor(entries, localId) != null) return false;
       final req = CreateChoreRequest.fromJson(rawReq.cast<String, dynamic>());
-      entries.add(_encodeCurrentChore(_localChore(localId, req)));
+      entries.add(_encodeCurrentChore(_localChore(localId, req,
+          startsWith: payload['startsWith'] as String?)));
       return true;
     }
 
@@ -1022,7 +1047,19 @@ class ChoreRepository {
         final due = DateTime.tryParse(payload['dueDate'] as String? ?? '');
         final to = payload['assigneeId'];
         final pending = entry['pending_assignment'];
-        if (pending is! Map) return false;
+        if (pending is! Map) {
+          // Made here: there is no turn until the server's is read.
+          if (entry['starting'] != true) return false;
+          if (to is String) {
+            entry['next_assignee_user_id'] = to;
+            entry['assigned_to_me'] = payload['toMe'] == true;
+          }
+          if (due != null) {
+            entry['starts_on'] = due.toLocal().toIso8601String();
+            entry['due_status'] = _deriveDueStatus(due.toLocal());
+          }
+          return true;
+        }
         if (to is String) {
           _handTurn(entry, pending, to, payload['toMe'] == true);
         }
@@ -1062,7 +1099,8 @@ class ChoreRepository {
     }
     if ((last['status'] as String?)?.toLowerCase() == 'completed') {
       if (entry['marks'] case final List<dynamic> marks when marks.isNotEmpty) {
-        final named = marks.indexWhere((m) => m is Map && m['id'] == last['id']);
+        final named =
+            marks.indexWhere((m) => m is Map && m['id'] == last['id']);
         // A server that does not name them: the last one, if it is theirs.
         if (named >= 0) {
           marks.removeAt(named);
@@ -1223,6 +1261,10 @@ class ChoreRepository {
           id is String &&
           id.startsWith(_localAssignmentPrefix)) {
         entry['pending_assignment'] = null;
+        // Whose first turn it was going to be.
+        if (pending['user_id'] case final String by when by.isNotEmpty) {
+          entry['next_assignee_user_id'] ??= by;
+        }
         return true;
       }
       pending['status'] = status;
@@ -1239,7 +1281,7 @@ class ChoreRepository {
       'chore_id': choreId,
       // Unknown until the server assigns it; the chores screen reads an empty
       // doer on a completed placeholder as "you".
-      'user_id': '',
+      'user_id': entry.remove('next_assignee_user_id') ?? '',
       if (by != null) 'completed_by': by,
       'status': status,
       'due_date': null,
@@ -1373,7 +1415,8 @@ class ChoreRepository {
       // The turn it was ticked for: one that has ended meanwhile keeps its
       // ticks, and the next starts with them all to do.
       final cached = await _db.getCurrentChoresOnce(chore.groupId);
-      final turn = _serverTurnId(_entryFor(_decodeList(cached?.choresJson), cid));
+      final turn =
+          _serverTurnId(_entryFor(_decodeList(cached?.choresJson), cid));
       await _queueSubtaskChange(cid, chore.groupId, resolveId(subtaskId), {
         'completed': completed,
         if (me != null) 'by': me,
@@ -2151,6 +2194,8 @@ class ChoreRepository {
         'due_status': c.dueStatus,
         'assigned_to_me': c.assignedToMe,
         'next_assignee_user_id': c.nextAssigneeUserId,
+        if (c.starting) 'starting': true,
+        if (c.startsOn case final day?) 'starts_on': day.toIso8601String(),
         if (c.marks case final marks?)
           'marks': [for (final m in marks) m.toJson()],
         if (c.offer case final offer?) 'offer': offer.toJson(),

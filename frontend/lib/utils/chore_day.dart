@@ -233,6 +233,38 @@ Map<String, DateTime> spreadFromToday(
   return days;
 }
 
+/// Who a new chore starts with, by the server's own rule (`lightestStart`):
+/// whoever in [order] holds the least open work in [rows], the earlier one on
+/// a tie, and nobody who is [away] on [due]. So the app names them before the
+/// server has.
+String? whoStarts(
+  Iterable<CurrentChore> rows, {
+  required List<String> order,
+  required DateTime due,
+  Iterable<MemberAway> away = const [],
+}) {
+  if (order.isEmpty) return null;
+  final open = <String, int>{};
+  for (final row in rows) {
+    final turn = row.pendingAssignment;
+    final holder = turn != null && row.turnOpen
+        ? turn.userId
+        : row.nextAssigneeUserId ?? '';
+    open[holder] = (open[holder] ?? 0) + (row.chore.effort ?? 2);
+  }
+  final day = dateOnly(due);
+  final gone = {
+    for (final a in away)
+      if (!day.isBefore(a.startsOn) && !day.isAfter(a.endsOn)) a.userId,
+  };
+  String? start;
+  for (final id in order) {
+    if (gone.contains(id)) continue;
+    if (start == null || (open[id] ?? 0) < (open[start] ?? 0)) start = id;
+  }
+  return start ?? order.first;
+}
+
 /// The weekday with the least planned on it, from tomorrow on: where a new
 /// weekly chore goes unless the person says another.
 String lightestWeekday(Iterable<Chore> chores, DateTime now) {
