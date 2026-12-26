@@ -116,19 +116,37 @@ class _Server implements HttpClientAdapter {
       throw DioException.connectionError(
           requestOptions: options, reason: 'lost');
     }
+    const guest = {
+      'id': 'guest',
+      'email': 'g@example.com',
+      'first_name': 'G',
+      'last_name': '',
+      'is_active': true,
+      'is_verified': false,
+      'is_guest': true,
+      'created_at': '2026-01-01T00:00:00Z',
+      'updated_at': '2026-01-01T00:00:00Z',
+    };
+    final handover = switch (options.path) {
+      '/auth/handover/take' => {
+          'access_token': _jwt('guest'),
+          'refresh_token': '',
+          'user': guest,
+        },
+      '/auth/handover/taken' => {
+          'taken': (options.data as Map)['code'] == 'USED-CODE',
+        },
+      '/auth/sign-out-others' => <String, Object?>{},
+      _ => null,
+    };
+    if (handover != null) {
+      return ResponseBody.fromString(jsonEncode(handover), 200, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+    }
     if (options.path == '/auth/me' && options.method == 'GET') {
       return ResponseBody.fromString(
-        jsonEncode({
-          'id': 'guest',
-          'email': 'g@example.com',
-          'first_name': 'G',
-          'last_name': '',
-          'is_active': true,
-          'is_verified': false,
-          'is_guest': true,
-          'created_at': '2026-01-01T00:00:00Z',
-          'updated_at': '2026-01-01T00:00:00Z',
-        }),
+        jsonEncode(guest),
         sessionEnded ? 401 : 200,
         headers: {
           Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -453,6 +471,7 @@ void main() {
       _Server.cookieOwner = null;
       _Server.refreshAnswer = null;
       _Server.sent.clear();
+      _Server.paths.clear();
       _Server.resets.clear();
       _Server.refusesRememberMe = false;
       _Server.takesSignOut = false;
@@ -571,6 +590,89 @@ void main() {
       addTearDown(db.close);
       expect(await (await _launch(db)).bootstrapSession(), isFalse);
       expect(_Server.refreshPatience, AuthService.webVisitorPatience);
+    });
+
+    test(
+        'a guest whose browser forgot everything but the cookie, on a slow '
+        'line: no new guest takes their place', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+      // The server did not answer in time, so the first screen came up.
+      expect(await auth.bootstrapSession(), isFalse);
+
+      // Still no answer: nobody new either.
+      await expectLater(auth.createGuest(), throwsA(isA<ApiException>()));
+      expect(_Server.paths, isNot(contains('/auth/guest')));
+
+      _Server.cookieOwner = 'guest';
+      final back = await auth.createGuest(firstName: 'Someone');
+      expect(back.cameBack, isTrue);
+      expect(back.user!.id, 'guest');
+      expect(_Server.paths, isNot(contains('/auth/guest')));
+      expect(await auth.isAuthenticated(), isTrue);
+      expect(auth.localDataOwner, endsWith(' guest'));
+    });
+
+    test('the same guest, once the server answers, before they typed anything',
+        () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+      expect(await auth.whoseBrowser(), isNull);
+      expect(await auth.bootstrapSession(), isFalse);
+
+      final someone = auth.whoseBrowser();
+      _Server.cookieOwner = 'guest';
+      expect((await someone)!.id, 'guest');
+      expect((await auth.createGuest()).user!.id, 'guest');
+      expect(_Server.paths, isNot(contains('/auth/guest')));
+
+      // Signed out, and someone new: nobody of before.
+      _Server.takesSignOut = true;
+      await auth.logout();
+      expect(await auth.whoseBrowser(), isNull);
+      _Server.guestAnswer = Completer()..complete();
+      expect((await auth.createGuest()).cameBack, isFalse);
+    });
+
+    test('a guest the server signed out is known by name until someone is here',
+        () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      _Server.cookieOwner = 'guest';
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      await auth.getMe();
+      await auth.sessionRefused();
+      expect(auth.lostGuestName, 'G');
+      expect(auth.cachedMe, isNull);
+
+      await _signIn(auth, 'alice');
+      expect(auth.lostGuestName, isNull);
+    });
+
+    test('either side of a hand-over knows that this browser is not alone',
+        () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      _Server.cookieOwner = 'guest';
+      final auth = await _launch(db);
+      expect(await auth.bootstrapSession(), isTrue);
+      await auth.getMe();
+      expect(await auth.handoverTaken('OPEN-CODE'), isFalse);
+      expect(auth.isKnownElsewhere, isFalse);
+      expect(await auth.handoverTaken('USED-CODE'), isTrue);
+      expect(auth.isKnownElsewhere, isTrue);
+      // The others signed out: only this one is left.
+      await auth.signOutOthers();
+      expect(auth.isKnownElsewhere, isFalse);
+
+      await auth.takeHandover('K7PM-3XQD');
+      expect(auth.isKnownElsewhere, isTrue);
+      // Someone else here is not known elsewhere for it.
+      await _signIn(auth, 'alice');
+      expect(auth.isKnownElsewhere, isFalse);
     });
 
     test(

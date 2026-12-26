@@ -105,7 +105,7 @@ func settled(t *testing.T, r *speedRig) {
 // openToAll are the routes that ask for no session: an invite code and a
 // share token are credentials in themselves, and product events come from
 // anyone.
-var openToAll = regexp.MustCompile(`^/invites/\{code\}/preview$|^/shared-recipes/\{token\}$|^/events$|^/auth/(register|login|guest|token/refresh|logout)$`)
+var openToAll = regexp.MustCompile(`^/invites/\{code\}/(preview|card)$|^/shared-recipes/\{token\}$|^/events$|^/auth/(register|login|guest|token/refresh|logout)$`)
 
 // Someone signs out through one server. Every route of the other one refuses
 // that session: nothing of the household is in the answer, no row is written,

@@ -143,4 +143,27 @@ void main() {
       isFalse,
     );
   });
+
+  test('a page that shows the news as it happens gets no toast about it', () {
+    bool seen(String here, Map<String, dynamic> payload, {String? home}) =>
+        notificationIsOnScreen(Uri.parse(here), payload, household: home);
+    final list = {'screen': 'listDetail', 'id': 'l1', 'group_id': 'g1'};
+    expect(seen('/lists/l1?add=1', list, home: 'g1'), isTrue);
+    expect(seen('/lists/l2', list, home: 'g1'), isFalse);
+    expect(seen('/lists', list, home: 'g1'), isFalse);
+    expect(seen('/lists/l1', {...list, 'copy': '{"template":"list_reminder"}'}),
+        isFalse,
+        reason: 'someone asked to be reminded');
+    final joined = {
+      'screen': 'householdHub',
+      'entity_type': 'member',
+      'id': 'u1',
+      'group_id': 'g1',
+    };
+    expect(seen('/lists/l1', joined, home: 'g1'), isTrue);
+    expect(seen('/lists/l1', joined, home: 'g2'), isFalse,
+        reason: 'they joined another household');
+    expect(seen('/money', joined, home: 'g1'), isFalse);
+    expect(seen('/home', {...joined, 'entity_type': 'pinwall_post'}), isFalse);
+  });
 }

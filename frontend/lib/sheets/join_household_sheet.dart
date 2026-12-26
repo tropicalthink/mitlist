@@ -13,6 +13,7 @@ import '../screens/auth/link_scan_screen.dart';
 import '../services/product_events.dart';
 import '../theme/spacing.dart';
 import '../utils/friendly_error.dart';
+import '../utils/handover_code.dart';
 import '../utils/haptics.dart';
 import '../utils/invite_link.dart';
 import '../utils/open_joined_household.dart';
@@ -85,7 +86,7 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
   void _schedulePreview() {
     _previewTimer?.cancel();
     final code = _code;
-    if (code.length < 4) {
+    if (code.length < 4 || handoverCodeOf(code) != null) {
       if (_preview != null) setState(() => _preview = null);
       return;
     }
@@ -112,6 +113,13 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     // Held before the join: a sheet swiped away mid-join has still joined,
     // and the household must become the active one all the same.
     final container = ProviderScope.containerOf(context, listen: false);
+    // Their own code from another device, not an invite: its page takes over.
+    final handover = handoverCodeOf(code);
+    if (handover != null) {
+      Navigator.of(context).pop();
+      unawaited(router.push('/join/$handover'));
+      return;
+    }
     if (!widget.signedIn) {
       // Closed first: signed out, the invite's page is the welcome page with
       // the code, the same page this sheet lies on, so the navigator keeps

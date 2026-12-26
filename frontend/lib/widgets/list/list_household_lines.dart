@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
@@ -12,6 +13,7 @@ import '../../providers/auth_provider.dart'
     show authServiceProviderAsync, isGuestProvider;
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
+import '../../providers/member_claims_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../providers/outbox_provider.dart' show sendQueuedChangesNow;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
@@ -20,6 +22,7 @@ import '../../services/api_client.dart' show dioProvider;
 import '../../services/prompt_budget.dart';
 import '../../services/push_permission.dart';
 import '../../services/push_prompt_gate.dart' show PushPromptStore;
+import '../../sheets/that_was_me_sheet.dart';
 import '../../sheets/your_name_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
@@ -201,13 +204,6 @@ class ListPeopleLine extends ConsumerWidget {
 /// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
 String memberInitial(String name) => firstLetter(name);
 
-/// A member's first name, for a line that speaks of them.
-String firstNameOf(GroupMemberProfile? member) {
-  final name = member?.displayName.trim() ?? '';
-  if (name.isEmpty) return '';
-  return name.split(RegExp(r'\s+')).first;
-}
-
 /// The quiet lines under a list in its first days (D-79): news of who
 /// arrived, then at most one ask ([askFor] picks it):
 /// - "Alex joined · added coffee" when a member arrives while it is open
@@ -215,13 +211,18 @@ String firstNameOf(GroupMemberProfile? member) {
 /// - "Alex added coffee. Hear about changes like this?" the first time a
 ///   housemate's change shows up here, the in-context notification ask
 ///   (the run's one prompt);
+/// - "There’s already a Sam here. Was that you?" for someone who has just
+///   moved in again, from a browser or phone that forgot them
+///   ([myEarlierSelfProvider]);
 /// - "Your housemates see you as Happy Otter" for a guest still under the
 ///   placeholder name once someone else lives there;
 /// - for a guest in a shared household, "Keep Home safe" ([SaveAccountLine]);
 /// - in a household of one, once the list has two lines: "Who do you live
 ///   with?" with Share this list (the screen's one solid button), Show a
 ///   code and "Just me", which quiets it for good for that person and
-///   household ([ListShareStore.markAlone]).
+///   household ([ListShareStore.markAlone]);
+/// - from the day after they shared it, while they are still the only one:
+///   until when the link works, or that it has run out.
 ///
 /// Each sits on the list's columns ([ListQuietLine]); an ask arrives and
 /// leaves in one motion ([QuietLineSlot]).
@@ -231,7 +232,7 @@ String firstNameOf(GroupMemberProfile? member) {
 /// share line's solid one.
 /// The asks [ListHouseholdLines] can make, one at a time
 /// ([ListHouseholdLines.askFor]).
-enum HouseholdAsk { notify, name, saveAccount, share }
+enum HouseholdAsk { notify, earlierSelf, name, saveAccount, share, waiting }
 
 class ListHouseholdLines extends ConsumerStatefulWidget {
   const ListHouseholdLines({
@@ -260,8 +261,9 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
   /// Which one ask shows under the list, if any: never two at once, so the
   /// list stays the loudest thing on screen. The notification ask comes
   /// first (it holds the run's one prompt and speaks of what just happened),
-  /// then the name housemates already see, then saving the account, then,
-  /// alone in the household, sharing the list.
+  /// then whether a guest of the same name was them, then the name
+  /// housemates already see, then saving the account, then, alone in the
+  /// household, sharing the list, or that nobody has come yet.
   static HouseholdAsk? askFor({
     required bool notifyAsk,
     required bool unnamed,
@@ -269,12 +271,23 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
     required int? memberCount,
     required int openItems,
     required bool shared,
+    bool earlierSelf = false,
+    bool hasStake = true,
+    bool waiting = false,
   }) {
     if (notifyAsk) return HouseholdAsk.notify;
     final together = (memberCount ?? 0) >= 2;
+    if (earlierSelf && together) return HouseholdAsk.earlierSelf;
     if (unnamed && together) return HouseholdAsk.name;
-    if (SaveAccountLine.shows(isGuest: isGuest, memberCount: memberCount)) {
+    if (SaveAccountLine.shows(
+      isGuest: isGuest,
+      memberCount: memberCount,
+      hasStake: hasStake,
+    )) {
       return HouseholdAsk.saveAccount;
+    }
+    if (waiting && memberCount != null && !together) {
+      return HouseholdAsk.waiting;
     }
     if (showsShareLine(
       openItems: openItems,
@@ -309,6 +322,9 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   HouseholdAsk? _toldAsk;
   bool _shared = true;
   bool _sharing = false;
+
+  /// The invite they sent a day ago or more ([ListShareStore.sent]).
+  ({DateTime at, DateTime until})? _sent;
 
   /// The notification ask, once claimed: who and what it speaks of.
   ({String who, String item})? _notifyAsk;
@@ -391,7 +407,37 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final meId = widget.meId;
     final done = await ListShareStore.done(widget.groupId) ||
         (meId != null && await ListShareStore.alone(meId, widget.groupId));
-    if (mounted) setState(() => _shared = done);
+    final sent = done &&
+            meId != null &&
+            !await ListShareStore.alone(meId, widget.groupId)
+        ? await ListShareStore.sent(widget.groupId)
+        : null;
+    if (!mounted) return;
+    setState(() {
+      _shared = done;
+      _sent = sent != null &&
+              DateTime.now().difference(sent.at) >= const Duration(days: 1)
+          ? sent
+          : null;
+    });
+  }
+
+  Future<void> _claimEarlierSelf(GroupMemberProfile guest) async {
+    final roster = ref.read(boardMembersProvider(widget.groupId)).valueOrNull;
+    final said = await ThatWasMeSheet.claim(
+      context,
+      groupId: widget.groupId,
+      guest: guest,
+      pair: roster?.where((m) => m.isActive).length == 2,
+    );
+    if (said && mounted) ref.invalidate(memberClaimsProvider(widget.groupId));
+  }
+
+  Future<void> _notMe(GroupMemberProfile guest) async {
+    final meId = widget.meId;
+    if (meId == null) return;
+    await sayNotMe(meId, guest.userId);
+    if (mounted) ref.invalidate(myEarlierSelfProvider);
   }
 
   /// "Just me": they live alone, so the list stops asking, for good, for
@@ -560,7 +606,10 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     if (!mounted) return;
     setState(() {
       _sharing = false;
-      if (shared) _shared = true;
+      if (shared) {
+        _shared = true;
+        _sent = null;
+      }
     });
     // Sharing asks a guest their name first.
     unawaited(_checkName());
@@ -620,8 +669,20 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       ));
     }
 
+    final meId = widget.meId;
+    final earlierSelf = meId == null || (memberCount ?? 0) < 2
+        ? null
+        : ref
+            .watch(myEarlierSelfProvider((groupId: widget.groupId, meId: meId)))
+            .valueOrNull;
+    final sent = _sent;
     final ask = ListHouseholdLines.askFor(
       notifyAsk: _notifyAsk != null,
+      earlierSelf: earlierSelf != null,
+      hasStake: isGuest &&
+          (ref.watch(guestHasStakeProvider(widget.groupId)).valueOrNull ??
+              false),
+      waiting: sent != null,
       unnamed: _placeholderName != null,
       isGuest: isGuest && canSave,
       memberCount: memberCount,
@@ -646,6 +707,32 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
           actionLabel: l10n.listNotifyAskYes,
           onAction: () => _answerAsk(true),
           onDismiss: () => _answerAsk(false),
+        ),
+      HouseholdAsk.earlierSelf => ListQuietLine(
+          key: const ValueKey('earlier-self-line'),
+          pictures: pictures,
+          icon: 'userGroup',
+          text: l10n.sameNameAsk(firstNameOf(earlierSelf)),
+          actionLabel: l10n.memberClaimAction,
+          onAction: () => unawaited(_claimEarlierSelf(earlierSelf!)),
+          answerLabel: l10n.sameNameNo,
+          onAnswer: () => unawaited(_notMe(earlierSelf!)),
+        ),
+      HouseholdAsk.waiting => ListQuietLine(
+          key: const ValueKey('share-waiting-line'),
+          pictures: pictures,
+          icon: 'userPlus',
+          text: sent!.until.isAfter(DateTime.now())
+              ? l10n.listShareWaiting(DateFormat.MMMEd(
+                      Localizations.localeOf(context).toLanguageTag())
+                  .format(sent.until.toLocal()))
+              : l10n.listShareRanOut,
+          actionLabel: l10n.listShareAgain,
+          onAction: _sharing ? null : _share,
+          onDismiss: () {
+            setState(() => _sent = null);
+            unawaited(ListShareStore.forgetSent(widget.groupId));
+          },
         ),
       HouseholdAsk.name => ListQuietLine(
           key: const ValueKey('name-ask-line'),

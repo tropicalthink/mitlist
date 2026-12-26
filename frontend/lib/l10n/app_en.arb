@@ -5508,15 +5508,6 @@
   "@authJoinExpired": {
     "description": "Shown when the invite code has expired"
   },
-  "authJoinAlreadyMember": "You're already a member of {name}.",
-  "@authJoinAlreadyMember": {
-    "description": "Shown when the user already belongs to the invited household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "authJoinTitle": "Join household",
   "@authJoinTitle": {
     "description": "Join landing screen title"
@@ -5540,10 +5531,6 @@
   "authJoinYoureIn": "You're in.",
   "@authJoinYoureIn": {
     "description": "Success message after joining"
-  },
-  "authJoinGoToHousehold": "Go to household",
-  "@authJoinGoToHousehold": {
-    "description": "Button to navigate to household after joining"
   },
   "authJoinInviteCodeSemantic": "Invite code: {code}",
   "@authJoinInviteCodeSemantic": {
@@ -6565,21 +6552,23 @@
   "notificationsOpenHousehold": "Open household",
   "notificationChoreDueSoonTitle": "Chore due soon",
   "notificationChoreDueSoonBody": "{choreName} is due soon",
-  "notificationChoreDueTodayTitle": "Chore due today",
-  "notificationChoreDueTodayBody": "{choreName} is due today",
+  "notificationChoreDueTodayTitle": "Your chore today",
+  "notificationChoreDueTodayBody": "{choreName}",
+  "@notificationChoreDueTodayBody": {
+    "description": "The chore that is the reader's today, under \"Your chore today\"",
+    "placeholders": {
+      "choreName": {"type": "String"}
+    }
+  },
   "notificationChoreOverdueTitle": "Chore overdue",
   "notificationChoreOverdueBody": "{choreName} is overdue",
   "notificationListUpdatedTitle": "{listName} updated",
-  "notificationListUpdatedOneBody": "{actorName} added {itemName} to {listName} in {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} added {count} items to {listName} in {groupName}.",
-  "notificationListUpdatedManyNamesBody": "{actorName} added {count} items to {listName} in {groupName}: {itemNames}",
   "notificationExpenseCreatedTitle": "Expense added",
   "notificationExpenseCreatedBody": "{actorName} added {expenseName} in {groupName}.",
   "notificationRecurringExpenseTitle": "Repeating expense added",
   "notificationRecurringExpenseBody": "{expenseName} was added.",
-  "notificationSettlementRequestTitle": "Settlement to confirm",
-  "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
-  "notificationSettlementYouPaidBody": "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
+  "notificationSettlementRequestTitle": "A payment to confirm",
   "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.",
   "@notificationSettlementMemberLeftBody": {
     "description": "Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place",
@@ -6590,17 +6579,167 @@
       "groupName": {"type": "String"}
     }
   },
-  "notificationSettlementConfirmedTitle": "Settlement confirmed",
-  "notificationSettlementConfirmedBody": "{actorName} confirmed your settlement of {amount} in {groupName}.",
-  "notificationSettlementDeclinedTitle": "Settlement declined",
-  "notificationSettlementDeclinedBody": "{actorName} declined your settlement of {amount} in {groupName}.",
+  "notificationSettlementConfirmedTitle": "{actorName} confirmed {amount}",
+  "@notificationSettlementConfirmedTitle": {
+    "description": "Title: a housemate confirmed a payment the reader recorded",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementConfirmedBody": "The payment counts now and your balances are up to date.",
+  "@notificationSettlementConfirmedBody": {
+    "description": "Under a confirmed payment between two housemates"
+  },
+  "notificationSettlementDeclinedTitle": "{actorName} did not confirm {amount}",
+  "@notificationSettlementDeclinedTitle": {
+    "description": "Title: a housemate says a payment the reader recorded was not made",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementDeclinedBody": "The payment does not count, so your balance is as it was. Ask {actorName}, or record it again.",
+  "@notificationSettlementDeclinedBody": {
+    "description": "Under a payment a housemate did not confirm: what it means and what to do",
+    "placeholders": {
+      "actorName": {"type": "String"}
+    }
+  },
   "notificationMealPlanTitle": "Meal plan updated",
   "notificationMealPlanBody": "{actorName} updated the meal plan in {groupName}.",
   "notificationMealPlanDigestBody": "{actorName} made {count} changes to the meal plan in {groupName}.",
   "notificationMealPlanDigestNamesBody": "{actorName} made {count} changes to the meal plan in {groupName}: {itemNames}",
   "notificationExpensesDigestTitle": "Expenses added",
   "notificationExpensesDigestBody": "{actorName} added {count} expenses in {groupName}.",
-  "notificationExpensesDigestNamesBody": "{actorName} added {count} expenses in {groupName}: {expenseNames}",
+  "notificationListAddedTitle": "{actorName} added to {listName}",
+  "@notificationListAddedTitle": {
+    "description": "Title of the notification that a housemate added things to a shared list; the body is the things themselves",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "listName": {"type": "String"}
+    }
+  },
+  "notificationListAddedSeveralTitle": "{actorName} and {others, plural, =1{1 other} other{{others} others}} added to {listName}",
+  "@notificationListAddedSeveralTitle": {
+    "description": "Title of the notification that several housemates added things to a shared list; the body is the things themselves",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "others": {"type": "int"},
+      "listName": {"type": "String"}
+    }
+  },
+  "notificationExpenseNewTitle": "{actorName} added {expenseName}",
+  "@notificationExpenseNewTitle": {
+    "description": "Title of the notification that a housemate added an expense",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "expenseName": {"type": "String"}
+    }
+  },
+  "notificationExpensePaidTitle": "{payerName} paid {amount} for {expenseName}",
+  "@notificationExpensePaidTitle": {
+    "description": "Title of a notification about an expense someone paid that the reader shares",
+    "placeholders": {
+      "payerName": {"type": "String"},
+      "amount": {"type": "String"},
+      "expenseName": {"type": "String"}
+    }
+  },
+  "notificationExpenseShareBody": "Your share is {share}.",
+  "@notificationExpenseShareBody": {
+    "description": "What an expense someone else paid means to the reader",
+    "placeholders": {
+      "share": {"type": "String"}
+    }
+  },
+  "notificationExpenseYouPaidBody": "You paid {amount} and are owed {owed}.",
+  "@notificationExpenseYouPaidBody": {
+    "description": "A housemate added an expense the reader paid: how much, and what the others owe the reader of it",
+    "placeholders": {
+      "amount": {"type": "String"},
+      "owed": {"type": "String"}
+    }
+  },
+  "notificationExpensesNewTitle": "{actorName} added {count} expenses",
+  "@notificationExpensesNewTitle": {
+    "description": "Title of the notification that a housemate added several expenses at once (two or more)",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "notificationExpensesShareBody": "Your share is {share}: {expenseNames}",
+  "@notificationExpensesShareBody": {
+    "description": "What the reader owes of several new expenses together, and their names",
+    "placeholders": {
+      "share": {"type": "String"},
+      "expenseNames": {"type": "String"}
+    }
+  },
+  "notificationBillTitle": "{expenseName} is due today",
+  "@notificationBillTitle": {
+    "description": "Title of the notification on the day a repeating bill is due and was added to the expenses",
+    "placeholders": {
+      "expenseName": {"type": "String"}
+    }
+  },
+  "notificationBillShareBody": "{payerName} pays {amount}. Your share of {share} is in the balance.",
+  "@notificationBillShareBody": {
+    "description": "A repeating bill a housemate pays: how much, and the reader's share, which is already counted in the balance",
+    "placeholders": {
+      "payerName": {"type": "String"},
+      "amount": {"type": "String"},
+      "share": {"type": "String"}
+    }
+  },
+  "notificationBillYouPayBody": "You pay {amount}. The {owed} from the others is in the balance.",
+  "@notificationBillYouPayBody": {
+    "description": "A repeating bill the reader pays: how much, and what the others owe of it, which is already counted in the balance",
+    "placeholders": {
+      "amount": {"type": "String"},
+      "owed": {"type": "String"}
+    }
+  },
+  "notificationSettlementPaidYouTitle": "Did {actorName} pay you {amount}?",
+  "@notificationSettlementPaidYouTitle": {
+    "description": "Title: a housemate says they paid the reader back; the reader confirms or declines",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementYouPaidTitle": "Did you pay {actorName} {amount}?",
+  "@notificationSettlementYouPaidTitle": {
+    "description": "Title: a housemate says the reader paid them back; the reader confirms or declines",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "notificationSettlementAskBody": "Confirm it and your balances are up to date.",
+  "@notificationSettlementAskBody": {
+    "description": "Under the question whether a payment between two housemates was made"
+  },
+  "notificationMealsTitle": "{actorName} changed the meal plan",
+  "@notificationMealsTitle": {
+    "description": "Title of the notification that a housemate changed what is planned for dinner; the body is the dinners",
+    "placeholders": {
+      "actorName": {"type": "String"}
+    }
+  },
+  "notificationMemberJoinedTitle": "{actorName} joined {groupName}",
+  "@notificationMemberJoinedTitle": {
+    "description": "Title of the notification that someone joined the reader's household",
+    "placeholders": {
+      "actorName": {"type": "String"},
+      "groupName": {"type": "String"}
+    }
+  },
+  "notificationMemberJoinedBody": "You see what each of you adds from now on.",
+  "@notificationMemberJoinedBody": {
+    "description": "Under the news that someone joined the household"
+  },
   "notificationWeeklyDigestTitle": "Weekly summary",
   "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had {count} activity this week} other{Your household had {count} activities this week}}",
   "notificationWeeklyDigestGroupBody": "{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}",
@@ -6657,13 +6796,6 @@
       }
     }
   },
-  "@notificationChoreDueTodayBody": {
-    "placeholders": {
-      "choreName": {
-        "type": "String"
-      }
-    }
-  },
   "@notificationChoreOverdueBody": {
     "placeholders": {
       "choreName": {
@@ -6674,22 +6806,6 @@
   "@notificationListUpdatedTitle": {
     "placeholders": {
       "listName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationListUpdatedOneBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "itemName": {
-        "type": "String"
-      },
-      "listName": {
-        "type": "String"
-      },
-      "groupName": {
         "type": "String"
       }
     }
@@ -6710,25 +6826,6 @@
       }
     }
   },
-  "@notificationListUpdatedManyNamesBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "count": {
-        "type": "num"
-      },
-      "listName": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      },
-      "itemNames": {
-        "type": "String"
-      }
-    }
-  },
   "@notificationExpenseCreatedBody": {
     "placeholders": {
       "actorName": {
@@ -6745,58 +6842,6 @@
   "@notificationRecurringExpenseBody": {
     "placeholders": {
       "expenseName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementPaidYouBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementYouPaidBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementConfirmedBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationSettlementDeclinedBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      },
-      "groupName": {
         "type": "String"
       }
     }
@@ -6854,22 +6899,6 @@
         "type": "num"
       },
       "groupName": {
-        "type": "String"
-      }
-    }
-  },
-  "@notificationExpensesDigestNamesBody": {
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "count": {
-        "type": "num"
-      },
-      "groupName": {
-        "type": "String"
-      },
-      "expenseNames": {
         "type": "String"
       }
     }
@@ -7023,6 +7052,10 @@
   "errorTooManyTries": "Too many tries. Wait a moment, then try again.",
   "@errorTooManyTries": {
     "description": "The server asks to slow down (429)"
+  },
+  "errorManyFromHere": "Very many people have started from this network. Try another one (mobile data or Wi-Fi), or try again later.",
+  "@errorManyFromHere": {
+    "description": "A new person is refused because very many have started from the same network (one address), not because of anything they did; another network is another address"
   },
   "errorWrongEmailOrPassword": "That email and password don't match.",
   "@errorWrongEmailOrPassword": {
@@ -9225,6 +9258,28 @@
   "@welcomeInviteExpiredBody": {
     "description": "Welcome screen from an expired invite link"
   },
+  "welcomeInviteExpiredAsk": "Ask {name} for a new link.",
+  "@welcomeInviteExpiredAsk": {
+    "description": "On an expired invite whose sender is known",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "inviteLinkTitle": "{name} invited you to {household}",
+  "@inviteLinkTitle": {
+    "description": "What a chat shows for an invite link: its title. Sent by the server (GET /invites/{code}/card).",
+    "placeholders": {
+      "name": {"type": "String"},
+      "household": {"type": "String"}
+    }
+  },
+  "inviteLinkTitlePlain": "You’re invited to {household}",
+  "@inviteLinkTitlePlain": {
+    "description": "The same, when nobody can be named.",
+    "placeholders": {
+      "household": {"type": "String"}
+    }
+  },
   "inviteJoinNameLabel": "Your name",
   "@inviteJoinNameLabel": {
     "description": "Invite page: label of the one field an invitee fills in to join as a guest"
@@ -10779,30 +10834,6 @@
       }
     }
   },
-  "notificationListUpdatedSeveralNamesBody": "{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}",
-  "@notificationListUpdatedSeveralNamesBody": {
-    "description": "As notificationListUpdatedSeveralBody, with the first item names",
-    "placeholders": {
-      "actorName": {
-        "type": "String"
-      },
-      "others": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      },
-      "listName": {
-        "type": "String"
-      },
-      "groupName": {
-        "type": "String"
-      },
-      "itemNames": {
-        "type": "String"
-      }
-    }
-  },
   "weekStoryGroupTitle": "Your week in {groupName}",
   "@weekStoryGroupTitle": {
     "description": "Title of the Monday push and email, naming the household (plans/067)",
@@ -11252,6 +11283,196 @@
   "@saveAccountBody": {
     "description": "Body of the save-account sheet."
   },
+  "handoverTitle": "mitlist on another device",
+  "@handoverTitle": {
+    "description": "You: row and page title. The page shows a code that lets this person go on as themselves in the app or in another browser."
+  },
+  "handoverPageTitle": "Another device",
+  "@handoverPageTitle": {
+    "description": "Title of the page behind handoverTitle, short enough for a narrow bar"
+  },
+  "handoverRowValue": "Your phone or computer, and you stay {name}",
+  "@handoverRowValue": {
+    "description": "You: line under that row.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverIntroPhoneBrowser": "Get the app, then come back here and open it. You go on as {name}, with everything you have here.",
+  "@handoverIntroPhoneBrowser": {
+    "description": "In a phone browser: how to go on in the app on this phone. Two buttons follow, get the app and open the app.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverIntroScan": "Scan this with your phone’s camera. You go on there as {name}, with everything you have here.",
+  "@handoverIntroScan": {
+    "description": "Above a code to scan with the other device.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverIntroApp": "On a computer, open {address}, choose “{signIn}” and then “{device}”, and type this code.",
+  "@handoverIntroApp": {
+    "description": "In the phone app, above the code. Address is the web app, signIn the Sign in button there, device the button for this code there.",
+    "placeholders": {
+      "address": {"type": "String"},
+      "signIn": {"type": "String"},
+      "device": {"type": "String"}
+    }
+  },
+  "handoverOtherPhone": "On another phone, scan it with the camera.",
+  "@handoverOtherPhone": {
+    "description": "In the phone app, above the same code to scan."
+  },
+  "handoverGetApp": "Get the app",
+  "@handoverGetApp": {
+    "description": "Button to the page with the apps."
+  },
+  "handoverOpenApp": "Open the app as {name}",
+  "@handoverOpenApp": {
+    "description": "Button in a phone browser: opens the app as this person.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverTypeCode": "Or open the app, choose “{signIn}” and then “{device}”, and type this code:",
+  "@handoverTypeCode": {
+    "description": "Above the code; signIn and device are the names of buttons in the app.",
+    "placeholders": {
+      "signIn": {"type": "String"},
+      "device": {"type": "String"}
+    }
+  },
+  "handoverOnce": "It works once, until {time}. Show it to nobody else: whoever uses it is you.",
+  "@handoverOnce": {
+    "description": "Under the code; time is a clock time.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "handoverRanOut": "This code has run out.",
+  "@handoverRanOut": {
+    "description": "The code on this page can no longer be used."
+  },
+  "handoverNewCode": "New code",
+  "@handoverNewCode": {
+    "description": "Button: make a new code."
+  },
+  "handoverTaken": "You are {name} on your other device too.",
+  "@handoverTaken": {
+    "description": "The code was used on the other device.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverNotYou": "Was that not you? Choose “{button}”.",
+  "@handoverNotYou": {
+    "description": "Under that; button is the name of the button below.",
+    "placeholders": {
+      "button": {"type": "String"}
+    }
+  },
+  "signOutOthers": "Sign out everywhere else",
+  "@signOutOthers": {
+    "description": "Button: ends the sessions of all other devices of this person."
+  },
+  "signOutOthersBody": "Every other phone and browser you use mitlist in is signed out at once. This one stays signed in.",
+  "@signOutOthersBody": {
+    "description": "Question before it."
+  },
+  "signOutOthersGuest": "To come back there, you need a new code from here.",
+  "@signOutOthersGuest": {
+    "description": "Added for a guest, who can only come back with a new code from here."
+  },
+  "signOutOthersDone": "Signed out everywhere else",
+  "@signOutOthersDone": {
+    "description": "Toast after it."
+  },
+  "handoverAskTitle": "Go on as {name}?",
+  "@handoverAskTitle": {
+    "description": "Page on the device that got the code, before it signs in.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverAskTitlePlain": "Go on here?",
+  "@handoverAskTitlePlain": {
+    "description": "The same, when the person has no name."
+  },
+  "handoverAskWith": "With {households}, just as on your other device.",
+  "@handoverAskWith": {
+    "description": "Under it: the names of this person’s households.",
+    "placeholders": {
+      "households": {"type": "String"}
+    }
+  },
+  "handoverAskButton": "Go on as {name}",
+  "@handoverAskButton": {
+    "description": "Button: sign in here as this person.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverAskButtonPlain": "Go on here",
+  "@handoverAskButtonPlain": {
+    "description": "The same, when the person has no name."
+  },
+  "handoverNotYours": "Not {name}? Then don’t go on: ask {name} for an invite.",
+  "@handoverNotYours": {
+    "description": "For someone who got this link from this person by mistake.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverLeavesList": "The list you started on this device goes. It was never saved to an account.",
+  "@handoverLeavesList": {
+    "description": "Warning: this device holds a guest’s own list that nobody can get back to."
+  },
+  "handoverLeavesAccount": "{other} is signed in here now and will be signed out.",
+  "@handoverLeavesAccount": {
+    "description": "Someone else is signed in on this device.",
+    "placeholders": {
+      "other": {"type": "String"}
+    }
+  },
+  "handoverAlready": "You are {name} here already.",
+  "@handoverAlready": {
+    "description": "The same person is already signed in here.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "handoverOpen": "Open mitlist",
+  "@handoverOpen": {
+    "description": "Button that goes to Home."
+  },
+  "handoverGoneTitle": "This code no longer works",
+  "@handoverGoneTitle": {
+    "description": "The code was used, ran out or never existed."
+  },
+  "handoverGoneBody": "A code works once, for ten minutes. Get a new one on the other device: open You there, then “{page}”.",
+  "@handoverGoneBody": {
+    "description": "Under it; page is the name of the page that makes codes, on the You tab.",
+    "placeholders": {
+      "page": {"type": "String"}
+    }
+  },
+  "handoverUseCode": "Code from your other device",
+  "@handoverUseCode": {
+    "description": "Button on the sign-in page, and title of the sheet it opens: type the code from another device."
+  },
+  "handoverUseCodeHint": "On the device where you use mitlist, open You, then “{page}”.",
+  "@handoverUseCodeHint": {
+    "description": "Under the field; page is the name of the page that makes codes.",
+    "placeholders": {
+      "page": {"type": "String"}
+    }
+  },
+  "saveAccountInApp": "Go on in the app",
+  "@saveAccountInApp": {
+    "description": "First button of “Keep Home safe” in a phone browser: go on in the app."
+  },
   "saveAccountLine": "Keep {household} safe: save your account",
   "@saveAccountLine": {
     "description": "Quiet line for a guest once someone else lives in the household.",
@@ -11264,6 +11485,66 @@
   "saveAccountAction": "Save account",
   "@saveAccountAction": {
     "description": "Button on the save-account line."
+  },
+  "inviteExpiredNewCode": "I have a newer code",
+  "@inviteExpiredNewCode": {
+    "description": "On an expired invite: opens the field for a newer code or link"
+  },
+  "inviteExpiredOwnList": "Start a list of my own",
+  "@inviteExpiredOwnList": {
+    "description": "On an expired invite: starts mitlist without it"
+  },
+  "guestBackTitle": "Welcome back, {name}",
+  "@guestBackTitle": {
+    "description": "A guest whose session is over opens mitlist again on the device they used",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "guestBackBody": "You were here without an account, so this device can’t sign you in again. Open an invite from your household, or type a code from another device where you use mitlist.",
+  "@guestBackBody": {
+    "description": "Why they are not signed in, and the two ways back"
+  },
+  "guestBackEnterCode": "Enter a code",
+  "@guestBackEnterCode": {
+    "description": "Opens the field for an invite code or a code from another device"
+  },
+  "sameNameAsk": "There’s already a {name} here. Was that you, on another device?",
+  "@sameNameAsk": {
+    "description": "Under a list, for someone who just joined a household where a guest of the same first name lives already",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "sameNameNo": "No, someone else",
+  "@sameNameNo": {
+    "description": "Answer to sameNameAsk: another person with the same name"
+  },
+  "saveAccountLineBrowser": "Only this browser knows you’re {name}. Save your account so you can always get back in.",
+  "@saveAccountLineBrowser": {
+    "description": "saveAccountLine in a browser, which can forget who someone is",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "saveAccountBodyBrowser": "A browser can forget you, for example when its data is cleared. With a saved account you always get back in. Your lists stay as they are.",
+  "@saveAccountBodyBrowser": {
+    "description": "saveAccountBody in a browser"
+  },
+  "listShareWaiting": "Nobody has joined yet. The link you sent works until {day}.",
+  "@listShareWaiting": {
+    "description": "Under the list of someone living alone in the household, from the day after they shared an invite",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "listShareRanOut": "Nobody joined, and the link you sent has run out. Send a new one?",
+  "@listShareRanOut": {
+    "description": "The same once the link has run out"
+  },
+  "listShareAgain": "Share again",
+  "@listShareAgain": {
+    "description": "Shares the list with an invite again"
   },
   "listPeopleCount": "{count, plural, =1{Just you here} other{{count} people share this list}}",
   "@listPeopleCount": {

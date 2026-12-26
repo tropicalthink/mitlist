@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/auth/connect_screen.dart';
+import '../screens/auth/handover_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/oauth_callback_screen.dart';
 import '../screens/auth/onboarding_screen.dart';
@@ -24,6 +25,7 @@ Widget accountPage(String name, GoRouterState state) => switch (name) {
           final link? => ConnectScreen(link: link),
           null => const PhoneAppScreen(),
         },
+      'handover' => HandoverScreen(code: state.pathParameters['code']!),
       'oauthCallback' => OAuthCallbackScreen(uri: state.uri),
       _ => throw ArgumentError.value(name, 'name'),
     };

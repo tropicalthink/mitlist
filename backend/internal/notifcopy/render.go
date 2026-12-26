@@ -33,6 +33,10 @@ func Render(language string, c models.NotificationCopy) (title, body string, ok 
 	if titleErr != nil || bodyErr != nil {
 		return "", "", false
 	}
+	// Which household, for someone who lives in several.
+	if where := strings.TrimSpace(c.Params["where"]); where != "" {
+		body = strings.TrimSuffix(body, ".") + " · " + where
+	}
 	return title, body, true
 }
 

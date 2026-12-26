@@ -590,7 +590,11 @@ func (r *NotificationRepository) QueueActivityNotification(ctx context.Context, 
 			last_item_name = EXCLUDED.last_item_name,
 			title = EXCLUDED.title,
 			body = EXCLUDED.body,
-			payload = EXCLUDED.payload,
+			-- What the burst was about, for the digest to read as it is by then.
+			payload = EXCLUDED.payload || jsonb_build_object('ids', CASE
+				WHEN activity_notification_batches.claimed_at IS NOT NULL THEN '[]'::jsonb
+				ELSE COALESCE(activity_notification_batches.payload->'ids', jsonb_build_array(activity_notification_batches.payload->'id'))
+			END || jsonb_build_array(EXCLUDED.payload->'id')),
 			item_count = CASE
 				WHEN activity_notification_batches.claimed_at IS NULL THEN activity_notification_batches.item_count + 1
 				ELSE 1

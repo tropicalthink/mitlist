@@ -1,8 +1,10 @@
 package notifcopy
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 )
@@ -43,29 +45,42 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		// A big household's hourly digest can carry several people's
 		// additions (plans/067).
 		others, _ := count("other_actors")
+		if itemNames == "" && n == 1 {
+			itemNames = item
+		}
 		args := map[string]string{
 			"actorName": actor, "itemName": item, "listName": list, "groupName": group,
 			"count": strconv.Itoa(n), "itemNames": itemNames, "others": strconv.Itoa(others),
 		}
 		switch {
-		case others > 0 && itemNames != "":
-			return m.notificationListUpdatedTitle, m.notificationListUpdatedSeveralNamesBody, args, true
+		case itemNames != "" && others > 0:
+			return m.notificationListAddedSeveralTitle, "{itemNames}", args, true
+		case itemNames != "":
+			return m.notificationListAddedTitle, "{itemNames}", args, true
 		case others > 0:
 			return m.notificationListUpdatedTitle, m.notificationListUpdatedSeveralBody, args, true
-		case n == 1:
-			return m.notificationListUpdatedTitle, m.notificationListUpdatedOneBody, args, true
-		case itemNames != "":
-			return m.notificationListUpdatedTitle, m.notificationListUpdatedManyNamesBody, args, true
 		default:
 			return m.notificationListUpdatedTitle, m.notificationListUpdatedManyBody, args, true
 		}
 	case models.NotificationTemplateExpenseCreated:
 		if expense := value("expense_name"); actor != "" && expense != "" && group != "" {
+			if body, args := shareOf(value, language, m.notificationExpenseShareBody, m.notificationExpenseYouPaidBody); body != "" {
+				args["actorName"], args["expenseName"] = actor, expense
+				if args["share"] != "" {
+					return m.notificationExpensePaidTitle, body, args, true
+				}
+				return m.notificationExpenseNewTitle, body, args, true
+			}
+			// Copy from a server that did not say how much.
 			return m.notificationExpenseCreatedTitle, m.notificationExpenseCreatedBody,
 				map[string]string{"actorName": actor, "expenseName": expense, "groupName": group}, true
 		}
 	case models.NotificationTemplateRecurringExpenseCreated:
 		if expense := value("expense_name"); expense != "" {
+			if body, args := shareOf(value, language, m.notificationBillShareBody, m.notificationBillYouPayBody); body != "" {
+				args["expenseName"] = expense
+				return m.notificationBillTitle, body, args, true
+			}
 			return m.notificationRecurringExpenseTitle, m.notificationRecurringExpenseBody,
 				map[string]string{"expenseName": expense}, true
 		}
@@ -88,9 +103,9 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		args := map[string]string{"actorName": actor, "amount": amount, "groupName": group}
 		switch c.Template {
 		case models.NotificationTemplateSettlementPaidYou:
-			return m.notificationSettlementRequestTitle, m.notificationSettlementPaidYouBody, args, true
+			return m.notificationSettlementPaidYouTitle, m.notificationSettlementAskBody, args, true
 		case models.NotificationTemplateSettlementYouPaid:
-			return m.notificationSettlementRequestTitle, m.notificationSettlementYouPaidBody, args, true
+			return m.notificationSettlementYouPaidTitle, m.notificationSettlementAskBody, args, true
 		case models.NotificationTemplateSettlementConfirmed:
 			return m.notificationSettlementConfirmedTitle, m.notificationSettlementConfirmedBody, args, true
 		default:
@@ -127,13 +142,24 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 			return m.notificationMemberClaimYouTitle, m.notificationMemberClaimYouBody,
 				map[string]string{"actorName": actor, "groupName": group}, true
 		}
+	case models.NotificationTemplateMemberJoined:
+		if actor != "" && group != "" {
+			return m.notificationMemberJoinedTitle, m.notificationMemberJoinedBody,
+				map[string]string{"actorName": actor, "groupName": group}, true
+		}
 	case models.NotificationTemplateMealPlanChanged:
+		if meals := mealsBody(value("meals"), language); actor != "" && meals != "" {
+			return m.notificationMealsTitle, "{meals}", map[string]string{"actorName": actor, "meals": meals}, true
+		}
 		if actor != "" && group != "" {
 			return m.notificationMealPlanTitle, m.notificationMealPlanBody,
 				map[string]string{"actorName": actor, "groupName": group}, true
 		}
 	case models.NotificationTemplateMealPlanChangedDigest:
 		n, isCount := count("change_count")
+		if meals := mealsBody(value("meals"), language); actor != "" && meals != "" {
+			return m.notificationMealsTitle, "{meals}", map[string]string{"actorName": actor, "meals": meals}, true
+		}
 		if actor == "" || group == "" || !isCount || n <= 1 {
 			break
 		}
@@ -153,7 +179,11 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		if expenseNames == "" {
 			return m.notificationExpensesDigestTitle, m.notificationExpensesDigestBody, args, true
 		}
-		return m.notificationExpensesDigestTitle, m.notificationExpensesDigestNamesBody, args, true
+		if share := value("share_minor"); share != "" && share != "0" {
+			args["share"] = money("", share, value("currency"), language)
+			return m.notificationExpensesNewTitle, m.notificationExpensesShareBody, args, true
+		}
+		return m.notificationExpensesNewTitle, "{expenseNames}", args, true
 	case models.NotificationTemplateWeeklyDigest:
 		n, isCount := count("activity_count")
 		if !isCount || n < 0 {
@@ -191,4 +221,48 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		}
 	}
 	return "", "", nil, false
+}
+
+// shareOf picks the words for what an expense means to the reader (amount_minor
+// and currency, with payer_name and share_minor, or with owed_minor when the
+// reader is who paid) and their arguments. Empty when the copy does not say.
+func shareOf(value func(string) string, language, shareBody, youPaidBody string) (string, map[string]string) {
+	amount := func(key string) string {
+		if minor := value(key); minor != "" && minor != "0" && value("currency") != "" {
+			return money("", minor, value("currency"), language)
+		}
+		return ""
+	}
+	total, payer := amount("amount_minor"), value("payer_name")
+	if owed := amount("owed_minor"); total != "" && owed != "" {
+		return youPaidBody, map[string]string{"amount": total, "owed": owed}
+	}
+	if share := amount("share_minor"); total != "" && payer != "" && share != "" {
+		return shareBody, map[string]string{"payerName": payer, "amount": total, "share": share}
+	}
+	return "", nil
+}
+
+// mealsBody names the dinners of a changed meal plan, each with its weekday
+// where the server said the day: "Lasagne (Thursday), Curry (Saturday)".
+func mealsBody(sent, language string) string {
+	var meals []struct {
+		Name string `json:"name"`
+		Date string `json:"date"`
+	}
+	if sent == "" || json.Unmarshal([]byte(sent), &meals) != nil {
+		return ""
+	}
+	var out []string
+	for _, meal := range meals {
+		if meal.Name == "" {
+			continue
+		}
+		name := meal.Name
+		if day, err := time.Parse(time.DateOnly, meal.Date); err == nil {
+			name += " (" + weekdayName(language, day.Weekday()) + ")"
+		}
+		out = append(out, name)
+	}
+	return strings.Join(out, ", ")
 }

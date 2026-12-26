@@ -36,7 +36,7 @@ func alertMessage(req PushRequest) push.FCMMessage {
 		}
 	}
 	if req.Collapse != "" {
-		msg.Message.Android = &push.FCMAndroidConfig{CollapseKey: req.Collapse}
+		msg.Message.Android = push.AndroidAlert(req.Collapse)
 		if apns == nil {
 			apns = &push.FCMAPNSConfig{Headers: map[string]string{}}
 		}

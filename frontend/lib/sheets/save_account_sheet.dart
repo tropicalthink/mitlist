@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/api_config.dart';
 import '../l10n/app_localizations.dart';
 import '../models/auth_models.dart';
 import '../providers/auth_provider.dart';
@@ -15,6 +16,7 @@ import '../theme/spacing.dart';
 import '../utils/email_address.dart';
 import '../utils/friendly_error.dart';
 import '../utils/oauth_flow.dart';
+import '../utils/open_in_app.dart' show isMobileBrowser;
 import '../utils/password_policy.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -69,6 +71,12 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
     if (mounted) setState(() => _linking = null);
   }
 
+  void _inTheApp() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    unawaited(router.pushNamed('handoverCode'));
+  }
+
   Future<void> _email() async {
     final navigator = Navigator.of(context);
     final saved = await upgradeGuestWithEmail(context, ref);
@@ -86,17 +94,29 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
     final emailDown = offersEmail && ref.watch(emailDownProvider);
     final email = offersEmail && !emailDown;
     final busy = _linking != null;
+    // In a phone's browser the shortest way to keep it is the app, where they
+    // stay the same person; an account can wait until there.
+    final toTheApp = isMobileBrowser &&
+        (ref.watch(handoverOfferedProvider).valueOrNull ?? false);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          l10n.saveAccountBody,
+          ApiConfig.isWeb ? l10n.saveAccountBodyBrowser : l10n.saveAccountBody,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
         const SizedBox(height: MitlistSpacing.md),
+        if (toTheApp) ...[
+          AppButton(
+            text: l10n.saveAccountInApp,
+            size: AppButtonSize.lg,
+            onPressed: busy ? null : _inTheApp,
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
         if (google) ...[
           AppButton(
             text: l10n.authLoginGoogle,
@@ -138,8 +158,10 @@ class _SaveAccountBodyState extends ConsumerState<_SaveAccountBody> {
                 : l10n.accountCreateFullAccount,
             variant: google || apple
                 ? AppButtonVariant.ghost
-                : AppButtonVariant.solid,
-            color: google || apple
+                : toTheApp
+                    ? AppButtonVariant.outline
+                    : AppButtonVariant.solid,
+            color: google || apple || toTheApp
                 ? AppButtonColor.neutral
                 : AppButtonColor.primary,
             size: AppButtonSize.lg,
@@ -187,12 +209,17 @@ Future<void> linkGuestWithProvider(
 /// The email upgrade: the form, then the emailed code. True once the guest
 /// is a full account. An address waiting for its code is remembered
 /// ([PendingGuestConversion]) so You can ask for the code again later.
-Future<bool> upgradeGuestWithEmail(BuildContext context, WidgetRef ref) async {
+/// Someone who mistyped their address starts over with [email] to correct.
+Future<bool> upgradeGuestWithEmail(
+  BuildContext context,
+  WidgetRef ref, {
+  String? email,
+}) async {
   final l10n = AppLocalizations.of(context)!;
   final conversion = await showAppBottomSheet<GuestConversion>(
     context: context,
     title: l10n.accountCreateAccountTitle,
-    body: const ConvertGuestBody(),
+    body: ConvertGuestBody(email: email),
   );
   if (conversion == null || !context.mounted) return false;
   if (!conversion.upgraded) {
@@ -210,8 +237,12 @@ Future<bool> upgradeGuestWithEmail(BuildContext context, WidgetRef ref) async {
       ref: ref,
       email: conversion.email,
       claim: conversion.claim,
+      canChangeAddress: true,
     );
     if (!context.mounted) return false;
+    if (verified == null) {
+      return upgradeGuestWithEmail(context, ref, email: conversion.email);
+    }
     if (!verified) {
       AppToast.info(context, l10n.accountVerifyLater);
       return false;
@@ -233,7 +264,10 @@ typedef GuestConversion = ({String email, String? claim, bool upgraded});
 /// the sheet does, closing animation included; pops with the conversion the
 /// server answered.
 class ConvertGuestBody extends ConsumerStatefulWidget {
-  const ConvertGuestBody({super.key});
+  const ConvertGuestBody({super.key, this.email});
+
+  /// What stands in the email field.
+  final String? email;
 
   @override
   ConsumerState<ConvertGuestBody> createState() => _ConvertGuestBodyState();
@@ -241,7 +275,7 @@ class ConvertGuestBody extends ConsumerStatefulWidget {
 
 class _ConvertGuestBodyState extends ConsumerState<ConvertGuestBody> {
   final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
+  late final _emailCtrl = TextEditingController(text: widget.email);
   final _passCtrl = TextEditingController();
   String? _error;
   bool _isConverting = false;

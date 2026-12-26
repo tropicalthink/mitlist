@@ -252,6 +252,8 @@
   var code = linked ? linked[1]
     : location.pathname === '/welcome' ? query.get('invite') : null;
   if (!code || !/^[A-Za-z0-9-]{4,}$/.test(code)) return;
+  // Their own code from another device (utils/handover_code.dart), no invite.
+  if (/^[A-HJKMNP-Z2-9]{4}-?[A-HJKMNP-Z2-9]{4}$/i.test(code)) return;
   // Signed in here, now or before: the app knows what to show them.
   if (saved('local_data_owner')) return;
   code = code.toUpperCase();

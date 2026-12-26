@@ -1218,23 +1218,13 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// "That was me" about [member], a guest the reader may claim: the review
   /// sheet first, as a merge has no undo.
   Future<void> _claimMember(GroupMemberProfile member) async {
-    final l10n = AppLocalizations.of(context)!;
-    final pair = _members.where((m) => m.isActive).length == 2;
-    final outcome = await ThatWasMeSheet.show(
+    final said = await ThatWasMeSheet.claim(
       context,
       groupId: widget.groupId,
-      guestId: member.userId,
-      guestName: member.displayName,
+      guest: member,
+      pair: _members.where((m) => m.isActive).length == 2,
     );
-    if (!mounted || outcome != ThatWasMeOutcome.claimed) return;
-    AppToast.success(
-      context,
-      pair
-          ? l10n.thatWasMePairToast(
-              _when(DateTime.now().add(const Duration(days: 1))))
-          : l10n.thatWasMeAskedToast,
-    );
-    unawaited(_loadData());
+    if (said && mounted) unawaited(_loadData());
   }
 
   /// A housemate's "That was me": yes or no, after the same review.

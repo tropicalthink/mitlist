@@ -9,6 +9,7 @@ import '../screens/you/about_screen.dart';
 import '../screens/you/account_screen.dart';
 import '../screens/you/feature_board_detail_screen.dart';
 import '../screens/you/feature_board_screen.dart';
+import '../screens/you/handover_code_screen.dart';
 import '../screens/you/home_assistant_connections_screen.dart';
 import '../screens/you/household_settings_screen.dart';
 import '../screens/you/server_screen.dart';
@@ -22,6 +23,7 @@ Widget youPage(String name, GoRouterState state) => switch (name) {
       'householdSettings' =>
         HouseholdSettingsScreen(groupId: state.uri.queryParameters['id']),
       'yourData' => const YourDataScreen(),
+      'handoverCode' => const HandoverCodeScreen(),
       'about' => const AboutScreen(),
       'serverStatus' => const ServerScreen(),
       'notifications' => const NotificationsScreen(),

@@ -7,7 +7,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
+
+	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
 )
 
 // webRefreshCookie is the refresh cookie a web response set.
@@ -44,19 +47,33 @@ func webRefresh(t *testing.T, router chi.Router, cookie *http.Cookie) *http.Cook
 }
 
 // requireOutlivesBrowser checks the cookie persists across a browser restart
-// for about the refresh token's lifetime (7 days), and no longer.
+// for about the refresh token's lifetime (a year), and no longer.
 func requireOutlivesBrowser(t *testing.T, c *http.Cookie, what string) {
 	t.Helper()
 	require.Positive(t, c.MaxAge, "%s: a persistent cookie", what)
 	lifetime := time.Duration(c.MaxAge) * time.Second
-	require.Greater(t, lifetime, 6*24*time.Hour, what)
-	require.LessOrEqual(t, lifetime, 7*24*time.Hour, "%s: bounded by the refresh lifetime", what)
+	require.Greater(t, lifetime, 364*24*time.Hour, what)
+	require.LessOrEqual(t, lifetime, 365*24*time.Hour, "%s: bounded by the refresh lifetime", what)
 }
 
 func requireEndsWithBrowser(t *testing.T, c *http.Cookie, what string) {
 	t.Helper()
 	require.Zero(t, c.MaxAge, "%s: a session cookie", what)
 	require.True(t, c.Expires.IsZero(), "%s: a session cookie", what)
+}
+
+// A household that skips a week finds itself signed in; a browser that was
+// told not to remember does not.
+func TestAuth_OnlyABrowserNotAskedToRememberLapsesAfterAWeek(t *testing.T) {
+	issued := time.Date(2026, 7, 1, 9, 0, 0, 0, time.UTC)
+	claims := func(remember bool, roles ...string) *jwtservice.Claims {
+		return &jwtservice.Claims{Remember: remember, Roles: roles, RegisteredClaims: jwt.RegisteredClaims{IssuedAt: jwt.NewNumericDate(issued)}}
+	}
+	week, later := issued.Add(7*24*time.Hour), issued.Add(8*24*time.Hour)
+	require.False(t, lapsed(claims(false, "user"), week))
+	require.True(t, lapsed(claims(false, "user"), later))
+	require.False(t, lapsed(claims(true, "user"), later))
+	require.False(t, lapsed(claims(false, "guest"), later))
 }
 
 func TestAuth_WebRememberMeKeepsTheSessionAcrossBrowserRestarts(t *testing.T) {

@@ -12,6 +12,7 @@ import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _GuestAuthService implements AuthService {
@@ -36,6 +37,18 @@ class _GuestAuthService implements AuthService {
     );
   }
 
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// A device whose guest the server signed out.
+class _LostGuest implements AuthService {
+  @override
+  String? get localDataOwner => 'http://server old-guest';
+  @override
+  String? get lostGuestName => 'Sam';
+  @override
+  Future<bool> isAuthenticated() async => false;
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
@@ -66,10 +79,12 @@ class _PreviewGroupService implements GroupService {
 Future<void> _pumpInviteWelcome(
   WidgetTester tester,
   _PreviewGroupService service, {
-  String code = 'sunny-taco',
+  String? code = 'sunny-taco',
+  AuthService? auth,
+  Map<String, dynamic>? answer,
 }) async {
   final router = GoRouter(
-    initialLocation: '/welcome?invite=$code',
+    initialLocation: code == null ? '/welcome' : '/welcome?invite=$code',
     routes: [
       GoRoute(
         path: '/welcome',
@@ -82,6 +97,10 @@ Future<void> _pumpInviteWelcome(
     ProviderScope(
       overrides: [
         groupServiceProviderAsync.overrideWith((ref) async => service),
+        if (auth != null)
+          authServiceProviderAsync.overrideWith((ref) async => auth),
+        if (answer != null)
+          serverProvidersAnswerProvider.overrideWith((ref) async => answer),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -305,6 +324,77 @@ void main() {
       expect(find.text('SUNNY-TACO'), findsOneWidget);
     });
 
+    testWidgets(
+        'an invite that ran out asks for no account: a newer code, or a list '
+        'of their own', (tester) async {
+      await _pumpInviteWelcome(
+        tester,
+        _PreviewGroupService(const PublicInvitePreview(
+          householdName: 'Flat 3B',
+          memberCount: 3,
+          status: InviteStatus.expired,
+        )),
+        answer: {'guest': true, 'guest_start': true, 'password': true},
+      );
+      expect(find.text('This invite has expired'), findsOneWidget);
+      expect(find.text('SUNNY-TACO'), findsNothing);
+      expect(find.text('Create account to join'), findsNothing);
+      expect(find.text('Sign in to join'), findsNothing);
+      expect(find.text('I have an account'), findsOneWidget);
+      expect(find.text('Start a list of my own'), findsOneWidget);
+
+      await tester.tap(find.text('I have a newer code'));
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    });
+
+    testWidgets(
+        'a closed server offers no list of their own to someone whose invite '
+        'ran out', (tester) async {
+      await _pumpInviteWelcome(
+        tester,
+        _PreviewGroupService(const PublicInvitePreview(
+          householdName: 'Flat 3B',
+          memberCount: 3,
+          status: InviteStatus.expired,
+        )),
+        answer: {'guest': true, 'password': true, 'signup': 'invite'},
+      );
+      expect(find.text('I have a newer code'), findsOneWidget);
+      expect(find.text('Start a list of my own'), findsNothing);
+    });
+
+    testWidgets(
+        'a guest the server signed out hears how they get back in, not that '
+        'they should sign in to an account they never had', (tester) async {
+      await _pumpInviteWelcome(
+        tester,
+        _PreviewGroupService(null),
+        code: null,
+        auth: _LostGuest(),
+        answer: {'guest': true, 'guest_start': true, 'password': true},
+      );
+      expect(find.text('Welcome back, Sam'), findsOneWidget);
+      expect(find.text('Get started'), findsNothing);
+      await tester.tap(find.text('Enter a code'));
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    });
+
+    testWidgets('on a new invite their name is filled in', (tester) async {
+      await _pumpInviteWelcome(
+        tester,
+        _PreviewGroupService(const PublicInvitePreview(
+          householdName: 'Flat 3B',
+          memberCount: 3,
+          status: InviteStatus.valid,
+        )),
+        auth: _LostGuest(),
+        answer: {'guest': true, 'guest_start': true, 'password': true},
+      );
+      expect(find.widgetWithText(TextField, 'Sam'), findsOneWidget);
+    });
+
     testWidgets('have an account goes to login', (tester) async {
       final router = GoRouter(
         initialLocation: '/welcome',
@@ -391,9 +481,9 @@ void main() {
       );
 
       expect(find.text('This invite has expired'), findsOneWidget);
-      expect(find.text('Ask whoever sent it for a new link.'), findsOneWidget);
+      expect(find.text('Ask Sam for a new link.'), findsOneWidget);
       expect(find.text('Sam invited you'), findsNothing);
-      expect(find.text('Create account to join'), findsOneWidget);
+      expect(find.text('Create account to join'), findsNothing);
     });
 
     testWidgets('a code the server does not know reads as expired',
