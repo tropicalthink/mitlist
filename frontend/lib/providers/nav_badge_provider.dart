@@ -43,8 +43,9 @@ final navBadgeCountsProvider = Provider<NavBadgeCounts>((ref) {
   final summary =
       ref.watch(cachedFinanceSummaryByGroupProvider(gid)).valueOrNull;
 
-  // The caller's due and overdue chores, the same count Home's Needs you
-  // shows: a flatmate's turn is not something this badge should nag about.
+  // What the Chores tab has under "Your turn", the same count Home's Needs
+  // you shows: a flatmate's turn, or a chore that has waited so long that it
+  // is anyone's, is not something this badge should nag about.
   // A skip still waiting to sync (offline) leaves the turn in the cache
   // marked skipped until the server rotates it; it is dealt with, so it must
   // not keep the badge up.

@@ -17,6 +17,9 @@ enum StrokeKind {
 
   /// A ring drawn round someone's badge: their ink seen for the first time.
   ring,
+
+  /// One stroke of a tally, top to bottom: something done, once.
+  mark,
 }
 
 /// A modelled pen stroke (plan 072, law 5): a variable-width outline built
@@ -62,9 +65,13 @@ class PenStroke {
   static PenStroke of(InkHand hand, StrokeKind kind, Size size) {
     // Strikes vary by word length: bucket their width to 4 px so a list of
     // names shares a handful of strokes.
-    final w = kind == StrokeKind.tick || kind == StrokeKind.ring
-        ? (size.width * 2).round()
-        : (size.width / 4).round();
+    final w = switch (kind) {
+      StrokeKind.tick ||
+      StrokeKind.ring ||
+      StrokeKind.mark =>
+        (size.width * 2).round(),
+      StrokeKind.strike || StrokeKind.underline => (size.width / 4).round(),
+    };
     final h = (size.height * 2).round();
     final key = (hand.seed, kind, w, h);
     final hit = _cache.remove(key);
@@ -77,6 +84,7 @@ class PenStroke {
       StrokeKind.strike => _line(hand, Size(w * 4.0, size.height), 1),
       StrokeKind.underline => _line(hand, Size(w * 4.0, size.height), 1.6),
       StrokeKind.ring => _ring(hand, size),
+      StrokeKind.mark => _mark(hand, size),
     };
     _cache[key] = built;
     if (_cache.length > _cacheLimit) _cache.remove(_cache.keys.first);
@@ -304,6 +312,36 @@ class PenStroke {
       final lift = 1 - 0.8 * _smoothstep(1 - hand.taper * 0.5, 1.0, at);
       widths.add(base * land * lift);
       speeds.add(0.55 + 0.6 * _smoothstep(0.0, 0.3, at));
+    }
+    return PenStroke._(points, widths, arc, _timeOf(arc, speeds));
+  }
+
+  /// A tally's stroke: the pen lands at the top, leans the way the hand
+  /// leans and lifts at the foot, bowed by a hair.
+  static PenStroke _mark(InkHand hand, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final lean = w * (0.22 + hand.angle * 1.6);
+    final bow = (hand.seed.isEven ? 1 : -1) * w * 0.05;
+    const count = 24;
+    final points = <Offset>[
+      for (var i = 0; i <= count; i++)
+        Offset(
+          w / 2 +
+              lean * (1 - 2 * i / count) +
+              math.sin(math.pi * i / count) * bow,
+          h * (0.07 + (0.86 + hand.overshoot * 0.5) * i / count),
+        ),
+    ];
+    final arc = _arcOf(points);
+    final base = h * 0.135 * hand.weight;
+    final widths = <double>[];
+    final speeds = <double>[];
+    for (final at in arc) {
+      final land = 0.7 + 0.3 * _smoothstep(0.0, 0.15, at);
+      final lift = 1 - 0.7 * _smoothstep(1 - hand.taper, 1.0, at);
+      widths.add(base * land * lift);
+      speeds.add(0.6 + 0.6 * _smoothstep(0.0, 0.4, at));
     }
     return PenStroke._(points, widths, arc, _timeOf(arc, speeds));
   }

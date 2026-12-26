@@ -183,6 +183,10 @@ func (m *MockChoreRepo) UpdateAssignment(ctx context.Context, assignment *models
 	return m.Called(ctx, assignment, change).Error(0)
 }
 
+func (m *MockChoreRepo) HandTurnOn(ctx context.Context, assignment *models.ChoreAssignment, state *models.ChoreRotationState, change *models.ChoreTurnChange) error {
+	return m.Called(ctx, assignment, state, change).Error(0)
+}
+
 func (m *MockChoreRepo) UndoTurn(ctx context.Context, finished, successor *models.ChoreAssignment, state *models.ChoreRotationState) error {
 	return m.Called(ctx, finished, successor, state).Error(0)
 }

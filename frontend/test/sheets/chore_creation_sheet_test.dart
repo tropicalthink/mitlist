@@ -14,6 +14,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/sheets/chore_creation_sheet.dart';
+import 'package:mitlist/utils/chore_day.dart';
 import 'package:mitlist/widgets/member_search.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -161,10 +162,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Clean kitchen');
     await tester.tap(find.text('More options'));
     await tester.pump(const Duration(milliseconds: 250));
-    // Name, how many weeks (the name suggests weekly), supply, notes.
+    // Name, supply, notes.
     final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(4));
-    await tester.enterText(fields.at(2), 'Dish soap');
+    expect(fields, findsNWidgets(3));
+    await tester.enterText(fields.at(1), 'Dish soap');
     await tester.ensureVisible(find.text('Add'));
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.text('Add'));
@@ -267,7 +268,7 @@ void main() {
           reason: 'supplies are offered, never added unasked');
     });
 
-    testWidgets('a name it does not know is left as a one-off with no zone',
+    testWidgets('a name it does not know comes back every week, with no zone',
         (tester) async {
       final chores = await pumpSheet(tester);
       await tester.enterText(find.byType(TextField).first, 'Clean the oven');
@@ -277,7 +278,8 @@ void main() {
 
       expect(find.textContaining('From the name: '), findsNothing);
       await save(tester);
-      expect(chores.lastCreate?.frequency, 'none');
+      expect(chores.lastCreate?.frequency, 'weekly');
+      expect(chores.lastCreate?.periodConfig, hasLength(1));
       expect(chores.lastCreate?.category, isNull);
     });
 
@@ -327,7 +329,6 @@ void main() {
       final chores = await pumpSheet(tester, members: housemates);
       await tester.enterText(find.byType(TextField).first, 'Clean the oven');
       await settleSheet(tester);
-      expect(find.textContaining('Big'), findsWidgets);
 
       await save(tester);
       expect(chores.lastCreate?.effort, 3);
@@ -337,6 +338,8 @@ void main() {
         (tester) async {
       final chores = await pumpSheet(tester, members: housemates);
       await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      await tester.tap(find.text('More options'));
       await settleSheet(tester);
       await tester.ensureVisible(find.text('Quick'));
       await tester.pump();
@@ -355,6 +358,8 @@ void main() {
       final chores = await pumpSheet(tester);
       await tester.enterText(find.byType(TextField).first, 'Call the landlord');
       await tester.pump();
+      await tester.tap(find.text('More options'));
+      await settleSheet(tester);
       expect(find.text('Effort'), findsNothing);
 
       await save(tester);
@@ -579,29 +584,153 @@ void main() {
     }
   }
 
-  testWidgets('a daily chore repeats "Jeden Tag" in German', (tester) async {
+  // The chip that opens the number, and the number typed over.
+  Future<void> every(WidgetTester tester, String chip, String n) async {
+    await tester.tap(find.text(chip));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byType(TextField).at(1), n);
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  testWidgets('one of anything reads "Jeden Tag", "Jedes Jahr" in German',
+      (tester) async {
     await pumpRepeating(tester, locale: 'de', frequency: 'daily', interval: 1);
+    await every(tester, 'Anderer Rhythmus', '1');
     expect(find.text('Jeden Tag'), findsOneWidget);
+    expect(find.text('Jedes Jahr'), findsOneWidget);
     expect(find.text('Jede Tag'), findsNothing);
   });
 
-  testWidgets('a yearly chore repeats "Jedes Jahr" in German', (tester) async {
-    await pumpRepeating(tester, locale: 'de', frequency: 'yearly', interval: 1);
-    expect(find.text('Jedes Jahr'), findsOneWidget);
-  });
-
-  testWidgets('a fortnightly chore repeats "Toutes les 2 semaines" in French',
+  testWidgets('and "Toutes les 3 semaines", "Tous les jours" in French',
       (tester) async {
-    await pumpRepeating(tester, locale: 'fr', frequency: 'weekly', interval: 2);
-    expect(find.text('Toutes les 2 semaines'), findsOneWidget);
-    expect(find.text('Tous les 2 semaines'), findsNothing);
-  });
-
-  testWidgets('a daily chore repeats "Tous les jours" in French',
-      (tester) async {
-    await pumpRepeating(tester, locale: 'fr', frequency: 'daily', interval: 1);
+    await pumpRepeating(tester, locale: 'fr', frequency: 'weekly', interval: 5);
+    // Not one of the usual ones: the chip itself says what it is.
+    await every(tester, 'Toutes les 5 semaines', '3');
+    expect(find.text('Toutes les 3 semaines'), findsOneWidget);
+    expect(find.text('Tous les 3 semaines'), findsNothing);
+    await tester.enterText(find.byType(TextField).at(1), '1');
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Tous les jours'), findsOneWidget);
   });
+
+  // The plan: which day, how often.
+  {
+    Chore chore(
+      String id, {
+      List<String> days = const [],
+      String frequency = 'weekly',
+      bool suppliesKnown = true,
+    }) =>
+        Chore(
+          id: id,
+          groupId: groupId,
+          name: 'Something nobody listed',
+          rotationType: 'none',
+          frequency: frequency,
+          periodConfig: days,
+          assignmentType: 'round-robin',
+          isActive: true,
+          suppliesKnown: suppliesKnown,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        );
+
+    Future<_FakeChoreService> pumpPlan(WidgetTester tester,
+        {Chore? editing, List<Chore> others = const []}) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final chores = _FakeChoreService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cachedGroupsProvider.overrideWith((ref) async => [group]),
+            groupServiceProviderAsync
+                .overrideWith((ref) async => _FakeGroupService()),
+            choreServiceProviderAsync.overrideWith((ref) async => chores),
+            choreRepositoryProvider.overrideWith(
+                (ref) async => _FakeChoreRepository(chores)..others = others),
+            grocerySeedProvider.overrideWith((ref) async {}),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ChoreCreationSheet(existingChore: editing),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      return chores;
+    }
+
+    Future<void> tap(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.tap(find.text(text));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('a new one goes on the day with the least on it',
+        (tester) async {
+      final chores = await pumpPlan(tester, others: [
+        for (final day in choreWeekdays)
+          if (day != 'friday') chore(day, days: [day]),
+      ]);
+      await tester.enterText(find.byType(TextField).first, 'Tidy the shed');
+      await tester.pump();
+      await tap(tester, 'Add chore');
+      expect(chores.lastCreate?.periodConfig, ['friday']);
+      expect(chores.lastCreate?.assignmentType, 'round-robin');
+    });
+
+    testWidgets('one tap moves its day, the next ones add', (tester) async {
+      final chores =
+          await pumpPlan(tester, editing: chore('c', days: ['monday']));
+      await tap(tester, 'Thu');
+      await tap(tester, 'Save');
+      expect(chores.lastUpdate?.periodConfig, ['thursday']);
+    });
+
+    testWidgets('two days a week are two taps', (tester) async {
+      final chores =
+          await pumpPlan(tester, editing: chore('c', days: ['monday']));
+      await tap(tester, 'Thu');
+      await tap(tester, 'Mon');
+      await tap(tester, 'Save');
+      expect(chores.lastUpdate?.periodConfig, ['monday', 'thursday']);
+    });
+
+    testWidgets('a weekly chore without a day is not put on one by an edit',
+        (tester) async {
+      final chores = await pumpPlan(tester, editing: chore('c'));
+      await tap(tester, 'Save');
+      expect(chores.lastUpdate?.periodConfig, isEmpty);
+    });
+
+    testWidgets('supplies the server did not send are not cleared',
+        (tester) async {
+      final chores =
+          await pumpPlan(tester, editing: chore('c', suppliesKnown: false));
+      await tap(tester, 'Save');
+      expect(chores.lastUpdate?.supplies, isNull);
+    });
+
+    testWidgets('every three weeks is two taps', (tester) async {
+      final chores = await pumpPlan(tester);
+      await tester.enterText(find.byType(TextField).first, 'Tidy the shed');
+      await tap(tester, 'Another rhythm');
+      await tap(tester, 'Add chore');
+      expect(chores.lastCreate?.frequency, 'weekly');
+      expect(chores.lastCreate?.periodInterval, 3);
+    });
+  }
 }
 
 class _FakeGroupService implements GroupService {
@@ -623,6 +752,13 @@ class _FakeChoreRepository implements ChoreRepository {
 
   final _FakeChoreService _chores;
   Duration? lastSyncWindow;
+  List<Chore> others = const [];
+
+  @override
+  Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async => [
+        for (final c in others)
+          CurrentChore(chore: c, dueStatus: 'later', assignedToMe: false),
+      ];
 
   @override
   Future<ChoreCreateResult> createOfflineFirst(

@@ -33,7 +33,9 @@ Chore _chore(String id, {String name = 'Dishes', String? category}) => Chore(
       updatedAt: DateTime(2026, 1, 1),
     );
 
-CurrentChore _current(String id, {String status = 'pending'}) => CurrentChore(
+CurrentChore _current(String id,
+        {String status = 'pending', String? next, ChoreOffer? offer}) =>
+    CurrentChore(
       chore: _chore(id),
       pendingAssignment: ChoreAssignment(
         id: 'a-$id',
@@ -46,6 +48,9 @@ CurrentChore _current(String id, {String status = 'pending'}) => CurrentChore(
       ),
       dueStatus: 'due_today',
       assignedToMe: true,
+      nextAssigneeUserId: next,
+      marks: const [],
+      offer: offer,
     );
 
 /// A fake server that records every write and can be switched offline.
@@ -95,8 +100,10 @@ class _RecordingChoreService extends FakeChoreService {
       {String? idempotencyKey}) async {
     _check();
     _checkExists(id);
-    calls.add('update:$id:${body['name']}');
-    return _chore(id, name: body['name'] as String);
+    calls.add(body.containsKey('is_active')
+        ? 'active:$id:${body['is_active']}'
+        : 'update:$id:${body['name']}');
+    return _chore(id, name: body['name'] as String? ?? 'Dishes');
   }
 
   @override
@@ -122,13 +129,14 @@ class _RecordingChoreService extends FakeChoreService {
   @override
   Future<void> completeChore(String id,
       {String? notes,
+      String? doneBy,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
     _check();
     _checkExists(id);
     _checkTurn(id, assignmentId);
-    calls.add('complete:$id');
+    calls.add(doneBy == null ? 'complete:$id' : 'complete:$id:$doneBy');
     idempotencyKeys.add(idempotencyKey);
     completedAts.add(completedAt);
   }
@@ -143,6 +151,22 @@ class _RecordingChoreService extends FakeChoreService {
     _checkExists(id);
     _checkTurn(id, assignmentId);
     calls.add('skip:$id:$skipReason');
+  }
+
+  @override
+  Future<void> rescheduleChore(String id,
+      {DateTime? dueDate, String? assigneeId, String? idempotencyKey}) async {
+    _check();
+    _checkExists(id);
+    calls.add('hand:$id:$assigneeId');
+  }
+
+  @override
+  Future<void> answerOffer(String id, ChoreOffer offer,
+      {required bool yes, String? idempotencyKey}) async {
+    _check();
+    _checkExists(id);
+    calls.add('${yes ? 'yes' : 'no'}:$id:${offer.kind}');
   }
 
   final List<String?> undoTurns = [];
@@ -754,6 +778,74 @@ void main() {
       // Server has nothing yet.
       final loaded = await repo.loadSubtasks('c1');
       expect(loaded.map((s) => s.title), ['Sponge']);
+    });
+  });
+
+  group('between housemates, offline —', () {
+    setUp(() => remote.offline = false);
+
+    Future<void> sent(List<String> calls) async {
+      remote.offline = false;
+      await repo.drainOutboxOnce();
+      expect(remote.calls, calls);
+      expect(await db.outboxCount(), 0);
+    }
+
+    test('a turn given away is theirs at once, and mine again when taken back',
+        () async {
+      await seedServer([_current('c1', next: 'u2')]);
+      remote.offline = true;
+      await repo.handTurnOfflineFirst('c1', 'u2', groupId: _groupId, me: 'u1');
+
+      var c = (await cached()).single;
+      expect(c.assignedToMe, isFalse);
+      expect(c.pendingAssignment?.userId, 'u2');
+      expect(c.pendingAssignment?.handedFrom, 'u1');
+      expect(c.pendingAssignment?.handedReason, 'given');
+      expect(c.nextAssigneeUserId, 'u1',
+          reason: 'who took it has done their own next one');
+
+      await repo.handTurnOfflineFirst('c1', 'u1', groupId: _groupId, me: 'u1');
+      c = (await cached()).single;
+      expect(c.assignedToMe, isTrue);
+      expect(c.pendingAssignment?.handedFrom, isNull);
+      await sent(['hand:c1:u2', 'hand:c1:u1']);
+    });
+
+    test('done by a housemate counts as theirs', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.completeOfflineFirst('c1', groupId: _groupId, doneBy: 'u2');
+      final turn = (await cached()).single.pendingAssignment!;
+      expect((turn.status, turn.completedBy), ('completed', 'u2'));
+      await sent(['complete:c1:u2']);
+    });
+
+    test('a yes to an offer changes the plan here, a no only puts it away',
+        () async {
+      const rarer = ChoreOffer(kind: 'rhythm', everyDays: 14, times: 4);
+      await seedServer([_current('c1', offer: rarer)]);
+      remote.offline = true;
+      final c = (await cached()).single;
+      await repo.answerOfferOfflineFirst(c.chore, c.offer!,
+          yes: true, me: 'u1');
+      final after = (await cached()).single;
+      expect(after.offer, isNull);
+      expect(
+          (after.chore.frequency, after.chore.periodInterval), ('weekly', 2));
+      await sent(['yes:c1:rhythm']);
+    });
+
+    test('put away and taken up again', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.setActiveOfflineFirst((await cached()).single.chore,
+          active: false);
+      expect((await cached()).single.chore.isActive, isFalse);
+      await repo.setActiveOfflineFirst((await cached()).single.chore,
+          active: true);
+      expect((await cached()).single.chore.isActive, isTrue);
+      await sent(['active:c1:false', 'active:c1:true']);
     });
   });
 

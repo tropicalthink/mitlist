@@ -10,9 +10,6 @@ AppLocalizations _l(String locale) => lookupAppLocalizations(Locale(locale));
 void main() {
   final cases = <String, Map<String, String Function(AppLocalizations)>>{
     'en': {
-      '1 of 3 open chores is yours': (l) => l.choreCarryingShare(1, 3),
-      '2 of 3 open chores are yours': (l) => l.choreCarryingShare(2, 3),
-      '1 of 1 open chore is yours': (l) => l.choreCarryingShare(1, 1),
       '1 chore done': (l) => l.weekStoryChoresDone(1),
       '1 thing bought': (l) => l.weekStoryItemsBought(1),
       '1 share · €5 per share': (l) =>
@@ -23,14 +20,12 @@ void main() {
     'de': {
       'Für 1 Portion': (l) => l.recipeServesLabel(1),
       'Für 4 Portionen': (l) => l.recipeServesLabel(4),
-      '1 von 3 offenen Aufgaben ist deine': (l) => l.choreCarryingShare(1, 3),
       '1 Aufgabe erledigt': (l) => l.weekStoryChoresDone(1),
       '1 Anteil · 5 € pro Anteil': (l) =>
           l.expenseCreationSplitSharesPerShare(1, '5 €'),
     },
     'fr': {
       '1 à régler': (l) => l.expenseBalancesOpen(1),
-      '1 tâche sur 3 en cours est pour toi': (l) => l.choreCarryingShare(1, 3),
       '1 tâche faite': (l) => l.weekStoryChoresDone(1),
       '1 part · 5 € par part': (l) =>
           l.expenseCreationSplitSharesPerShare(1, '5 €'),
@@ -39,16 +34,12 @@ void main() {
     },
     'nl': {
       'Voor 1 persoon': (l) => l.recipeServesLabel(1),
-      '1 van de 3 open klusjes is van jou': (l) => l.choreCarryingShare(1, 3),
       '1 klusje gedaan': (l) => l.weekStoryChoresDone(1),
       '1 aandeel · € 5 per aandeel': (l) =>
           l.expenseCreationSplitSharesPerShare(1, '€ 5'),
     },
     'es': {
       '1 pendiente': (l) => l.expenseBalancesOpen(1),
-      '1 de 3 tareas pendientes es tuya': (l) => l.choreCarryingShare(1, 3),
-      '1 atrasada': (l) => l.hubStatsOverdueCount(1),
-      '2 atrasadas': (l) => l.hubStatsOverdueCount(2),
       '1 parte · 5 € por parte': (l) =>
           l.expenseCreationSplitSharesPerShare(1, '5 €'),
     },

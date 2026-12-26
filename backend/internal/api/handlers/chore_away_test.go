@@ -118,7 +118,8 @@ func TestChoreAway_NextUpIsWhoTakesTheTurn(t *testing.T) {
 				assert.Equal(t, *said, *c.NextAssigneeUserID, frequency)
 			}
 		}
-		w.post(t, "/api/v1/chores/"+chore.ID.String()+"/complete")
+		// Done by whoever's turn it is: a housemate covering would swap.
+		w.as(w.member(w.holder(t, chore))).post(t, "/api/v1/chores/"+chore.ID.String()+"/complete")
 		assert.Equal(t, *said, w.details(t, chore.ID).PendingAssignment.UserID, frequency)
 		_, err := testDB.Exec(context.Background(), "DELETE FROM member_away")
 		require.NoError(t, err)

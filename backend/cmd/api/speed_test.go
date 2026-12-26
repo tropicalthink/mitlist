@@ -355,7 +355,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	get("/recurring-expenses", inG+page)
 	get("/recurring-expenses/{id}", "")
 	get("/chores", inG+page)
-	get("/chores/current", inG+"&limit=100&offset=0&due_soon_days=7&include=handoffs")
+	get("/chores/current", inG+"&limit=100&offset=0&due_soon_days=7&include=handoffs,plan")
 	get("/chores/load", inG+"&days=30")
 	get("/chores/away", inG+"&include=ended")
 	get("/chores/{id}", "")
@@ -592,6 +592,7 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	add("POST /chores/{id}/complete", "", is(map[string]any{}), newChore)
 	add("POST /chores/{id}/undo", "", nil, func() { newChore(); make1("POST", "/chores/"+h.ids["chore"]+"/complete", map[string]any{}, h.ownerTok) })
 	add("POST /chores/{id}/skip", "", is(map[string]any{"skip_reason": "away"}), newChore)
+	add("POST /chores/{id}/offer", "", is(map[string]any{"kind": "put_away", "yes": false}), newChore)
 	add("POST /chores/{id}/rotate", "", is(map[string]any{}), func() {
 		newChore()
 		_, err := r.pool.Exec(context.Background(), "DELETE FROM chore_assignments WHERE chore_id = $1", h.ids["chore"])

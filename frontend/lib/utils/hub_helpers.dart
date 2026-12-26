@@ -184,20 +184,6 @@ String relativeDay(DateTime t, AppLocalizations l10n, {DateTime? now}) {
   return DateFormat.MMMd(l10n.localeName).format(local);
 }
 
-/// Compact "when did this happen" for the chores ledger: just now → 5h ago
-/// → yesterday (the calendar day before) → Jul 4.
-String choreLedgerWhen(AppLocalizations l10n, DateTime at, {DateTime? now}) {
-  final current = now ?? DateTime.now();
-  final diff = current.difference(at);
-  if (diff.inMinutes < 60) return l10n.choreLedgerJustNow;
-  final days = daysBetween(at.toLocal(), current);
-  if (diff.inHours < 24 || days <= 0) {
-    return l10n.choreLedgerHoursAgo(diff.inHours);
-  }
-  if (days == 1) return l10n.choreLedgerYesterday;
-  return DateFormat.MMMd().format(at);
-}
-
 String formatUserLabel(String id, String? currentUserId, AppLocalizations l10n,
     {String? name}) {
   if (id.isNotEmpty && id == currentUserId) return l10n.activityYou;

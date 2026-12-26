@@ -69,10 +69,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonSkip": "Overslaan",
-  "@commonSkip": {
-    "description": "Generic skip button"
-  },
   "commonChange": "Wijzigen",
   "@commonChange": {
     "description": "Generic change/switch action"
@@ -299,14 +295,6 @@
   "@choreAddAChore": {
     "description": "CTA button to add first chore"
   },
-  "choreSectionOverdue": "Te laat",
-  "@choreSectionOverdue": {
-    "description": "Section header for overdue chores"
-  },
-  "choreSectionToday": "Vandaag",
-  "@choreSectionToday": {
-    "description": "Section header for today's chores"
-  },
   "choreSectionThisWeek": "Deze week",
   "@choreSectionThisWeek": {
     "description": "Section header for this week's chores"
@@ -314,10 +302,6 @@
   "choreSectionLater": "Later",
   "@choreSectionLater": {
     "description": "Section header for future chores"
-  },
-  "choreNothingOnYou": "Nu niets voor jou",
-  "@choreNothingOnYou": {
-    "description": "Empty state when user has no assigned chores"
   },
   "choreDoneSnackbar": "{choreTitle} gedaan",
   "@choreDoneSnackbar": {
@@ -353,10 +337,6 @@
   "@choreFailedUndo": {
     "description": "Error snackbar when undoing chore fails"
   },
-  "choreFailedSkip": "Klusje kon niet worden overgeslagen. Probeer het opnieuw.",
-  "@choreFailedSkip": {
-    "description": "Error snackbar when skipping chore fails"
-  },
   "choreFailedUpdateSubtask": "Subtaak kon niet worden bijgewerkt. Probeer het opnieuw.",
   "@choreFailedUpdateSubtask": {
     "description": "Error snackbar when subtask update fails"
@@ -368,14 +348,6 @@
   "choreCreateListFirst": "Maak eerst een boodschappenlijst.",
   "@choreCreateListFirst": {
     "description": "Snackbar when trying to add supplies without a list"
-  },
-  "choreAddSuppliesToList": "Benodigdheden aan lijst toevoegen",
-  "@choreAddSuppliesToList": {
-    "description": "Dialog title for adding supplies"
-  },
-  "choreSuppliesAdded": "Benodigdheden aan lijst toegevoegd",
-  "@choreSuppliesAdded": {
-    "description": "Snackbar when supplies are added to a list"
   },
   "choreFailedAddSupplies": "Benodigdheden toevoegen mislukt. Probeer het opnieuw.",
   "@choreFailedAddSupplies": {
@@ -389,94 +361,12 @@
   "@choreStatusDone": {
     "description": "Chore status label: completed"
   },
-  "choreStatusOverdue": "Te laat",
-  "@choreStatusOverdue": {
-    "description": "Chore status label: overdue"
-  },
-  "choreStatusDueToday": "Vandaag te doen",
-  "@choreStatusDueToday": {
-    "description": "Chore status label: due today"
-  },
-  "choreStatusDueSoon": "Binnenkort te doen",
-  "@choreStatusDueSoon": {
-    "description": "Chore status label: due soon"
-  },
-  "choreStatusScheduled": "Ingepland",
-  "@choreStatusScheduled": {
-    "description": "Chore status label: scheduled"
-  },
-  "choreStatusPending": "In afwachting",
-  "@choreStatusPending": {
-    "description": "Chore status label: pending"
-  },
   "choreYourTurn": "Jouw beurt",
   "@choreYourTurn": {
     "description": "Label when it's the current user's turn"
   },
   "choreSomeonesTurn": "{name} is aan de beurt",
   "choreRefreshFailed": "Vernieuwen lukte niet. Je ziet de opgeslagen klusjes.",
-  "choreYoureClear": "Nu niets te doen",
-  "@choreYoureClear": {
-    "description": "Hero text when user has no active chores"
-  },
-  "choreHeroDescSingular": "{count} klusje wacht op je.",
-  "@choreHeroDescSingular": {
-    "description": "Hero description for 1 chore due",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreHeroDescPlural": "{count} klusjes wachten op je.",
-  "@choreHeroDescPlural": {
-    "description": "Hero description for multiple chores due",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreMeLabel": "Ik ({count})",
-  "@choreMeLabel": {
-    "description": "Filter chip for user's own chores",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreEveryoneLabel": "Iedereen ({count})",
-  "@choreEveryoneLabel": {
-    "description": "Filter chip for all household chores",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreHowItSplits": "Zo is het verdeeld",
-  "@choreHowItSplits": {
-    "description": "Fairness strip header text"
-  },
-  "choreHouseOverdue": "{count, plural, =1{{count} klusje te laat in huis} other{{count} klusjes te laat in huis}}",
-  "@choreHouseOverdue": {
-    "description": "House-wide verdict in the hero counting overdue chores across all members",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreNextInRotation": "daarna {name}",
-  "@choreNextInRotation": {
-    "description": "Who the turn passes to after the current assignee, shown on rotating chores",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "choreSupplySingular": "{count} benodigdheid",
   "@choreSupplySingular": {
     "description": "Supply count label (1)",
@@ -528,15 +418,6 @@
   "choreEveryWeeks": "{count, plural, =1{Elke week} other{Om de {count} weken}}",
   "choreEveryMonths": "{count, plural, =1{Elke maand} other{Om de {count} maanden}}",
   "choreEveryYears": "{count, plural, =1{Elk jaar} other{Om de {count} jaar}}",
-  "choreMarkNotDone": "Markeer {title} als niet gedaan",
-  "@choreMarkNotDone": {
-    "description": "Semantics: toggle chore undone",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "choreMarkDone": "Markeer {title} als gedaan",
   "@choreMarkDone": {
     "description": "Semantics: toggle chore done",
@@ -545,22 +426,6 @@
         "type": "String"
       }
     }
-  },
-  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{Het ene open klusje is niet van jou} other{Geen van de {total} open klusjes is van jou}}} =1{{my} van {total, plural, =1{{total} open klusje} other{de {total} open klusjes}} is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
-  "@choreCarryingShare": {
-    "description": "Share of open chores",
-    "placeholders": {
-      "my": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      }
-    }
-  },
-  "choreNothingShare": "Nu niets voor jou",
-  "@choreNothingShare": {
-    "description": "Share label when no chores"
   },
   "choreCreationTitle": "Klusje toevoegen",
   "@choreCreationTitle": {
@@ -579,76 +444,11 @@
     "description": "Input hint for chore name"
   },
   "choreCreationZoneLabel": "Zone",
-  "choreCreationZoneNone": "Geen zone",
   "choreCreationZoneManageHint": "Houd een zone ingedrukt om hem te verwijderen",
   "choreCreationRemoveZoneTitle": "Zone verwijderen?",
   "choreCreationRemoveZoneBody": "{zone} wordt niet meer aangeboden bij een nieuw klusje. Klusjes die al in deze zone staan, houden hem.",
   "@choreCreationZoneLabel": {
     "description": "Label for zone selector"
-  },
-  "choreCreationRepeatsLabel": "Herhaalt",
-  "@choreCreationRepeatsLabel": {
-    "description": "Label for recurrence selector"
-  },
-  "choreCreationRecurrenceNone": "Geen",
-  "@choreCreationRecurrenceNone": {
-    "description": "No recurrence option"
-  },
-  "choreCreationRecurrenceHourly": "Elk uur",
-  "@choreCreationRecurrenceHourly": {
-    "description": "Hourly recurrence option"
-  },
-  "choreCreationRecurrenceDaily": "Dagelijks",
-  "@choreCreationRecurrenceDaily": {
-    "description": "Daily recurrence option"
-  },
-  "choreCreationRecurrenceWeekly": "Wekelijks",
-  "@choreCreationRecurrenceWeekly": {
-    "description": "Weekly recurrence option"
-  },
-  "choreCreationRecurrenceMonthly": "Maandelijks",
-  "@choreCreationRecurrenceMonthly": {
-    "description": "Monthly recurrence option"
-  },
-  "choreCreationRecurrenceYearly": "Jaarlijks",
-  "@choreCreationRecurrenceYearly": {
-    "description": "Yearly recurrence option"
-  },
-  "choreCreationRecurrenceAdaptive": "Adaptief",
-  "@choreCreationRecurrenceAdaptive": {
-    "description": "Adaptive recurrence option"
-  },
-  "choreCreationHintNone": "Een eenmalig klusje. Het komt niet vanzelf terug.",
-  "@choreCreationHintNone": {
-    "description": "Description of no recurrence"
-  },
-  "choreCreationHintHourly": "Komt terug na het aantal uren dat je instelt.",
-  "@choreCreationHintHourly": {
-    "description": "Description of hourly recurrence"
-  },
-  "choreCreationHintDaily": "Komt terug na het aantal dagen dat je instelt.",
-  "@choreCreationHintDaily": {
-    "description": "Description of daily recurrence"
-  },
-  "choreCreationHintWeekly": "Komt elke week terug op de dagen die je kiest.",
-  "@choreCreationHintWeekly": {
-    "description": "Description of weekly recurrence"
-  },
-  "choreCreationHintMonthly": "Komt maandelijks terug op dezelfde datum.",
-  "@choreCreationHintMonthly": {
-    "description": "Description of monthly recurrence"
-  },
-  "choreCreationHintYearly": "Komt jaarlijks terug op dezelfde datum.",
-  "@choreCreationHintYearly": {
-    "description": "Description of yearly recurrence"
-  },
-  "choreCreationHintAdaptive": "Komt terug op basis van wanneer het voor het laatst is gedaan, niet op vaste data.",
-  "@choreCreationHintAdaptive": {
-    "description": "Description of adaptive recurrence"
-  },
-  "choreCreationIntervalHint": "1",
-  "@choreCreationIntervalHint": {
-    "description": "Default interval value hint"
   },
   "choreCreationMoreOptions": "Meer opties",
   "@choreCreationMoreOptions": {
@@ -689,10 +489,6 @@
   "choreCreationAssignHintRandom": "Kiest elke keer willekeurig iemand.",
   "@choreCreationAssignHintRandom": {
     "description": "Description of random assignment"
-  },
-  "choreCreationAssignHintNone": "Wordt aan niemand toegewezen. Iedereen in het huishouden kan het oppakken.",
-  "@choreCreationAssignHintNone": {
-    "description": "Description of no-assignee option"
   },
   "choreCreationLogWhenDone": "Noteren wanneer gedaan, niet afvinken",
   "@choreCreationLogWhenDone": {
@@ -750,38 +546,6 @@
   "@choreDaySun": {
     "description": "Sunday abbreviation"
   },
-  "choreDetailTitle": "Klusje",
-  "@choreDetailTitle": {
-    "description": "Bottom sheet title for chore detail"
-  },
-  "choreDetailAssignee": "Wie is aan de beurt",
-  "@choreDetailAssignee": {
-    "description": "Detail row: assigned to"
-  },
-  "choreDetailNextUp": "Daarna",
-  "@choreDetailNextUp": {
-    "description": "Detail row: who the turn passes to after the current assignee"
-  },
-  "choreDetailDue": "Te doen op",
-  "@choreDetailDue": {
-    "description": "Detail row: due date"
-  },
-  "choreDetailTracked": "Aantal keer gedaan",
-  "@choreDetailTracked": {
-    "description": "Detail row: tracking info"
-  },
-  "choreDetailLastDone": "Laatst gedaan",
-  "@choreDetailLastDone": {
-    "description": "Detail row: last completed"
-  },
-  "choreDetailLastBy": "Laatst door",
-  "@choreDetailLastBy": {
-    "description": "Detail row: last completed by"
-  },
-  "choreDetailAverage": "Gemiddeld",
-  "@choreDetailAverage": {
-    "description": "Detail row: average interval"
-  },
   "choreDetailSubtasks": "Subtaken",
   "@choreDetailSubtasks": {
     "description": "Section header for subtasks"
@@ -794,33 +558,13 @@
   "@choreDetailSupplies": {
     "description": "Section header for supplies"
   },
-  "choreDetailAddSuppliesToList": "Benodigdheden aan lijst toevoegen",
-  "@choreDetailAddSuppliesToList": {
-    "description": "Button to add supplies to a shopping list"
-  },
   "choreDetailMarkDone": "Markeren als gedaan",
   "@choreDetailMarkDone": {
     "description": "Button to mark chore as done"
   },
-  "choreDetailMoveToTomorrow": "Verplaatsen naar morgen",
-  "@choreDetailMoveToTomorrow": {
-    "description": "Button to reschedule for tomorrow"
-  },
   "choreDetailUndoLast": "Laatste beurt ongedaan maken",
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
-  },
-  "choreDetailSkipTitle": "Klusje overslaan",
-  "@choreDetailSkipTitle": {
-    "description": "Dialog title for skipping a chore"
-  },
-  "choreDetailSkipReason": "Reden (optioneel)",
-  "@choreDetailSkipReason": {
-    "description": "Optional skip reason input label"
-  },
-  "choreDetailSkipReasonHint": "bijv. Deze week weg",
-  "@choreDetailSkipReasonHint": {
-    "description": "Placeholder for skip reason"
   },
   "choreDetailDeleteTitleDialog": "Klusje verwijderen",
   "@choreDetailDeleteTitleDialog": {
@@ -841,19 +585,6 @@
   "choreDetailSubtaskMarkDone": "Subtaak markeren als gedaan",
   "@choreDetailSubtaskMarkDone": {
     "description": "Toggle subtask to done"
-  },
-  "choreLoadTitle": "Wie doet de klusjes",
-  "@choreLoadTitle": {
-    "description": "Bottom sheet title for chore load/fairness view"
-  },
-  "choreLoadEmpty": "Er zijn nog geen klusjes voltooid in de afgelopen {days} dagen. Zodra mensen dingen beginnen af te vinken, verschijnt de verdeling hier.",
-  "@choreLoadEmpty": {
-    "description": "Empty state for chore load when no data",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
   },
   "recipeAppBarTitle": "Keuken",
   "@recipeAppBarTitle": {
@@ -5123,27 +4854,12 @@
   "billingProcessing": "Je aankoop wordt verwerkt...",
   "billingPurchased": "Premium is actief. Bedankt.",
   "billingRestore": "Aankopen herstellen",
-  "choreBackOnDate": "terug op {date}",
-  "choreDetailRhythm": "Herhaalt",
-  "choreDoneBackSnackbar": "{choreTitle} gedaan, terug op {date}",
-  "choreDoneNextSnackbar": "{choreTitle} gedaan. Volgende: {name}, {date}",
-  "choreSkippedSnackbar": "{choreTitle} overgeslagen",
-  "choreSkippedNextSnackbar": "{choreTitle} overgeslagen. Volgende: {name}",
   "choreMovedToTomorrowSnackbar": "{choreTitle} verplaatst naar morgen",
   "choreUndoneSnackbar": "{choreTitle} staat weer open",
-  "choreDoneRecently": "Onlangs gedaan",
-  "choreLedgerDoneBy": "{who} · {when}",
-  "choreLedgerHoursAgo": "{count} u geleden",
-  "choreLedgerJustNow": "zojuist",
   "choreLedgerSomeone": "Iemand",
-  "choreLedgerYesterday": "gisteren",
-  "choreLedgerYou": "Jij",
-  "choreLoadSummary": "{count, plural, =1{{count} klusje gedaan} other{{count} klusjes gedaan}} in de afgelopen {days} dagen",
-  "choreUpForGrabs": "Voor het oprapen",
   "choreWhoAlways": "Altijd {name}",
   "choreWhoAmongSelected": "Wisselt tussen de {count} mensen die je koos.",
   "choreWhoEveryone": "Iedereen",
-  "choreWhoNoOne": "Niemand",
   "choreWhoOrderLabel": "Volgorde",
   "expenseCategoryDining": "Uit eten",
   "expenseCategoryEntertainment": "Vrije tijd",
@@ -5233,11 +4949,7 @@
   "notifPrefDeviceOffTitle": "Meldingen staan uit op dit apparaat",
   "notifPrefDeviceOffBody": "De instellingen per huishouden hieronder werken pas als dit apparaat meldingen mag tonen.",
   "notifPrefDeviceOffAction": "Inschakelen",
-  "choreDetailZone": "Zone",
   "choreZoneAll": "Alle zones",
-  "choreZoneEmpty": "Niets in {zone}",
-  "choreZoneEmptyDesc": "Geen open klusjes in deze zone.",
-  "choreZoneShowAll": "Alle zones tonen",
   "outboxOpAddItemAmount": "Hoeveelheid toevoegen",
   "outboxOpClearItems": "Lijst leegmaken",
   "outboxOpClearCheckedItems": "Afgevinkte items wissen",
@@ -5291,7 +5003,6 @@
   "shortcutScan": "Scannen",
   "shortcutLogExpense": "Uitgave toevoegen",
   "shortcutChoresToday": "Klusjes vandaag",
-  "hubStatsOverdueCount": "{count} te laat",
   "hubStatsNothingOnYou": "Niets voor jou",
   "hubBalanceYouOwe": "Je bent {amount} schuldig",
   "hubBalanceSettledUp": "Alles verrekend",
@@ -5310,19 +5021,12 @@
   "mealPlanImportRecipe": "Importeren via een link",
   "calendarLongPressHint": "Houd in de maandweergave een dag ingedrukt om er iets aan toe te voegen.",
   "emptyStateSuggestionsTitle": "Of begin met een van deze",
-  "choreLedgerDoneFor": "{who} · voor {name} · {when}",
-  "choreLedgerDoneForYou": "{who} · voor jou · {when}",
   "choreGuessedFromName": "Uit de naam: {what}",
-  "choreSplitLine": "Afgelopen 30 dagen: {people}",
   "choreEffortLabel": "Moeite",
   "choreEffortQuick": "Snel",
   "choreEffortMedium": "Gemiddeld",
   "choreEffortBig": "Groot",
-  "choreSplitLinePoints": "Afgelopen 30 dagen, in punten: {people}",
   "choreMorePeople": "nog {count}",
-  "choreLoadPoints": "{points, plural, =1{1 punt} other{{points} punten}}",
-  "choreLoadChores": "{count, plural, =1{1 klusje} other{{count} klusjes}}",
-  "choreLoadPointsExplained": "Punten wegen elk klusje naar moeite: snel 1, gemiddeld 2, groot 3.",
   "choreAwayMenu": "Ik ben weg…",
   "choreAwayPickerTitle": "Wanneer ben je weg?",
   "choreAwaySaved": "Je beurten in die tijd gaan naar je huisgenoten",
@@ -5341,7 +5045,6 @@
   "needsYouKindList": "Lijst",
   "needsYouKindReminder": "Herinnering",
   "needsYouDueToday": "Vandaag",
-  "needsYouOverdueDays": "{days, plural, =1{{days} dag te laat} other{{days} dagen te laat}}",
   "needsYouReminderAt": "Vandaag om {time}",
   "needsYouSettle": "Verrekenen",
   "needsYouOpen": "Openen",
@@ -5760,6 +5463,80 @@
   "choreStarterIntro": "Vink aan wat jullie huis nodig heeft. Iedereen is om de beurt, verspreid over de week, en je kunt alles later aanpassen.",
   "choreStarterAdd": "{count, plural, =1{1 klusje toevoegen} other{{count} klusjes toevoegen}}",
   "choreStarterAdded": "{count, plural, =1{1 klusje toegevoegd} other{{count} klusjes toegevoegd}}",
+  "choreAnyoneTitle": "Wie eraan toekomt",
+  "choreDoneLatelyTitle": "Laatst gedaan",
+  "choreComingTitle": "Binnenkort",
+  "choreWhenNeeded": "Als het nodig is",
+  "chorePutAwayTitle": "Weggelegd",
+  "choreNothingToday": "Vandaag niets voor jou",
+  "choreNothingTodayNext": "Hierna voor jou: {chore}, {day}",
+  "choreLastDoneBy": "{days, plural, =0{Vandaag door {name}} =1{Gisteren door {name}} other{{days} dagen geleden door {name}}}",
+  "choreLastDoneByWeeks": "{weeks, plural, =1{Een week geleden door {name}} other{{weeks} weken geleden door {name}}}",
+  "choreLastDoneByLong": "Een tijd geleden door {name}",
+  "choreLastDoneYou": "{days, plural, =0{Vandaag door jou} =1{Gisteren door jou} other{{days} dagen geleden door jou}}",
+  "choreLastDoneYouWeeks": "{weeks, plural, =1{Een week geleden door jou} other{{weeks} weken geleden door jou}}",
+  "choreLastDoneYouLong": "Een tijd geleden door jou",
+  "choreNotDoneYet": "Nog niet gedaan",
+  "choreWhyAlwaysYou": "Deze is altijd voor jou.",
+  "choreWhyAlways": "{name} doet deze altijd.",
+  "choreWhyRoundYou": "Om de beurt. {name} deed het de vorige keer, nu jij.",
+  "choreWhyRoundYouPlain": "Om de beurt, en nu ben jij.",
+  "choreWhyRound": "Om de beurt, en nu is het {name}.",
+  "choreWhyLeastYou": "Hij gaat naar wie het laatst het minst te doen had. Dit keer ben jij dat.",
+  "choreWhyLeast": "Hij gaat naar wie het laatst het minst te doen had. Dit keer is dat {name}.",
+  "choreWhyLotYou": "Het lot beslist, en het viel op jou.",
+  "choreWhyLot": "Het lot beslist, en het viel op {name}.",
+  "choreWhyGivenYou": "{name} was aan de beurt, nu jij.",
+  "choreWhyGiven": "{from} was aan de beurt, nu {name}.",
+  "choreWhyTakenYou": "Jij nam deze beurt over van {name}.",
+  "choreWhyNobody": "Van niemand in het bijzonder. Wie even tijd heeft.",
+  "choreWhyWaiting": "Het wacht al even, dus wie eraan toekomt doet het.",
+  "choreTurnNotToday": "Vandaag niet?",
+  "choreTurnTomorrow": "Morgen",
+  "choreTurnNextTime": "Dit keer niet",
+  "choreTurnDidItBy": "{name} deed het",
+  "choreTurnTakesBy": "{name} neemt het over",
+  "choreTurnTake": "Ik neem het over",
+  "choreTurnPlanLabel": "Plan",
+  "chorePutAwayAction": "Wegleggen",
+  "choreTakeUpAction": "Weer oppakken",
+  "chorePutAwayWhy": "Voorlopig weggelegd. Niemand is aan de beurt tot jullie hem weer oppakken.",
+  "choreToastGiven": "{chore}: {name} neemt het over",
+  "choreToastTaken": "{chore}: jij neemt het over",
+  "choreToastMoved": "{chore}: {day}",
+  "choreToastPutAway": "{chore} is weggelegd",
+  "choreToastTakenUp": "{chore} staat weer in het plan",
+  "choreToastDoneBy": "{chore}: gedaan door {name}",
+  "choreSuppliesRunOut": "Iets op? Tik erop en het staat op de lijst.",
+  "choreSupplyAdded": "{supply} staat op {list}",
+  "chorePiledUp": "{count, plural, =1{1 klusje wacht al even.} other{{count} klusjes wachten al even.}}",
+  "choreStartAgain": "Opnieuw beginnen vanaf vandaag",
+  "choreStartedAgain": "Verdeeld over de komende dagen",
+  "choreOfferRhythm": "{days, plural, =1{{chore}: de laatste tijd ongeveer elke dag gedaan.} other{{chore}: de laatste tijd ongeveer om de {days} dagen gedaan.}}",
+  "choreOfferWeekday": "{times, plural, =1{{chore}: de vorige keer op een {day} gedaan.} other{{chore}: de laatste {times} keer op een {day} gedaan.}}",
+  "choreOfferWeekdayYes": "Naar {day}",
+  "choreOfferMine": "{times, plural, =1{{chore}: jij deed het de vorige keer.} other{{chore}: jij deed het de laatste {times} keer.}}",
+  "choreOfferMineYes": "Altijd ik",
+  "choreOfferPutAway": "{weeks, plural, =1{{chore}: al een week heeft niemand het nodig gehad.} other{{chore}: al {weeks} weken heeft niemand het nodig gehad.}}",
+  "choreOfferNo": "Zo laten",
+  "choreOfferTaken": "{chore}: plan gewijzigd",
+  "choreWeeksTitle": "De laatste vier weken",
+  "choreWeeksThis": "Deze week",
+  "choreWeeksEmpty": "Nog niets. Wat gedaan is komt hier te staan, met wie het deed.",
+  "choreHowOften": "Hoe vaak",
+  "choreOtherRhythm": "Ander ritme",
+  "choreWhichDay": "Dag",
+  "choreCollectionDay": "Buiten zetten op",
+  "choreDidTimes": "{chore} ×{times}",
+  "choreWhyGivenAway": "Jij was aan de beurt, nu is het {name}.",
+  "choreAxisWeeks": "{weeks, plural, =1{1 week geleden} other{{weeks} weken geleden}}",
+  "choreAxisToday": "vandaag",
+  "choreShowAll": "Toon alle {count}",
+  "choreTurnOtherDay": "Andere dag?",
+  "choreAroundTitle": "In huis",
+  "choreGiveTo": "Geef door aan",
+  "choreDoneByOther": "Al gedaan door",
+  "choreEveryHowMany": "Om de hoeveel",
   "expenseEditTitle": "Uitgave bewerken",
   "expenseEditAction": "Bewerken",
   "expenseEditSaved": "Uitgave bijgewerkt",
@@ -6130,9 +5907,6 @@
   "momentTripFinishedNoTotal": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding.} other{{count} dingen.}}",
   "momentScanAdded": "{count, plural, =1{Eén ding staat nu op {list}.} other{{count} dingen staan nu op {list}.}}",
   "momentTickedBy": "{item}, afgevinkt door {name}",
-  "momentChoreNext": "Hierna: {name}, {day}",
-  "momentChoreNextYou": "Hierna: jij, {day}",
-  "momentChoreNextDay": "Volgende keer: {day}",
   "momentDayToday": "vandaag",
   "momentDayTomorrow": "morgen",
   "momentChoresWeekDone": "Deze week is alles gedaan.",
