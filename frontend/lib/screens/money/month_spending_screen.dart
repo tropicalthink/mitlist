@@ -16,10 +16,10 @@ import '../../utils/format_currency.dart';
 import '../../moments/moment_director.dart';
 import '../../utils/month_spending.dart';
 import '../../widgets/app_divider.dart';
-import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/silent_failure.dart';
+import '../../widgets/period_bar.dart';
 
 /// What the household spent in a month, by category, against the month
 /// before. A tap on a category shows its expenses in place. Reads the
@@ -191,37 +191,12 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: MitlistSpacing.xl),
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.xs),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.monthSpendingPrevious,
-                  icon: const AppIcon(name: 'chevronLeft'),
-                  onPressed: () => _moveMonth(-1),
-                ),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      monthLabel,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.monthSpendingNext,
-                  icon: AppIcon(
-                    name: 'chevronRight',
-                    color: atThisMonth ? scheme.outlineVariant : null,
-                  ),
-                  onPressed: atThisMonth ? null : () => _moveMonth(1),
-                ),
-              ],
-            ),
+          PeriodBar(
+            label: monthLabel,
+            previousTooltip: l10n.monthSpendingPrevious,
+            nextTooltip: l10n.monthSpendingNext,
+            onPrevious: () => _moveMonth(-1),
+            onNext: atThisMonth ? null : () => _moveMonth(1),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(MitlistSpacing.md,

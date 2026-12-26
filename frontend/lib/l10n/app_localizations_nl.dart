@@ -2083,9 +2083,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get calendarDayMenuHint => 'Opent dagopties';
 
   @override
-  String get calendarNothingPlanned => 'Niets gepland';
-
-  @override
   String get calendarNothingAhead => 'Nog niets gepland';
 
   @override
@@ -2280,11 +2277,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calendarCreateHousehold => 'Huishouden aanmaken';
-
-  @override
-  String calendarWeekHeader(String weekStart, String weekEnd) {
-    return '$weekStart – $weekEnd';
-  }
 
   @override
   String calendarMonthHeader(String month, num year) {
@@ -7352,7 +7344,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get calendarWhosAroundNotSharing => 'Deelt geen agenda';
+  String get calendarWhosAroundNotSharing => 'Niets bekend';
 
   @override
   String get calendarWhosAroundEveningAll => 'Iedereen is de hele avond vrij';
@@ -8626,8 +8618,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count anderen delen geen agenda',
-      one: '1 ander deelt geen agenda',
+      other: 'Van $count anderen is niets bekend',
+      one: 'Van 1 ander is niets bekend',
     );
     return '$_temp0';
   }

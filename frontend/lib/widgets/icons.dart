@@ -24,6 +24,7 @@ class AppIcons {
   static const IconData shoppingCart = Icons.shopping_cart;
   static const IconData userCircle = Icons.account_circle;
   static const IconData userGroup = Icons.group;
+  static const IconData userGroupOutline = Icons.group_outlined;
   static const IconData home = Icons.home;
   static const IconData cog6Tooth = Icons.settings;
   static const IconData calendarDays = Icons.calendar_month;
@@ -210,6 +211,7 @@ class AppIcons {
       'shoppingCart' => shoppingCart,
       'userCircle' => userCircle,
       'userGroup' => userGroup,
+      'userGroupOutline' => userGroupOutline,
       'home' => home,
       'cog6Tooth' => cog6Tooth,
       'calendarDays' => calendarDays,

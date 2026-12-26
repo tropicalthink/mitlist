@@ -71,6 +71,8 @@ import '../../widgets/spinner.dart';
 import '../../widgets/app_refresh.dart';
 import '../../widgets/recipe_row.dart';
 import '../../utils/recipe_minutes.dart';
+import '../../widgets/week_day_head.dart';
+import '../../widgets/period_bar.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -1272,20 +1274,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
     }
   }
 
-  /// "Dec 10 – Dec 16", with the year only when no day of the week is in
-  /// this one.
-  static String _weekLabel(DateTime start, DateTime end, String locale) {
-    final thisYear = DateTime.now().year;
-    final format = start.year == thisYear || end.year == thisYear
-        ? DateFormat.MMMd(locale)
-        : DateFormat.yMMMd(locale);
-    return '${format.format(start)} \u2013 ${format.format(end)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
     final weekEnd = addDays(_weekStart, 6);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final groupId = _resolvedGroupId;
@@ -1349,35 +1340,12 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> with OnScreen {
         ready: !_isLoading,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.xs, vertical: MitlistSpacing.xs),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const AppIcon(name: 'chevronLeft'),
-                    tooltip: l10n.mealPlanPreviousWeek,
-                    onPressed: _prevWeek,
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        _weekLabel(_weekStart, weekEnd, locale),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const AppIcon(name: 'chevronRight'),
-                    tooltip: l10n.mealPlanNextWeek,
-                    onPressed: _nextWeek,
-                  ),
-                ],
-              ),
+            PeriodBar(
+              label: PeriodBar.week(_weekStart, weekEnd, locale),
+              previousTooltip: l10n.mealPlanPreviousWeek,
+              nextTooltip: l10n.mealPlanNextWeek,
+              onPrevious: _prevWeek,
+              onNext: _nextWeek,
             ),
             // The week's two actions side by side, each on its own line when
             // they do not fit (German): shopping is reachable without
@@ -1638,12 +1606,8 @@ class _DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final now = DateTime.now();
-    final isToday =
-        now.year == date.year && now.month == date.month && now.day == date.day;
     // From today back a meal can be marked cooked.
     final past = !date.isAfter(now);
     final free = slots.where((s) => !plans.any((p) => p.slot == s)).toList();
@@ -1651,82 +1615,6 @@ class _DayCard extends StatelessWidget {
     final homeLine = dinner == null || dinner.away.isEmpty
         ? null
         : mealHomeLine(dinner, nameOf, l10n);
-
-    final weekday = DateFormat.EEEE(locale).format(date);
-    final dayOfMonth = DateFormat.MMMd(locale).format(date);
-
-    // The day, then its date after it in quieter type; who is home under
-    // that. Every day starts the same way, planned or not.
-    final dayLine = Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(
-          child: Semantics(
-            header: true,
-            child: Text(
-              weekday,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: isToday ? MitlistTones.of(context).primaryText : null,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
-        Text(
-          dayOfMonth,
-          maxLines: 1,
-          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-        ),
-      ],
-    );
-
-    final addKey =
-        ValueKey('meal-plan-add-${date.year}-${date.month}-${date.day}');
-    final head = Row(
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              dayLine,
-              if (homeLine != null)
-                Text(
-                  homeLine,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-            ],
-          ),
-        ),
-        if (plans.isNotEmpty && free.isNotEmpty)
-          IconButton(
-            key: addKey,
-            icon: AppIcon(
-                name: 'plus',
-                size: MitlistSpacing.space5,
-                color: scheme.onSurfaceVariant),
-            tooltip: l10n.mealPlanAddMeal,
-            onPressed: () => onAdd(free),
-          )
-        else if (plans.isEmpty)
-          SizedBox.square(
-            dimension: MitlistSpacing.space12,
-            child: Center(
-              child: AppIcon(
-                  name: 'plus',
-                  size: MitlistSpacing.space5,
-                  color: scheme.onSurfaceVariant),
-            ),
-          ),
-      ],
-    );
 
     // A day with nothing planned is one line, pressed anywhere to plan it; a
     // day with meals has them under it.
@@ -1738,17 +1626,15 @@ class _DayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (plans.isEmpty)
-            AppTap(
-              key: addKey,
-              ink: true,
-              label: '${l10n.mealPlanAddMeal}, $weekday, $dayOfMonth',
-              hint: homeLine,
-              onTap: () => onAdd(free),
-              child: head,
-            )
-          else
-            head,
+          WeekDayHead(
+            date: date,
+            about: homeLine,
+            addKey: ValueKey(
+                'meal-plan-add-${date.year}-${date.month}-${date.day}'),
+            addLabel: l10n.mealPlanAddMeal,
+            onAdd: free.isEmpty ? null : () => onAdd(free),
+            wholeLineAdds: plans.isEmpty,
+          ),
           if (offer case final offer?) offer,
           for (final slot in slots)
             for (final plan in plans.where((p) => p.slot == slot))

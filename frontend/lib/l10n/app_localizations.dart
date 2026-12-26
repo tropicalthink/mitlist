@@ -3338,12 +3338,6 @@ abstract class AppLocalizations {
   /// **'Opens day options'**
   String get calendarDayMenuHint;
 
-  /// Empty day text
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing planned'**
-  String get calendarNothingPlanned;
-
   /// Empty state when no events ahead
   ///
   /// In en, this message translates to:
@@ -3589,12 +3583,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create household'**
   String get calendarCreateHousehold;
-
-  /// Week range header
-  ///
-  /// In en, this message translates to:
-  /// **'{weekStart} – {weekEnd}'**
-  String calendarWeekHeader(String weekStart, String weekEnd);
 
   /// Month header label
   ///
@@ -11828,7 +11816,7 @@ abstract class AppLocalizations {
   /// Who's around: member who shares no calendar
   ///
   /// In en, this message translates to:
-  /// **'Doesn\'t share a calendar'**
+  /// **'Nothing known'**
   String get calendarWhosAroundNotSharing;
 
   /// Household summary: everyone free 18-23h
@@ -13472,7 +13460,7 @@ abstract class AppLocalizations {
   /// Line under a big household's who's around card, in place of a row for each person who shares no calendar
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 more doesn\'t share a calendar} other{{count} more don\'t share a calendar}}'**
+  /// **'{count, plural, =1{Nothing known about 1 more} other{Nothing known about {count} more}}'**
   String calendarWhosAroundOthersNotSharing(int count);
 
   /// Weekly summary in words (plans/067)

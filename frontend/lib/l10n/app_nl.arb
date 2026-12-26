@@ -2009,10 +2009,6 @@
       }
     }
   },
-  "calendarNothingPlanned": "Niets gepland",
-  "@calendarNothingPlanned": {
-    "description": "Empty day text"
-  },
   "calendarNothingAhead": "Nog niets gepland",
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
@@ -2097,18 +2093,6 @@
   "calendarCreateHousehold": "Huishouden aanmaken",
   "@calendarCreateHousehold": {
     "description": "CTA to create household"
-  },
-  "calendarWeekHeader": "{weekStart} – {weekEnd}",
-  "@calendarWeekHeader": {
-    "description": "Week range header",
-    "placeholders": {
-      "weekStart": {
-        "type": "String"
-      },
-      "weekEnd": {
-        "type": "String"
-      }
-    }
   },
   "calendarMonthHeader": "{month} {year}",
   "@calendarMonthHeader": {
@@ -5208,7 +5192,7 @@
   "calendarWhosAroundFreeFrom": "Vrij vanaf {time}",
   "calendarWhosAroundBusyUntil": "Bezet tot {time}",
   "calendarWhosAroundBusyFrom": "Bezet vanaf {time}",
-  "calendarWhosAroundNotSharing": "Deelt geen agenda",
+  "calendarWhosAroundNotSharing": "Niets bekend",
   "calendarWhosAroundEveningAll": "Iedereen is de hele avond vrij",
   "calendarWhosAroundSharersEveningAll": "Iedereen die deelt is de hele avond vrij",
   "calendarWhosAroundEveningFrom": "Iedereen is vrij vanaf {time}",
@@ -5482,7 +5466,7 @@
   "sheetGroupSettingsFormerMembersCount": "Voormalige leden ({count})",
   "expenseCreationSplitEveryone": "Iedereen",
   "expenseCreationSplitNoOne": "Niemand",
-  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 ander deelt geen agenda} other{{count} anderen delen geen agenda}}",
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Van 1 ander is niets bekend} other{Van {count} anderen is niets bekend}}",
   "weekStoryTitle": "Je week thuis",
   "weekStoryLastWeek": "Vorige week: {parts}.",
   "weekStoryThisWeek": "Deze week: {parts}.",

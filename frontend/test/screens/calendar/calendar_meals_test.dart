@@ -126,7 +126,7 @@ void main() {
   testWidgets('a day with no meal offers Plan a meal, opening the plan there',
       (tester) async {
     await _pump(tester, [_chore]);
-    final planToday = find.text('Plan a meal');
+    final planToday = find.byTooltip('Plan a meal');
     expect(planToday, findsWidgets);
     await tester.tap(planToday.first);
     await _settle(tester);
@@ -135,7 +135,7 @@ void main() {
 
   testWidgets('a day that has a meal does not offer another', (tester) async {
     await _pump(tester, [_meal()]);
-    final rows = find.text('Plan a meal');
+    final rows = find.byTooltip('Plan a meal');
     // Today ends the shown week: no later day to offer.
     if (rows.evaluate().isEmpty) return;
     await tester.tap(rows.first);

@@ -2074,9 +2074,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarDayMenuHint => 'Abre las opciones del día';
 
   @override
-  String get calendarNothingPlanned => 'Nada previsto';
-
-  @override
   String get calendarNothingAhead => 'Nada por delante';
 
   @override
@@ -2273,11 +2270,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarCreateHousehold => 'Crear hogar';
-
-  @override
-  String calendarWeekHeader(String weekStart, String weekEnd) {
-    return '$weekStart – $weekEnd';
-  }
 
   @override
   String calendarMonthHeader(String month, num year) {
@@ -7338,7 +7330,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get calendarWhosAroundNotSharing => 'No comparte ningún calendario';
+  String get calendarWhosAroundNotSharing => 'Sin datos';
 
   @override
   String get calendarWhosAroundEveningAll => 'Todos están libres toda la noche';
@@ -8622,8 +8614,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count más no comparten calendario',
-      one: '1 más no comparte calendario',
+      other: 'Sin datos de $count más',
+      one: 'Sin datos de 1 más',
     );
     return '$_temp0';
   }

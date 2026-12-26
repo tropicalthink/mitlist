@@ -2552,10 +2552,6 @@
   "@calendarDayMenuHint": {
     "description": "Semantics hint: long-press opens the day options menu"
   },
-  "calendarNothingPlanned": "Nothing planned",
-  "@calendarNothingPlanned": {
-    "description": "Empty day text"
-  },
   "calendarNothingAhead": "Nothing ahead",
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
@@ -2798,18 +2794,6 @@
   "calendarCreateHousehold": "Create household",
   "@calendarCreateHousehold": {
     "description": "CTA to create household"
-  },
-  "calendarWeekHeader": "{weekStart} – {weekEnd}",
-  "@calendarWeekHeader": {
-    "description": "Week range header",
-    "placeholders": {
-      "weekStart": {
-        "type": "String"
-      },
-      "weekEnd": {
-        "type": "String"
-      }
-    }
   },
   "calendarMonthHeader": "{month} {year}",
   "@calendarMonthHeader": {
@@ -8983,7 +8967,7 @@
   "@calendarWhosAroundBusyUntil": {"description":"Who's around, today: busy right now until","placeholders":{"time":{"type":"String"}}},
   "calendarWhosAroundBusyFrom": "Busy from {time}",
   "@calendarWhosAroundBusyFrom": {"description":"Who's around: busy from this time until midnight","placeholders":{"time":{"type":"String"}}},
-  "calendarWhosAroundNotSharing": "Doesn't share a calendar",
+  "calendarWhosAroundNotSharing": "Nothing known",
   "@calendarWhosAroundNotSharing": {"description":"Who's around: member who shares no calendar"},
   "calendarWhosAroundEveningAll": "Everyone's free all evening",
   "@calendarWhosAroundEveningAll": {"description":"Household summary: everyone free 18-23h"},
@@ -10422,7 +10406,7 @@
   "@expenseCreationSplitNoOne": {
     "description": "Chip in a big household's expense split that clears it, to pick a few people"
   },
-  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 more doesn't share a calendar} other{{count} more don't share a calendar}}",
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Nothing known about 1 more} other{Nothing known about {count} more}}",
   "@calendarWhosAroundOthersNotSharing": {
     "description": "Line under a big household's who's around card, in place of a row for each person who shares no calendar",
     "placeholders": {

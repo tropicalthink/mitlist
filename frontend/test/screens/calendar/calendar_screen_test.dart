@@ -20,7 +20,8 @@ import 'package:mitlist/providers/presence_provider.dart'
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/screens/calendar/calendar_screen.dart';
-import 'package:mitlist/widgets/app_card.dart';
+import 'package:mitlist/widgets/app_icon.dart';
+import 'package:mitlist/widgets/week_day_head.dart';
 import 'package:mitlist/widgets/skeleton.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -436,7 +437,7 @@ void main() {
     expect(inCard('You'), findsOneWidget);
     expect(inCard('Free all day'), findsOneWidget);
     // Kim shares nothing: never counted as free.
-    expect(inCard("Doesn't share a calendar"), findsOneWidget);
+    expect(inCard('Nothing known'), findsOneWidget);
     expect(inCard('Not everyone who shares is free in the evening'),
         findsOneWidget);
   });
@@ -472,7 +473,7 @@ void main() {
     Finder inCard(String text) =>
         find.descendant(of: card, matching: find.textContaining(text));
     expect(inCard('Pat'), findsNothing);
-    expect(inCard("Doesn't share a calendar"), findsOneWidget,
+    expect(inCard('Nothing known'), findsOneWidget,
         reason: 'only Kim, who still lives here');
   });
 
@@ -510,12 +511,12 @@ void main() {
                     .value
                     .startsWith('whos-around-badge-'))),
         findsNWidgets(2));
-    expect(inCard("38 more don't share a calendar"), findsOneWidget);
+    expect(inCard('Nothing known about 38 more'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
     await tester.pump();
-    expect(inCard("Doesn't share a calendar"), findsNothing);
+    expect(find.text('Nothing known'), findsNothing);
     expect(inCard('Person 3'), findsNothing);
-    expect(inCard("38 more don't share a calendar"), findsOneWidget);
+    expect(inCard('Nothing known about 38 more'), findsOneWidget);
   });
 
   testWidgets('the week stays where the person scrolled it when it resizes',
@@ -747,7 +748,7 @@ void main() {
         .label;
     expect(badgeLabel('sam'), 'Sam Lee: Free from ${hm(20)}');
     expect(badgeLabel('ana'), 'Ana: Away all day');
-    expect(badgeLabel('kim'), "Kim: Doesn't share a calendar");
+    expect(badgeLabel('kim'), 'Kim: Nothing known');
     // The reader's own badge has their initial, not "You"'s.
     expect(
         find.descendant(
@@ -769,8 +770,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('today is the badge only; the selected day is the filled card',
-      (tester) async {
+  testWidgets('the selected day carries the people mark', (tester) async {
     final t = today0();
     final d = otherDay();
     await pumpCalendar(tester, events: [
@@ -781,20 +781,19 @@ void main() {
           start: d.add(const Duration(hours: 9)),
           end: d.add(const Duration(hours: 10))),
     ]);
-    AppCardVariant variantOf(DateTime day) => tester
-        .widget<AppCard>(find
-            .ancestor(
-                of: find.text(DateFormat.EEEE('en').format(day)),
-                matching: find.byType(AppCard))
-            .first)
-        .variant;
+    Finder markOn(DateTime day) => find.descendant(
+          of: find.ancestor(
+              of: find.text(DateFormat.EEEE('en').format(day)),
+              matching: find.byType(WeekDayHead)),
+          matching: find.byWidgetPredicate(
+              (w) => w is AppIcon && w.name == 'userGroupOutline'),
+        );
     // Today selected (the default).
-    expect(variantOf(t), AppCardVariant.filled);
-    expect(find.text('Today'), findsWidgets);
-    // Another day selected: today goes back to an outlined card.
+    expect(markOn(t), findsOneWidget);
+    // Another day selected: the mark moves there.
     await selectDay(tester, d);
-    expect(variantOf(d), AppCardVariant.filled);
-    expect(variantOf(t), AppCardVariant.outlined);
+    expect(markOn(d), findsOneWidget);
+    expect(markOn(t), findsNothing);
   });
 
   testWidgets('a pinwall reminder opens the board on its note', (tester) async {

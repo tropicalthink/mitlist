@@ -2009,10 +2009,6 @@
       }
     }
   },
-  "calendarNothingPlanned": "Rien de prévu",
-  "@calendarNothingPlanned": {
-    "description": "Empty day text"
-  },
   "calendarNothingAhead": "Rien à venir",
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
@@ -2097,18 +2093,6 @@
   "calendarCreateHousehold": "Créer un foyer",
   "@calendarCreateHousehold": {
     "description": "CTA to create household"
-  },
-  "calendarWeekHeader": "{weekStart} – {weekEnd}",
-  "@calendarWeekHeader": {
-    "description": "Week range header",
-    "placeholders": {
-      "weekStart": {
-        "type": "String"
-      },
-      "weekEnd": {
-        "type": "String"
-      }
-    }
   },
   "calendarMonthHeader": "{month} {year}",
   "@calendarMonthHeader": {
@@ -5208,7 +5192,7 @@
   "calendarWhosAroundFreeFrom": "Libre à partir de {time}",
   "calendarWhosAroundBusyUntil": "Occupé jusqu'à {time}",
   "calendarWhosAroundBusyFrom": "Occupé à partir de {time}",
-  "calendarWhosAroundNotSharing": "Ne partage pas d'agenda",
+  "calendarWhosAroundNotSharing": "Rien de connu",
   "calendarWhosAroundEveningAll": "Tout le monde est libre toute la soirée",
   "calendarWhosAroundSharersEveningAll": "Tous ceux qui partagent sont libres toute la soirée",
   "calendarWhosAroundEveningFrom": "Tout le monde est libre à partir de {time}",
@@ -5482,7 +5466,7 @@
   "sheetGroupSettingsFormerMembersCount": "Anciens membres ({count})",
   "expenseCreationSplitEveryone": "Tout le monde",
   "expenseCreationSplitNoOne": "Personne",
-  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 autre ne partage pas d'agenda} other{{count} autres ne partagent pas d'agenda}}",
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{Rien de connu pour 1 autre} other{Rien de connu pour {count} autres}}",
   "weekStoryTitle": "Ta semaine à la maison",
   "weekStoryLastWeek": "La semaine dernière : {parts}.",
   "weekStoryThisWeek": "Cette semaine : {parts}.",
