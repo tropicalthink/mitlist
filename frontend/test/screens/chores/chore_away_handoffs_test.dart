@@ -265,6 +265,37 @@ void main() {
     expect(find.text(h.l10n.momentAwayBack), findsNothing);
   });
 
+  testWidgets('a housemate the note says is away is not told a second time',
+      (tester) async {
+    final until = today.add(const Duration(days: 5));
+    final away = [
+      MemberAway(userId: aylinId, startsOn: today, endsOn: until),
+    ];
+    final line =
+        h.l10n.choreAwayOne('Aylin', DateFormat.MMMd('en').format(until));
+    final now = DateTime.now();
+    await h.pump(tester,
+        chores: [
+          rhythmChore('c1', 'Bins',
+              turn: ChoreAssignment(
+                id: 'a1',
+                choreId: 'c1',
+                userId: 'me',
+                status: 'pending',
+                dueDate: DateTime(now.year, now.month, now.day, 12),
+                assignedAt: now,
+                completedAt: null,
+                handedFrom: aylinId,
+                handedReason: 'away',
+                awayEndsOn: until,
+              )),
+        ],
+        away: away,
+        userId: 'me');
+    expect(h.note(tester).join(' '), contains('Aylin’s away'));
+    expect(find.text(line), findsNothing);
+  });
+
   group('time away that no longer holds', () {
     final until = today.add(const Duration(days: 5));
     Future<void> visit(WidgetTester tester, List<MemberAway> away,

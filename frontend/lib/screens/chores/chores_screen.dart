@@ -1302,8 +1302,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   }
 
   /// Who is away today, in one quiet line: your own time away (with a way
-  /// to end it), else the housemates away now. Nothing when nobody is.
-  ({String text, bool mine})? _awayLine(AppLocalizations l10n) {
+  /// to end it), else the housemates away now whom the [note] does not name
+  /// as away itself. Nothing when nobody is.
+  ({String text, bool mine})? _awayLine(AppLocalizations l10n, ChoreNote note) {
     final away = _away;
     if (away == null || _people.names.length < 2) return null;
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -1317,9 +1318,14 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
             : l10n.choreAwayYouFrom(day(mine.startsOn), day(mine.endsOn)),
       );
     }
+    final told = {
+      for (final p in note.paragraphs)
+        for (final s in p.sentences)
+          if (s.says == NoteSays.away) s.who,
+    };
     final now = [
       for (final a in away)
-        if (a.covers(today))
+        if (a.covers(today) && !told.contains(a.userId))
           if (_firstName(_people.names[a.userId]) case final name?)
             (name: name, until: a.endsOn),
     ];
@@ -1665,7 +1671,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       onAbout: (who) => setState(() => _about = who),
       onTouch: _touch,
       under: [
-        ..._quietLines(l10n),
+        ..._quietLines(l10n, note),
         if (_people.living.isNotEmpty)
           if (_ask(turns, l10n) case final ask?) ask,
         if (_suggests) _starting(l10n),
@@ -1773,7 +1779,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 
   /// What the household should know beside the chores: one line each, only
   /// while there is something to say.
-  List<Widget> _quietLines(AppLocalizations l10n) => [
+  List<Widget> _quietLines(AppLocalizations l10n, ChoreNote note) => [
         if (_refreshFailed)
           ChoreNoteLine(
             text: l10n.choreRefreshFailed,
@@ -1816,7 +1822,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
         ),
         if (_awayBackLine case final back? when _myAway == null)
           ChoreNoteLine(text: back)
-        else if (_awayLine(l10n) case final away?
+        else if (_awayLine(l10n, note) case final away?
             when away.mine || _rippleShown?.kind != RippleKind.away)
           ChoreNoteLine(
             text: away.text,

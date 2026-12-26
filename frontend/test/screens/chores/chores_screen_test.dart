@@ -961,9 +961,9 @@ void main() {
       'Bathroom, Your turn, 1 of 2 subtasks done',
       'Bins, Your turn',
       'Theo’s got Hall.',
-      "Hall, Theo's turn",
+      'Hall, Theo’s turn',
     ]);
-    expect(heard, contains("Beds, Tomorrow, Theo's turn"));
+    expect(heard, contains('Beds, Tomorrow, Theo’s turn'));
     handle.dispose();
   });
 

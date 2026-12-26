@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// Label when it's another member's turn
   ///
   /// In en, this message translates to:
-  /// **'{name}\'s turn'**
+  /// **'{name}’s turn'**
   String choreSomeonesTurn(String name);
 
   /// Inline notice when a background refresh fails but cached chores are shown

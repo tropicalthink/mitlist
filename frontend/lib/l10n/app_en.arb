@@ -463,7 +463,7 @@
   "@choreYourTurn": {
     "description": "Label when it's the current user's turn"
   },
-  "choreSomeonesTurn": "{name}'s turn",
+  "choreSomeonesTurn": "{name}’s turn",
   "@choreSomeonesTurn": {
     "description": "Label when it's another member's turn",
     "placeholders": {

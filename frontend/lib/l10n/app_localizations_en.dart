@@ -370,7 +370,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String choreSomeonesTurn(String name) {
-    return '$name\'s turn';
+    return '$name’s turn';
   }
 
   @override
