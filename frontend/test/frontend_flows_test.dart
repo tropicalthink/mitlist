@@ -256,7 +256,7 @@ void main() {
     await tester.tap(find.text('Groceries'));
     await _pumpAfter(tester);
 
-    expect(find.text('Expense details'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
   });
 
   testWidgets('recipe creation flow persists real recipe fields',

@@ -5165,11 +5165,7 @@
   "@appBottomSheetKeepEditing": {
     "description": "Keep editing button"
   },
-  "sheetExpenseDetailTitle": "Expense details",
-  "@sheetExpenseDetailTitle": {
-    "description": "Sheet title for expense detail"
-  },
-  "sheetExpenseDetailSplits": "Splits",
+  "sheetExpenseDetailSplits": "Shares",
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
   },

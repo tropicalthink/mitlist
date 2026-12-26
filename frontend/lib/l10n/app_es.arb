@@ -4142,13 +4142,9 @@
   "@sheetCreateListTypeTodo": {
     "description": "Type option: to-do list"
   },
-  "sheetExpenseDetailSplits": "Reparto",
+  "sheetExpenseDetailSplits": "Partes",
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
-  },
-  "sheetExpenseDetailTitle": "Detalles del gasto",
-  "@sheetExpenseDetailTitle": {
-    "description": "Sheet title for expense detail"
   },
   "sheetFailedChangesDescription": "Estos cambios no se pudieron guardar. Puedes volver a intentarlo o descartarlos.",
   "@sheetFailedChangesDescription": {

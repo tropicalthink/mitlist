@@ -6818,16 +6818,10 @@ abstract class AppLocalizations {
   /// **'Keep editing'**
   String get appBottomSheetKeepEditing;
 
-  /// Sheet title for expense detail
-  ///
-  /// In en, this message translates to:
-  /// **'Expense details'**
-  String get sheetExpenseDetailTitle;
-
   /// Section header: split details
   ///
   /// In en, this message translates to:
-  /// **'Splits'**
+  /// **'Shares'**
   String get sheetExpenseDetailSplits;
 
   /// Settlement confirmation dialog title

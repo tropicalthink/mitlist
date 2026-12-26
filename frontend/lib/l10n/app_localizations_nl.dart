@@ -4167,10 +4167,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appBottomSheetKeepEditing => 'Verder bewerken';
 
   @override
-  String get sheetExpenseDetailTitle => 'Uitgavedetails';
-
-  @override
-  String get sheetExpenseDetailSplits => 'Verdeling';
+  String get sheetExpenseDetailSplits => 'Ieders deel';
 
   @override
   String get sheetSettlementTitle => 'Verrekening vastleggen';

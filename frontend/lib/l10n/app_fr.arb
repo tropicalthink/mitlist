@@ -4146,10 +4146,6 @@
   "@sheetExpenseDetailSplits": {
     "description": "Section header: split details"
   },
-  "sheetExpenseDetailTitle": "Détails de la dépense",
-  "@sheetExpenseDetailTitle": {
-    "description": "Sheet title for expense detail"
-  },
   "sheetFailedChangesDescription": "Ces modifications n'ont pas pu être enregistrées. Tu peux réessayer ou les abandonner.",
   "@sheetFailedChangesDescription": {
     "description": "Failed changes description"

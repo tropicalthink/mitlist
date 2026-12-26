@@ -4175,9 +4175,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appBottomSheetKeepEditing => 'Continuer à modifier';
 
   @override
-  String get sheetExpenseDetailTitle => 'Détails de la dépense';
-
-  @override
   String get sheetExpenseDetailSplits => 'Parts';
 
   @override

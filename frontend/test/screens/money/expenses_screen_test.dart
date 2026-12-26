@@ -358,6 +358,22 @@ void main() {
 
     expect(await offersDelete('Added for Sam'), isTrue);
     expect(await offersDelete('Sam on his own'), isFalse);
+
+    // It asked twice: once on the expense, once more on Money.
+    await tester.tap(find.text('Added for Sam'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Delete expense'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Delete'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Delete'), findsNothing);
+    expect(find.text('Delete expense'), findsNothing);
   });
 
   testWidgets(

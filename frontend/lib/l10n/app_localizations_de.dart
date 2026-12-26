@@ -4196,10 +4196,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appBottomSheetKeepEditing => 'Weiter bearbeiten';
 
   @override
-  String get sheetExpenseDetailTitle => 'Ausgabendetails';
-
-  @override
-  String get sheetExpenseDetailSplits => 'Aufteilungen';
+  String get sheetExpenseDetailSplits => 'Anteile';
 
   @override
   String get sheetSettlementTitle => 'Ausgleich eintragen';
