@@ -437,7 +437,7 @@ func (h *home) views() []view {
 		{"bills", "/recurring-expenses?limit=200&" + g, any1("recurring_expense:"), true},
 		{"lists", "/lists?limit=200&" + g, any1("list:"), false},
 		{"chores", "/chores?limit=200&" + g, any1("chore:"), false},
-		{"turns", "/chores/current?include=handoffs&" + g, any1("chore:"), false},
+		{"turns", "/chores/current?include=handoffs,plan&" + g, any1("chore:"), false},
 		{"away", "/chores/away?include=ended&" + g, with("chore:"), false},
 		{"dinners", "/meal-plans?limit=200&include=entries&" + g + "&from=" + from + "&to=" + to, any1("meal_plan:"), false},
 		{"recipes", "/recipes?limit=200&" + g, any1("recipe:"), false},

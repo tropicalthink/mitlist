@@ -895,9 +895,11 @@ var _ = register("chores", 10, "a turn", func(h *home, r *rand.Rand) {
 		return
 	}
 	p, path := h.me(r), "/chores/"+t.id
-	switch r.Intn(10) {
+	switch r.Intn(11) {
 	case 0, 1, 2, 3:
 		h.do(r, p, "POST", path+"/complete", m{"notes": h.l.name("cho")}, either)
+	case 10:
+		h.do(r, p, "POST", path+"/complete?done_by="+h.me(r).id, m{}, either)
 	case 4, 5:
 		h.do(r, p, "POST", path+"/skip", m{}, either)
 	case 6:
@@ -949,7 +951,15 @@ var _ = register("chores", 3, "a chore is changed", func(h *home, r *rand.Rand) 
 		return
 	}
 	p := h.me(r)
-	switch r.Intn(6) {
+	switch r.Intn(7) {
+	case 6:
+		h.do(r, p, "POST", "/chores/"+t.id+"/offer", []m{
+			{"kind": "put_away", "yes": true},
+			{"kind": "mine", "yes": true},
+			{"kind": "rhythm", "every_days": 14, "yes": true},
+			{"kind": "weekday", "weekday": "tuesday", "yes": true},
+			{"kind": "rhythm", "every_days": 14, "yes": false},
+		}[r.Intn(5)], either)
 	case 0:
 		h.drop(r, p, t, "/chores/"+t.id)
 	case 1, 2:
