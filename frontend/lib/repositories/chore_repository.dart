@@ -910,14 +910,20 @@ class ChoreRepository {
   }
 
   /// The newest undo of [choreId] still queued, with the turn it puts back
-  /// when it names one; null when none is queued.
+  /// when it names one; null when none is queued. Once that turn was done
+  /// again behind it, the one after is not known here: the server makes it.
   Future<({String? turn})?> _turnAQueuedUndoReopens(String choreId) async {
     ({String? turn})? last;
-    for (final op in await _db.getOutboxOpsByType('undoChore')) {
+    for (final op in await _db.getOutboxOpsByTypes(
+        const ['undoChore', 'completeChore', 'skipChore'])) {
       final payload = _decodePayload(op.payloadJson);
       if (op.entityId != choreId && payload?['choreId'] != choreId) continue;
       final turn = payload?['assignmentId'];
-      last = (turn: turn is String ? turn : null);
+      if (op.type == 'undoChore') {
+        last = (turn: turn is String ? turn : null);
+      } else if (last != null) {
+        last = (turn: null);
+      }
     }
     return last;
   }

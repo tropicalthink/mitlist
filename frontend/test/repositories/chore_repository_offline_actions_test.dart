@@ -660,6 +660,12 @@ void main() {
 
       final again = (await db.getOutboxOpsByType('completeChore')).single;
       expect(jsonDecode(again.payloadJson)['assignmentId'], 'a-c1');
+
+      // That turn is done again: the next Done is of the one after it, and
+      // is not answered "already done".
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      final next = (await db.getOutboxOpsByType('completeChore')).last;
+      expect(jsonDecode(next.payloadJson)['assignmentId'], isNull);
     });
 
     test('skip with a reason is queued (no direct request)', () async {

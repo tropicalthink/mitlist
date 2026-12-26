@@ -1716,12 +1716,11 @@ FROM recipes_table;
     });
   }
 
-  /// Removes any entry identified by [idOf] == [entityId] from every cached
-  /// current-chores blob. Group-agnostic: the outbox op carries only the entity
-  /// id, and a household count is small enough to scan.
   /// Takes something out of every household's cached chores; [drop] says
-  /// whether it was there.
-  Future<void> _dropFromChores(bool Function(List<dynamic> entries) drop) async {
+  /// whether it was there. Of every household's, as the outbox op carries only
+  /// the entity's id, and there are few enough to look through.
+  Future<void> _dropFromChores(
+      bool Function(List<dynamic> entries) drop) async {
     final rows = await select(currentChoresCaches).get();
     for (final row in rows) {
       try {
