@@ -1616,10 +1616,6 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Nombre, p. ej. supermercado",
-  "@listSearchHint": {
-    "description": "TextField hint for list search"
-  },
   "listScanTooltip": "Escanear tique o lista",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
@@ -1627,14 +1623,6 @@
   "listSortLabel": "Ordenar",
   "@listSortLabel": {
     "description": "Disabled menu item for sort"
-  },
-  "listSortNewest": "Más recientes",
-  "@listSortNewest": {
-    "description": "Sort by newest"
-  },
-  "listSortOldest": "Más antiguas",
-  "@listSortOldest": {
-    "description": "Sort by oldest"
   },
   "listSortAZ": "A–Z",
   "@listSortAZ": {
@@ -1751,31 +1739,9 @@
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listQuickAddItemTooltip": "Añadir artículo rápido",
-  "@listQuickAddItemTooltip": {
-    "description": "Tooltip for quick-add button"
-  },
-  "listQuickAddItemSemantics": "Añadir artículo rápido a {name}",
-  "@listQuickAddItemSemantics": {
-    "description": "Semantics for quick-add",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listOptionsTooltip": "Opciones de lista",
   "@listOptionsTooltip": {
     "description": "Tooltip for list options menu"
-  },
-  "listSharedWith": "Compartida con {name}",
-  "@listSharedWith": {
-    "description": "Label showing which household a list is shared with",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "listDetailEditName": "Editar nombre de lista, {name}",
   "@listDetailEditName": {
@@ -5952,5 +5918,7 @@
   "serverSignupClosed": "Nadie nuevo puede crear una.",
   "serverCheckOn": "Activado.",
   "serverCheckOff": "Desactivado.",
-  "serverCheckUnknown": "No se pudo comprobar ahora."
+  "serverCheckUnknown": "No se pudo comprobar ahora.",
+  "listSortLastUsed": "Último uso",
+  "listOlder": "{count, plural, =1{1 lista anterior} other{{count} listas anteriores}}"
 }

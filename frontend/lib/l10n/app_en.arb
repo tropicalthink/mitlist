@@ -2124,10 +2124,6 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Name, e.g. groceries",
-  "@listSearchHint": {
-    "description": "TextField hint for list search"
-  },
   "listScanTooltip": "Scan receipt or list",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
@@ -2135,14 +2131,6 @@
   "listSortLabel": "Sort",
   "@listSortLabel": {
     "description": "Disabled menu item for sort"
-  },
-  "listSortNewest": "Newest",
-  "@listSortNewest": {
-    "description": "Sort by newest"
-  },
-  "listSortOldest": "Oldest",
-  "@listSortOldest": {
-    "description": "Sort by oldest"
   },
   "listSortAZ": "A–Z",
   "@listSortAZ": {
@@ -2265,31 +2253,9 @@
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listQuickAddItemTooltip": "Quick add item",
-  "@listQuickAddItemTooltip": {
-    "description": "Tooltip for quick-add button"
-  },
-  "listQuickAddItemSemantics": "Quick add item to {name}",
-  "@listQuickAddItemSemantics": {
-    "description": "Semantics for quick-add",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listOptionsTooltip": "List options",
   "@listOptionsTooltip": {
     "description": "Tooltip for list options menu"
-  },
-  "listSharedWith": "Shared with {name}",
-  "@listSharedWith": {
-    "description": "Label showing which household a list is shared with",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "listDetailEditName": "Edit list name, {name}",
   "@listDetailEditName": {
@@ -13104,5 +13070,9 @@
   "serverCheckUnknown": "Could not be checked right now.",
   "@serverCheckUnknown": {
     "description": "Server page: a row's line (backend/internal/selfhost/checks.go names the code)."
-  }
+  },
+  "listSortLastUsed": "Last used",
+  "@listSortLastUsed": {"description":"Lists page, sort: the list somebody last did something on first"},
+  "listOlder": "{count, plural, =1{1 older list} other{{count} older lists}}",
+  "@listOlder": {"description":"Lists page: a row that unfolds the lists nobody has used for two months","placeholders":{"count":{"type":"int"}}}
 }

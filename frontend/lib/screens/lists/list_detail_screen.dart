@@ -51,7 +51,6 @@ import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
 import '../../widgets/list/list_detail_states.dart';
 import '../../widgets/list/list_done_section_header.dart';
-import '../../widgets/list/list_group_banner.dart';
 import '../../widgets/list/list_item_edit_accessory.dart';
 import '../../widgets/list/list_item_photo_viewer.dart';
 import '../../widgets/list/list_item_line.dart';
@@ -2389,8 +2388,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       body: LayoutBuilder(
         builder: (context, room) => Column(
           children: [
-            if (_controller.groupId != null)
-              ListGroupBanner(groupId: _controller.groupId!),
             if (_controller.groupId case final groupId?)
               ShoppingNowLine(groupId: groupId, listId: _controller.listId),
             Expanded(child: _buildBody()),

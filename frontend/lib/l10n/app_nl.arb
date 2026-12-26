@@ -1616,10 +1616,6 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Naam, bijv. boodschappen",
-  "@listSearchHint": {
-    "description": "TextField hint for list search"
-  },
   "listScanTooltip": "Bon of lijst scannen",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
@@ -1627,14 +1623,6 @@
   "listSortLabel": "Sorteren",
   "@listSortLabel": {
     "description": "Disabled menu item for sort"
-  },
-  "listSortNewest": "Nieuwste",
-  "@listSortNewest": {
-    "description": "Sort by newest"
-  },
-  "listSortOldest": "Oudste",
-  "@listSortOldest": {
-    "description": "Sort by oldest"
   },
   "listSortAZ": "A–Z",
   "@listSortAZ": {
@@ -1751,31 +1739,9 @@
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listQuickAddItemTooltip": "Snel item toevoegen",
-  "@listQuickAddItemTooltip": {
-    "description": "Tooltip for quick-add button"
-  },
-  "listQuickAddItemSemantics": "Snel item toevoegen aan {name}",
-  "@listQuickAddItemSemantics": {
-    "description": "Semantics for quick-add",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listOptionsTooltip": "Lijstopties",
   "@listOptionsTooltip": {
     "description": "Tooltip for list options menu"
-  },
-  "listSharedWith": "Gedeeld met {name}",
-  "@listSharedWith": {
-    "description": "Label showing which household a list is shared with",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "listDetailEditName": "Lijstnaam bewerken, {name}",
   "@listDetailEditName": {
@@ -5952,5 +5918,7 @@
   "serverSignupClosed": "Niemand nieuw kan er een maken.",
   "serverCheckOn": "Aan.",
   "serverCheckOff": "Uit.",
-  "serverCheckUnknown": "Kon nu niet worden gecontroleerd."
+  "serverCheckUnknown": "Kon nu niet worden gecontroleerd.",
+  "listSortLastUsed": "Laatst gebruikt",
+  "listOlder": "{count, plural, =1{1 oudere lijst} other{{count} oudere lijsten}}"
 }

@@ -2750,12 +2750,6 @@ abstract class AppLocalizations {
   /// **'Search lists'**
   String get listSearchLabel;
 
-  /// TextField hint for list search
-  ///
-  /// In en, this message translates to:
-  /// **'Name, e.g. groceries'**
-  String get listSearchHint;
-
   /// Menu item to scan a list
   ///
   /// In en, this message translates to:
@@ -2767,18 +2761,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sort'**
   String get listSortLabel;
-
-  /// Sort by newest
-  ///
-  /// In en, this message translates to:
-  /// **'Newest'**
-  String get listSortNewest;
-
-  /// Sort by oldest
-  ///
-  /// In en, this message translates to:
-  /// **'Oldest'**
-  String get listSortOldest;
 
   /// Sort alphabetically
   ///
@@ -2954,29 +2936,11 @@ abstract class AppLocalizations {
   /// **'Couldn\'t delete list.'**
   String get listCouldNotDelete;
 
-  /// Tooltip for quick-add button
-  ///
-  /// In en, this message translates to:
-  /// **'Quick add item'**
-  String get listQuickAddItemTooltip;
-
-  /// Semantics for quick-add
-  ///
-  /// In en, this message translates to:
-  /// **'Quick add item to {name}'**
-  String listQuickAddItemSemantics(String name);
-
   /// Tooltip for list options menu
   ///
   /// In en, this message translates to:
   /// **'List options'**
   String get listOptionsTooltip;
-
-  /// Label showing which household a list is shared with
-  ///
-  /// In en, this message translates to:
-  /// **'Shared with {name}'**
-  String listSharedWith(String name);
 
   /// Semantics for editing list name
   ///
@@ -16040,6 +16004,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not be checked right now.'**
   String get serverCheckUnknown;
+
+  /// Lists page, sort: the list somebody last did something on first
+  ///
+  /// In en, this message translates to:
+  /// **'Last used'**
+  String get listSortLastUsed;
+
+  /// Lists page: a row that unfolds the lists nobody has used for two months
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 older list} other{{count} older lists}}'**
+  String listOlder(int count);
 }
 
 class _AppLocalizationsDelegate

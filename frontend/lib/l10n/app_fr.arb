@@ -1616,10 +1616,6 @@
   "@listSearchLabel": {
     "description": "TextField label for list search"
   },
-  "listSearchHint": "Nom, ex. courses",
-  "@listSearchHint": {
-    "description": "TextField hint for list search"
-  },
   "listScanTooltip": "Scanner un ticket ou une liste",
   "@listScanTooltip": {
     "description": "Menu item to scan a list"
@@ -1627,14 +1623,6 @@
   "listSortLabel": "Trier",
   "@listSortLabel": {
     "description": "Disabled menu item for sort"
-  },
-  "listSortNewest": "Plus récentes",
-  "@listSortNewest": {
-    "description": "Sort by newest"
-  },
-  "listSortOldest": "Plus anciennes",
-  "@listSortOldest": {
-    "description": "Sort by oldest"
   },
   "listSortAZ": "A–Z",
   "@listSortAZ": {
@@ -1751,31 +1739,9 @@
   "@listCouldNotDelete": {
     "description": "Snackbar when delete fails"
   },
-  "listQuickAddItemTooltip": "Ajout rapide",
-  "@listQuickAddItemTooltip": {
-    "description": "Tooltip for quick-add button"
-  },
-  "listQuickAddItemSemantics": "Ajout rapide à {name}",
-  "@listQuickAddItemSemantics": {
-    "description": "Semantics for quick-add",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "listOptionsTooltip": "Options de la liste",
   "@listOptionsTooltip": {
     "description": "Tooltip for list options menu"
-  },
-  "listSharedWith": "Partagé avec {name}",
-  "@listSharedWith": {
-    "description": "Label showing which household a list is shared with",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "listDetailEditName": "Modifier le nom de la liste, {name}",
   "@listDetailEditName": {
@@ -5952,5 +5918,7 @@
   "serverSignupClosed": "Personne d’autre ne peut en créer.",
   "serverCheckOn": "Activé.",
   "serverCheckOff": "Désactivé.",
-  "serverCheckUnknown": "Impossible à vérifier pour l’instant."
+  "serverCheckUnknown": "Impossible à vérifier pour l’instant.",
+  "listSortLastUsed": "Dernière utilisation",
+  "listOlder": "{count, plural, =1{1 liste plus ancienne} other{{count} listes plus anciennes}}"
 }

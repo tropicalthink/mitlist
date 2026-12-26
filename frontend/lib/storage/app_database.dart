@@ -3607,6 +3607,24 @@ FROM recipes_table;
     );
   }
 
+  /// The names on every list of a household, open lines first.
+  Future<Map<String, List<String>>> itemNamesByList(String groupId) async {
+    final rows = await customSelect(
+      'SELECT li.list_id AS list_id, li.name AS name '
+      'FROM list_items_table li '
+      'JOIN lists_table l ON l.id = li.list_id '
+      'WHERE l.group_id = ? '
+      'ORDER BY li.checked, li.position',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    final names = <String, List<String>>{};
+    for (final r in rows) {
+      (names[r.read<String>('list_id')] ??= []).add(r.read<String>('name'));
+    }
+    return names;
+  }
+
   /// Live per-list (open, total) item counts for a group — one grouped query
   /// driving the hub cards' "N left" label. Lists with no locally-synced items
   /// simply have no entry; callers fall back to the server's item_count.

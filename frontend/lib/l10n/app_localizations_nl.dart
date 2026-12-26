@@ -1744,19 +1744,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listSearchLabel => 'Lijsten doorzoeken';
 
   @override
-  String get listSearchHint => 'Naam, bijv. boodschappen';
-
-  @override
   String get listScanTooltip => 'Bon of lijst scannen';
 
   @override
   String get listSortLabel => 'Sorteren';
-
-  @override
-  String get listSortNewest => 'Nieuwste';
-
-  @override
-  String get listSortOldest => 'Oudste';
 
   @override
   String get listSortAZ => 'A–Z';
@@ -1851,20 +1842,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listCouldNotDelete => 'Kon lijst niet verwijderen.';
 
   @override
-  String get listQuickAddItemTooltip => 'Snel item toevoegen';
-
-  @override
-  String listQuickAddItemSemantics(String name) {
-    return 'Snel item toevoegen aan $name';
-  }
-
-  @override
   String get listOptionsTooltip => 'Lijstopties';
-
-  @override
-  String listSharedWith(String name) {
-    return 'Gedeeld met $name';
-  }
 
   @override
   String listDetailEditName(String name) {
@@ -10614,4 +10592,18 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'Kon nu niet worden gecontroleerd.';
+
+  @override
+  String get listSortLastUsed => 'Laatst gebruikt';
+
+  @override
+  String listOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count oudere lijsten',
+      one: '1 oudere lijst',
+    );
+    return '$_temp0';
+  }
 }

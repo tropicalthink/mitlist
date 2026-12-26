@@ -14,6 +14,7 @@ class LinkRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.expanded,
     this.padding = EdgeInsets.zero,
     required this.onTap,
   });
@@ -26,6 +27,10 @@ class LinkRow extends StatelessWidget {
   /// A button of the row's own, in the chevron's place.
   final Widget? trailing;
 
+  /// For a row that opens what is under it instead of another page: whether
+  /// it is open now.
+  final bool? expanded;
+
   /// The page's margin, where the row reaches the screen's edges.
   final EdgeInsets padding;
   final VoidCallback? onTap;
@@ -34,53 +39,55 @@ class LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    return AppTapAround(
-      ink: true,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
-        child: Padding(
-          padding:
-              padding + const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          child: Row(
-            children: [
-              AppIcon(name: icon, size: MitlistSpacing.space5, color: muted),
-              const SizedBox(width: MitlistSpacing.space3),
-              Expanded(
-                child: TapWords(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              theme.textTheme.bodySmall?.copyWith(color: muted),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              trailing ??
-                  AppIcon(
-                    name: 'chevronRight',
-                    size: MitlistSpacing.space5,
-                    color: muted,
-                  ),
-            ],
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyLarge,
+        ),
+        if (subtitle != null)
+          Text(
+            subtitle!,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
+      ],
+    );
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
+      child: Padding(
+        padding:
+            padding + const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        child: Row(
+          children: [
+            AppIcon(name: icon, size: MitlistSpacing.space5, color: muted),
+            const SizedBox(width: MitlistSpacing.space3),
+            Expanded(
+              child: trailing == null ? words : TapWords(child: words),
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            trailing ??
+                AppIcon(
+                  name: switch (expanded) {
+                    null => 'chevronRight',
+                    true => 'chevronUp',
+                    false => 'chevronDown',
+                  },
+                  size: MitlistSpacing.space5,
+                  color: muted,
+                ),
+          ],
         ),
       ),
     );
+    // With a button of its own the row is two things to press.
+    return trailing == null
+        ? AppTap(ink: true, onTap: onTap, expanded: expanded, child: row)
+        : AppTapAround(ink: true, onTap: onTap, child: row);
   }
 }

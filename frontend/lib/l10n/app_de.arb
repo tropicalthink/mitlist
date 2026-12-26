@@ -511,11 +511,8 @@
   "listAppBarTitle": "Listen",
   "listShoppingTripTooltip": "Einkaufen",
   "listSearchLabel": "Listen durchsuchen",
-  "listSearchHint": "Name, z. B. Lebensmittel",
   "listScanTooltip": "Beleg oder Liste scannen",
   "listSortLabel": "Sortieren",
-  "listSortNewest": "Neueste",
-  "listSortOldest": "Älteste",
   "listSortAZ": "A–Z",
   "listSortMostItems": "Meiste Einträge",
   "listSortGridView": "Rasteransicht",
@@ -545,10 +542,7 @@
   "listDeleteTitle": "Liste löschen",
   "listDeleteBody": "Die Liste und alle ihre Einträge werden endgültig gelöscht.",
   "listCouldNotDelete": "Liste konnte nicht gelöscht werden.",
-  "listQuickAddItemTooltip": "Schnell hinzufügen",
-  "listQuickAddItemSemantics": "Eintrag schnell zu {name} hinzufügen",
   "listOptionsTooltip": "Listenoptionen",
-  "listSharedWith": "Geteilt mit {name}",
   "listDetailEditName": "Listenname bearbeiten, {name}",
   "listDetailAllCheckedOff": "Alles erledigt",
   "listDetailClearChecked": "Erledigte entfernen",
@@ -3198,5 +3192,7 @@
   "serverSignupClosed": "Niemand Neues kann eins anlegen.",
   "serverCheckOn": "An.",
   "serverCheckOff": "Aus.",
-  "serverCheckUnknown": "Ließ sich gerade nicht prüfen."
+  "serverCheckUnknown": "Ließ sich gerade nicht prüfen.",
+  "listSortLastUsed": "Zuletzt benutzt",
+  "listOlder": "{count, plural, =1{1 ältere Liste} other{{count} ältere Listen}}"
 }

@@ -75,6 +75,7 @@ import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/services/token_store.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_card.dart';
 import 'package:mitlist/widgets/hub/needs_you_section.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/hub_skeleton.dart';
@@ -409,7 +410,7 @@ void main() {
     expect(find.text('Weekend Groceries'), findsOneWidget);
   });
 
-  testWidgets('a list card has one add button and its options on a long press',
+  testWidgets('a list card has its options on a long press, and no buttons',
       (tester) async {
     await _setLargeSurface(tester);
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -440,8 +441,10 @@ void main() {
     await _pumpUi(tester);
 
     expect(find.text('Weekly groceries'), findsOneWidget);
-    expect(find.byTooltip('Quick add item'), findsOneWidget);
-    expect(find.byTooltip('List options'), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(AppCard), matching: find.byType(IconButton)),
+        findsNothing);
 
     await tester.longPress(find.text('Weekly groceries'));
     await _pumpAfter(tester);
@@ -553,16 +556,16 @@ void main() {
     await listRepo.refreshLists(groupId);
     await _pumpUi(tester);
 
-    expect(find.text('Shopping (1)'), findsOneWidget);
-    expect(find.text('To-do (1)'), findsOneWidget);
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('To-do'), findsOneWidget);
     expect(find.text('Custom'), findsNothing);
 
     listService.lists.removeWhere((l) => l.id == 'l2');
     await listRepo.refreshLists(groupId);
     await _pumpUi(tester);
 
-    expect(find.text('All (1)'), findsNothing);
-    expect(find.text('Shopping (1)'), findsNothing);
+    expect(find.text('All'), findsNothing);
+    expect(find.text('Shopping'), findsNothing);
   });
 
   testWidgets(
@@ -2478,7 +2481,7 @@ void main() {
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
     // Sam's arrival starts the activity feed, read again without a reload.
-    expect(find.text('Joined the household \u00b7 today'), findsOneWidget);
+    expect(find.text('Joined the household'), findsOneWidget);
   });
 
   testWidgets(

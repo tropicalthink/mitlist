@@ -1756,19 +1756,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listSearchLabel => 'Listen durchsuchen';
 
   @override
-  String get listSearchHint => 'Name, z. B. Lebensmittel';
-
-  @override
   String get listScanTooltip => 'Beleg oder Liste scannen';
 
   @override
   String get listSortLabel => 'Sortieren';
-
-  @override
-  String get listSortNewest => 'Neueste';
-
-  @override
-  String get listSortOldest => 'Älteste';
 
   @override
   String get listSortAZ => 'A–Z';
@@ -1864,20 +1855,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listCouldNotDelete => 'Liste konnte nicht gelöscht werden.';
 
   @override
-  String get listQuickAddItemTooltip => 'Schnell hinzufügen';
-
-  @override
-  String listQuickAddItemSemantics(String name) {
-    return 'Eintrag schnell zu $name hinzufügen';
-  }
-
-  @override
   String get listOptionsTooltip => 'Listenoptionen';
-
-  @override
-  String listSharedWith(String name) {
-    return 'Geteilt mit $name';
-  }
 
   @override
   String listDetailEditName(String name) {
@@ -10650,4 +10628,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get serverCheckUnknown => 'Ließ sich gerade nicht prüfen.';
+
+  @override
+  String get listSortLastUsed => 'Zuletzt benutzt';
+
+  @override
+  String listOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ältere Listen',
+      one: '1 ältere Liste',
+    );
+    return '$_temp0';
+  }
 }
