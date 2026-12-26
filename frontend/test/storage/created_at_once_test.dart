@@ -5,6 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 void main() {
+  tearDown(() => AppDatabase.tabsShareDatabase = false);
+
+  test('a browser makes its database the same way', () async {
+    AppDatabase.tabsShareDatabase = true;
+    final db = AppDatabase(NativeDatabase.memory());
+    expect(await db.outboxCount(), 0);
+    await db.close();
+  });
+
   test('a new database is made in one commit, not one for every table',
       () async {
     final dir = Directory.systemTemp.createTempSync('created-at-once');

@@ -704,8 +704,9 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
   @override
   MigrationStrategy get migration => MigrationStrategy(
         // One transaction: on their own the tables and indexes are forty
-        // commits, and Firefox waits for the disk at each one.
-        onCreate: (m) => transaction(() async {
+        // commits, and Firefox waits for the disk at each one. Not our own
+        // [transaction], which reads what other tabs said in one of them.
+        onCreate: (m) => super.transaction(() async {
           await m.createAll();
           await _createIndexes();
           await _createListItemTagTrigger();
