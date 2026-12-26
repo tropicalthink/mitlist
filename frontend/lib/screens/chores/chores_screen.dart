@@ -95,6 +95,10 @@ typedef _Crossed = ({CurrentChore before, String by, bool own});
 
 class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   bool _isLoading = true;
+
+  /// The household's chores were read, on this visit or before it: with none
+  /// there, there are none.
+  bool _read = false;
   bool _hasError = false;
   bool _refreshFailed = false;
   bool _hasHousehold = false;
@@ -353,7 +357,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       // Its people as this device last heard of them: the first note names
       // them, instead of saying it again a moment later.
       if (_people.living.isEmpty) await _savedPeople(gid);
+      final read = await repo.hasReadChores(gid);
       if (!mounted || _groupId != gid) return;
+      _read = _read || read;
       _sub = repo.watchCurrentChores(gid).listen((currentChores) {
         if (!mounted) return;
         _apply(currentChores);
@@ -379,7 +385,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 
       final cached = await repo.getCurrentChoresOnce(gid);
       if (!mounted) return;
-      _apply(cached, allowSkeleton: cached.isEmpty);
+      _apply(cached);
 
       // Names only label rows the cache already painted.
       unawaited(_loadMembers(gid));
@@ -387,7 +393,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       // Background refresh; keep cache if it fails, but surface that the list
       // may be stale so the user isn't acting on silently-old data.
       unawaited(repo.refreshCurrentChores(gid).then((_) {
-        if (mounted && _refreshFailed) setState(() => _refreshFailed = false);
+        if (!mounted || _groupId != gid) return;
+        _read = true;
+        if (_isLoading) _apply(_current);
+        if (_refreshFailed) setState(() => _refreshFailed = false);
       }).catchError((Object e) {
         _logger.w('Background chores refresh failed', error: e);
         if (!mounted) return;
@@ -431,7 +440,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _writeAnew();
     _open = _about = null;
     _thanks = null;
-    _lately = _suggests = false;
+    _lately = _suggests = _read = false;
     _laterOpen = _neededOpen = _putAwayOpen = _asked = false;
     _askShown = null;
     _startAgainQuiet = null;
@@ -518,7 +527,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     }
   }
 
-  void _apply(List<CurrentChore> next, {bool allowSkeleton = false}) {
+  void _apply(List<CurrentChore> next) {
     final baseline = _weekGroup != _groupId || _current.isEmpty;
     if (!baseline) _noticeArrivals(next);
     _followIds(next);
@@ -526,7 +535,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     setState(() {
       _current = next;
       _hasHousehold = true;
-      _isLoading = allowSkeleton && next.isEmpty;
+      _isLoading = next.isEmpty && !_read;
       _hasError = false;
       // Fresh data landed (cache write follows a successful refresh), so any
       // earlier stale-data notice no longer applies.

@@ -3865,6 +3865,9 @@ class FakeChoreRepository implements ChoreRepository {
   }
 
   @override
+  Future<bool> hasReadChores(String groupId) async => false;
+
+  @override
   Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async {
     final chores = await _service.listChores(groupId);
     return _toCurrent(chores);

@@ -31,7 +31,52 @@ class _SlowToLetGo extends FakeChoreRepo {
       throw StateError('unreadable');
 }
 
+/// The server is asked for the first time, and takes until [answer].
+class _FirstRead extends FakeChoreRepo {
+  _FirstRead(this.there) : super(const []);
+
+  final List<CurrentChore> there;
+  final answer = Completer<void>();
+
+  @override
+  Future<void> refreshCurrentChores(String groupId) async {
+    await answer.future;
+    become(there);
+  }
+}
+
 void main() {
+  for (final there in [
+    <CurrentChore>[],
+    [
+      rhythmChore('bins', 'Bins', did: [(theoId, 7)])
+    ],
+  ]) {
+    testWidgets(
+        'chores never read are not a home without any '
+        '(${there.isEmpty ? 'there are none' : 'there are some'})',
+        (tester) async {
+      final h = ChoresHarness();
+      final repo = _FirstRead(there);
+      final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+          closeStreamsSynchronously: true));
+      addTearDown(db.close);
+      await h.pump(tester, chores: const [], overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        choreRepositoryProvider.overrideWith((ref) async => repo),
+      ]);
+      expect(h.note(tester), isEmpty);
+      expect(find.text(h.l10n.choreStarterOpen), findsNothing);
+
+      repo.answer.complete();
+      await h.settle(tester);
+      expect(h.note(tester).first,
+          there.isEmpty ? h.l10n.choreNoteEmpty : 'You’ve got Bins today.');
+      expect(find.text(h.l10n.choreStarterOpen),
+          there.isEmpty ? findsOneWidget : findsNothing);
+    });
+  }
+
   testWidgets('a tab closed while it loads again watches nothing',
       (tester) async {
     final repo = _SlowToLetGo();

@@ -206,6 +206,9 @@ class FakeChoreRepo implements ChoreRepository {
       chores;
 
   @override
+  Future<bool> hasReadChores(String groupId) async => chores.isNotEmpty;
+
+  @override
   Future<void> refreshCurrentChores(String groupId) async {
     calls.add('refresh');
     _changes.add(null);

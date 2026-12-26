@@ -126,6 +126,11 @@ class ChoreRepository {
         .map((row) => _decode(row?.choresJson));
   }
 
+  /// Whether this device ever heard what chores [groupId] has: until then an
+  /// empty list is no answer.
+  Future<bool> hasReadChores(String groupId) async =>
+      await _db.getCurrentChoresOnce(groupId) != null;
+
   Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async {
     final row = await _db.getCurrentChoresOnce(groupId);
     return _decode(row?.choresJson);
