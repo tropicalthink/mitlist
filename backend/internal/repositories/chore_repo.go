@@ -398,7 +398,11 @@ func (r *ChoreRepository) SetMemberAway(ctx context.Context, groupID, userID uui
 // ClearMemberAway ends a member's holiday as of the household's today: they
 // are home from today on, and the days already away stay counted.
 func (r *ChoreRepository) ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID) error {
-	return trip.Save(ctx, r.pool, endAwayBefore(groupID, userID, "(now() AT TIME ZONE household_time_zone($1))::date")...)
+	// The person first, as SetMemberAway: said in the same moment, each would
+	// hold a day the other is waiting for.
+	return trip.Save(ctx, r.pool, append([]trip.Statement{
+		{SQL: `SELECT 1 FROM group_memberships WHERE group_id = $1 AND user_id = $2 FOR UPDATE`, Args: []any{groupID, userID}},
+	}, endAwayBefore(groupID, userID, "(now() AT TIME ZONE household_time_zone($1))::date")...)...)
 }
 
 // endAwayBefore ends someone's time away before day, an SQL expression that
@@ -1031,6 +1035,12 @@ const lockTurnsOf = `
 	SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
 	WHERE c.id = $1 FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`
 
+// lockTurnsBeside is lockTurnsOf by one of the chore's turns.
+const lockTurnsBeside = `
+	SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
+	WHERE c.id = (SELECT chore_id FROM chore_assignments WHERE id = $1)
+	FOR NO KEY UPDATE OF g FOR KEY SHARE OF c`
+
 // LockTurnsOf holds a chore against its deletion, and its household against
 // someone leaving it, until the transaction ends, and returns the household.
 // One at a time per household: passing on a former member's turns touches
@@ -1091,7 +1101,10 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 		err = r.saveTurns(ctx, nextAssignment.ChoreID, &nextAssignment.UserID,
 			append(finish, movingRotation(nextState), insertingTurn(nextAssignment))...)
 	} else {
-		err = trip.Save(ctx, r.pool, finish...)
+		// No next turn (a one-off), but the household first all the same: the
+		// completion names it, and someone leaving holds it as they wait for
+		// this turn.
+		err = trip.Save(ctx, r.pool, append([]trip.Statement{{SQL: lockTurnsBeside, Args: []any{assignmentID}}}, finish...)...)
 	}
 	if errors.Is(err, ErrTurnMovedOn) {
 		return false, nil

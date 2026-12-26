@@ -523,6 +523,7 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_NoAdvance(t *testing.T) {
 	completion := &models.ChoreCompletion{AssignmentID: assignID, CompletedBy: fixedUUID(), CompletedAt: fixedTime()}
 
 	mock.ExpectBegin()
+	expectTurnsLocked(mock, assignID)
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
