@@ -16,6 +16,7 @@ import '../../moments/pieces/word_flow.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
+import '../../theme/typography.dart';
 import '../../utils/chore_note.dart';
 import '../../utils/chore_words.dart';
 import '../app_tap.dart';
@@ -365,12 +366,8 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       height: height / size,
       color: theme.colorScheme.onSurfaceVariant,
     );
-    // Somebody who reads with large letters gets what they read larger; what
-    // a heading is larger by stays as it is, or two chores fill the page.
-    final most = scaler.scale(_reading) + size - _reading;
-    if (scaler.scale(size) > most) {
-      style = style.copyWith(fontSize: size * most / scaler.scale(size));
-    }
+    style =
+        style.copyWith(fontSize: MitlistTypography.headingSize(scaler, size));
     // No word is broken: one wider than the page makes its sentence smaller.
     final fit = _fit(paragraph, style, scaler, width);
     if (fit < 1) style = style.copyWith(fontSize: style.fontSize! * fit);
@@ -384,9 +381,6 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
       ),
     );
   }
-
-  /// The size of what a person reads anywhere in the app.
-  static const _reading = 16.0;
 
   static bool _long(NoteParagraph paragraph) {
     final names = paragraph.chores.toList();
