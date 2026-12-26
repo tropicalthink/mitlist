@@ -163,7 +163,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 		SELECT
 			p.id, p.group_id, p.name, p.description, p.rotation_type, p.frequency,
 			p.period_interval, p.period_config, p.start_date, p.track_date_only, p.rollover,
-			p.assignment_type, p.assignment_config, p.is_active, p.category, p.effort, p.created_at, p.updated_at,
+			p.assignment_type, p.assignment_config, p.is_active, p.supplies, p.category, p.effort, p.created_at, p.updated_at,
 			p.pa_id, p.pa_chore_id, p.pa_user_id, p.pa_status, p.pa_due_date, p.pa_assigned_at, p.pa_completed_at, p.pa_skip_reason,
 			p.pa_handed_from, p.pa_handed_reason,
 			(SELECT ma.ends_on::text FROM member_away ma
@@ -177,7 +177,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			SELECT
 				c.id, c.group_id, c.name, c.description, c.rotation_type, c.frequency,
 				c.period_interval, c.period_config, c.start_date, c.track_date_only, c.rollover,
-				c.assignment_type, c.assignment_config, c.is_active, c.category, c.effort, c.created_at, c.updated_at,
+				c.assignment_type, c.assignment_config, c.is_active, c.supplies, c.category, c.effort, c.created_at, c.updated_at,
 				pa.id AS pa_id, pa.chore_id AS pa_chore_id, pa.user_id AS pa_user_id, pa.status AS pa_status,
 				pa.due_date AS pa_due_date, pa.assigned_at AS pa_assigned_at, pa.completed_at AS pa_completed_at,
 				pa.skip_reason AS pa_skip_reason, pa.handed_from AS pa_handed_from, pa.handed_reason AS pa_handed_reason
@@ -223,7 +223,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			&item.Chore.RotationType, &item.Chore.Frequency, &item.Chore.PeriodInterval,
 			&item.Chore.PeriodConfig, &item.Chore.StartDate, &item.Chore.TrackDateOnly,
 			&item.Chore.Rollover, &item.Chore.AssignmentType, &item.Chore.AssignmentConfig,
-			&item.Chore.IsActive, &item.Chore.Category, &item.Chore.Effort,
+			&item.Chore.IsActive, &item.Chore.Supplies, &item.Chore.Category, &item.Chore.Effort,
 			&item.Chore.CreatedAt, &item.Chore.UpdatedAt,
 			&pending.ID, &pending.ChoreID, &pending.UserID, &pending.Status, &pending.DueDate, &pending.AssignedAt, &pending.CompletedAt, &pending.SkipReason,
 			&pending.HandedFrom, &pending.HandedReason, &pending.AwayEndsOn,

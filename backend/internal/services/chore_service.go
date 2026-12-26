@@ -390,6 +390,7 @@ func tellPlan(current []models.CurrentChore, reader uuid.UUID, past map[uuid.UUI
 			c.PendingAssignment, c.NextAssigneeUserID, c.AssignedToMe = nil, nil, false
 		}
 		history := past[c.Chore.ID]
+		c.Marks = []models.ChoreMark{}
 		for _, m := range history.Marks {
 			if at := m.At.In(now.Location()); now.Sub(at) < marksDays*24*time.Hour {
 				c.Marks = append(c.Marks, models.ChoreMark{By: m.By, On: at.Format(time.DateOnly)})
@@ -1105,8 +1106,10 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 		return err
 	}
 	chore := t.chore
-	if dueDate != nil && dueDate.Before(time.Now().UTC().Add(-time.Minute)) {
-		return &api.ValidationError{Field: "due_date", Message: "due date cannot be in the past"}
+	// A move that waited on a phone without a connection may name a day gone
+	// by, and an undone one the day it was due before: the turn is due since.
+	if dueDate != nil && dueDate.Before(time.Now().AddDate(-1, 0, 0)) {
+		return &api.ValidationError{Field: "due_date", Message: "due date cannot be more than a year ago"}
 	}
 
 	assignment, err := t.pending, t.pendingErr

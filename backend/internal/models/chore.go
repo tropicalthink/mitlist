@@ -131,7 +131,7 @@ type CurrentChore struct {
 	// Marks are the times it was done in the last weeks, oldest first, and
 	// Offer the one change to the household's plan worth offering the reader.
 	// Only to a reader that asks with include=plan.
-	Marks []ChoreMark          `json:"marks,omitempty"`
+	Marks []ChoreMark          `json:"marks,omitzero"`
 	Offer *choreschedule.Offer `json:"offer,omitempty"`
 }
 

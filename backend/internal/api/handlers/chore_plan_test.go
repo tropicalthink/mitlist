@@ -88,6 +88,7 @@ func TestChoreTurn_GivenAndTaken(t *testing.T) {
 	w := newChoreTurnsWorld(t)
 	chore := w.createChore(t, map[string]any{"name": "Kitchen", "frequency": "weekly", "assignment_type": "round-robin"})
 	mine := w.holder(t, chore)
+	w.tok = generateTestToken(mine)
 	next := *w.details(t, chore.ID).NextAssigneeUserID
 
 	w.send(t, http.MethodPatch, chore.ID.String()+"/pending", map[string]any{"assignee_id": next}, http.StatusNoContent)
@@ -190,4 +191,22 @@ func TestChore_AnOfferIsMadeOnceAndAnswered(t *testing.T) {
 	changed := w.details(t, chore.ID).Chore
 	assert.Equal(t, "daily", changed.Frequency)
 	assert.Equal(t, 10, changed.PeriodInterval)
+}
+
+// The chores an app works from carry their supplies: without them the editor
+// showed none, and saving anything else about the chore took them away.
+func TestChore_SuppliesComeWithTheCurrentChores(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	w.createChore(t, map[string]any{"name": "Dishes", "frequency": "daily", "assignment_type": "round-robin", "supplies": []string{"Dish soap"}})
+	assert.Equal(t, []string{"Dish soap"}, w.plan(t, "handoffs")["Dishes"].Chore.Supplies)
+}
+
+// A turn put off on a phone without a connection reaches the server after the
+// day it was put off to: it is due since then, not refused.
+func TestChoreTurn_PutOffToADayGoneBy(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	chore := w.createChore(t, map[string]any{"name": "Bins", "frequency": "weekly", "assignment_type": "round-robin"})
+	yesterday := time.Now().UTC().AddDate(0, 0, -1).Truncate(time.Second)
+	w.send(t, http.MethodPatch, chore.ID.String()+"/pending", map[string]any{"due_date": yesterday}, http.StatusNoContent)
+	assert.WithinDuration(t, yesterday, *w.details(t, chore.ID).PendingAssignment.DueDate, time.Second)
 }
