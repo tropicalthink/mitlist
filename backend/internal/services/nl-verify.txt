@@ -1,8 +1,0 @@
-Subject: Bevestig je mitlist-account
-
-Je e-mailverificatiecode is: 48213907
-
-Of open deze link om met één tik te bevestigen:
-http://127.0.0.1:8191/verify?token=48213907
-
-De code verloopt over 30 minuten. Heb je geen mitlist-account aangemaakt, negeer dan deze e-mail.

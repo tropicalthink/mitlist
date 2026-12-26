@@ -1,8 +1,0 @@
-Subject: Bestätige dein mitlist-Konto
-
-Dein E-Mail-Bestätigungscode lautet: 48213907
-
-Oder öffne diesen Link, um mit einem Tipp zu bestätigen:
-http://127.0.0.1:8191/verify?token=48213907
-
-Der Code läuft in 30 Minuten ab. Wenn du kein mitlist-Konto angelegt hast, ignoriere diese E-Mail.

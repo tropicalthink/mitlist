@@ -1,8 +1,0 @@
-Subject: Verify your mitlist account
-
-Your email verification code is: 48213907
-
-Or open this link to verify in one tap:
-http://127.0.0.1:8191/verify?token=48213907
-
-The code expires in 30 minutes. If you did not create a mitlist account, ignore this email.
