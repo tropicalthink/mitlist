@@ -369,7 +369,6 @@ class DoneLately extends StatelessWidget {
                     userId: person.who,
                     initials: people.initials(person.who),
                     roster: people.names.keys,
-                    inked: true,
                     faded: people.former.contains(person.who),
                   ),
                   const SizedBox(width: MitlistSpacing.space3),

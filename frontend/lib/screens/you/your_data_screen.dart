@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -28,12 +27,12 @@ import '../../utils/calendar_export_window.dart';
 import '../../utils/friendly_error.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
-import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import 'account_leaving.dart';
 import 'delete_account_body.dart';
+import '../../widgets/link_row.dart';
 
 /// Your data (/you/data): what you can take with you, what you share with
 /// mitlist, the on-device OCR training, and deleting the account. Looked up
@@ -130,35 +129,12 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
         await _shareTextFile(json, 'mitlist_export.json', 'application/json');
       });
 
-  Future<void> _exportExpenses(String groupId, String format) =>
-      _export(() async {
+  Future<void> _exportExpenses(String groupId) => _export(() async {
         final financeService =
             await ref.read(financeServiceProviderAsync.future);
-        if (format == 'csv') {
-          final csv = await financeService.exportExpensesCsv(groupId);
-          await _shareTextFile(csv, 'mitlist_expenses.csv', 'text/csv');
-          return;
-        }
-        final expenses = await financeService.exportExpensesJson(groupId);
-        final json = const JsonEncoder.withIndent('  ')
-            .convert(expenses.map((e) => e.toJson()).toList());
-        await _shareTextFile(json, 'mitlist_expenses.json', 'application/json');
+        final csv = await financeService.exportExpensesCsv(groupId);
+        await _shareTextFile(csv, 'mitlist_expenses.csv', 'text/csv');
       });
-
-  Future<void> _copyExpensesJson(String groupId) async {
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final financeService = await ref.read(financeServiceProviderAsync.future);
-      final expenses = await financeService.exportExpensesJson(groupId);
-      final json = const JsonEncoder.withIndent('  ')
-          .convert(expenses.map((e) => e.toJson()).toList());
-      await Clipboard.setData(ClipboardData(text: json));
-      if (!mounted) return;
-      AppToast.success(context, l10n.accountJSONCopied);
-    } catch (e) {
-      _toastError(e);
-    }
-  }
 
   Future<void> _exportCalendar(String groupId) => _export(() async {
         final calendarService =
@@ -310,45 +286,36 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
     final groupId = _activeHouseholdId;
     final busy = _isExporting;
     final ocrBusy = _userId == null || _isOcrTrainingBusy;
-    const download = AppIcon(name: 'arrowDownTray');
 
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.accountYourDataTitle,
-        showStandardActions: false,
       ),
       body: ListView(
         padding: const EdgeInsets.all(MitlistSpacing.md),
         children: [
           // Everything the person may take with them; the household's
           // expenses and calendar only with a household.
-          SettingsSection(
+          RowGroup(
             title: l10n.accountExportRow,
             children: [
-              SettingsRow(
-                icon: download,
+              LinkRow(
+                icon: 'arrowDownTray',
                 label: l10n.accountExportEverything,
+                value: 'JSON',
                 onTap: busy ? null : _exportEverything,
               ),
               if (groupId != null) ...[
-                SettingsRow(
-                  icon: download,
-                  label: l10n.accountExportCSV,
-                  onTap: busy ? null : () => _exportExpenses(groupId, 'csv'),
+                LinkRow(
+                  icon: 'banknotes',
+                  label: l10n.accountExportExpenses,
+                  value: 'CSV',
+                  onTap: busy ? null : () => _exportExpenses(groupId),
                 ),
-                SettingsRow(
-                  icon: download,
-                  label: l10n.accountShareJSON,
-                  onTap: busy ? null : () => _exportExpenses(groupId, 'json'),
-                ),
-                SettingsRow(
-                  icon: const AppIcon(name: 'copy'),
-                  label: l10n.accountCopyJSON,
-                  onTap: () => _copyExpensesJson(groupId),
-                ),
-                SettingsRow(
-                  icon: download,
+                LinkRow(
+                  icon: 'calendarDays',
                   label: l10n.accountExportCalendar,
+                  value: 'ICS',
                   onTap: busy ? null : () => _exportCalendar(groupId),
                 ),
               ],
@@ -358,10 +325,10 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
           // that can send them.
           if (events.isAvailable && _userId != null) ...[
             const SizedBox(height: MitlistSpacing.lg),
-            SettingsSection(
+            RowGroup(
               children: [
-                SettingsRow(
-                  icon: const AppIcon(name: 'chartBar'),
+                LinkRow(
+                  icon: 'chartBar',
                   label: l10n.accountProductEventsTitle,
                   subtitle: l10n.accountProductEventsBody,
                   subtitleLines: 4,
@@ -377,11 +344,11 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
           // Samples are kept as files, which a browser does not have.
           if (!kIsWeb) ...[
             const SizedBox(height: MitlistSpacing.lg),
-            SettingsSection(
+            RowGroup(
               title: l10n.accountAdvancedRow,
               children: [
-                SettingsRow(
-                  icon: const AppIcon(name: 'documentScanner'),
+                LinkRow(
+                  icon: 'documentScanner',
                   label: l10n.accountOcrTrainingTitle,
                   subtitle: l10n.accountOcrTrainingDescription,
                   subtitleLines: 3,
@@ -393,8 +360,8 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                     onChanged: ocrBusy ? null : _setOcrTrainingEnabled,
                   ),
                 ),
-                SettingsRow(
-                  icon: download,
+                LinkRow(
+                  icon: 'arrowDownTray',
                   label: l10n.accountOcrTrainingExport,
                   subtitle: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
                   onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
@@ -402,8 +369,8 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
                       : _exportOcrTrainingData,
                 ),
                 if (_ocrTrainingSamples > 0)
-                  SettingsRow(
-                    icon: const AppIcon(name: 'trashOutline'),
+                  LinkRow(
+                    icon: 'trash',
                     label: l10n.accountOcrTrainingClear,
                     onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
                   ),

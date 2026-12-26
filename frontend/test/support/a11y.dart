@@ -50,7 +50,6 @@ Future<void> loadAppFonts() async {
   for (final (family, file) in const [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
     ('Inter', 'assets/fonts/InterVariable.ttf'),
-    ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
   ]) {
     final loader = FontLoader(family)
       ..addFont(File(file)

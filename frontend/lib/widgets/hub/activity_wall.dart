@@ -5,10 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/activity_models.dart';
 import '../../theme/spacing.dart';
+import '../../utils/activity_lines.dart';
 import '../../utils/hub_helpers.dart';
-import '../alert.dart';
 import '../app_button.dart';
 import '../member_badge.dart';
+import '../../utils/member_names.dart';
 
 /// How many lines Home shows; "See all" opens the whole feed.
 const activityWallLines = 5;
@@ -19,7 +20,7 @@ class ActivityWall extends StatelessWidget {
     required this.activities,
     required this.activityError,
     this.currentUserId,
-    this.roster = const [],
+    this.names = const {},
     this.former = const {},
     this.onSeeAll,
   });
@@ -31,9 +32,9 @@ class ActivityWall extends StatelessWidget {
   /// Opens the whole feed; no link without it.
   final VoidCallback? onSeeAll;
 
-  /// The household's member ids, so each person wears the colour they have
-  /// on Money and the calendar ([MemberColors]).
-  final Iterable<String> roster;
+  /// Everybody of the household by id, so each person wears the colour and
+  /// the name they have on Money and the calendar.
+  final Map<String, String> names;
 
   /// Who no longer lives there: their lines keep their colour, faded.
   final Set<String> former;
@@ -75,57 +76,138 @@ class ActivityWall extends StatelessWidget {
         ),
         const SizedBox(height: MitlistSpacing.sm),
         if (activityError)
-          AppAlert(
-            type: AppAlertType.error,
-            message: l10n.hubActivityError,
+          Text(
+            l10n.hubActivityError,
+            style: textTheme.bodySmall
+                ?.copyWith(color: colorScheme.onSurfaceVariant),
           )
         else if (activities.isEmpty)
           Text(
-            l10n.hubActivityEmpty,
+            l10n.hubActivityEmptyDesc,
             style: textTheme.bodySmall
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           )
         else
-          Column(
-            children: [
-              for (var i = 0;
-                  i < activities.take(activityWallLines).length;
-                  i++) ...[
-                if (i > 0)
-                  Divider(height: 1, color: colorScheme.outlineVariant),
-                ActivityRow(
-                  item: activities[i],
-                  currentUserId: currentUserId,
-                  roster: roster,
-                  former: former,
-                ),
-              ],
-            ],
-          ),
+          for (final (i, line)
+              in activityLines(activities).take(activityWallLines).indexed) ...[
+            if (i > 0 && line.first)
+              Divider(height: 1, color: colorScheme.outlineVariant),
+            ActivityRow(
+              line,
+              currentUserId: currentUserId,
+              names: names,
+              former: former,
+              when: relativeDay(line.day, l10n),
+            ),
+          ],
       ],
     );
   }
 }
 
-/// One line of the household feed: who, what and when; tapping it opens
-/// what it is about. Home's wall and the whole feed share it.
+/// One thing somebody did, which opens what it is about. The first of what a
+/// person did in a row carries their badge and name; the others stand under
+/// it. Home's wall and the whole feed share it.
 class ActivityRow extends StatelessWidget {
-  const ActivityRow({
+  const ActivityRow(
+    this.line, {
     super.key,
-    required this.item,
     this.currentUserId,
-    required this.roster,
+    required this.names,
     this.former = const {},
+    this.when,
   });
 
-  final ActivityLogModel item;
+  final ActivityLine line;
   final String? currentUserId;
-  final Iterable<String> roster;
+
+  /// Everybody of the household by id, as housemates call each other.
+  final Map<String, String> names;
 
   /// Who no longer lives there: their badge stays, faded (plan 072).
   final Set<String> former;
 
-  void _onTap(BuildContext context) {
+  /// The day beside the name, where no heading above says it.
+  final String? when;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final item = line.event;
+    final id = item.userId ?? '';
+    final what = Text(
+      formatActivityLine(item, l10n, currentUserId: currentUserId),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: textTheme.bodyMedium,
+    );
+    final row = Padding(
+      padding: EdgeInsets.only(
+        top: line.first ? MitlistSpacing.sm : 0,
+        bottom: line.last ? MitlistSpacing.sm : 0,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space9),
+        child: Row(
+          // Under the line above, each as far from it as the next.
+          crossAxisAlignment:
+              line.first ? CrossAxisAlignment.center : CrossAxisAlignment.end,
+          children: [
+            if (line.first)
+              MemberBadge(
+                userId: id,
+                // The person's own initials, also on the reader's rows ("You").
+                initials: memberInitials(item.userName),
+                roster: names.keys,
+                size: MitlistSpacing.space9,
+                faded: former.contains(id),
+              )
+            else
+              const SizedBox(width: MitlistSpacing.space9),
+            const SizedBox(width: MitlistSpacing.space3),
+            Expanded(
+              child: line.first
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [_who(context, l10n, id, item.userName), what],
+                    )
+                  : what,
+            ),
+          ],
+        ),
+      ),
+    );
+    return isNavigableAction(item.entityType)
+        ? AppTap(ink: true, onTap: () => _open(context, item), child: row)
+        : MergeSemantics(child: row);
+  }
+
+  Widget _who(BuildContext context, AppLocalizations l10n, String id,
+      String? fullName) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            formatUserLabel(id, currentUserId, l10n,
+                name: names[id] ?? fullName),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        if (when != null)
+          Text(
+            ' · $when',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+      ],
+    );
+  }
+
+  void _open(BuildContext context, ActivityLogModel item) {
     final entityType = item.entityType;
     final entityId = item.entityId;
 
@@ -145,66 +227,4 @@ class ActivityRow extends StatelessWidget {
         context.pushNamed('mealPlan', extra: item.groupId);
     }
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-    final userLabel = formatUserLabel(item.userId ?? '', currentUserId, l10n,
-        name: item.userName);
-    final message =
-        formatActivityLine(item, l10n, currentUserId: currentUserId);
-    final tappable = isNavigableAction(item.entityType);
-
-    return _line(
-      context,
-      tappable,
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            MemberBadge(
-              userId: item.userId ?? '',
-              // The person's own initials, also on the reader's rows ("You").
-              initials: avatarInitials(item.userName?.trim().isNotEmpty == true
-                  ? item.userName!
-                  : userLabel),
-              roster: roster,
-              size: MitlistSpacing.space9,
-              faded: former.contains(item.userId),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    userLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: MitlistSpacing.xs),
-                  Text(
-                    message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _line(BuildContext context, bool tappable, Widget child) => tappable
-      ? AppTap(ink: true, onTap: () => _onTap(context), child: child)
-      : MergeSemantics(child: child);
 }

@@ -15,7 +15,7 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
@@ -205,7 +205,6 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
 
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
         title: const SizedBox.shrink(),
         leading: IconButton(
           icon: const AppIcon(name: 'xMark'),
@@ -506,7 +505,7 @@ class _MemberCircles extends StatelessWidget {
           spacing: MitlistSpacing.sm,
           runSpacing: MitlistSpacing.sm,
           children: [
-            for (final m in shown) circle(avatarInitials(m.displayName)),
+            for (final m in shown) circle(memberInitials(m.displayName)),
             if (extra > 0) circle('+$extra', more: true),
           ],
         ),

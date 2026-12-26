@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/mitlist_bottom_nav.dart';
 import 'package:mitlist/widgets/reading_width.dart';
+import 'package:mitlist/widgets/side_nav.dart';
 
 // A wide desktop window: a page keeps to a width that reads well, and a
 // photo or the pinwall board may still take the whole window.
@@ -53,6 +54,40 @@ void main() {
     expect((page.left, page.width), (0, 390));
   });
 
+  testWidgets('a page in columns gets more', (tester) async {
+    await _window(tester, 1440);
+    expect((await push(tester, arguments: widePage)).width, 1160);
+  });
+
+  testWidgets('on a desktop the tabs stand at the side and are kept',
+      (tester) async {
+    int? tapped;
+    await _window(tester, 800);
+    await tester.pumpWidget(MaterialApp(
+      theme: MitlistTheme.light,
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/', arguments: fullWidthPage),
+        builder: (context) => Row(children: [
+          if (SideNav.fits(context))
+            SideNav(items: _items, currentIndex: 0, onTap: (i) => tapped = i),
+          const Expanded(
+            key: ValueKey('tabs'),
+            child: BesideSideNav(child: _Tab()),
+          ),
+        ]),
+      ),
+    ));
+    expect(find.byType(SideNav), findsNothing);
+    await tester.tap(find.text('800.0, 0'));
+    await tester.pumpAndSettle();
+    await _window(tester, 1440);
+    await tester.pumpAndSettle();
+    // What it takes is not the tab's, and the tab is the one it was.
+    expect(find.text('1232.0, 1'), findsOneWidget);
+    await tester.tap(find.text('Lists'));
+    expect(tapped, 1);
+  });
+
   testWidgets('a photo may take the whole window', (tester) async {
     await _window(tester, 1440);
     expect((await push(tester, arguments: fullWidthPage)).width, 1440);
@@ -84,4 +119,21 @@ void main() {
     await tester.pump();
     expect(tapped, 1);
   });
+}
+
+class _Tab extends StatefulWidget {
+  const _Tab();
+
+  @override
+  State<_Tab> createState() => _TabState();
+}
+
+class _TabState extends State<_Tab> {
+  int _pressed = 0;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: () => setState(() => _pressed++),
+        child: Text('${MediaQuery.sizeOf(context).width}, $_pressed'),
+      );
 }

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide mergeSort;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
@@ -24,8 +24,8 @@ import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/calendar_days.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/live_events.dart';
 import '../../utils/member_names.dart';
 import 'settlement_response.dart';
@@ -125,27 +125,49 @@ class _SharedExpense extends ExpenseDisplay {
       };
 }
 
+/// The expenses of one month and what they come to.
 class ExpenseGroupDisplay {
   final String label;
   final List<ExpenseDisplay> expenses;
+
+  /// The month's first day.
   final DateTime date;
 
-  const ExpenseGroupDisplay(
-      {required this.label, required this.expenses, required this.date});
+  /// What the household spent, in its own currency.
+  final String total;
+
+  const ExpenseGroupDisplay({
+    required this.label,
+    required this.expenses,
+    required this.date,
+    this.total = '',
+  });
 }
 
-/// The expenses of one day, put into words when its header shows.
-class _Day implements ExpenseGroupDisplay {
-  _Day(this.date, this._words);
+/// A month put into words when its header shows.
+class _Month implements ExpenseGroupDisplay {
+  _Month(this.date, this._currency);
 
   @override
   final DateTime date;
-  @override
-  final List<ExpenseDisplay> expenses = [];
-  final String Function(DateTime date) _words;
+
+  final String _currency;
 
   @override
-  late final String label = _words(date);
+  final List<ExpenseDisplay> expenses = [];
+
+  @override
+  late final String label = toBeginningOfSentenceCase(
+      (date.year == DateTime.now().year
+              ? DateFormat.MMMM()
+              : DateFormat.yMMMM())
+          .format(date));
+
+  @override
+  late final String total = formatCurrency(
+    expenses.fold(0, (sum, e) => sum + (e.baseAmount * 100).round()),
+    _currency,
+  );
 }
 
 class SettlementSuggestionDisplay {
@@ -251,7 +273,12 @@ class ExpensesController extends ChangeNotifier {
   bool _isRefreshing = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
-  String? _errorMessage;
+
+  /// The load itself threw.
+  bool _failed = false;
+
+  /// The server could not be asked for the expenses.
+  bool _refreshFailed = false;
   bool _hasPageError = false;
   bool _hasHousehold = false;
   bool _isSettling = false;
@@ -306,7 +333,11 @@ class ExpensesController extends ChangeNotifier {
   bool get isRefreshing => _isRefreshing;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
-  String? get errorMessage => _errorMessage;
+
+  /// Nothing to show, and it did not come: neither here nor "no expenses
+  /// yet", which would be a guess about a household this device never read.
+  bool get loadFailed =>
+      _failed || _refreshFailed && _timelineExpenses.isEmpty && !_balanceKnown;
   bool get hasPageError => _hasPageError;
   bool get hasHousehold => _hasHousehold;
   bool get isSettling => _isSettling;
@@ -340,7 +371,7 @@ class ExpensesController extends ChangeNotifier {
   /// Initials per user id, from the full name ("AD" for Aylin Demir).
   Map<String, String> get initialsByMember => {
         for (final e in _memberFullNames.entries)
-          e.key: avatarInitials(e.value),
+          e.key: memberInitials(e.value),
       };
 
   /// Member ids, the stable order [MemberColors] numbers colours by.
@@ -534,7 +565,8 @@ class ExpensesController extends ChangeNotifier {
     _isLoading =
         _groupId == null || _timelineExpenses.isEmpty && !_balanceKnown;
     _isRefreshing = false;
-    _errorMessage = null;
+    _failed = false;
+    _refreshFailed = false;
     _hasPageError = false;
     _hasMore = true;
     _isLoadingMore = false;
@@ -651,7 +683,7 @@ class ExpensesController extends ChangeNotifier {
       }
     } catch (e) {
       if (_disposed) return;
-      _errorMessage = l10n.expenseLoadError;
+      _failed = true;
       _isLoading = false;
       _notify();
     }
@@ -677,7 +709,7 @@ class ExpensesController extends ChangeNotifier {
     _timelineExpenses
       ..clear()
       ..addAll(expenses.map(_mapExpense));
-    _rebuildTimelineGroups(l10n);
+    _rebuildTimelineGroups();
     _hasHousehold = here;
     _hasMore = expenses.length == pageLimit;
     // The skeleton is for a household whose expenses were never read here:
@@ -756,7 +788,7 @@ class ExpensesController extends ChangeNotifier {
       _timelineExpenses
         ..clear()
         ..addAll(expenses.map(_mapExpense));
-      _rebuildTimelineGroups(l10n);
+      _rebuildTimelineGroups();
     }
     _notify();
   }
@@ -776,6 +808,7 @@ class ExpensesController extends ChangeNotifier {
       );
       if (_disposed) return;
       _isRefreshing = false;
+      _refreshFailed = false;
       _awaitingServer = false;
       _isLoading = false;
       _hasMore = fetchedCount == limit;
@@ -784,6 +817,7 @@ class ExpensesController extends ChangeNotifier {
       _logger.w('Background expenses refresh failed', error: e);
       if (_disposed) return;
       _isRefreshing = false;
+      _refreshFailed = true;
       _awaitingServer = false;
       _isLoading = false;
       _notify();
@@ -817,8 +851,7 @@ class ExpensesController extends ChangeNotifier {
     _timelineExpenses
       ..clear()
       ..addAll(expenses.map(_mapExpense));
-    final l10n = _l10n;
-    if (l10n != null) _rebuildTimelineGroups(l10n);
+    _rebuildTimelineGroups();
     _isLoading = false;
     _isRefreshing = false;
     _notify();
@@ -916,8 +949,7 @@ class ExpensesController extends ChangeNotifier {
       _timelineExpenses
         ..clear()
         ..addAll(allCached.map(_mapExpense));
-      final l10n = _l10n;
-      if (l10n != null) _rebuildTimelineGroups(l10n);
+      _rebuildTimelineGroups();
       _hasMore = fetchedCount == pageLimit;
       _isLoadingMore = false;
       _hasPageError = false;
@@ -937,36 +969,38 @@ class ExpensesController extends ChangeNotifier {
         baseCurrency: _groupCurrency,
       );
 
-  void _rebuildTimelineGroups(AppLocalizations l10n) {
+  void _rebuildTimelineGroups() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = addDays(today, -1);
-    // The skeleton, not a pattern: German writes "8. Dezember".
-    late final thisYear = DateFormat.MMMMd(), older = DateFormat.yMMMMd();
     // Today and yesterday stand first, over what is dated ahead.
     int rank(DateTime date) => switch (date) {
           _ when _isOn(today, date) => 0,
           _ when _isOn(yesterday, date) => 1,
           _ => 2,
         };
-    String words(DateTime date) => switch (rank(date)) {
-          0 => l10n.expenseToday,
-          1 => l10n.expenseYesterday,
-          _ => (date.year == now.year ? thisYear : older).format(date),
-        };
-
-    final days = <(int, int, int), _Day>{};
+    final months = <(int, int), _Month>{};
     for (final exp in _timelineExpenses) {
       final date = exp.date;
-      (days[(date.year, date.month, date.day)] ??= _Day(date, words))
+      (months[(date.year, date.month)] ??=
+              _Month(DateTime(date.year, date.month), _groupCurrency))
           .expenses
           .add(exp);
     }
-    _timelineGroups = days.values.toList()
-      ..sort((a, b) {
+    for (final month in months.values) {
+      // Two of one moment keep their order.
+      mergeSort(month.expenses, compare: (a, b) {
         final first = rank(a.date).compareTo(rank(b.date));
         return first != 0 ? first : b.date.compareTo(a.date);
       });
+    }
+    // This month first, over what is dated ahead.
+    bool isNow(_Month m) =>
+        m.date.year == now.year && m.date.month == now.month;
+    _timelineGroups = months.values.toList()
+      ..sort((a, b) => isNow(a) != isNow(b)
+          ? (isNow(a) ? -1 : 1)
+          : b.date.compareTo(a.date));
   }
 
   static bool _isOn(DateTime day, DateTime date) =>

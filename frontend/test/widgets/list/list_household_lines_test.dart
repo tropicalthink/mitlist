@@ -482,13 +482,6 @@ void main() {
     expect(ask(members: 1, shared: true), isNull);
   });
 
-  test('badges in these lines carry one letter, from the first name', () {
-    expect(memberInitial('Sam Ortiz'), 'S');
-    expect(memberInitial('alex'), 'A');
-    expect(memberInitial('  Émile  Zola '), 'É');
-    expect(memberInitial(''), '?');
-  });
-
   testWidgets(
       'someone who moved in since the last visit: drawn into the roster '
       'with the one buzz, once (plan 072, thread 7)', (tester) async {

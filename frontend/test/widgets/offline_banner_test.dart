@@ -10,6 +10,7 @@ import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/router.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
+import 'package:mitlist/widgets/load_error_state.dart';
 
 import '../support/fakes.dart' show FakeConnectivityService;
 

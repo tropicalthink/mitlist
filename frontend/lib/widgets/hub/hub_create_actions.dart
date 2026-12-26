@@ -13,11 +13,9 @@ import '../../utils/friendly_error.dart';
 import '../../sheets/create_list_sheet.dart';
 import '../../screens/money/receipt_scan.dart';
 import '../../sheets/expense_creation_sheet.dart';
-import '../../theme/spacing.dart';
-import '../app_bottom_sheet.dart';
-import '../app_icon.dart';
 import '../app_toast.dart';
 import '../../utils/silent_failure.dart';
+import '../../sheets/pick_list_sheet.dart';
 
 // Create actions shared by the hub's quick-start checklist, Quick add and the
 // empty states, so every entry point opens the same sheet and lands in the
@@ -101,38 +99,9 @@ Future<void> addToAList(
     return;
   }
 
-  final l10n = AppLocalizations.of(context)!;
-  // Sentinel for the "New list" row; list ids are UUIDs, so it cannot clash.
-  const newList = '';
-  final picked = await showAppBottomSheet<String>(
-    context: context,
-    title: l10n.scanReviewAddToWhichList,
-    body: Builder(
-      builder: (sheetContext) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final list in lists)
-            ListTile(
-              leading: const AppIcon(name: 'listBullet'),
-              title: Text(
-                list.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onTap: () => Navigator.of(sheetContext).pop(list.id),
-            ),
-          const SizedBox(height: MitlistSpacing.sm),
-          ListTile(
-            leading: const AppIcon(name: 'plus'),
-            title: Text(l10n.hubQuickAddList),
-            onTap: () => Navigator.of(sheetContext).pop(newList),
-          ),
-        ],
-      ),
-    ),
-  );
+  final picked = await pickList(context, ref, groupId: groupId, lists: lists);
   if (picked == null || !context.mounted) return;
-  if (picked == newList) {
+  if (picked == newListPicked) {
     await createListAndOpen(context);
     return;
   }

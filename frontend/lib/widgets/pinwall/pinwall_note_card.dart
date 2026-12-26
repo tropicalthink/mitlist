@@ -118,7 +118,6 @@ class PinwallNoteCard extends ConsumerWidget {
         builder: (_) => Scaffold(
           backgroundColor: MitlistColors.neutral950,
           appBar: MitlistAppBar(
-            showStandardActions: false,
             title: const SizedBox.shrink(),
             leading: IconButton(
               tooltip: l10n.commonClose,

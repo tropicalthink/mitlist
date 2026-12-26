@@ -355,6 +355,11 @@ class ListRepository {
     return rows.map(_toItemList).toList();
   }
 
+  /// What stands on each of the household's lists by name, for searching
+  /// them; open lines first.
+  Future<Map<String, List<String>>> itemNamesByList(String groupId) =>
+      _db.itemNamesByList(groupId);
+
   Stream<List<ListItem>> watchItemsByList(String listId) {
     return _db
         .watchItemsByList(resolveListId(listId))

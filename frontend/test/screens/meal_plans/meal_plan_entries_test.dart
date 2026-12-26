@@ -24,6 +24,7 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/utils/calendar_days.dart';
 
 import '../../support/fakes.dart';
+import '../../support/meal_plan.dart';
 
 // D-57: a night can be leftovers or eating out, not only a recipe. Run:
 // flutter test test/screens/meal_plans/meal_plan_entries_test.dart
@@ -92,7 +93,7 @@ class _Planner {
   }
 
   /// The day's "Add meal" ([offset] days from today, the first shown day).
-  Finder addMeal(int offset) => find.text('Add meal').at(offset);
+  Finder addMeal(int offset) => dayAdds.at(offset);
 
   /// What is planned for [day]'s [slot], as queued on this device.
   Future<MealEntry?> planned(DateTime day, String slot) async {
@@ -187,7 +188,6 @@ void main() {
     expect(planner.taps, lessThanOrEqualTo(2));
     // The day says so plainly, with no servings: nobody cooks.
     expect(find.text('Eating out'), findsOneWidget);
-    expect(find.text('Dinner'), findsOneWidget);
     expect(find.textContaining('serving'), findsNothing);
   });
 

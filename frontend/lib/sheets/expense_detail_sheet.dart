@@ -17,9 +17,6 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/format_currency.dart';
 import '../widgets/app_bottom_sheet.dart';
-import '../widgets/app_button.dart';
-import '../widgets/app_card.dart';
-import '../widgets/app_dialog.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tap.dart';
@@ -27,8 +24,9 @@ import '../l10n/app_localizations.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/attachment_image.dart';
-import '../widgets/money_text.dart';
 import '../widgets/pending_photo_tile.dart';
+import '../widgets/link_row.dart';
+import '../widgets/row_group.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
   const ExpenseDetailSheet({
@@ -96,11 +94,10 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     String currency = 'USD',
     String? baseCurrency,
     Map<String, String> userLabels = const {},
-  }) async {
-    final l10n = AppLocalizations.of(context)!;
+  }) {
     return showAppBottomSheet(
       context: context,
-      title: l10n.sheetExpenseDetailTitle,
+      title: description,
       body: ExpenseDetailSheet(
         groupId: groupId,
         expenseId: expenseId,
@@ -126,7 +123,6 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
 
 class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
   bool _removing = false;
-  bool _isDeleting = false;
   List<ExpenseReceipt> _receipts = const [];
 
   /// Photos that just landed, drawn until the receipts are read again.
@@ -352,21 +348,21 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
     final action = await showAppBottomSheet<String>(
       context: context,
       title: l10n.expenseDetailReceipt,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
+      body: RowGroup(
         children: [
-          ListTile(
-            leading: const AppIcon(name: 'openInFull'),
-            title: Text(l10n.expenseDetailView),
+          LinkRow(
+            icon: 'openInFull',
+            label: l10n.expenseDetailView,
+            chevron: false,
             onTap: () => Navigator.of(context).pop('view'),
           ),
-          ListTile(
-            leading: const AppIcon(name: 'minusCircleOutline'),
-            title: Text(
-                _removing ? l10n.expenseDetailRemoving : l10n.commonRemove),
+          LinkRow(
+            icon: 'trash',
+            label: _removing ? l10n.expenseDetailRemoving : l10n.commonRemove,
+            color: Theme.of(context).colorScheme.error,
+            chevron: false,
             onTap: _removing ? null : () => Navigator.of(context).pop('remove'),
           ),
-          const SizedBox(height: MitlistSpacing.sm),
         ],
       ),
     );
@@ -406,19 +402,12 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.description,
-          style: textTheme.titleLarge,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
         // The amount is what the sheet is about: the largest thing on it.
-        MoneyText(
+        Text(
           widget.amountLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: MitlistTypography.money(
+          style: MitlistTypography.figure(
             color: Theme.of(context).colorScheme.onSurface,
           ).copyWith(
             fontSize: textTheme.headlineMedium?.fontSize,
@@ -458,23 +447,15 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
         ],
         const SizedBox(height: MitlistSpacing.md),
         if (!_loadingSplits && _splits.isNotEmpty) ...[
-          Text(l10n.sheetExpenseDetailSplits,
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: MitlistSpacing.sm),
-          AppCard(
-            variant: AppCardVariant.outlined,
-            padding: AppCardPadding.md,
-            child: Column(
-              children: [
-                for (var i = 0; i < _splits.length; i++) ...[
-                  if (i > 0) const AppDivider(),
-                  _SplitRow(
-                      split: _splits[i],
-                      currency: widget.baseCurrency ?? widget.currency,
-                      userLabels: widget.userLabels),
-                ],
-              ],
-            ),
+          RowGroup(
+            title: l10n.sheetExpenseDetailSplits,
+            children: [
+              for (final split in _splits)
+                _SplitRow(
+                    split: split,
+                    currency: widget.baseCurrency ?? widget.currency,
+                    userLabels: widget.userLabels),
+            ],
           ),
           const SizedBox(height: MitlistSpacing.md),
         ],
@@ -525,7 +506,7 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
                                   .colorScheme
                                   .surfaceContainerLow,
                               alignment: Alignment.center,
-                              child: const AppIcon(name: 'receiptLongOutline'),
+                              child: const AppIcon(name: 'receiptPercent'),
                             ),
                           ),
                           if (_removing)
@@ -546,72 +527,36 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
           ),
           const SizedBox(height: MitlistSpacing.sm),
         ],
-        // Whoever may edit the expense may add its receipt, also when it was
-        // not scanned (a browser cannot scan).
-        if (widget.onEdit != null)
-          AppButton(
-            variant: AppButtonVariant.ghost,
-            icon: const AppIcon(name: 'camera'),
-            text: l10n.expenseDetailAddReceipt,
-            onPressed: _isDeleting ? null : _addReceipt,
-          ),
-        if (widget.onEdit != null) ...[
-          const SizedBox(height: MitlistSpacing.md),
-          SizedBox(
-            width: double.infinity,
-            child: AppButton(
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.lg,
-              icon: const AppIcon(name: 'pencil'),
-              text: l10n.expenseEditAction,
-              onPressed: _isDeleting ? null : widget.onEdit,
-            ),
-          ),
-        ],
-        if (widget.onDelete != null) ...[
-          const SizedBox(height: MitlistSpacing.lg),
-          const AppDivider(),
-          const SizedBox(height: MitlistSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            child: AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.error,
-              size: AppButtonSize.lg,
-              text: _isDeleting ? l10n.commonDeleting : l10n.expenseDeleteTitle,
-              isLoading: _isDeleting,
-              onPressed: _isDeleting
-                  ? null
-                  : () async {
-                      final confirmed = await showAppDialog<bool>(
-                        context: context,
-                        title: l10n.expenseDeleteTitle,
-                        body: Text(l10n.expenseDeleteBody),
-                        actions: [
-                          AppButton(
-                            text: l10n.commonCancel,
-                            variant: AppButtonVariant.outline,
-                            onPressed: () =>
-                                Navigator.of(context, rootNavigator: true)
-                                    .pop(false),
-                          ),
-                          AppButton(
-                            text: l10n.commonDelete,
-                            color: AppButtonColor.error,
-                            onPressed: () =>
-                                Navigator.of(context, rootNavigator: true)
-                                    .pop(true),
-                          ),
-                        ],
-                      );
-                      if (confirmed == true && mounted) {
-                        setState(() => _isDeleting = true);
-                        widget.onDelete?.call();
-                      }
-                    },
-            ),
-          ),
-        ],
+        const AppDivider(),
+        RowGroup(
+          children: [
+            if (widget.onEdit != null) ...[
+              LinkRow(
+                icon: 'pencil',
+                label: l10n.expenseEditAction,
+                chevron: false,
+                onTap: widget.onEdit,
+              ),
+              // Whoever may edit the expense may add its receipt, also when
+              // it was not scanned (a browser cannot scan).
+              LinkRow(
+                icon: 'camera',
+                label: l10n.expenseDetailAddReceipt,
+                chevron: false,
+                onTap: _addReceipt,
+              ),
+            ],
+            // Who gave it asks whether they are sure.
+            if (widget.onDelete != null)
+              LinkRow(
+                icon: 'trash',
+                label: l10n.expenseDeleteTitle,
+                color: Theme.of(context).colorScheme.error,
+                chevron: false,
+                onTap: widget.onDelete,
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -649,9 +594,9 @@ class _SplitRow extends StatelessWidget {
                 color: Theme.of(context).colorScheme.tertiary,
               ),
             ),
-          MoneyText(
+          Text(
             formatCurrency(split.amount < 0 ? 0 : split.amount, currency),
-            style: MitlistTypography.money(
+            style: MitlistTypography.figure(
                 color: Theme.of(context).colorScheme.onSurface),
           ),
         ],

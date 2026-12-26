@@ -358,6 +358,22 @@ void main() {
 
     expect(await offersDelete('Added for Sam'), isTrue);
     expect(await offersDelete('Sam on his own'), isFalse);
+
+    // It asked twice: once on the expense, once more on Money.
+    await tester.tap(find.text('Added for Sam'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Delete expense'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Delete'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Delete'), findsNothing);
+    expect(find.text('Delete expense'), findsNothing);
   });
 
   testWidgets(
@@ -1030,8 +1046,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    expect(find.text('Repeating · 2 bills'), findsOneWidget);
-    expect(find.textContaining('Spent this month'), findsOneWidget);
+    expect(find.text('2 bills'), findsOneWidget);
     // The unlabelled icon is gone.
     expect(find.byTooltip('Repeating'), findsNothing);
 
@@ -1042,7 +1057,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Repeating · 3 bills'), findsOneWidget);
+    expect(find.text('3 bills'), findsOneWidget);
   });
 
   testWidgets('Settle up records the suggested payment to the housemate',
@@ -1326,7 +1341,7 @@ void main() {
     await pumpMoney(
         tester, const ExpensesScreen(tab: 'settlements', tabItem: 's-1'));
 
-    expect(find.text('Suggested payments'), findsOneWidget);
+    expect(find.text('All settled up'), findsOneWidget);
   });
 
   testWidgets(
@@ -1335,12 +1350,12 @@ void main() {
     SharedPreferences.setMockInitialValues(
         {'current_group_id': groupId, 'expenses_selected_tab': 0});
     await pumpMoney(tester, const ExpensesScreen());
-    expect(find.text('Suggested payments'), findsNothing);
+    expect(find.text('All settled up'), findsNothing);
 
     await pumpMoney(
         tester, const ExpensesScreen(tab: 'settlements', tabItem: 's-1'));
 
-    expect(find.text('Suggested payments'), findsOneWidget);
+    expect(find.text('All settled up'), findsOneWidget);
   });
 
   // A pending settlement whose counterparty has left can still be answered:
@@ -1424,8 +1439,8 @@ void main() {
       ),
     );
 
-    // On the balance card and above the payment itself.
-    expect(find.text('Needs your confirmation'), findsNWidgets(2));
+    // Once, above the payment itself.
+    expect(find.text('Needs your confirmation'), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is AppButton && w.text == 'Confirm'),
         findsOneWidget);
   });

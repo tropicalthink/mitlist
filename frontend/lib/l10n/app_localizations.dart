@@ -452,12 +452,6 @@ abstract class AppLocalizations {
   /// **'Home Assistant connection revoked'**
   String get homeAssistantRevokedSuccess;
 
-  /// Home Assistant connection loading failure
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load Home Assistant connections.'**
-  String get homeAssistantLoadFailed;
-
   /// Integration credential access summary
   ///
   /// In en, this message translates to:
@@ -587,14 +581,8 @@ abstract class AppLocalizations {
   /// Error message when household list fails
   ///
   /// In en, this message translates to:
-  /// **'Failed to load households'**
+  /// **'Couldn\'t load your households'**
   String get groupsFailedLoad;
-
-  /// Error when pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load more households'**
-  String get groupsFailedMore;
 
   /// Empty state when no households exist
   ///
@@ -1166,12 +1154,6 @@ abstract class AppLocalizations {
   /// **'Newest'**
   String get recipeSortNewest;
 
-  /// Sort by oldest
-  ///
-  /// In en, this message translates to:
-  /// **'Oldest'**
-  String get recipeSortOldest;
-
   /// Sort alphabetically
   ///
   /// In en, this message translates to:
@@ -1232,12 +1214,6 @@ abstract class AppLocalizations {
   /// **'Your kitchen didn\'t load'**
   String get recipeFailedLoad;
 
-  /// Error when recipe pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'The rest of your recipes didn\'t load'**
-  String get recipeFailedMore;
-
   /// Empty state title for no recipes
   ///
   /// In en, this message translates to:
@@ -1273,12 +1249,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{visible} of {total, plural, =1{{total} recipe} other{{total} recipes}}'**
   String recipeCountLabel(num visible, num total);
-
-  /// Filter chip: all recipes
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get recipeFilterAll;
 
   /// Filter chip: shared recipes
   ///
@@ -1465,12 +1435,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New recipe'**
   String get recipeCreationTitle;
-
-  /// Headline for recipe creation start
-  ///
-  /// In en, this message translates to:
-  /// **'Start your recipe'**
-  String get recipeCreationStartHeadline;
 
   /// Recipe form: folds notes, times, servings, tags and nutrition away
   ///
@@ -2168,18 +2132,6 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get cookModeClose;
 
-  /// Semantics: decrease servings
-  ///
-  /// In en, this message translates to:
-  /// **'Decrease servings'**
-  String get cookModeDecreaseServings;
-
-  /// Semantics: increase servings
-  ///
-  /// In en, this message translates to:
-  /// **'Increase servings'**
-  String get cookModeIncreaseServings;
-
   /// Button to begin cooking
   ///
   /// In en, this message translates to:
@@ -2437,18 +2389,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add first expense'**
   String get expenseAddFirstExpense;
-
-  /// Error when expenses fail to load
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load expenses. Check your connection.'**
-  String get expenseLoadError;
-
-  /// Error when expense pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load more expenses.'**
-  String get expenseLoadMoreError;
 
   /// Card subtitle showing who paid
   ///
@@ -2750,12 +2690,6 @@ abstract class AppLocalizations {
   /// **'Search lists'**
   String get listSearchLabel;
 
-  /// TextField hint for list search
-  ///
-  /// In en, this message translates to:
-  /// **'Name, e.g. groceries'**
-  String get listSearchHint;
-
   /// Menu item to scan a list
   ///
   /// In en, this message translates to:
@@ -2767,18 +2701,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sort'**
   String get listSortLabel;
-
-  /// Sort by newest
-  ///
-  /// In en, this message translates to:
-  /// **'Newest'**
-  String get listSortNewest;
-
-  /// Sort by oldest
-  ///
-  /// In en, this message translates to:
-  /// **'Oldest'**
-  String get listSortOldest;
 
   /// Sort alphabetically
   ///
@@ -2954,29 +2876,11 @@ abstract class AppLocalizations {
   /// **'Couldn\'t delete list.'**
   String get listCouldNotDelete;
 
-  /// Tooltip for quick-add button
-  ///
-  /// In en, this message translates to:
-  /// **'Quick add item'**
-  String get listQuickAddItemTooltip;
-
-  /// Semantics for quick-add
-  ///
-  /// In en, this message translates to:
-  /// **'Quick add item to {name}'**
-  String listQuickAddItemSemantics(String name);
-
   /// Tooltip for list options menu
   ///
   /// In en, this message translates to:
   /// **'List options'**
   String get listOptionsTooltip;
-
-  /// Label showing which household a list is shared with
-  ///
-  /// In en, this message translates to:
-  /// **'Shared with {name}'**
-  String listSharedWith(String name);
 
   /// Semantics for editing list name
   ///
@@ -3386,12 +3290,6 @@ abstract class AppLocalizations {
   /// **'Opens day options'**
   String get calendarDayMenuHint;
 
-  /// Empty day text
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing planned'**
-  String get calendarNothingPlanned;
-
   /// Empty state when no events ahead
   ///
   /// In en, this message translates to:
@@ -3637,12 +3535,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create household'**
   String get calendarCreateHousehold;
-
-  /// Week range header
-  ///
-  /// In en, this message translates to:
-  /// **'{weekStart} – {weekEnd}'**
-  String calendarWeekHeader(String weekStart, String weekEnd);
 
   /// Month header label
   ///
@@ -4115,7 +4007,7 @@ abstract class AppLocalizations {
   /// Menu row in You > Data > Export: download everything the person may take with them (their account and their households' content) as one JSON file
   ///
   /// In en, this message translates to:
-  /// **'All my data (JSON)'**
+  /// **'All my data'**
   String get accountExportEverything;
 
   /// Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)
@@ -4124,35 +4016,11 @@ abstract class AppLocalizations {
   /// **'This server doesn\'t offer exporting all your data yet.'**
   String get accountExportUnsupported;
 
-  /// Menu row: export expenses as CSV
-  ///
-  /// In en, this message translates to:
-  /// **'Export expenses (CSV)'**
-  String get accountExportCSV;
-
-  /// Menu row: share expenses as JSON
-  ///
-  /// In en, this message translates to:
-  /// **'Share expenses (JSON)'**
-  String get accountShareJSON;
-
-  /// Menu row: copy expenses JSON
-  ///
-  /// In en, this message translates to:
-  /// **'Copy expenses (JSON)'**
-  String get accountCopyJSON;
-
   /// Menu row: export the household calendar as an iCalendar file
   ///
   /// In en, this message translates to:
-  /// **'Export calendar (.ics)'**
+  /// **'Calendar'**
   String get accountExportCalendar;
-
-  /// Snackbar when JSON is copied
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses JSON copied to clipboard'**
-  String get accountJSONCopied;
 
   /// Bottom sheet title for account creation
   ///
@@ -4220,36 +4088,6 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notificationsAppBarTitle;
 
-  /// Button to mark all notifications read
-  ///
-  /// In en, this message translates to:
-  /// **'Mark all read'**
-  String get notificationsMarkAllRead;
-
-  /// Error when notifications fail to load
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load your notifications. Check your connection and try again.'**
-  String get notificationsFailedLoad;
-
-  /// Error when notification pagination fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load older notifications. Try again in a moment.'**
-  String get notificationsFailedLoadMore;
-
-  /// Error when mark-all-read fails
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t mark them as read. Try again in a moment.'**
-  String get notificationsFailedMarkAllRead;
-
-  /// Error when marking single notification fails
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to mark as read.'**
-  String get notificationsFailedMarkRead;
-
   /// No-household description for notifications
   ///
   /// In en, this message translates to:
@@ -4274,24 +4112,6 @@ abstract class AppLocalizations {
   /// **'Unread, {title}'**
   String notificationsUnreadLabel(String title);
 
-  /// Feed section header: notifications from today
-  ///
-  /// In en, this message translates to:
-  /// **'Today'**
-  String get notificationsSectionToday;
-
-  /// Feed section header: notifications from yesterday
-  ///
-  /// In en, this message translates to:
-  /// **'Yesterday'**
-  String get notificationsSectionYesterday;
-
-  /// Feed section header: older notifications
-  ///
-  /// In en, this message translates to:
-  /// **'Earlier'**
-  String get notificationsSectionEarlier;
-
   /// Relative time: under a minute ago
   ///
   /// In en, this message translates to:
@@ -4310,22 +4130,10 @@ abstract class AppLocalizations {
   /// **'{hours}h'**
   String notificationsTimeHours(int hours);
 
-  /// Compact relative time in days
-  ///
-  /// In en, this message translates to:
-  /// **'{days}d'**
-  String notificationsTimeDays(int days);
-
-  /// AppBar title for notification preferences
-  ///
-  /// In en, this message translates to:
-  /// **'Notification preferences'**
-  String get notifPrefAppBarTitle;
-
   /// Error when preferences fail to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load notification preferences.'**
+  /// **'Couldn\'t load your notification settings'**
   String get notifPrefFailedLoad;
 
   /// Error when a notification preference save fails
@@ -4873,12 +4681,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to which list?'**
   String get scanReviewAddToWhichList;
-
-  /// Option to create a new list
-  ///
-  /// In en, this message translates to:
-  /// **'New list…'**
-  String get scanReviewNewListOption;
 
   /// Default name for a scanned list
   ///
@@ -6905,7 +6707,7 @@ abstract class AppLocalizations {
   /// Activity wall empty state
   ///
   /// In en, this message translates to:
-  /// **'Nothing happening yet.\nActivity from your household will appear here.'**
+  /// **'Nothing happening yet'**
   String get hubActivityEmpty;
 
   /// Activity wall load error
@@ -6974,16 +6776,10 @@ abstract class AppLocalizations {
   /// **'Keep editing'**
   String get appBottomSheetKeepEditing;
 
-  /// Sheet title for expense detail
-  ///
-  /// In en, this message translates to:
-  /// **'Expense details'**
-  String get sheetExpenseDetailTitle;
-
   /// Section header: split details
   ///
   /// In en, this message translates to:
-  /// **'Splits'**
+  /// **'Shares'**
   String get sheetExpenseDetailSplits;
 
   /// Settlement confirmation dialog title
@@ -7550,23 +7346,11 @@ abstract class AppLocalizations {
   /// **'Save zones'**
   String get sheetGroupSettingsSaveZones;
 
-  /// Section label for household members
-  ///
-  /// In en, this message translates to:
-  /// **'Members'**
-  String get sheetGroupSettingsMembersLabel;
-
   /// Section label for people who left or were removed; their history stays
   ///
   /// In en, this message translates to:
   /// **'Former members'**
   String get sheetGroupSettingsFormerMembersLabel;
-
-  /// Subtitle on a former member's tile in place of their role
-  ///
-  /// In en, this message translates to:
-  /// **'No longer in the household'**
-  String get sheetGroupSettingsFormerMember;
 
   /// Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).
   ///
@@ -7652,12 +7436,6 @@ abstract class AppLocalizations {
   /// **'Invite'**
   String get sheetGroupSettingsInvite;
 
-  /// Tooltip to remove a member
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {name}'**
-  String sheetGroupSettingsRemoveMemberTooltip(String name);
-
   /// Fallback recipe title for tonight card
   ///
   /// In en, this message translates to:
@@ -7691,87 +7469,86 @@ abstract class AppLocalizations {
   /// Activity: item added to list
   ///
   /// In en, this message translates to:
-  /// **'Added {name} to a list · {when}'**
-  String activityAddedToList(String name, String when);
+  /// **'Added {name} to a list'**
+  String activityAddedToList(String name);
 
   /// Activity: item added to a named list
   ///
   /// In en, this message translates to:
-  /// **'Added {name} to {list} · {when}'**
-  String activityAddedToNamedList(String name, String list, String when);
+  /// **'Added {name} to {list}'**
+  String activityAddedToNamedList(String name, String list);
 
   /// Activity: generic item added to list
   ///
   /// In en, this message translates to:
-  /// **'Added an item to a list · {when}'**
-  String activityAddedItemToList(String when);
+  /// **'Added an item to a list'**
+  String get activityAddedItemToList;
 
   /// Activity: expense logged
   ///
   /// In en, this message translates to:
-  /// **'Logged {name} · {when}'**
-  String activityLoggedExpense(String name, String when);
+  /// **'Logged {name}'**
+  String activityLoggedExpense(String name);
 
   /// Activity feed on Home: someone changed an expense amount (D-22). before/after are formatted amounts
   ///
   /// In en, this message translates to:
-  /// **'Changed {name} from {before} to {after} · {when}'**
-  String activityChangedExpenseAmount(
-      String name, String before, String after, String when);
+  /// **'Changed {name} from {before} to {after}'**
+  String activityChangedExpenseAmount(String name, String before, String after);
 
   /// Activity feed on Home: someone edited an expense (not its amount)
   ///
   /// In en, this message translates to:
-  /// **'Edited {name} · {when}'**
-  String activityEditedExpense(String name, String when);
+  /// **'Edited {name}'**
+  String activityEditedExpense(String name);
 
   /// Activity feed on Home: someone edited an expense with no name
   ///
   /// In en, this message translates to:
-  /// **'Edited an expense · {when}'**
-  String activityEditedExpenseGeneric(String when);
+  /// **'Edited an expense'**
+  String get activityEditedExpenseGeneric;
 
   /// Activity: generic expense logged
   ///
   /// In en, this message translates to:
-  /// **'Logged an expense · {when}'**
-  String activityLoggedExpenseGeneric(String when);
+  /// **'Logged an expense'**
+  String get activityLoggedExpenseGeneric;
 
   /// Activity: chore completed
   ///
   /// In en, this message translates to:
-  /// **'Completed {name} · {when}'**
-  String activityCompletedChore(String name, String when);
+  /// **'Completed {name}'**
+  String activityCompletedChore(String name);
 
   /// Activity: generic chore completed
   ///
   /// In en, this message translates to:
-  /// **'Completed a chore · {when}'**
-  String activityCompletedChoreGeneric(String when);
+  /// **'Completed a chore'**
+  String get activityCompletedChoreGeneric;
 
   /// Activity: recipe saved
   ///
   /// In en, this message translates to:
-  /// **'Saved {name} · {when}'**
-  String activitySavedRecipe(String name, String when);
+  /// **'Saved {name}'**
+  String activitySavedRecipe(String name);
 
   /// Activity: generic recipe saved
   ///
   /// In en, this message translates to:
-  /// **'Saved a recipe · {when}'**
-  String activitySavedRecipeGeneric(String when);
+  /// **'Saved a recipe'**
+  String get activitySavedRecipeGeneric;
 
   /// Activity: meal planned
   ///
   /// In en, this message translates to:
-  /// **'Planned {name} · {when}'**
-  String activityPlannedMeal(String name, String when);
+  /// **'Planned {name}'**
+  String activityPlannedMeal(String name);
 
   /// Activity: meal plan updated
   ///
   /// In en, this message translates to:
-  /// **'Updated meal plan · {when}'**
-  String activityUpdatedMealPlan(String when);
+  /// **'Updated meal plan'**
+  String get activityUpdatedMealPlan;
 
   /// Display name for current user in activity feed
   ///
@@ -7980,7 +7757,7 @@ abstract class AppLocalizations {
   /// Error when receipt image fails to load
   ///
   /// In en, this message translates to:
-  /// **'Failed to load receipt'**
+  /// **'Couldn\'t load the receipt'**
   String get expenseDetailFailedLoadReceipt;
 
   /// Label for receipt attachment
@@ -9408,12 +9185,6 @@ abstract class AppLocalizations {
   /// **'Add a request'**
   String get featureBoardAdd;
 
-  /// Feature-board introduction title
-  ///
-  /// In en, this message translates to:
-  /// **'Built with your input'**
-  String get featureBoardIntroTitle;
-
   /// Feature-board introduction body
   ///
   /// In en, this message translates to:
@@ -9425,12 +9196,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load the feature board'**
   String get featureBoardLoadFailed;
-
-  /// Feature-board retry guidance
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection and try again.'**
-  String get featureBoardTryAgain;
 
   /// Feature-board empty-state title
   ///
@@ -9792,12 +9557,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load your week'**
   String get weeklySummaryLoadFailed;
 
-  /// Weekly summary load error body
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection and try again.'**
-  String get weeklySummaryTryAgain;
-
   /// Switch subtitle naming the household a recipe is shared with
   ///
   /// In en, this message translates to:
@@ -9905,18 +9664,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{Plan the week} =1{{count} meal this week} other{{count} meals this week}}'**
   String recipeQuickMealPlanDesc(num count);
-
-  /// Chip that opens the sort picker, showing the active sort
-  ///
-  /// In en, this message translates to:
-  /// **'Sort: {label}'**
-  String recipeSortChip(String label);
-
-  /// Clears search, scope and tag filters
-  ///
-  /// In en, this message translates to:
-  /// **'Clear filters'**
-  String get recipeFiltersClear;
 
   /// Toggle on the cookbook form
   ///
@@ -10752,12 +10499,6 @@ abstract class AppLocalizations {
   /// **'Import from a link'**
   String get mealPlanImportRecipe;
 
-  /// Calendar empty state: hint that long-pressing a day in the month view adds an item on that day
-  ///
-  /// In en, this message translates to:
-  /// **'In Month view, long-press a day to add something on it.'**
-  String get calendarLongPressHint;
-
   /// Empty state: caption above tappable suggestion chips (common chores, common lists)
   ///
   /// In en, this message translates to:
@@ -10878,30 +10619,6 @@ abstract class AppLocalizations {
   /// **'Needs you'**
   String get needsYouTitle;
 
-  /// Needs you card: small feature label above a chore row
-  ///
-  /// In en, this message translates to:
-  /// **'Chore'**
-  String get needsYouKindChore;
-
-  /// Needs you card: small feature label above a payment row
-  ///
-  /// In en, this message translates to:
-  /// **'Money'**
-  String get needsYouKindMoney;
-
-  /// Needs you card: small feature label above a shopping/to-do list row
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get needsYouKindList;
-
-  /// Needs you card: small feature label above a pinwall reminder row
-  ///
-  /// In en, this message translates to:
-  /// **'Reminder'**
-  String get needsYouKindReminder;
-
   /// Needs you card: a chore of the caller's that is due today
   ///
   /// In en, this message translates to:
@@ -10931,12 +10648,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All caught up'**
   String get needsYouAllCaughtUp;
-
-  /// Needs you card: line under 'All caught up'
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing is on you right now.'**
-  String get needsYouAllCaughtUpDesc;
 
   /// Needs you card: the household data could not be read
   ///
@@ -11073,20 +10784,20 @@ abstract class AppLocalizations {
   /// Activity feed on Home: a member joined the household, under their name (or "You"); when is a relative day such as 'today'
   ///
   /// In en, this message translates to:
-  /// **'Joined the household · {when}'**
-  String activityMemberJoined(String when);
+  /// **'Joined the household'**
+  String get activityMemberJoined;
 
   /// Home feed: a former member joined the household again.
   ///
   /// In en, this message translates to:
-  /// **'Back in the household · {when}'**
-  String activityMemberRejoined(String when);
+  /// **'Back in the household'**
+  String get activityMemberRejoined;
 
   /// Home feed: a member left the household or was removed.
   ///
   /// In en, this message translates to:
-  /// **'Left the household · {when}'**
-  String activityMemberLeft(String when);
+  /// **'Left the household'**
+  String get activityMemberLeft;
 
   /// You screen row and sheet title: which parts of the app (tabs) this person sees
   ///
@@ -11499,7 +11210,7 @@ abstract class AppLocalizations {
   /// Intro on the shared calendars page
   ///
   /// In en, this message translates to:
-  /// **'Connect your calendars so your household can see when you\'re busy or away. Nothing is shared until you choose it for a household below.'**
+  /// **'Your household sees when you\'re busy or away. Nothing is shared until you choose it.'**
   String get sharedCalendarsIntro;
 
   /// Shown when the person has no household
@@ -11507,12 +11218,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join or create a household to share a calendar with it.'**
   String get sharedCalendarsNoHouseholds;
-
-  /// Empty state
-  ///
-  /// In en, this message translates to:
-  /// **'No calendars connected yet.'**
-  String get sharedCalendarsEmpty;
 
   /// Connection kind: this phone's calendars
   ///
@@ -11637,13 +11342,13 @@ abstract class AppLocalizations {
   /// Description of the phone option
   ///
   /// In en, this message translates to:
-  /// **'Every account on this phone: Google, iCloud, Outlook and more. Read on the phone; only what you share leaves it.'**
+  /// **'Google, iCloud, Outlook and more. Only what you share leaves the phone.'**
   String get sharedCalendarsAddPhoneDesc;
 
   /// Description of the link option
   ///
   /// In en, this message translates to:
-  /// **'Paste a private iCal link from Google, iCloud or Outlook. Works on every device.'**
+  /// **'A private iCal link from Google, iCloud or Outlook.'**
   String get sharedCalendarsAddLinkDesc;
 
   /// After adding a link: it is not shared yet
@@ -11703,13 +11408,13 @@ abstract class AppLocalizations {
   /// Upcoming section title
   ///
   /// In en, this message translates to:
-  /// **'Upcoming events'**
+  /// **'What the household sees'**
   String get sharedCalendarsUpcomingTitle;
 
   /// Upcoming section intro
   ///
   /// In en, this message translates to:
-  /// **'What housemates see of your next two weeks. Tap an event to hide it or show more or less of it. A repeating event counts as one.'**
+  /// **'Your next two weeks. Tap an event to show more or less of it.'**
   String get sharedCalendarsUpcomingIntro;
 
   /// Upcoming events failed to load
@@ -11961,7 +11666,7 @@ abstract class AppLocalizations {
   /// Who's around: member who shares no calendar
   ///
   /// In en, this message translates to:
-  /// **'Doesn\'t share a calendar'**
+  /// **'Nothing known'**
   String get calendarWhosAroundNotSharing;
 
   /// Household summary: everyone free 18-23h
@@ -12225,7 +11930,7 @@ abstract class AppLocalizations {
   /// Detail line under needsYouPaidYou
   ///
   /// In en, this message translates to:
-  /// **'Confirm once it has arrived'**
+  /// **'Has it arrived?'**
   String get needsYouPaidYouDetail;
 
   /// Toast after confirming a settlement from Home
@@ -13062,12 +12767,6 @@ abstract class AppLocalizations {
   /// **'How your balance adds up'**
   String get balanceExplainTitle;
 
-  /// Line under the Money balance that opens the breakdown of the balance
-  ///
-  /// In en, this message translates to:
-  /// **'See how it adds up'**
-  String get balanceExplainLink;
-
   /// One line summing everything older than the listed expenses and payments
   ///
   /// In en, this message translates to:
@@ -13140,18 +12839,6 @@ abstract class AppLocalizations {
   /// **'Spending'**
   String get monthSpendingTitle;
 
-  /// Row at the top of the Money timeline that opens the month overview
-  ///
-  /// In en, this message translates to:
-  /// **'Spent this month · {amount}'**
-  String monthSpendingLink(String amount);
-
-  /// The same row when the month total is not known yet
-  ///
-  /// In en, this message translates to:
-  /// **'Spending this month'**
-  String get monthSpendingLinkPlain;
-
   /// Under a total: the same figure for the month before
   ///
   /// In en, this message translates to:
@@ -13179,8 +12866,8 @@ abstract class AppLocalizations {
   /// Row at the top of the Money timeline that opens the repeating expenses
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}'**
-  String repeatingRow(int count);
+  /// **'Repeating'**
+  String get repeatingRow;
 
   /// A receipt line shared by everyone in the split (large households)
   ///
@@ -13524,12 +13211,6 @@ abstract class AppLocalizations {
   /// **'Tomorrow'**
   String get needsYouTomorrow;
 
-  /// Home's Needs you: label of a repeating bill due in the next days.
-  ///
-  /// In en, this message translates to:
-  /// **'Bill'**
-  String get needsYouKindBill;
-
   /// No description provided for @needsYouBillDueToday.
   ///
   /// In en, this message translates to:
@@ -13608,12 +13289,6 @@ abstract class AppLocalizations {
   /// **'Show fewer'**
   String get memberListShowFewer;
 
-  /// Folded heading of a big household's former members, with how many
-  ///
-  /// In en, this message translates to:
-  /// **'Former members ({count})'**
-  String sheetGroupSettingsFormerMembersCount(int count);
-
   /// Chip in a big household's expense split that includes every member
   ///
   /// In en, this message translates to:
@@ -13629,7 +13304,7 @@ abstract class AppLocalizations {
   /// Line under a big household's who's around card, in place of a row for each person who shares no calendar
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 more doesn\'t share a calendar} other{{count} more don\'t share a calendar}}'**
+  /// **'{count, plural, =1{Nothing known about 1 more} other{Nothing known about {count} more}}'**
   String calendarWhosAroundOthersNotSharing(int count);
 
   /// Weekly summary in words (plans/067)
@@ -13906,71 +13581,65 @@ abstract class AppLocalizations {
   /// **'{actorName} says this guest account in {groupName} was theirs. If it\'s yours, open mitlist and it stays yours.'**
   String notificationMemberClaimYouBody(String actorName, String groupName);
 
-  /// Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it
-  ///
-  /// In en, this message translates to:
-  /// **'Split among everyone living here'**
-  String get recurringSplitEveryone;
-
   /// Home feed: one person added several things to a list in a row, shown as one line
   ///
   /// In en, this message translates to:
-  /// **'Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}'**
-  String activityAddedManyToList(int count, String list, String when);
+  /// **'Added {count, plural, =1{1 thing} other{{count} things}} to {list}'**
+  String activityAddedManyToList(int count, String list);
 
   /// Home feed: an item ticked off a list
   ///
   /// In en, this message translates to:
-  /// **'Ticked off {name} on {list} · {when}'**
-  String activityTickedOff(String name, String list, String when);
+  /// **'Ticked off {name} on {list}'**
+  String activityTickedOff(String name, String list);
 
   /// Home feed: one person ticked off several things in a row (a shopping trip), one line
   ///
   /// In en, this message translates to:
-  /// **'Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}'**
-  String activityTickedOffMany(int count, String list, String when);
+  /// **'Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list}'**
+  String activityTickedOffMany(int count, String list);
 
   /// Home feed: an expense was deleted; amount is formatted money
   ///
   /// In en, this message translates to:
-  /// **'Deleted {name} ({amount}) · {when}'**
-  String activityDeletedExpense(String name, String amount, String when);
+  /// **'Deleted {name} ({amount})'**
+  String activityDeletedExpense(String name, String amount);
 
   /// Home feed: an expense without a name was deleted
   ///
   /// In en, this message translates to:
-  /// **'Deleted an expense · {when}'**
-  String activityDeletedExpenseGeneric(String when);
+  /// **'Deleted an expense'**
+  String get activityDeletedExpenseGeneric;
 
   /// Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money
   ///
   /// In en, this message translates to:
-  /// **'Paid {name} {amount} · {when}'**
-  String activityPaid(String name, String amount, String when);
+  /// **'Paid {name} {amount}'**
+  String activityPaid(String name, String amount);
 
   /// Home feed: the person confirmed a payment name made to them
   ///
   /// In en, this message translates to:
-  /// **'Confirmed {amount} from {name} · {when}'**
-  String activityConfirmedPaymentFrom(String amount, String name, String when);
+  /// **'Confirmed {amount} from {name}'**
+  String activityConfirmedPaymentFrom(String amount, String name);
 
   /// Home feed: the person confirmed that they paid name
   ///
   /// In en, this message translates to:
-  /// **'Confirmed paying {name} {amount} · {when}'**
-  String activityConfirmedPaymentTo(String name, String amount, String when);
+  /// **'Confirmed paying {name} {amount}'**
+  String activityConfirmedPaymentTo(String name, String amount);
 
   /// Home feed: the person declined a payment name says they made
   ///
   /// In en, this message translates to:
-  /// **'Declined {amount} from {name} · {when}'**
-  String activityDeclinedPaymentFrom(String amount, String name, String when);
+  /// **'Declined {amount} from {name}'**
+  String activityDeclinedPaymentFrom(String amount, String name);
 
   /// Home feed: the person declined a payment name recorded from them
   ///
   /// In en, this message translates to:
-  /// **'Declined paying {name} {amount} · {when}'**
-  String activityDeclinedPaymentTo(String name, String amount, String when);
+  /// **'Declined paying {name} {amount}'**
+  String activityDeclinedPaymentTo(String name, String amount);
 
   /// The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'
   ///
@@ -13981,38 +13650,38 @@ abstract class AppLocalizations {
   /// Home feed: a chore turn was skipped
   ///
   /// In en, this message translates to:
-  /// **'Skipped {name} · {when}'**
-  String activitySkippedChore(String name, String when);
+  /// **'Skipped {name}'**
+  String activitySkippedChore(String name);
 
   /// Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'
   ///
   /// In en, this message translates to:
-  /// **'Moved {name} to {day} · {when}'**
-  String activityMovedChore(String name, String day, String when);
+  /// **'Moved {name} to {day}'**
+  String activityMovedChore(String name, String day);
 
   /// Home feed: a chore turn was handed to person
   ///
   /// In en, this message translates to:
-  /// **'Handed {name} to {person} · {when}'**
-  String activityHandedOnChore(String name, String person, String when);
+  /// **'Handed {name} to {person}'**
+  String activityHandedOnChore(String name, String person);
 
   /// Home feed: a chore turn was handed to the reader
   ///
   /// In en, this message translates to:
-  /// **'Handed {name} to you · {when}'**
-  String activityHandedOnChoreToYou(String name, String when);
+  /// **'Handed {name} to you'**
+  String activityHandedOnChoreToYou(String name);
 
   /// Home feed: a note was pinned to the household board; text is its start
   ///
   /// In en, this message translates to:
-  /// **'Pinned a note: {text} · {when}'**
-  String activityPinnedNote(String text, String when);
+  /// **'Pinned a note: {text}'**
+  String activityPinnedNote(String text);
 
   /// Home feed: a note without text (a photo) was pinned
   ///
   /// In en, this message translates to:
-  /// **'Pinned a note · {when}'**
-  String activityPinnedNoteGeneric(String when);
+  /// **'Pinned a note'**
+  String get activityPinnedNoteGeneric;
 
   /// Home: link from the activity section to the whole feed
   ///
@@ -14283,12 +13952,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Another device'**
   String get handoverPageTitle;
-
-  /// You: line under that row.
-  ///
-  /// In en, this message translates to:
-  /// **'Your phone or computer, and you stay {name}'**
-  String handoverRowValue(String name);
 
   /// In a phone browser: how to go on in the app on this phone. Two buttons follow, get the app and open the app.
   ///
@@ -14845,56 +14508,56 @@ abstract class AppLocalizations {
   /// Home feed: the actor removed a member (D-82)
   ///
   /// In en, this message translates to:
-  /// **'Removed {person} · {when}'**
-  String activityRemovedMember(String person, String when);
+  /// **'Removed {person}'**
+  String activityRemovedMember(String person);
 
   /// Home feed: the actor undid a member's removal
   ///
   /// In en, this message translates to:
-  /// **'Put {person} back · {when}'**
-  String activityRestoredMember(String person, String when);
+  /// **'Put {person} back'**
+  String activityRestoredMember(String person);
 
   /// Home feed: the actor said a housemate moved out
   ///
   /// In en, this message translates to:
-  /// **'Said {person} moved out · {when}'**
-  String activityAskedMovedOut(String person, String when);
+  /// **'Said {person} moved out'**
+  String activityAskedMovedOut(String person);
 
   /// Home feed: the actor said the reader moved out
   ///
   /// In en, this message translates to:
-  /// **'Said you moved out · {when}'**
-  String activityAskedMovedOutYou(String when);
+  /// **'Said you moved out'**
+  String get activityAskedMovedOutYou;
 
   /// Home feed: the actor answered I still live here
   ///
   /// In en, this message translates to:
-  /// **'Still living here · {when}'**
-  String activityStillLivesHere(String when);
+  /// **'Still living here'**
+  String get activityStillLivesHere;
 
   /// Home feed: the actor took back their Moved out about person
   ///
   /// In en, this message translates to:
-  /// **'{person} stays after all · {when}'**
-  String activityMovedOutWithdrawn(String person, String when);
+  /// **'{person} stays after all'**
+  String activityMovedOutWithdrawn(String person);
 
   /// Home feed: the actor renamed the household
   ///
   /// In en, this message translates to:
-  /// **'Renamed the household to {name} · {when}'**
-  String activityHouseholdRenamed(String name, String when);
+  /// **'Renamed the household to {name}'**
+  String activityHouseholdRenamed(String name);
 
   /// Home feed: the actor changed the household's description, currency or time zone
   ///
   /// In en, this message translates to:
-  /// **'Changed the household\'s settings · {when}'**
-  String activityHouseholdEdited(String when);
+  /// **'Changed the household\'s settings'**
+  String get activityHouseholdEdited;
 
   /// Home feed: the actor changed a section of a big household
   ///
   /// In en, this message translates to:
-  /// **'Changed the section {name} · {when}'**
-  String activitySectionEdited(String name, String when);
+  /// **'Changed the section {name}'**
+  String activitySectionEdited(String name);
 
   /// Household settings: on a guest's row, say that guest account was you, on another phone ("That was me", D-83)
   ///
@@ -15139,14 +14802,14 @@ abstract class AppLocalizations {
   /// Home feed: the actor said a guest account was them (D-83)
   ///
   /// In en, this message translates to:
-  /// **'“That was me”: {person} · {when}'**
-  String activityClaimedMember(String person, String when);
+  /// **'“That was me”: {person}'**
+  String activityClaimedMember(String person);
 
   /// Home feed: the guest became the actor (D-83)
   ///
   /// In en, this message translates to:
-  /// **'The same person as {person} · {when}'**
-  String activityMergedMember(String person, String when);
+  /// **'The same person as {person}'**
+  String activityMergedMember(String person);
 
   /// You: a guest's one line that opens the save-account sheet
   ///
@@ -16077,6 +15740,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not be checked right now.'**
   String get serverCheckUnknown;
+
+  /// Lists page, sort: the list somebody last did something on first
+  ///
+  /// In en, this message translates to:
+  /// **'Last used'**
+  String get listSortLastUsed;
+
+  /// Lists page: a row that unfolds the lists nobody has used for two months
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 older list} other{{count} older lists}}'**
+  String listOlder(int count);
+
+  /// At the end of the Repeating row: how many repeating expenses the household has
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String repeatingBills(int count);
+
+  /// Your data > Export: the household's expenses as a file; its kind (CSV) stands at the row's end
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get accountExportExpenses;
+
+  /// Tooltip and spoken name of the menu at the end of a housemate's row in household settings
+  ///
+  /// In en, this message translates to:
+  /// **'More about {name}'**
+  String memberMenuLabel(String name);
+
+  /// In the menu of a row in household settings: when this person moves out
+  ///
+  /// In en, this message translates to:
+  /// **'Set last day'**
+  String get memberStayMenu;
+
+  /// Title of the page with the notification switches, the tooltip of the gear that opens it from the inbox, and the value on its row on You. Not the word for notifications itself: that is the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Push and email'**
+  String get notifPrefAppBarTitle;
+
+  /// No description provided for @shoppingTripOtherLists.
+  ///
+  /// In en, this message translates to:
+  /// **'On other lists'**
+  String get shoppingTripOtherLists;
+
+  /// Under "Nothing happening yet" on the household's feed
+  ///
+  /// In en, this message translates to:
+  /// **'What your household does shows up here.'**
+  String get hubActivityEmptyDesc;
+
+  /// Title where a page or sheet could not load and its own title says what it is
+  ///
+  /// In en, this message translates to:
+  /// **'This didn\'t load'**
+  String get loadErrorPage;
+
+  /// No description provided for @loadErrorNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your notifications'**
+  String get loadErrorNotifications;
+
+  /// Heading over the people of a household while it is not known how many there are
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get householdMembersHeading;
 }
 
 class _AppLocalizationsDelegate

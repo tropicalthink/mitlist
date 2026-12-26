@@ -114,7 +114,6 @@ class _SettlementConfirmationDialogState
           ),
           primary: AppButton(
             variant: AppButtonVariant.solid,
-            color: AppButtonColor.success,
             size: AppButtonSize.lg,
             text:
                 _isConfirming ? l10n.settlementConfirming : l10n.commonConfirm,

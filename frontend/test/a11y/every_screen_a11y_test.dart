@@ -176,7 +176,7 @@ final _screens = <_Screen>[
   _pressed('Payment', (_) => const ExpensesScreen(),
       [() => find.text('Ausgleich'), () => find.text('Eintragen')]),
   _pressed('Why this balance', (_) => const ExpensesScreen(),
-      [() => find.text('Aufschlüsselung ansehen')]),
+      [() => find.byKey(const ValueKey('expense-balance-amount'))]),
   _pressed(
       'List menu',
       (_) => const ListDetailScreen(
@@ -373,6 +373,9 @@ void main() {
       await _open(tester, app, home, screen,
           wrap: largeText, size: const Size(360, 800));
       final cut = cutTexts(tester);
+      final broken = brokenWords(tester);
+      final bars = tallFootBars(tester);
+      final sums = cutSums(tester);
       done();
       for (final o in overflows) {
         // ignore: avoid_print
@@ -382,8 +385,15 @@ void main() {
         // ignore: avoid_print
         print('CUT|${screen.name}|$c');
       }
+      for (final b in broken) {
+        // ignore: avoid_print
+        print('BROKEN|${screen.name}|$b');
+      }
       await app.dispose(tester);
       expect(overflows, isEmpty);
+      expect(sums, isEmpty);
+      expect(broken, isEmpty);
+      expect(bars, isEmpty);
     });
 
     // The names a household gives are its own: as long and as odd as they

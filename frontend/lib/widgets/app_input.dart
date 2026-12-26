@@ -300,7 +300,9 @@ class _AppInputState extends State<AppInput>
               ? null
               : (_obscure ? l10n.authShowPassword : l10n.authHidePassword),
           child: Icon(
-            _obscure ? Icons.visibility_off : Icons.visibility,
+            _obscure
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             size: _iconSize,
             color: icons,
           ),

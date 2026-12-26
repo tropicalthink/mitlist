@@ -44,7 +44,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
-import '../../widgets/settings_list.dart';
+import '../../widgets/row_group.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/supporter_badge.dart';
 import '../../l10n/app_localizations.dart';
@@ -53,10 +53,14 @@ import '../../utils/active_group_context.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import 'account_leaving.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/member_badge.dart';
+import '../../providers/presence_provider.dart';
+import '../../widgets/chip.dart';
 
 /// You (/you): the person, their household, how the app behaves for them,
 /// their account, and a way to log out. One screen for a typical person:
@@ -461,27 +465,25 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _buildSkeletonProfileCard() {
-    return AppCard(
-      child: Row(
-        children: [
-          const AppSkeleton(
-            width: MitlistSpacing.space12,
-            height: MitlistSpacing.space12,
-            borderRadius: AppSkeletonRadius.sm,
+    return Row(
+      children: [
+        const AppSkeleton(
+          width: MitlistSpacing.space12,
+          height: MitlistSpacing.space12,
+          borderRadius: AppSkeletonRadius.sm,
+        ),
+        const SizedBox(width: MitlistSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppSkeleton(width: 200, height: 24),
+              const SizedBox(height: MitlistSpacing.sm),
+              AppSkeleton(width: 160, height: 14),
+            ],
           ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppSkeleton(width: 200, height: 24),
-                const SizedBox(height: MitlistSpacing.sm),
-                AppSkeleton(width: 160, height: 14),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -489,107 +491,93 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
 
-    return AppCard(
-      child: Row(
-        children: [
-          // Initials, as everywhere else a person appears (activity,
-          // members); the generic glyph only while there is no name yet.
-          ExcludeSemantics(
-            child: Container(
-              width: MitlistSpacing.space12,
-              height: MitlistSpacing.space12,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.all(MitlistSpacing.sm),
-              child: _name.trim().isEmpty
-                  ? AppIcon(
-                      name: 'userCircle',
-                      size: MitlistSpacing.space8,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    )
-                  : FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        avatarInitials(_name),
-                        style: textTheme.titleMedium?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isEditingName)
-                  FieldName(
-                      name: l10n.accountYourName,
-                      controller: _nameController,
-                      child: TextField(
-                        controller: _nameController,
-                        focusNode: _nameFocusNode,
-                        style: textTheme.headlineSmall,
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                          border: InputBorder.none,
-                        ),
-                        onSubmitted: (_) => _saveName(),
-                        textInputAction: TextInputAction.done,
-                      ))
-                else
-                  AppTap(
-                    label: '$_name. ${l10n.accountEditYourName}',
-                    onTap: _startEditingName,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                          minHeight: MitlistSpacing.space11),
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              _name,
-                              style: textTheme.headlineSmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (ref
-                                  .watch(billingStatusProvider)
-                                  .valueOrNull
-                                  ?.supporter ??
-                              false) ...[
-                            const SizedBox(width: MitlistSpacing.xs),
-                            const SupporterBadge(size: 18),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                // A guest's address is one the server made up: it says
-                // nothing to them.
-                if (!_isGuest) ...[
-                  // The name's own height already leaves the gap.
-                  if (_isEditingName) const SizedBox(height: MitlistSpacing.sm),
-                  Text(
-                    _email,
-                    style: textTheme.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
+    final roster = switch (_activeHousehold?.id) {
+      final id? => [
+          for (final m in ref.watch(boardMembersProvider(id)).valueOrNull ??
+              const <GroupMemberProfile>[])
+            m.userId,
         ],
-      ),
+      null => const <String>[],
+    };
+    return Row(
+      children: [
+        // In the colour the household knows them by.
+        ExcludeSemantics(
+          child: _name.trim().isEmpty || _userId == null
+              ? const AppIcon(name: 'userCircle', size: MitlistSpacing.space12)
+              : MemberBadge(
+                  userId: _userId!,
+                  initials: memberInitials(_name),
+                  roster: roster,
+                  size: MitlistSpacing.space12,
+                ),
+        ),
+        const SizedBox(width: MitlistSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_isEditingName)
+                FieldName(
+                    name: l10n.accountYourName,
+                    controller: _nameController,
+                    child: TextField(
+                      controller: _nameController,
+                      focusNode: _nameFocusNode,
+                      style: textTheme.headlineSmall,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                      ),
+                      onSubmitted: (_) => _saveName(),
+                      textInputAction: TextInputAction.done,
+                    ))
+              else
+                AppTap(
+                  label: '$_name. ${l10n.accountEditYourName}',
+                  onTap: _startEditingName,
+                  child: ConstrainedBox(
+                    constraints:
+                        const BoxConstraints(minHeight: MitlistSpacing.space11),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _name,
+                            style: textTheme.headlineSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (ref
+                                .watch(billingStatusProvider)
+                                .valueOrNull
+                                ?.supporter ??
+                            false) ...[
+                          const SizedBox(width: MitlistSpacing.xs),
+                          const SupporterBadge(size: 18),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              // A guest's address is one the server made up: it says
+              // nothing to them.
+              if (!_isGuest) ...[
+                // The name's own height already leaves the gap.
+                if (_isEditingName) const SizedBox(height: MitlistSpacing.sm),
+                Text(
+                  _email,
+                  style: textTheme.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -749,13 +737,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (!hasOAuth && !email) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: SettingsSection(
+      child: RowGroup(
         children: [
-          SettingsRow(
-            icon: AppIcon(
-              name: 'star',
-              color: MitlistTones.of(context).primaryText,
-            ),
+          LinkRow(
+            icon: 'star',
             label: l10n.accountGuestSaveRow,
             subtitle: l10n.accountGuestTitle,
             onTap: _openSaveAccount,
@@ -777,22 +762,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// money, zones, products, shops) is in its settings.
   Widget _buildHouseholdSection(AppLocalizations l10n) {
     final active = _activeHousehold;
-    return SettingsSection(
+    return RowGroup(
       title: l10n.accountHouseholdSection,
       children: [
         if (active != null)
-          SettingsRow(
-            icon: const AppIcon(name: 'homeOutline'),
+          LinkRow(
+            icon: 'home',
             label: active.name,
-            subtitle: active.memberCount == null
-                ? l10n.hubHouseholdSettings
-                : '${l10n.hubHouseholdSettings} · '
-                    '${l10n.commonMember(active.memberCount!)}',
+            value: active.memberCount == null
+                ? null
+                : l10n.commonMember(active.memberCount!),
+            subtitle: l10n.hubHouseholdSettings,
             onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
           ),
         if (_households.length >= 2)
-          SettingsRow(
-            icon: const AppIcon(name: 'arrowPath'),
+          LinkRow(
+            icon: 'arrowPath',
             label: l10n.accountSwitchHousehold,
             value: '${_households.length}',
             onTap: _showHouseholdPicker,
@@ -820,10 +805,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   height: 1,
                   color: Theme.of(sheetContext).colorScheme.outlineVariant,
                 ),
-              SettingsRow(
+              LinkRow(
                 semanticsLabel: l10n.accountSwitchToHousehold(h.name),
                 selected: h.id == activeId,
-                icon: const AppIcon(name: 'homeOutline'),
+                icon: 'home',
                 label: h.name,
                 subtitle: h.memberCount == null
                     ? null
@@ -874,7 +859,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
             if (_households.isNotEmpty)
               (
-                icon: 'homeOutline',
+                icon: 'home',
                 label: l10n.integrationsTitle,
                 subtitle: l10n.homeAssistantTitle,
                 route: 'homeAssistantConnections',
@@ -898,8 +883,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   height: 1,
                   color: Theme.of(sheetContext).colorScheme.outlineVariant,
                 ),
-              SettingsRow(
-                icon: AppIcon(name: c.icon),
+              LinkRow(
+                icon: c.icon,
                 label: c.label,
                 subtitle: c.subtitle,
                 // Each one replaces this sheet rather than opening over it.
@@ -918,17 +903,18 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// How the app behaves for this person, on this phone.
   Widget _buildPreferencesSection(AppLocalizations l10n) {
     final connections = _connections(l10n);
-    return SettingsSection(
+    return RowGroup(
       title: l10n.accountPreferencesSection,
       children: [
         // Settings first; the inbox itself is the bell on every tab.
-        SettingsRow(
-          icon: const AppIcon(name: 'bellOutline'),
+        LinkRow(
+          icon: 'bell',
           label: l10n.accountNotificationsRow,
+          value: l10n.notifPrefAppBarTitle,
           onTap: () => context.pushNamed('notificationPreferences'),
         ),
-        SettingsRow(
-          icon: const AppIcon(name: 'sun'),
+        LinkRow(
+          icon: 'sun',
           label: l10n.accountDisplayRow,
           value: _displaySummary(
               l10n, ref.watch(themeModeProvider), ref.watch(localeProvider)),
@@ -939,15 +925,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             body: const _DisplaySettings(),
           ),
         ),
-        SettingsRow(
-          icon: const AppIcon(name: 'squares2x2'),
+        LinkRow(
+          icon: 'squares2x2',
           label: l10n.appAreasTitle,
           value: appAreasSummary(l10n, ref.watch(appAreasProvider)),
           onTap: () => showAppAreasSheet(context),
         ),
         if (connections.isNotEmpty)
-          SettingsRow(
-            icon: const AppIcon(name: 'link'),
+          LinkRow(
+            icon: 'link',
             label: l10n.accountConnectionsRow,
             subtitle: connections.map((c) => c.label).join(', '),
             onTap: _showConnectionsSheet,
@@ -964,25 +950,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// The account itself: its password, and its data (exports, what is
   /// shared with mitlist, deleting it).
   Widget _buildAccountSection(AppLocalizations l10n) {
-    return SettingsSection(
+    return RowGroup(
       title: l10n.accountAccountSection,
       children: [
         if (_accountKnown && !_isGuest && _hasPassword && _passwordAuthEnabled)
-          SettingsRow(
-            icon: const AppIcon(name: 'key'),
+          LinkRow(
+            icon: 'key',
             label: l10n.accountChangePasswordRow,
             onTap: _showPasswordSheet,
           ),
         if (_accountKnown &&
             (ref.watch(handoverOfferedProvider).valueOrNull ?? false))
-          SettingsRow(
-            icon: const AppIcon(name: 'devicePhoneMobile'),
+          LinkRow(
+            icon: 'devicePhoneMobile',
             label: l10n.handoverTitle,
-            subtitle: l10n.handoverRowValue(_name),
             onTap: () => context.pushNamed('handoverCode'),
           ),
-        SettingsRow(
-          icon: const AppIcon(name: 'shieldCheck'),
+        LinkRow(
+          icon: 'shieldCheck',
           label: l10n.accountYourDataRow,
           subtitle: l10n.accountYourDataRowValue,
           onTap: () => context.pushNamed('yourData'),
@@ -1002,10 +987,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } else {
       value = version;
     }
-    return SettingsSection(
+    return RowGroup(
       children: [
-        SettingsRow(
-          icon: const AppIcon(name: 'informationCircle'),
+        LinkRow(
+          icon: 'informationCircle',
           label: l10n.accountAboutSupportRow,
           value: value,
           onTap: () => context.pushNamed('about'),
@@ -1030,7 +1015,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.accountAppBarTitle,
-        showStandardActions: false,
         // This screen lives outside the tab shell, so a fresh page load —
         // Polar's success URL, the OAuth callback, a bookmark — has nothing
         // to pop and no tabs either. Give it a way home.
@@ -1040,11 +1024,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         leading: GoRouter.maybeOf(context) == null ||
                 (ModalRoute.canPopOf(context) ?? true)
             ? null
-            : IconButton(
-                icon: const Icon(Icons.home_outlined),
-                tooltip: l10n.navHome,
-                onPressed: () => context.go('/home'),
-              ),
+            : MitlistBackButton(onPressed: () => context.go('/home')),
       ),
       body: AppRefresh(
         onRefresh: _loadData,
@@ -1057,6 +1037,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const SizedBox(height: MitlistSpacing.md),
               AppButton(
                 text: l10n.commonRetry,
+                variant: AppButtonVariant.outline,
+                color: AppButtonColor.neutral,
                 onPressed: _loadData,
               ),
               const SizedBox(height: MitlistSpacing.md),
@@ -1065,21 +1047,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _buildSkeletonProfileCard()
             else
               _buildProfileCard(),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             // Only what needs the person's attention sits above their
             // household: finishing sign-up.
             _buildPendingVerificationCard(),
             _buildGuestRow(l10n),
             if (_households.isNotEmpty) ...[
               _buildHouseholdSection(l10n),
-              const SizedBox(height: MitlistSpacing.md),
+              const SizedBox(height: MitlistSpacing.lg),
             ],
             // Households left with money still in them (D-82).
             const FormerHouseholdsCard(),
             _buildPreferencesSection(l10n),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             _buildAccountSection(l10n),
-            const SizedBox(height: MitlistSpacing.md),
+            const SizedBox(height: MitlistSpacing.lg),
             _buildAboutSection(l10n),
             const SizedBox(height: MitlistSpacing.lg),
             SizedBox(
@@ -1098,22 +1080,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 }
-
-/// A setting's current value in a row's trailing menu: body size, muted,
-/// so it reads as the answer and not as a second label.
-TextStyle? _dropdownValueStyle(BuildContext context) {
-  final theme = Theme.of(context);
-  return theme.textTheme.bodyMedium?.copyWith(
-    color: theme.colorScheme.onSurfaceVariant,
-  );
-}
-
-/// The value a row's menu shows when closed: right-aligned and cut short
-/// with an ellipsis, so a long choice at large text keeps to the row.
-Widget _dropdownValue(String text) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-    );
 
 /// "System" / "Dark · Deutsch": what the display row is set to, in one line.
 String _displaySummary(
@@ -1146,193 +1112,103 @@ class _DisplaySettings extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _MenuRow(
-          icon: const AppIcon(name: 'sun'),
-          label: l10n.accountAppearance,
-          trailing: DropdownButton<ThemeMode>(
-            style: _dropdownValueStyle(context),
-            value: themeMode,
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            isExpanded: true,
-            selectedItemBuilder: (_) => [
-              _dropdownValue(l10n.accountAppearanceSystem),
-              _dropdownValue(l10n.accountAppearanceLight),
-              _dropdownValue(l10n.accountAppearanceDark),
-            ],
-            items: [
-              DropdownMenuItem(
-                  value: ThemeMode.system,
-                  child: Text(l10n.accountAppearanceSystem)),
-              DropdownMenuItem(
-                  value: ThemeMode.light,
-                  child: Text(l10n.accountAppearanceLight)),
-              DropdownMenuItem(
-                  value: ThemeMode.dark,
-                  child: Text(l10n.accountAppearanceDark)),
-            ],
-            onChanged: (mode) {
-              if (mode != null) {
-                ref.read(themeModeProvider.notifier).set(mode);
-              }
-            },
-          ),
+        _Choices(
+          title: l10n.accountAppearance,
+          choices: {
+            ThemeMode.system: l10n.accountAppearanceSystem,
+            ThemeMode.light: l10n.accountAppearanceLight,
+            ThemeMode.dark: l10n.accountAppearanceDark,
+          },
+          value: themeMode,
+          onChanged: ref.read(themeModeProvider.notifier).set,
         ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'textFields'),
-          label: l10n.accountTextSize,
-          trailing: DropdownButton<TextSizeOption>(
-            style: _dropdownValueStyle(context),
-            value: textSize,
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            isExpanded: true,
-            selectedItemBuilder: (_) => [
-              _dropdownValue(l10n.accountTextSizeSmall),
-              _dropdownValue(l10n.accountTextSizeDefault),
-              _dropdownValue(l10n.accountTextSizeLarge),
-              _dropdownValue(l10n.accountTextSizeExtraLarge),
-            ],
-            items: [
-              DropdownMenuItem(
-                  value: TextSizeOption.small,
-                  child: Text(l10n.accountTextSizeSmall)),
-              DropdownMenuItem(
-                  value: TextSizeOption.defaultSize,
-                  child: Text(l10n.accountTextSizeDefault)),
-              DropdownMenuItem(
-                  value: TextSizeOption.large,
-                  child: Text(l10n.accountTextSizeLarge)),
-              DropdownMenuItem(
-                  value: TextSizeOption.extraLarge,
-                  child: Text(l10n.accountTextSizeExtraLarge)),
-            ],
-            onChanged: (option) {
-              if (option != null) {
-                ref.read(textSizeProvider.notifier).set(option);
-              }
-            },
-          ),
+        _Choices(
+          title: l10n.accountTextSize,
+          choices: {
+            TextSizeOption.small: l10n.accountTextSizeSmall,
+            TextSizeOption.defaultSize: l10n.accountTextSizeDefault,
+            TextSizeOption.large: l10n.accountTextSizeLarge,
+            TextSizeOption.extraLarge: l10n.accountTextSizeExtraLarge,
+          },
+          value: textSize,
+          onChanged: ref.read(textSizeProvider.notifier).set,
         ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'formatBold'),
-          label: l10n.accountBoldText,
-          value: l10n.accountBoldTextHint,
-          onTap: () => ref.read(boldTextProvider.notifier).set(!boldText),
-          trailing: Switch.adaptive(
-            value: boldText,
-            onChanged: (enabled) =>
-                ref.read(boldTextProvider.notifier).set(enabled),
-          ),
+        // Every language under its own name, for whoever cannot read the
+        // one the app is in.
+        _Choices<Locale?>(
+          title: l10n.accountLanguage,
+          choices: {
+            null: l10n.accountLanguageSystem,
+            for (final e in LocaleNotifier.availableLanguages.entries)
+              Locale(e.key): e.value,
+          },
+          value: locale,
+          onChanged: ref.read(localeProvider.notifier).set,
         ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'palette'),
-          label: l10n.accountAccent,
-          value: accentDisplayName(l10n, ref.watch(accentProvider)),
-          onTap: () => showAccentPickerSheet(context),
-        ),
-        Divider(color: Theme.of(context).colorScheme.outlineVariant),
-        _MenuRow(
-          icon: const AppIcon(name: 'language'),
-          label: l10n.accountLanguage,
-          trailing: DropdownButton<Locale?>(
-            style: _dropdownValueStyle(context),
-            value: locale,
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            isExpanded: true,
-            selectedItemBuilder: (_) => [
-              _dropdownValue(l10n.accountLanguageSystem),
-              for (final name in LocaleNotifier.availableLanguages.values)
-                _dropdownValue(name),
-            ],
-            items: [
-              DropdownMenuItem(
-                  value: null, child: Text(l10n.accountLanguageSystem)),
-              ...LocaleNotifier.availableLanguages.entries.map(
-                (e) => DropdownMenuItem(
-                    value: Locale(e.key), child: Text(e.value)),
+        RowGroup(
+          children: [
+            LinkRow(
+              label: l10n.accountBoldText,
+              subtitle: l10n.accountBoldTextHint,
+              onTap: () => ref.read(boldTextProvider.notifier).set(!boldText),
+              trailing: Switch.adaptive(
+                value: boldText,
+                onChanged: ref.read(boldTextProvider.notifier).set,
               ),
-            ],
-            onChanged: (loc) {
-              ref.read(localeProvider.notifier).set(loc);
-            },
-          ),
+            ),
+            LinkRow(
+              label: l10n.accountAccent,
+              value: accentDisplayName(l10n, ref.watch(accentProvider)),
+              onTap: () => showAccentPickerSheet(context),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _MenuRow extends StatelessWidget {
-  final Widget icon;
-  final String label;
-  final String? value;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _MenuRow({
-    required this.icon,
-    required this.label,
-    this.value,
-    this.trailing,
-    this.onTap,
+/// One setting with a few answers: its name, then every answer as a chip.
+class _Choices<T> extends StatelessWidget {
+  const _Choices({
+    required this.title,
+    required this.choices,
+    required this.value,
+    required this.onChanged,
   });
 
+  final String title;
+  final Map<T, String> choices;
+  final T value;
+  final ValueChanged<T> onChanged;
+
   @override
-  Widget build(BuildContext context) {
-    return AppTap(
-      ink: true,
-      label: value == null ? label : '$label, $value',
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-        child: Row(
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            icon,
-            const SizedBox(width: MitlistSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+            Text(title, style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: MitlistSpacing.sm),
+            Wrap(
+              spacing: MitlistSpacing.sm,
+              runSpacing: MitlistSpacing.sm,
+              children: [
+                for (final MapEntry(:key, value: name) in choices.entries)
+                  AppChip(
+                    label: name,
+                    semanticLabel: '$title: $name',
+                    selected: key == value,
+                    onSelected: (_) {
+                      if (key != value) onChanged(key);
+                    },
                   ),
-                  if (value != null)
-                    Text(
-                      value!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                ],
-              ),
+              ],
             ),
-            // A switch takes its own width, at the row's end. A value is
-            // flexible, so a long one (a language, large text) shares the
-            // row instead of pushing past its edge.
-            if (trailing case final Switch toggle)
-              toggle
-            else if (trailing != null)
-              Flexible(child: trailing!)
-            else if (onTap != null)
-              AppIcon(
-                  name: 'chevronRight',
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
           ],
         ),
-      ),
-    );
-  }
+      );
 }

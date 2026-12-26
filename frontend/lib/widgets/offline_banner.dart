@@ -20,6 +20,7 @@ import '../theme/typography.dart';
 import '../utils/outbox_op_label.dart';
 import 'app_card.dart';
 import 'app_bottom_sheet.dart';
+import 'load_error_state.dart';
 
 /// How long a problem must last before the bar says so. A network handover
 /// that drops the connection for half a second, or a change refused and
@@ -74,7 +75,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
   @override
   void initState() {
     super.initState();
-    ScreenErrorShown._shown.addListener(_onScreenError);
+    ScreenErrorShown.shown.addListener(_onScreenError);
   }
 
   @override
@@ -88,7 +89,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
 
   @override
   void dispose() {
-    ScreenErrorShown._shown.removeListener(_onScreenError);
+    ScreenErrorShown.shown.removeListener(_onScreenError);
     _settle?.cancel();
     _motion.dispose();
     super.dispose();
@@ -115,7 +116,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
     // A screen that already shows its own load error (and Retry) says it
     // once; a bar above it would say it twice.
     if (initial == InitialSyncStatus.failed &&
-        ScreenErrorShown._shown.value == 0) {
+        ScreenErrorShown.shown.value == 0) {
       return _BarKind.refreshFailed;
     }
     return null;
@@ -208,38 +209,6 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
       },
     );
   }
-}
-
-/// Wrap a screen's full load-error state (message and Retry) in this. While
-/// one is on screen the bar's "Couldn't refresh" stays away, so the error
-/// is said once, where the Retry is.
-class ScreenErrorShown extends StatefulWidget {
-  const ScreenErrorShown({super.key, required this.child});
-
-  final Widget child;
-
-  static final ValueNotifier<int> _shown = ValueNotifier<int>(0);
-
-  @override
-  State<ScreenErrorShown> createState() => _ScreenErrorShownState();
-}
-
-class _ScreenErrorShownState extends State<ScreenErrorShown> {
-  @override
-  void initState() {
-    super.initState();
-    // Not during build: the bar listening to this would rebuild mid-frame.
-    scheduleMicrotask(() => ScreenErrorShown._shown.value++);
-  }
-
-  @override
-  void dispose() {
-    scheduleMicrotask(() => ScreenErrorShown._shown.value--);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 class _Banner extends ConsumerWidget {

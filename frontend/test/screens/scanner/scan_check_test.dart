@@ -351,7 +351,7 @@ void main() {
           ];
       await tester.tap(find.text('Add 3 items to a list'));
       await settle(tester);
-      await tester.tap(find.text('New list…'));
+      await tester.tap(find.text('New list'));
       await settle(tester);
       await tester.enterText(find.byType(TextField).last, 'Party');
       await tester.tap(find.text('Create list'));

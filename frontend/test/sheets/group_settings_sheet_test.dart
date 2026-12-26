@@ -24,10 +24,10 @@ import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
 import 'package:mitlist/widgets/member_search.dart';
 import 'package:mitlist/widgets/app_input.dart';
-import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/memory_db.dart';
+import 'package:mitlist/widgets/link_row.dart';
 
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _adminId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -202,7 +202,7 @@ Exception _currencyRefusal() {
 
 /// The settings row named [label].
 Finder _row(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(SettingsRow));
+    find.ancestor(of: find.text(label), matching: find.byType(LinkRow));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -233,7 +233,9 @@ void main() {
     expect(find.text('Ada Admin'), findsOneWidget);
     expect(find.text('Lea 4'), findsNothing);
     expect(find.text('Show all 30'), findsOneWidget);
-    expect(find.text('Former members (40)'), findsOneWidget);
+    expect(
+        find.descendant(of: _row('Former members'), matching: find.text('40')),
+        findsOneWidget);
     expect(find.text('Former 1'), findsNothing);
     expect(find.textContaining('about 300'), findsNothing);
 
@@ -416,7 +418,7 @@ void main() {
     final container = await _openSheetAsAdmin(tester, groups);
 
     // Leaving is its own action; your own row offers no "remove".
-    expect(find.byTooltip('Remove Ada Admin'), findsNothing);
+    expect(find.byTooltip('More about Ada Admin'), findsNothing);
     await tester.ensureVisible(find.text('Leave household'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave household'));
@@ -483,8 +485,8 @@ void main() {
     final groups = _FakeGroupService();
     await _openSheetAsAdmin(tester, groups, me: _memberId);
 
-    expect(find.byTooltip('Remove Ada Admin'), findsNothing);
-    expect(find.byTooltip('Remove Bob Member'), findsNothing);
+    expect(find.byTooltip('More about Ada Admin'), findsNothing);
+    expect(find.byTooltip('More about Bob Member'), findsNothing);
     await tester.ensureVisible(find.text('Leave household'));
     expect(find.text('Leave household'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
@@ -503,10 +505,10 @@ void main() {
         find.descendant(
             of: _row('Name'), matching: find.text('Test Household')),
         findsOneWidget);
-    expect(tester.widget<SettingsRow>(_row('Name')).onTap, isNull);
-    expect(tester.widget<SettingsRow>(_row('Currency')).onTap, isNull);
+    expect(tester.widget<LinkRow>(_row('Name')).onTap, isNull);
+    expect(tester.widget<LinkRow>(_row('Currency')).onTap, isNull);
     expect(find.text('Delete household'), findsNothing);
-    expect(tester.widget<SettingsRow>(_row('Chore zones')).onTap, isNotNull);
+    expect(tester.widget<LinkRow>(_row('Chore zones')).onTap, isNotNull);
     await tester.ensureVisible(find.text('Leave household'));
     expect(find.text('Leave household'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
@@ -552,7 +554,7 @@ void main() {
             of: _row('Chore zones'), matching: find.text('None yet')),
         findsOneWidget);
     // Members come first: what people open household settings for.
-    expect(tester.getTopLeft(find.text('Members')).dy,
+    expect(tester.getTopLeft(find.text('2 members')).dy,
         lessThan(tester.getTopLeft(find.text('Name')).dy));
   });
 
@@ -573,12 +575,10 @@ void main() {
         groups.members[1].copyWith(leftAt: DateTime.utc(2026, 9, 13));
     await _openSheetAsAdmin(tester, groups);
 
-    final header = find
-        .ancestor(of: find.text('Members'), matching: find.byType(Wrap))
-        .first;
+    expect(find.text('1 member'), findsOneWidget);
     expect(
-        find.descendant(of: header, matching: find.text('1')), findsOneWidget);
-    expect(find.text('Former members'), findsOneWidget);
+        find.descendant(of: _row('Former members'), matching: find.text('1')),
+        findsOneWidget);
   });
 
   testWidgets('a sole member is not offered to leave', (tester) async {
@@ -648,9 +648,11 @@ void main() {
     expect(find.text('Bob Member'), findsOneWidget);
     expect(find.text('Former members'), findsNothing);
 
-    await tester.ensureVisible(find.byTooltip('Remove Bob Member'));
+    await tester.ensureVisible(find.byTooltip('More about Bob Member'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remove Bob Member'));
+    await tester.tap(find.byTooltip('More about Bob Member'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(find.text('Remove member'), findsOneWidget);
 
@@ -661,10 +663,11 @@ void main() {
     expect(groups.removeCalls, [(_groupId, _memberId)]);
     // Removal is soft: Bob moves to the former members section, keeps his
     // name for the history that mentions him, and cannot be removed twice.
-    expect(find.text('Former members'), findsOneWidget);
+    expect(find.text('Bob Member'), findsNothing);
+    await tester.tap(find.text('Former members'));
+    await tester.pumpAndSettle();
     expect(find.text('Bob Member'), findsOneWidget);
-    expect(find.text('No longer in the household'), findsOneWidget);
-    expect(find.byTooltip('Remove Bob Member'), findsNothing);
+    expect(find.byTooltip('More about Bob Member'), findsNothing);
     expect(find.text('Ada Admin'), findsOneWidget);
     // The hub's household card reads the cached member count, so a removal
     // must refetch the household list rather than leave the stale count.

@@ -38,13 +38,9 @@ class HouseholdTabTitle extends ConsumerWidget {
   const HouseholdTabTitle({
     super.key,
     required this.title,
-    required this.centered,
   });
 
   final Widget title;
-
-  /// Whether the app bar centres its title (iOS); the name lines up with it.
-  final bool centered;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,8 +51,7 @@ class HouseholdTabTitle extends ConsumerWidget {
     // name rather than overflowing the bar.
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Flexible(child: title),
         Flexible(

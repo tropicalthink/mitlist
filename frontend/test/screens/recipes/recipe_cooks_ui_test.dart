@@ -566,7 +566,7 @@ void main() {
     // Curry: cooked 9 times on the server and 3 more here, 3 lately.
     expect(find.textContaining(l10n.recipeFavourite), findsOneWidget);
 
-    await tester.tap(find.text(l10n.recipeSortChip(l10n.recipeSortNewest)));
+    await tester.tap(find.byTooltip(l10n.recipeSortLabel));
     await _settle(tester);
     await tester.tap(find.text(l10n.recipeSortMostCooked));
     await _settle(tester);

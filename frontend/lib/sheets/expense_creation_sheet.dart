@@ -2022,26 +2022,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             ),
           ],
         ],
-        if (widget.offerReceiptScan &&
-            _amountController.text.isEmpty &&
-            _descriptionController.text.isEmpty) ...[
-          const SizedBox(height: MitlistSpacing.sm),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton(
-              variant: AppButtonVariant.ghost,
-              size: AppButtonSize.sm,
-              icon: const AppIcon(name: 'camera'),
-              text: l10n.expenseScanReceiptTooltip,
-              onPressed: () {
-                MomentDirector.of(context).touch();
-                Navigator.of(context).pop(_scanReceiptInstead);
-              },
-            ),
-          ),
-        ],
         // ── Description + payer (what & who) ──────────────────────────
-        const SizedBox(height: MitlistSpacing.lg),
+        const SizedBox(height: MitlistSpacing.md),
         AppInput(
           hint: l10n.expenseCreationWhatsItFor,
           controller: _descriptionController,
@@ -2061,11 +2043,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         // important things. The category is nearly always already right — the
         // description suggests it — so it states itself in one line and only
         // unfolds when someone disagrees.
-        const SizedBox(height: MitlistSpacing.lg),
+        const SizedBox(height: MitlistSpacing.sm),
         _SummaryLine(
           text: '${l10n.expenseCreationCategoryLabel} · '
               '${expenseCategoryLabel(l10n, _category)}',
-          icon: expenseCategoryIcon(_category),
+          icon: expenseCategoryIcon(_category) ?? AppIcons.tagOutline,
           expanded: _showCategoryEditor,
           onTap: () =>
               setState(() => _showCategoryEditor = !_showCategoryEditor),
@@ -2076,7 +2058,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           alignment: Alignment.topCenter,
           child: _showCategoryEditor
               ? Padding(
-                  padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
                   child: Wrap(
                     spacing: MitlistSpacing.xs,
                     runSpacing: MitlistSpacing.xs,
@@ -2133,8 +2116,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         ] else if (!_aloneInHousehold) ...[
           // Alone in the house, "Paid by you · split equally" with yourself
           // is a line that says nothing; it appears with a second member.
-          const SizedBox(height: MitlistSpacing.md),
           _SummaryLine(
+            icon: AppIcons.userGroup,
             text: l10n.expenseCreationSummaryPaidBySplit(
               _payerLabel(l10n),
               _splitHowLabel(l10n),
@@ -2156,7 +2139,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               ),
             ),
           if (lines.isNotEmpty && _members.length >= 2 && splitEditable) ...[
-            const SizedBox(height: MitlistSpacing.sm),
             _SummaryLine(
               key: const ValueKey('split-by-item-line'),
               text: _itemPeople == null
@@ -2176,7 +2158,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             alignment: Alignment.topCenter,
             child: splitEditorOpen
                 ? Padding(
-                    padding: const EdgeInsets.only(top: MitlistSpacing.md),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -2234,8 +2217,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         // first fires. A rule has no "expense date" to record.
         // Same quiet row as the lines around it — as an outline button it read
         // as an action on a par with saving, which it isn't.
-        const SizedBox(height: MitlistSpacing.sm),
         _SummaryLine(
+          icon: AppIcons.calendarDays,
           text: _isRecurring
               ? l10n.expenseCreationStartsOn(
                   MaterialLocalizations.of(context).formatMediumDate(_nextDue),
@@ -2252,7 +2235,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           Row(
             key: const ValueKey('repeat-offer'),
             children: [
-              const SizedBox(width: MitlistSpacing.md),
               Expanded(
                 child: Text(
                   rhythm == 'weekly'
@@ -2282,8 +2264,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         ],
         // ── Repeat (folded to one line, like the split summary) ───────
         if (_canOfferRepeat) ...[
-          const SizedBox(height: MitlistSpacing.sm),
           _SummaryLine(
+            icon: AppIcons.repeat,
             text: _repeatSummaryLabel(l10n),
             expanded: _showRepeatEditor,
             onTap: () => setState(() => _showRepeatEditor = !_showRepeatEditor),
@@ -2295,7 +2277,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             alignment: Alignment.topCenter,
             child: _showRepeatEditor
                 ? Padding(
-                    padding: const EdgeInsets.only(top: MitlistSpacing.md),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: MitlistSpacing.md),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -2336,11 +2319,25 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                 : const SizedBox.shrink(),
           ),
         ],
+        // The other way in, while nothing is typed.
+        if (widget.offerReceiptScan &&
+            _amountController.text.isEmpty &&
+            _descriptionController.text.isEmpty)
+          _SummaryLine(
+            icon: AppIcons.camera,
+            text: l10n.expenseScanReceiptTooltip,
+            expanded: false,
+            expandable: false,
+            onTap: () {
+              MomentDirector.of(context).touch();
+              Navigator.of(context).pop(_scanReceiptInstead);
+            },
+          ),
         // ── Notes (optional, recedes) ─────────────────────────────────
         // A recurring rule has nowhere to store notes, so the field is absent
         // rather than accepting text that would be dropped on save.
         if (!_isRecurring) ...[
-          const SizedBox(height: MitlistSpacing.sm),
+          const SizedBox(height: MitlistSpacing.md),
           AppInput(
             variant: AppInputVariant.soft,
             hint: l10n.expenseCreationNotesHint,
@@ -2971,10 +2968,9 @@ class _SplitOptions extends StatelessWidget {
       };
 }
 
-/// A tappable summary (a line, more when the words need it) that folds the payer + split editor away for the
-/// common case, in the spirit of Splitwise/Tricount. Reads as a sentence
-/// ("Paid by you · split equally") with an expand chevron; hard-edged bordered
-/// box so it reads as an editable control, not static text.
+/// One line of the form: a picture, what is set ("Paid by you · split
+/// equally") and a caret that unfolds the editor under it, for what is right
+/// as it is nearly every time.
 class _SummaryLine extends StatelessWidget {
   final String text;
 
@@ -2989,9 +2985,9 @@ class _SummaryLine extends StatelessWidget {
   /// something the tap doesn't do.
   final bool expandable;
 
-  /// A picture before the words; it changes with a soft cross-fade, so a
+  /// The picture before the words; it changes with a soft cross-fade, so a
   /// category guessed while typing visibly arrives.
-  final IconData? icon;
+  final IconData icon;
 
   const _SummaryLine({
     super.key,
@@ -3000,7 +2996,7 @@ class _SummaryLine extends StatelessWidget {
     required this.expanded,
     required this.onTap,
     this.expandable = true,
-    this.icon,
+    required this.icon,
   });
 
   @override
@@ -3013,13 +3009,10 @@ class _SummaryLine extends StatelessWidget {
       onTap: onTap,
       expanded: expandable ? expanded : null,
       child: Container(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-        padding: const EdgeInsets.symmetric(
-          horizontal: MitlistSpacing.md,
-          vertical: MitlistSpacing.sm,
-        ),
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space12),
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
         decoration: BoxDecoration(
-          border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
+          border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
         ),
         child: Row(
           children: [
@@ -3028,22 +3021,18 @@ class _SummaryLine extends StatelessWidget {
                   MitlistAnimations.resolve(context, MitlistAnimations.fast),
               transitionBuilder: (child, animation) =>
                   FadeTransition(opacity: animation, child: child),
-              child: icon == null
-                  ? const SizedBox.shrink(key: ValueKey('no-icon'))
-                  : Padding(
-                      key: ValueKey(icon),
-                      padding: const EdgeInsets.only(right: MitlistSpacing.sm),
-                      child: Icon(
-                        icon,
-                        size: 18,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+              child: Icon(
+                icon,
+                key: ValueKey(icon),
+                size: MitlistSpacing.space5,
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
+            const SizedBox(width: MitlistSpacing.space3),
             Expanded(
               child: Text(
                 text,
-                style: textTheme.bodyMedium,
+                style: textTheme.bodyLarge,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -3057,14 +3046,14 @@ class _SummaryLine extends StatelessWidget {
                 curve: MitlistAnimations.easeMove,
                 child: Icon(
                   Icons.expand_more,
-                  size: 18,
+                  size: MitlistSpacing.space5,
                   color: colorScheme.onSurfaceVariant,
                 ),
               )
             else
               Icon(
                 Icons.chevron_right,
-                size: 18,
+                size: MitlistSpacing.space5,
                 color: colorScheme.onSurfaceVariant,
               ),
           ],

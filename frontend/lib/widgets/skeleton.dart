@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/animations.dart';
+import '../theme/spacing.dart';
 import '../theme/theme.dart';
 
 enum AppSkeletonRadius { none, sm }
@@ -92,4 +93,59 @@ class _AppSkeletonState extends State<AppSkeleton>
       ),
     );
   }
+}
+
+/// A row that is still on its way: two lines, behind something [leading]
+/// wide (nothing at 0).
+class RowSkeleton extends StatelessWidget {
+  const RowSkeleton({super.key, this.leading = MitlistSpacing.space5});
+
+  final double leading;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        child: Row(
+          children: [
+            if (leading > 0) ...[
+              ClipOval(child: AppSkeleton(width: leading, height: leading)),
+              const SizedBox(width: MitlistSpacing.space3),
+            ],
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppSkeleton(width: 180, height: 16),
+                  SizedBox(height: MitlistSpacing.sm),
+                  AppSkeleton(width: 100, height: 12),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// A page of rows that are still on their way: the one design for a list
+/// that loads. It scrolls, so pulling to refresh works on it.
+class RowsSkeleton extends StatelessWidget {
+  const RowsSkeleton({
+    super.key,
+    this.count = 6,
+    this.leading = MitlistSpacing.space5,
+    this.padding = const EdgeInsets.all(MitlistSpacing.md),
+  });
+
+  final int count;
+  final double leading;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: padding,
+        children: [
+          for (var i = 0; i < count; i++) RowSkeleton(leading: leading),
+        ],
+      );
 }

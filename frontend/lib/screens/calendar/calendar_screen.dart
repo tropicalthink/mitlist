@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent, ScrollDirection;
+import 'package:flutter/rendering.dart'
+    show RenderAbstractViewport, ScrollCacheExtent, ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -19,7 +21,7 @@ import '../../services/sse_service.dart';
 import '../../utils/loaded_prefs.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/household_availability.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/member_names.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
 import '../../providers/group_provider.dart';
@@ -36,7 +38,6 @@ import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../widgets/member_badge.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_tap.dart';
 import '../../widgets/empty_state.dart';
@@ -56,13 +57,16 @@ import '../../widgets/calendar_tour.dart';
 import '../../widgets/tab_intro_line.dart';
 import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
-import '../../widgets/money_text.dart';
 import '../../moments/pieces/ink_ring.dart';
 import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/calendar_window.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/chip.dart';
+import '../../widgets/week_day_head.dart';
+import '../../widgets/period_bar.dart';
+import '../../widgets/day_heading.dart';
 
 /// Single source of truth for how each event type is drawn (icon + accent).
 /// Shared by the month dots, the agenda rows, and the week-view event rows so
@@ -76,7 +80,7 @@ import '../../widgets/app_refresh.dart';
         color: MitlistTones.of(context).primaryText
       ),
     CalendarEventType.chore => (
-        icon: Icons.cleaning_services,
+        icon: Icons.cleaning_services_outlined,
         color: cs.secondary
       ),
     CalendarEventType.recurringExpense => (
@@ -570,12 +574,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _dayKeys[day]?.currentContext;
       if (ctx == null || !mounted) return;
-      if (toTop) {
-        // At the top, so what opens above the week later (a hint, who's
-        // around) cannot push it out of sight.
-        unawaited(Scrollable.ensureVisible(ctx, duration: Duration.zero));
-        return;
-      }
+      if (toTop) return _openAt(day, ctx);
       unawaited(
         Scrollable.ensureVisible(
           ctx,
@@ -596,6 +595,48 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
   }
 
+  /// Brings [day] to the top, so what opens above the week later (a hint,
+  /// who's around) cannot push it out of sight. A day at the end of the week
+  /// does not get that far: then the first day that does not either stands
+  /// there, whole, with a little room after the last.
+  void _openAt(DateTime day, BuildContext dayContext) {
+    final position = Scrollable.of(dayContext).position;
+    double? topOf(DateTime d) {
+      final box = _dayKeys[d]?.currentContext?.findRenderObject();
+      return box == null || !box.attached
+          ? null
+          : RenderAbstractViewport.maybeOf(box)
+              ?.getOffsetToReveal(box, 0)
+              .offset;
+    }
+
+    final end = math.max(0.0, position.maxScrollExtent - _roomAfterWeek);
+    var to = topOf(day);
+    if (to == null) return;
+    var room = 0.0;
+    if (to > end) {
+      for (final d in _dayKeys.keys) {
+        final top = topOf(d);
+        if (top != null && top >= end && top < to!) to = top;
+      }
+      room = to! - end;
+    }
+    if (room == _roomAfterWeek) {
+      position.jumpTo(to);
+      return;
+    }
+    setState(() => _roomAfterWeek = room);
+    position.jumpTo(math.min(to, end));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _weekFollowsToday && position.hasPixels) {
+        position.jumpTo(to!);
+      }
+    });
+  }
+
+  /// What the list ends with so that a whole day can stand at its top.
+  double _roomAfterWeek = 0;
+
   final Map<DateTime, GlobalKey> _dayKeys = {};
   GlobalKey _dayKey(DateTime day) => _dayKeys.putIfAbsent(day, GlobalKey.new);
 
@@ -612,14 +653,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   List<String> get _roster => _memberNames.keys.toList();
 
   // ── Labels ─────────────────────────────────────────────────────────────────
-
-  String _weekLabel(AppLocalizations l10n) {
-    final ws = _weekStart;
-    final end = _plusDays(ws, 6);
-    final weekStartStr = DateFormat.MMMd(_localeName).format(ws);
-    final weekEndStr = DateFormat.yMMMd(_localeName).format(end);
-    return l10n.calendarWeekHeader(weekStartStr, weekEndStr);
-  }
 
   String _monthLabel(AppLocalizations l10n) {
     final months = _months(l10n);
@@ -762,7 +795,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _rebuildIndex(data);
     }
     if (data != null) _prefetchNeighbours(range);
-    if (eventsAsync.hasError) _maybeShowErrorSnack(l10n, eventsAsync.error);
+    // With nothing to show, the page itself says it.
+    if (eventsAsync.hasError && _lastEvents != null) {
+      _maybeShowErrorSnack(l10n, eventsAsync.error);
+    }
 
     // The range on screen has not answered yet; the last one's events stand
     // in, but an empty week must not claim "nothing planned" meanwhile.
@@ -862,14 +898,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             AppSkeleton(width: double.infinity, height: double.infinity),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      itemCount: 7,
-      itemBuilder: (_, __) => const Padding(
-        padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-        child: AppSkeleton(width: double.infinity, height: 80),
-      ),
-    );
+    return const RowsSkeleton(leading: 0);
   }
 
   Widget _errorState(AppLocalizations l10n, Object? error) {
@@ -910,19 +939,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-      child: Row(
-        children: [
-          for (final (mode, label, semanticLabel) in tabs)
-            Expanded(
-              child: _ViewTab(
+      padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md, MitlistSpacing.sm, MitlistSpacing.md, 0),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Wrap(
+          spacing: MitlistSpacing.sm,
+          runSpacing: MitlistSpacing.sm,
+          children: [
+            for (final (mode, label, semanticLabel) in tabs)
+              AppChip(
                 label: label,
                 semanticLabel: semanticLabel,
                 selected: _viewMode == mode,
-                onTap: () => _setViewMode(mode),
+                onSelected: (_) => _setViewMode(mode),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -938,34 +971,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return false;
   }
 
-  Widget _weekHeader(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-      child: Row(
-        children: [
-          IconButton(
-            icon: AppIcon(name: 'chevronLeft'),
-            tooltip: l10n.calendarPreviousWeek,
-            onPressed: _prevWeek,
-          ),
-          Expanded(
-            child: Text(
-              _weekLabel(l10n),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ),
-          IconButton(
-            icon: AppIcon(name: 'chevronRight'),
-            tooltip: l10n.calendarNextWeek,
-            onPressed: _nextWeek,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _weekHeader(AppLocalizations l10n) => PeriodBar(
+        label:
+            PeriodBar.week(_weekStart, _plusDays(_weekStart, 6), _localeName),
+        previousTooltip: l10n.calendarPreviousWeek,
+        nextTooltip: l10n.calendarNextWeek,
+        onPrevious: _prevWeek,
+        onNext: _nextWeek,
+      );
 
   Widget _buildWeekView() {
     final l10n = AppLocalizations.of(context)!;
@@ -1026,9 +1039,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _weekHeader(l10n),
         if (hasAround)
           // Pinned: picking a day further down keeps its summary in sight.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md, 0, MitlistSpacing.md, MitlistSpacing.sm),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant),
+              ),
+            ),
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: screenHeight * 0.4),
               child: SingleChildScrollView(
@@ -1069,19 +1086,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 // A list of its own per week, so another week opens at its
                 // top rather than at the last week's offset.
                 key: ValueKey(weekDays.first),
-                // Seven cards, all built, so today's can be brought into view
+                // Seven days, all built, so today's can be brought into view
                 // wherever it is.
                 scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                padding: EdgeInsets.only(
+                    bottom: MitlistSpacing.lg +
+                        (weekDays.contains(todayDay) ? _roomAfterWeek : 0)),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   for (final day in weekDays)
-                    _DayCard(
+                    _WeekDay(
                       key: _dayKey(day),
                       day: day,
                       events: _eventsByDay[day] ?? const [],
-                      isToday: _isToday(day),
                       isSelected: hasAround && day == selected,
                       onSelect: hasAround ? () => _selectDay(day) : null,
                       personName: (id) => _personName(id, l10n),
@@ -1102,6 +1119,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // ── Month View ──────────────────────────────────────────────────────────
 
+  static const double _monthWidth = 560;
+
   Widget _buildMonthView() {
     final l10n = AppLocalizations.of(context)!;
     final daysInMonth =
@@ -1112,49 +1131,35 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          child: Row(
-            children: [
-              IconButton(
-                icon: AppIcon(name: 'chevronLeft'),
-                tooltip: l10n.calendarPreviousMonth,
-                onPressed: _prevMonth,
-              ),
-              Expanded(
-                child: Text(
-                  _monthLabel(l10n),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-              ),
-              IconButton(
-                icon: AppIcon(name: 'chevronRight'),
-                tooltip: l10n.calendarNextMonth,
-                onPressed: _nextMonth,
-              ),
-            ],
-          ),
+        PeriodBar(
+          label: _monthLabel(l10n),
+          previousTooltip: l10n.calendarPreviousMonth,
+          nextTooltip: l10n.calendarNextMonth,
+          onPrevious: _prevMonth,
+          onNext: _nextMonth,
         ),
-        // Weekday headers
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          child: Row(
-            children: _weekdayHeaders(l10n)
-                .map((h) => Expanded(
-                      child: Center(
-                        child: Text(
-                          h,
-                          style: MitlistTypography.labelXSmall(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
+        // As wide as the days below, so each letter stands over its column.
+        ConstrainedBox(
+          key: const ValueKey('calendar-month-letters'),
+          constraints: const BoxConstraints(maxWidth: _monthWidth),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
+            child: Row(
+              children: _weekdayHeaders(l10n)
+                  .map((h) => Expanded(
+                        child: Center(
+                          child: Text(
+                            h,
+                            style: MitlistTypography.labelXSmall(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      ),
-                    ))
-                .toList(),
+                      ))
+                  .toList(),
+            ),
           ),
         ),
         const SizedBox(height: MitlistSpacing.sm),
@@ -1166,7 +1171,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(maxWidth: _monthWidth),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                         horizontal: MitlistSpacing.sm),
@@ -1410,8 +1415,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           Center(
             child: AppEmptyState(
               title: l10n.calendarNothingAhead,
-              description: '${l10n.calendarNothingAheadDesc}\n'
-                  '${l10n.calendarLongPressHint}',
+              description: l10n.calendarNothingAheadDesc,
               action: AppButton(
                 text: l10n.calendarAddChore,
                 icon: const AppIcon(name: 'plus'),
@@ -1424,49 +1428,29 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+      padding: const EdgeInsets.all(MitlistSpacing.md),
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: days.length,
       itemBuilder: (context, index) {
         final entry = days[index];
         final day = entry.key;
         final dayEvents = entry.value;
-        final isToday = _isToday(day);
 
         return Padding(
           padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  if (isToday)
-                    Container(
-                      width: MitlistSpacing.space2,
-                      height: MitlistSpacing.space2,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      margin: const EdgeInsets.only(right: MitlistSpacing.sm),
-                    ),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      _formatAgendaDate(day, l10n),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: isToday
-                                ? MitlistTones.of(context).primaryText
-                                : Theme.of(context).colorScheme.onSurface,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-              ..._agendaDayEvents(day, dayEvents, l10n),
+              ListHeading(_formatAgendaDate(day, l10n), first: index == 0),
+              for (final e in dayEvents)
+                _EventRow(
+                  event: e,
+                  day: day,
+                  personName: (id) => _personName(id, l10n),
+                  badgeName: (id) => _badgeName(id, l10n),
+                  roster: _roster,
+                  onTap: () => _showEventDetail(context, e),
+                ),
             ],
           ),
         );
@@ -1483,88 +1467,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       return l10n.calendarTomorrow;
     }
     return DateFormat.MMMMEEEEd(_localeName).format(day);
-  }
-
-  List<Widget> _agendaDayEvents(
-      DateTime day, List<CalendarEvent> events, AppLocalizations l10n) {
-    return events.map((e) {
-      if (e.type == CalendarEventType.externalEvent && e.external != null) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-          child: _ExternalEventRow(
-            event: e,
-            day: day,
-            personName: _personName(e.external!.userId, l10n),
-            badgeName: _badgeName(e.external!.userId, l10n),
-            roster: _roster,
-            onTap: () => _showEventDetail(context, e),
-          ),
-        );
-      }
-      final (icon, color, label) = _eventMeta(context, e, l10n);
-      return Padding(
-        padding: EdgeInsets.zero,
-        child: AppTap(
-          ink: true,
-          inkRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-          onTap: () => _showEventDetail(context, e),
-          child: Container(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space11),
-            padding: const EdgeInsets.symmetric(
-              vertical: MitlistSpacing.xs,
-              horizontal: MitlistSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 18, color: color),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    _eventTitle(e, l10n).isNotEmpty
-                        ? _eventTitle(e, l10n)
-                        : label,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                // Servings are a recipe's: leftovers and eating out have none.
-                if (e.type == CalendarEventType.mealPlan &&
-                    e.mealPlan?.entry is RecipeMeal)
-                  Text(
-                    l10n.calendarServingsPpl(e.mealPlan!.servings),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: MitlistTypography.labelXSmall(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                if (e.chore case final chore?)
-                  _EventWho(_personName(chore.userId, l10n)),
-                if (e.type == CalendarEventType.recurringExpense &&
-                    e.recurringExpense != null)
-                  MoneyText(
-                    formatCurrency(
-                      e.recurringExpense!.amount,
-                      e.recurringExpense!.currency,
-                    ),
-                    style: MitlistTypography.money(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }).toList();
-  }
-
-  (IconData, Color, String) _eventMeta(
-      BuildContext context, CalendarEvent event, AppLocalizations l10n) {
-    final visual = _eventVisual(context, event.type);
-    return (visual.icon, visual.color, _eventLabel(event, l10n));
   }
 
   bool _isToday(DateTime d) {
@@ -1696,7 +1598,7 @@ class _EmptyRange extends StatelessWidget {
     return Center(
       child: AppEmptyState(
         title: title,
-        description: '$description\n${l10n.calendarLongPressHint}',
+        description: description,
         action: AppButton(
           text: l10n.calendarAddChore,
           icon: const AppIcon(name: 'plus'),
@@ -1706,7 +1608,7 @@ class _EmptyRange extends StatelessWidget {
             ? null
             : AppButton(
                 text: l10n.calendarPlanMeal,
-                variant: AppButtonVariant.outline,
+                variant: AppButtonVariant.ghost,
                 onPressed: onPlanMeal,
               ),
       ),
@@ -1714,10 +1616,11 @@ class _EmptyRange extends StatelessWidget {
   }
 }
 
-class _DayCard extends StatelessWidget {
+/// One day of the week: its head, then what is on it. The day "who's around"
+/// speaks of has a quiet ground and its people mark.
+class _WeekDay extends StatelessWidget {
   final DateTime day;
   final List<CalendarEvent> events;
-  final bool isToday;
   final bool isSelected;
 
   /// Shows this day in the "who's around" summary; null when nobody shares.
@@ -1725,154 +1628,59 @@ class _DayCard extends StatelessWidget {
   final String Function(String userId) personName;
   final String Function(String userId) badgeName;
   final List<String> roster;
-  final void Function(CalendarEvent)? onEventTap;
+  final void Function(CalendarEvent) onEventTap;
 
   /// Opens the meal plan on this day; null when it has a meal or is past.
   final VoidCallback? onPlanMeal;
 
-  const _DayCard({
+  const _WeekDay({
     super.key,
     required this.day,
     required this.events,
-    required this.isToday,
     required this.personName,
     required this.badgeName,
     required this.roster,
+    required this.onEventTap,
     this.isSelected = false,
     this.onSelect,
-    this.onEventTap,
     this.onPlanMeal,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final localeName = Localizations.localeOf(context).toString();
-    final weekday = DateFormat.EEEE(localeName).format(day);
-
     final cs = Theme.of(context).colorScheme;
-    // One cue each: today is the "Today" badge only; the selected day (the
-    // one "who's around" describes) is the accent bar down its left edge
-    // and a filled card.
-    return Container(
-      margin: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-      padding: EdgeInsets.only(left: isSelected ? MitlistSpacing.sm : 0),
-      decoration: isSelected
-          ? BoxDecoration(
-              border: Border(left: BorderSide(color: cs.primary, width: 6)))
-          : null,
-      child: AppCard(
-        variant: isSelected ? AppCardVariant.filled : AppCardVariant.outlined,
-        padding: AppCardPadding.md,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isSelected ? cs.surfaceContainerLow : null,
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(MitlistSpacing.md, 0, MitlistSpacing.xs,
+            events.isEmpty ? 0 : MitlistSpacing.xs),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _maybeSelectable(
-              context,
-              l10n,
-              // A Wrap, so a long weekday, its date and the Today badge
-              // take a second line at large text instead of overflowing.
-              Wrap(
-                spacing: MitlistSpacing.sm,
-                runSpacing: MitlistSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (isSelected)
-                    AppIcon(
-                        name: 'userGroup',
-                        size: 16,
-                        color: MitlistTones.of(context).primaryText),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      weekday,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    DateFormat.MMMd(localeName).format(day),
-                    style: MitlistTypography.labelXSmall(
-                        color: cs.onSurfaceVariant),
-                  ),
-                  if (isToday) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.sm,
-                        vertical: MitlistSpacing.space1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary,
-                        borderRadius:
-                            BorderRadius.circular(MitlistTheme.radiusSm),
-                      ),
-                      child: Text(
-                        l10n.calendarToday,
-                        style: MitlistTypography.labelXSmall(
-                          color: Theme.of(context).colorScheme.onPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            WeekDayHead(
+              date: day,
+              mark: isSelected ? 'userGroup' : null,
+              selected: onSelect == null ? null : isSelected,
+              onSelect: onSelect,
+              selectHint: l10n.calendarWhosAroundSelectDay,
+              addLabel: l10n.calendarPlanMeal,
+              onAdd: onPlanMeal,
             ),
-            if (events.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-                child: Text(
-                  l10n.calendarNothingPlanned,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: MitlistTypography.labelXSmall(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-            else
-              ...events.map((e) {
-                final tap = onEventTap != null ? () => onEventTap!(e) : null;
-                if (e.type == CalendarEventType.externalEvent &&
-                    e.external != null) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-                    child: _ExternalEventRow(
-                      event: e,
-                      day: day,
-                      personName: personName(e.external!.userId),
-                      badgeName: badgeName(e.external!.userId),
-                      roster: roster,
-                      onTap: tap,
-                    ),
-                  );
-                }
-                return _EventRow(
-                  event: e,
-                  who: e.chore == null ? null : personName(e.chore!.userId),
-                  onTap: tap,
-                );
-              }),
-            if (onPlanMeal != null) _PlanMealRow(onTap: onPlanMeal!),
+            for (final e in events)
+              _EventRow(
+                event: e,
+                day: day,
+                personName: personName,
+                badgeName: badgeName,
+                roster: roster,
+                onTap: () => onEventTap(e),
+              ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _maybeSelectable(
-      BuildContext context, AppLocalizations l10n, Widget header) {
-    final select = onSelect;
-    if (select == null) return header;
-    return AppTap(
-      selected: isSelected,
-      hint: l10n.calendarWhosAroundSelectDay,
-      onTap: select,
-      ink: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Align(alignment: Alignment.centerLeft, child: header),
       ),
     );
   }
@@ -1901,10 +1709,8 @@ class _PersonBadge extends StatelessWidget {
         play: drawIn,
         child: MemberBadge(
           userId: userId,
-          initials: name.isEmpty ? '?' : avatarInitials(name),
+          initials: memberInitials(name),
           roster: roster,
-          // Who's around shows each person in their own ink (plan 072).
-          inked: true,
         ),
       );
 }
@@ -1992,10 +1798,10 @@ class _ExternalEventRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: MitlistSpacing.xs,
-            horizontal: MitlistSpacing.xs,
-          ),
+          padding: const EdgeInsetsDirectional.only(
+              top: MitlistSpacing.xs,
+              bottom: MitlistSpacing.xs,
+              end: MitlistSpacing.space3),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2004,7 +1810,7 @@ class _ExternalEventRow extends StatelessWidget {
                 child: _PersonBadge(
                     userId: x.userId, name: badgeName, roster: roster),
               ),
-              const SizedBox(width: MitlistSpacing.sm),
+              const SizedBox(width: MitlistSpacing.space3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2016,19 +1822,15 @@ class _ExternalEventRow extends StatelessWidget {
                         what,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: x.free ? cs.onSurfaceVariant : cs.onSurface,
-                          fontWeight:
-                              x.free ? FontWeight.w400 : FontWeight.w600,
-                        ),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                            color: x.free ? cs.onSurfaceVariant : null),
                       ),
-                    const SizedBox(height: MitlistSpacing.space0_5),
                     Text(
                       second,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: MitlistTypography.labelXSmall(
-                          color: cs.onSurfaceVariant),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: cs.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -2204,8 +2006,7 @@ class _WhosAroundCard extends StatelessWidget {
                     key: const ValueKey('calendar-whos-around-evening'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.bodyMedium,
                   ),
                 ),
               ],
@@ -2352,16 +2153,19 @@ class _WhosAroundCard extends StatelessWidget {
       ),
     ];
 
-    return AppCard(
+    return Padding(
       key: const ValueKey('calendar-whos-around'),
-      variant: AppCardVariant.outlined,
-      padding: AppCardPadding.sm,
+      padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md, 0, MitlistSpacing.xs, MitlistSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           header,
-          if (summaryLine != null) summaryLine,
-          const SizedBox(height: MitlistSpacing.xs),
+          if (summaryLine != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
+              child: summaryLine,
+            ),
           if (expanded) ...full else compact,
           if (othersLine != null) othersLine,
         ],
@@ -2400,180 +2204,91 @@ class _ShareCalendarHint extends StatelessWidget {
   }
 }
 
-/// A quiet row, not a button: the day has no meal yet.
-class _PlanMealRow extends StatelessWidget {
-  final VoidCallback onTap;
-  const _PlanMealRow({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return AppTap(
-      ink: true,
-      inkRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Row(
-          children: [
-            AppIcon(name: 'plus', size: 16, color: muted),
-            const SizedBox(width: MitlistSpacing.sm),
-            Flexible(
-              child: Text(
-                AppLocalizations.of(context)!.calendarPlanMeal,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelLarge
-                    ?.copyWith(color: muted),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Whose turn a chore is, at the end of its line.
-class _EventWho extends StatelessWidget {
-  const _EventWho(this.name);
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 120),
-        child: Text(
-          name.trim().split(RegExp(r'\s+')).first,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: MitlistTypography.labelXSmall(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
-}
-
+/// Something on a day: what it is, and at the line's end whose, how much or
+/// for how many. The same in the week and in the agenda.
 class _EventRow extends StatelessWidget {
   final CalendarEvent event;
-
-  /// Whose turn a chore is; null for everything else.
-  final String? who;
-  final VoidCallback? onTap;
-
-  const _EventRow({required this.event, this.who, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final visual = _eventVisual(context, event.type);
-    final icon = visual.icon;
-    final color = visual.color;
-    final label = _eventLabel(event, l10n);
-
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: AppTap(
-        ink: true,
-        inkRadius: BorderRadius.circular(MitlistTheme.radiusSm),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-          padding: const EdgeInsets.symmetric(
-            vertical: MitlistSpacing.xs,
-            horizontal: MitlistSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: Text(
-                  _eventTitle(event, l10n).isNotEmpty
-                      ? _eventTitle(event, l10n)
-                      : label,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (event.type == CalendarEventType.mealPlan &&
-                  event.mealPlan?.entry is RecipeMeal)
-                Text(
-                  l10n.calendarServingsPpl(event.mealPlan!.servings),
-                  style: MitlistTypography.labelXSmall(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              if (who case final who?) _EventWho(who),
-              if (event.type == CalendarEventType.recurringExpense &&
-                  event.recurringExpense != null)
-                MoneyText(
-                  formatCurrency(
-                    event.recurringExpense!.amount,
-                    event.recurringExpense!.currency,
-                  ),
-                  style: MitlistTypography.money(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    weight: FontWeight.w500,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A single calendar view-mode tab. Keeps a 44px touch target, gives ink
-/// feedback on press, and exposes button/selected state to assistive tech.
-class _ViewTab extends StatelessWidget {
-  final String label;
-  final String semanticLabel;
-  final bool selected;
+  final DateTime day;
+  final String Function(String userId) personName;
+  final String Function(String userId) badgeName;
+  final List<String> roster;
   final VoidCallback onTap;
 
-  const _ViewTab({
-    required this.label,
-    required this.semanticLabel,
-    required this.selected,
+  const _EventRow({
+    required this.event,
+    required this.day,
+    required this.personName,
+    required this.badgeName,
+    required this.roster,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color =
-        selected ? MitlistTones.of(context).primaryText : cs.onSurfaceVariant;
+    if (event.external case final external?
+        when event.type == CalendarEventType.externalEvent) {
+      return _ExternalEventRow(
+        event: event,
+        day: day,
+        personName: personName(external.userId),
+        badgeName: badgeName(external.userId),
+        roster: roster,
+        onTap: onTap,
+      );
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final title = _eventTitle(event, l10n);
+    final end = switch (event) {
+      // Servings are a recipe's: leftovers and eating out have none.
+      CalendarEvent(mealPlan: final meal?) when meal.entry is RecipeMeal =>
+        l10n.calendarServingsPpl(meal.servings),
+      CalendarEvent(chore: final chore?) =>
+        personName(chore.userId).trim().split(RegExp(r'\s+')).first,
+      CalendarEvent(recurringExpense: final bill?) =>
+        formatCurrency(bill.amount, bill.currency),
+      _ => null,
+    };
 
     return AppTap(
-      selected: selected,
-      label: semanticLabel,
-      onTap: onTap,
       ink: true,
+      onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: selected ? cs.primary : Colors.transparent,
-              width: 2,
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        padding: const EdgeInsetsDirectional.only(
+            top: MitlistSpacing.xs,
+            bottom: MitlistSpacing.xs,
+            end: MitlistSpacing.space3),
+        child: Row(
+          children: [
+            SizedBox(
+              width: MitlistSpacing.space6,
+              child: Icon(_eventVisual(context, event.type).icon,
+                  size: MitlistSpacing.space5, color: muted),
             ),
-          ),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: color,
+            const SizedBox(width: MitlistSpacing.space3),
+            Expanded(
+              child: Text(
+                title.isNotEmpty ? title : _eventLabel(event, l10n),
+                style: theme.textTheme.bodyLarge,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
+            ),
+            if (end != null) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: Text(
+                  end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

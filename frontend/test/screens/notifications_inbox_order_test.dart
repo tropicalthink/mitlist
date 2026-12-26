@@ -21,6 +21,8 @@ import 'package:mitlist/services/notification_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mitlist/models/finance_models.dart';
+import 'package:mitlist/providers/finance_provider.dart';
 
 // plans/051 finding 17: what needs an answer leads the inbox, and a run of
 // updates to one list reads as one row.
@@ -34,12 +36,33 @@ Map<String, dynamic> _listUpdate(String id, String actor, DateTime at) => {
       'type': 'list_items_added_digest',
       'title': 'Hardware store updated',
       'body': '$actor added something to Hardware store.',
-      'data': {'id': 'list-hw', 'actor_name': actor, 'screen': 'list_detail'},
+      'data': {
+        'id': 'list-hw',
+        'actor_name': actor,
+        'screen': 'list_detail',
+        'copy': {
+          'version': 1,
+          'template': 'list_items_added',
+          'params': {
+            'actor_name': actor,
+            'list_name': 'Hardware store',
+            'group_name': 'Test House',
+            'last_item_name': 'Nails from $actor',
+            'item_names': 'Screws, Nails from $actor',
+            'item_count': '2',
+          },
+        },
+      },
       'is_read': false,
       'created_at': at.toUtc().toIso8601String(),
     };
 
 class _Server implements HttpClientAdapter {
+  _Server({this.read = false});
+
+  /// The payment's news was read on an earlier visit.
+  final bool read;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -51,6 +74,12 @@ class _Server implements HttpClientAdapter {
     final body = options.uri.path.endsWith('/notifications')
         ? [
             _listUpdate('n4', 'Theo', ago(5)),
+            {
+              ..._listUpdate('n5', 'Theo', ago(5)),
+              'type': 'member_joined',
+              'title': 'Theo joined Test House',
+              'data': <String, dynamic>{},
+            },
             _listUpdate('n3', 'Aylin', ago(6)),
             _listUpdate('n2', 'Jonas', ago(7)),
             {
@@ -60,8 +89,8 @@ class _Server implements HttpClientAdapter {
               'type': 'settlement_requested',
               'title': 'Settlement to confirm',
               'body': 'Jonas says they paid you 20.00 EUR.',
-              'data': <String, dynamic>{},
-              'is_read': false,
+              'data': <String, dynamic>{'id': 'payment'},
+              'is_read': read,
               'created_at': ago(8).toUtc().toIso8601String(),
             },
           ]
@@ -85,12 +114,12 @@ class _QuietSse extends SseService {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('settlements to confirm lead; one list reads as one row',
-      (tester) async {
+  Future<void> open(WidgetTester tester,
+      {bool read = false, SettlementStatus? payment}) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test/api/v1'))
-      ..httpClientAdapter = _Server();
+      ..httpClientAdapter = _Server(read: read);
     final db = AppDatabase(drift.DatabaseConnection(
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
@@ -100,6 +129,20 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         dioProvider.overrideWithValue(dio),
+        cachedSettlementsByGroupProvider
+            .overrideWith((ref, groupId) => Stream.value([
+                  if (payment != null)
+                    Settlement(
+                      id: 'payment',
+                      groupId: groupId,
+                      fromUserId: 'jonas',
+                      toUserId: 'me',
+                      amount: 2000,
+                      status: payment,
+                      createdBy: 'jonas',
+                      createdAt: DateTime.utc(2026, 1, 1),
+                    ),
+                ])),
         cachedGroupsProvider.overrideWith((ref) async => [
               Group(
                 id: _groupId,
@@ -128,11 +171,32 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
+  }
 
-    expect(find.text('Hardware store updated'), findsOneWidget);
-    expect(find.text('Theo, Aylin and Jonas'), findsOneWidget);
+  testWidgets('settlements to confirm lead; one list reads as one row',
+      (tester) async {
+    await open(tester);
+
+    // Another thing happened in between; the list is said once all the same.
+    expect(
+        find.text('Theo and 2 others added to Hardware store'), findsOneWidget);
+    expect(
+        find.text(
+            'Screws, Nails from Theo, Nails from Aylin, Nails from Jonas'),
+        findsOneWidget);
     final settle = tester.getTopLeft(find.text('Settlement to confirm'));
-    final list = tester.getTopLeft(find.text('Hardware store updated'));
+    final list = tester.getTopLeft(find.textContaining('others added'));
     expect(settle.dy, lessThan(list.dy));
+  });
+
+  testWidgets('a payment waits until it is answered, not until it was read',
+      (tester) async {
+    await open(tester, read: true, payment: SettlementStatus.pending);
+    expect(find.text('Needs you'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, payment: SettlementStatus.confirmed);
+    expect(find.text('Needs you'), findsNothing);
+    expect(find.text('Settlement to confirm'), findsOneWidget);
   });
 }

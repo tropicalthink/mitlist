@@ -20,6 +20,7 @@ import 'package:mitlist/storage/app_database.dart';
 
 import '../../frontend_flows_test.dart'
     show FakeAuthService, FakeNotificationService;
+import 'package:mitlist/widgets/mitlist_app_bar.dart';
 
 /// Log out and Delete account wait for changes still on their way to the
 /// server, but a change the server refused for good can never sync: it must
@@ -218,7 +219,9 @@ void main() {
     await settle(tester);
     app.router.pop();
     await settle(tester);
-    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+    await tester.tap(find.byType(MitlistBackButton));
+    await settle(tester);
+    expect(location(app.router), '/home');
   });
 }
 

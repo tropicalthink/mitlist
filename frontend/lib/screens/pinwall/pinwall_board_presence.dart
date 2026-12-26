@@ -9,7 +9,7 @@ import '../../theme/colors.dart';
 import '../../theme/member_colors.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
-import '../../utils/hub_helpers.dart';
+import '../../utils/member_names.dart';
 import '../../utils/join_names.dart';
 
 /// A live cluster of avatars for the household members currently viewing the
@@ -119,7 +119,7 @@ class _InitialAvatar extends StatelessWidget {
     final colors =
         MemberColors.of(member.userId, Theme.of(context).brightness, roster);
     final initials =
-        member.displayName.isEmpty ? '?' : avatarInitials(member.displayName);
+        member.displayName.isEmpty ? '?' : memberInitials(member.displayName);
 
     final avatar = Container(
       width: size,

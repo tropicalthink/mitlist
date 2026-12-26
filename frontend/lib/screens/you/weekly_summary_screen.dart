@@ -10,12 +10,14 @@ import '../../providers/weekly_summary_provider.dart';
 import '../../utils/week_story_text.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/link_row.dart';
+import '../../widgets/row_group.dart';
+import '../../widgets/load_error_state.dart';
 
 /// The household's week in review, opened from the weekly digest notification.
 ///
@@ -36,7 +38,10 @@ class WeeklySummaryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.weeklySummaryTitle,
-        showStandardActions: false,
+        // Opened from a notification there is no page under it.
+        leading: MitlistBackButton(
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.goNamed('home')),
       ),
       body: AppRefresh(
         onRefresh: () async {
@@ -49,19 +54,16 @@ class WeeklySummaryScreen extends ConsumerWidget {
           }
         },
         child: summary.when(
-          loading: () => const _WeeklySummarySkeleton(),
+          loading: () => const RowsSkeleton(),
           error: (_, __) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(MitlistSpacing.md),
             children: [
               const SizedBox(height: MitlistSpacing.xl),
-              AppEmptyState(
+              LoadErrorState(
                 title: l10n.weeklySummaryLoadFailed,
-                description: l10n.weeklySummaryTryAgain,
-                action: AppButton(
-                  text: l10n.commonRetry,
-                  onPressed: () =>
-                      ref.invalidate(weeklySummaryProvider(groupId)),
+                onRetry: () => ref.invalidate(
+                  weeklySummaryProvider(groupId),
                 ),
               ),
             ],
@@ -117,81 +119,28 @@ class _WeeklySummaryBody extends StatelessWidget {
     }
 
     // The week as the Monday push tells it: what got done, what is coming.
-    // Plain lines in two quiet cards; no totals, streaks or percentages.
+    // Plain lines; no totals, streaks or percentages.
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(MitlistSpacing.md),
       children: [
-        _WeekSection(
+        RowGroup(
           title: l10n.weekStoryLastWeekHeader,
-          lines: done.isEmpty ? [l10n.weekStoryQuietWeek] : done,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        _WeekSection(
-          title: l10n.weekStoryThisWeekHeader,
-          lines: ahead.isEmpty ? [l10n.weekStoryNothingAhead] : ahead,
+          children: [
+            for (final line in done.isEmpty ? [l10n.weekStoryQuietWeek] : done)
+              LinkRow(label: line),
+          ],
         ),
         const SizedBox(height: MitlistSpacing.xl),
-      ],
-    );
-  }
-}
-
-class _WeekSection extends StatelessWidget {
-  const _WeekSection({required this.title, required this.lines});
-
-  final String title;
-  final List<String> lines;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final divider = Theme.of(context).colorScheme.outlineVariant;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: textTheme.titleMedium),
-          ),
-          const SizedBox(height: MitlistSpacing.sm),
-          for (var i = 0; i < lines.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: divider),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-              child: Text(lines[i], style: textTheme.bodyLarge),
-            ),
+        RowGroup(
+          title: l10n.weekStoryThisWeekHeader,
+          children: [
+            for (final line
+                in ahead.isEmpty ? [l10n.weekStoryNothingAhead] : ahead)
+              LinkRow(label: line),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _WeeklySummarySkeleton extends StatelessWidget {
-  const _WeeklySummarySkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(MitlistSpacing.md),
-      children: const [
-        AppSkeleton(
-            width: double.infinity,
-            height: 220,
-            borderRadius: AppSkeletonRadius.sm),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(
-            width: double.infinity,
-            height: 150,
-            borderRadius: AppSkeletonRadius.sm),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(
-            width: double.infinity,
-            height: 220,
-            borderRadius: AppSkeletonRadius.sm),
+        ),
+        const SizedBox(height: MitlistSpacing.xl),
       ],
     );
   }

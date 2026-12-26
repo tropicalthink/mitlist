@@ -200,7 +200,6 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.oauthSigningYouIn,
-        showStandardActions: false,
       ),
       body: Center(
         child: Padding(

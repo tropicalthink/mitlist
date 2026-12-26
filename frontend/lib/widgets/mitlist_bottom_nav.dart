@@ -4,11 +4,10 @@ import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
-import '../theme/typography.dart';
 import '../utils/haptics.dart';
 import 'app_icon.dart';
+import 'count_badge.dart';
 import 'focus_ring.dart';
-import 'odometer.dart';
 import 'reading_width.dart';
 
 /// One destination in [MitlistBottomNav].
@@ -438,87 +437,10 @@ class _NavIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = AppIcon(name: iconName, size: size, color: color);
-    if (badgeCount <= 0) return icon;
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        icon,
-        Positioned(
-          top: -MitlistSpacing.space2,
-          right: -MitlistSpacing.space2,
-          child: _NavBadge(
-            count: badgeCount,
-            disableAnimations: disableAnimations,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A count whose digits roll rather than pop so a count going 2 → 3 reads as the
-/// same badge changing instead of a new badge appearing.
-class _NavBadge extends StatelessWidget {
-  const _NavBadge({
-    required this.count,
-    required this.disableAnimations,
-  });
-
-  final int count;
-  final bool disableAnimations;
-
-  @override
-  Widget build(BuildContext context) {
-    // Fully specified on purpose. MitlistOdometer measures a digit with the
-    // style it is handed but renders through Text, which merges the ambient
-    // DefaultTextStyle — any field left open (family, letter spacing) makes
-    // the measured wheel wider than the glyph and the digits drift apart.
-    // Tabular figures settle it for good: every figure has the same advance.
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
-    final style = TextStyle(
-      fontFamily: MitlistTypography.bodyFamily,
-      fontFeatures: const [FontFeature.tabularFigures()],
-      fontSize: scaler.scale(10),
-      height: 1.2,
-      letterSpacing: 0,
-      fontWeight: FontWeight.w700,
-      color: MitlistColors.textOnError,
-    );
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          // error600, not error500: white on error500 is 3.77:1, below AA.
-          color: MitlistColors.error600,
-          borderRadius: BorderRadius.circular(MitlistTheme.radiusFull),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.space1 / 2,
-            vertical: 1,
-          ),
-          // The size above is already scaled, so the subtree must not scale it
-          // a second time — that would render glyphs larger than the wheels
-          // the odometer measured and clip them.
-          child: MediaQuery.withNoTextScaling(
-            child: Center(
-              widthFactor: 1,
-              child: count > 99
-                  ? Text('99+', style: style)
-                  : MitlistOdometer(
-                      value: count,
-                      textStyle: style,
-                      duration: disableAnimations
-                          ? Duration.zero
-                          : MitlistAnimations.medium,
-                    ),
-            ),
-          ),
-        ),
-      ),
+    return CountBadge.over(
+      AppIcon(name: iconName, size: size, color: color),
+      badgeCount,
+      still: disableAnimations,
     );
   }
 }

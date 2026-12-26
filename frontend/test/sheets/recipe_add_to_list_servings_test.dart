@@ -157,9 +157,9 @@ void main() {
         findsOneWidget);
 
     // Back to the recipe's own 4: its own amount.
-    await tester.tap(find.byTooltip('Decrease servings'));
+    await tester.tap(find.byTooltip('Fewer servings'));
     await tester.pump();
-    await tester.tap(find.byTooltip('Decrease servings'));
+    await tester.tap(find.byTooltip('Fewer servings'));
     await tester.pump();
     expect(find.descendant(of: sheet, matching: find.text('200 g')),
         findsOneWidget);

@@ -49,6 +49,10 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/app_refresh.dart';
+import '../../utils/recipe_minutes.dart';
+import '../../widgets/whole_words.dart';
+import '../../widgets/app_button_pair.dart';
+import '../../widgets/load_error_state.dart';
 
 enum _RecipeMenuAction { edit, addToCookbook, delete }
 
@@ -372,19 +376,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final mine =
         _recipe?.canChange(ref.watch(currentUserIdProvider).valueOrNull) ??
             false;
+    final addToList = AppButton(
+      text: l10n.recipeDetailAddToList,
+      size: AppButtonSize.lg,
+      variant: AppButtonVariant.outline,
+      onPressed: _addToList,
+    );
     return Scaffold(
-      appBar: MitlistAppBar(
-        title: Text(
-          l10n.recipeDetailTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.pop(),
-        ),
+      appBar: MitlistAppBar.titleText(
+        l10n.recipeDetailTitle,
         actions: [
           if (mine)
             IconButton(
@@ -416,43 +416,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   if (mine)
                     PopupMenuItem(
                       value: _RecipeMenuAction.edit,
-                      child: Row(
-                        children: [
-                          AppIcon(
-                              name: 'pencil',
-                              size: 18,
-                              color: scheme.onSurface),
-                          const SizedBox(width: MitlistSpacing.sm),
-                          Text(l10n.recipeDetailEdit),
-                        ],
-                      ),
+                      child: Text(l10n.recipeDetailEdit),
                     ),
                   PopupMenuItem(
                     value: _RecipeMenuAction.addToCookbook,
-                    child: Row(
-                      children: [
-                        AppIcon(
-                            name: 'squares2x2',
-                            size: 18,
-                            color: scheme.onSurface),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(l10n.recipeDetailAddToCookbook),
-                      ],
-                    ),
+                    child: Text(l10n.recipeDetailAddToCookbook),
                   ),
                   if (mine) ...[
                     const PopupMenuDivider(),
                     PopupMenuItem(
                       value: _RecipeMenuAction.delete,
-                      child: Row(
-                        children: [
-                          AppIcon(name: 'trash', size: 18, color: scheme.error),
-                          const SizedBox(width: MitlistSpacing.sm),
-                          Text(
-                            l10n.recipeDetailDeleteTooltip,
-                            style: TextStyle(color: scheme.error),
-                          ),
-                        ],
+                      child: Text(
+                        l10n.recipeDetailDeleteTooltip,
+                        style: TextStyle(color: scheme.error),
                       ),
                     ),
                   ],
@@ -472,29 +448,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   MitlistSpacing.md,
                   MitlistSpacing.md,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AppButton(
-                        text: l10n.recipeDetailAddToList,
-                        size: AppButtonSize.lg,
-                        variant: AppButtonVariant.outline,
-                        onPressed: _addToList,
+                child: _steps.isEmpty
+                    ? addToList
+                    : AppButtonPair(
+                        equal: false,
+                        secondary: addToList,
+                        primary: AppButton(
+                          text: l10n.recipeDetailCook,
+                          size: AppButtonSize.lg,
+                          onPressed: _startCook,
+                        ),
                       ),
-                    ),
-                    // Cook takes the room its short label needs and
-                    // Add to list the rest: halves made "Zur Liste
-                    // hinzufügen" wrap at 360 wide.
-                    if (_steps.isNotEmpty) ...[
-                      const SizedBox(width: MitlistSpacing.sm),
-                      AppButton(
-                        text: l10n.recipeDetailCook,
-                        size: AppButtonSize.lg,
-                        onPressed: _startCook,
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ),
     );
@@ -537,14 +501,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     }
     if (_hasError || _recipe == null) {
       return Center(
-        child: AppEmptyState(
+        child: LoadErrorState(
           title: l10n.recipeDetailCouldNotLoad,
-          description: l10n.commonCheckConnection,
-          action: AppButton(
-            text: l10n.commonRetry,
-            variant: AppButtonVariant.outline,
-            onPressed: _load,
-          ),
+          onRetry: _load,
         ),
       );
     }
@@ -561,16 +520,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Widget _buildLoading() {
     return ListView(
       padding: const EdgeInsets.all(MitlistSpacing.md),
-      children: const [
-        AppSkeleton(width: 80, height: 28),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 32),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 200),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 160),
-        SizedBox(height: MitlistSpacing.md),
-        AppSkeleton(width: double.infinity, height: 240),
+      children: [
+        const AppSkeleton(width: double.infinity, height: 32),
+        const SizedBox(height: MitlistSpacing.md),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppSkeleton(width: 160, height: 16),
+        ),
+        const SizedBox(height: MitlistSpacing.lg),
+        for (var i = 0; i < 6; i++) const RowSkeleton(),
       ],
     );
   }
@@ -589,16 +547,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       if (recipe.prepTime > 0)
         _Fact(
             label: l10n.recipeDetailPrep,
-            value: l10n.recipeMinLabel(recipe.prepTime)),
+            value: recipeMinutes(recipe.prepTime, l10n)),
       if (recipe.cookTime > 0)
         _Fact(
             label: l10n.recipeDetailCook,
-            value: l10n.recipeMinLabel(recipe.cookTime)),
+            value: recipeMinutes(recipe.cookTime, l10n)),
       // The source's own total, not prep plus cook: many pages give only it.
       if (recipe.totalTime > 0)
         _Fact(
             label: l10n.recipeDetailTotal,
-            value: l10n.recipeMinLabel(recipe.totalTime)),
+            value: recipeMinutes(recipe.totalTime, l10n)),
     ];
 
     return Column(
@@ -606,7 +564,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       children: [
         Semantics(
           header: true,
-          child: Text(
+          child: WholeWords(
             recipe.title,
             style: theme.textTheme.headlineSmall,
           ),
@@ -693,13 +651,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         // "Not set · Not set" over its ingredients.
         if (facts.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final fact in facts) Expanded(child: fact),
-              for (var i = facts.length; i < 3; i++)
-                const Expanded(child: SizedBox.shrink()),
-            ],
+          Wrap(
+            spacing: MitlistSpacing.xl,
+            runSpacing: MitlistSpacing.sm,
+            children: facts,
           ),
         ],
         if (!nutrition.isEmpty) ...[
@@ -956,8 +911,6 @@ class _Fact extends StatelessWidget {
         children: [
           Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),

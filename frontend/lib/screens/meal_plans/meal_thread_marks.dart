@@ -117,7 +117,7 @@ class LeftoversOfferLine extends StatelessWidget {
     return ListQuietLine(
       key: const ValueKey('leftovers-offer'),
       text: text,
-      icon: 'restaurantOutline',
+      icon: 'restaurant',
       actionLabel: actionLabel,
       onAction: onPlan,
       onDismiss: onDismiss,

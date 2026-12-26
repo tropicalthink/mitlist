@@ -57,8 +57,7 @@ final grocerySeedProvider = FutureProvider<void>((ref) async {
 /// Straight from the local DB; lists never synced locally have no entry and
 /// cards fall back to the server-provided item_count.
 final listItemCountsProvider =
-    StreamProvider.family<Map<String, ({int open, int total})>, String>(
-        (ref, groupId) {
+    StreamProvider.family<Map<String, ListCounts>, String>((ref, groupId) {
   final db = ref.watch(appDatabaseProvider);
   return db.watchItemCountsByGroup(groupId);
 });

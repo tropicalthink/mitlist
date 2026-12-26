@@ -34,7 +34,7 @@ ItemList _list(String id, String type, {int day = 1, int? items}) => ItemList(
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required List<ItemList> lists,
-  Map<String, ({int open, int total})>? counts = const {},
+  Map<String, ListCounts>? counts = const {},
   Locale locale = const Locale('en'),
   ThemeMode mode = ThemeMode.light,
 }) async {

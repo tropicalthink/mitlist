@@ -764,9 +764,6 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       // The list's own app bar (list_detail_screen.dart), so the swap to it
       // is not seen: back, the title line, the two doors, the menu.
       appBar: MitlistAppBar(
-        showStandardActions: false,
-        leadingWidth: ListGuestDoors.leadingWidth,
-        titleSpacing: 0,
         leading: IconButton(
           key: const ValueKey('cold-start-back'),
           // Held until the household exists, then answered with Lists.

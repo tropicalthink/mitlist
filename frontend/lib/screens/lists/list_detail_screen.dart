@@ -49,9 +49,7 @@ import '../../widgets/list/list_detail_skeleton.dart';
 import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
-import '../../widgets/list/list_detail_states.dart';
 import '../../widgets/list/list_done_section_header.dart';
-import '../../widgets/list/list_group_banner.dart';
 import '../../widgets/list/list_item_edit_accessory.dart';
 import '../../widgets/list/list_item_photo_viewer.dart';
 import '../../widgets/list/list_item_line.dart';
@@ -83,6 +81,7 @@ import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
 import '../../widgets/app_refresh.dart';
+import '../../widgets/load_error_state.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -2183,12 +2182,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildGone(AppLocalizations l10n) {
     return Scaffold(
       appBar: MitlistAppBar(
-        showStandardActions: false,
-        leading: IconButton(
-          icon: const AppIcon(name: 'arrowLeft'),
-          tooltip: l10n.commonBack,
-          onPressed: () => context.go('/lists'),
-        ),
+        leading: MitlistBackButton(onPressed: () => context.go('/lists')),
         title: Text(
           _controller.listName,
           maxLines: 1,
@@ -2234,15 +2228,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             MitlistAppBar(
-              showStandardActions: false,
-              // The title's room: a lone guest's bar also holds two doors.
-              leadingWidth: ListGuestDoors.leadingWidth,
-              titleSpacing: 0,
-              leading: IconButton(
-                icon: const AppIcon(name: 'arrowLeft'),
-                tooltip: l10n.commonBack,
-                onPressed: () => Navigator.of(context).pop(_controller.dirty),
-              ),
+              leading: MitlistBackButton(
+                  onPressed: () =>
+                      Navigator.of(context).pop(_controller.dirty)),
               title: _editingTitle
                   ? FieldName(
                       name: l10n.commonListName,
@@ -2385,21 +2373,20 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 child: AppButton(
                   key: const ValueKey('list-start-shopping'),
                   text: l10n.listDetailStartShopping,
-                  icon: const AppIcon(name: 'shoppingCartOutline'),
+                  icon: const AppIcon(name: 'shoppingCart'),
                   // One solid button on the screen: the share line's, while
                   // it is up.
                   variant: _householdAsk == HouseholdAsk.share
                       ? AppButtonVariant.outline
                       : AppButtonVariant.solid,
-                  onPressed: () => context.pushNamed('shoppingTrip'),
+                  onPressed: () => context.pushNamed('shoppingTrip',
+                      queryParameters: {'list': _controller.listId}),
                 ),
               ),
             ),
       body: LayoutBuilder(
         builder: (context, room) => Column(
           children: [
-            if (_controller.groupId != null)
-              ListGroupBanner(groupId: _controller.groupId!),
             if (_controller.groupId case final groupId?)
               ShoppingNowLine(groupId: groupId, listId: _controller.listId),
             Expanded(child: _buildBody()),
@@ -2475,13 +2462,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ));
     }
     if (_controller.hasError) {
-      return _wrapForRefresh(ListDetailErrorView(
-        message: AppLocalizations.of(context)!.listDetailCouldNotLoad,
+      return _wrapForRefresh(LoadErrorState(
+        title: AppLocalizations.of(context)!.listDetailCouldNotLoad,
         onRetry: _runLoad,
-        // With no usable local snapshot, dismissing into an empty composer
-        // produces a screen whose actions cannot succeed. Leave the detail
-        // instead; cached lists never enter this full-screen error state.
-        onDismiss: () => Navigator.of(context).maybePop(),
       ));
     }
 

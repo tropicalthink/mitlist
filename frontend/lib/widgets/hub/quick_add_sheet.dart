@@ -9,10 +9,10 @@ import '../../models/auth_models.dart';
 import '../../providers/app_areas_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../sheets/chore_creation_sheet.dart';
-import '../../theme/spacing.dart';
 import '../../moments/moment_director.dart';
 import '../app_bottom_sheet.dart';
-import '../app_button.dart';
+import '../link_row.dart';
+import '../row_group.dart';
 import '../pinwall/pinwall_composer.dart';
 import 'hub_create_actions.dart';
 
@@ -48,68 +48,57 @@ Future<void> showQuickAddSheet(
                 ?.any((l) => !l.isArchived) ??
             false;
 
-        // Only the parts of the app this person uses; the first option is
-        // the solid one.
+        // Only the parts of the app this person uses.
         final areas = sheetRef.watch(visibleAreasProvider);
-        final options = <(String, Widget?, Future<void> Function())>[
+        final options = <(String, String, Future<void> Function())>[
           if (areas.contains(AppArea.money))
             (
               l10n.hubQuickAddExpense,
-              null,
+              'banknotes',
               () => addExpenseAndNotify(context, ref, groupId: groupId),
             ),
           if (areas.contains(AppArea.lists))
             (
               l10n.hubQuickAddToList,
-              null,
+              'listBullet',
               () => addToAList(context, ref, groupId: groupId),
             ),
           if (areas.contains(AppArea.chores))
             (
               l10n.hubQuickAddChore,
-              null,
+              'clipboardDocumentList',
               () => ChoreCreationSheet.show(context),
             ),
           (
             l10n.hubQuickAddNote,
-            null,
+            'pushPinOutline',
             () => PinwallComposer.show(context, groupId: groupId, me: me),
           ),
           // On-device OCR reads receipts and lists.
           if (areas.contains(AppArea.money) || areas.contains(AppArea.lists))
             (
               l10n.hubQuickAddScan,
-              const Icon(Icons.document_scanner_outlined),
+              'documentScanner',
               () async => context.pushNamed('scanner'),
             ),
         ];
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return RowGroup(
           children: [
-            for (final (i, (label, icon, action)) in options.indexed) ...[
-              if (i > 0) const SizedBox(height: MitlistSpacing.sm),
-              AppButton(
-                text: label,
+            for (final (label, icon, action) in options)
+              LinkRow(
                 icon: icon,
-                variant:
-                    i == 0 ? AppButtonVariant.solid : AppButtonVariant.outline,
-                onPressed: () => run(action),
+                label: label,
+                chevron: false,
+                onTap: () => run(action),
               ),
-            ],
-            if (hasLists && areas.contains(AppArea.lists)) ...[
-              Divider(
-                height: MitlistSpacing.lg,
-                color: Theme.of(sheetContext).colorScheme.outlineVariant,
+            if (hasLists && areas.contains(AppArea.lists))
+              LinkRow(
+                icon: 'shoppingCart',
+                label: l10n.hubQuickAddShoppingTrip,
+                chevron: false,
+                onTap: () => run(() => context.pushNamed('shoppingTrip')),
               ),
-              AppButton(
-                text: l10n.hubQuickAddShoppingTrip,
-                variant: AppButtonVariant.outline,
-                icon: const Icon(Icons.shopping_cart_outlined),
-                onPressed: () => run(() => context.pushNamed('shoppingTrip')),
-              ),
-            ],
           ],
         );
       },

@@ -89,29 +89,41 @@ ReimbursementSuggestion? largestDebt(
         .sorted((a, b) => b.amount.compareTo(a.amount))
         .firstOrNull;
 
-/// Unchecked items across the household's active lists, and the list with
-/// the most of them. Counts come from the local item cache (the same source
-/// as the Lists tab's "N left").
-({int open, int total, ItemList? busiest, int busiestOpen}) openListItems(
+/// Unchecked items across the household's active lists, and the list in use:
+/// of those with something open, the one a line was last added to, ticked or
+/// changed on. An old list nobody finished may have more on it; it is not
+/// the one the household shops from. Counts come from the local item cache
+/// (the same source as the Lists tab's "N left").
+({int open, int total, ItemList? inUse, int inUseOpen}) openListItems(
   Iterable<ItemList> lists,
-  Map<String, ({int open, int total})> counts,
+  Map<String, ListCounts> counts,
 ) {
   var open = 0;
   var total = 0;
-  ItemList? busiest;
-  var busiestOpen = 0;
+  ItemList? inUse;
+  var inUseOpen = 0;
+  DateTime? newest;
   for (final list in lists) {
     if (list.isArchived) continue;
     final c = counts[list.id];
     if (c == null) continue;
     open += c.open;
     total += c.total;
-    if (c.open > busiestOpen) {
-      busiest = list;
-      busiestOpen = c.open;
+    final touched = listLastTouched(list, c);
+    if (c.open > 0 && (newest == null || touched.isAfter(newest))) {
+      inUse = list;
+      inUseOpen = c.open;
+      newest = touched;
     }
   }
-  return (open: open, total: total, busiest: busiest, busiestOpen: busiestOpen);
+  return (open: open, total: total, inUse: inUse, inUseOpen: inUseOpen);
+}
+
+/// When anybody last did something on [list]: its newest line, or the list's
+/// own last change (its name), which no line moves.
+DateTime listLastTouched(ItemList list, ListCounts? counts) {
+  final line = counts?.touched;
+  return line != null && line.isAfter(list.updatedAt) ? line : list.updatedAt;
 }
 
 /// Pinwall notes with a reminder set for later today, soonest first.
