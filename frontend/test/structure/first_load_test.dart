@@ -67,6 +67,9 @@ void main() {
     'lib/services/scan/scan_engine.dart',
     'lib/services/scan/web/scan_worker.dart',
     'lib/utils/recipe_inference.dart',
+    // Home screen widgets, which no browser has.
+    'lib/screens/you/widgets_screen.dart',
+    'lib/widgets/home_widget_preview.dart',
     // The Google mark is drawn (widgets/google_logo.dart).
     'package:flutter_svg/flutter_svg.dart',
     'package:vector_graphics/vector_graphics.dart',

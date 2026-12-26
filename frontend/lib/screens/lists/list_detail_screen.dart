@@ -73,6 +73,7 @@ import '../../services/first_home.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../widgets/list/list_household_lines.dart';
 import '../../widgets/hub/widget_promo_sheet.dart'
+    if (dart.library.js_interop) '../../widgets/hub/widget_promo_sheet_web.dart'
     show noteListVisitAndMaybeOfferWidgets;
 import '../../widgets/list/staple_chips.dart';
 import '../scanner/unfinished_scan.dart';
