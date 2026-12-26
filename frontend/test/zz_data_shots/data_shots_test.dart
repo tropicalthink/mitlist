@@ -175,7 +175,6 @@ void main() {
           houseChore('c2', lang == 'de' ? 'Bad putzen' : 'Clean the bathroom',
               assignee: theoId),
         ],
-        load: const [],
         away: [
           MemberAway(
               userId: aylinId,
@@ -202,7 +201,6 @@ void main() {
           houseChore('c1', lang == 'de' ? 'Müll rausbringen' : 'Bins',
               mine: true),
         ],
-        load: const [],
         userId: 'me',
         away: [
           MemberAway(

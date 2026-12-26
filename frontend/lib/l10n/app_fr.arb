@@ -69,10 +69,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonSkip": "Passer",
-  "@commonSkip": {
-    "description": "Generic skip button"
-  },
   "commonChange": "Changer",
   "@commonChange": {
     "description": "Generic change/switch action"
@@ -299,14 +295,6 @@
   "@choreAddAChore": {
     "description": "CTA button to add first chore"
   },
-  "choreSectionOverdue": "En retard",
-  "@choreSectionOverdue": {
-    "description": "Section header for overdue chores"
-  },
-  "choreSectionToday": "Aujourd'hui",
-  "@choreSectionToday": {
-    "description": "Section header for today's chores"
-  },
   "choreSectionThisWeek": "Cette semaine",
   "@choreSectionThisWeek": {
     "description": "Section header for this week's chores"
@@ -314,10 +302,6 @@
   "choreSectionLater": "Plus tard",
   "@choreSectionLater": {
     "description": "Section header for future chores"
-  },
-  "choreNothingOnYou": "Rien pour toi en ce moment",
-  "@choreNothingOnYou": {
-    "description": "Empty state when user has no assigned chores"
   },
   "choreDoneSnackbar": "Fait : {choreTitle}",
   "@choreDoneSnackbar": {
@@ -353,10 +337,6 @@
   "@choreFailedUndo": {
     "description": "Error snackbar when undoing chore fails"
   },
-  "choreFailedSkip": "Impossible de passer la tâche. Réessaie.",
-  "@choreFailedSkip": {
-    "description": "Error snackbar when skipping chore fails"
-  },
   "choreFailedUpdateSubtask": "Impossible de modifier la sous-tâche. Réessaie.",
   "@choreFailedUpdateSubtask": {
     "description": "Error snackbar when subtask update fails"
@@ -368,14 +348,6 @@
   "choreCreateListFirst": "Crée d'abord une liste de courses.",
   "@choreCreateListFirst": {
     "description": "Snackbar when trying to add supplies without a list"
-  },
-  "choreAddSuppliesToList": "Ajouter les fournitures",
-  "@choreAddSuppliesToList": {
-    "description": "Dialog title for adding supplies"
-  },
-  "choreSuppliesAdded": "Fournitures ajoutées à la liste",
-  "@choreSuppliesAdded": {
-    "description": "Snackbar when supplies are added to a list"
   },
   "choreFailedAddSupplies": "Impossible d'ajouter les fournitures. Réessaie.",
   "@choreFailedAddSupplies": {
@@ -389,94 +361,12 @@
   "@choreStatusDone": {
     "description": "Chore status label: completed"
   },
-  "choreStatusOverdue": "En retard",
-  "@choreStatusOverdue": {
-    "description": "Chore status label: overdue"
-  },
-  "choreStatusDueToday": "À faire aujourd'hui",
-  "@choreStatusDueToday": {
-    "description": "Chore status label: due today"
-  },
-  "choreStatusDueSoon": "À faire bientôt",
-  "@choreStatusDueSoon": {
-    "description": "Chore status label: due soon"
-  },
-  "choreStatusScheduled": "Planifiée",
-  "@choreStatusScheduled": {
-    "description": "Chore status label: scheduled"
-  },
-  "choreStatusPending": "En attente",
-  "@choreStatusPending": {
-    "description": "Chore status label: pending"
-  },
   "choreYourTurn": "À ton tour",
   "@choreYourTurn": {
     "description": "Label when it's the current user's turn"
   },
   "choreSomeonesTurn": "Au tour de {name}",
   "choreRefreshFailed": "Actualisation impossible. Voici les tâches enregistrées.",
-  "choreYoureClear": "Rien à faire pour l’instant",
-  "@choreYoureClear": {
-    "description": "Hero text when user has no active chores"
-  },
-  "choreHeroDescSingular": "{count} tâche t'attend.",
-  "@choreHeroDescSingular": {
-    "description": "Hero description for 1 chore due",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreHeroDescPlural": "{count} tâches t'attendent.",
-  "@choreHeroDescPlural": {
-    "description": "Hero description for multiple chores due",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreMeLabel": "Moi ({count})",
-  "@choreMeLabel": {
-    "description": "Filter chip for user's own chores",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreEveryoneLabel": "Tous ({count})",
-  "@choreEveryoneLabel": {
-    "description": "Filter chip for all household chores",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreHowItSplits": "Répartition",
-  "@choreHowItSplits": {
-    "description": "Fairness strip header text"
-  },
-  "choreHouseOverdue": "{count, plural, =1{{count} tâche en retard à la maison} other{{count} tâches en retard à la maison}}",
-  "@choreHouseOverdue": {
-    "description": "House-wide verdict in the hero counting overdue chores across all members",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreNextInRotation": "ensuite {name}",
-  "@choreNextInRotation": {
-    "description": "Who the turn passes to after the current assignee, shown on rotating chores",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "choreSupplySingular": "{count} fourniture",
   "@choreSupplySingular": {
     "description": "Supply count label (1)",
@@ -528,15 +418,6 @@
   "choreEveryWeeks": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
   "choreEveryMonths": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
   "choreEveryYears": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}",
-  "choreMarkNotDone": "Marquer {title} comme non faite",
-  "@choreMarkNotDone": {
-    "description": "Semantics: toggle chore undone",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "choreMarkDone": "Marquer {title} comme faite",
   "@choreMarkDone": {
     "description": "Semantics: toggle chore done",
@@ -545,22 +426,6 @@
         "type": "String"
       }
     }
-  },
-  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{La seule tâche en cours n'est pas pour toi} other{Aucune des {total} tâches en cours n'est pour toi}}} =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
-  "@choreCarryingShare": {
-    "description": "Share of open chores",
-    "placeholders": {
-      "my": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      }
-    }
-  },
-  "choreNothingShare": "Rien pour toi en ce moment",
-  "@choreNothingShare": {
-    "description": "Share label when no chores"
   },
   "choreCreationTitle": "Ajouter une tâche",
   "@choreCreationTitle": {
@@ -750,38 +615,6 @@
   "@choreDaySun": {
     "description": "Sunday abbreviation"
   },
-  "choreDetailTitle": "Détails de la tâche",
-  "@choreDetailTitle": {
-    "description": "Bottom sheet title for chore detail"
-  },
-  "choreDetailAssignee": "À qui le tour",
-  "@choreDetailAssignee": {
-    "description": "Detail row: assigned to"
-  },
-  "choreDetailNextUp": "Tour suivant",
-  "@choreDetailNextUp": {
-    "description": "Detail row: who the turn passes to after the current assignee"
-  },
-  "choreDetailDue": "Échéance",
-  "@choreDetailDue": {
-    "description": "Detail row: due date"
-  },
-  "choreDetailTracked": "Nombre de fois",
-  "@choreDetailTracked": {
-    "description": "Detail row: tracking info"
-  },
-  "choreDetailLastDone": "Dernière fois",
-  "@choreDetailLastDone": {
-    "description": "Detail row: last completed"
-  },
-  "choreDetailLastBy": "Faite par",
-  "@choreDetailLastBy": {
-    "description": "Detail row: last completed by"
-  },
-  "choreDetailAverage": "Moyenne",
-  "@choreDetailAverage": {
-    "description": "Detail row: average interval"
-  },
   "choreDetailSubtasks": "Sous-tâches",
   "@choreDetailSubtasks": {
     "description": "Section header for subtasks"
@@ -794,33 +627,13 @@
   "@choreDetailSupplies": {
     "description": "Section header for supplies"
   },
-  "choreDetailAddSuppliesToList": "Ajouter les fournitures",
-  "@choreDetailAddSuppliesToList": {
-    "description": "Button to add supplies to a shopping list"
-  },
   "choreDetailMarkDone": "Marquer comme faite",
   "@choreDetailMarkDone": {
     "description": "Button to mark chore as done"
   },
-  "choreDetailMoveToTomorrow": "Reporter à demain",
-  "@choreDetailMoveToTomorrow": {
-    "description": "Button to reschedule for tomorrow"
-  },
   "choreDetailUndoLast": "Annuler le dernier tour",
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
-  },
-  "choreDetailSkipTitle": "Passer la tâche",
-  "@choreDetailSkipTitle": {
-    "description": "Dialog title for skipping a chore"
-  },
-  "choreDetailSkipReason": "Raison (facultatif)",
-  "@choreDetailSkipReason": {
-    "description": "Optional skip reason input label"
-  },
-  "choreDetailSkipReasonHint": "Ex. : absent cette semaine",
-  "@choreDetailSkipReasonHint": {
-    "description": "Placeholder for skip reason"
   },
   "choreDetailDeleteTitleDialog": "Supprimer la tâche",
   "@choreDetailDeleteTitleDialog": {
@@ -841,19 +654,6 @@
   "choreDetailSubtaskMarkDone": "Marquer la sous-tâche comme faite",
   "@choreDetailSubtaskMarkDone": {
     "description": "Toggle subtask to done"
-  },
-  "choreLoadTitle": "Qui fait les tâches",
-  "@choreLoadTitle": {
-    "description": "Bottom sheet title for chore load/fairness view"
-  },
-  "choreLoadEmpty": "Aucune tâche n'a été faite ces {days} derniers jours. Dès que des tâches seront cochées, la répartition apparaîtra ici.",
-  "@choreLoadEmpty": {
-    "description": "Empty state for chore load when no data",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
   },
   "recipeAppBarTitle": "Cuisine",
   "@recipeAppBarTitle": {
@@ -5115,23 +4915,9 @@
   "billingProcessing": "Traitement de ton achat…",
   "billingPurchased": "Premium est actif. Merci.",
   "billingRestore": "Restaurer les achats",
-  "choreBackOnDate": "de retour le {date}",
-  "choreDetailRhythm": "Répétition",
-  "choreDoneBackSnackbar": "Faite : {choreTitle}. De retour le {date}",
-  "choreDoneNextSnackbar": "Faite : {choreTitle}. Ensuite : {name}, {date}",
-  "choreSkippedSnackbar": "Passée : {choreTitle}",
-  "choreSkippedNextSnackbar": "Passée : {choreTitle}. Ensuite : {name}",
   "choreMovedToTomorrowSnackbar": "Reportée à demain : {choreTitle}",
   "choreUndoneSnackbar": "{choreTitle} est de nouveau à faire",
-  "choreDoneRecently": "Faites récemment",
-  "choreLedgerDoneBy": "{who} · {when}",
-  "choreLedgerHoursAgo": "il y a {count} h",
-  "choreLedgerJustNow": "à l'instant",
   "choreLedgerSomeone": "Quelqu'un",
-  "choreLedgerYesterday": "hier",
-  "choreLedgerYou": "Toi",
-  "choreLoadSummary": "{count, plural, =1{{count} tâche faite} other{{count} tâches faites}} au cours des {days} derniers jours",
-  "choreUpForGrabs": "À prendre",
   "choreWhoAlways": "Toujours {name}",
   "choreWhoAmongSelected": "Tourne entre les {count} personnes que tu as choisies.",
   "choreWhoEveryone": "Tout le monde",
@@ -5225,11 +5011,7 @@
   "notifPrefDeviceOffTitle": "Les notifications sont désactivées sur cet appareil",
   "notifPrefDeviceOffBody": "Les réglages du foyer ci-dessous ne s'appliqueront que lorsque cet appareil pourra afficher des notifications.",
   "notifPrefDeviceOffAction": "Activer",
-  "choreDetailZone": "Zone",
   "choreZoneAll": "Toutes les zones",
-  "choreZoneEmpty": "Rien dans {zone}",
-  "choreZoneEmptyDesc": "Aucune tâche à faire dans cette zone.",
-  "choreZoneShowAll": "Afficher toutes les zones",
   "outboxOpAddItemAmount": "Ajouter une quantité",
   "outboxOpClearItems": "Vider la liste",
   "outboxOpClearCheckedItems": "Retirer les éléments cochés",
@@ -5283,7 +5065,6 @@
   "shortcutScan": "Scanner",
   "shortcutLogExpense": "Ajouter une dépense",
   "shortcutChoresToday": "Tâches du jour",
-  "hubStatsOverdueCount": "{count} en retard",
   "hubStatsNothingOnYou": "Rien pour toi",
   "hubBalanceYouOwe": "Tu dois {amount}",
   "hubBalanceSettledUp": "Tout est réglé",
@@ -5302,19 +5083,12 @@
   "mealPlanImportRecipe": "Importer depuis un lien",
   "calendarLongPressHint": "En vue Mois, appuie longuement sur un jour pour y ajouter quelque chose.",
   "emptyStateSuggestionsTitle": "Ou commence par l'une de celles-ci",
-  "choreLedgerDoneFor": "{who} · pour {name} · {when}",
-  "choreLedgerDoneForYou": "{who} · pour toi · {when}",
   "choreGuessedFromName": "D’après le nom : {what}",
-  "choreSplitLine": "30 derniers jours : {people}",
   "choreEffortLabel": "Effort",
   "choreEffortQuick": "Rapide",
   "choreEffortMedium": "Moyenne",
   "choreEffortBig": "Grosse",
-  "choreSplitLinePoints": "30 derniers jours, en points : {people}",
   "choreMorePeople": "{count} de plus",
-  "choreLoadPoints": "{points, plural, =1{1 point} other{{points} points}}",
-  "choreLoadChores": "{count, plural, =1{1 tâche} other{{count} tâches}}",
-  "choreLoadPointsExplained": "Les points pèsent chaque tâche selon l’effort : rapide 1, moyenne 2, grosse 3.",
   "choreAwayMenu": "Je serai absent…",
   "choreAwayPickerTitle": "Quand es-tu absent ?",
   "choreAwaySaved": "Tes tours pendant ton absence passent aux autres",
@@ -5333,7 +5107,6 @@
   "needsYouKindList": "Liste",
   "needsYouKindReminder": "Rappel",
   "needsYouDueToday": "À faire aujourd'hui",
-  "needsYouOverdueDays": "{days, plural, =1{{days} jour de retard} other{{days} jours de retard}}",
   "needsYouReminderAt": "Aujourd'hui à {time}",
   "needsYouSettle": "Régler",
   "needsYouOpen": "Ouvrir",
@@ -5749,6 +5522,79 @@
   "choreStarterIntro": "Cochez ce dont votre maison a besoin. Chacun son tour, réparti sur la semaine, et tout reste modifiable.",
   "choreStarterAdd": "{count, plural, =1{Ajouter 1 tâche} other{Ajouter {count} tâches}}",
   "choreStarterAdded": "{count, plural, =1{1 tâche ajoutée} other{{count} tâches ajoutées}}",
+  "choreAnyoneTitle": "Pour qui peut",
+  "choreDoneLatelyTitle": "Fait récemment",
+  "choreComingTitle": "À venir",
+  "choreWhenNeeded": "Quand il le faut",
+  "chorePutAwayTitle": "Mises de côté",
+  "choreNothingToday": "Rien pour toi aujourd’hui",
+  "choreNothingTodayNext": "Ensuite pour toi : {chore}, {day}",
+  "choreLastDoneBy": "{days, plural, =0{Par {name} aujourd’hui} =1{Par {name} hier} other{Par {name} il y a {days} jours}}",
+  "choreLastDoneByWeeks": "{weeks, plural, =1{Par {name} il y a une semaine} other{Par {name} il y a {weeks} semaines}}",
+  "choreLastDoneByLong": "Par {name} il y a longtemps",
+  "choreLastDoneYou": "{days, plural, =0{Par toi aujourd’hui} =1{Par toi hier} other{Par toi il y a {days} jours}}",
+  "choreLastDoneYouWeeks": "{weeks, plural, =1{Par toi il y a une semaine} other{Par toi il y a {weeks} semaines}}",
+  "choreLastDoneYouLong": "Par toi il y a longtemps",
+  "choreNotDoneYet": "Pas encore fait",
+  "choreWhyAlwaysYou": "Celle-ci est toujours pour toi.",
+  "choreWhyAlways": "C’est toujours {name} qui la fait.",
+  "choreWhyRoundYou": "On tourne. {name} l’a fait la dernière fois, c’est donc à toi.",
+  "choreWhyRoundYouPlain": "On tourne, et c’est à ton tour.",
+  "choreWhyRound": "On tourne, et c’est au tour de {name}.",
+  "choreWhyLeastYou": "Elle va à qui a eu le moins à faire ces derniers temps. Cette fois, c’est toi.",
+  "choreWhyLeast": "Elle va à qui a eu le moins à faire ces derniers temps. Cette fois, c’est {name}.",
+  "choreWhyLotYou": "C’est tiré au sort, et c’est tombé sur toi.",
+  "choreWhyLot": "C’est tiré au sort, et c’est tombé sur {name}.",
+  "choreWhyGivenYou": "C’était le tour de {name}, qui te l’a passé.",
+  "choreWhyGiven": "C’était le tour de {from}, maintenant c’est celui de {name}.",
+  "choreWhyTakenYou": "Tu as repris ce tour à {name}.",
+  "choreWhyNobody": "À personne en particulier. Qui a un moment.",
+  "choreWhyWaiting": "Elle attend depuis un moment : elle est pour qui peut.",
+  "choreTurnNotToday": "Pas aujourd’hui ?",
+  "choreTurnTomorrow": "Demain",
+  "choreTurnNextTime": "Pas cette fois",
+  "choreTurnDidItBy": "{name} l’a fait",
+  "choreTurnTakesBy": "{name} s’en charge",
+  "choreTurnTake": "Je m’en charge",
+  "choreTurnPlanLabel": "Rythme",
+  "chorePutAwayAction": "Mettre de côté",
+  "choreTakeUpAction": "La reprendre",
+  "chorePutAwayWhy": "Mise de côté pour l’instant. Ce n’est le tour de personne tant que vous ne la reprenez pas.",
+  "choreToastGiven": "{chore} : {name} s’en charge",
+  "choreToastTaken": "{chore} : tu t’en charges",
+  "choreToastMoved": "{chore} : {day}",
+  "choreToastPutAway": "{chore} : mise de côté",
+  "choreToastTakenUp": "{chore} : de retour dans le plan",
+  "choreToastDoneBy": "{chore} : fait par {name}",
+  "choreSuppliesRunOut": "Il manque quelque chose ? Touche-le et il est sur la liste.",
+  "choreSupplyAdded": "{supply} est sur {list}",
+  "chorePiledUp": "{count, plural, =1{1 tâche attend depuis un moment.} other{{count} tâches attendent depuis un moment.}}",
+  "choreStartAgain": "Repartir d’aujourd’hui",
+  "choreStartedAgain": "Réparties sur les prochains jours",
+  "choreOfferRhythm": "{days, plural, =1{{chore} : fait à peu près tous les jours ces temps-ci.} other{{chore} : fait à peu près tous les {days} jours ces temps-ci.}}",
+  "choreOfferWeekday": "{times, plural, =1{{chore} : fait un {day} la dernière fois.} other{{chore} : fait un {day} les {times} dernières fois.}}",
+  "choreOfferWeekdayYes": "La passer au {day}",
+  "choreOfferMine": "{times, plural, =1{{chore} : tu l’as fait la dernière fois.} other{{chore} : tu l’as fait les {times} dernières fois.}}",
+  "choreOfferMineYes": "Toujours moi",
+  "choreOfferPutAway": "{weeks, plural, =1{{chore} : personne n’en a eu besoin depuis une semaine.} other{{chore} : personne n’en a eu besoin depuis {weeks} semaines.}}",
+  "choreOfferNo": "Laisser comme ça",
+  "choreOfferTaken": "{chore} : rythme modifié",
+  "choreWeeksTitle": "Les quatre dernières semaines",
+  "choreWeeksThis": "Cette semaine",
+  "choreWeeksEmpty": "Rien pour l’instant. Ce qui est fait s’affiche ici, avec qui l’a fait.",
+  "choreHowOften": "Fréquence",
+  "choreOtherRhythm": "Autre rythme",
+  "choreWhichDay": "Jour",
+  "choreCollectionDay": "Collecte le",
+  "choreDidTimes": "{chore} ×{times}",
+  "choreWhyGivenAway": "C’était ton tour, maintenant c’est celui de {name}.",
+  "choreAxisWeeks": "{weeks, plural, =1{il y a 1 sem.} other{il y a {weeks} sem.}}",
+  "choreAxisToday": "aujourd’hui",
+  "choreShowAll": "Tout afficher ({count})",
+  "choreTurnOtherDay": "Un autre jour ?",
+  "choreAroundTitle": "Dans la maison",
+  "choreGiveTo": "Passer le tour à",
+  "choreDoneByOther": "Déjà fait par",
   "expenseEditTitle": "Modifier la dépense",
   "expenseEditAction": "Modifier",
   "expenseEditSaved": "Dépense mise à jour",
@@ -6074,9 +5920,6 @@
   "momentTripFinishedNoTotal": "Voilà les courses. {count, plural, =1{Une chose prise.} other{{count} choses prises.}}",
   "momentScanAdded": "{count, plural, =1{Une chose ajoutée à {list}.} other{{count} choses ajoutées à {list}.}}",
   "momentTickedBy": "{item}, coché par {name}",
-  "momentChoreNext": "Ensuite : {name}, {day}",
-  "momentChoreNextYou": "Ensuite : toi, {day}",
-  "momentChoreNextDay": "La prochaine fois : {day}",
   "momentDayToday": "aujourd’hui",
   "momentDayTomorrow": "demain",
   "momentChoresWeekDone": "Tout est fait pour cette semaine.",

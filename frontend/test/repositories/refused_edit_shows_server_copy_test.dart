@@ -78,6 +78,7 @@ class _Chores extends FakeChoreService {
   @override
   Future<void> completeChore(String id,
           {String? notes,
+      String? doneBy,
           String? assignmentId,
           DateTime? completedAt,
           String? idempotencyKey}) async =>

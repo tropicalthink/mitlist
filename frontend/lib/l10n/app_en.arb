@@ -60,10 +60,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonSkip": "Skip",
-  "@commonSkip": {
-    "description": "Generic skip button"
-  },
   "commonChange": "Change",
   "@commonChange": {
     "description": "Generic change/switch action"
@@ -404,14 +400,6 @@
   "@choreAddAChore": {
     "description": "CTA button to add first chore"
   },
-  "choreSectionOverdue": "Overdue",
-  "@choreSectionOverdue": {
-    "description": "Section header for overdue chores"
-  },
-  "choreSectionToday": "Today",
-  "@choreSectionToday": {
-    "description": "Section header for today's chores"
-  },
   "choreSectionThisWeek": "This week",
   "@choreSectionThisWeek": {
     "description": "Section header for this week's chores"
@@ -419,10 +407,6 @@
   "choreSectionLater": "Later",
   "@choreSectionLater": {
     "description": "Section header for future chores"
-  },
-  "choreNothingOnYou": "Nothing on you right now",
-  "@choreNothingOnYou": {
-    "description": "Empty state when user has no assigned chores"
   },
   "choreDoneSnackbar": "{choreTitle} done",
   "@choreDoneSnackbar": {
@@ -433,107 +417,9 @@
       }
     }
   },
-  "choreDoneRecently": "Done recently",
-  "@choreDoneRecently": {
-    "description": "Header of the recently-completed ledger section"
-  },
-  "choreLedgerYou": "You",
-  "@choreLedgerYou": {
-    "description": "Ledger: the current user did it"
-  },
   "choreLedgerSomeone": "Someone",
   "@choreLedgerSomeone": {
     "description": "Ledger: unknown member did it"
-  },
-  "choreLedgerDoneBy": "{who} · {when}",
-  "@choreLedgerDoneBy": {
-    "description": "Ledger line: who did it and when",
-    "placeholders": {
-      "who": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "choreLedgerJustNow": "just now",
-  "@choreLedgerJustNow": {
-    "description": "Relative time: under an hour ago"
-  },
-  "choreLedgerHoursAgo": "{count}h ago",
-  "@choreLedgerHoursAgo": {
-    "description": "Relative time in hours",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "choreLedgerYesterday": "yesterday",
-  "@choreLedgerYesterday": {
-    "description": "Relative time: yesterday"
-  },
-  "choreBackOnDate": "back {date}",
-  "@choreBackOnDate": {
-    "description": "When a recurring chore comes back",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "choreUpForGrabs": "Up for grabs",
-  "@choreUpForGrabs": {
-    "description": "Chore with no assignee — anyone can claim it"
-  },
-  "choreDoneBackSnackbar": "{choreTitle} done, back {date}",
-  "@choreDoneBackSnackbar": {
-    "description": "Snackbar: chore done, comes back on date",
-    "placeholders": {
-      "choreTitle": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "choreDoneNextSnackbar": "{choreTitle} done. Next: {name}, {date}",
-  "@choreDoneNextSnackbar": {
-    "description": "Toast: chore done, the turn passed to name, back on date",
-    "placeholders": {
-      "choreTitle": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "choreSkippedSnackbar": "{choreTitle} skipped",
-  "@choreSkippedSnackbar": {
-    "description": "Toast: chore skipped",
-    "placeholders": {
-      "choreTitle": {
-        "type": "String"
-      }
-    }
-  },
-  "choreSkippedNextSnackbar": "{choreTitle} skipped. Next: {name}",
-  "@choreSkippedNextSnackbar": {
-    "description": "Toast: chore skipped, the turn passed to name",
-    "placeholders": {
-      "choreTitle": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "choreMovedToTomorrowSnackbar": "{choreTitle} moved to tomorrow",
   "@choreMovedToTomorrowSnackbar": {
@@ -583,22 +469,6 @@
   "@choreWhoOrderLabel": {
     "description": "Label for the rotation-policy chips"
   },
-  "choreDetailRhythm": "Repeats",
-  "@choreDetailRhythm": {
-    "description": "Detail row: how often the chore repeats"
-  },
-  "choreLoadSummary": "{count, plural, =1{{count} chore} other{{count} chores}} done in the last {days} days",
-  "@choreLoadSummary": {
-    "description": "Load sheet summary line",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
   "choreFailedComplete": "Failed to complete chore. Please try again.",
   "@choreFailedComplete": {
     "description": "Error snackbar when chore completion fails"
@@ -606,10 +476,6 @@
   "choreFailedUndo": "Failed to undo chore execution. Please try again.",
   "@choreFailedUndo": {
     "description": "Error snackbar when undoing chore fails"
-  },
-  "choreFailedSkip": "Failed to skip chore. Please try again.",
-  "@choreFailedSkip": {
-    "description": "Error snackbar when skipping chore fails"
   },
   "choreFailedUpdateSubtask": "Failed to update subtask. Please try again.",
   "@choreFailedUpdateSubtask": {
@@ -623,14 +489,6 @@
   "@choreCreateListFirst": {
     "description": "Snackbar when trying to add supplies without a list"
   },
-  "choreAddSuppliesToList": "Add supplies to list",
-  "@choreAddSuppliesToList": {
-    "description": "Dialog title for adding supplies"
-  },
-  "choreSuppliesAdded": "Supplies added to list",
-  "@choreSuppliesAdded": {
-    "description": "Snackbar when supplies are added to a list"
-  },
   "choreFailedAddSupplies": "Failed to add supplies. Please try again.",
   "@choreFailedAddSupplies": {
     "description": "Error when adding supplies fails"
@@ -642,26 +500,6 @@
   "choreStatusDone": "Done",
   "@choreStatusDone": {
     "description": "Chore status label: completed"
-  },
-  "choreStatusOverdue": "Overdue",
-  "@choreStatusOverdue": {
-    "description": "Chore status label: overdue"
-  },
-  "choreStatusDueToday": "Due today",
-  "@choreStatusDueToday": {
-    "description": "Chore status label: due today"
-  },
-  "choreStatusDueSoon": "Due soon",
-  "@choreStatusDueSoon": {
-    "description": "Chore status label: due soon"
-  },
-  "choreStatusScheduled": "Scheduled",
-  "@choreStatusScheduled": {
-    "description": "Chore status label: scheduled"
-  },
-  "choreStatusPending": "Pending",
-  "@choreStatusPending": {
-    "description": "Chore status label: pending"
   },
   "choreYourTurn": "Your turn",
   "@choreYourTurn": {
@@ -679,68 +517,6 @@
   "choreRefreshFailed": "Couldn't refresh. Showing saved chores.",
   "@choreRefreshFailed": {
     "description": "Inline notice when a background refresh fails but cached chores are shown"
-  },
-  "choreYoureClear": "Nothing due right now",
-  "@choreYoureClear": {
-    "description": "Hero text when user has no active chores"
-  },
-  "choreHeroDescSingular": "{count} chore needs you now.",
-  "@choreHeroDescSingular": {
-    "description": "Hero description for 1 chore due",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreHeroDescPlural": "{count} chores need you now.",
-  "@choreHeroDescPlural": {
-    "description": "Hero description for multiple chores due",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreMeLabel": "Me ({count})",
-  "@choreMeLabel": {
-    "description": "Filter chip for user's own chores",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreEveryoneLabel": "Everyone ({count})",
-  "@choreEveryoneLabel": {
-    "description": "Filter chip for all household chores",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreHowItSplits": "How it splits",
-  "@choreHowItSplits": {
-    "description": "Fairness strip header text"
-  },
-  "choreHouseOverdue": "{count, plural, =1{{count} chore overdue in the house} other{{count} chores overdue in the house}}",
-  "@choreHouseOverdue": {
-    "description": "House-wide verdict in the hero counting overdue chores across all members",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "choreNextInRotation": "then {name}",
-  "@choreNextInRotation": {
-    "description": "Who the turn passes to after the current assignee, shown on rotating chores",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "choreSupplySingular": "{count} supply",
   "@choreSupplySingular": {
@@ -838,15 +614,6 @@
       }
     }
   },
-  "choreMarkNotDone": "Mark {title} as not done",
-  "@choreMarkNotDone": {
-    "description": "Semantics: toggle chore undone",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "choreMarkDone": "Mark {title} as done",
   "@choreMarkDone": {
     "description": "Semantics: toggle chore done",
@@ -855,22 +622,6 @@
         "type": "String"
       }
     }
-  },
-  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{The one open chore isn't yours} other{None of the {total} open chores are yours}}} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}",
-  "@choreCarryingShare": {
-    "description": "Share of open chores",
-    "placeholders": {
-      "my": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      }
-    }
-  },
-  "choreNothingShare": "Nothing on you right now",
-  "@choreNothingShare": {
-    "description": "Share label when no chores"
   },
   "choreCreationTitle": "Add chore",
   "@choreCreationTitle": {
@@ -1077,38 +828,6 @@
   "@choreDaySun": {
     "description": "Sunday abbreviation"
   },
-  "choreDetailTitle": "Chore details",
-  "@choreDetailTitle": {
-    "description": "Bottom sheet title for chore detail"
-  },
-  "choreDetailAssignee": "Whose turn",
-  "@choreDetailAssignee": {
-    "description": "Detail row: assigned to"
-  },
-  "choreDetailNextUp": "Next up",
-  "@choreDetailNextUp": {
-    "description": "Detail row: who the turn passes to after the current assignee"
-  },
-  "choreDetailDue": "Due",
-  "@choreDetailDue": {
-    "description": "Detail row: due date"
-  },
-  "choreDetailTracked": "Times done",
-  "@choreDetailTracked": {
-    "description": "Detail row: how many times it was done"
-  },
-  "choreDetailLastDone": "Last done",
-  "@choreDetailLastDone": {
-    "description": "Detail row: last completed"
-  },
-  "choreDetailLastBy": "Last by",
-  "@choreDetailLastBy": {
-    "description": "Detail row: last completed by"
-  },
-  "choreDetailAverage": "Average",
-  "@choreDetailAverage": {
-    "description": "Detail row: average interval"
-  },
   "choreDetailSubtasks": "Subtasks",
   "@choreDetailSubtasks": {
     "description": "Section header for subtasks"
@@ -1121,33 +840,13 @@
   "@choreDetailSupplies": {
     "description": "Section header for supplies"
   },
-  "choreDetailAddSuppliesToList": "Add supplies to list",
-  "@choreDetailAddSuppliesToList": {
-    "description": "Button to add supplies to a shopping list"
-  },
   "choreDetailMarkDone": "Mark done",
   "@choreDetailMarkDone": {
     "description": "Button to mark chore as done"
   },
-  "choreDetailMoveToTomorrow": "Move to tomorrow",
-  "@choreDetailMoveToTomorrow": {
-    "description": "Button to reschedule for tomorrow"
-  },
   "choreDetailUndoLast": "Undo the last turn",
   "@choreDetailUndoLast": {
     "description": "Button to undo most recent completion"
-  },
-  "choreDetailSkipTitle": "Skip chore",
-  "@choreDetailSkipTitle": {
-    "description": "Dialog title for skipping a chore"
-  },
-  "choreDetailSkipReason": "Reason (optional)",
-  "@choreDetailSkipReason": {
-    "description": "Optional skip reason input label"
-  },
-  "choreDetailSkipReasonHint": "e.g. Away this week",
-  "@choreDetailSkipReasonHint": {
-    "description": "Placeholder for skip reason"
   },
   "choreDetailDeleteTitleDialog": "Delete chore",
   "@choreDetailDeleteTitleDialog": {
@@ -1168,19 +867,6 @@
   "choreDetailSubtaskMarkDone": "Mark subtask as done",
   "@choreDetailSubtaskMarkDone": {
     "description": "Toggle subtask to done"
-  },
-  "choreLoadTitle": "Who's doing the chores",
-  "@choreLoadTitle": {
-    "description": "Bottom sheet title for chore load/fairness view"
-  },
-  "choreLoadEmpty": "No chores have been completed in the last {days} days yet. Once people start ticking things off, the split shows up here.",
-  "@choreLoadEmpty": {
-    "description": "Empty state for chore load when no data",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
   },
   "recipeAppBarTitle": "Kitchen",
   "@recipeAppBarTitle": {
@@ -8550,31 +8236,9 @@
   "@notifPrefDeviceOffAction": {
     "description": "Button on the device-off card that asks the OS for notification permission"
   },
-  "choreDetailZone": "Zone",
-  "@choreDetailZone": {
-    "description": "Detail row label for the zone (area of the home) a chore is filed under"
-  },
   "choreZoneAll": "All zones",
   "@choreZoneAll": {
     "description": "Filter chip on the chores screen that clears the zone filter"
-  },
-  "choreZoneEmpty": "Nothing in {zone}",
-  "@choreZoneEmpty": {
-    "description": "Empty state title when the selected zone filter has no open chores",
-    "placeholders": {
-      "zone": {
-        "type": "String",
-        "example": "Kitchen"
-      }
-    }
-  },
-  "choreZoneEmptyDesc": "No open chores are filed under this zone.",
-  "@choreZoneEmptyDesc": {
-    "description": "Empty state body when the selected zone filter has no open chores"
-  },
-  "choreZoneShowAll": "Show all zones",
-  "@choreZoneShowAll": {
-    "description": "Empty state action that clears the zone filter"
   },
   "outboxOpAddItemAmount": "Add more",
   "@outboxOpAddItemAmount": {
@@ -8798,15 +8462,6 @@
   "@shortcutChoresToday": {
     "description": "App icon long-press shortcut: open the chores tab."
   },
-  "hubStatsOverdueCount": "{count} overdue",
-  "@hubStatsOverdueCount": {
-    "description": "Home at-a-glance chores row: how many of the caller's chores are overdue",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "hubStatsNothingOnYou": "Nothing on you",
   "@hubStatsNothingOnYou": {
     "description": "Home at-a-glance chores row: the caller has no chore due today or overdue"
@@ -8899,47 +8554,11 @@
   "@emptyStateSuggestionsTitle": {
     "description": "Empty state: caption above tappable suggestion chips (common chores, common lists)"
   },
-  "choreLedgerDoneFor": "{who} · for {name} · {when}",
-  "@choreLedgerDoneFor": {
-    "description": "Done recently line when a housemate did someone else's turn: who did it, whose turn it was, when",
-    "placeholders": {
-      "who": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "choreLedgerDoneForYou": "{who} · for you · {when}",
-  "@choreLedgerDoneForYou": {
-    "description": "Done recently line when a housemate did your turn: who did it, when",
-    "placeholders": {
-      "who": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "choreGuessedFromName": "From the name: {what}",
   "@choreGuessedFromName": {
     "description": "Under the chore name: what the app filled in from the name (e.g. \"Every month · Kitchen\"); the person can change it below",
     "placeholders": {
       "what": {
-        "type": "String"
-      }
-    }
-  },
-  "choreSplitLine": "Last 30 days: {people}",
-  "@choreSplitLine": {
-    "description": "One line on the Chores tab: how many chores each person did in the last 30 days, busiest first (e.g. \"Aylin 6 · You 4\"). Opens the full split",
-    "placeholders": {
-      "people": {
         "type": "String"
       }
     }
@@ -8960,15 +8579,6 @@
   "@choreEffortBig": {
     "description": "Chore effort chip: a big job (3 points)"
   },
-  "choreSplitLinePoints": "Last 30 days, in points: {people}",
-  "@choreSplitLinePoints": {
-    "description": "Chores tab: one line of how the household's work splits, in effort points, e.g. 'Last 30 days, in points: Aylin 14 · Theo 9'",
-    "placeholders": {
-      "people": {
-        "type": "String"
-      }
-    }
-  },
   "choreMorePeople": "{count} more",
   "@choreMorePeople": {
     "description": "The rest of a list of people too long to name, e.g. 'Aylin 14 · Theo 9 · Sam 7 · 12 more'",
@@ -8977,28 +8587,6 @@
         "type": "int"
       }
     }
-  },
-  "choreLoadPoints": "{points, plural, =1{1 point} other{{points} points}}",
-  "@choreLoadPoints": {
-    "description": "How it splits sheet: effort points a member earned",
-    "placeholders": {
-      "points": {
-        "type": "int"
-      }
-    }
-  },
-  "choreLoadChores": "{count, plural, =1{1 chore} other{{count} chores}}",
-  "@choreLoadChores": {
-    "description": "How it splits sheet: chores a member did",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "choreLoadPointsExplained": "Points weigh each chore by its effort: quick 1, medium 2, big 3.",
-  "@choreLoadPointsExplained": {
-    "description": "How it splits sheet: what points are"
   },
   "choreAwayMenu": "I’m away…",
   "@choreAwayMenu": {
@@ -9097,15 +8685,6 @@
   "needsYouDueToday": "Due today",
   "@needsYouDueToday": {
     "description": "Needs you card: a chore of the caller's that is due today"
-  },
-  "needsYouOverdueDays": "{days, plural, =1{{days} day overdue} other{{days} days overdue}}",
-  "@needsYouOverdueDays": {
-    "description": "Needs you card: how many days a chore of the caller's is overdue",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
   },
   "needsYouReminderAt": "Today at {time}",
   "@needsYouReminderAt": {
@@ -10117,6 +9696,520 @@
         "format": "compact"
       }
     }
+  },
+  "choreAnyoneTitle": "Whoever gets to it",
+  "@choreAnyoneTitle": {
+    "description": "Heading over chores that wait for anyone in the household"
+  },
+  "choreDoneLatelyTitle": "Done lately",
+  "@choreDoneLatelyTitle": {
+    "description": "Heading over who did what in the last seven days"
+  },
+  "choreComingTitle": "Coming up",
+  "@choreComingTitle": {
+    "description": "Heading over chores of the days ahead, anybody's"
+  },
+  "choreWhenNeeded": "When it’s needed",
+  "@choreWhenNeeded": {
+    "description": "On a chore without a day, done when it is needed"
+  },
+  "chorePutAwayTitle": "Put away",
+  "@chorePutAwayTitle": {
+    "description": "Heading over chores that are not planned now"
+  },
+  "choreNothingToday": "Nothing for you today",
+  "@choreNothingToday": {
+    "description": "The Chores tab when nothing is the reader's today"
+  },
+  "choreNothingTodayNext": "Next for you: {chore}, {day}",
+  "@choreNothingTodayNext": {
+    "description": "Under choreNothingToday: the reader's next chore and its day, in words",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "choreLastDoneBy": "{days, plural, =0{{name} did it today} =1{{name} did it yesterday} other{{name} did it {days} days ago}}",
+  "@choreLastDoneBy": {
+    "description": "When a chore was last done and by whom",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreLastDoneByWeeks": "{weeks, plural, =1{{name} did it a week ago} other{{name} did it {weeks} weeks ago}}",
+  "@choreLastDoneByWeeks": {
+    "description": "As choreLastDoneBy, in weeks (3 or more)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreLastDoneByLong": "{name} did it a while ago",
+  "@choreLastDoneByLong": {
+    "description": "As choreLastDoneBy, longer than two months ago",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreLastDoneYou": "{days, plural, =0{You did it today} =1{You did it yesterday} other{You did it {days} days ago}}",
+  "@choreLastDoneYou": {
+    "description": "As choreLastDoneBy, when it was the reader",
+    "placeholders": {
+      "days": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreLastDoneYouWeeks": "{weeks, plural, =1{You did it a week ago} other{You did it {weeks} weeks ago}}",
+  "@choreLastDoneYouWeeks": {
+    "description": "As choreLastDoneYou, in weeks (3 or more)",
+    "placeholders": {
+      "weeks": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreLastDoneYouLong": "You did it a while ago",
+  "@choreLastDoneYouLong": {
+    "description": "As choreLastDoneYou, longer than two months ago"
+  },
+  "choreNotDoneYet": "Not done yet",
+  "@choreNotDoneYet": {
+    "description": "On a chore nobody has done so far"
+  },
+  "choreWhyAlwaysYou": "This one is always yours.",
+  "@choreWhyAlwaysYou": {
+    "description": "Why a turn is the reader's: the chore has one person"
+  },
+  "choreWhyAlways": "{name} always does this one.",
+  "@choreWhyAlways": {
+    "description": "Why a turn is someone's: the chore has one person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyRoundYou": "It goes round. {name} did it last time, so now it’s you.",
+  "@choreWhyRoundYou": {
+    "description": "Why a turn is the reader's: it goes round, and name did it before",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyRoundYouPlain": "It goes round, and now it’s you.",
+  "@choreWhyRoundYouPlain": {
+    "description": "Why a turn is the reader's: it goes round"
+  },
+  "choreWhyRound": "It goes round, and now it’s {name}.",
+  "@choreWhyRound": {
+    "description": "Why a turn is someone's: it goes round",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyLeastYou": "It goes to whoever had the least to do lately. This time that’s you.",
+  "@choreWhyLeastYou": {
+    "description": "Why a turn is the reader's: by how much everyone had to do lately"
+  },
+  "choreWhyLeast": "It goes to whoever had the least to do lately. This time that’s {name}.",
+  "@choreWhyLeast": {
+    "description": "Why a turn is someone's: by how much everyone had to do lately",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyLotYou": "It’s drawn by lot, and it fell to you.",
+  "@choreWhyLotYou": {
+    "description": "Why a turn is the reader's: drawn at random"
+  },
+  "choreWhyLot": "It’s drawn by lot, and it fell to {name}.",
+  "@choreWhyLot": {
+    "description": "Why a turn is someone's: drawn at random",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyGivenYou": "It was {name}’s turn and was passed to you.",
+  "@choreWhyGivenYou": {
+    "description": "Why a turn is the reader's: it was name's and was passed on",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyGiven": "It was {from}’s turn, now it’s {name}’s.",
+  "@choreWhyGiven": {
+    "description": "Why a turn is name's: it was from's and was passed on",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyTakenYou": "You took this turn over from {name}.",
+  "@choreWhyTakenYou": {
+    "description": "Why a turn is the reader's: they took it over from name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWhyNobody": "Nobody’s in particular. Whoever has a moment.",
+  "@choreWhyNobody": {
+    "description": "On a chore that is nobody's in particular"
+  },
+  "choreWhyWaiting": "It has waited a while, so it’s for whoever gets to it.",
+  "@choreWhyWaiting": {
+    "description": "On a turn that has waited so long that anyone may do it"
+  },
+  "choreTurnNotToday": "Not today?",
+  "@choreTurnNotToday": {
+    "description": "Over the choices to put a turn off"
+  },
+  "choreTurnTomorrow": "Tomorrow",
+  "@choreTurnTomorrow": {
+    "description": "A choice: the turn moves to tomorrow"
+  },
+  "choreTurnNextTime": "Not this time",
+  "@choreTurnNextTime": {
+    "description": "A choice: this occasion falls out, the turn stays with the same person"
+  },
+  "choreTurnDidItBy": "{name} did it",
+  "@choreTurnDidItBy": {
+    "description": "Screen reader words for choreTurnDidIt",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreTurnTakesBy": "{name} takes it",
+  "@choreTurnTakesBy": {
+    "description": "Screen reader words for choreTurnTakes",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreTurnTake": "I’ll take it",
+  "@choreTurnTake": {
+    "description": "Button on a housemate's turn: the reader takes it over"
+  },
+  "choreTurnPlanLabel": "Plan",
+  "@choreTurnPlanLabel": {
+    "description": "Label of a chore's plan: how often and who"
+  },
+  "chorePutAwayAction": "Put it away",
+  "@chorePutAwayAction": {
+    "description": "Button: the chore is no longer planned but kept"
+  },
+  "choreTakeUpAction": "Take it up again",
+  "@choreTakeUpAction": {
+    "description": "Button: a chore that was put away is planned again"
+  },
+  "chorePutAwayWhy": "Put away for now. Nobody’s turn until you take it up again.",
+  "@chorePutAwayWhy": {
+    "description": "On a chore that is put away"
+  },
+  "choreToastGiven": "{chore}: {name} takes it",
+  "@choreToastGiven": {
+    "description": "Toast: a housemate has the turn now",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreToastTaken": "{chore}: you take it",
+  "@choreToastTaken": {
+    "description": "Toast: the reader took a housemate's turn",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      }
+    }
+  },
+  "choreToastMoved": "{chore}: {day}",
+  "@choreToastMoved": {
+    "description": "Toast: the turn is due on another day, in words",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "choreToastPutAway": "{chore} is put away",
+  "@choreToastPutAway": {
+    "description": "Toast: the chore is no longer planned",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      }
+    }
+  },
+  "choreToastTakenUp": "{chore} is back in the plan",
+  "@choreToastTakenUp": {
+    "description": "Toast: the chore is planned again",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      }
+    }
+  },
+  "choreToastDoneBy": "{chore}: done by {name}",
+  "@choreToastDoneBy": {
+    "description": "Toast: a housemate did it, said by the reader",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreSuppliesRunOut": "Something run out? Tap it and it’s on the list.",
+  "@choreSuppliesRunOut": {
+    "description": "Over a chore's supplies: a tap puts one on the shopping list"
+  },
+  "choreSupplyAdded": "{supply} is on {list}",
+  "@choreSupplyAdded": {
+    "description": "Toast: one of a chore's supplies was put on a list",
+    "placeholders": {
+      "supply": {
+        "type": "String"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "chorePiledUp": "{count, plural, =1{1 chore has waited a while.} other{{count} chores have waited a while.}}",
+  "@chorePiledUp": {
+    "description": "Line on the Chores tab when several chores have waited",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreStartAgain": "Start again from today",
+  "@choreStartAgain": {
+    "description": "Button: spreads what waited over the next days"
+  },
+  "choreStartedAgain": "Spread over the next few days",
+  "@choreStartedAgain": {
+    "description": "Toast after choreStartAgain"
+  },
+  "choreOfferRhythm": "{days, plural, =1{{chore}: done about every day lately.} other{{chore}: done about every {days} days lately.}}",
+  "@choreOfferRhythm": {
+    "description": "One quiet offer: the chore is done in another rhythm than planned",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "days": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreOfferWeekday": "{times, plural, =1{{chore}: done on a {day} last time.} other{{chore}: done on a {day} the last {times} times.}}",
+  "@choreOfferWeekday": {
+    "description": "One quiet offer: the chore is always done on another weekday than planned",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "times": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreOfferWeekdayYes": "Move it to {day}",
+  "@choreOfferWeekdayYes": {
+    "description": "Yes to choreOfferWeekday",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "choreOfferMine": "{times, plural, =1{{chore}: you did it last time.} other{{chore}: you did it the last {times} times.}}",
+  "@choreOfferMine": {
+    "description": "One quiet offer: the reader does the chore every time",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "times": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreOfferMineYes": "Always me",
+  "@choreOfferMineYes": {
+    "description": "Yes to choreOfferMine"
+  },
+  "choreOfferPutAway": "{weeks, plural, =1{{chore}: nobody has needed it for a week.} other{{chore}: nobody has needed it for {weeks} weeks.}}",
+  "@choreOfferPutAway": {
+    "description": "One quiet offer: nobody has done the chore for weeks",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "weeks": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreOfferNo": "Keep it as it is",
+  "@choreOfferNo": {
+    "description": "Waves an offer about a chore's plan away for good"
+  },
+  "choreOfferTaken": "{chore}: plan changed",
+  "@choreOfferTaken": {
+    "description": "Toast: the chore's plan was changed as offered",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      }
+    }
+  },
+  "choreWeeksTitle": "The last four weeks",
+  "@choreWeeksTitle": {
+    "description": "Title of the sheet with who did what, week by week"
+  },
+  "choreWeeksThis": "This week",
+  "@choreWeeksThis": {
+    "description": "Column of the week that is not over"
+  },
+  "choreWeeksEmpty": "Nothing here yet. What gets done shows up with who did it.",
+  "@choreWeeksEmpty": {
+    "description": "The four weeks when nothing was done yet"
+  },
+  "choreHowOften": "How often",
+  "@choreHowOften": {
+    "description": "Over the choices of how often a chore comes round"
+  },
+  "choreOtherRhythm": "Another rhythm",
+  "@choreOtherRhythm": {
+    "description": "A choice: another rhythm than the ones offered"
+  },
+  "choreWhichDay": "Day",
+  "@choreWhichDay": {
+    "description": "Over the weekdays a weekly chore is due on"
+  },
+  "choreCollectionDay": "Collected on",
+  "@choreCollectionDay": {
+    "description": "Over the weekdays when the bins are collected"
+  },
+  "choreDidTimes": "{chore} ×{times}",
+  "@choreDidTimes": {
+    "description": "In a line of what somebody did: a chore done more than once",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "times": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreWhyGivenAway": "It was your turn, now it’s {name}’s.",
+  "@choreWhyGivenAway": {
+    "description": "Why a turn is whose: the reader passed it on to this housemate.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAxisWeeks": "{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}",
+  "@choreAxisWeeks": {
+    "description": "Over the chores, at the left end of the days that are drawn: how far back they reach. Very short.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "choreAxisToday": "today",
+  "@choreAxisToday": {
+    "description": "Over the chores, above the line that stands for today."
+  },
+  "choreShowAll": "Show all {count}",
+  "@choreShowAll": {
+    "description": "Button under the first few coming chores: shows every one of them.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choreTurnOtherDay": "Another day?",
+  "@choreTurnOtherDay": {
+    "description": "Sheet of a turn that is not due yet: over the buttons that move it to another day."
+  },
+  "choreAroundTitle": "Around the house",
+  "@choreAroundTitle": {
+    "description": "Heading over the chores that are not the reader’s today: a housemate’s turns and what comes up next"
+  },
+  "choreGiveTo": "Give it to",
+  "@choreGiveTo": {
+    "description": "Heading over one button per housemate: press a name to pass this turn on"
+  },
+  "choreDoneByOther": "Already done by",
+  "@choreDoneByOther": {
+    "description": "Heading over one button per housemate: press a name when they already did it"
   },
   "expenseEditTitle": "Edit expense",
   "@expenseEditTitle": {
@@ -12147,36 +12240,6 @@
         "type": "String"
       },
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "momentChoreNext": "Next: {name}, {day}",
-  "@momentChoreNext": {
-    "description": "Plan 072 Done: the line that slides into a chore row after its turn is done (the next person's first name, the day: a weekday, 'tomorrow' or a short date).",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "momentChoreNextYou": "Next: you, {day}",
-  "@momentChoreNextYou": {
-    "description": "Plan 072 Done: the next turn of a chore just done is the reader's own (the day).",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "momentChoreNextDay": "Next: {day}",
-  "@momentChoreNextDay": {
-    "description": "Plan 072 Done: a chore just done comes back on this day, nobody named.",
-    "placeholders": {
-      "day": {
         "type": "String"
       }
     }

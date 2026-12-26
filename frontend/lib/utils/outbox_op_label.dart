@@ -88,6 +88,7 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'skipChore':
     case 'rescheduleChore':
     case 'undoChore':
+    case 'answerChoreOffer':
     case 'updateChore':
     case 'deleteChore':
     case 'createChoreSubtask':
@@ -209,7 +210,7 @@ String outboxOpLabel(
     'skipChore' => l10n.sheetFailedChangesOpSkipChore,
     'rescheduleChore' => l10n.sheetFailedChangesOpRescheduleChore,
     'undoChore' => l10n.sheetFailedChangesOpUndoChore,
-    'updateChore' => l10n.outboxOpUpdateChore,
+    'updateChore' || 'answerChoreOffer' => l10n.outboxOpUpdateChore,
     'deleteChore' => l10n.outboxOpDeleteChore,
     'createChoreSubtask' => l10n.outboxOpAddSubtask,
     'updateChoreSubtask' => l10n.outboxOpUpdateSubtask,

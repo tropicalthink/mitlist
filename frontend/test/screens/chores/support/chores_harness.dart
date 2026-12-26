@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -17,6 +18,8 @@ import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/utils/calendar_days.dart';
+import 'package:mitlist/utils/chore_turn.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A Chores tab over an in-memory household, for the 064 chores tests.
@@ -70,21 +73,91 @@ CurrentChore houseChore(
   );
 }
 
+/// A chore whose turn is [who]'s (null: whoever gets to it), due in [due]
+/// days, done by [did] so many days ago each; [did] null is a server that
+/// does not say.
+CurrentChore rhythmChore(
+  String id,
+  String name, {
+  String? who = 'me',
+  int? due = 0,
+  List<(String, int)>? did = const [],
+  String frequency = 'weekly',
+  int interval = 1,
+  List<String> weekdays = const [],
+  String? category,
+  String next = theoId,
+  bool active = true,
+  ChoreOffer? offer,
+}) {
+  final now = DateTime.now();
+  DateTime day(int days) =>
+      DateTime(now.year, now.month, now.day + days, days < 0 ? 18 : 12);
+  return CurrentChore(
+    chore: Chore(
+      id: id,
+      groupId: choresGroupId,
+      name: name,
+      rotationType: 'sequential',
+      assignmentType: who == null ? 'no-assignment' : 'round-robin',
+      frequency: frequency,
+      periodInterval: interval,
+      periodConfig: weekdays,
+      category: category,
+      isActive: active,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    ),
+    pendingAssignment: due == null
+        ? null
+        : ChoreAssignment(
+            id: 'a-$id',
+            choreId: id,
+            userId: who ?? '',
+            status: 'pending',
+            dueDate: day(due),
+            assignedAt: day(due - 7),
+            completedAt: null,
+          ),
+    dueStatus: 'due_soon',
+    assignedToMe: who == 'me',
+    nextAssigneeUserId: who == null ? null : next,
+    marks: did == null
+        ? null
+        : [for (final (by, ago) in did) (by: by, on: day(-ago))],
+    offer: offer,
+  );
+}
+
 class FakeChoreRepo implements ChoreRepository {
   FakeChoreRepo(this.chores);
-  final List<CurrentChore> chores;
+  List<CurrentChore> chores;
   final List<String> calls = [];
   final List<CreateChoreRequest> created = [];
-  final Completer<void> _refreshed = Completer<void>();
+  final _changes = StreamController<void>.broadcast(sync: true);
+
+  /// The chores as they were before each one was done, for the undo.
+  final Map<String, CurrentChore> _before = {};
 
   /// Answers again once a refresh lands, as the cache does when the
-  /// server's copy is written (an empty household stops loading then).
+  /// server's copy is written (an empty household stops loading then), and
+  /// with every change.
   @override
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
     yield chores;
-    await _refreshed.future;
-    yield chores;
+    yield* _changes.stream.map((_) => chores);
   }
+
+  /// What the household's chores are from now on, however that came about.
+  void become(List<CurrentChore> next) {
+    chores = next;
+    _changes.add(null);
+  }
+
+  void _put(String choreId, CurrentChore Function(CurrentChore c) change) =>
+      become([
+        for (final c in chores) c.chore.id == choreId ? change(c) : c,
+      ]);
 
   @override
   Future<List<CurrentChore>> getCurrentChoresOnce(String groupId) async =>
@@ -93,7 +166,7 @@ class FakeChoreRepo implements ChoreRepository {
   @override
   Future<void> refreshCurrentChores(String groupId) async {
     calls.add('refresh');
-    if (!_refreshed.isCompleted) _refreshed.complete();
+    _changes.add(null);
   }
 
   @override
@@ -118,12 +191,73 @@ class FakeChoreRepo implements ChoreRepository {
   }
 
   @override
-  Future<void> completeOfflineFirst(String choreId, {String? groupId}) async =>
-      calls.add('complete $choreId');
+  Future<void> completeOfflineFirst(String choreId,
+      {String? groupId, String? doneBy}) async {
+    calls.add('complete $choreId${doneBy == null ? '' : ' by $doneBy'}');
+    _put(choreId, (c) {
+      _before[choreId] = c;
+      return doneNow(c, by: doneBy ?? '', now: DateTime.now());
+    });
+  }
 
   @override
-  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async =>
-      calls.add('undo $choreId');
+  Future<void> undoOfflineFirst(String choreId, {String? groupId}) async {
+    calls.add('undo $choreId');
+    final before = _before.remove(choreId);
+    if (before != null) _put(choreId, (_) => before);
+  }
+
+  @override
+  Future<void> rescheduleOfflineFirst(String choreId, DateTime dueDate,
+      {String? groupId}) async {
+    calls.add('move $choreId ${daysBetween(DateTime.now(), dueDate)}');
+    _put(choreId, (c) => _turned(c, due: dueDate));
+  }
+
+  @override
+  Future<void> handTurnOfflineFirst(String choreId, String toUserId,
+      {String? groupId, String? me}) async {
+    calls.add('hand $choreId $toUserId');
+    _put(choreId, (c) => _turned(c, to: toUserId, me: me));
+  }
+
+  @override
+  Future<void> setActiveOfflineFirst(Chore chore,
+          {required bool active}) async =>
+      calls.add('${active ? 'take up' : 'put away'} ${chore.id}');
+
+  @override
+  Future<void> answerOfferOfflineFirst(Chore chore, ChoreOffer offer,
+          {required bool yes, required String me}) async =>
+      calls.add('${yes ? 'yes' : 'no'} ${offer.kind} ${chore.id}');
+
+  @override
+  Future<void> deleteOfflineFirst(String choreId,
+          {String? groupId, String? name}) async =>
+      calls.add('delete $choreId');
+
+  static CurrentChore _turned(CurrentChore c,
+      {DateTime? due, String? to, String? me}) {
+    final turn = c.pendingAssignment!;
+    return CurrentChore(
+      chore: c.chore,
+      pendingAssignment: ChoreAssignment(
+        id: turn.id,
+        choreId: turn.choreId,
+        userId: to ?? turn.userId,
+        status: 'pending',
+        dueDate: due ?? turn.dueDate,
+        assignedAt: turn.assignedAt,
+        completedAt: null,
+      ),
+      lastAssignment: c.lastAssignment,
+      dueStatus: c.dueStatus,
+      assignedToMe: to == null ? c.assignedToMe : to == me,
+      nextAssigneeUserId: c.nextAssigneeUserId,
+      marks: c.marks,
+      offer: c.offer,
+    );
+  }
 
   @override
   String resolveId(String id) => id;
@@ -181,7 +315,10 @@ class FakeGroupRepo implements GroupRepository {
 }
 
 class FakeGroupService implements GroupService {
-  FakeGroupService([this.more = const [], this.solo = false]);
+  FakeGroupService([this.more = const [], this.solo = false, this.members]);
+
+  /// The whole household, in place of the usual one.
+  final List<GroupMemberProfile>? members;
 
   /// Housemates besides Aylin and Theo.
   final List<GroupMemberProfile> more;
@@ -190,7 +327,9 @@ class FakeGroupService implements GroupService {
   final bool solo;
 
   @override
-  Future<List<GroupMemberProfile>> listMembers(String groupId) async => [
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
+      members ??
+      [
         const GroupMemberProfile(
             userId: aylinId, displayName: 'Aylin Demir', role: 'member'),
         if (!solo)
@@ -205,10 +344,7 @@ class FakeGroupService implements GroupService {
 }
 
 class OfflineChoreService implements ChoreService {
-  OfflineChoreService({this.load, this.away});
-
-  /// Who did how many chores; null answers like an unreachable server.
-  final List<ChoreLoadEntry>? load;
+  OfflineChoreService({this.away});
 
   /// The household's time away; null answers like a server without away
   /// mode.
@@ -218,20 +354,15 @@ class OfflineChoreService implements ChoreService {
   Future<List<MemberAway>?> listAway(String groupId) async => away;
 
   @override
-  Future<List<ChoreLoadEntry>> getChoreLoad(String groupId,
-      {int days = 30}) async {
-    final l = load;
-    if (l == null) throw StateError('offline: getChoreLoad');
-    return l;
-  }
-
-  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw StateError('offline: ${invocation.memberName}');
 }
 
 class ChoresHarness {
   late AppLocalizations l10n;
+
+  /// What the phone was asked to do since [pump].
+  final List<String> haptics = [];
   late FakeChoreRepo repo;
   late FakeGroupRepo groups;
 
@@ -242,22 +373,46 @@ class ChoresHarness {
     Size size = const Size(500, 1400),
     Locale? locale,
     Map<String, Object> prefs = const {},
-    List<ChoreLoadEntry>? load,
     List<MemberAway>? away,
     List<GroupMemberProfile> moreMembers = const [],
+    List<GroupMemberProfile>? members,
+    double textScale = 1,
+    bool still = false,
     String? userId,
     bool solo = false,
     List<Override> overrides = const [],
     ThemeMode? mode,
     Widget Function(Widget child)? wrap,
   }) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    haptics.clear();
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        haptics.add('${call.arguments}');
+      }
+      return null;
+    });
+    // The native patterns: none here, so the plain haptics stand in.
+    const native = MethodChannel('me.mitlist/haptics');
+    messenger.setMockMethodCallHandler(native, (call) async => false);
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      messenger.setMockMethodCallHandler(native, null);
+    });
     SharedPreferences.setMockInitialValues({
       'current_group_id': choresGroupId,
-      'chores_filter_me': false,
       ...prefs,
     });
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    if (still) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    }
     repo = FakeChoreRepo(chores);
     groups = FakeGroupRepo(group ?? choresGroup);
     await tester.pumpWidget(
@@ -270,10 +425,10 @@ class ChoresHarness {
               .overrideWith((ref) async => [group ?? choresGroup]),
           choreRepositoryProvider.overrideWith((ref) async => repo),
           groupRepositoryProvider.overrideWith((ref) async => groups),
-          choreServiceProviderAsync.overrideWith(
-              (ref) async => OfflineChoreService(load: load, away: away)),
-          groupServiceProviderAsync
-              .overrideWith((ref) async => FakeGroupService(moreMembers, solo)),
+          choreServiceProviderAsync
+              .overrideWith((ref) async => OfflineChoreService(away: away)),
+          groupServiceProviderAsync.overrideWith(
+              (ref) async => FakeGroupService(moreMembers, solo, members)),
           ...overrides,
         ],
         child: MaterialApp(

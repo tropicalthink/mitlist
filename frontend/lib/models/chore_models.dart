@@ -16,6 +16,10 @@ class Chore {
   final List<String> supplies;
   final String? category;
 
+  /// Whether [supplies] are all it has. An older server left them out of the
+  /// household's chores: an edit must not take that for having none.
+  final bool suppliesKnown;
+
   /// How big a job it is, 1 (quick) to 3 (big); null when nobody said (or
   /// from an older server), counted as 2.
   final int? effort;
@@ -38,6 +42,7 @@ class Chore {
     this.assignmentConfig = const [],
     required this.isActive,
     this.supplies = const [],
+    this.suppliesKnown = true,
     this.category,
     this.effort,
     required this.createdAt,
@@ -69,6 +74,7 @@ class Chore {
         supplies: (json['supplies'] as List<dynamic>? ?? const [])
             .map((v) => v as String)
             .toList(),
+        suppliesKnown: json['supplies'] != null,
         category: json['category'] as String?,
         effort: (json['effort'] as num?)?.toInt(),
         createdAt: DateTime.parse(json['created_at'] as String),
@@ -91,7 +97,7 @@ class Chore {
         'assignment_type': assignmentType,
         'assignment_config': assignmentConfig,
         'is_active': isActive,
-        'supplies': supplies,
+        if (suppliesKnown) 'supplies': supplies,
         if (category != null) 'category': category,
         if (effort != null) 'effort': effort,
         'created_at': createdAt.toIso8601String(),
@@ -278,9 +284,10 @@ class ChoreAssignment {
   /// (that was the reader).
   final String? completedBy;
 
-  /// Who the turn was passed on from and why (`away`, `leaving`), and the
-  /// last day of that time away while it is not over (plan 072, thread 6).
-  /// Null from a server that does not send them.
+  /// Who the turn was passed on from and why (`away`, `leaving`; `given` by
+  /// a housemate, or `taken` by whoever holds it now), and the last day of
+  /// that time away while it is not over (plan 072, thread 6). Null from a
+  /// server that does not send them.
   final String? handedFrom;
   final String? handedReason;
   final DateTime? awayEndsOn;
@@ -341,6 +348,78 @@ class ChoreAssignment {
       };
 }
 
+/// One quiet offer to change a chore's plan, from what the household does
+/// (the server's `choreschedule.Offer`): `rhythm` (every [everyDays] days),
+/// `weekday` ([weekday]), `mine` (the reader does it every time) or
+/// `put_away` (nobody has in [quietDays] days). [times] is how often it was
+/// done that way.
+class ChoreOffer {
+  final String kind;
+  final int everyDays;
+  final String weekday;
+  final int times;
+  final int quietDays;
+
+  const ChoreOffer({
+    required this.kind,
+    this.everyDays = 0,
+    this.weekday = '',
+    this.times = 0,
+    this.quietDays = 0,
+  });
+
+  factory ChoreOffer.fromJson(Map<String, dynamic> json) => ChoreOffer(
+        kind: json['kind'] as String? ?? '',
+        everyDays: (json['every_days'] as num?)?.toInt() ?? 0,
+        weekday: json['weekday'] as String? ?? '',
+        times: (json['times'] as num?)?.toInt() ?? 0,
+        quietDays: (json['quiet_days'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind,
+        if (everyDays > 0) 'every_days': everyDays,
+        if (weekday.isNotEmpty) 'weekday': weekday,
+        if (times > 0) 'times': times,
+        if (quietDays > 0) 'quiet_days': quietDays,
+      };
+
+  /// What a yes changes, as the server does it (`choreschedule.AnsweredRule`).
+  UpdateChoreRequest answered(Chore chore, {required String me}) {
+    UpdateChoreRequest plan({
+      String? frequency,
+      int? interval,
+      List<String>? days,
+      List<String>? people,
+      bool? active,
+    }) =>
+        UpdateChoreRequest(
+          frequency: frequency,
+          periodInterval: interval,
+          periodConfig: days,
+          assignmentType: people == null ? null : 'round-robin',
+          assignmentConfig: people,
+          isActive: active,
+          // Left out, these two are cleared.
+          description: chore.description ?? '',
+          category: chore.category ?? '',
+        );
+    final day = chore.frequency == 'weekly' && chore.periodConfig.length == 1
+        ? chore.periodConfig
+        : const <String>[];
+    return switch (kind) {
+      'put_away' => plan(active: false),
+      'mine' => plan(people: [me]),
+      'weekday' => plan(days: [weekday]),
+      _ when everyDays % 7 == 0 =>
+        plan(frequency: 'weekly', interval: everyDays ~/ 7, days: day),
+      _ when everyDays == 30 =>
+        plan(frequency: 'monthly', interval: 1, days: const []),
+      _ => plan(frequency: 'daily', interval: everyDays, days: const []),
+    };
+  }
+}
+
 class CurrentChore {
   final Chore chore;
   final ChoreAssignment? pendingAssignment;
@@ -352,6 +431,14 @@ class CurrentChore {
   /// rotation is deterministic (sequential assignment types).
   final String? nextAssigneeUserId;
 
+  /// The times it was done in the last five weeks, oldest first: by whom, on
+  /// which day. Null from a server that does not tell them; one that does
+  /// also takes "Ben did it" and answers to its [offer]s.
+  final List<({String by, DateTime on})>? marks;
+
+  /// The one change to the household's plan worth offering the reader now.
+  final ChoreOffer? offer;
+
   /// The current turn is still to do: not done, and not skipped (a skip
   /// queued offline marks the cached turn before the server passes it on).
   bool get turnOpen {
@@ -361,6 +448,18 @@ class CurrentChore {
         status != 'skipped';
   }
 
+  /// The same chore with [turn] as the one it is on.
+  CurrentChore withTurn(ChoreAssignment turn) => CurrentChore(
+        chore: chore,
+        pendingAssignment: turn,
+        lastAssignment: lastAssignment,
+        dueStatus: dueStatus,
+        assignedToMe: assignedToMe,
+        nextAssigneeUserId: nextAssigneeUserId,
+        marks: marks,
+        offer: offer,
+      );
+
   const CurrentChore({
     required this.chore,
     this.pendingAssignment,
@@ -368,6 +467,8 @@ class CurrentChore {
     required this.dueStatus,
     required this.assignedToMe,
     this.nextAssigneeUserId,
+    this.marks,
+    this.offer,
   });
 
   factory CurrentChore.fromJson(Map<String, dynamic> json) => CurrentChore(
@@ -385,6 +486,20 @@ class CurrentChore {
         dueStatus: json['due_status'] as String? ?? 'unscheduled',
         assignedToMe: json['assigned_to_me'] as bool? ?? false,
         nextAssigneeUserId: json['next_assignee_user_id'] as String?,
+        marks: switch (json['marks']) {
+          final List<dynamic> marks => [
+              for (final m in marks.whereType<Map>())
+                if ((m['by'], DateTime.tryParse('${m['on']}'))
+                    case (final String by, final DateTime on))
+                  (by: by, on: on),
+            ],
+          _ => null,
+        },
+        offer: switch (json['offer']) {
+          final Map<dynamic, dynamic> offer =>
+            ChoreOffer.fromJson(offer.cast<String, dynamic>()),
+          _ => null,
+        },
       );
 }
 
@@ -451,27 +566,6 @@ class ChoreDetails {
         dueStatus: json['due_status'] as String? ?? 'unscheduled',
         assignedToMe: json['assigned_to_me'] as bool? ?? false,
         nextAssigneeUserId: json['next_assignee_user_id'] as String?,
-      );
-}
-
-class ChoreLoadEntry {
-  final String userId;
-  final int completedCount;
-
-  /// The effort of the chores they did; null from an older server, which
-  /// only counts chores.
-  final int? points;
-
-  const ChoreLoadEntry({
-    required this.userId,
-    required this.completedCount,
-    this.points,
-  });
-
-  factory ChoreLoadEntry.fromJson(Map<String, dynamic> json) => ChoreLoadEntry(
-        userId: json['user_id'] as String,
-        completedCount: json['completed_count'] as int? ?? 0,
-        points: (json['points'] as num?)?.toInt(),
       );
 }
 

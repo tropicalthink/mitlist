@@ -54,9 +54,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonClear => 'Effacer';
 
   @override
-  String get commonSkip => 'Passer';
-
-  @override
   String get commonChange => 'Changer';
 
   @override
@@ -330,19 +327,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreAddAChore => 'Ajouter une tâche';
 
   @override
-  String get choreSectionOverdue => 'En retard';
-
-  @override
-  String get choreSectionToday => 'Aujourd\'hui';
-
-  @override
   String get choreSectionThisWeek => 'Cette semaine';
 
   @override
   String get choreSectionLater => 'Plus tard';
-
-  @override
-  String get choreNothingOnYou => 'Rien pour toi en ce moment';
 
   @override
   String choreDoneSnackbar(String choreTitle) {
@@ -350,57 +338,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get choreDoneRecently => 'Faites récemment';
-
-  @override
-  String get choreLedgerYou => 'Toi';
-
-  @override
   String get choreLedgerSomeone => 'Quelqu\'un';
-
-  @override
-  String choreLedgerDoneBy(String who, String when) {
-    return '$who · $when';
-  }
-
-  @override
-  String get choreLedgerJustNow => 'à l\'instant';
-
-  @override
-  String choreLedgerHoursAgo(int count) {
-    return 'il y a $count h';
-  }
-
-  @override
-  String get choreLedgerYesterday => 'hier';
-
-  @override
-  String choreBackOnDate(String date) {
-    return 'de retour le $date';
-  }
-
-  @override
-  String get choreUpForGrabs => 'À prendre';
-
-  @override
-  String choreDoneBackSnackbar(String choreTitle, String date) {
-    return 'Faite : $choreTitle. De retour le $date';
-  }
-
-  @override
-  String choreDoneNextSnackbar(String choreTitle, String name, String date) {
-    return 'Faite : $choreTitle. Ensuite : $name, $date';
-  }
-
-  @override
-  String choreSkippedSnackbar(String choreTitle) {
-    return 'Passée : $choreTitle';
-  }
-
-  @override
-  String choreSkippedNextSnackbar(String choreTitle, String name) {
-    return 'Passée : $choreTitle. Ensuite : $name';
-  }
 
   @override
   String choreMovedToTomorrowSnackbar(String choreTitle) {
@@ -432,29 +370,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreWhoOrderLabel => 'Ordre';
 
   @override
-  String get choreDetailRhythm => 'Répétition';
-
-  @override
-  String choreLoadSummary(num count, int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count tâches faites',
-      one: '$count tâche faite',
-    );
-    return '$_temp0 au cours des $days derniers jours';
-  }
-
-  @override
   String get choreFailedComplete =>
       'Impossible de terminer la tâche. Réessaie.';
 
   @override
   String get choreFailedUndo =>
       'Impossible d\'annuler la réalisation de la tâche. Réessaie.';
-
-  @override
-  String get choreFailedSkip => 'Impossible de passer la tâche. Réessaie.';
 
   @override
   String get choreFailedUpdateSubtask =>
@@ -468,12 +389,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreCreateListFirst => 'Crée d\'abord une liste de courses.';
 
   @override
-  String get choreAddSuppliesToList => 'Ajouter les fournitures';
-
-  @override
-  String get choreSuppliesAdded => 'Fournitures ajoutées à la liste';
-
-  @override
   String get choreFailedAddSupplies =>
       'Impossible d\'ajouter les fournitures. Réessaie.';
 
@@ -483,21 +398,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreStatusDone => 'Terminée';
-
-  @override
-  String get choreStatusOverdue => 'En retard';
-
-  @override
-  String get choreStatusDueToday => 'À faire aujourd\'hui';
-
-  @override
-  String get choreStatusDueSoon => 'À faire bientôt';
-
-  @override
-  String get choreStatusScheduled => 'Planifiée';
-
-  @override
-  String get choreStatusPending => 'En attente';
 
   @override
   String get choreYourTurn => 'À ton tour';
@@ -510,48 +410,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get choreRefreshFailed =>
       'Actualisation impossible. Voici les tâches enregistrées.';
-
-  @override
-  String get choreYoureClear => 'Rien à faire pour l’instant';
-
-  @override
-  String choreHeroDescSingular(num count) {
-    return '$count tâche t\'attend.';
-  }
-
-  @override
-  String choreHeroDescPlural(num count) {
-    return '$count tâches t\'attendent.';
-  }
-
-  @override
-  String choreMeLabel(num count) {
-    return 'Moi ($count)';
-  }
-
-  @override
-  String choreEveryoneLabel(num count) {
-    return 'Tous ($count)';
-  }
-
-  @override
-  String get choreHowItSplits => 'Répartition';
-
-  @override
-  String choreHouseOverdue(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count tâches en retard à la maison',
-      one: '$count tâche en retard à la maison',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String choreNextInRotation(String name) {
-    return 'ensuite $name';
-  }
 
   @override
   String choreSupplySingular(num count) {
@@ -660,35 +518,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String choreMarkNotDone(String title) {
-    return 'Marquer $title comme non faite';
-  }
-
-  @override
   String choreMarkDone(String title) {
     return 'Marquer $title comme faite';
   }
-
-  @override
-  String choreCarryingShare(num my, num total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: 'Aucune des $total tâches en cours n\'est pour toi',
-      one: 'La seule tâche en cours n\'est pas pour toi',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      my,
-      locale: localeName,
-      other: '$my tâches sur $total en cours sont pour toi',
-      one: '$my tâche sur $total en cours est pour toi',
-      zero: '$_temp0',
-    );
-    return '$_temp1';
-  }
-
-  @override
-  String get choreNothingShare => 'Rien pour toi en ce moment';
 
   @override
   String get choreCreationTitle => 'Ajouter une tâche';
@@ -855,30 +687,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreDaySun => 'Dim';
 
   @override
-  String get choreDetailTitle => 'Détails de la tâche';
-
-  @override
-  String get choreDetailAssignee => 'À qui le tour';
-
-  @override
-  String get choreDetailNextUp => 'Tour suivant';
-
-  @override
-  String get choreDetailDue => 'Échéance';
-
-  @override
-  String get choreDetailTracked => 'Nombre de fois';
-
-  @override
-  String get choreDetailLastDone => 'Dernière fois';
-
-  @override
-  String get choreDetailLastBy => 'Faite par';
-
-  @override
-  String get choreDetailAverage => 'Moyenne';
-
-  @override
   String get choreDetailSubtasks => 'Sous-tâches';
 
   @override
@@ -888,25 +696,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreDetailSupplies => 'Fournitures';
 
   @override
-  String get choreDetailAddSuppliesToList => 'Ajouter les fournitures';
-
-  @override
   String get choreDetailMarkDone => 'Marquer comme faite';
 
   @override
-  String get choreDetailMoveToTomorrow => 'Reporter à demain';
-
-  @override
   String get choreDetailUndoLast => 'Annuler le dernier tour';
-
-  @override
-  String get choreDetailSkipTitle => 'Passer la tâche';
-
-  @override
-  String get choreDetailSkipReason => 'Raison (facultatif)';
-
-  @override
-  String get choreDetailSkipReasonHint => 'Ex. : absent cette semaine';
 
   @override
   String get choreDetailDeleteTitleDialog => 'Supprimer la tâche';
@@ -924,14 +717,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get choreDetailSubtaskMarkDone => 'Marquer la sous-tâche comme faite';
-
-  @override
-  String get choreLoadTitle => 'Qui fait les tâches';
-
-  @override
-  String choreLoadEmpty(num days) {
-    return 'Aucune tâche n\'a été faite ces $days derniers jours. Dès que des tâches seront cochées, la répartition apparaîtra ici.';
-  }
 
   @override
   String get recipeAppBarTitle => 'Cuisine';
@@ -6684,21 +6469,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notifPrefDeviceOffAction => 'Activer';
 
   @override
-  String get choreDetailZone => 'Zone';
-
-  @override
   String get choreZoneAll => 'Toutes les zones';
-
-  @override
-  String choreZoneEmpty(String zone) {
-    return 'Rien dans $zone';
-  }
-
-  @override
-  String get choreZoneEmptyDesc => 'Aucune tâche à faire dans cette zone.';
-
-  @override
-  String get choreZoneShowAll => 'Afficher toutes les zones';
 
   @override
   String get outboxOpAddItemAmount => 'Ajouter une quantité';
@@ -6867,11 +6638,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shortcutChoresToday => 'Tâches du jour';
 
   @override
-  String hubStatsOverdueCount(int count) {
-    return '$count en retard';
-  }
-
-  @override
   String get hubStatsNothingOnYou => 'Rien pour toi';
 
   @override
@@ -6948,23 +6714,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ou commence par l\'une de celles-ci';
 
   @override
-  String choreLedgerDoneFor(String who, String name, String when) {
-    return '$who · pour $name · $when';
-  }
-
-  @override
-  String choreLedgerDoneForYou(String who, String when) {
-    return '$who · pour toi · $when';
-  }
-
-  @override
   String choreGuessedFromName(String what) {
     return 'D’après le nom : $what';
-  }
-
-  @override
-  String choreSplitLine(String people) {
-    return '30 derniers jours : $people';
   }
 
   @override
@@ -6980,40 +6731,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get choreEffortBig => 'Grosse';
 
   @override
-  String choreSplitLinePoints(String people) {
-    return '30 derniers jours, en points : $people';
-  }
-
-  @override
   String choreMorePeople(int count) {
     return '$count de plus';
   }
-
-  @override
-  String choreLoadPoints(int points) {
-    String _temp0 = intl.Intl.pluralLogic(
-      points,
-      locale: localeName,
-      other: '$points points',
-      one: '1 point',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String choreLoadChores(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count tâches',
-      one: '1 tâche',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get choreLoadPointsExplained =>
-      'Les points pèsent chaque tâche selon l’effort : rapide 1, moyenne 2, grosse 3.';
 
   @override
   String get choreAwayMenu => 'Je serai absent…';
@@ -7077,17 +6797,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get needsYouDueToday => 'À faire aujourd\'hui';
-
-  @override
-  String needsYouOverdueDays(num days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days jours de retard',
-      one: '$days jour de retard',
-    );
-    return '$_temp0';
-  }
 
   @override
   String needsYouReminderAt(String time) {
@@ -8215,6 +7924,411 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get choreAnyoneTitle => 'Pour qui peut';
+
+  @override
+  String get choreDoneLatelyTitle => 'Fait récemment';
+
+  @override
+  String get choreComingTitle => 'À venir';
+
+  @override
+  String get choreWhenNeeded => 'Quand il le faut';
+
+  @override
+  String get chorePutAwayTitle => 'Mises de côté';
+
+  @override
+  String get choreNothingToday => 'Rien pour toi aujourd’hui';
+
+  @override
+  String choreNothingTodayNext(String chore, String day) {
+    return 'Ensuite pour toi : $chore, $day';
+  }
+
+  @override
+  String choreLastDoneBy(String name, num days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Par $name il y a $daysString jours',
+      one: 'Par $name hier',
+      zero: 'Par $name aujourd’hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLastDoneByWeeks(String name, num weeks) {
+    final intl.NumberFormat weeksNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String weeksString = weeksNumberFormat.format(weeks);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Par $name il y a $weeksString semaines',
+      one: 'Par $name il y a une semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLastDoneByLong(String name) {
+    return 'Par $name il y a longtemps';
+  }
+
+  @override
+  String choreLastDoneYou(num days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Par toi il y a $daysString jours',
+      one: 'Par toi hier',
+      zero: 'Par toi aujourd’hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLastDoneYouWeeks(num weeks) {
+    final intl.NumberFormat weeksNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String weeksString = weeksNumberFormat.format(weeks);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Par toi il y a $weeksString semaines',
+      one: 'Par toi il y a une semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLastDoneYouLong => 'Par toi il y a longtemps';
+
+  @override
+  String get choreNotDoneYet => 'Pas encore fait';
+
+  @override
+  String get choreWhyAlwaysYou => 'Celle-ci est toujours pour toi.';
+
+  @override
+  String choreWhyAlways(String name) {
+    return 'C’est toujours $name qui la fait.';
+  }
+
+  @override
+  String choreWhyRoundYou(String name) {
+    return 'On tourne. $name l’a fait la dernière fois, c’est donc à toi.';
+  }
+
+  @override
+  String get choreWhyRoundYouPlain => 'On tourne, et c’est à ton tour.';
+
+  @override
+  String choreWhyRound(String name) {
+    return 'On tourne, et c’est au tour de $name.';
+  }
+
+  @override
+  String get choreWhyLeastYou =>
+      'Elle va à qui a eu le moins à faire ces derniers temps. Cette fois, c’est toi.';
+
+  @override
+  String choreWhyLeast(String name) {
+    return 'Elle va à qui a eu le moins à faire ces derniers temps. Cette fois, c’est $name.';
+  }
+
+  @override
+  String get choreWhyLotYou => 'C’est tiré au sort, et c’est tombé sur toi.';
+
+  @override
+  String choreWhyLot(String name) {
+    return 'C’est tiré au sort, et c’est tombé sur $name.';
+  }
+
+  @override
+  String choreWhyGivenYou(String name) {
+    return 'C’était le tour de $name, qui te l’a passé.';
+  }
+
+  @override
+  String choreWhyGiven(String name, String from) {
+    return 'C’était le tour de $from, maintenant c’est celui de $name.';
+  }
+
+  @override
+  String choreWhyTakenYou(String name) {
+    return 'Tu as repris ce tour à $name.';
+  }
+
+  @override
+  String get choreWhyNobody => 'À personne en particulier. Qui a un moment.';
+
+  @override
+  String get choreWhyWaiting =>
+      'Elle attend depuis un moment : elle est pour qui peut.';
+
+  @override
+  String get choreTurnNotToday => 'Pas aujourd’hui ?';
+
+  @override
+  String get choreTurnTomorrow => 'Demain';
+
+  @override
+  String get choreTurnNextTime => 'Pas cette fois';
+
+  @override
+  String choreTurnDidItBy(String name) {
+    return '$name l’a fait';
+  }
+
+  @override
+  String choreTurnTakesBy(String name) {
+    return '$name s’en charge';
+  }
+
+  @override
+  String get choreTurnTake => 'Je m’en charge';
+
+  @override
+  String get choreTurnPlanLabel => 'Rythme';
+
+  @override
+  String get chorePutAwayAction => 'Mettre de côté';
+
+  @override
+  String get choreTakeUpAction => 'La reprendre';
+
+  @override
+  String get chorePutAwayWhy =>
+      'Mise de côté pour l’instant. Ce n’est le tour de personne tant que vous ne la reprenez pas.';
+
+  @override
+  String choreToastGiven(String chore, String name) {
+    return '$chore : $name s’en charge';
+  }
+
+  @override
+  String choreToastTaken(String chore) {
+    return '$chore : tu t’en charges';
+  }
+
+  @override
+  String choreToastMoved(String chore, String day) {
+    return '$chore : $day';
+  }
+
+  @override
+  String choreToastPutAway(String chore) {
+    return '$chore : mise de côté';
+  }
+
+  @override
+  String choreToastTakenUp(String chore) {
+    return '$chore : de retour dans le plan';
+  }
+
+  @override
+  String choreToastDoneBy(String chore, String name) {
+    return '$chore : fait par $name';
+  }
+
+  @override
+  String get choreSuppliesRunOut =>
+      'Il manque quelque chose ? Touche-le et il est sur la liste.';
+
+  @override
+  String choreSupplyAdded(String supply, String list) {
+    return '$supply est sur $list';
+  }
+
+  @override
+  String chorePiledUp(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tâches attendent depuis un moment.',
+      one: '1 tâche attend depuis un moment.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreStartAgain => 'Repartir d’aujourd’hui';
+
+  @override
+  String get choreStartedAgain => 'Réparties sur les prochains jours';
+
+  @override
+  String choreOfferRhythm(String chore, num days) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          '$chore : fait à peu près tous les $daysString jours ces temps-ci.',
+      one: '$chore : fait à peu près tous les jours ces temps-ci.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreOfferWeekday(String chore, String day, num times) {
+    final intl.NumberFormat timesNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String timesString = timesNumberFormat.format(times);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$chore : fait un $day les $timesString dernières fois.',
+      one: '$chore : fait un $day la dernière fois.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreOfferWeekdayYes(String day) {
+    return 'La passer au $day';
+  }
+
+  @override
+  String choreOfferMine(String chore, num times) {
+    final intl.NumberFormat timesNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String timesString = timesNumberFormat.format(times);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$chore : tu l’as fait les $timesString dernières fois.',
+      one: '$chore : tu l’as fait la dernière fois.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreOfferMineYes => 'Toujours moi';
+
+  @override
+  String choreOfferPutAway(String chore, num weeks) {
+    final intl.NumberFormat weeksNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String weeksString = weeksNumberFormat.format(weeks);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$chore : personne n’en a eu besoin depuis $weeksString semaines.',
+      one: '$chore : personne n’en a eu besoin depuis une semaine.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreOfferNo => 'Laisser comme ça';
+
+  @override
+  String choreOfferTaken(String chore) {
+    return '$chore : rythme modifié';
+  }
+
+  @override
+  String get choreWeeksTitle => 'Les quatre dernières semaines';
+
+  @override
+  String get choreWeeksThis => 'Cette semaine';
+
+  @override
+  String get choreWeeksEmpty =>
+      'Rien pour l’instant. Ce qui est fait s’affiche ici, avec qui l’a fait.';
+
+  @override
+  String get choreHowOften => 'Fréquence';
+
+  @override
+  String get choreOtherRhythm => 'Autre rythme';
+
+  @override
+  String get choreWhichDay => 'Jour';
+
+  @override
+  String get choreCollectionDay => 'Collecte le';
+
+  @override
+  String choreDidTimes(String chore, num times) {
+    final intl.NumberFormat timesNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String timesString = timesNumberFormat.format(times);
+
+    return '$chore ×$timesString';
+  }
+
+  @override
+  String choreWhyGivenAway(String name) {
+    return 'C’était ton tour, maintenant c’est celui de $name.';
+  }
+
+  @override
+  String choreAxisWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'il y a $weeks sem.',
+      one: 'il y a 1 sem.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreAxisToday => 'aujourd’hui';
+
+  @override
+  String choreShowAll(int count) {
+    return 'Tout afficher ($count)';
+  }
+
+  @override
+  String get choreTurnOtherDay => 'Un autre jour ?';
+
+  @override
+  String get choreAroundTitle => 'Dans la maison';
+
+  @override
+  String get choreGiveTo => 'Passer le tour à';
+
+  @override
+  String get choreDoneByOther => 'Déjà fait par';
 
   @override
   String get expenseEditTitle => 'Modifier la dépense';
@@ -9773,21 +9887,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String momentTickedBy(String item, String name) {
     return '$item, coché par $name';
-  }
-
-  @override
-  String momentChoreNext(String name, String day) {
-    return 'Ensuite : $name, $day';
-  }
-
-  @override
-  String momentChoreNextYou(String day) {
-    return 'Ensuite : toi, $day';
-  }
-
-  @override
-  String momentChoreNextDay(String day) {
-    return 'La prochaine fois : $day';
   }
 
   @override

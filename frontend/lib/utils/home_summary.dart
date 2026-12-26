@@ -5,14 +5,16 @@ import '../models/finance_models.dart';
 import '../models/list_models.dart';
 import '../models/pinwall_models.dart';
 import 'calendar_days.dart';
+import 'chore_day.dart';
 
 // What Home summarises for the signed-in member, computed from the household's
 // cached data. Needs you, its count tiles, the board's index card and the nav
 // badge all count through these, so no two surfaces disagree.
 
-/// The caller's open chores due today, and overdue ones (oldest first).
-/// Chores on someone else's turn are not on the caller, nor paused ones
-/// (the Chores tab leaves those out too).
+/// The caller's open chores due today, and the ones from the days before
+/// (oldest first), as the Chores tab has them under "Your turn": not
+/// somebody else's turn, nor a chore put away, nor one that has waited so
+/// long that it is for whoever gets to it.
 ({List<CurrentChore> overdue, List<CurrentChore> dueToday}) choresOnMe(
   Iterable<CurrentChore> chores,
   DateTime now,
@@ -25,7 +27,7 @@ import 'calendar_days.dart';
   final dueToday = <CurrentChore>[];
   for (final c in chores) {
     final due = c.pendingAssignment?.dueDate;
-    if (!c.chore.isActive || !c.assignedToMe || due == null || !c.turnOpen) {
+    if (due == null || !c.turnOpen || chorePlaceOf(c, now) != ChorePlace.yours) {
       continue;
     }
     if (due.isBefore(today)) {

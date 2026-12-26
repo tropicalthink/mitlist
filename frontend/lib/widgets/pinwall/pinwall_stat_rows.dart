@@ -208,22 +208,17 @@ class PinwallChoresStatRow extends ConsumerWidget {
       chores.valueOrNull ?? const <CurrentChore>[],
       DateTime.now(),
     );
-    final overdue = mine.overdue.length;
-    final due = mine.dueToday.length;
+    final due = mine.overdue.length + mine.dueToday.length;
 
     final theme = Theme.of(context).colorScheme;
-    final accent = overdue > 0
-        ? theme.error
-        : (due > 0 ? theme.secondary : theme.tertiary);
+    final accent = due > 0 ? theme.secondary : theme.tertiary;
 
     return PinwallStatRow(
       style: style,
       icon: Icons.cleaning_services_outlined,
       label: l10n.hubStatsChores,
-      value: '${overdue + due}',
-      subtitle: overdue > 0
-          ? l10n.hubStatsOverdueCount(overdue)
-          : (due > 0 ? l10n.hubStatsDue : l10n.hubStatsNothingOnYou),
+      value: '$due',
+      subtitle: due > 0 ? l10n.hubStatsDue : l10n.hubStatsNothingOnYou,
       accent: accent,
       ink: ink,
       muted: muted,
