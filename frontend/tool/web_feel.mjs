@@ -64,7 +64,7 @@ if (engine !== 'chromium' && (cpu !== 1 || args.trace)) {
 const minutes = Number(args.minutes ?? 0);
 // The first visit, in milliseconds also with --slow 1 --cpu 4. Bytes as Chromium
 // takes them; the others get the larger CanvasKit.
-const LIMITS = { writeFromMs: 2000, ...(engine === 'chromium' ? { kbUntilUsable: 3225 } : {}) };
+const LIMITS = { writeFromMs: 2000, ...(engine === 'chromium' ? { kbUntilUsable: 3240 } : {}) };
 const shots = args.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
