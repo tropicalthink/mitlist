@@ -4,7 +4,7 @@
 //
 //   node tool/web_feel.mjs --base http://127.0.0.1:8141 [--slow 1] [--cpu 4] \
 //     [--minutes 10] [--json out.json] [--shots dir] [--line 1] [--trace 1] \
-//     [--engine webkit|firefox]
+//     [--engine webkit|firefox] [--hold 1]
 //
 // --engine runs it in Safari's engine or in Firefox as Playwright builds them
 // (see the top of first_visit_journey.mjs); --cpu, --trace and the memory are
@@ -16,6 +16,9 @@
 // processor four times slower, --minutes how long to keep using the app before
 // the memory is read (0: not at all), --line 1 prints what each visit had on
 // the line until it was usable.
+//
+// --hold 1 ends with an error when the first visit is over LIMITS: a limit is
+// lowered when the app got better, never raised to let a change through.
 //
 // "a list to write on" is the first list the page draws itself, "usable" the
 // app in its place.
@@ -59,6 +62,9 @@ if (engine !== 'chromium' && (cpu !== 1 || args.trace)) {
   process.exit(2);
 }
 const minutes = Number(args.minutes ?? 0);
+// The first visit, in milliseconds also with --slow 1 --cpu 4. Bytes as Chromium
+// takes them; the others get the larger CanvasKit.
+const LIMITS = { writeFromMs: 2000, ...(engine === 'chromium' ? { kbUntilUsable: 3225 } : {}) };
 const shots = args.shots;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -725,5 +731,12 @@ try {
 } finally {
   if (args.json) fs.writeFileSync(args.json, JSON.stringify(out, null, 1));
   await stop();
+}
+if (args.hold && out.visits[0]) {
+  const first = out.visits[0];
+  const over = Object.entries(LIMITS).filter(([what, most]) => !(first[what] > 0 && first[what] <= most));
+  console.log(over.length ? 'OVER THE LIMIT: ' + over.map(([what, most]) => what + ' ' + first[what] + ', at most ' + most).join('; ') : 'HELD');
+  if (over.length) process.exit(1);
+  if (args.only === 'first') process.exit(0);
 }
 process.exit(failed ? 1 : 0);
