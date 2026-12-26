@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -125,4 +126,35 @@ func TestChoreThanks(t *testing.T) {
 	w.as(w.bob).send(t, http.MethodPut, path, nil, http.StatusConflict)
 	w.post(t, "/api/v1/chores/"+chore.ID.String()+"/complete")
 	assert.Empty(t, thanks(), "thanks for a turn taken back went with it")
+}
+
+// The one read of the household's chores carries what the note says and no
+// more: a chore without subtasks says so, and a time done long ago is told
+// without its turn.
+func TestChorePlan_CarriesTheNote(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	bath := w.createChore(t, map[string]any{"name": "Bathroom", "frequency": "daily", "assignment_type": "round-robin"})
+	w.createChore(t, map[string]any{"name": "Bins", "frequency": "daily", "assignment_type": "round-robin"})
+	part := w.subtasks(t, bath, "Sink", "Floor")
+	w.post(t, "/api/v1/chores/"+bath.ID.String()+"/complete")
+	_, err := testDB.Exec(context.Background(), `UPDATE chore_completions SET completed_at = NOW() - INTERVAL '20 days' WHERE assignment_id IN (SELECT id FROM chore_assignments WHERE chore_id = $1)`, bath.ID)
+	require.NoError(t, err)
+	w.post(t, "/api/v1/chores/"+bath.ID.String()+"/complete")
+	w.tick(t, part["Floor"], true)
+
+	plan := w.plan(t, "plan")
+	assert.NotNil(t, plan["Bins"].Subtasks)
+	assert.Empty(t, plan["Bins"].Subtasks)
+	parts := plan["Bathroom"].Subtasks
+	require.Len(t, parts, 2)
+	assert.Equal(t, "Sink", parts[0].Title)
+	assert.False(t, parts[0].Completed)
+	assert.True(t, parts[1].Completed)
+	assert.NotNil(t, parts[1].TickedBy)
+	assert.WithinDuration(t, time.Now(), *parts[1].TickedAt, time.Minute)
+	marks := plan["Bathroom"].Marks
+	require.Len(t, marks, 2)
+	assert.Equal(t, uuid.Nil, marks[0].ID)
+	assert.NotEqual(t, uuid.Nil, marks[1].ID)
+	assert.Nil(t, w.plan(t, "")["Bins"].Subtasks, "nobody asked")
 }

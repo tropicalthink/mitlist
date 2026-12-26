@@ -364,14 +364,21 @@ func (s *ChoreService) currentChores(ctx context.Context, user *models.User, gro
 	s.fillNextAssignees(ctx, groupID, current, order, now)
 	if plan {
 		tellPlan(current, user.ID, past, order, household, now)
-		parts := map[uuid.UUID][]models.ChoreSubtask{}
+		parts, news := map[uuid.UUID][]models.ChorePart{}, now.AddDate(0, 0, -thanksDays).Format(time.DateOnly)
 		for _, part := range subtasks {
-			parts[part.ChoreID] = append(parts[part.ChoreID], part)
+			parts[part.ChoreID] = append(parts[part.ChoreID], models.ChorePart{
+				ID: part.ID, Title: part.Title, Completed: part.Completed, TickedBy: part.TickedBy, TickedAt: part.TickedAt,
+			})
 		}
 		for i := range current {
-			current[i].Subtasks = parts[current[i].Chore.ID]
+			// None is said too: an app tells it from a server without them.
+			current[i].Subtasks = append([]models.ChorePart{}, parts[current[i].Chore.ID]...)
 			for j := range current[i].Marks {
-				current[i].Marks[j].Thanks = thanks[current[i].Marks[j].ID]
+				mark := &current[i].Marks[j]
+				mark.Thanks = thanks[mark.ID]
+				if mark.On < news {
+					mark.ID = uuid.Nil
+				}
 			}
 		}
 	}
@@ -392,6 +399,10 @@ func oneOffDone(c *models.CurrentChore) *time.Time {
 	}
 	return c.LastAssignment.CompletedAt
 }
+
+// thanksDays is how long a done turn is news one says thanks for. The ids of
+// older ones would make up most of a big household's answer.
+const thanksDays = 14
 
 // marksDays is how far back the app is told who did what: four weeks and the
 // days of the week begun.
