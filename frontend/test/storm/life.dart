@@ -688,7 +688,10 @@ class Life extends Surroundings {
     } else if (status >= 400 &&
         options.method != 'GET' &&
         path != '/reads' &&
-        !const {401, 408, 429, 503}.contains(status)) {
+        !const {401, 408, 429, 503}.contains(status) &&
+        // The other tab is sending the same change: not refused, asked to
+        // wait. The app sends it again and gets the answer of the first.
+        !(status == 409 && said().contains('still processing'))) {
       note('  ${run.label}: $what was refused, $status ${said()}');
       _refusals.add(Refusal(run, what, sent, status, said()));
     }
@@ -2442,6 +2445,12 @@ class Life extends Surroundings {
   /// server's rows.
   Future<List<Shown>?> _screensAgree() async {
     final patience = Patience(this, const Duration(seconds: 15));
+    // What the server has is read once a person, and again when a phone has
+    // asked for something since, or a while has passed: read for every look,
+    // it used up the thousand questions a person may ask at once.
+    final read = <Person, List<Shown>>{};
+    final age = Stopwatch()..start();
+    var seen = moves;
     for (var looks = 1;; looks++) {
       final differences = <String>[];
       List<Shown>? truth;
@@ -2450,8 +2459,13 @@ class Life extends Surroundings {
         // here people pull to refresh.
         await Future.wait([for (final s in seats) s.readAll()]);
       }
+      if (old || moves != seen || age.elapsed > const Duration(seconds: 3)) {
+        read.clear();
+        age.reset();
+        seen = moves;
+      }
       for (final s in seats) {
-        final server = await held(s.person);
+        final server = read[s.person] ??= await held(s.person);
         truth ??= server;
         final has = _byKind(server),
             shows = _byKind([
