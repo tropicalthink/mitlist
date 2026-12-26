@@ -49,6 +49,7 @@
  1 GET /chores/{id}/assignments
  2 POST /chores/{id}/complete
  1 GET /chores/{id}/details
+ 2 POST /chores/{id}/offer
  2 PATCH /chores/{id}/pending
  2 POST /chores/{id}/rotate
  2 POST /chores/{id}/skip

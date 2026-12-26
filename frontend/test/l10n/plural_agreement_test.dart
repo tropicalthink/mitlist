@@ -17,14 +17,11 @@ typedef _Render = String Function(AppLocalizations l, int n);
 final Map<String, _Render> _plurals = {
   'commonMember': (l, n) => l.commonMember(n),
   'commonItemCount': (l, n) => l.commonItemCount(n),
-  'choreLoadSummary': (l, n) => l.choreLoadSummary(n, n),
-  'choreHouseOverdue': (l, n) => l.choreHouseOverdue(n),
   'choreEveryHours': (l, n) => l.choreEveryHours(n),
   'choreEveryDays': (l, n) => l.choreEveryDays(n),
   'choreEveryWeeks': (l, n) => l.choreEveryWeeks(n),
   'choreEveryMonths': (l, n) => l.choreEveryMonths(n),
   'choreEveryYears': (l, n) => l.choreEveryYears(n),
-  'choreCarryingShare': (l, n) => l.choreCarryingShare(n, n),
   'recipeCountLabel': (l, n) => l.recipeCountLabel(n, n),
   'recipeServesLabel': (l, n) => l.recipeServesLabel(n),
   'recipeAddMissingAdded': (l, n) => l.recipeAddMissingAdded(n),
@@ -71,10 +68,8 @@ final Map<String, _Render> _plurals = {
   'recipeQuickCookbooksDesc': (l, n) => l.recipeQuickCookbooksDesc(n),
   'recipeQuickMealPlanDesc': (l, n) => l.recipeQuickMealPlanDesc(n),
   'cookbookAddRecipesSubmit': (l, n) => l.cookbookAddRecipesSubmit(n),
-  'hubStatsOverdueCount': (l, n) => l.hubStatsOverdueCount(n),
   'hubStatsItemsLeft': (l, n) => l.hubStatsItemsLeft(n),
   'hubStatsItemsLeftLabel': (l, n) => l.hubStatsItemsLeftLabel(n),
-  'needsYouOverdueDays': (l, n) => l.needsYouOverdueDays(n),
   'welcomeInviteTo': (l, n) => l.welcomeInviteTo('X', n),
   'widgetsPageSampleDue': (l, n) => l.widgetsPageSampleDue(n),
   'listUndoRestoredItems': (l, n) => l.listUndoRestoredItems(n),
@@ -89,38 +84,22 @@ final Map<String, _Render> _plurals = {
 
 /// The counts on the main screens.
 final Map<String, _Render> _main = {
-  'choreCarryingShare4': (l, n) => l.choreCarryingShare(n, 7),
-  'choreHouseOverdue': (l, n) => l.choreHouseOverdue(n),
   'hubStatsItemsLeft': (l, n) => l.hubStatsItemsLeft(n),
   'listOpenCount': (l, n) => l.listOpenCount(n),
   'commonItemCount': (l, n) => l.commonItemCount(n),
   'commonMember': (l, n) => l.commonMember(n),
   'expenseOpenBalances': (l, n) => l.expenseOpenBalances(n),
   'expenseSuggestedPayments': (l, n) => l.expenseSuggestedPayments(n),
-  'needsYouOverdueDays': (l, n) => l.needsYouOverdueDays(n),
   'calendarDayEvents': (l, n) => l.calendarDayEvents(n),
   'offlineBannerSyncingCount': (l, n) => l.offlineBannerSyncingCount(n),
   'offlineBannerFailedCount': (l, n) => l.offlineBannerFailedCount(n),
   'offlineBannerConflictCount': (l, n) => l.offlineBannerConflictCount(n),
-  'hubStatsOverdueCount': (l, n) => l.hubStatsOverdueCount(n),
   'recipeServesLabel': (l, n) => l.recipeServesLabel(n),
 };
 
 /// Reviewed renderings at 0, 1, 2 and 5.
 const Map<String, Map<String, List<String>>> _reviewed = {
   'en': {
-    'choreCarryingShare4': [
-      'None of the 7 open chores are yours',
-      '1 of 7 open chores is yours',
-      '2 of 7 open chores are yours',
-      '5 of 7 open chores are yours',
-    ],
-    'choreHouseOverdue': [
-      '0 chores overdue in the house',
-      '1 chore overdue in the house',
-      '2 chores overdue in the house',
-      '5 chores overdue in the house',
-    ],
     'hubStatsItemsLeft': [
       '0 items left',
       '1 item left',
@@ -157,12 +136,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 suggested payments to settle up',
       '5 suggested payments to settle up',
     ],
-    'needsYouOverdueDays': [
-      '0 days overdue',
-      '1 day overdue',
-      '2 days overdue',
-      '5 days overdue',
-    ],
     'calendarDayEvents': [
       '0 events',
       '1 event',
@@ -187,12 +160,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 things were changed twice. Choose what stays.',
       '5 things were changed twice. Choose what stays.',
     ],
-    'hubStatsOverdueCount': [
-      '0 overdue',
-      '1 overdue',
-      '2 overdue',
-      '5 overdue',
-    ],
     'recipeServesLabel': [
       'Serves 0',
       'Serves 1',
@@ -201,18 +168,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
     ],
   },
   'de': {
-    'choreCarryingShare4': [
-      'Keine der 7 offenen Aufgaben ist deine',
-      '1 von 7 offenen Aufgaben ist deine',
-      '2 von 7 offenen Aufgaben sind deine',
-      '5 von 7 offenen Aufgaben sind deine',
-    ],
-    'choreHouseOverdue': [
-      '0 Aufgaben im Haushalt überfällig',
-      '1 Aufgabe im Haushalt überfällig',
-      '2 Aufgaben im Haushalt überfällig',
-      '5 Aufgaben im Haushalt überfällig',
-    ],
     'hubStatsItemsLeft': [
       '0 Einträge offen',
       '1 Eintrag offen',
@@ -249,12 +204,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 vorgeschlagene Zahlungen zum Ausgleichen',
       '5 vorgeschlagene Zahlungen zum Ausgleichen',
     ],
-    'needsYouOverdueDays': [
-      '0 Tage überfällig',
-      '1 Tag überfällig',
-      '2 Tage überfällig',
-      '5 Tage überfällig',
-    ],
     'calendarDayEvents': [
       '0 Termine',
       '1 Termin',
@@ -279,12 +228,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 Einträge zweimal geändert. Was soll bleiben?',
       '5 Einträge zweimal geändert. Was soll bleiben?',
     ],
-    'hubStatsOverdueCount': [
-      '0 überfällig',
-      '1 überfällig',
-      '2 überfällig',
-      '5 überfällig',
-    ],
     'recipeServesLabel': [
       'Für 0 Portionen',
       'Für 1 Portion',
@@ -293,18 +236,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
     ],
   },
   'fr': {
-    'choreCarryingShare4': [
-      'Aucune des 7 tâches en cours n\'est pour toi',
-      '1 tâche sur 7 en cours est pour toi',
-      '2 tâches sur 7 en cours sont pour toi',
-      '5 tâches sur 7 en cours sont pour toi',
-    ],
-    'choreHouseOverdue': [
-      '0 tâche en retard à la maison',
-      '1 tâche en retard à la maison',
-      '2 tâches en retard à la maison',
-      '5 tâches en retard à la maison',
-    ],
     'hubStatsItemsLeft': [
       '0 élément restant',
       '1 élément restant',
@@ -341,12 +272,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 paiements suggérés pour tout régler',
       '5 paiements suggérés pour tout régler',
     ],
-    'needsYouOverdueDays': [
-      '0 jour de retard',
-      '1 jour de retard',
-      '2 jours de retard',
-      '5 jours de retard',
-    ],
     'calendarDayEvents': [
       '0 événement',
       '1 événement',
@@ -371,12 +296,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 éléments modifiés deux fois. Choisis ce qui reste.',
       '5 éléments modifiés deux fois. Choisis ce qui reste.',
     ],
-    'hubStatsOverdueCount': [
-      '0 en retard',
-      '1 en retard',
-      '2 en retard',
-      '5 en retard',
-    ],
     'recipeServesLabel': [
       'Pour 0 pers.',
       'Pour 1 pers.',
@@ -385,18 +304,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
     ],
   },
   'es': {
-    'choreCarryingShare4': [
-      'Ninguna de las 7 tareas pendientes es tuya',
-      '1 de 7 tareas pendientes es tuya',
-      '2 de 7 tareas pendientes son tuyas',
-      '5 de 7 tareas pendientes son tuyas',
-    ],
-    'choreHouseOverdue': [
-      '0 tareas atrasadas en casa',
-      '1 tarea atrasada en casa',
-      '2 tareas atrasadas en casa',
-      '5 tareas atrasadas en casa',
-    ],
     'hubStatsItemsLeft': [
       'Quedan 0 artículos',
       'Queda 1 artículo',
@@ -433,12 +340,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 pagos sugeridos para saldar cuentas',
       '5 pagos sugeridos para saldar cuentas',
     ],
-    'needsYouOverdueDays': [
-      '0 días de retraso',
-      '1 día de retraso',
-      '2 días de retraso',
-      '5 días de retraso',
-    ],
     'calendarDayEvents': [
       '0 eventos',
       '1 evento',
@@ -463,12 +364,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 cosas cambiaron dos veces. Elige cuáles se quedan.',
       '5 cosas cambiaron dos veces. Elige cuáles se quedan.',
     ],
-    'hubStatsOverdueCount': [
-      '0 atrasadas',
-      '1 atrasada',
-      '2 atrasadas',
-      '5 atrasadas',
-    ],
     'recipeServesLabel': [
       'Para 0',
       'Para 1',
@@ -477,18 +372,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
     ],
   },
   'nl': {
-    'choreCarryingShare4': [
-      'Geen van de 7 open klusjes is van jou',
-      '1 van de 7 open klusjes is van jou',
-      '2 van de 7 open klusjes zijn van jou',
-      '5 van de 7 open klusjes zijn van jou',
-    ],
-    'choreHouseOverdue': [
-      '0 klusjes te laat in huis',
-      '1 klusje te laat in huis',
-      '2 klusjes te laat in huis',
-      '5 klusjes te laat in huis',
-    ],
     'hubStatsItemsLeft': [
       'Nog 0 items',
       'Nog 1 item',
@@ -525,12 +408,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '2 voorgestelde betalingen om alles te verrekenen',
       '5 voorgestelde betalingen om alles te verrekenen',
     ],
-    'needsYouOverdueDays': [
-      '0 dagen te laat',
-      '1 dag te laat',
-      '2 dagen te laat',
-      '5 dagen te laat',
-    ],
     'calendarDayEvents': [
       '0 afspraken',
       '1 afspraak',
@@ -554,12 +431,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '1 ding is twee keer gewijzigd. Kies wat blijft.',
       '2 dingen zijn twee keer gewijzigd. Kies wat blijft.',
       '5 dingen zijn twee keer gewijzigd. Kies wat blijft.',
-    ],
-    'hubStatsOverdueCount': [
-      '0 te laat',
-      '1 te laat',
-      '2 te laat',
-      '5 te laat',
     ],
     'recipeServesLabel': [
       'Voor 0 personen',

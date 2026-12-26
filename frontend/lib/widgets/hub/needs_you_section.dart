@@ -33,7 +33,8 @@ import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
-import '../../utils/calendar_days.dart';
+import '../../utils/chore_day.dart';
+import '../../utils/chore_words.dart';
 import '../../moments/moment_director.dart';
 import '../../utils/meal_entry_label.dart';
 import '../../services/first_home.dart';
@@ -189,17 +190,24 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final rows = <_RowData>[];
 
     final mine = choresOnMe(chores.value!, now);
-    for (final c in [...mine.overdue, ...mine.dueToday].take(_maxChoreRows)) {
-      final due = c.pendingAssignment!.dueDate!.toLocal();
-      final daysLate = daysBetween(due, today);
+    final onMe = [...mine.overdue, ...mine.dueToday];
+    final people = onMe.isEmpty
+        ? ChorePeople.none
+        : ChorePeople.of(
+            ref.watch(boardMembersProvider(_groupId)).valueOrNull ?? const [],
+            me: userId,
+          );
+    for (final c in onMe.take(_maxChoreRows)) {
+      final last = choreLastDone(c, me: userId ?? '');
       rows.add(_RowData(
         id: 'chore:${c.chore.id}',
         kind: l10n.needsYouKindChore,
-        accent: daysLate > 0 ? scheme.error : scheme.secondary,
+        accent: scheme.secondary,
         title: c.chore.name,
-        detail: daysLate > 0
-            ? l10n.needsYouOverdueDays(daysLate)
-            : l10n.needsYouDueToday,
+        // As on the Chores tab: who did it last, not how late it is.
+        detail: last == null
+            ? l10n.needsYouDueToday
+            : choreLastWords(l10n, last, people, now: now),
         action: l10n.commonDone,
         onAction: () => _complete(c),
         onTap: () => context.goNamed('chores'),

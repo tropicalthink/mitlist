@@ -13,7 +13,7 @@ void main() {
 
   testWidgets('a housemate leaving soon is said with the day', (tester) async {
     final last = today.add(const Duration(days: 3));
-    await h.pump(tester, chores: chores, load: const [], moreMembers: [
+    await h.pump(tester, chores: chores, moreMembers: [
       GroupMemberProfile(
           userId: 'lea',
           displayName: 'Lea Brandt',
@@ -28,7 +28,7 @@ void main() {
   });
 
   testWidgets('a last day weeks away is not mentioned yet', (tester) async {
-    await h.pump(tester, chores: chores, load: const [], moreMembers: [
+    await h.pump(tester, chores: chores, moreMembers: [
       GroupMemberProfile(
           userId: 'lea',
           displayName: 'Lea Brandt',

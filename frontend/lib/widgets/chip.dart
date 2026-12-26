@@ -11,6 +11,7 @@ class AppChip extends StatelessWidget {
     this.onSelected,
     this.onLongPress,
     this.leading,
+    this.leadingSize = MitlistSpacing.space4,
     this.semanticLabel,
     this.semanticHint,
   });
@@ -23,6 +24,9 @@ class AppChip extends StatelessWidget {
   /// this zone) that shouldn't take a permanent × on every chip.
   final VoidCallback? onLongPress;
   final Widget? leading;
+
+  /// How much room [leading] has: an icon's, or a person's badge.
+  final double leadingSize;
 
   /// What a screen reader calls it when [label] alone does not say what a tap
   /// does ("Remove Bathroom").
@@ -39,6 +43,8 @@ class AppChip extends StatelessWidget {
 
     final body = Container(
       height: MitlistSpacing.space11,
+      // "Mo" is as easy to hit as "Monday".
+      constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.space3),
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -53,16 +59,17 @@ class AppChip extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (leading != null) ...[
             SizedBox(
-              width: MitlistSpacing.space4,
-              height: MitlistSpacing.space4,
+              width: leadingSize,
+              height: leadingSize,
               child: Center(
                 child: IconTheme(
                   data: IconThemeData(
                     color: foregroundColor,
-                    size: MitlistSpacing.space4,
+                    size: leadingSize,
                   ),
                   child: leading!,
                 ),

@@ -130,7 +130,7 @@ class ChoreService {
         'offset': offset,
         'due_soon_days': dueSoonDays,
         // Who a turn was passed on from (plan 072, thread 6).
-        'include': 'handoffs',
+        'include': 'handoffs,plan',
       });
       final data = r.data;
       if (data is! List) return [];
@@ -139,28 +139,6 @@ class ChoreService {
           .toList();
     } on DioException catch (e) {
       _logger.e('List current chores failed: ${e.response?.data}');
-      throw apiException(e);
-    }
-  }
-
-  Future<List<ChoreLoadEntry>> getChoreLoad(
-    String groupId, {
-    int days = 30,
-  }) async {
-    ensureValidGroupId(groupId);
-    try {
-      final r = await _dio.get('/chores/load', queryParameters: {
-        'group_id': groupId,
-        'days': days,
-      });
-      final data = r.data;
-      if (data is! List) return [];
-      return data
-          .map((j) =>
-              ChoreLoadEntry.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    } on DioException catch (e) {
-      _logger.e('Get chore load failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
@@ -230,9 +208,12 @@ class ChoreService {
   /// [completedAt] is when it was done, for a tap sent later: the server
   /// dates it then and counts the next turn from then. Both go as query
   /// parameters, which a server that predates them ignores (an unknown body
-  /// field is refused).
+  /// field is refused). So does [doneBy], when a housemate did it: an older
+  /// server would say it was the reader, so it is only asked for where
+  /// [CurrentChore.marks] shows that the server knows.
   Future<void> completeChore(String id,
       {String? notes,
+      String? doneBy,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
@@ -242,11 +223,31 @@ class ChoreService {
             if (completedAt != null)
               'completed_at': completedAt.toUtc().toIso8601String(),
             if (assignmentId != null) 'assignment_id': assignmentId,
+            if (doneBy != null) 'done_by': doneBy,
           },
           data: CompleteChoreRequest(notes: notes).toJson(),
           options: outboxOptions(idempotencyKey));
     } on DioException catch (e) {
       _logger.e('Complete chore failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Answers one of the server's offers about a chore's plan: a yes changes
+  /// it, a no is kept and it is not offered again.
+  Future<void> answerOffer(String id, ChoreOffer offer,
+      {required bool yes, String? idempotencyKey}) async {
+    try {
+      await _dio.post('/chores/$id/offer',
+          data: {
+            'kind': offer.kind,
+            if (offer.everyDays > 0) 'every_days': offer.everyDays,
+            if (offer.weekday.isNotEmpty) 'weekday': offer.weekday,
+            'yes': yes,
+          },
+          options: outboxOptions(idempotencyKey));
+    } on DioException catch (e) {
+      _logger.e('Answer chore offer failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

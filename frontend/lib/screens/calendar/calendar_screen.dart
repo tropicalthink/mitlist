@@ -46,7 +46,9 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../money/receipt_scan.dart';
 import '../../sheets/chore_creation_sheet.dart';
-import '../../sheets/chore_detail_sheet.dart';
+import '../../sheets/chore_turn_sheet.dart';
+import '../../utils/chore_turn.dart';
+import '../../utils/chore_words.dart';
 import '../../sheets/create_household_sheet.dart';
 
 import '../../widgets/app_toast.dart';
@@ -170,7 +172,6 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  bool _isSaving = false;
   CalendarView _viewMode = CalendarView.week;
 
   // Navigation anchors. `_weekAnchor` is any day in the viewed week; the actual
@@ -1572,20 +1573,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _showEventDetail(BuildContext context, CalendarEvent event) {
-    final l10n = AppLocalizations.of(context)!;
     switch (event.type) {
       case CalendarEventType.chore:
-        if (event.chore != null) {
-          ChoreDetailSheet.show(
-            context,
-            choreId: event.chore!.choreId,
-            title:
-                event.title.isNotEmpty ? event.title : l10n.calendarEventChore,
-            statusLabel: event.chore!.status,
-            assignee: '',
-            dueDate: event.date,
-            onDelete: () => _deleteChore(event.chore!.choreId, event.groupId),
-          );
+        if (event.chore case final chore?) {
+          unawaited(_openChore(chore.choreId, event.groupId));
         }
       // Routes inside the shell: the calendar sits over it, and a push from
       // here would build a second shell (test/structure/no_push_tab_roots).
@@ -1619,29 +1610,27 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     }
   }
 
-  /// Runs once the detail sheet has already confirmed the delete with the
-  /// user, so it closes the sheet and deletes without asking again. The
-  /// delete is queued (it works offline); the calendar drops the chore's
-  /// events while it waits, see `CalendarRepository`.
-  Future<void> _deleteChore(String choreId, String groupId) async {
-    if (_isSaving) return;
-    _isSaving = true;
-    Navigator.of(context).pop();
-    try {
-      final repo = await ref.read(choreRepositoryProvider.future);
-      await repo.deleteOfflineFirst(choreId, groupId: groupId);
-      // Refetch the affected range(s). Invalidating the whole family is simple
-      // and correct — the visible range reloads, others drop their cache.
-      ref.invalidate(calendarEventsProvider);
-      // Done (plan 072): the chore leaves the day; no toast repeats it.
-      if (mounted) MomentDirector.of(context).contact();
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      _isSaving = false;
-    }
+  /// The chore's turn, as on the Chores tab. A chore this device does not
+  /// know (yet) opens the tab itself.
+  Future<void> _openChore(String choreId, String groupId) async {
+    final repo = await ref.read(choreRepositoryProvider.future);
+    final chore = await repo.getCachedChore(groupId, choreId);
+    final members = await ref
+        .read(boardMembersProvider(groupId).future)
+        .onError((_, __) => const []);
+    if (!mounted) return;
+    if (chore == null) return context.goNamed('chores');
+    await openChoreTurn(
+      context,
+      ref,
+      groupId: groupId,
+      turn: ChoreTurn.of(chore, me: _meId, now: DateTime.now()),
+      people: ChorePeople.of(members, me: _meId),
+      // The days the chore is on may have changed.
+      afterChange: () {
+        if (mounted) ref.invalidate(calendarEventsProvider);
+      },
+    );
   }
 }
 

@@ -181,6 +181,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// on from and why, and GET /chores/away?include=ended the reader's
 		// own time away that ended lately (plans/072 thread 6).
 		"away_handoffs": true,
+		// GET /chores/current?include=plan sends who did what lately, the
+		// chores put away and one offer; POST /chores/{id}/offer answers it;
+		// POST /chores/{id}/complete takes done_by, and a turn can be given to
+		// someone (PATCH /chores/{id}/pending with assignee_id) and says so.
+		"chore_plan": true,
 		// POST /expenses takes list_item_ids: the shopping trip's lines the
 		// expense paid for, marked as charged like "Generate expense" does
 		// (plans/072 thread 2).

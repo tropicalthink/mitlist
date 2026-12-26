@@ -278,7 +278,7 @@ func TestChoreRepository_UpdateAssignment(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE chore_assignments").
-		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectCommit()
 
@@ -295,7 +295,7 @@ func TestChoreRepository_UpdateAssignment_NotFound(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE chore_assignments").
-		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), "completed", pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), id, pgxmock.AnyArg(), pgxmock.AnyArg()).
 		WillReturnError(noSuchRow)
 	mock.ExpectRollback()
 

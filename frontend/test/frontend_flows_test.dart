@@ -48,6 +48,7 @@ import 'package:mitlist/screens/auth/signup_screen.dart';
 import 'package:mitlist/screens/auth/verify_email_screen.dart';
 import 'package:mitlist/screens/auth/join_landing_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
+import 'package:mitlist/screens/chores/chore_row.dart';
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/screens/home/groups_list_screen.dart';
 import 'package:mitlist/screens/home/household_hub_screen.dart';
@@ -1986,7 +1987,7 @@ void main() {
     await tester.tap(find.text('Water the plants'));
     await _pumpAfter(tester);
 
-    expect(find.text('Chore details'), findsOneWidget);
+    expect(find.text('Mark done'), findsOneWidget);
   });
 
   testWidgets('a hidden chores tab does not reload on a household switch',
@@ -2033,8 +2034,8 @@ void main() {
   });
 
   testWidgets(
-      'with nothing on you it opens on everyone, and the add button never '
-      'covers a chore (German, 360 wide)', (tester) async {
+      'with nothing on you the others\' chores show, and the add button never '
+      'covers one (German, 360 wide)', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final groupService = FakeGroupService(groups: [group], groupDetail: group);
@@ -2064,14 +2065,8 @@ void main() {
     );
 
     final l10n = await AppLocalizations.delegate.load(const Locale('de'));
-    final row = tester.getRect(
-      find
-          .ancestor(of: find.text('Bad putzen'), matching: find.byType(InkWell))
-          .first,
-    );
-    final add = tester.getRect(
-      find.widgetWithText(AppButton, l10n.choreAddChore),
-    );
+    final row = tester.getRect(find.byType(ChoreRow));
+    final add = tester.getRect(find.byTooltip(l10n.choreAddChore));
     expect(row.overlaps(add), isFalse,
         reason: 'the chore row $row is under the add button $add');
   });
@@ -3287,6 +3282,7 @@ class FakeChoreService implements ChoreService {
   @override
   Future<void> completeChore(String id,
       {String? notes,
+      String? doneBy,
       String? assignmentId,
       DateTime? completedAt,
       String? idempotencyKey}) async {
@@ -3859,7 +3855,8 @@ class FakeChoreRepository implements ChoreRepository {
   Future<void> applyExternalCompletion(String groupId, String choreId) async {}
 
   @override
-  Future<void> completeOfflineFirst(String choreId, {String? groupId}) async {
+  Future<void> completeOfflineFirst(String choreId,
+      {String? groupId, String? doneBy}) async {
     await _service.completeChore(choreId, notes: null);
   }
 
@@ -3881,6 +3878,18 @@ class FakeChoreRepository implements ChoreRepository {
   @override
   Future<void> deleteOfflineFirst(String choreId,
       {required String groupId, String? name}) async {}
+
+  @override
+  Future<void> handTurnOfflineFirst(String choreId, String toUserId,
+      {String? groupId, String? me}) async {}
+
+  @override
+  Future<void> setActiveOfflineFirst(Chore chore,
+      {required bool active}) async {}
+
+  @override
+  Future<void> answerOfferOfflineFirst(Chore chore, ChoreOffer offer,
+      {required bool yes, required String me}) async {}
 
   @override
   Future<CurrentChore?> getCachedChore(String groupId, String choreId) async {

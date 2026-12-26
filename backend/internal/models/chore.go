@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 )
 
 // Chore represents a recurring chore within a group.
@@ -48,7 +50,26 @@ type MemberAway struct {
 const (
 	HandedAway    = "away"
 	HandedLeaving = "leaving"
+	// Its holder gave it to someone, or someone took it over.
+	HandedGiven = "given"
+	HandedTaken = "taken"
 )
+
+// ChoreMark is one time a chore was done: by whom, on which of the
+// household's days (YYYY-MM-DD).
+type ChoreMark struct {
+	By uuid.UUID `json:"by"`
+	On string    `json:"on"`
+}
+
+// ChorePast is what a household has done about a chore: the times it was
+// done, oldest first, the offers about it somebody waved away, and when one
+// was last answered.
+type ChorePast struct {
+	Marks      []choreschedule.Mark
+	Declined   []string
+	AnsweredAt *time.Time
+}
 
 // ChoreRotationState stores the deterministic rotation order for a chore.
 type ChoreRotationState struct {
@@ -106,6 +127,12 @@ type CurrentChore struct {
 	// assignment, set only when the rotation is deterministic (sequential
 	// types). Lets clients render the rotation as shape: "you → Sam".
 	NextAssigneeUserID *uuid.UUID `json:"next_assignee_user_id,omitempty"`
+
+	// Marks are the times it was done in the last weeks, oldest first, and
+	// Offer the one change to the household's plan worth offering the reader.
+	// Only to a reader that asks with include=plan.
+	Marks []ChoreMark          `json:"marks,omitzero"`
+	Offer *choreschedule.Offer `json:"offer,omitempty"`
 }
 
 // ChoreSubtask represents a subtask within a chore.

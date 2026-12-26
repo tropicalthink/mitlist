@@ -65,6 +65,7 @@ class ChoreRepository {
     'skipChore',
     'rescheduleChore',
     'undoChore',
+    'answerChoreOffer',
   ];
 
   static const List<String> _subtaskOpTypes = [
@@ -445,11 +446,14 @@ class ChoreRepository {
     );
   }
 
-  Future<void> completeOfflineFirst(String choreId, {String? groupId}) =>
+  /// Marks the open turn done, by the reader or by [doneBy], a housemate.
+  Future<void> completeOfflineFirst(String choreId,
+          {String? groupId, String? doneBy}) =>
       _queueChoreOp(
         type: 'completeChore',
         choreId: choreId,
         groupId: groupId,
+        payload: {if (doneBy != null) 'doneBy': doneBy},
         namesTurn: true,
       );
 
@@ -479,6 +483,43 @@ class ChoreRepository {
         choreId: choreId,
         groupId: groupId,
         payload: {'dueDate': dueDate.toUtc().toIso8601String()},
+      );
+
+  /// Gives the open turn to [toUserId], or lets the reader ([me]) take it.
+  Future<void> handTurnOfflineFirst(String choreId, String toUserId,
+          {String? groupId, String? me}) =>
+      _queueChoreOp(
+        type: 'rescheduleChore',
+        choreId: choreId,
+        groupId: groupId,
+        payload: {'assigneeId': toUserId, 'toMe': toUserId == me},
+      );
+
+  /// Takes a chore off the household's plate without forgetting it, or puts
+  /// it back ([active]).
+  Future<void> setActiveOfflineFirst(Chore chore, {required bool active}) =>
+      updateOfflineFirst(
+        chore,
+        UpdateChoreRequest(
+          isActive: active,
+          // Left out, these two are cleared.
+          description: chore.description ?? '',
+          category: chore.category ?? '',
+        ),
+      );
+
+  /// Answers the server's [offer] about [chore]; a yes shows at once.
+  Future<void> answerOfferOfflineFirst(Chore chore, ChoreOffer offer,
+          {required bool yes, required String me}) =>
+      _queueChoreOp(
+        type: 'answerChoreOffer',
+        choreId: chore.id,
+        groupId: chore.groupId,
+        payload: {
+          'offer': offer.toJson(),
+          'yes': yes,
+          if (yes) 'request': offer.answered(chore, me: me).toJson(),
+        },
       );
 
   /// Takes back the last Done or Skip of [choreId].
@@ -810,7 +851,8 @@ class ChoreRepository {
           pending['user_id'] = entry['next_assignee_user_id'];
           entry['next_assignee_user_id'] = null;
         }
-        return _setAssignmentStatus(entry, choreId, 'completed');
+        return _setAssignmentStatus(entry, choreId, 'completed',
+            by: payload['doneBy'] as String?);
       case 'skipChore':
         if (_turnIsOver(entry, payload)) return false;
         // The turn now shown is the one the server makes for the skip (the
@@ -836,11 +878,22 @@ class ChoreRepository {
         return _setAssignmentStatus(entry, choreId, 'skipped');
       case 'undoChore':
         return _unfinish(entry, choreId);
+      case 'answerChoreOffer':
+        entry['offer'] = null;
+        if (payload['request'] case final Map request) {
+          final chore = entry['chore'];
+          if (chore is Map) _applyChoreEdit(chore, request);
+        }
+        return true;
       case 'rescheduleChore':
         final due = DateTime.tryParse(payload['dueDate'] as String? ?? '');
-        if (due == null) return false;
+        final to = payload['assigneeId'];
         final pending = entry['pending_assignment'];
         if (pending is! Map) return false;
+        if (to is String) {
+          _handTurn(entry, pending, to, payload['toMe'] == true);
+        }
+        if (due == null) return to is String;
         final local = due.toLocal();
         pending['due_date'] = local.toIso8601String();
         // Re-derive the bucket so overdue/upcoming badges update offline.
@@ -848,6 +901,25 @@ class ChoreRepository {
         return true;
     }
     return false;
+  }
+
+  /// The open turn goes to [to], as the server does it: whoever takes a
+  /// housemate's turn has done their own next one, which goes to them.
+  static void _handTurn(Map entry, Map pending, String to, bool toMe) {
+    final from = pending['user_id'];
+    if (from == to) return;
+    pending['user_id'] = to;
+    if (from is String && from.isNotEmpty) {
+      // Handed back, it is simply theirs again.
+      final back = pending['handed_from'] == to;
+      pending['handed_from'] = back ? null : from;
+      pending['handed_reason'] = back ? null : (toMe ? 'taken' : 'given');
+      if (entry['next_assignee_user_id'] == to) {
+        entry['next_assignee_user_id'] = from;
+      }
+    }
+    pending.remove('away_ends_on');
+    entry['assigned_to_me'] = toMe;
   }
 
   static Map<dynamic, dynamic>? _entryFor(List<dynamic> entries, String id) {
@@ -948,7 +1020,8 @@ class ChoreRepository {
             .contains(chore['frequency']);
   }
 
-  static bool _setAssignmentStatus(Map entry, String choreId, String status) {
+  static bool _setAssignmentStatus(Map entry, String choreId, String status,
+      {String? by}) {
     final now = DateTime.now();
     final pending = entry['pending_assignment'];
     if (pending is Map) {
@@ -962,8 +1035,9 @@ class ChoreRepository {
       pending['status'] = status;
       pending['completed_at'] =
           status == 'completed' ? now.toUtc().toIso8601String() : null;
-      // Done on this device: the reader did it, whoever's turn it was.
-      pending['completed_by'] = status == 'completed' ? '' : null;
+      // Done on this device: the reader did it, whoever's turn it was, or
+      // the housemate they named.
+      pending['completed_by'] = status == 'completed' ? by ?? '' : null;
       return true;
     }
     if (status == 'pending') return false;
@@ -973,6 +1047,7 @@ class ChoreRepository {
       // Unknown until the server assigns it; the chores screen reads an empty
       // doer on a completed placeholder as "you".
       'user_id': '',
+      if (by != null) 'completed_by': by,
       'status': status,
       'due_date': null,
       'assigned_at': now.toIso8601String(),
@@ -1529,6 +1604,7 @@ class ChoreRepository {
               staleTurnIsDone: true,
               () => _remote.completeChore(id,
                   assignmentId: payload['assignmentId'] as String?,
+                  doneBy: payload['doneBy'] as String?,
                   // When it was done: the server counts the next turn
                   // from then, however late this goes out.
                   completedAt: op.createdAt,
@@ -1558,9 +1634,27 @@ class ChoreRepository {
               op,
               () => _remote.rescheduleChore(
                     id,
-                    dueDate: DateTime.parse(payload['dueDate'] as String),
+                    dueDate:
+                        DateTime.tryParse(payload['dueDate'] as String? ?? ''),
+                    assigneeId: payload['assigneeId'] as String?,
                     idempotencyKey: op.idempotencyKey,
                   ));
+        },
+        'answerChoreOffer': (op, payload) async {
+          final id =
+              await _targetId(op, payload['choreId'] as String, 'createChore');
+          final offer = payload['offer'];
+          if (id == null) return;
+          if (offer is! Map) {
+            await _db.deleteOutboxOp(op.id);
+            return;
+          }
+          await _sendUnlessGone(
+              op,
+              () => _remote.answerOffer(
+                  id, ChoreOffer.fromJson(offer.cast<String, dynamic>()),
+                  yes: payload['yes'] == true,
+                  idempotencyKey: op.idempotencyKey));
         },
         'undoChore': (op, payload) async {
           final id =
@@ -1776,10 +1870,18 @@ class ChoreRepository {
                 'due_date': _utc(c.lastAssignment!.dueDate),
                 'assigned_at': _utc(c.lastAssignment!.assignedAt),
                 'completed_at': _utc(c.lastAssignment!.completedAt),
+                if (c.lastAssignment!.completedBy case final by?)
+                  'completed_by': by,
               },
         'due_status': c.dueStatus,
         'assigned_to_me': c.assignedToMe,
         'next_assignee_user_id': c.nextAssigneeUserId,
+        if (c.marks case final marks?)
+          'marks': [
+            for (final m in marks)
+              {'by': m.by, 'on': m.on.toIso8601String().substring(0, 10)},
+          ],
+        if (c.offer case final offer?) 'offer': offer.toJson(),
       };
 
   /// An instant as UTC with its offset, so the cache reads back the same

@@ -366,15 +366,15 @@ void main() {
       expect(find.textContaining(h.l10n.momentSuppliesIn), findsOneWidget);
     });
 
-    testWidgets('one still open: the count as before', (tester) async {
+    testWidgets('one still open: nothing to say yet', (tester) async {
       final db = await supplyLines(tester, ticked: 1);
       final h = ChoresHarness();
       await h.pump(tester,
           chores: [withSupplies()],
           overrides: [appDatabaseProvider.overrideWithValue(db)]);
       await settle(tester);
+      expect(find.text('Take out the bins'), findsOneWidget);
       expect(find.textContaining(h.l10n.momentSuppliesIn), findsNothing);
-      expect(find.textContaining(h.l10n.choreSupplyPlural(2)), findsOneWidget);
     });
 
     testWidgets('someone new is on the rota from their first turn\'s day',
