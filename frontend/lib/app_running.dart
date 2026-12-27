@@ -76,7 +76,8 @@ class _AppRunningState extends ConsumerState<AppRunning>
     unawaited(InviteDoor(ref).open());
     if (ref.read(firstListPageProvider) case final page?) {
       // They have an account here after all: the app's own way in.
-      unawaited(ref.read(authBootstrapProvider.future).then((signedIn) async {
+      unawaited(
+          ref.read(authBootstrapProvider.future).then<void>((signedIn) async {
         if (!signedIn) return;
         await WidgetsBinding.instance.endOfFrame;
         await page.leave();

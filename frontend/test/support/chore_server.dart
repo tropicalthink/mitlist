@@ -23,7 +23,8 @@ class ChoreServer extends FakeChoreService {
   final List<String> calls = [];
   int _made = 0;
 
-  ServerChore add(String id, {String? name, List<String> subtasks = const []}) =>
+  ServerChore add(String id,
+          {String? name, List<String> subtasks = const []}) =>
       chores[id] = ServerChore(id, name ?? id)
         ..subtasks.addAll([
           for (final (i, title) in subtasks.indexed)
@@ -59,9 +60,9 @@ class ChoreServer extends FakeChoreService {
     _write('create ${req.name}');
     final id = 'chore-${++_made}';
     add(id, name: req.name);
-    return Chore.fromJson((chores[id]!.toJson(req.groupId, me: me)['chore']
-            as Map)
-        .cast<String, dynamic>());
+    return Chore.fromJson(
+        (chores[id]!.toJson(req.groupId, me: me)['chore'] as Map)
+            .cast<String, dynamic>());
   }
 
   @override
@@ -98,7 +99,8 @@ class ChoreServer extends FakeChoreService {
     calls.add('subtasks $choreId');
     return [
       for (final (i, s) in _chore(choreId).subtasks.indexed)
-        ChoreSubtask.fromJson({...s.toJson(), 'chore_id': choreId, 'position': i}),
+        ChoreSubtask.fromJson(
+            {...s.toJson(), 'chore_id': choreId, 'position': i}),
     ];
   }
 
@@ -165,8 +167,8 @@ class ChoreServer extends FakeChoreService {
       {String? idempotencyKey}) async {
     _write('order ${subtaskIds.join(' ')}');
     final chore = _chore(choreId);
-    chore.subtasks.sort((a, b) =>
-        subtaskIds.indexOf(a.id).compareTo(subtaskIds.indexOf(b.id)));
+    chore.subtasks.sort(
+        (a, b) => subtaskIds.indexOf(a.id).compareTo(subtaskIds.indexOf(b.id)));
   }
 
   @override
