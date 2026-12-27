@@ -37,7 +37,7 @@ var kinds = map[string]string{
 	"expense":    "SELECT id::text, '' FROM expenses WHERE group_id = $1",
 	"payment":    "SELECT id::text, '' FROM settlements WHERE group_id = $1",
 	"bill":       "SELECT id::text, '' FROM recurring_expenses WHERE group_id = $1",
-	"chore":      "SELECT id::text, '' FROM chores WHERE group_id = $1",
+	"chore":      "SELECT id::text, '' FROM chores WHERE group_id = $1 AND (plan_id IS NULL OR is_active)",
 	"subtask":    "SELECT s.id::text, s.chore_id::text FROM chore_subtasks s JOIN chores c ON c.id = s.chore_id WHERE c.group_id = $1",
 	"recipe":     "SELECT id::text, '' FROM recipes WHERE group_id = $1",
 	"meal":       "SELECT id::text, '' FROM meal_plans WHERE group_id = $1",
@@ -419,7 +419,7 @@ func any1(prefixes ...string) func(string) bool {
 }
 
 const (
-	feedAll = "expense_deleted,settlements,list_item_checked,chore_turns,pinwall_post_created,household,member_removed,member_left,member_merge,member_away,grouped"
+	feedAll = "expense_deleted,settlements,list_item_checked,chore_turns,pinwall_post_created,household,member_removed,member_left,member_merge,member_away,cleaning_plan,grouped"
 )
 
 func (h *home) views() []view {
@@ -437,7 +437,7 @@ func (h *home) views() []view {
 		{"bills", "/recurring-expenses?limit=200&" + g, any1("recurring_expense:"), true},
 		{"lists", "/lists?limit=200&" + g, any1("list:"), false},
 		{"chores", "/chores?limit=200&" + g, any1("chore:"), false},
-		{"turns", "/chores/current?include=handoffs,plan&" + g, any1("chore:"), false},
+		{"turns", "/chores/current?include=handoffs,plan,cleaning&" + g, any1("chore:"), false},
 		{"away", "/chores/away?include=ended&" + g, with("chore:"), false},
 		{"dinners", "/meal-plans?limit=200&include=entries&" + g + "&from=" + from + "&to=" + to, any1("meal_plan:"), false},
 		{"recipes", "/recipes?limit=200&" + g, any1("recipe:"), false},

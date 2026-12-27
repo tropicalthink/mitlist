@@ -137,7 +137,9 @@ var laws = []string{
 		" AND NOT EXISTS (SELECT 1 FROM group_memberships m JOIN users u ON u.id = m.user_id WHERE m.group_id = g.id AND u.deleted_at IS NOT NULL)",
 	`SELECT 'money of someone who never lived there ' || x.u FROM (SELECT group_id g, payer_id u FROM expenses UNION SELECT group_id, user_id FROM splits UNION SELECT group_id, from_user_id FROM settlements UNION SELECT group_id, to_user_id FROM settlements) x
 		WHERE NOT EXISTS (SELECT 1 FROM group_memberships m WHERE m.group_id = x.g AND m.user_id = x.u)`,
-	"SELECT 'an open turn of someone who left: ' || c.name || ' ' || a.user_id FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.status = 'pending' AND NOT " + fmt.Sprintf(lives, "c.group_id", "a.user_id"),
+	// An area of the cleaning plan is given on by whoever reads it next, or
+	// the job: home.plan holds that nobody ever sees it with them.
+	"SELECT 'an open turn of someone who left: ' || c.name || ' ' || a.user_id FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.status = 'pending' AND c.plan_id IS NULL AND NOT " + fmt.Sprintf(lives, "c.group_id", "a.user_id"),
 	"SELECT 'two open turns at one moment: ' || c.name || ' ' || a.due_date FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.status = 'pending' GROUP BY c.name, a.due_date HAVING COUNT(*) > 1",
 	"SELECT 'a turn finished twice: ' || assignment_id FROM chore_completions GROUP BY assignment_id HAVING COUNT(*) > 1",
 	"SELECT 'finished without a completion: ' || a.id FROM chore_assignments a WHERE a.status = 'completed' AND NOT EXISTS (SELECT 1 FROM chore_completions d WHERE d.assignment_id = a.id)",
