@@ -12773,6 +12773,60 @@
   "@choreNoteNothing": {
     "description": "The note when nothing is the reader’s today, but something is a housemate’s or anyone’s."
   },
+  "choreNoteWeek": "{when, select, day{Until {day} it’s {chores}.} month{Until {day} it’s {chores}.} other{This week it’s {chores}.}}",
+  "@choreNoteWeek": {
+    "description": "The cleaning plan in the note, after what is the reader’s today: their area of the home for the week. {chores} is one or more areas by name (\"Kitchen\", \"Hall\"), each a name somebody typed: keep a sentence that fits any name. {when} is \"week\" for a plain week, \"day\" when it runs until the weekday {day}, \"date\" when until the date {day} (\"17 January\"); that day is still part of it.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteWeekMine": "{when, select, day{You’ve got {chores} until {day}.} month{You’ve got {chores} until {day}.} other{You’ve got {chores} this week.}}",
+  "@choreNoteWeekMine": {
+    "description": "The same when nothing else is the reader’s today.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteWeekDone": "{when, select, day{That’s you done until {day}.} month{That’s you done until {day}.} other{That’s your week done.}}",
+  "@choreNoteWeekDone": {
+    "description": "The reader’s area of the cleaning plan is done and nothing else is theirs before the next swap.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteWeekOff": "{when, select, day{You’re off until {day}.} month{You’re off until {day}.} other{You’ve got the week off.}}",
+  "@choreNoteWeekOff": {
+    "description": "The reader has no area in the cleaning plan this week, and nothing else to do before the next swap.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "choreNoteCalm": "Nothing to do today.",
   "@choreNoteCalm": {
     "description": "The note when nobody has anything to do today."
@@ -12818,6 +12872,24 @@
     "description": "A housemate has no chore today.",
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "choreNoteOff": "{count, plural, =1{{when, select, day{{names}’s off until {day}.} month{{names}’s off until {day}.} other{{names}’s got the week off.}}} other{{when, select, day{{names} are off until {day}.} month{{names} are off until {day}.} other{{names} have got the week off.}}}}",
+  "@choreNoteOff": {
+    "description": "Housemates without an area in the cleaning plan this week. {names} is one name or several (\"Jonas and Mia\").",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "day": {
         "type": "String"
       }
     }
@@ -12972,6 +13044,40 @@
         "type": "String"
       }
     }
+  },
+  "areaSwapWith": "Swap with {name}",
+  "@areaSwapWith": {
+    "description": "The cleaning plan: change places with {name} for the week, for a screen reader on an area’s name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planSwappedYou": "Swapped with {name}",
+  "@planSwappedYou": {
+    "description": "The cleaning plan: the reader and {name} changed places for a week. A toast with Undo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planSwapped": "{first} and {second} swapped",
+  "@planSwapped": {
+    "description": "The same for two housemates.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "planFailed": "The plan couldn’t be changed. Try again.",
+  "@planFailed": {
+    "description": "A change to the cleaning plan could not be written on the device."
   },
   "choreNoteOpen": "More",
   "@choreNoteOpen": {

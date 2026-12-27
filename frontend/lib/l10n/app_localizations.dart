@@ -15669,6 +15669,30 @@ abstract class AppLocalizations {
   /// **'Nothing for you today.'**
   String get choreNoteNothing;
 
+  /// The cleaning plan in the note, after what is the reader’s today: their area of the home for the week. {chores} is one or more areas by name ("Kitchen", "Hall"), each a name somebody typed: keep a sentence that fits any name. {when} is "week" for a plain week, "day" when it runs until the weekday {day}, "date" when until the date {day} ("17 January"); that day is still part of it.
+  ///
+  /// In en, this message translates to:
+  /// **'{when, select, day{Until {day} it’s {chores}.} month{Until {day} it’s {chores}.} other{This week it’s {chores}.}}'**
+  String choreNoteWeek(String when, String day, String chores);
+
+  /// The same when nothing else is the reader’s today.
+  ///
+  /// In en, this message translates to:
+  /// **'{when, select, day{You’ve got {chores} until {day}.} month{You’ve got {chores} until {day}.} other{You’ve got {chores} this week.}}'**
+  String choreNoteWeekMine(String when, String day, String chores);
+
+  /// The reader’s area of the cleaning plan is done and nothing else is theirs before the next swap.
+  ///
+  /// In en, this message translates to:
+  /// **'{when, select, day{That’s you done until {day}.} month{That’s you done until {day}.} other{That’s your week done.}}'**
+  String choreNoteWeekDone(String when, String day);
+
+  /// The reader has no area in the cleaning plan this week, and nothing else to do before the next swap.
+  ///
+  /// In en, this message translates to:
+  /// **'{when, select, day{You’re off until {day}.} month{You’re off until {day}.} other{You’ve got the week off.}}'**
+  String choreNoteWeekOff(String when, String day);
+
   /// The note when nobody has anything to do today.
   ///
   /// In en, this message translates to:
@@ -15698,6 +15722,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}’s got nothing today.'**
   String choreNoteFree(String name);
+
+  /// Housemates without an area in the cleaning plan this week. {names} is one name or several ("Jonas and Mia").
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{when, select, day{{names}’s off until {day}.} month{{names}’s off until {day}.} other{{names}’s got the week off.}}} other{{when, select, day{{names} are off until {day}.} month{{names} are off until {day}.} other{{names} have got the week off.}}}}'**
+  String choreNoteOff(int count, String names, String when, String day);
 
   /// Chores that are nobody’s in particular, today.
   ///
@@ -15788,6 +15818,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Give it to {name}'**
   String choreNoteGive(String name);
+
+  /// The cleaning plan: change places with {name} for the week, for a screen reader on an area’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap with {name}'**
+  String areaSwapWith(String name);
+
+  /// The cleaning plan: the reader and {name} changed places for a week. A toast with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped with {name}'**
+  String planSwappedYou(String name);
+
+  /// The same for two housemates.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second} swapped'**
+  String planSwapped(String first, String second);
+
+  /// A change to the cleaning plan could not be written on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan couldn’t be changed. Try again.'**
+  String get planFailed;
 
   /// Button under the subtasks of a chore on the note: opens everything about its turn. Also what a long press does.
   ///

@@ -158,13 +158,34 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     }
   }
 
+  /// One of an area that several have for the week stands once for each.
+  static String _copyOf(NoteChore chore) =>
+      switch (chore.turn?.area?.holders) {
+        [final first, _, ...] when chore.holder != first => '-${chore.holder}',
+        _ => '',
+      };
+
   Key _keyOf(NoteChore chore) => ValueKey(chore.turn != null
-      ? 'note-chore-${widget.keyOf?.call(chore.id) ?? chore.id}'
+      ? 'note-chore-${widget.keyOf?.call(chore.id) ?? chore.id}${_copyOf(chore)}'
       : chore.done != null
           ? 'note-done-${chore.done!.turnId ?? chore.id}'
           : 'note-thanks-${chore.holder}-${chore.id}');
 
   // ---- Handing over ----------------------------------------------------------
+
+  /// Who [chore] can go to. An area of the cleaning plan changes places with
+  /// what somebody else in the plan has.
+  Set<String> _takers(NoteChore chore) {
+    final area = chore.turn?.area;
+    return {
+      for (final id in widget.people.living)
+        if (area == null
+            ? id != chore.holder
+            : (area.plan?.people.contains(id) ?? false) &&
+                !area.holders.contains(id))
+          id,
+    };
+  }
 
   /// Where [chore] can be put down now: into the reader's own sentence, into
   /// the other's in a household of two, or onto somebody's badge.
@@ -172,7 +193,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     final people = widget.people;
     final paragraphs = widget.note.paragraphs;
     final rooms = _flow.currentState?.paragraphs ?? const [];
-    final from = chore.holder;
+    final takers = _takers(chore);
     ({Rect room, String to, int? paragraph})? into(
         String to, bool Function(NoteParagraph p) says) {
       final i = paragraphs.indexWhere(says);
@@ -187,21 +208,22 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
 
     final me = people.me;
     return [
-      if (me != null && !people.isMe(from))
+      if (me != null && takers.contains(me))
         if (into(me, (p) => p.part == NotePart.mine) case final mine?) mine,
       if (people.living.length == 2)
         for (final to in people.living)
-          if (!people.isMe(to) && to != from)
+          if (!people.isMe(to) && takers.contains(to))
             if (into(
                     to,
                     (p) =>
                         p.part == NotePart.others &&
-                        p.sentences
-                            .any((s) => s.who == to && s.says != NoteSays.away))
+                        p.sentences.any((s) =>
+                            (s.who == to || s.people.contains(to)) &&
+                            s.says != NoteSays.away))
                 case final o?)
               o,
       for (final MapEntry(key: id, value: key) in _faces.entries)
-        if (id != from)
+        if (takers.contains(id))
           if (key.currentContext?.findRenderObject() case final RenderBox box
               when box.attached && box.hasSize)
             (
@@ -425,7 +447,8 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
   TextStyle _styleOf(NoteChore chore) {
     final width = _flow.currentContext?.size?.width ?? 320;
     final paragraph = widget.note.paragraphs
-        .firstWhere((p) => p.chores.any((c) => c.id == chore.id));
+        .firstWhere((p) => p.chores
+            .any((c) => c.id == chore.id && c.holder == chore.holder));
     return _set(context, paragraph, width).style;
   }
 
@@ -533,7 +556,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                   keys: _faces,
                   about: widget.about,
                   onAbout: widget.onAbout,
-                  giving: carried == null ? null : (from: carried.chore.holder),
+                  giving: carried == null ? null : _takers(carried.chore),
                   over: carried?.over,
                 ),
               ),
@@ -552,6 +575,7 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
     final bits = <Widget>[];
     final said = StringBuffer(l10n.localeName);
     final seen = <String, int>{};
+    var opened = false;
     // Each on its own, in the order it is read.
     var turn = 0.0;
     OrdinalSortKey next() => OrdinalSortKey(turn++);
@@ -690,7 +714,8 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
           ));
         }
       }
-      if (open && widget.parts != null) {
+      if (open && !opened && widget.parts != null) {
+        opened = true;
         said.write('open:${widget.partsOf}');
         bits.add(FlowBit(
           key: ValueKey('note-parts-${widget.partsOf}'),
@@ -738,7 +763,15 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
   }) {
     final people = widget.people;
     final pen = widget.crossed[chore.id];
-    final give = widget.onGive;
+    final takers = widget.onGive == null ? const <String>{} : _takers(chore);
+    final give = takers.isEmpty ? null : widget.onGive;
+    final area = chore.turn!.area;
+    String giving(String to) => area != null
+        ? l10n.areaSwapWith(
+            people.called(l10n, people.isMe(to) ? chore.holder : to))
+        : people.isMe(to)
+            ? l10n.choreTurnTake
+            : l10n.choreNoteGive(people.called(l10n, to));
     final hasParts = chore.turn!.current.sharesSubtasks &&
         (chore.turn!.current.subtasks?.isNotEmpty ?? false);
     return Builder(builder: (context) {
@@ -756,13 +789,9 @@ class _ChoreNoteViewState extends State<ChoreNoteView>
                 CustomSemanticsAction(label: l10n.choreNoteOpen): () =>
                     widget.onOpen(chore),
                 if (give != null)
-                  for (final to in people.living)
-                    if (to != chore.holder)
-                      CustomSemanticsAction(
-                        label: people.isMe(to)
-                            ? l10n.choreTurnTake
-                            : l10n.choreNoteGive(people.called(l10n, to)),
-                      ): () => give(chore, to),
+                  for (final to in takers)
+                    CustomSemanticsAction(label: giving(to)): () =>
+                        give(chore, to),
               },
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: _reachOf(mark.at)),

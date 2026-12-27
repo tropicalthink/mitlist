@@ -45,8 +45,8 @@ class ChoreFaces extends StatefulWidget {
   final String? about;
   final ValueChanged<String?>? onAbout;
 
-  /// Whose chore is being dragged; null while none is.
-  final ({String? from})? giving;
+  /// Who can take the chore that is being dragged; null while none is.
+  final Set<String>? giving;
 
   /// Who it is held over.
   final String? over;
@@ -100,7 +100,7 @@ class _ChoreFacesState extends State<ChoreFaces> with OnScreen {
     final scheme = theme.colorScheme;
     final order = [
       for (final id in _order())
-        if (giving == null || id != giving.from) id,
+        if (giving == null || giving.contains(id)) id,
     ];
     return Wrap(
       spacing: MitlistSpacing.space1 + MitlistSpacing.space0_5,
@@ -147,7 +147,7 @@ class _ChoreFacesState extends State<ChoreFaces> with OnScreen {
                         Positioned(
                           right: -1,
                           bottom: -1,
-                          child: _DoneTick(ink: ink),
+                          child: DoneTick(ink: ink),
                         ),
                       if (busy.contains(id))
                         const Positioned(right: 2, top: 2, child: OnItDot()),
@@ -188,8 +188,8 @@ class _ChoreFacesState extends State<ChoreFaces> with OnScreen {
 }
 
 /// A small tick in somebody's own ink on a scrap of the page.
-class _DoneTick extends StatelessWidget {
-  const _DoneTick({required this.ink});
+class DoneTick extends StatelessWidget {
+  const DoneTick({super.key, required this.ink});
 
   final LineInk ink;
 

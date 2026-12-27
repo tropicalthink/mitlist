@@ -47,7 +47,9 @@ List<CurrentChore> choresOnMeTomorrow(
   return chores
       .where((c) {
         final due = c.pendingAssignment?.dueDate?.toLocal();
-        return c.assignedToMe &&
+        // An area is somebody's all week: its last day is no news.
+        return !c.isArea &&
+            c.assignedToMe &&
             due != null &&
             c.pendingAssignment?.status != 'completed' &&
             !due.isBefore(tomorrow) &&

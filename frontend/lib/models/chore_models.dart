@@ -548,6 +548,29 @@ class CurrentChore {
     );
   }
 
+  /// The same area of the cleaning plan with [holders] for the week, as the
+  /// server has them once two people changed places.
+  CurrentChore heldBy(List<String> holders, {required String? me}) {
+    final turn = pendingAssignment;
+    if (turn == null || holders.isEmpty) return this;
+    return _with(
+      turn: ChoreAssignment(
+        id: turn.id,
+        choreId: turn.choreId,
+        userId: holders.first,
+        sharedWith: holders.sublist(1),
+        status: turn.status,
+        dueDate: turn.dueDate,
+        assignedAt: turn.assignedAt,
+        completedAt: turn.completedAt,
+        weekOn: turn.weekOn,
+        handedFrom: turn.userId,
+        handedReason: holders.contains(me) ? 'taken' : 'given',
+      ),
+      toMe: holders.contains(me),
+    );
+  }
+
   /// The same chore with [subtasks].
   CurrentChore withSubtasks(List<ChoreSubtask> subtasks) =>
       _with(subtasks: subtasks);

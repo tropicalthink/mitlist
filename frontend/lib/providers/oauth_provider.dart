@@ -234,6 +234,13 @@ final handoverOfferedProvider = FutureProvider<bool>((ref) async {
   return data?['handover'] == true;
 });
 
+/// Whether the server keeps a cleaning plan (plans/076); an older one takes
+/// none, so none is offered.
+final cleaningPlanOfferedProvider = FutureProvider<bool>((ref) async {
+  final data = await ref.watch(serverProvidersAnswerProvider.future);
+  return data?['cleaning_plan'] == true;
+});
+
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
   final data = await ref.watch(serverProvidersAnswerProvider.future);
   return (

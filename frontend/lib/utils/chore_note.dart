@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/chore_models.dart';
+import '../models/cleaning_models.dart';
 import 'calendar_days.dart';
 import 'chore_day.dart';
 import 'chore_turn.dart';
@@ -24,6 +25,13 @@ enum NoteSays {
   finished,
   nothing,
 
+  /// The reader's areas of the cleaning plan (plans/076): beside what is
+  /// theirs today, or all they have; then all done, or a week without one.
+  week,
+  weekMine,
+  weekDone,
+  weekOff,
+
   /// Nobody has anything.
   calm,
 
@@ -35,6 +43,9 @@ enum NoteSays {
   on,
   did,
   free,
+
+  /// Housemates without an area this week.
+  off,
 
   /// The housemates of a big household, together.
   others,
@@ -100,6 +111,7 @@ class NoteSentence {
   const NoteSentence(
     this.says, {
     this.who,
+    this.people = const [],
     this.chores = const [],
     this.until,
     this.open = 0,
@@ -110,9 +122,13 @@ class NoteSentence {
 
   /// The housemate it is about.
   final String? who;
+
+  /// The housemates it is about, where they are several.
+  final List<String> people;
   final List<NoteChore> chores;
 
-  /// Their last day away.
+  /// Their last day away; for an area the last day of its week, where that is
+  /// not simply "this week".
   final DateTime? until;
 
   /// How many of everyone else's are to do and done.
@@ -124,14 +140,15 @@ class NoteSentence {
       other is NoteSentence &&
       other.says == says &&
       other.who == who &&
+      listEquals(other.people, people) &&
       listEquals(other.chores, chores) &&
       other.until == until &&
       other.open == open &&
       other.done == done;
 
   @override
-  int get hashCode =>
-      Object.hash(says, who, Object.hashAll(chores), until, open, done);
+  int get hashCode => Object.hash(says, who, Object.hashAll(people),
+      Object.hashAll(chores), until, open, done);
 }
 
 @immutable
@@ -240,7 +257,8 @@ const choreOnItFor = Duration(minutes: 30);
 }
 
 /// When the note says something else without anybody doing anything: at
-/// midnight, or once somebody has stopped halfway.
+/// midnight, once somebody has stopped halfway, or as a new week of the
+/// cleaning plan begins.
 DateTime nextNoteChange(
     Iterable<ChoreTurn> turns, ChorePeople people, DateTime now) {
   // A moment into the day, so that it has begun wherever it is asked.
@@ -248,6 +266,10 @@ DateTime nextNoteChange(
   for (final turn in turns) {
     final until = onItNow(turn, people, now)?.until;
     if (until != null && until.isBefore(next)) next = until;
+    final swaps = turn.area?.plan?.swapsAt;
+    if (swaps != null && swaps.isAfter(now) && swaps.isBefore(next)) {
+      next = swaps.add(const Duration(seconds: 1));
+    }
   }
   return next;
 }
@@ -275,11 +297,27 @@ ChoreNote writeChoreNote({
   final anyone = <NoteChore>[];
   final did = <String, List<NoteChore>>{};
   var iDid = false;
+  var iDidChore = false;
   var any = false;
 
+  // The cleaning plan: the reader's areas that are to do, everybody else's,
+  // who has or had one this week, and what was done of them before today.
+  final plan = turns.map((t) => t.area?.plan).nonNulls.firstOrNull;
+  final week = <NoteChore>[];
+  final theirWeek = <String, List<NoteChore>>{};
+  final having = <String>{};
+  final covered = <String>{};
+  final didBefore = <String, List<NoteChore>>{};
+
+  final areas = {
+    for (final (i, a) in (plan?.areas ?? const <CleaningArea>[]).indexed)
+      a.id: i,
+  };
   final order = turns.sorted((a, b) {
     final byDay = (a.ahead ?? 0).compareTo(b.ahead ?? 0);
-    return byDay != 0 ? byDay : _compareNames(a.name, b.name);
+    if (byDay != 0) return byDay;
+    final byPlan = (areas[a.id] ?? -1).compareTo(areas[b.id] ?? -1);
+    return byPlan != 0 ? byPlan : _compareNames(a.name, b.name);
   });
   for (final turn in order) {
     any = true;
@@ -287,6 +325,7 @@ ChoreNote writeChoreNote({
       if (time.on.isBefore(today)) continue;
       if (people.isMe(time.by)) {
         iDid = true;
+        if (turn.area == null) iDidChore = true;
       } else {
         (did[time.by] ??= []).add(NoteChore(
           id: turn.id,
@@ -296,7 +335,8 @@ ChoreNote writeChoreNote({
         ));
       }
     }
-    if (turn.over || !turn.isNow) continue;
+    final area = turn.area;
+    if (turn.over || area == null && !turn.isNow) continue;
     final busy = onItNow(turn, people, now);
     final parts = turn.current.subtasks ?? const [];
     final ticked = parts.where((p) => p.completed).length;
@@ -311,7 +351,34 @@ ChoreNote writeChoreNote({
           ticked: shown ? ticked : 0,
           parts: shown ? parts.length : 0,
         );
-    if (busy != null) {
+    if (area != null) {
+      having.addAll(area.holders);
+      if (area.coversFor case final from?) covered.add(from);
+      if (area.done case final done?
+          when done.on.isBefore(today) && !people.isMe(done.by)) {
+        (didBefore[done.by] ??= []).add(NoteChore(
+            id: turn.id, name: turn.name, holder: done.by, done: done));
+      }
+      if (!area.open) continue;
+      if (busy != null) (on[busy.who] ??= []).add(named(busy.who));
+      for (final who in area.holders) {
+        // That they are on it says that it is theirs; somebody else who is
+        // has it off the hands of whoever does.
+        if (busy != null &&
+            (busy.who == who || !area.holders.contains(busy.who))) {
+          continue;
+        }
+        if (!people.isMe(who)) {
+          (theirWeek[who] ??= []).add(named(who));
+        } else if ((area.coversFor, area.coversUntil)
+            case (final from?, final until?)
+            when !until.isBefore(today) && people.names[from] != null) {
+          (away[(from, until)] ??= []).add(named(people.me));
+        } else {
+          week.add(named(people.me));
+        }
+      }
+    } else if (busy != null) {
       (on[busy.who] ??= []).add(named(busy.who));
     } else if (turn.place == ChorePlace.yours) {
       final handed = turn.current.pendingAssignment;
@@ -347,54 +414,112 @@ ChoreNote writeChoreNote({
       if (!people.isMe(id)) id,
   ];
   // Somebody who has moved out may still hold a turn for a moment.
-  final holders = {...theirs.keys, ...on.keys, ...did.keys};
+  final holders = {
+    ...theirs.keys,
+    ...theirWeek.keys,
+    ...on.keys,
+    ...did.keys,
+  };
   final talking = holders.length;
-  final open = [...theirs.values, ...on.values].flattened.length;
+  // One that two share is one thing to do.
+  final open = {
+    for (final chore in [
+      ...theirs.values,
+      ...theirWeek.values,
+      ...on.values,
+    ].flattened)
+      chore.id,
+  }.length;
   final crowd = others.length >= 5 || talking > 3 || open > 4;
   final nobody = mine.isEmpty &&
+      week.isEmpty &&
       away.isEmpty &&
       anyone.isEmpty &&
       open == 0 &&
       did.isEmpty &&
       !iDid;
 
+  // "This week" is one that is seven days long.
+  final until = plan == null ||
+          daysBetween(plan.weekOn, plan.swapsOn) <= DateTime.daysPerWeek
+      ? null
+      : addDays(plan.swapsOn, -1);
+  // Said of a whole week, it has to hold for all of it: whoever takes out the
+  // bins on Thursday is not done with it, nor off.
+  bool clear(String who) => !turns.any((t) =>
+      t.area == null &&
+      !t.over &&
+      t.place != ChorePlace.putAway &&
+      (t.holder == who || people.isMe(who) && t.mine) &&
+      t.due != null &&
+      t.due!.isBefore(plan!.swapsOn));
+  bool off(String who) =>
+      plan != null &&
+      plan.people.contains(who) &&
+      !having.contains(who) &&
+      !covered.contains(who) &&
+      !gone.contains(who) &&
+      clear(who);
+  final me = people.me;
+
   final awayLines = [
     for (final MapEntry(key: (from, until), value: chores) in away.entries)
       NoteSentence(NoteSays.away, who: from, until: until, chores: chores),
   ];
-  final paragraphs = <NoteParagraph>[
+  final finished = mine.isEmpty && iDidChore && awayLines.isEmpty;
+  final ofMine = [
     if (mine.isNotEmpty)
-      NoteParagraph(NotePart.mine, [
-        NoteSentence(
-          !iDid
-              ? NoteSays.mine
-              : mine.length == 1
-                  ? NoteSays.just
-                  : NoteSays.still,
-          chores: mine,
-        ),
-      ])
-    else if (awayLines.isEmpty)
-      NoteParagraph(NotePart.mine, [
-        NoteSentence(nobody
-            ? NoteSays.calm
-            : iDid
-                ? NoteSays.finished
-                : NoteSays.nothing),
-      ]),
+      NoteSentence(
+        !iDid
+            ? NoteSays.mine
+            // Not "just": the area of the week is left too.
+            : mine.length == 1 && week.isEmpty
+                ? NoteSays.just
+                : NoteSays.still,
+        chores: mine,
+      )
+    else if (week.isNotEmpty && finished)
+      const NoteSentence(NoteSays.finished),
+    if (week.isNotEmpty)
+      NoteSentence(
+        mine.isEmpty && !finished ? NoteSays.weekMine : NoteSays.week,
+        chores: week,
+        until: until,
+      )
+    else if (mine.isEmpty && awayLines.isEmpty)
+      if (me != null && having.contains(me) && clear(me))
+        NoteSentence(NoteSays.weekDone, until: until)
+      else if (iDid)
+        const NoteSentence(NoteSays.finished)
+      else if (me != null && off(me))
+        NoteSentence(NoteSays.weekOff, until: until)
+      else
+        NoteSentence(nobody ? NoteSays.calm : NoteSays.nothing),
+  ];
+  final paragraphs = <NoteParagraph>[
+    if (ofMine.isNotEmpty) NoteParagraph(NotePart.mine, ofMine),
     // With nothing else to say to the reader it is the first thing said.
     if (awayLines.isNotEmpty)
-      NoteParagraph(mine.isEmpty ? NotePart.mine : NotePart.others, awayLines),
+      NoteParagraph(
+          ofMine.isEmpty ? NotePart.mine : NotePart.others, awayLines),
   ];
+
+  List<NoteChore>? has(String who) => switch ((theirs[who], theirWeek[who])) {
+        (null, null) => null,
+        (final today, final week) => [...?today, ...?week],
+      };
 
   List<NoteSentence> told(String who) => [
         if (on[who] case final chores?)
           NoteSentence(NoteSays.on, who: who, chores: chores),
-        if (theirs[who] case final chores?)
+        if (has(who) case final chores?)
           NoteSentence(NoteSays.has, who: who, chores: chores),
-        if (on[who] == null && theirs[who] == null)
-          if (did[who] case final chores?)
+        if (on[who] == null && has(who) == null)
+          if ([...?did[who], if (crowd) ...?didBefore[who]] case final chores
+              when chores.isNotEmpty)
             NoteSentence(NoteSays.did, who: who, chores: chores)
+          else if (off(who))
+            NoteSentence(NoteSays.off, people: [who], until: until)
           else
             NoteSentence(NoteSays.free, who: who),
       ];
@@ -407,23 +532,28 @@ ChoreNote writeChoreNote({
           NoteSentence(
             NoteSays.others,
             open: open,
-            done: did.values.flattened.length,
+            done: [...did.values, ...didBefore.values].flattened.length,
           ),
       ]));
     } else {
       final free = others.length == 1 &&
           !gone.contains(others.single) &&
-          (mine.isNotEmpty || !iDid);
+          (mine.isNotEmpty || week.isNotEmpty || !iDid);
       final lines = [
         for (final who in {...others, ...holders})
           for (final line in told(who))
             if (line.says != NoteSays.free || free) line,
       ];
       if (lines.isNotEmpty) {
-        // What is done is told after what is not.
+        // What is done is told after what is not, then who has the week off,
+        // all of them in one breath.
+        final resting = [for (final l in lines) ...l.people];
         paragraphs.add(NoteParagraph(NotePart.others, [
-          ...lines.where((l) => l.says != NoteSays.did),
+          ...lines
+              .where((l) => l.says != NoteSays.did && l.says != NoteSays.off),
           ...lines.where((l) => l.says == NoteSays.did),
+          if (resting.isNotEmpty)
+            NoteSentence(NoteSays.off, people: resting, until: until),
         ]));
       }
     }
@@ -452,14 +582,14 @@ ChoreNote writeChoreNote({
     days: {
       for (final who in people.living)
         who: people.isMe(who)
-            ? mine.isNotEmpty || away.isNotEmpty
+            ? mine.isNotEmpty || week.isNotEmpty || away.isNotEmpty
                 ? PersonDay.toDo
-                : iDid
+                : iDid || having.contains(who)
                     ? PersonDay.done
                     : PersonDay.free
-            : theirs[who] != null || on[who] != null
+            : has(who) != null || on[who] != null
                 ? PersonDay.toDo
-                : did[who] != null
+                : did[who] != null || didBefore[who] != null
                     ? PersonDay.done
                     : PersonDay.free,
     },
@@ -611,6 +741,7 @@ List<NotePiece> notePieces(
   final x =
       choreList(l10n, marks, lastSounds: cut ? more : named.lastOrNull?.name);
   final name = people.called(l10n, sentence.who);
+  final (length, day) = _weekWords(l10n, sentence.until, now ?? DateTime.now());
   final words = switch (sentence.says) {
     NoteSays.empty => l10n.choreNoteEmpty,
     NoteSays.mine => l10n.choreNoteMine(x),
@@ -618,6 +749,17 @@ List<NotePiece> notePieces(
     NoteSays.just => l10n.choreNoteJust(x),
     NoteSays.finished => l10n.choreNoteFinished,
     NoteSays.nothing => l10n.choreNoteNothing,
+    NoteSays.week => l10n.choreNoteWeek(length, day, x),
+    NoteSays.weekMine => l10n.choreNoteWeekMine(length, day, x),
+    NoteSays.weekDone => l10n.choreNoteWeekDone(length, day),
+    NoteSays.weekOff => l10n.choreNoteWeekOff(length, day),
+    NoteSays.off => l10n.choreNoteOff(
+        sentence.people.length,
+        choreList(l10n, [
+          for (final id in sentence.people) people.called(l10n, id),
+        ]),
+        length,
+        day),
     NoteSays.calm => l10n.choreNoteCalm,
     NoteSays.has => l10n.choreNoteHas(name, x),
     NoteSays.on => l10n.choreNoteOn(name, x),
@@ -655,6 +797,16 @@ List<NotePiece> notePieces(
   }
   return pieces;
 }
+
+/// Until when a week of the cleaning plan goes, as its sentences choose
+/// between: "week" says "this week", "day" a weekday, "month" a date.
+(String, String) _weekWords(
+        AppLocalizations l10n, DateTime? until, DateTime now) =>
+    until == null
+        ? ('week', '')
+        : daysBetween(now, until) < 7
+            ? ('day', DateFormat.EEEE(l10n.localeName).format(until))
+            : ('month', DateFormat.MMMMd(l10n.localeName).format(until));
 
 String _awayWords(AppLocalizations l10n, NoteSentence sentence, String name,
     String x, DateTime now) {

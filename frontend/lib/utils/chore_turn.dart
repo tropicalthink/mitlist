@@ -2,6 +2,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/chore_models.dart';
+import '../models/cleaning_models.dart';
+import 'area_week.dart';
 import 'calendar_days.dart';
 import 'chore_day.dart';
 import 'chore_next_due.dart';
@@ -23,14 +25,32 @@ class ChoreTurn {
     required this.place,
     required this.over,
     required this.times,
+    this.area,
   });
 
+  /// [plan] is the household's cleaning plan, for an area of it.
   factory ChoreTurn.of(
     CurrentChore current, {
     required String? me,
     required DateTime now,
+    CleaningPlan? plan,
   }) {
     final chore = current.chore;
+    if (current.isArea) {
+      final week = AreaWeek.of(current, plan, me: me);
+      final mine = week.holders.contains(me);
+      return ChoreTurn._(
+        current: current,
+        holder: mine ? me : week.holders.firstOrNull,
+        mine: mine,
+        due: null,
+        ahead: null,
+        place: chore.isActive ? ChorePlace.week : ChorePlace.putAway,
+        over: false,
+        times: choreTimesDone(current, me: me ?? ''),
+        area: week,
+      );
+    }
     final turn = current.pendingAssignment;
     final status = turn?.status.toLowerCase();
     final done = status == 'completed';
@@ -113,6 +133,9 @@ class ChoreTurn {
   /// The times it was done that the app knows of, oldest first.
   final List<TimeDone> times;
 
+  /// Its week, for an area of the cleaning plan; it has no day of its own.
+  final AreaWeek? area;
+
   Chore get chore => current.chore;
   String get id => current.chore.id;
   String get name => current.chore.name;
@@ -120,6 +143,7 @@ class ChoreTurn {
   /// Its day has come.
   bool get isNow =>
       (ahead ?? 0) <= 0 &&
+      place != ChorePlace.week &&
       place != ChorePlace.later &&
       place != ChorePlace.putAway;
 
@@ -148,6 +172,7 @@ class ChoreTurn {
         current.pendingAssignment?.handedReason,
         current.pendingAssignment?.awayEndsOn,
         chore.supplies.length,
+        area,
       );
 
   @override
@@ -185,5 +210,7 @@ CurrentChore doneNow(CurrentChore current,
     status: 'completed',
     completedAt: now,
     completedBy: by,
+    weekOn: turn?.weekOn,
+    sharedWith: turn?.sharedWith ?? const [],
   ));
 }

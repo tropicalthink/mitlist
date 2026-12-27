@@ -21,6 +21,9 @@ enum ChorePlace {
   /// Anybody's in the days ahead, housemates' of today included.
   coming,
 
+  /// Somebody's for the week: an area of the cleaning plan (plans/076).
+  week,
+
   /// After that, and what is done when it is needed.
   later,
 
@@ -206,6 +209,8 @@ String? whoStarts(
   if (order.isEmpty) return null;
   final open = <String, int>{};
   for (final row in rows) {
+    // The cleaning plan is shared out by itself.
+    if (row.isArea) continue;
     final turn = row.pendingAssignment;
     final holder = turn != null && row.turnOpen
         ? turn.userId
@@ -230,7 +235,9 @@ String? whoStarts(
 String lightestWeekday(Iterable<Chore> chores, DateTime now) {
   final load = {for (final day in choreWeekdays) day: 0};
   for (final c in chores) {
-    if (!c.isActive || c.frequency != 'weekly') continue;
+    if (!c.isActive || c.frequency != 'weekly' || c.cleaningPlanId != null) {
+      continue;
+    }
     for (final day in c.periodConfig) {
       if (load.containsKey(day)) load[day] = load[day]! + (c.effort ?? 2);
     }

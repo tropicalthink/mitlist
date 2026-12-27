@@ -10399,6 +10399,58 @@ class AppLocalizationsDe extends AppLocalizations {
   String get choreNoteNothing => 'Heute ist nichts für dich dabei.';
 
   @override
+  String choreNoteWeek(String when, String day, String chores) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'Bis $day: $chores.',
+        'month': 'Bis $day: $chores.',
+        'other': 'Diese Woche: $chores.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteWeekMine(String when, String day, String chores) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'Bis $day bist du dran: $chores.',
+        'month': 'Bis $day bist du dran: $chores.',
+        'other': 'Diese Woche bist du dran: $chores.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteWeekDone(String when, String day) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'Du bist fertig, bis $day kommt nichts mehr.',
+        'month': 'Du bist fertig, bis $day kommt nichts mehr.',
+        'other': 'Für diese Woche bist du fertig.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreNoteWeekOff(String when, String day) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': 'Bis $day hast du frei.',
+        'month': 'Bis $day hast du frei.',
+        'other': 'Diese Woche hast du frei.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get choreNoteCalm => 'Heute ist nichts zu tun.';
 
   @override
@@ -10419,6 +10471,33 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String choreNoteFree(String name) {
     return '$name hat heute nichts.';
+  }
+
+  @override
+  String choreNoteOff(int count, String names, String when, String day) {
+    String _temp0 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': '$names haben bis $day frei.',
+        'month': '$names haben bis $day frei.',
+        'other': '$names haben diese Woche frei.',
+      },
+    );
+    String _temp1 = intl.Intl.selectLogic(
+      when,
+      {
+        'day': '$names hat bis $day frei.',
+        'month': '$names hat bis $day frei.',
+        'other': '$names hat diese Woche frei.',
+      },
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$_temp0',
+      one: '$_temp1',
+    );
+    return '$_temp2';
   }
 
   @override
@@ -10487,6 +10566,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String choreNoteGive(String name) {
     return 'An $name weitergeben';
   }
+
+  @override
+  String areaSwapWith(String name) {
+    return 'Mit $name tauschen';
+  }
+
+  @override
+  String planSwappedYou(String name) {
+    return 'Mit $name getauscht';
+  }
+
+  @override
+  String planSwapped(String first, String second) {
+    return '$first und $second haben getauscht';
+  }
+
+  @override
+  String get planFailed =>
+      'Der Plan konnte nicht geändert werden. Versuch es noch einmal.';
 
   @override
   String get choreNoteOpen => 'Mehr';

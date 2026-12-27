@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/chore_models.dart';
+import '../models/cleaning_models.dart';
 import '../models/list_models.dart'
     show CreateListItemRequest, ItemList, ListItem, UpdateListItemRequest;
 import '../providers/chore_provider.dart';
@@ -156,6 +158,28 @@ class ChoreActions {
       () => unawaited(_write((repo) => repo.handTurnOfflineFirst(turn.id, from,
           groupId: groupId, me: people.me))),
     );
+  }
+
+  /// [a] and [b] change places in the week of [plan] that starts on [on].
+  Future<bool> swap(CleaningPlan plan, DateTime on, String a, String b) async {
+    final swap = CleaningSwap(id: const Uuid().v4(), weekOn: on, a: a, b: b);
+    final ok = await _write(
+        (repo) => repo.swapCleaningWeek(groupId, plan.id, swap),
+        failed: (l) => l.planFailed);
+    if (!ok || !context.mounted) return ok;
+    final other = people.isMe(a)
+        ? b
+        : people.isMe(b)
+            ? a
+            : null;
+    _said(
+      other == null
+          ? _l10n.planSwapped(people.called(_l10n, a), people.called(_l10n, b))
+          : _l10n.planSwappedYou(people.called(_l10n, other)),
+      () => unawaited(_write(
+          (repo) => repo.swapCleaningWeek(groupId, plan.id, swap, undo: true))),
+    );
+    return true;
   }
 
   /// Off the household's plate without being forgotten, or back on it.

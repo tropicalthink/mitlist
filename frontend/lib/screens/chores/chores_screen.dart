@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/chore_models.dart';
+import '../../models/cleaning_models.dart';
 import '../../models/group_models.dart' show GroupMemberProfile;
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
@@ -35,6 +37,7 @@ import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/area_week.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/chore_catalog.dart';
 import '../../utils/chore_day.dart';
@@ -44,6 +47,7 @@ import '../../utils/chore_note.dart';
 import '../../utils/chore_starter.dart';
 import '../../utils/chore_turn.dart';
 import '../../utils/chore_words.dart';
+import '../../utils/cleaning_plan.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/connection_trouble.dart';
 import '../../utils/friendly_error.dart';
@@ -108,8 +112,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   /// [ChoresScreen.item], until its turn has been opened.
   late String? _linked = widget.item;
 
-  /// The household's chores as the device has them.
+  /// The household's chores as the device has them, and its cleaning plan.
   List<CurrentChore> _current = const [];
+  CleaningPlan? _plan;
 
   /// Chores done or taken back on this screen, shown so until the device's
   /// own copy says it.
@@ -238,9 +243,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       if (!mounted) return;
       loadedPrefs == null ? setState(() => _prefs = prefs) : _prefs = prefs;
     });
-    _life = AppLifecycleListener(onResume: () {
-      if (mounted) setState(() {});
-    });
+    _life = AppLifecycleListener(onResume: _laterNow);
     WidgetsBinding.instance.addPostFrameCallback((_) => _activateTabIfNeeded());
   }
 
@@ -275,7 +278,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       return;
     }
     // Another day may have begun meanwhile.
-    setState(() {});
+    _laterNow();
     unawaited(_lookForThanks());
   }
 
@@ -435,6 +438,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     _members = const [];
     _people = ChorePeople.none;
     _current = const [];
+    _plan = null;
     _here.clear();
     _writeAnew();
     _open = _about = null;
@@ -533,6 +537,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final now = DateTime.now();
     setState(() {
       _current = next;
+      _plan = cleaningPlanOf(next);
       _hasHousehold = true;
       _isLoading = next.isEmpty && !_read;
       _hasError = false;
@@ -606,7 +611,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   CurrentChore _shown(CurrentChore row) => _here[row.chore.id] ?? row;
 
   ChoreTurn _turnOf(CurrentChore row, DateTime now) =>
-      ChoreTurn.of(row, me: _myUserId, now: now);
+      ChoreTurn.of(row, me: _myUserId, now: now, plan: _plan);
 
   CurrentChore? _row(String id) =>
       _current.firstWhereOrNull((c) => c.chore.id == id);
@@ -659,9 +664,19 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
   /// has stopped halfway: then it is written anew.
   void _watchTheClock(Iterable<ChoreTurn> turns, DateTime now) {
     _clock?.cancel();
-    _clock = Timer(nextNoteChange(turns, _people, now).difference(now), () {
-      if (mounted) setState(() {});
-    });
+    _clock =
+        Timer(nextNoteChange(turns, _people, now).difference(now), _laterNow);
+  }
+
+  /// Time has passed: the note says what holds now, and a new week of the
+  /// cleaning plan is read from the device, which knows it.
+  void _laterNow() {
+    if (!mounted) return;
+    setState(() {});
+    final swaps = _plan?.swapsAt;
+    if (swaps != null && !swaps.isAfter(DateTime.now())) {
+      unawaited(_settle(const {}));
+    }
   }
 
   // ---- Doing them ------------------------------------------------------------
@@ -710,7 +725,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       penned: _named.contains(id),
       onUndo: () => _undo(id, row, turn),
     );
-    await _settle(id, failed: !ok);
+    await _settle({id}, failed: !ok);
   }
 
   /// The person knows how it goes: the hint has done its job.
@@ -752,19 +767,19 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     });
     _rewriteSoon();
     await _actions.undoLast(turn);
-    await _settle(id);
+    await _settle({id});
   }
 
   /// The change is written, or it failed: the device's copy says which from
   /// here on.
-  Future<void> _settle(String id, {bool failed = false}) async {
+  Future<void> _settle(Set<String> ids, {bool failed = false}) async {
     final gid = _groupId;
     if (!mounted || gid == null) return;
     final repo = await ref.read(choreRepositoryProvider.future);
     final rows = await repo.getCurrentChoresOnce(gid);
     if (!mounted || _groupId != gid) return;
-    _here.remove(id);
-    if (failed) _crossed.remove(id);
+    _here.removeWhere((id, _) => ids.contains(id));
+    if (failed) _crossed.removeWhere((id, _) => ids.contains(id));
     _apply(rows);
   }
 
@@ -812,6 +827,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final row = _row(chore.id);
     final turn = chore.turn;
     if (row == null || turn == null || _here.containsKey(chore.id)) return;
+    if (turn.area case final area?) {
+      return _swap(area,
+          area.holders.contains(_myUserId) ? _myUserId! : chore.holder!, to);
+    }
     setState(() {
       _here[chore.id] = _shown(row).handedTo(to, me: _myUserId);
       if (_open == chore.id) _open = null;
@@ -820,7 +839,32 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       ChoreHints.dragKnown(prefs, me);
     }
     await _actions.give(turn, to);
-    await _settle(chore.id);
+    await _settle({chore.id});
+  }
+
+  /// [a] and [b] change places for the week: what each has of the cleaning
+  /// plan is with the other in the frame it is let go.
+  Future<void> _swap(AreaWeek area, String a, String b) async {
+    final plan = area.plan;
+    if (plan == null || _crossed.containsKey(area.id)) return;
+    final moved = <String>{};
+    setState(() {
+      for (final row in _current) {
+        final shown = _shown(row);
+        final week = _turnOf(shown, DateTime.now()).area;
+        if (week == null || !week.open) continue;
+        final now = cleaningSwapped([week.holders], [(a, b)]).single;
+        if (listEquals(now, week.holders)) continue;
+        _here[week.id] = shown.heldBy(now, me: _myUserId);
+        moved.add(week.id);
+      }
+      if (moved.contains(_open)) _open = null;
+    });
+    if ((_prefs, _myUserId) case (final prefs?, final me?)) {
+      ChoreHints.dragKnown(prefs, me);
+    }
+    await _actions.swap(plan, plan.weekOn, a, b);
+    await _settle(moved);
   }
 
   Future<void> _openTurn(String id) async {
@@ -1097,7 +1141,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       final pending = entry.pendingAssignment;
       final status = pending?.status.toLowerCase();
       DateTime? due;
-      if (status == 'completed') {
+      if (entry.isArea) {
+        // Theirs to do this week, on whatever day the household swaps; one of
+        // four weeks counts in its last.
+        if (!entry.turnOpen) continue;
+        due = _plan?.everyWeeks == 1 ? now : pending!.dueDate;
+      } else if (status == 'completed') {
         final recurs = entry.chore.frequency != 'none' &&
             entry.chore.frequency != 'adaptive';
         due = recurs
@@ -1898,7 +1947,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
     final needed = <ChoreTurn>[];
     final putAway = <ChoreTurn>[];
     for (final t in turns) {
-      if (t.over || t.isNow) continue;
+      if (t.over || t.isNow || t.area != null) continue;
       if (t.place == ChorePlace.putAway) {
         putAway.add(t);
       } else if (t.due == null) {
