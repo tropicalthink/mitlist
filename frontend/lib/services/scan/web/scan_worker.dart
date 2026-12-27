@@ -10,7 +10,7 @@ import 'package:web/web.dart' as web;
 import '../ocr_line.dart';
 import '../page_photo.dart';
 import '../scan_engine.dart';
-import '../../words/names.dart';
+import '../../words/known_words.dart';
 
 /// The worker that reads photos in a browser: the phones' own [ScanEngine]
 /// with ONNX Runtime Web running the graphs. Everything heavy happens here, so
@@ -130,7 +130,7 @@ Future<ScanEngine> _loadEngine(
   String runtimeBase,
 ) async {
   final files = await _ScanFiles.open(scope);
-  final names = loadWordNames()..ignore();
+  final known = loadKnownWords()..ignore();
   final [runtime, glue, wasm, recognizer, characters, words] =
       await Future.wait([
     files.fetch('${runtimeBase}ort.wasm.min.js'),
@@ -140,7 +140,7 @@ Future<ScanEngine> _loadEngine(
     files.fetch('${models}characters.json'),
     files.fetch('${models}words.txt'),
   ]);
-  await names;
+  await known;
   final graphs = _Graphs(scope, runtime, glue, wasm);
   // A page needs one of the two finders, a doubtful receipt both. The other
   // one's file is fetched all the same, for a first use without a network.

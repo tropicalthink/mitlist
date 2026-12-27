@@ -11,6 +11,12 @@ import '../../tool/finish_web_build.dart';
 void main() {
   late Directory web;
 
+  // As dart2js writes the engine's font_fallback_data.dart.
+  final sets = '"${',5g,22t' * 6000}"', ranges = '"${'1eA75Z' * 7000}"';
+  final faces = 'l=A.b([${[
+    for (var i = 0; i < 120; i++) 'A.D("Noto Sans $i","sans/$i.woff2")',
+  ].join(',')}],t.LX);s($sets);r($ranges)';
+
   void put(String path, String text) => File('${web.path}/$path')
     ..createSync(recursive: true)
     ..writeAsStringSync(text);
@@ -54,8 +60,8 @@ void main() {
     }
     put('sqlite3.wasm', 'sqlite');
     put('drift_worker.dart.js', worker);
-    put('scan_worker.dart.js', 'scanner(u="/word_names.txt")');
-    put('word_names.txt', 'the names of things');
+    put('scan_worker.dart.js', 'scanner(u="/known_words.txt")');
+    put('known_words.txt', 'what there is to buy');
     put('scan/ort.wasm.min.js', 'runtime');
     put('assets/assets/models/scan/recognizer.onnx', 'model');
     put('assets/NOTICES', 'licences');
@@ -74,7 +80,7 @@ void main() {
     };
     put(
         'main.dart.js',
-        '$app;names("/word_names.txt");x={deferredLibraryParts:{${[
+        '$app;names("/known_words.txt");$faces;x={deferredLibraryParts:{${[
           for (final name in [
             for (final l in ['de', 'en', 'es', 'fr', 'nl']) ...[l, 'words_$l'],
             'rest',
@@ -87,9 +93,11 @@ void main() {
             ]}',
         ].join(',')}},deferredPartUris:${jsonEncode([
               for (var i = 0; i < parts.length; i++) 'main.dart.js_$i.part.js',
+            ])},deferredPartHashes:${jsonEncode([
+              for (var i = 0; i < parts.length; i++) 'hash/$i+=',
             ])}}');
     for (final (i, code) in parts.keys.indexed) {
-      put('main.dart.js_$i.part.js', code);
+      put('main.dart.js_$i.part.js', '$code["hash/$i+="]');
     }
     // Flutter copies an earlier build's parts out of its cache.
     put('main.dart.js_99.part.js', 'left over');
@@ -185,23 +193,29 @@ void main() {
         .readAsStringSync();
     // What the first words need in every language comes with the app: a part
     // that is there is not asked for.
-    expect(app, startsWith('every language\ntwo languages\napp;'));
+    expect(app, startsWith('every language["1"]\ntwo languages["2"]\napp;'));
     final asked = (jsonDecode(
                 RegExp(r'var PARTS = (\{.*?\});').firstMatch(html)![1]!)
             as Map<String, Object?>)
         .map((name, files) => MapEntry(name, (files as List).cast<String>()));
-    String code(String file) =>
-        File('${web.path}/js/$file').readAsStringSync().trim();
+    // Each part goes by its number instead of a long hash.
+    expect(app, contains('deferredPartHashes:["1","2","3",'));
+    String code(String file) => File('${web.path}/js/$file')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'\["\d+"\]'), '')
+        .trim();
+    expect(File('${web.path}/js/${asked['de']!.single}').readAsStringSync(),
+        'first words of de["3"]\n');
     expect(asked['de']!.map(code), ['first words of de']);
     expect(asked['en'], isEmpty);
     // One file for the rest of the app, with the little that areas share.
-    final [rest, names] = asked['rest']!;
-    // The names of things are a file of their own, for the app and the
-    // scanner's worker.
-    expect(code(names), 'the names of things');
-    expect(app, contains('names("/js/$names")'));
+    final [rest, words] = asked['rest']!;
+    // What there is to buy is a file of its own, for the app and the scanner's
+    // worker.
+    expect(code(words), 'what there is to buy');
+    expect(app, contains('names("/js/$words")'));
     expect(File('${web.path}/scan_worker.dart.js').readAsStringSync(),
-        'scanner(u="/js/$names")');
+        'scanner(u="/js/$words")');
     final sqlite = RegExp(r'"/(js/sqlite3[^"]+)"').firstMatch(code(rest))![1]!;
     expect(code(rest).split('\n'), [
       'all words, shared',
@@ -219,7 +233,7 @@ void main() {
     final named = RegExp(r'deferredPartUris:(\[.*?\])').firstMatch(app)![1]!;
     expect((jsonDecode(named) as List).where((f) => f == ''), hasLength(2));
     expect((jsonDecode(named) as List).toSet().difference({''}),
-        {for (final files in asked.values) ...files}..remove(names));
+        {for (final files in asked.values) ...files}..remove(words));
   });
 
   test('a first visit fetches the rest of the app once the first list stands',
@@ -348,12 +362,31 @@ void main() {
   test('the app\'s own engine comes with it, and a page without it', () {
     build();
     final html = page();
-    final engine = RegExp(r'script\.src = "/([^"]+)"').firstMatch(html)![1]!;
+    final [engine, tables] =
+        RegExp(r'script\.src = draws\(\) \? "/([^"]+)" : "/([^"]+)"')
+            .firstMatch(html)!
+            .groups([1, 2]);
     expect(engine, startsWith('js/engine.'));
     expect(File('${web.path}/$engine').readAsStringSync(),
         File('web/engine.js').readAsStringSync());
     expect(saved(), contains('/$engine'));
     expect(File('${web.path}/engine.js').existsSync(), isFalse);
+    // What only CanvasKit looks up is not in the app: which of Google's faces
+    // has which letter.
+    expect(
+        File('${web.path}/$tables').readAsStringSync(),
+        'self.mitlistFaces=[[["Noto Sans 0","sans/0.woff2"],'
+        '${[
+          for (var i = 1; i < 120; i++) '["Noto Sans $i","sans/$i.woff2"]',
+        ].join(',')}],$sets,$ranges];\n');
+    expect(html, contains("window.mitlistFaces = [[], '', ''];"));
+    final app = File(
+            '${web.path}/${RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!}')
+        .readAsStringSync();
+    expect(
+        app,
+        contains('l=A.b(mitlistFaces[0].map(f=>A.D(f[0],f[1])),t.LX);'
+            's(mitlistFaces[1]);r(mitlistFaces[2])'));
     // For MITLIST_WEB_ENGINE=canvaskit: the same page but for one line.
     const line = '\n  <meta name="mitlist-engine" content="canvaskit">';
     final other = File('${web.path}/index_canvaskit.html').readAsStringSync();

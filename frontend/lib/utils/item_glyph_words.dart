@@ -1,32 +1,13 @@
-part of 'item_glyph.dart';
+import 'item_glyph.dart' show ItemGlyph;
+import 'item_pictures.dart';
 
 // The words behind the item pictures. Written folded (lower case, accents
 // dropped: foldItemWords), separated by |; test/utils/item_glyph_test.dart
 // checks they are. English (also the catalog's slugs), German, Dutch,
-// French, Spanish.
+// French, Spanish. A browser has them as a file: after a change run
+// `dart run tool/gen_web_words.dart`.
 
-const _categoryGlyphs = <String, ItemGlyph>{
-  'produce': ItemGlyph('🥬', 'produce'),
-  'dairy': ItemGlyph('🥛', 'dairy'),
-  'meat': ItemGlyph('🥩', 'meat'),
-  'fish': ItemGlyph('🐟', 'fish'),
-  'bakery': ItemGlyph('🥖', 'bakery'),
-  'frozen': ItemGlyph('🧊', 'frozen'),
-  'beverages': ItemGlyph('🥤', 'beverages'),
-  'snacks': ItemGlyph('🍿', 'snacks'),
-  'pantry': ItemGlyph('🥫', 'pantry'),
-  'spreads': ItemGlyph('🍯', 'spreads'),
-  'international': ItemGlyph('🥢', 'international'),
-  'health': ItemGlyph('💊', 'health'),
-  'personal care': ItemGlyph('🧴', 'personal care'),
-  'household': ItemGlyph('🧽', 'household'),
-  'baby': ItemGlyph('🍼', 'baby'),
-  'pet': ItemGlyph('🐾', 'pet'),
-  'flowers': ItemGlyph('💐', 'flowers'),
-};
-
-/// Catalog items whose words would draw the wrong thing.
-const _idGlyphs = <String, ItemGlyph>{};
+const kItemPictures = ItemPictures(_glyphWords, romance: _romance);
 
 /// Known words only French or Spanish use: a name with one of them names
 /// the thing first ("Melon miel", "Yaourt fraise").
@@ -1140,8 +1121,8 @@ const _romance = <String>{
   'zumos',
 };
 
-const _glyphWords = <_Words>[
-  _Words(
+const _glyphWords = <PictureWords>[
+  PictureWords(
     ItemGlyph('🥛', 'dairy'),
     'milk|milch|melk|lait|leche|latte intero|whole milk|vollmilch|'
     'volle melk|lait entier|leche entera|skimmed milk|semi skimmed milk|'
@@ -1167,13 +1148,13 @@ const _glyphWords = <_Words>[
     'koffiemelk|kaffeeweisser|milk shake|pflanzencreme|'
     'pflanzenfettcreme|pflanzenmilch|pflanzendrink',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥛', 'dairy'),
     'kefir|buttermilk|buttermilch|karnemelk|babeurre|'
     'suero de mantequilla|eggnog',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧀', 'dairy'),
     'cheese|kase|kaas|fromage|queso|formaggio|cheddar|gouda|edam|'
     'edammer|mozzarella|burrata|parmesan|parmigiano|grana padano|'
@@ -1193,7 +1174,7 @@ const _glyphWords = <_Words>[
     'smeerkaasje|morbier|edamer|maasdamer|weisslacker|kasewurfel|'
     'kasebruch',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥚', 'dairy'),
     'egg|eggs|ei|eier|eieren|oeuf|oeufs|huevo|huevos|egg yolk|eigelb|'
     'eidotter|eierdooier|jaune d oeuf|yema|egg white|eiweiss|eiwit|'
@@ -1203,7 +1184,7 @@ const _glyphWords = <_Words>[
     'hard boiled egg|easter eggs|ostereier|paaseieren|yolk|yolks|dotter|'
     'wachtelei|gansei|entenei|straussenei|fruhstucksei|ganseei',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍳', 'dairy'),
     'omelette|omelet|omlet|tortilla de patata|tortilla de patatas|'
     'tortilla espanola|tortilla de huevo|tortilla de huevos|'
@@ -1211,7 +1192,7 @@ const _glyphWords = <_Words>[
     'fried egg|spiegelei|oeuf au plat|huevo frito|omelett|eieromelett|'
     'eierspeise',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧈', 'dairy'),
     'butter|boter|beurre|mantequilla|margarine|margarina|ghee|'
     'butterschmalz|halvarine|roomboter|beurre doux|beurre sale|'
@@ -1220,7 +1201,7 @@ const _glyphWords = <_Words>[
     'beurre vegetal|mantequilla vegetal|margarine vegetale|'
     'beurre tartinable|mantequilla para untar',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥣', 'dairy'),
     'yogurt|yoghurt|joghurt|jogurt|yaourt|yogur|skyr|quark|kwark|'
     'magerquark|speisequark|fromage blanc|petit suisse|requeson|'
@@ -1228,7 +1209,7 @@ const _glyphWords = <_Words>[
     'yogur griego|naturjoghurt|hangop|vla yoghurt',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍮', 'dairy'),
     'pudding|vla|custard|flan|creme brulee|creme caramel|panna cotta|'
     'natillas|creme dessert|griesspudding|rice pudding|milchreis|'
@@ -1238,7 +1219,7 @@ const _glyphWords = <_Words>[
     'pudin|pudines',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍨', 'frozen'),
     'ice cream|icecream|eiscreme|speiseeis|eis|ijs|roomijs|glace|'
     'creme glacee|helado|gelato|sorbet|sorbete|frozen yogurt|'
@@ -1246,12 +1227,12 @@ const _glyphWords = <_Words>[
     'ijsje|esquimau|polo|magnum',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍦', 'frozen'),
     'soft ice|softeis|ice cream cone|ice cream cones|eistute|eistuten|'
     'cornet de glace|cucurucho|cornetto',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍞', 'bakery'),
     'bread|brot|brood|pain|pan|toast|toastbrot|sandwich bread|'
     'vollkornbrot|roggenbrot|mischbrot|weissbrot|weizenbrot|graubrot|'
@@ -1267,14 +1248,14 @@ const _glyphWords = <_Words>[
     'mohnstriezel|kornspitz',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥖', 'bakery'),
     'baguette|baguettes|stokbrood|barra|barra de pan|ciabatta|'
     'stangenbrot|flute|ficelle|pain baguette|breadstick|breadsticks|'
     'grissini|pan de barra',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥐', 'bakery'),
     'croissant|croissants|gipfeli|hornchen|kipferl|pastry|pastries|'
     'gebak|gebakjes|plunder|plundergeback|danish|danish pastry|'
@@ -1285,7 +1266,7 @@ const _glyphWords = <_Words>[
     'quarktaschen|schusterjunge',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥯', 'bakery'),
     'bagel|bagels|roll|rolls|bun|buns|bread roll|bread rolls|'
     'dinner rolls|brotchen|semmel|semmeln|schrippe|schrippen|weckle|'
@@ -1297,7 +1278,7 @@ const _glyphWords = <_Words>[
     'dampfnudel|dampfnudeln',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫓', 'bakery'),
     'flatbread|fladenbrot|platbrood|pain plat|pan plano|wrap|wraps|'
     'tortilla|tortillas|tortilla wraps|flour tortillas|weizentortillas|'
@@ -1307,7 +1288,7 @@ const _glyphWords = <_Words>[
     'pita brot|roti bread|roti chapati',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥨', 'bakery'),
     'pretzel|pretzels|brezel|brezeln|breze|brezn|laugenbrezel|'
     'butterbrezel|laugenstange|laugenstangen|laugengeback|krakeling|'
@@ -1315,7 +1296,7 @@ const _glyphWords = <_Words>[
     'pretzel sticks|pretzel stick|lye stick|lye sticks|soletti',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥞', 'bakery'),
     'pancake|pancakes|pfannkuchen|eierkuchen|palatschinken|pannenkoek|'
     'pannenkoeken|poffertjes|crepe|crepes|blini|blinis|tortitas|'
@@ -1323,14 +1304,14 @@ const _glyphWords = <_Words>[
     'kartoffelpuffer|reibekuchen|latkes',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧇', 'bakery'),
     'waffle|waffles|waffel|waffeln|wafel|wafels|stroopwafel|'
     'stroopwafels|gaufre|gaufres|gaufrette|gofre|gofres|belgian waffles|'
     'lutticher waffeln',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍰', 'bakery'),
     'cake|cakes|kuchen|torte|torten|taart|taartje|gebakje|gateau|'
     'gateaux|tarta|tartas|pastel|pasteles|bizcocho|cheesecake|'
@@ -1346,19 +1327,19 @@ const _glyphWords = <_Words>[
     'obstboden|eierschecke',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🎂', 'bakery'),
     'birthday cake|geburtstagstorte|geburtstagskuchen|verjaardagstaart|'
     'gateau d anniversaire|tarta de cumpleanos',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧁', 'bakery'),
     'muffin|muffins|cupcake|cupcakes|magdalena|magdalenas|madeleine|'
     'madeleines|cakeje|cakejes|mini muffins',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥧', 'bakery'),
     'pie|pies|quiche|quiches|tart|tarts|tarte|tartes|tartelette|'
     'tartelettes|tartaleta|tartaletas|strudel|apfelstrudel|apple pie|'
@@ -1368,14 +1349,14 @@ const _glyphWords = <_Words>[
     'flammkuchen',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍩', 'bakery'),
     'donut|donuts|doughnut|doughnuts|krapfen|berliner|'
     'berliner pfannkuchen|kreppel|beignet|beignets|rosquilla|rosquillas|'
     'dona|donas|oliebol|oliebollen|churros|churro|sufganiyot|bomboloni',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍪', 'snacks'),
     'cookie|cookies|biscuit|biscuits|kekse|keks|platzchen|koekje|'
     'koekjes|koek|galleta|galletas|cracker|crackers|speculoos|'
@@ -1390,18 +1371,18 @@ const _glyphWords = <_Words>[
     'soda crackers|plaetzchen|mandelgeback|kasegeback|eierlikorgeback',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍏', 'produce'),
     'apple|apples|apfel|appel|appels|pomme|manzana|manzanas|'
     'granny smith|elstar|jonagold|braeburn|gala|pink lady|boskoop|'
     'golden delicious|fuji|cox|tafelappel|appelen|apfelmus apfel',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍐', 'produce'),
     'pear|pears|birne|birnen|peer|peren|poire|poires|pera|peras|nashi|'
     'nashi pear|asian pear|conference peren|williams birne|doyenne',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍊', 'produce'),
     'orange|oranges|orangen|apfelsine|apfelsinen|sinaasappel|'
     'sinaasappels|naranja|naranjas|blood orange|blutorange|'
@@ -1412,44 +1393,44 @@ const _glyphWords = <_Words>[
     'grapefruits|pampelmuse|pamplemousse|pomelo|pomelos|kumquat|'
     'kumquats|minneola|navel orange|navelorange',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍋', 'produce'),
     'lemon|lemons|zitrone|zitronen|citroen|citroenen|citron|citrons|'
     'limon|limones|amalfi lemon|meyer lemon|bio zitronen|zitronenschale|'
     'lemon zest',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍋‍🟩', 'produce'),
     'lime|limes|limette|limetten|limoen|limoenen|citron vert|'
     'citrons verts|lima|limas|key lime|kaffir lime|kaffir lime leaves|'
     'kaffirlimettenblatter',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍌', 'produce'),
     'banana|bananas|banane|bananen|banaan|platano|platanos|plantain|'
     'plantains|kochbanane|kochbananen|bakbanaan|banane plantain|banano|'
     'babybananen',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍉', 'produce'),
     'watermelon|watermelons|wassermelone|wassermelonen|watermeloen|'
     'pasteque|pasteques|sandia|sandias',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍈', 'produce'),
     'melon|melons|melone|melonen|meloen|meloenen|honeydew|'
     'honeydew melon|honigmelone|cantaloupe|cantaloup|cantaloupe melon|'
     'charentais|galia|galiamelone|netzmelone|melon miel|melon cantaloup|'
     'melon galia|melon piel de sapo|piel de sapo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍇', 'produce'),
     'grape|grapes|traube|trauben|weintraube|weintrauben|druif|druiven|'
     'raisin|uva|uvas|tafeltrauben|white grapes|red grapes|raisins|'
     'rosinen|rozijnen|raisins secs|pasas|uvas pasas|sultanas|sultaninen|'
     'currants|korinthen|krenten|weinblatter|gefullte weinblatter',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫐', 'produce'),
     'blueberry|blueberries|heidelbeere|heidelbeeren|blaubeere|'
     'blaubeeren|bosbes|bosbessen|blauwe bessen|myrtille|myrtilles|'
@@ -1475,19 +1456,19 @@ const _glyphWords = <_Words>[
     'acai|sorbier|sorbier des oiseleurs|serbal|rote grutze|eberesche|'
     'beere|vogelbeere',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍓', 'produce'),
     'strawberry|strawberries|erdbeere|erdbeeren|aardbei|aardbeien|'
     'fraise|fraises|fresa|fresas|freson|fresones',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍒', 'produce'),
     'cherry|cherries|kirsche|kirschen|kers|kersen|cerise|cerises|cereza|'
     'cerezas|sour cherry|sour cherries|sauerkirsche|sauerkirschen|'
     'schattenmorellen|morellen|krieken|griotte|griottes|guinda|guindas|'
     'amarenakirschen|cocktail cherries',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍑', 'produce'),
     'peach|peaches|pfirsich|pfirsiche|perzik|perziken|peche|peches|'
     'melocoton|melocotones|durazno|nectarine|nectarines|nektarine|'
@@ -1500,17 +1481,17 @@ const _glyphWords = <_Words>[
     'dried apricots|getrocknete aprikosen|prunes dried|dried prunes|'
     'backpflaumen|gedroogde pruimen|pruneaux|ciruelas pasas',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥭', 'produce'),
     'mango|mangos|mangoes|mangue|mangues|mangostucke|mango chunks|'
     'dried mango',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍍', 'produce'),
     'pineapple|pineapples|ananas|ananasse|pina|pinas|pineapple chunks|'
     'ananasstucke|ananas in stukjes',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥥', 'produce'),
     'coconut|coconuts|kokosnuss|kokosnusse|kokos|kokosnoot|kokosnoten|'
     'noix de coco|coco|cocos|coconut milk|kokosmilch|kokosnussmilch|'
@@ -1520,11 +1501,11 @@ const _glyphWords = <_Words>[
     'kokosraspeln|kokosflocken|geraspte kokos|noix de coco rapee|'
     'coco rallado|coconut flakes|coconut yogurt|kokosjoghurt',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥝', 'produce'),
     'kiwi|kiwis|kiwifruit|kiwi fruit|kiwifrucht|kiwi gold|gold kiwi',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍅', 'produce'),
     'tomato|tomatoes|tomate|tomaten|tomaat|tomates|tomaatjes|'
     'cherry tomatoes|cherry tomato|kirschtomaten|cherrytomaten|'
@@ -1541,7 +1522,7 @@ const _glyphWords = <_Words>[
     'geschalte tomaten|gepelde tomaten|tomates coeur de boeuf|'
     'tomate coeur de boeuf',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍅', 'pantry'),
     'ketchup|tomato ketchup|tomatenketchup|tomato sauce|tomatensauce|'
     'tomatensosse|tomatensaus|sauce tomate|salsa de tomate|tomate frito|'
@@ -1550,7 +1531,7 @@ const _glyphWords = <_Words>[
     'currywurstsauce',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫒', 'produce'),
     'olive|olives|oliven|olijf|olijven|oliva|olivas|aceituna|aceitunas|'
     'olive oil|olivenol|olijfolie|huile d olive|aceite de oliva|'
@@ -1559,23 +1540,23 @@ const _glyphWords = <_Words>[
     'schwarze oliven|olives noires|olives vertes|aceitunas verdes|'
     'aceitunas negras|tapenade',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍆', 'produce'),
     'eggplant|eggplants|aubergine|aubergines|berenjena|berenjenas|'
     'melanzane|baba ghanoush|baba ganoush',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥑', 'produce'),
     'avocado|avocados|avocat|avocats|aguacate|aguacates|palta|paltas|'
     'guacamole|guacamol',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥦', 'produce'),
     'broccoli|brokkoli|brocoli|brocolis|broccolini|bimi|cauliflower|'
     'blumenkohl|bloemkool|chou fleur|choux fleurs|coliflor|romanesco|'
     'karfiol',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥬', 'produce'),
     'lettuce|salad|salads|salat|kopfsalat|eisbergsalat|eisberg|iceberg|'
     'iceberg lettuce|romaine|romana|romanasalat|lollo rosso|'
@@ -1609,7 +1590,7 @@ const _glyphWords = <_Words>[
     'suppengemuse|suppengrun|soepgroente|julienne|wokgemuse|wokgroente|'
     'achicoria|zuckerhut|sugar loaf|sugarloaf|sellerie',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥒', 'produce'),
     'cucumber|cucumbers|gurke|gurken|salatgurke|salatgurken|'
     'schlangengurke|minigurken|komkommer|komkommers|concombre|'
@@ -1618,7 +1599,7 @@ const _glyphWords = <_Words>[
     'gewurzgurken|essiggurken|cornichons|cornichon|augurk|augurken|'
     'pepinillos|pickled cucumbers|salzgurken|dill pickles',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫑', 'produce'),
     'bell pepper|bell peppers|peppers|paprika|paprikas|paprikaschote|'
     'paprikaschoten|spitzpaprika|gemusepaprika|red pepper|red peppers|'
@@ -1630,7 +1611,7 @@ const _glyphWords = <_Words>[
     'pimiento verde|pimiento amarillo|pimientos de padron|'
     'padron peppers|pimientos del piquillo|pimiento morron|morron',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌶', 'produce'),
     'chili|chilli|chilis|chilies|chillies|chili pepper|chili peppers|'
     'chilischoten|chilischote|peperoni|pfefferoni|jalapeno|jalapenos|'
@@ -1643,20 +1624,20 @@ const _glyphWords = <_Words>[
     'chili sauce|sweet chili sauce|piri piri|poblano|poblanos|'
     'serrano chili|anaheim|anaheim pepper|chiles poblanos',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌽', 'produce'),
     'corn|sweetcorn|sweet corn|corn on the cob|mais|maiskolben|'
     'maiskorner|zuckermais|mais doux|epi de mais|elote|elotes|maiz|'
     'mazorca|mazorcas|maiz dulce|baby corn|babymais|canned corn|'
     'dosenmais|corn kernels',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥕', 'produce'),
     'carrot|carrots|karotte|karotten|mohre|mohren|mohrrube|mohrruben|'
     'rubli|wortel|wortels|wortelen|winterpeen|peen|carotte|carottes|'
     'zanahoria|zanahorias|baby carrots|bundmohren|carrot sticks',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫜', 'produce'),
     'beetroot|beetroots|beets|beet|rote bete|rote beete|rote ruben|'
     'randen|rode biet|rode bieten|biet|bieten|betterave|betteraves|'
@@ -1673,13 +1654,13 @@ const _glyphWords = <_Words>[
     'parsley root|petersilienwurzel|wortelpeterselie|persil racine|'
     'raiz de perejil|wurzelpetersilie',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧄', 'produce'),
     'garlic|knoblauch|knoflook|ail|ajo|ajos|garlic cloves|'
     'knoblauchzehen|knoflookteentjes|gousses d ail|dientes de ajo|'
     'black garlic|schwarzer knoblauch|garlic bulb|knolle knoblauch',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧅', 'produce'),
     'onion|onions|zwiebel|zwiebeln|ui|uien|uitjes|oignon|oignons|'
     'cebolla|cebollas|red onion|red onions|rote zwiebeln|rode uien|'
@@ -1692,7 +1673,7 @@ const _glyphWords = <_Words>[
     'pearl onions|perlzwiebeln|zilveruitjes|silverskin onions|'
     'fried onions|rostzwiebeln|gebakken uitjes|onion rings|zwiebelringe',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥔', 'produce'),
     'potato|potatoes|kartoffel|kartoffeln|erdapfel|erdapfeln|grumbeere|'
     'aardappel|aardappelen|aardappels|krieler|krielaardappelen|'
@@ -1706,14 +1687,14 @@ const _glyphWords = <_Words>[
     'kartoffelecken|aardappelpartjes|croquettes de pommes de terre|'
     'potato croquettes|kartoffelkroketten',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍠', 'produce'),
     'sweet potato|sweet potatoes|susskartoffel|susskartoffeln|'
     'zoete aardappel|zoete aardappelen|bataat|patate douce|'
     'patates douces|boniato|boniatos|batata|batatas|camote|camotes|yam|'
     'yams|igname',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍄', 'produce'),
     'mushroom|mushrooms|pilz|pilze|champignon|champignons|paddenstoel|'
     'paddenstoelen|champinon|champinones|seta|setas|hongos|'
@@ -1728,13 +1709,13 @@ const _glyphWords = <_Words>[
     'mixed mushrooms|pilzmischung|wild mushrooms|waldpilze|'
     'champignons de paris|eierschwammerl|eierschwammerln',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫚', 'produce'),
     'ginger|ingwer|gember|gingembre|jengibre|ginger root|ingwerwurzel|'
     'gemberwortel|galangal|galgant|laos|curcuma root|turmeric root|'
     'kurkumawurzel|fresh turmeric',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫛', 'produce'),
     'peas|pea|erbsen|erbse|erwten|erwtjes|doperwten|petits pois|'
     'petit pois|pois|guisantes|guisante|arvejas|green peas|grune erbsen|'
@@ -1748,7 +1729,7 @@ const _glyphWords = <_Words>[
     'string beans|broad beans|dicke bohnen|saubohnen|tuinbonen|feves|'
     'habas|edamame|zuckerschote|erbsenschote|erbsenschoten',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫘', 'pantry'),
     'beans|bean|bohnen|bonen|haricots|haricots secs|frijoles|alubias|'
     'judias|kidney beans|kidneybohnen|kidneybonen|haricots rouges|'
@@ -1768,7 +1749,7 @@ const _glyphWords = <_Words>[
     'hulsenfruchte|peulvruchten|legumineuses|legumbres|chickpea flour|'
     'kichererbsenmehl|lentil pasta|bean salad|bohnensalat|bonensalade',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌱', 'produce'),
     'sprouts|sprossen|kiemen|germes|germinados|brotes|bean sprouts|'
     'sojasprossen|tauge|alfalfa|alfalfa sprouts|alfalfasprossen|cress|'
@@ -1778,7 +1759,7 @@ const _glyphWords = <_Words>[
     'mung bean sprouts|sprosse|bambussprosse|keime|bohnenkeime|'
     'sojakeime',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌿', 'produce'),
     'herbs|krauter|kraeuter|kruiden|herbes|fines herbes|hierbas|'
     'herbes de provence|krauter der provence|italian herbs|'
@@ -1809,7 +1790,7 @@ const _glyphWords = <_Words>[
     'lemon balm|hierba de limon|toronjil|liebstockel|currykraut|'
     'pimpinelle|dillspitzen|koriandergrun|fenchelgrun|petersiliengrun',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥗', 'produce'),
     'salad mix|salatmischung|slamix|melange de salade|mesclun|'
     'ensalada mixta|coleslaw|krautsalat|koolsla|kartoffelsalat|'
@@ -1822,7 +1803,7 @@ const _glyphWords = <_Words>[
     'heringssalat|huzarensalade|rundvleessalade|kipsalade|selleriesalat|'
     'waldorf salad|salade nicoise',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥜', 'snacks'),
     'peanut|peanuts|erdnuss|erdnusse|pinda|pindas|apenootjes|cacahuete|'
     'cacahuetes|cacahuate|cacahuates|arachide|arachides|mani|'
@@ -1846,7 +1827,7 @@ const _glyphWords = <_Words>[
     'studentenfutter|studentenhaver|mendiant|nut mix|cashewmus|'
     'erdnusse gesalzen|salted peanuts|nut butter|nussmus',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌰', 'snacks'),
     'chestnut|chestnuts|marone|maronen|esskastanien|kastanien|kastanje|'
     'kastanjes|tamme kastanjes|marron|marrons|chataigne|chataignes|'
@@ -1856,7 +1837,7 @@ const _glyphWords = <_Words>[
     'water chestnut|water chestnuts|wasserkastanien|kastanie|'
     'wasserkastanie',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍝', 'pantry'),
     'pasta|nudeln|nudel|pasta nudeln|teigwaren|deegwaren|pates|fideos|'
     'fideo|macarrones|spaghetti|spaghettis|spaghettini|espagueti|'
@@ -1880,7 +1861,7 @@ const _glyphWords = <_Words>[
     'cappelletti|mezzelune|fresh pasta|frische nudeln|verse pasta|'
     'pates fraiches|pasta fresca|egg noodle|nouille',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍜', 'international'),
     'ramen|instant noodles|instantnudeln|mie|mie nudeln|mienoedels|'
     'mie noedels|nouilles chinoises|fideos chinos|udon|udon noodles|'
@@ -1890,7 +1871,7 @@ const _glyphWords = <_Words>[
     'ramen noodles|cup noodles|noodle soup|nudelsuppe|wok noodles|'
     'woknudeln|woknoedels|laksa|pad thai',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍚', 'pantry'),
     'rice|reis|rijst|riz|arroz|basmati|basmati rice|basmatireis|'
     'basmatirijst|riz basmati|arroz basmati|jasmine rice|jasminreis|'
@@ -1904,7 +1885,7 @@ const _glyphWords = <_Words>[
     'parboiled reis|kookzakjes rijst|boil in bag rice|kochbeutelreis|'
     'rice cooker|reiskocher|rijstkoker',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍘', 'snacks'),
     'rice cakes|rice cake|reiswaffeln|reiswaffel|rijstwafels|rijstwafel|'
     'galettes de riz|galette de riz|tortitas de arroz|tortas de arroz|'
@@ -1912,11 +1893,11 @@ const _glyphWords = <_Words>[
     'maiswaffeln|maiswafels',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍙', 'international'),
     'onigiri|rice ball|rice balls|reisballchen',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌾', 'pantry'),
     'flour|mehl|weizenmehl|dinkelmehl|roggenmehl|vollkornmehl|meel|'
     'bloem|tarwebloem|tarwemeel|zelfrijzend bakmeel|farine|'
@@ -1949,7 +1930,7 @@ const _glyphWords = <_Words>[
     'masa de levadura|tortilla dough|masa harina|masa|filo pastry|'
     'filoteig|yufkateig|filodeeg|pate filo|masa filo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥣', 'pantry'),
     'cereal|cereals|breakfast cereal|fruhstucksflocken|'
     'fruhstuckscerealien|ontbijtgranen|cereales|cereales de desayuno|'
@@ -1965,7 +1946,7 @@ const _glyphWords = <_Words>[
     'granola bars',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍲', 'pantry'),
     'soup|soups|suppe|suppen|soep|soepen|soupe|soupes|potage|veloute|'
     'sopa|sopas|crema de verduras|stew|stews|eintopf|eintopfe|stoofpot|'
@@ -1983,7 +1964,7 @@ const _glyphWords = <_Words>[
     'feijoada|curry soup|goulasch|gulash|gulasch vom rind',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥫', 'pantry'),
     'canned|can|cans|tin|tins|tinned|dose|dosen|konserve|konserven|blik|'
     'blikken|conserve|conserves|lata|latas|conserva|conservas|enlatado|'
@@ -1994,7 +1975,7 @@ const _glyphWords = <_Words>[
     'gezeefde tomaten|coulis de tomates|tomate tamizado|canned soup|'
     'dosensuppe',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫙', 'pantry'),
     'jar|jars|glas|einmachglas|einmachglaser|weckglas|weckglaser|'
     'weckpot|weckpotten|bocal|bocaux|tarro|tarros|frasco|frascos|'
@@ -2033,7 +2014,7 @@ const _glyphWords = <_Words>[
     'majonase',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧂', 'pantry'),
     'salt|salz|zout|sel|sal|sea salt|meersalz|zeezout|sel de mer|'
     'sal marina|fleur de sel|table salt|speisesalz|tafelzout|sel fin|'
@@ -2083,7 +2064,7 @@ const _glyphWords = <_Words>[
     'bami kruiden|speculaaskruiden|lebkuchengewurz|speculoos spice|'
     'pumpkin spice|mixed spice|quatre epices|herbes salees',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍯', 'spreads'),
     'honey|honig|honing|miel|acacia honey|akazienhonig|blutenhonig|'
     'waldhonig|bloemenhoning|miel d acacia|miel de flores|manuka honey|'
@@ -2098,7 +2079,7 @@ const _glyphWords = <_Words>[
     'diksap|ranja|sirop de menthe|pflaumenmus|powidl|zwetschgenmus|'
     'apfelkraut',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍯', 'spreads'),
     'jam|jams|marmelade|marmeladen|marmalade|orange marmalade|'
     'orangenmarmelade|konfiture|konfiture extra|fruchtaufstrich|'
@@ -2119,7 +2100,7 @@ const _glyphWords = <_Words>[
     'cenovis|hagelslag|vlokken|chocoladehagel|muisjes|pindakaasje',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍫', 'snacks'),
     'chocolate|chocolates|schokolade|schoki|schokoladentafel|chocolade|'
     'chocola|chocolat|chocolats|bonbons au chocolat|cocoa|kakao|cacao|'
@@ -2152,7 +2133,7 @@ const _glyphWords = <_Words>[
     'eierlikor pralinen|schokoherz|chocolate heart|schokokuss|'
     'schokokusse|schaumkuss|schaumkusse',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍬', 'snacks'),
     'candy|candies|sweets|bonbon|bonbons sucres|sussigkeiten|zuckerl|'
     'snoep|snoepjes|snoepgoed|bonbons|friandises|confiserie|caramelos|'
@@ -2173,13 +2154,13 @@ const _glyphWords = <_Words>[
     'mandeln gebrannt|gebrannte mandeln|cuberdons|stroopsoldaatjes|'
     'jelly babies',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍭', 'snacks'),
     'lollipop|lollipops|lolly|lollies|lutscher|dauerlutscher|lolli|'
     'lollis|sucette|sucettes|piruleta|piruletas|chupa chups|chupachups|'
     'chupete caramelo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍿', 'snacks'),
     'popcorn|pop corn|palomitas|palomitas de maiz|pop corn sucre|'
     'microwave popcorn|mikrowellenpopcorn|chips|crisps|kartoffelchips|'
@@ -2197,7 +2178,7 @@ const _glyphWords = <_Words>[
     'salzstangen snack',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍗', 'meat'),
     'chicken|hahnchen|haehnchen|hendl|huhn|huhner|poulet|kip|kippen|'
     'poulet roti|pollo|chicken breast|chicken breasts|hahnchenbrust|'
@@ -2230,7 +2211,7 @@ const _glyphWords = <_Words>[
     'pollo picado|dinde hachee|pavo picado|turkey strips|turkey steak|'
     'putensteak|kalkoenlapje|chicken drumsticks',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥩', 'meat'),
     'meat|fleisch|vlees|viande|carne|beef|rind|rinder|rindfleisch|'
     'rundvlees|rund|boeuf|ternera|vaca|res|steak|steaks|beefsteak|'
@@ -2297,7 +2278,7 @@ const _glyphWords = <_Words>[
     'veal pate|pies de cerdo|manitas|filet|filets|fillet|fillets|filete|'
     'filetes|mett|rindermett|schweinemett|lammmett|zwiebelmett',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍖', 'meat'),
     'ham|hams|schinken|kochschinken|hinterschinken|rohschinken|'
     'schwarzwalder schinken|katenschinken|ham sliced|ham slices|'
@@ -2326,7 +2307,7 @@ const _glyphWords = <_Words>[
     'liver pate|leverpastei|pate de foie|pate de campagne|foie gras|'
     'mousse de foie|fleischsalat aufschnitt|bologna',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥓', 'meat'),
     'bacon|speck|bauchspeck|fruhstucksspeck|schinkenspeck|'
     'durchwachsener speck|speckwurfel|spek|ontbijtspek|spekreepjes|'
@@ -2335,7 +2316,7 @@ const _glyphWords = <_Words>[
     'back bacon|smoked bacon|bacon cubes|panceta ahumada|tocineta|'
     'schmalz|griebenschmalz|reuzel|saindoux|manteca de cerdo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌭', 'meat'),
     'sausage|sausages|wurst|wurste|wurstchen|bratwurst|bratwurste|'
     'rostbratwurst|rostbratwurste|nurnberger|thuringer|bockwurst|'
@@ -2358,7 +2339,7 @@ const _glyphWords = <_Words>[
     'sausage meat|brat|bratwurstbrat|chair a saucisse|'
     'carne de salchicha|sausage rolls',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍔', 'meat'),
     'burger|burgers|hamburger|hamburgers|cheeseburger|cheeseburgers|'
     'burger patties|burger patty|patty|patties|hamburgerfleisch|'
@@ -2367,7 +2348,7 @@ const _glyphWords = <_Words>[
     'veggie burgers|vegetarische burger|gemuseburger|beyond burger|'
     'smash burger|burger steak|chickenburger|fischburger|fish burger',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐟', 'fish'),
     'fish|fisch|fische|vis|poisson|poissons|pescado|pescados|pez|'
     'seafood|meeresfruchte|zeevruchten|fruits de mer|mariscos|'
@@ -2428,7 +2409,7 @@ const _glyphWords = <_Words>[
     'chien de mer|lump roe|lumpfish roe|sardelle|sprotte|meerbrasse|'
     'brasse|seewolf|steinhai|kohler|kaviarsatz|olsardinen|olsardine',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦐', 'fish'),
     'shrimp|shrimps|prawn|prawns|king prawns|tiger prawns|garnele|'
     'garnelen|riesengarnelen|crevette|crevettes|crevettes roses|gambas|'
@@ -2441,21 +2422,21 @@ const _glyphWords = <_Words>[
     'krabbencocktail|garnalencocktail|colas de camaron|colas de gamba|'
     'colas de gambas|colas de langostino|colas de langostinos',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦀', 'fish'),
     'crab|crabs|krabbe|taschenkrebs|krebs|krab|krabben fleisch|crabe|'
     'crabes|tourteau|araignee de mer|cangrejo|cangrejos|centollo|'
     'buey de mar|king crab|konigskrabbe|snow crab|crab meat|krabfleisch|'
     'chair de crabe|carne de cangrejo|soft shell crab',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦞', 'fish'),
     'lobster|lobsters|hummer|languste|langusten|kreeft|kreeften|homard|'
     'homards|langouste|langoustes|langosta|langostas|bogavante|'
     'bogavantes|spiny lobster|rock lobster|lobster tails|hummerschwanze|'
     'lobster bisque base',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦑', 'fish'),
     'squid|squids|calamari|calamares|calamar|kalmar|kalmare|tintenfisch|'
     'tintenfischringe|inktvis|inktvisringen|pijlinktvis|calamars|'
@@ -2463,12 +2444,12 @@ const _glyphWords = <_Words>[
     'chipiron|puntillitas|calamari rings|squid rings|'
     'calamares a la romana',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐙', 'fish'),
     'octopus|oktopus|krake|kraken|octopussen|poulpe|pieuvre|pulpo|'
     'pulpos|baby octopus|pulpitos',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦪', 'fish'),
     'oyster|oysters|auster|austern|oester|oesters|huitre|huitres|ostra|'
     'ostras|mussel|mussels|miesmuscheln|muscheln|muschel|mosselen|'
@@ -2481,48 +2462,48 @@ const _glyphWords = <_Words>[
     'sea urchin|seeigel|zee egel|oursin|erizo de mar|whelks|wulken|'
     'bulots|abalone|ormeau|oreja de mar',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍣', 'international'),
     'sushi|maki|nigiri|sashimi|uramaki|california roll|temaki|nori|'
     'nori sheets|norisheets|noriblatter|nori vellen|feuilles de nori|'
     'algas nori|wasabi|sushi ginger|gari|eingelegter ingwer|'
     'ingelegde gember|gingembre marine|jengibre encurtido',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍥', 'fish'),
     'kamaboko|narutomaki|fish cake|fischkuchen',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌮', 'international'),
     'taco|tacos|taco shells|tacoschalen|tacoschelpen|coquilles a tacos|'
     'tortillas para tacos|tostada|tostadas mexicanas|salsa mexicana|'
     'pico de gallo|tex mex|taco kit|taco kruiden kit|taco dinner kit|'
     'enchilada|enchiladas|nachos con queso',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫔', 'international'),
     'tamale|tamales|tamal|tamales precocidos|pre cooked tamale|'
     'tamale dough',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌯', 'international'),
     'burrito|burritos|fajita|fajitas|fajita kit|wrap kit|durum|'
     'durum doner|chimichanga|chimichangas',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥙', 'international'),
     'kebab|kebabs|kebap|doner|doner kebab|donerkebab|gyros pita|'
     'gyros im fladenbrot|shawarma wrap|souvlaki pita|pita gyros|'
     'falafel wrap|stuffed pita',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧆', 'international'),
     'falafel|falafels|falafelballchen|falafelballetjes|'
     'boulettes de falafel|bolitas de falafel|kofta|kofte|croquetas|'
     'croquetas de jamon|bitterballen|kroket|kroketten|frikandel|'
     'frikandellen|arancini',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥟', 'international'),
     'dumpling|dumplings|gyoza|gyozas|jiaozi|wonton|wontons|'
     'wonton wrappers|dim sum|dimsum|baozi|bao|pierogi|pirogi|piroggen|'
@@ -2532,7 +2513,7 @@ const _glyphWords = <_Words>[
     'loempias|nems|rollitos de primavera|egg rolls|pasty|pasties|'
     'calzone|momos|xiaolongbao',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍛', 'international'),
     'curry|curries|curry dish|currygericht|kerrie|kari|korma|'
     'tikka masala|chicken tikka masala|butter chicken|vindaloo|madras|'
@@ -2542,7 +2523,7 @@ const _glyphWords = <_Words>[
     'curry roux|curry blocks|masala|tandoori|tandoori paste|'
     'chana masala|palak paneer|aloo gobi|korma paste|tikka paste',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥘', 'international'),
     'paella|paellas|paella mix|shakshuka|tajine|tagine|tajin|pisto|'
     'pisto manchego|risotto dish|jambalaya|gumbo|stir fry|'
@@ -2552,17 +2533,17 @@ const _glyphWords = <_Words>[
     'plat cuisine|plato preparado|plato precocinado|tiefkuhlgericht|'
     'cazuela|cazuelas',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫕', 'international'),
     'fondue|fondues|kasefondue|kaasfondue|fondue savoyarde|'
     'fondue de queso|cheese fondue|fondue chinoise|fleischfondue|'
     'raclette dinner|gourmetten|gourmetvlees',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍱', 'international'),
     'bento|bento box|lunchbox meal',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥢', 'international'),
     'soy sauce|sojasauce|sojasosse|sojasaus|ketjap|ketjap manis|'
     'kecap manis|sauce soja|sauce soja sucree|salsa de soja|shoyu|'
@@ -2583,7 +2564,7 @@ const _glyphWords = <_Words>[
     'reispapier|rijstpapier|galettes de riz vietnamiennes|'
     'papel de arroz',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('☕', 'beverages'),
     'coffee|kaffee|koffie|cafe|cafes|espresso|espressos|ristretto|lungo|'
     'cappuccino|cappuccinos|latte|latte macchiato|caffe latte|'
@@ -2608,7 +2589,7 @@ const _glyphWords = <_Words>[
     'mokken|taza|tazas|grains de cafe|granos de cafe|capuchino|'
     'capuccino',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍵', 'beverages'),
     'tea|teas|tee|tees|teebeutel|thee|theezakjes|sachets de the|'
     'infusion|infusions|krautertee|kruidenthee|tisane|tisanes|'
@@ -2630,25 +2611,25 @@ const _glyphWords = <_Words>[
     'twinings|teaset|thee set|zimttee|kindertee',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫖', 'beverages'),
     'teapot|teapots|teekanne|teekannen|theepot|theepotten|theiere|'
     'theieres|tetera|teteras|kettle|kettles|wasserkocher|waterkoker|'
     'waterkokers|bouilloire|hervidor|hervidor de agua|electric kettle|'
     'tea kettle|samovar',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧉', 'beverages'),
     'mate|yerba mate|yerba|mate tea|matetee|mate thee|the mate|'
     'club mate|chimarrao|mate tee',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧋', 'beverages'),
     'bubble tea|boba|boba tea|bubble tea pearls|tapioca pearls|'
     'tapiokaperlen|tapiocaparels|perles de tapioca|perlas de tapioca|'
     'milk tea|milchtee',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧃', 'beverages'),
     'juice|juices|saft|safte|fruchtsaft|fruchtsafte|sap|sappen|'
     'vruchtensap|jus|jus de fruits|zumo|zumos|jugo|jugos|zumo de frutas|'
@@ -2679,7 +2660,7 @@ const _glyphWords = <_Words>[
     'fruit punch|fruchtpunsch',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥤', 'beverages'),
     'soda|sodas|soft drink|soft drinks|softdrink|softdrinks|frisdrank|'
     'frisdranken|boisson gazeuse|boissons gazeuses|refresco|refrescos|'
@@ -2705,7 +2686,7 @@ const _glyphWords = <_Words>[
     'tea glacee|tea glace peche|tea frio|tea helado',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💧', 'beverages'),
     'water|wasser|water fles|eau|eaux|agua|aguas|mineral water|'
     'mineralwasser|mineraalwater|eau minerale|agua mineral|'
@@ -2722,7 +2703,7 @@ const _glyphWords = <_Words>[
     'eau distillee|agua destilada|water filter|wasserfilter|waterfilter|'
     'brita',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍺', 'beverages'),
     'beer|beers|bier|biere|bieren|bieres|cerveza|cervezas|birra|lager|'
     'lagers|pils|pilsner|pilsener|pils bier|bock|bockbier|doppelbock|'
@@ -2743,7 +2724,7 @@ const _glyphWords = <_Words>[
     'beer crate|sake beer|weissbierglas|bierglas|beer glasses|'
     'kasten bier|berliner weisse',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍷', 'beverages'),
     'wine|wines|wein|weine|wijn|wijnen|vin|vins|vino|vinos|red wine|'
     'rotwein|rode wijn|vin rouge|vino tinto|tinto|white wine|weisswein|'
@@ -2766,7 +2747,7 @@ const _glyphWords = <_Words>[
     'dessertwijn|vin doux|vino dulce|eiswein|ice wine|sake wine|'
     'rice wine|reiswein|rijstwijn|vin de riz|vino de arroz',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍾', 'beverages'),
     'champagne|champagner|champan|sparkling wine|sekt|sekte|schaumwein|'
     'mousserende wijn|vin mousseux|mousseux|vino espumoso|espumoso|'
@@ -2777,13 +2758,13 @@ const _glyphWords = <_Words>[
     'cremant de loire|moet|veuve clicquot|freixenet|rotkappchen|mumm|'
     'henkell|faber',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍶', 'beverages'),
     'sake|nihonshu|soju|shochu|makgeolli|umeshu|plum wine|pflaumenwein|'
     'pruimenwijn|vin de prune|vino de ciruela|mirin rice wine|'
     'cooking sake|kochsake',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥃', 'beverages'),
     'whisky|whiskey|whiskies|whiskeys|scotch|scotch whisky|single malt|'
     'bourbon|bourbon whiskey|rye whiskey|irish whiskey|jack daniels|'
@@ -2816,7 +2797,7 @@ const _glyphWords = <_Words>[
     'bitters|angostura|shots|schnapsglaser|shotglaasjes|spirit|schnapps|'
     'herbal bitter|krauterbitter|magenbitter|kornbrand|bierbrand',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍸', 'beverages'),
     'cocktail|cocktails|cocktail mix|cocktailmix|cocktail mixer|martini|'
     'martinis|cosmopolitan|margarita|margaritas|margarita mix|negroni|'
@@ -2825,7 +2806,7 @@ const _glyphWords = <_Words>[
     'cocktail cherries jar|cocktailglazen|cocktail glasses|'
     'cocktailglaser|shaker|cocktail shaker',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍹', 'beverages'),
     'punch|punsch|bowle|bowl punch|ponche|ponche de frutas|'
     'punch alcoholic|fruit punch alcoholic|grog|grog alcoholic|'
@@ -2837,7 +2818,7 @@ const _glyphWords = <_Words>[
     'frozen margarita|longdrink|longdrinks|alcopop|alcopops|breezer|'
     'bacardi breezer|smirnoff ice|hooch',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧊', 'frozen'),
     'ice|ice cubes|ice cube|eiswurfel|crushed ice|crushed eis|'
     'ijsblokjes|ijsblokje|gemalen ijs|glacons|glace pilee|hielo|'
@@ -2845,7 +2826,7 @@ const _glyphWords = <_Words>[
     'ice pack|kuhlakku|koelelement|pain de glace|acumulador de frio|'
     'cooler|kuhlbox|koelbox|glaciere|nevera portatil',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍕', 'frozen'),
     'pizza|pizzas|pizze|frozen pizza|tiefkuhlpizza|tk pizza|'
     'diepvriespizza|pizza surgelee|pizza congelada|pizza margherita|'
@@ -2855,7 +2836,7 @@ const _glyphWords = <_Words>[
     'pizzaboden|pizzabodem|fond de pizza|base de pizza|wagner|'
     'dr oetker pizza|ristorante|ristorante pizza|big americans|pinsa',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍟', 'frozen'),
     'fries|french fries|chips frozen|oven chips|pommes frites|fritten|'
     'friet|frieten|patat|frites|frites surgelees|frites au four|'
@@ -2866,7 +2847,7 @@ const _glyphWords = <_Words>[
     'croquetas de patata|aardappelkroketjes|mcain|mccain|aviko|'
     'crinkle fries|chips and fries',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥪', 'bakery'),
     'sandwich|sandwiches|sandwichs|sandwiche|belegtes brot|'
     'belegtes brotchen|belegte brotchen|stulle|stullen|butterbrot|'
@@ -2877,7 +2858,7 @@ const _glyphWords = <_Words>[
     'toasties|triangle sandwich|sandwichs triangle|wrap sandwich|'
     'sandwich bread loaf',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧻', 'household'),
     'toilet paper|toilet roll|toilet rolls|loo roll|loo rolls|'
     'toilettenpapier|klopapier|wc papier|wc rolle|wc rollen|klorollen|'
@@ -2906,7 +2887,7 @@ const _glyphWords = <_Words>[
     'backpapier|bakpapier|papier cuisson|papier sulfurise|'
     'papel de horno|papel vegetal|papel para hornear|wax paper',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧼', 'personal care'),
     'soap|soaps|seife|seifen|zeep|zepen|savon|savons|jabon|jabones|'
     'hand soap|handseife|flussigseife|handzeep|vloeibare zeep|'
@@ -2921,7 +2902,7 @@ const _glyphWords = <_Words>[
     'intieme wasgel|gel intime|gel intimo|dove|palmolive|nivea dusche|'
     'fa|axe|sanex|treaclemoon',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🫧', 'household'),
     'dish soap|dishwashing liquid|washing up liquid|spulmittel|'
     'geschirrspulmittel|handspulmittel|afwasmiddel|'
@@ -2980,7 +2961,7 @@ const _glyphWords = <_Words>[
     'wasserstoffperoxid|hydrogen peroxide|agua oxigenada|'
     'waterstofperoxide|sel pour lave vaisselle',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧴', 'personal care'),
     'shampoo|shampoos|shampooing|champu|champus|dry shampoo|'
     'trockenshampoo|droogshampoo|shampooing sec|champu seco|conditioner|'
@@ -3069,7 +3050,7 @@ const _glyphWords = <_Words>[
     'lubrifiant|lubricante|lait nettoyant|beurre corporel|'
     'manteca corporal|gesichtsburste|korperburste|korperpeelingburste',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪥', 'personal care'),
     'toothbrush|toothbrushes|zahnburste|zahnbursten|tandenborstel|'
     'tandenborstels|brosse a dents|brosses a dents|cepillo de dientes|'
@@ -3083,7 +3064,7 @@ const _glyphWords = <_Words>[
     'kindertandenborstel|soft children s toothbrush|oral b|oral b heads|'
     'philips sonicare',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦷', 'personal care'),
     'dental floss|floss|zahnseide|flosdraad|tandzijde|fil dentaire|'
     'hilo dental|seda dental|floss picks|zahnseidesticks|flossers|'
@@ -3092,7 +3073,7 @@ const _glyphWords = <_Words>[
     'steradent|dental chews|teething gel|zahnungsgel|tandjesgel|'
     'denture cream|haftcreme|tooth whitening|whitening strips',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪒', 'personal care'),
     'razor|razors|rasierer|rasierapparat|nassrasierer|einwegrasierer|'
     'scheermes|scheermesjes|wegwerpscheermesjes|rasoir|rasoirs|'
@@ -3110,7 +3091,7 @@ const _glyphWords = <_Words>[
     'ontharingscreme|creme depilatoire|crema depilatoria|trimmer|'
     'bartschneider|baardtrimmer|tondeuse|recortadora|beard trimmer',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💄', 'personal care'),
     'lipstick|lipsticks|lippenstift|lippenstifte|rouge a levres|'
     'rouges a levres|pintalabios|barra de labios|labial|lip gloss|'
@@ -3136,7 +3117,7 @@ const _glyphWords = <_Words>[
     'pestanas postizas|maybelline|catrice|essence|rimmel|loreal make up|'
     'nyx',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💅', 'personal care'),
     'nail polish|nail varnish|nagellack|nagellakken|nagellak|'
     'vernis a ongles|vernis|esmalte|esmalte de unas|pintaunas|'
@@ -3155,7 +3136,7 @@ const _glyphWords = <_Words>[
     'bimsstein|puimsteen|pierre ponce|piedra pomez|foot file|'
     'hornhautfeile|eeltvijl|rape a pieds|lima de pies',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪮', 'personal care'),
     'comb|combs|kamm|kamme|kam|kammen|peigne|peignes|peine|peines|'
     'hairbrush|hairbrushes|haarburste|haarbursten|haarborstel|'
@@ -3171,7 +3152,7 @@ const _glyphWords = <_Words>[
     'rulos|hair barrettes|children s hairbrush|baby hairbrush|baby comb|'
     'children s comb|kinderkamm|kinderburste',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧽', 'household'),
     'sponge|sponges|schwamm|schwamme|spulschwamm|spulschwamme|'
     'putzschwamm|putzschwamme|spons|sponzen|sponsje|sponsjes|'
@@ -3194,7 +3175,7 @@ const _glyphWords = <_Words>[
     'trapo de cocina|pano de cocina|kitchen towel cloth|swiffer|'
     'swiffer tucher',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧹', 'household'),
     'broom|brooms|besen|bezem|bezems|balai|balais|escoba|escobas|'
     'dustpan|kehrblech|kehrschaufel|handfeger|stoffer en blik|stoffer|'
@@ -3221,13 +3202,13 @@ const _glyphWords = <_Words>[
     'stofzuiger|aspirateur|aspiradora|dust bags|raclette a vitres|'
     'burste|bursten|kuchenburste',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪣', 'household'),
     'bucket|buckets|eimer|putzeimer|wischeimer|emmer|emmers|'
     'schoonmaakemmer|seau|seaux|seau menage|cubo de fregar|balde|baldes|'
     'mop bucket|bucket with wringer|putzeimer mit presse',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧺', 'household'),
     'laundry|wasche|was|lessive|colada|ropa sucia|laundry detergent|'
     'detergent|detergents|laundry powder|washing powder|waschpulver|'
@@ -3265,7 +3246,7 @@ const _glyphWords = <_Words>[
     'limpiador lavadora|colour catcher|farbfangtucher|kleurvangers|'
     'lingettes anti decoloration|toallitas atrapacolor',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🗑', 'household'),
     'bin bags|bin bag|bin liners|trash bags|trash bag|garbage bags|'
     'garbage bag|rubbish bags|waste bags|mullbeutel|mullsacke|mullsack|'
@@ -3281,7 +3262,7 @@ const _glyphWords = <_Words>[
     'bolsas de reciclaje|dog poop bags|hundekotbeutel|poepzakjes|'
     'sacs a crottes|bolsas para excrementos',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🔋', 'household'),
     'battery|batteries|batterie|batterien|akku|akkus|batterij|'
     'batterijen|oplaadbare batterijen|pile|piles|piles rechargeables|'
@@ -3292,7 +3273,7 @@ const _glyphWords = <_Words>[
     'duracell|varta|energizer|power bank|powerbank|powerbanks|'
     'batterie externe|bateria externa|rechargeable batteries',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💡', 'household'),
     'light bulb|light bulbs|lightbulb|lightbulbs|bulb|bulbs|led bulb|'
     'led bulbs|gluhbirne|gluhbirnen|leuchtmittel|led lampe|led lampen|'
@@ -3308,7 +3289,7 @@ const _glyphWords = <_Words>[
     'guirlande lumineuse|guirnalda de luces|guirnalda luminosa|'
     'string lights',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🔌', 'household'),
     'plug|plugs|stecker|stekker|stekkers|prise|prises|enchufe|enchufes|'
     'adapter|adapters|adaptateur|adaptador|travel adapter|reiseadapter|'
@@ -3326,7 +3307,7 @@ const _glyphWords = <_Words>[
     'minuterie|temporizador|smart plug|wlan steckdose|slimme stekker|'
     'prise connectee|enchufe inteligente',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🕯', 'household'),
     'candle|candles|kerze|kerzen|stumpenkerze|stumpenkerzen|stabkerzen|'
     'tafelkerzen|duftkerze|duftkerzen|kaars|kaarsen|stompkaarsen|'
@@ -3348,14 +3329,14 @@ const _glyphWords = <_Words>[
     'luchtverfrisser|desodorisant|desodorisant d interieur|ambientador|'
     'ambientadores|febreze|airwick|air wick|glade|ambi pur',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧷', 'household'),
     'safety pin|safety pins|sicherheitsnadel|sicherheitsnadeln|'
     'veiligheidsspeld|veiligheidsspelden|epingle de surete|'
     'epingles de surete|epingle a nourrice|imperdible|imperdibles|pins|'
     'stecknadeln|spelden|epingles|alfileres|clothes pins safety',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧵', 'household'),
     'thread|sewing thread|nahgarn|garn|naaigaren|garen|fil a coudre|fil|'
     'hilo de coser|sewing kit|nahset|naaiset|naaidoos|kit de couture|'
@@ -3366,14 +3347,14 @@ const _glyphWords = <_Words>[
     'goma elastica|ribbon|geschenkband|schleifenband|lint|ruban|'
     'cinta de regalo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧶', 'household'),
     'yarn|wool|wolle|strickwolle|garen wol|wol|breiwol|laine|'
     'laine a tricoter|lana|lana para tejer|knitting needles|'
     'stricknadeln|breinaalden|aiguilles a tricoter|agujas de tejer|'
     'crochet hook|hakelnadel|haaknaald|crochet|ganchillo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧯', 'household'),
     'fire extinguisher|feuerloscher|brandblusser|blusser|extincteur|'
     'extintor|extintores|fire blanket|loschdecke|blusdeken|'
@@ -3382,13 +3363,13 @@ const _glyphWords = <_Words>[
     'carbon monoxide detector|co melder|detecteur de monoxyde|'
     'detector de monoxido',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪠', 'household'),
     'plunger|plungers|saugglocke|pumpel|gummisauger|ontstopper rubber|'
     'plopper|ontstoppingsplopper|ventouse|ventouse wc|desatascador|'
     'desatascadores|toilet plunger',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧤', 'household'),
     'gloves|glove|handschuhe|handschuh|handschoenen|handschoen|gants|'
     'gant|guantes|guante|rubber gloves|gummihandschuhe|'
@@ -3406,7 +3387,7 @@ const _glyphWords = <_Words>[
     'agarraderas|winter gloves|mittens|faustlinge|wanten|moufles|'
     'manoplas de invierno',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧦', 'household'),
     'socks|sock|socken|strumpfe|sokken|sok|chaussettes|chaussette|'
     'calcetines|calcetin|tights|strumpfhose|strumpfhosen|panty|panties|'
@@ -3414,7 +3395,7 @@ const _glyphWords = <_Words>[
     'ondergoed|sous vetements|ropa interior|boxershorts|boxers|'
     'onderbroeken|calecons|calzoncillos|slips|unterhosen|bragas',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧸', 'baby'),
     'toy|toys|spielzeug|spielsachen|speelgoed|jouet|jouets|juguete|'
     'juguetes|teddy|teddy bear|teddybar|kuscheltier|kuscheltiere|'
@@ -3431,7 +3412,7 @@ const _glyphWords = <_Words>[
     'bulles de savon|pompas de jabon|balloons|luftballons|ballonnen|'
     'ballons|globos|balloon|ballon|luftballon|globo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💊', 'health'),
     'medicine|medicines|medication|medicament|medicaments|medikament|'
     'medikamente|arznei|arzneimittel|medicijn|medicijnen|geneesmiddelen|'
@@ -3509,7 +3490,7 @@ const _glyphWords = <_Words>[
     'oral rehydration salts|elotrans|rehydratatie zouten',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🩹', 'health'),
     'plasters|plaster|sticking plasters|pflaster|heftpflaster|'
     'wundpflaster|pflasterstrips|pleisters|pleister|wondpleisters|'
@@ -3525,7 +3506,7 @@ const _glyphWords = <_Words>[
     'wundauflage|wondverband|steri strips|liquid plaster|'
     'flussiges pflaster',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌡', 'health'),
     'thermometer|thermometers|fieberthermometer|koortsthermometer|'
     'thermometre|thermometres|termometro|termometros|'
@@ -3538,7 +3519,7 @@ const _glyphWords = <_Words>[
     'vleesthermometer|thermometre de cuisson|termometro de cocina|'
     'room thermometer|raumthermometer',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍼', 'baby'),
     'baby food|babynahrung|babykost|beikost|babyvoeding|petits pots|'
     'petit pot|pots bebe|alimentation bebe|comida para bebe|'
@@ -3567,7 +3548,7 @@ const _glyphWords = <_Words>[
     'coussinets d allaitement|discos de lactancia|breastfeeding set|'
     'stillset',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('👶', 'baby'),
     'baby|babys|babies|bebe|bebes|nappies|nappy|diapers|diaper|windeln|'
     'windel|pampers|luiers|luier|couches|couche|couches bebe|panales|'
@@ -3618,7 +3599,7 @@ const _glyphWords = <_Words>[
     'wc verkleiner|reducteur de toilette|reductor wc|kinder|wickel|'
     'wickelunterlage|wickeltisch',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐾', 'pet'),
     'pet food|tierfutter|tiernahrung|dierenvoer|nourriture pour animaux|'
     'aliment pour animaux|comida para mascotas|pienso|piensos|pet|pets|'
@@ -3631,7 +3612,7 @@ const _glyphWords = <_Words>[
     'wurmkur|ontwormingsmiddel|vermifuge|desparasitante|pet shampoo|'
     'tiershampoo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐈', 'pet'),
     'cat|cats|katze|katzen|kat|katten|poes|chat|chats|gato|gatos|kitten|'
     'kittens|katzchen|kitten food|kittenfutter|kittenvoer|cat food|'
@@ -3654,7 +3635,7 @@ const _glyphWords = <_Words>[
     'gourmet|kitekat|purina|royal canin chat|cat milk|katzenmilch|'
     'kattenmelk|lait pour chat|leche para gatos',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐕', 'pet'),
     'dog|dogs|hund|hunde|hond|honden|chien|chiens|perro|perros|puppy|'
     'puppies|welpe|welpen|puppy food|welpenfutter|puppyvoer|'
@@ -3679,7 +3660,7 @@ const _glyphWords = <_Words>[
     'pedigree|frolic|chappi|cesar|royal canin|hills|bakers|dog harness|'
     'hundegeschirr|hondentuig|harnais|arnes para perros',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦴', 'pet'),
     'dog bone|dog bones|dog chew|dog chews|dog chew bone|dog bone treat|'
     'kauknochen|hundeknochen|kauartikel|kausnack|kauwbot|kauwbotten|'
@@ -3687,7 +3668,7 @@ const _glyphWords = <_Words>[
     'hueso para perros|rawhide|buffelhaut|ochsenziemer|pigs ears dog|'
     'schweineohren|varkensoren|oreilles de porc|orejas de cerdo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐦', 'pet'),
     'bird|birds|vogel|vogels|oiseau|oiseaux|pajaro|pajaros|ave mascota|'
     'bird seed|bird food|vogelfutter|vogelfutter mischung|vogelzaad|'
@@ -3706,7 +3687,7 @@ const _glyphWords = <_Words>[
     'bird food millet spray|kolbenhirse|trosgierst|millet en grappe|'
     'mijo en rama|bird cage|vogelkafig|vogelkooi|cage a oiseaux|jaula',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐇', 'pet'),
     'rabbit food|kaninchenfutter|konijnenvoer|nourriture lapin|'
     'comida para conejos|rabbit food hay|guinea pig|guinea pigs|'
@@ -3720,7 +3701,7 @@ const _glyphWords = <_Words>[
     'knaagdierstrooisel|litiere rongeurs|lecho para roedores|bunny|'
     'kaninchen tier|konijn huisdier',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐹', 'pet'),
     'hamster|hamsters|hamster food|hamsterfutter|hamstervoer|'
     'nourriture hamster|comida para hamsters|hamster sand|hamstersand|'
@@ -3729,7 +3710,7 @@ const _glyphWords = <_Words>[
     'degus|ferret|frettchen|fret|furet|huron|rodent|nager|knaagdier|'
     'rongeur|roedor',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🐠', 'pet'),
     'fish food|fischfutter|visvoer|nourriture poisson|'
     'nourriture pour poissons|comida para peces|flakes fish|'
@@ -3744,7 +3725,7 @@ const _glyphWords = <_Words>[
     'schildpaddenvoer|nourriture tortue|comida para tortugas|'
     'leatherback turtle',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💐', 'flowers'),
     'flowers|flower|blumen|blume|bloemen|bloem boeket|fleurs|fleur|'
     'flores|flor|bouquet|bouquets|blumenstrauss|strauss|boeket|'
@@ -3758,13 +3739,13 @@ const _glyphWords = <_Words>[
     'jarron|jarrones|florero|floreros|mixed bouquet|gemischter strauss|'
     'seasonal flowers|saisonblumen|seizoensbloemen',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌷', 'flowers'),
     'tulip|tulips|tulpe|tulpen|tulp|tulipe|tulipes|tulipan|tulipanes|'
     'tulip tree|tulip bulbs|tulpenzwiebeln|tulpenbollen|'
     'bulbes de tulipes|bulbos de tulipan',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌹', 'flowers'),
     'roses|rosen|rosas|roos|rozen|red roses|rote rosen|rode rozen|'
     'roses rouges|rosas rojas|long stem roses|rose bush|rosenstrauch|'
@@ -3772,12 +3753,12 @@ const _glyphWords = <_Words>[
     'eglantier|escaramujo|rosehip|hagebutte|hagebutten|rozenbottel|'
     'cynorhodon|garden roses|rose',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌻', 'flowers'),
     'sunflower|sunflowers|sonnenblume|sonnenblumen|zonnebloem|'
     'zonnebloemen|tournesol|tournesols|girasol|girasoles|helianthus',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌼', 'flowers'),
     'daisy|daisies|ganseblumchen|madeliefje|madeliefjes|paquerette|'
     'paquerettes|margarita flor|margaritas flor|marguerite|marguerites|'
@@ -3807,7 +3788,7 @@ const _glyphWords = <_Words>[
     'anemone pulsatille|pulsatila|scabiosa|skabiose|duifkruid|scabieuse|'
     'escabiosa',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌸', 'flowers'),
     'blossom|blossoms|bluten|bloesem|bloesems|fleurs de cerisier|'
     'flor de cerezo|cherry blossom|kirschblute|kersenbloesem|'
@@ -3851,7 +3832,7 @@ const _glyphWords = <_Words>[
     'snowdrop|snowdrops|schneeglockchen|sneeuwklokje|sneeuwklokjes|'
     'perce neige|blute',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪻', 'flowers'),
     'hyacinth|hyacinths|hyazinthe|hyazinthen|hyacint|hyacinten|jacinthe|'
     'jacinthes|jacinto|jacintos|lavender|lavendel|lavande|lavanda|lilac|'
@@ -3889,13 +3870,13 @@ const _glyphWords = <_Words>[
     'oost indische kers|capucine|capuchina|borage flower|calamus|kalmus|'
     'kalmoes|acore|calamo',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪷', 'flowers'),
     'lotus|lotusblume|lotusbloem|lotos|loto|flor de loto|water lily|'
     'water lilies|seerose|seerosen|waterlelie|waterlelies|nenuphar|'
     'nenuphars|nenufar|nenufares|pond lily|teichrose',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪴', 'flowers'),
     'plant|plants|pflanze|pflanzen|plant nl|planten|plante|plantes|'
     'planta|plantas|houseplant|houseplants|zimmerpflanze|zimmerpflanzen|'
@@ -3933,15 +3914,15 @@ const _glyphWords = <_Words>[
     'semences de gazon|semillas de cesped|ornamental grass|ziergras|'
     'siergras|graminees|gramineas',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌵', 'flowers'),
     'cactus|cacti|cactuses|kaktus|kakteen|cactussen|cactus nl|cactus fr|'
     'cactos|succulent|succulents|sukkulente|sukkulenten|vetplant|'
     'vetplanten|succulente|succulentes|plante grasse|plantes grasses|'
     'suculenta|suculentas|aloe vera plant|aloe pflanze|agave plant',
   ),
-  _Words(
-    _kindOnly,
+  PictureWords(
+    kKindOnly,
     'oil|oils|ol|ole|speiseol|olie|olien|huile|huiles|aceite|aceites|'
     'cooking oil|vegetable oil|sunflower oil|sonnenblumenol|'
     'zonnebloemolie|huile de tournesol|aceite de girasol|rapeseed oil|'
@@ -4013,13 +3994,13 @@ const _glyphWords = <_Words>[
     'graine|semillas|zaden|pitten|kerne|mohn|poppy seeds|maanzaad|'
     'graines de pavot|semillas de amapola|blaumohn',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌱', 'produce'),
     'brote|brotes|pousse|pousses|germe|bamboo shoots|bamboo shoot|'
     'bambusprossen|bamboescheuten|pousses de bambou|brotes de bambu',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥐', 'bakery'),
     'cinnamon roll|cinnamon rolls|cinnamon bun|cinnamon buns|'
     'zimtschnecke|zimtschnecken|kaneelbroodje|kaneelbroodjes|'
@@ -4028,7 +4009,7 @@ const _glyphWords = <_Words>[
     'nuss schnecke|escargot aux noix|caracol de nueces',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🦴', 'meat'),
     'bone|bones|soup bones|marrow bones|markknochen|suppenknochen|'
     'soepbotten|mergpijp|os a moelle|tuetano|beef bones|pork bones|'
@@ -4036,7 +4017,7 @@ const _glyphWords = <_Words>[
     'huesos de cerdo|huesos de cordero|rinderknochen|schweineknochen|'
     'kalbsknochen|knochen|botten|hueso de tuetano',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌵', 'produce'),
     'prickly pear|prickly pears|kaktusfeige|kaktusfeigen|cactusvijg|'
     'figue de barbarie|figues de barbarie|higo chumbo|higos chumbos|'
@@ -4045,180 +4026,184 @@ const _glyphWords = <_Words>[
   // Names the catalog gives in several languages that the words above read
   // as something else ("Crema batida" is no cocktail, "Pasta de espelta"
   // is pasta, "Crème caillée" no quail).
-  _Words(
+  PictureWords(
     ItemGlyph('🥛', 'dairy'),
     'crema batida|nata batida|creme caillee|clotted cream|sweet cream|'
     'plant based cream|vegetable fat cream|oat cream|crema de avena|'
     'creme d avoine|hafercreme|coffee cream|creme a cafe|crema para cafe|'
     'crema de cafe|koffieroom|kaffee sahne|light cream sweet',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍝', 'pantry'),
     'pasta de semola|pasta de espelta|pasta de trigo|pasta de verduras|'
     'pasta de hierbas|pasta de arroz|pasta de huevo|pasta integral',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥩', 'meat'),
     'viande en gelee|carne en gelatina|sulze|aspic',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥛', 'dairy'),
     'kakaogetrank|kaffeesahneersatz|eierpunsch|ponche de huevo|'
     'mousse de lait',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧈', 'dairy'),
     'sweet cream butter|sour cream butter|sussrahmbutter|sauerrahmbutter',
     form: true,
   ),
-  _Words(ItemGlyph('🧀', 'dairy'), 'parmesano|requeson|requeson granulado'),
-  _Words(
+  PictureWords(
+      ItemGlyph('🧀', 'dairy'), 'parmesano|requeson|requeson granulado'),
+  PictureWords(
     ItemGlyph('🥣', 'dairy'),
     'coconut yogurt|coconut yoghurt|kokosjoghurt|kokosyoghurt',
     form: true,
   ),
-  _Words(ItemGlyph('🍳', 'dairy'), 'tortilla francesa'),
-  _Words(
+  PictureWords(ItemGlyph('🍳', 'dairy'), 'tortilla francesa'),
+  PictureWords(
     ItemGlyph('🍯', 'spreads'),
     'tartinade|tartinades|pasta para untar',
     form: true,
   ),
-  _Words(ItemGlyph('🥩', 'meat'), 'cola de cordero|cola de buey|ochsenschwanz'),
-  _Words(ItemGlyph('🐟', 'fish'), 'cola de rape|rape|solla|colin'),
-  _Words(ItemGlyph('🦑', 'fish'), 'calmar|calmars'),
-  _Words(ItemGlyph('🫓', 'bakery'), 'pain naan|pan naan|pain pita|pan pita'),
-  _Words(
+  PictureWords(
+      ItemGlyph('🥩', 'meat'), 'cola de cordero|cola de buey|ochsenschwanz'),
+  PictureWords(ItemGlyph('🐟', 'fish'), 'cola de rape|rape|solla|colin'),
+  PictureWords(ItemGlyph('🦑', 'fish'), 'calmar|calmars'),
+  PictureWords(
+      ItemGlyph('🫓', 'bakery'), 'pain naan|pan naan|pain pita|pan pita'),
+  PictureWords(
     ItemGlyph('🥖', 'bakery'),
     'hefekranz|yeast wreath|couronne a la levure|corona de levadura',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🥐', 'bakery'),
     'cuerno|cuernos|crescent|crescents|swirl|swirls|'
     'petit pain au chocolat|masa de hojaldre',
     form: true,
   ),
-  _Words(ItemGlyph('🍪', 'snacks'), 'makrone|makronen'),
-  _Words(ItemGlyph('🍰', 'bakery'), 'fond de gateau|fonds de gateau'),
-  _Words(
+  PictureWords(ItemGlyph('🍪', 'snacks'), 'makrone|makronen'),
+  PictureWords(ItemGlyph('🍰', 'bakery'), 'fond de gateau|fonds de gateau'),
+  PictureWords(
     ItemGlyph('🥞', 'bakery'),
     'galette de pommes de terre|galettes de pommes de terre|'
     'tortitas de patata|tortita de patata',
     form: true,
   ),
-  _Words(ItemGlyph('🍺', 'beverages'), 'bierschorle'),
-  _Words(
+  PictureWords(ItemGlyph('🍺', 'beverages'), 'bierschorle'),
+  PictureWords(
     ItemGlyph('🥃', 'beverages'),
     'branntwein|hidromiel|hydromel|honigwein',
   ),
-  _Words(ItemGlyph('☕', 'beverages'), 'cafe helado'),
-  _Words(
+  PictureWords(ItemGlyph('☕', 'beverages'), 'cafe helado'),
+  PictureWords(
     ItemGlyph('🌸', 'flowers'),
     'fleur de courgette|fleurs de courgette|flor de calabaza|'
     'flores de calabaza|flor de calabacin|zucchiniblute|kurbisblute',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌿', 'produce'),
     'apio de monte|fenouil vert|hinojo verde',
   ),
-  _Words(ItemGlyph('🪻', 'flowers'), 'hierba de san juan'),
-  _Words(ItemGlyph('🥬', 'produce'), 'pan de azucar|rosenkohlsprosse'),
-  _Words(
+  PictureWords(ItemGlyph('🪻', 'flowers'), 'hierba de san juan'),
+  PictureWords(ItemGlyph('🥬', 'produce'), 'pan de azucar|rosenkohlsprosse'),
+  PictureWords(
     ItemGlyph('💊', 'health'),
     'tableta|tabletas',
     form: true,
   ),
-  _Words(
+  PictureWords(
       ItemGlyph('🍫', 'snacks'), 'tableta de chocolate|tabletas de chocolate'),
-  _Words(
+  PictureWords(
     ItemGlyph('🍜', 'international'),
     'udonnudeln|udon nudeln|nouilles udon|fideos udon|sobanudeln|'
     'soba nudeln|nouilles soba|fideos soba|ramennudeln|ramen nudeln|'
     'nouilles ramen|fideos ramen',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍼', 'baby'),
     'babymilchpulver|lait maternise|lait infantile',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('💄', 'personal care'),
     'crayon a sourcils|crayon eye liner|crayon khol|kohl pencil|'
     'lapiz de kohl|kajal',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🧴', 'personal care'),
     'crema de ojos|crema para ojos|creme contour des yeux|tooth cream|'
     'zahncreme|kinderzahncreme|creme dentaire|crema dental|pasta dental',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🪒', 'personal care'),
     'hair removal cream|enthaarungscreme',
     form: true,
   ),
-  _Words(ItemGlyph('🫧', 'personal care'), 'facial cleansing cream'),
-  _Words(
+  PictureWords(ItemGlyph('🫧', 'personal care'), 'facial cleansing cream'),
+  PictureWords(
     ItemGlyph('🍫', 'snacks'),
     'chocolate tablet|tablette de chocolat|tablettes de chocolat|'
     'chocolate en tableta',
     form: true,
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🌭', 'meat'),
     'cervelas|tea sausage|black pudding|pate de higado',
   ),
   // The word list's own names that nothing above reads.
-  _Words(ItemGlyph('🍏', 'produce'), 'pommes vertes|pommes a cuire'),
-  _Words(ItemGlyph('🥣', 'pantry'), 'cerealien|granola bar|granola bars'),
-  _Words(ItemGlyph('🧴', 'personal care'), 'shampoing|shampoings'),
-  _Words(ItemGlyph('🧀', 'dairy'), 'parmezaan|gruyer|gouda mi vieux'),
-  _Words(ItemGlyph('🌾', 'pantry'), 'cuscus|maicena|boulgour|baksoda'),
-  _Words(ItemGlyph('🌿', 'produce'), 'origan'),
-  _Words(ItemGlyph('🌱', 'produce'), 'mastuerzo'),
-  _Words(ItemGlyph('🥬', 'produce'), 'trevise|artisjokken|salatherzen'),
-  _Words(ItemGlyph('🌶', 'produce'), 'chilipeper|chilipepers|gochugaru'),
-  _Words(ItemGlyph('🧂', 'pantry'), 'chilli powder'),
-  _Words(
+  PictureWords(ItemGlyph('🍏', 'produce'), 'pommes vertes|pommes a cuire'),
+  PictureWords(ItemGlyph('🥣', 'pantry'), 'cerealien|granola bar|granola bars'),
+  PictureWords(ItemGlyph('🧴', 'personal care'), 'shampoing|shampoings'),
+  PictureWords(ItemGlyph('🧀', 'dairy'), 'parmezaan|gruyer|gouda mi vieux'),
+  PictureWords(ItemGlyph('🌾', 'pantry'), 'cuscus|maicena|boulgour|baksoda'),
+  PictureWords(ItemGlyph('🌿', 'produce'), 'origan'),
+  PictureWords(ItemGlyph('🌱', 'produce'), 'mastuerzo'),
+  PictureWords(ItemGlyph('🥬', 'produce'), 'trevise|artisjokken|salatherzen'),
+  PictureWords(ItemGlyph('🌶', 'produce'), 'chilipeper|chilipepers|gochugaru'),
+  PictureWords(ItemGlyph('🧂', 'pantry'), 'chilli powder'),
+  PictureWords(
     ItemGlyph('☕', 'beverages'),
     'coffee powder|coffee substitute|malt coffee|malt coffee powder',
   ),
-  _Words(ItemGlyph('🧴', 'personal care'), 'hand sanitiser|hand sanitizer'),
-  _Words(ItemGlyph('🧹', 'household'), 'washing up brush|dish brush'),
-  _Words(ItemGlyph('🧺', 'household'), 'washing line|clothesline'),
-  _Words(ItemGlyph('🗑', 'pet'), 'poo bags|dog poop bags'),
-  _Words(ItemGlyph('🫜', 'produce'), 'manioc|cassave'),
-  _Words(ItemGlyph('🥔', 'produce'), 'krieltjes'),
-  _Words(ItemGlyph('🍖', 'meat'), 'mortadelle|parmaham|choped'),
-  _Words(ItemGlyph('🥩', 'meat'), 'runderborst'),
-  _Words(ItemGlyph('🧃', 'beverages'), 'bessensap'),
-  _Words(ItemGlyph('🥜', 'pantry'), 'poudre d amandes|amandelmeel'),
-  _Words(ItemGlyph('🍝', 'pantry'), 'noquis|espirales|lacitos'),
-  _Words(ItemGlyph('🍟', 'frozen'), 'patatas fritas congeladas'),
-  _Words(
+  PictureWords(
+      ItemGlyph('🧴', 'personal care'), 'hand sanitiser|hand sanitizer'),
+  PictureWords(ItemGlyph('🧹', 'household'), 'washing up brush|dish brush'),
+  PictureWords(ItemGlyph('🧺', 'household'), 'washing line|clothesline'),
+  PictureWords(ItemGlyph('🗑', 'pet'), 'poo bags|dog poop bags'),
+  PictureWords(ItemGlyph('🫜', 'produce'), 'manioc|cassave'),
+  PictureWords(ItemGlyph('🥔', 'produce'), 'krieltjes'),
+  PictureWords(ItemGlyph('🍖', 'meat'), 'mortadelle|parmaham|choped'),
+  PictureWords(ItemGlyph('🥩', 'meat'), 'runderborst'),
+  PictureWords(ItemGlyph('🧃', 'beverages'), 'bessensap'),
+  PictureWords(ItemGlyph('🥜', 'pantry'), 'poudre d amandes|amandelmeel'),
+  PictureWords(ItemGlyph('🍝', 'pantry'), 'noquis|espirales|lacitos'),
+  PictureWords(ItemGlyph('🍟', 'frozen'), 'patatas fritas congeladas'),
+  PictureWords(
     ItemGlyph('🍿', 'snacks'),
     'patatas fritas de bolsa|chips de tortilla',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍫', 'spreads'),
     'chocopasta|chocoladepasta|pate a tartiner au chocolat|'
     'schokocreme|hazelnootpasta',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍫', 'snacks'),
     'kakao pulver|poudre de cacao|polvo de cacao',
   ),
-  _Words(
+  PictureWords(
     ItemGlyph('🍗', 'meat'),
     'ground turkey|turkey mince|minced turkey|kalkoengehakt|'
     'carne picada de pavo|pavo picado',
   ),
-  _Words(ItemGlyph('🥃', 'beverages'), 'ginebra'),
-  _Words(ItemGlyph('🍞', 'bakery'), 'knackebrod'),
-  _Words(
-    _kindOnly,
+  PictureWords(ItemGlyph('🥃', 'beverages'), 'ginebra'),
+  PictureWords(ItemGlyph('🍞', 'bakery'), 'knackebrod'),
+  PictureWords(
+    kKindOnly,
     'butternut|butternut squash|butternutkurbis|courge butternut|'
     'calabaza cacahuete|spaghetti squash|spaghettikurbis|courge spaghetti|'
     'spaghettipompoen',

@@ -1,8 +1,7 @@
 #!/bin/bash
 # Rebuilds what the app knows about words, from nothing: the sources, the
 # corpus, the model (8 minutes on four cores, no graphics card), and the files
-# the app ships (assets/words/, lib/services/words/word_names.dart and, for
-# browsers, web/word_names.txt).
+# the app ships (assets/words/, lib/services/words/word_names.dart).
 #
 #   intelligence/words/build.sh [WORK_DIR]        everything
 #   intelligence/words/build.sh --names [WORK_DIR]  names/ changed: export only
@@ -38,4 +37,6 @@ if [ -z "$only" ]; then
 fi
 "$py" export.py "$work/build/model.npz" "$repo/frontend"
 "$py" forms.py "$work/numbers.json" "$repo/frontend"   # asks Wikidata for new words only
-(cd "$repo/frontend" && dart format lib/services/words/word_names.dart)
+# A browser has them as a file (web/known_words.txt).
+(cd "$repo/frontend" && dart format lib/services/words/word_names.dart &&
+  dart run tool/gen_web_words.dart)

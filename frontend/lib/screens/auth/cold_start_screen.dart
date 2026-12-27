@@ -18,7 +18,7 @@ import '../../services/first_list_items.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../services/words/display_lang.dart';
-import '../../services/words/names.dart' show loadWordNames;
+import '../../services/words/known_words.dart' show loadKnownWords;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/app_update.dart' show reloadIfAppUpdated;
@@ -118,7 +118,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      loadWordNames().then((_) => _namesHere(), onError: (_) {
+      loadKnownWords().then((_) => _wordsHere(), onError: (_) {
         // They come with the rest of the app (_bringRest).
       });
       if (_page case final page?) return page.ready();
@@ -138,9 +138,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (mounted) setState(() {});
   }
 
-  /// In a browser the names of things come once the list is drawn; what is
-  /// being typed then gets its suggestions.
-  void _namesHere() {
+  /// In a browser the words of things come once the list is drawn; the lines
+  /// then get their pictures and what is being typed its suggestions.
+  void _wordsHere() {
     if (!mounted) return;
     setState(() {
       // The household's list, once there, has the lines as they are.
@@ -191,7 +191,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       try {
         final rest = await loadRest(_draft.locale);
         if (!mounted) return;
-        _namesHere();
+        _wordsHere();
         unawaited(rest.start());
         ref.read(restProvider.notifier).state = rest;
         _startWork(rest);

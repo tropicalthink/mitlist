@@ -182,7 +182,7 @@ void main() {
     final literal = RegExp(r"'([^']*)'");
     final unfolded = <String>[];
     var words = 0;
-    for (final entry in table.split('_Words(').skip(1)) {
+    for (final entry in table.split('PictureWords(').skip(1)) {
       final text = literal
           .allMatches(entry.replaceAll(glyph, ''))
           .map((m) => m[1])

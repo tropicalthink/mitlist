@@ -125,12 +125,12 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   }
   parts[database] =
       _replaceOnce(parts[database]!, '"/sqlite3.wasm"', '"/$sqlite"');
-  // The names of things, which the app and the scanner's worker read
-  // (lib/services/words/names_web.dart).
-  final names = 'names.${_hash([at('word_names.txt')])}.txt';
-  at('word_names.txt').renameSync('$root/js/$names');
+  // What there is to buy, which the app and the scanner's worker read
+  // (lib/services/words/known_words_web.dart).
+  final words = 'known_words.${_hash([at('known_words.txt')])}.txt';
+  at('known_words.txt').renameSync('$root/js/$words');
   String named(String code) =>
-      _replaceOnce(code, '"/word_names.txt"', '"/js/$names"');
+      _replaceOnce(code, '"/known_words.txt"', '"/js/$words"');
   main = named(main);
   final scanner = at('scan_worker.dart.js');
   scanner.writeAsStringSync(named(scanner.readAsStringSync()));
@@ -139,6 +139,13 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
     at('js/$hashed').writeAsStringSync(code);
     return hashed;
   });
+  // Which of Google's 500 faces has which letter: 80 KB of the app that only
+  // CanvasKit looks up. What draws the app leaves letters our fonts lack to the
+  // device, so only a browser that draws with CanvasKit fetches them.
+  final (without, faces) = _withoutGooglesFaces(main);
+  main = without;
+  final faceTables = 'js/faces.${_text(faces)}.js';
+  at(faceTables).writeAsStringSync(faces);
   at('main.dart.js').writeAsStringSync(main);
   // What draws the app (web_engine/README.md).
   final engine = 'js/engine.${_hash([at('engine.js')])}.js';
@@ -148,7 +155,7 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
     'rest',
     'lists',
   ]);
-  early['rest']!.add(names);
+  early['rest']!.add(words);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
 
@@ -236,7 +243,7 @@ void finishWebBuild(Directory web, {String apiBase = '', String webApp = ''}) {
   html = _replaceOnce(
     html,
     '<link rel="manifest"',
-    '<script>${_inline(_askForFiles('/$mainJs', '/$engine', [
+    '<script>${_inline(_askForFiles('/$mainJs', '/$engine', '/$faceTables', [
           for (final font in fonts) '/$assets/assets/${Uri.encodeFull(font)}',
         ]))}</script>\n  <link rel="manifest"',
   );
@@ -353,6 +360,18 @@ String _joinParts(
 ) {
   const small = 10 * 1024;
   final (libraries, files) = _partsIn(main);
+  // The parts tell each other apart by a hash of 28 letters: a number does.
+  final hashes = _partHashes.firstMatch(main);
+  if (hashes != null) {
+    final numbers = <String>[];
+    for (final (i, hash) in (jsonDecode(hashes[1]!) as List).indexed) {
+      numbers.add('${i + 1}');
+      parts[files[i]] =
+          _replaceOnce(parts[files[i]]!, '["$hash"]', '["${numbers.last}"]');
+    }
+    main = main.replaceFirst(
+        _partHashes, 'deferredPartHashes:${jsonEncode(numbers)}');
+  }
   final joined = <String, List<int>>{};
   for (final i in Iterable<int>.generate(files.length)) {
     final users = [
@@ -392,6 +411,37 @@ String _joinParts(
       main.replaceFirst(_partFiles, 'deferredPartUris:${jsonEncode(names)}');
 }
 
+/// [main] without the engine's tables of Google's faces (font_fallback_data.dart),
+/// and the script that puts them where it now looks: `mitlistFaces`, which
+/// index.html starts out empty.
+(String, String) _withoutGooglesFaces(String main) {
+  final list = RegExp(
+          r'([\w$]+\.[\w$]+)\(\[((?:(?:new )?[\w$]+\.[\w$]+\("Noto [^"]*","[^"]*"\),?){100,})\]')
+      .firstMatch(main);
+  final sets = RegExp(r'"[0-9a-z,]{40000,}"').allMatches(main).singleOrNull;
+  final ranges = RegExp(r'"[0-9a-zA-Z]{40000,}"').allMatches(main).singleOrNull;
+  if (list == null || sets == null || ranges == null) {
+    // Another Flutter: the app is 80 KB larger and as good.
+    stderr.writeln('The engine has its tables of Google\'s faces elsewhere: '
+        'they stay in the app (tool/finish_web_build.dart).');
+    return (main, 'self.mitlistFaces=[[],"",""];\n');
+  }
+  final make = list[2]!.substring(0, list[2]!.indexOf('('));
+  final names = [
+    for (final face in RegExp('"([^"]*)","([^"]*)"').allMatches(list[2]!))
+      [face[1], face[2]],
+  ];
+  return (
+    main
+        .replaceFirst(
+            list[0]!, '${list[1]}(mitlistFaces[0].map(f=>$make(f[0],f[1]))')
+        .replaceFirst(sets[0]!, 'mitlistFaces[1]')
+        .replaceFirst(ranges[0]!, 'mitlistFaces[2]'),
+    'self.mitlistFaces=[${jsonEncode(names)},${sets[0]},${ranges[0]}];\n',
+  );
+}
+
+final _partHashes = RegExp(r'deferredPartHashes:\s*(\[[^\]]*\])');
 final _partFiles = RegExp(r'deferredPartUris:\s*(\[[^\]]*\])');
 
 /// The parts of the app as dart2js lists them: which files each one needs.
@@ -475,7 +525,9 @@ String _attribute(String value) =>
 /// own engine (24 KB, web_engine/README.md), or CanvasKit (1.5 MB) where a
 /// browser lacks something ours cannot do without, on index_canvaskit.html, or
 /// when ours did not come.
-String _askForFiles(String code, String engine, List<String> fonts) => '''
+String _askForFiles(
+        String code, String engine, String faces, List<String> fonts) =>
+    '''
 (function () {
   var asked, files = ${jsonEncode([code, ...fonts])};
   function draws() {
@@ -488,10 +540,10 @@ String _askForFiles(String code, String engine, List<String> fonts) => '''
       return false;
     }
   }
+  window.mitlistFaces = [[], '', ''];
   window.mitlistEngine = new Promise(function (done) {
-    if (!draws()) return done();
     var script = document.createElement('script');
-    script.src = ${jsonEncode(engine)};
+    script.src = draws() ? ${jsonEncode(engine)} : ${jsonEncode(faces)};
     script.onload = script.onerror = function () { done(); };
     document.head.appendChild(script);
   });

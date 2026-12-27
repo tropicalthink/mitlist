@@ -1,7 +1,6 @@
 """Writes what the app ships: python export.py MODEL.npz FRONTEND_DIR
 
-assets/words/model.bin, assets/words/kept.tsv, lib/services/words/word_names.dart and
-web/word_names.txt."""
+assets/words/model.bin, assets/words/kept.tsv and lib/services/words/word_names.dart."""
 import json, struct, sys
 
 import numpy as np
@@ -51,9 +50,6 @@ with open(f"{app}/lib/services/words/word_names.dart", "w", encoding="utf-8") as
             "// commonest thing first; \"@id, names, language\" is a brand. \"~\" is œ and\n"
             "// \"~~\" Œ, which keeps this Latin-1.\n"
             f"const kWordNames = r'''\n{text}\n''';\n")
-# The same for a browser, which has them as a file (names_web.dart).
-with open(f"{app}/web/word_names.txt", "w", encoding="utf-8") as f:
-    f.write(f"{text}\n")
 with open(f"{things.HERE}/names/kept.tsv", encoding="utf-8") as f:
     open(f"{out}/kept.tsv", "w", encoding="utf-8").write(f.read())
 print(len(rows), "names rows")
