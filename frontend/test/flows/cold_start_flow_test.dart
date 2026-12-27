@@ -840,6 +840,30 @@ void main() {
     await phone.close(tester);
   });
 
+  testWidgets('words entered as the list takes over do not come back',
+      (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    final field = find.byType(EditableText);
+    await tester.enterText(field.first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.enterText(field.first, 'Honey');
+    await tester.pump();
+    // Once the list is on its way, before it is there.
+    phone.container.listen(coldStartHandoffProvider, (_, handed) {
+      if (handed == null) return;
+      expect(handed.composerText, 'Honey');
+      unawaited(tester.testTextInput.receiveAction(TextInputAction.done));
+    });
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    await phone.settle(tester, 8);
+    expect(find.text('Honey'), findsOneWidget);
+    expect(tester.widget<EditableText>(field.first).controller.text, '');
+    await phone.close(tester);
+  });
+
   testWidgets(
       'the staples under the add line are there on the list\'s first '
       'frame, as they were on the cold start', (tester) async {

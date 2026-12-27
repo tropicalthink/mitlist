@@ -477,14 +477,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // The add line as the cold start left it, from the first frame: the very
     // field, so letters typed during the swap arrive.
     final handed = _fromColdStart ? handoff!.addLine : null;
-    if (handed != null && handed.take()) {
+    final lineHanded = handed != null && handed.take();
+    if (lineHanded) {
       _handedLine.dispose();
       _handedLine = handed;
-      _showProductSuggestions = handed.focus.hasFocus;
+      _showProductSuggestions =
+          handed.focus.hasFocus || handed.text.text.isNotEmpty;
       _typing.value = _typingAnItem;
     }
-    final carried = _fromColdStart ? handoff!.composerText : '';
-    if (carried.isNotEmpty && _newItemController.text.isEmpty) {
+    // Only for a line of this list's own: the very field says itself what is
+    // in it, and its words may have been entered since they were noted.
+    final carried = _fromColdStart && !lineHanded ? handoff!.composerText : '';
+    if (carried.isNotEmpty) {
       _newItemController.value = TextEditingValue(
         text: carried,
         selection: TextSelection.collapsed(offset: carried.length),
@@ -717,12 +721,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final handoff = ref.read(coldStartHandoffProvider);
     if (handoff == null || handoff.listId != widget.listId) return;
     ref.read(coldStartHandoffProvider.notifier).state = null;
-    if (handoff.composerText.isNotEmpty && _newItemController.text.isEmpty) {
-      _newItemController.value = TextEditingValue(
-        text: handoff.composerText,
-        selection: TextSelection.collapsed(offset: handoff.composerText.length),
-      );
-    }
     if (handoff.itemIds.isNotEmpty) {
       unawaited(_controller.recognizeItems(handoff.itemIds));
     }
