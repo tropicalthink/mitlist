@@ -402,10 +402,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
 
       // Background refresh; keep cache if it fails, but surface that the list
       // may be stale so the user isn't acting on silently-old data.
-      unawaited(repo.refreshCurrentChores(gid).then((_) {
+      unawaited(repo.refreshCurrentChores(gid).then((_) async {
+        // What was stored, not [_current]: the news of it may come after this,
+        // and a home with chores would be asked what needs doing there.
+        final stored = _isLoading ? await repo.getCurrentChoresOnce(gid) : null;
         if (!mounted || _groupId != gid) return;
         _read = true;
-        if (_isLoading) _apply(_current);
+        if (_isLoading) _apply(stored ?? _current);
         if (_refreshFailed) setState(() => _refreshFailed = false);
       }).catchError((Object e) {
         _logger.w('Background chores refresh failed', error: e);

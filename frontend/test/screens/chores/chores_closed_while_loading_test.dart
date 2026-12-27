@@ -41,7 +41,9 @@ class _FirstRead extends FakeChoreRepo {
   @override
   Future<void> refreshCurrentChores(String groupId) async {
     await answer.future;
-    become(there);
+    // The database tells of what was stored a moment after it is.
+    chores = there;
+    Timer(const Duration(milliseconds: 20), () => become(there));
   }
 }
 
