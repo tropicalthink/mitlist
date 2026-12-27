@@ -908,47 +908,41 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen>
       ];
 
   /// What the household put up and did.
-  List<Widget> _around(AppLocalizations l10n, {required bool pinInBar}) => [
-        PinwallSection(
-          groupId: _resolvedGroupId!,
-          me: _me,
-          wayIn: !pinInBar,
-        ),
-        // An empty feed is one more section saying
-        // "nothing yet"; it arrives with the first
-        // thing that happens.
-        if (_snapshot!.activities.isNotEmpty || _snapshot!.activityError) ...[
-          const SizedBox(height: MitlistSpacing.lg),
-          ActivityWall(
-            activities: _snapshot!.activities,
-            activityError: _snapshot!.activityError,
-            currentUserId: _me?.id,
-            onSeeAll: () => context.pushNamed(
-              'activityFeed',
-              queryParameters: {
-                'group': _resolvedGroupId!,
-              },
-              extra: _me?.id,
-            ),
-            // Already fetched for the notes'
-            // authors.
-            names: shortMemberNames({
-              for (final m in ref
-                      .watch(boardMembersProvider(_resolvedGroupId!))
-                      .valueOrNull ??
-                  const <GroupMemberProfile>[])
-                m.userId: m.displayName,
-            }),
-            former: {
-              for (final m in ref
-                      .watch(boardMembersProvider(_resolvedGroupId!))
-                      .valueOrNull ??
-                  const <GroupMemberProfile>[])
-                if (!m.isActive) m.userId,
-            },
+  List<Widget> _around(AppLocalizations l10n, {required bool pinInBar}) {
+    // Already fetched for the notes' authors.
+    final members =
+        ref.watch(boardMembersProvider(_resolvedGroupId!)).valueOrNull ??
+            const <GroupMemberProfile>[];
+    final names = {for (final m in members) m.userId: m.displayName};
+    return [
+      PinwallSection(
+        groupId: _resolvedGroupId!,
+        me: _me,
+        wayIn: !pinInBar,
+      ),
+      // An empty feed is one more section saying "nothing yet"; it arrives
+      // with the first thing that happens.
+      if (_snapshot!.activities.isNotEmpty || _snapshot!.activityError) ...[
+        const SizedBox(height: MitlistSpacing.lg),
+        ActivityWall(
+          activities: _snapshot!.activities,
+          activityError: _snapshot!.activityError,
+          currentUserId: _me?.id,
+          onSeeAll: () => context.pushNamed(
+            'activityFeed',
+            queryParameters: {'group': _resolvedGroupId!},
+            extra: _me?.id,
           ),
-        ],
-      ];
+          names: shortMemberNames(names),
+          letters: badgeLetters(names),
+          former: {
+            for (final m in members)
+              if (!m.isActive) m.userId,
+          },
+        ),
+      ],
+    ];
+  }
 
   Widget _buildPage(
     AppLocalizations l10n, {

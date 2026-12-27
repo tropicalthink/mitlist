@@ -126,7 +126,7 @@ func formerMembers(event sse.Event) []uuid.UUID {
 // meal plan and money behind the household-today and balance widgets.
 func widgetRelevantEvent(eventType string) bool {
 	switch {
-	case strings.HasPrefix(eventType, "chore:subtask"):
+	case strings.HasPrefix(eventType, "chore:subtask"), eventType == "chore:thanks":
 		return false
 	case strings.HasPrefix(eventType, "list:"),
 		strings.HasPrefix(eventType, "chore:"),

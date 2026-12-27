@@ -1216,7 +1216,12 @@ FROM recipes_table;
     for (final op in ops) {
       if (!op.sent) continue;
       _answered.add((at: ++_answeredCount, op: op));
-      if (here) _tellTabs({'op': op.toJson()});
+      if (here) {
+        _tellTabs({
+          'op': op.toJson(),
+          'at': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
     }
     if (_answered.length > _answeredCapacity) {
       _answered.removeRange(0, _answered.length - _answeredCapacity);
@@ -1256,8 +1261,9 @@ FROM recipes_table;
   /// The number of the last entry read or written here.
   int _heard = 0;
 
-  /// When this page opened the database. A sign-out before that is no news:
-  /// taken for one, it threw away the first answers of every new page.
+  /// When this page opened the database. What other tabs did before that is no
+  /// news: a sign-out taken for one threw away the first answers of every new
+  /// page.
   final int _openedAt = DateTime.now().millisecondsSinceEpoch;
   final List<Map<String, Object?>> _untold = [];
 
@@ -1325,6 +1331,9 @@ FROM recipes_table;
       if (entry['out'] case final int at) {
         if (at >= _openedAt) _userCount++;
       } else if (entry['op'] case final Map op) {
+        // Answered before this page asked for anything: every answer it gets
+        // knows of it. Taken for news, it kept what a housemate had deleted.
+        if (entry['at'] case final int at when at < _openedAt) continue;
         _noteAnswered([OutboxOp.fromJson(op.cast<String, dynamic>())],
             here: false);
       } else if (entry
@@ -1649,11 +1658,26 @@ FROM recipes_table;
       // leaves a phantom the server will never have and the user can never
       // remove.
       case 'chore':
-        await _spliceFromBlobCaches(
-          entityId,
-          idOf: (entry) =>
-              entry['chore'] is Map ? entry['chore']['id'] as String? : null,
-        );
+        await _dropFromChores((entries) {
+          final before = entries.length;
+          entries.removeWhere((e) =>
+              e is Map &&
+              e['chore'] is Map &&
+              (e['chore'] as Map)['id'] == entityId);
+          return entries.length != before;
+        });
+      case 'choreSubtask':
+        await _dropFromChores((entries) {
+          var dropped = false;
+          for (final entry in entries) {
+            final subtasks = entry is Map ? entry['subtasks'] : null;
+            if (subtasks is! List) continue;
+            final before = subtasks.length;
+            subtasks.removeWhere((s) => s is Map && s['id'] == entityId);
+            dropped = dropped || subtasks.length != before;
+          }
+          return dropped;
+        });
       case 'settlement':
         await _spliceFromSettlementsCaches(entityId);
       case 'pinwallPost':
@@ -1701,24 +1725,19 @@ FROM recipes_table;
     });
   }
 
-  /// Removes any entry identified by [idOf] == [entityId] from every cached
-  /// current-chores blob. Group-agnostic: the outbox op carries only the entity
-  /// id, and a household count is small enough to scan.
-  Future<void> _spliceFromBlobCaches(
-    String entityId, {
-    required String? Function(Map entry) idOf,
-  }) async {
+  /// Takes something out of every household's cached chores; [drop] says
+  /// whether it was there. Of every household's, as the outbox op carries only
+  /// the entity's id, and there are few enough to look through.
+  Future<void> _dropFromChores(
+      bool Function(List<dynamic> entries) drop) async {
     final rows = await select(currentChoresCaches).get();
     for (final row in rows) {
       try {
         final decoded = jsonDecode(row.choresJson);
-        if (decoded is! List) continue;
-        final kept =
-            decoded.where((e) => !(e is Map && idOf(e) == entityId)).toList();
-        if (kept.length == decoded.length) continue;
+        if (decoded is! List || !drop(decoded)) continue;
         await upsertCurrentChores(
           groupId: row.groupId,
-          choresJson: jsonEncode(kept),
+          choresJson: jsonEncode(decoded),
         );
       } catch (_) {
         // Best-effort cleanup; a later refresh reconciles.

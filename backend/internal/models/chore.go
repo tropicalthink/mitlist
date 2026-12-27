@@ -60,6 +60,11 @@ const (
 type ChoreMark struct {
 	By uuid.UUID `json:"by"`
 	On string    `json:"on"`
+	// ID is the turn that was done, while one can say thanks for it. For is
+	// whose it was when somebody else did it, and Thanks who said thanks.
+	ID     uuid.UUID   `json:"id,omitzero"`
+	For    *uuid.UUID  `json:"for,omitempty"`
+	Thanks []uuid.UUID `json:"thanks,omitempty"`
 }
 
 // ChorePast is what a household has done about a chore: the times it was
@@ -133,6 +138,18 @@ type CurrentChore struct {
 	// Only to a reader that asks with include=plan.
 	Marks []ChoreMark          `json:"marks,omitzero"`
 	Offer *choreschedule.Offer `json:"offer,omitempty"`
+	// Subtasks are the chore's parts, in their order, with the same ask.
+	Subtasks []ChorePart `json:"subtasks,omitzero"`
+}
+
+// ChorePart is a subtask as a household's plan carries it: what a row shows
+// of it, as there may be hundreds. TickedBy and TickedAt as on ChoreSubtask.
+type ChorePart struct {
+	ID        uuid.UUID  `json:"id"`
+	Title     string     `json:"title"`
+	Completed bool       `json:"completed,omitempty"`
+	TickedBy  *uuid.UUID `json:"ticked_by,omitempty"`
+	TickedAt  *time.Time `json:"ticked_at,omitempty"`
 }
 
 // ChoreSubtask represents a subtask within a chore.
@@ -144,6 +161,25 @@ type ChoreSubtask struct {
 	Position  int       `json:"position"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+
+	// TickedBy ticked it in the turn that is open, at TickedAt; absent while
+	// it is not ticked, and for a tick from before the server kept them.
+	TickedBy *uuid.UUID `json:"ticked_by,omitempty"`
+	TickedAt *time.Time `json:"ticked_at,omitempty"`
+}
+
+// SubtaskChanges are the fields a subtask edit sends; nil leaves a field as
+// it is. Ticking sends only Completed, a rename only Title.
+type SubtaskChanges struct {
+	Title     *string
+	Completed *bool
+	Position  *int
+
+	// By ticks it, at At. Turn, unless nil, is the turn of the chore they were
+	// ticking it for, which has to be open still.
+	By   uuid.UUID
+	At   time.Time
+	Turn *uuid.UUID
 }
 
 // ChoreStats summarizes tracked execution history for a chore.

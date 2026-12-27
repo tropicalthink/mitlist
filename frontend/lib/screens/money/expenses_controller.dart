@@ -368,11 +368,8 @@ class ExpensesController extends ChangeNotifier {
   String get groupCurrency => _groupCurrency;
   Map<String, String> get userLabels => _userLabels;
 
-  /// Initials per user id, from the full name ("AD" for Aylin Demir).
-  Map<String, String> get initialsByMember => {
-        for (final e in _memberFullNames.entries)
-          e.key: memberInitials(e.value),
-      };
+  /// What each person's badge says, by user id.
+  Map<String, String> get initialsByMember => badgeLetters(_memberFullNames);
 
   /// Member ids, the stable order [MemberColors] numbers colours by.
   Iterable<String> get roster => _memberFullNames.keys;

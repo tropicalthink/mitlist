@@ -12,7 +12,7 @@ import 'app_icon.dart';
 
 /// The tabs that teach themselves on a first visit (D-79): one sentence and
 /// one real action while the tab has nothing in it yet.
-enum TabIntro { chores, money, kitchen }
+enum TabIntro { money, kitchen }
 
 /// One tab's line in one household.
 typedef TabIntroScope = ({TabIntro tab, String groupId});

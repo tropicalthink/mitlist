@@ -9,7 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../moments/line_ink.dart';
 import '../../moments/moment_director.dart';
+import '../../moments/pieces/ink_marker.dart';
 import '../../models/calendar_models.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
@@ -58,6 +60,7 @@ import '../../widgets/tab_intro_line.dart';
 import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
 import '../../moments/pieces/ink_ring.dart';
+import '../../moments/pieces/marked_words.dart';
 import '../../moments/re_ink_host.dart';
 import '../../providers/ripple_provider.dart';
 import '../../utils/calendar_window.dart';
@@ -235,12 +238,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return name == null || name.isEmpty ? l10n.calendarExternalSomeone : name;
   }
 
-  /// The name a badge's letters come from: the reader's own badge carries
-  /// their initials like everywhere else, not the "Y" of "You".
-  String _badgeName(String userId, AppLocalizations l10n) {
-    final name = _memberNames[userId];
-    return name == null || name.isEmpty ? _personName(userId, l10n) : name;
-  }
+  /// What each person's badge says; the reader's own carries their name's
+  /// letter like everywhere else, not the "Y" of "You".
+  Map<String, String> _badgeLetters = const {};
 
   /// Members who share a calendar with this household, in roster order.
   /// Who moved in since this person last opened the calendar and is on the
@@ -780,6 +780,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final members = ref.watch(boardMembersProvider(groupId)).valueOrNull ??
         const <GroupMemberProfile>[];
     _memberNames = {for (final m in members) m.userId: m.displayName};
+    _badgeLetters = badgeLetters(_memberNames);
     _activeMemberIds = [
       for (final m in members)
         if (m.isActive) m.userId,
@@ -1055,7 +1056,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   evening: householdEvening(selected, around,
                       now: selected == todayDay ? now : null),
                   nameFor: (id) => _personName(id, l10n),
-                  badgeNameFor: (id) => _badgeName(id, l10n),
+                  badgeLettersFor: (id) => _badgeLetters[id] ?? '?',
                   roster: _roster,
                   drawIn: _drawIn,
                   expanded: ref.watch(whosAroundExpandedProvider),
@@ -1102,7 +1103,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       isSelected: hasAround && day == selected,
                       onSelect: hasAround ? () => _selectDay(day) : null,
                       personName: (id) => _personName(id, l10n),
-                      badgeName: (id) => _badgeName(id, l10n),
+                      badgeLetters: (id) => _badgeLetters[id] ?? '?',
                       roster: _roster,
                       onEventTap: (e) => _showEventDetail(context, e),
                       onPlanMeal:
@@ -1447,7 +1448,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   event: e,
                   day: day,
                   personName: (id) => _personName(id, l10n),
-                  badgeName: (id) => _badgeName(id, l10n),
+                  badgeLetters: (id) => _badgeLetters[id] ?? '?',
                   roster: _roster,
                   onTap: () => _showEventDetail(context, e),
                 ),
@@ -1626,7 +1627,7 @@ class _WeekDay extends StatelessWidget {
   /// Shows this day in the "who's around" summary; null when nobody shares.
   final VoidCallback? onSelect;
   final String Function(String userId) personName;
-  final String Function(String userId) badgeName;
+  final String Function(String userId) badgeLetters;
   final List<String> roster;
   final void Function(CalendarEvent) onEventTap;
 
@@ -1638,7 +1639,7 @@ class _WeekDay extends StatelessWidget {
     required this.day,
     required this.events,
     required this.personName,
-    required this.badgeName,
+    required this.badgeLetters,
     required this.roster,
     required this.onEventTap,
     this.isSelected = false,
@@ -1675,7 +1676,7 @@ class _WeekDay extends StatelessWidget {
                 event: e,
                 day: day,
                 personName: personName,
-                badgeName: badgeName,
+                badgeLetters: badgeLetters,
                 roster: roster,
                 onTap: () => onEventTap(e),
               ),
@@ -1690,13 +1691,13 @@ class _WeekDay extends StatelessWidget {
 class _PersonBadge extends StatelessWidget {
   const _PersonBadge({
     required this.userId,
-    required this.name,
+    required this.letters,
     required this.roster,
     this.drawIn = false,
   });
 
   final String userId;
-  final String name;
+  final String letters;
   final List<String> roster;
 
   /// Someone new: their ink is drawn round the badge, once.
@@ -1709,7 +1710,7 @@ class _PersonBadge extends StatelessWidget {
         play: drawIn,
         child: MemberBadge(
           userId: userId,
-          initials: memberInitials(name),
+          initials: letters,
           roster: roster,
         ),
       );
@@ -1759,7 +1760,7 @@ class _ExternalEventRow extends StatelessWidget {
     required this.event,
     required this.day,
     required this.personName,
-    required this.badgeName,
+    required this.badgeLetters,
     required this.roster,
     this.onTap,
   });
@@ -1767,7 +1768,7 @@ class _ExternalEventRow extends StatelessWidget {
   final CalendarEvent event;
   final DateTime day;
   final String personName;
-  final String badgeName;
+  final String badgeLetters;
   final List<String> roster;
   final VoidCallback? onTap;
 
@@ -1808,7 +1809,7 @@ class _ExternalEventRow extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
                 child: _PersonBadge(
-                    userId: x.userId, name: badgeName, roster: roster),
+                    userId: x.userId, letters: badgeLetters, roster: roster),
               ),
               const SizedBox(width: MitlistSpacing.space3),
               Expanded(
@@ -1869,7 +1870,7 @@ class _WhosAroundCard extends StatelessWidget {
     required this.around,
     required this.evening,
     required this.nameFor,
-    required this.badgeNameFor,
+    required this.badgeLettersFor,
     required this.roster,
     required this.expanded,
     required this.onToggle,
@@ -1886,7 +1887,7 @@ class _WhosAroundCard extends StatelessWidget {
   final List<MemberAround> around;
   final HouseholdEvening? evening;
   final String Function(String userId) nameFor;
-  final String Function(String userId) badgeNameFor;
+  final String Function(String userId) badgeLettersFor;
   final List<String> roster;
 
   @override
@@ -2035,7 +2036,7 @@ class _WhosAroundCard extends StatelessWidget {
                   children: [
                     _PersonBadge(
                         userId: m.userId,
-                        name: badgeNameFor(m.userId),
+                        letters: badgeLettersFor(m.userId),
                         roster: roster,
                         drawIn: drawIn.contains(m.userId)),
                     Positioned(
@@ -2074,7 +2075,7 @@ class _WhosAroundCard extends StatelessWidget {
               children: [
                 _PersonBadge(
                     userId: m.userId,
-                    name: badgeNameFor(m.userId),
+                    letters: badgeLettersFor(m.userId),
                     roster: roster,
                     drawIn: drawIn.contains(m.userId)),
                 const SizedBox(width: MitlistSpacing.sm),
@@ -2210,7 +2211,7 @@ class _EventRow extends StatelessWidget {
   final CalendarEvent event;
   final DateTime day;
   final String Function(String userId) personName;
-  final String Function(String userId) badgeName;
+  final String Function(String userId) badgeLetters;
   final List<String> roster;
   final VoidCallback onTap;
 
@@ -2218,7 +2219,7 @@ class _EventRow extends StatelessWidget {
     required this.event,
     required this.day,
     required this.personName,
-    required this.badgeName,
+    required this.badgeLetters,
     required this.roster,
     required this.onTap,
   });
@@ -2231,7 +2232,7 @@ class _EventRow extends StatelessWidget {
         event: event,
         day: day,
         personName: personName(external.userId),
-        badgeName: badgeName(external.userId),
+        badgeLetters: badgeLetters(external.userId),
         roster: roster,
         onTap: onTap,
       );
@@ -2269,11 +2270,11 @@ class _EventRow extends StatelessWidget {
             ),
             const SizedBox(width: MitlistSpacing.space3),
             Expanded(
-              child: Text(
-                title.isNotEmpty ? title : _eventLabel(event, l10n),
-                style: theme.textTheme.bodyLarge,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              child: _EventName(
+                event: event,
+                name: title.isNotEmpty ? title : _eventLabel(event, l10n),
+                style: theme.textTheme.bodyLarge!,
+                roster: roster,
               ),
             ),
             if (end != null) ...[
@@ -2290,6 +2291,51 @@ class _EventRow extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What an event is called. A chore is marked in the colour of whose turn it
+/// is and crossed off once it is done, as on the Chores tab.
+class _EventName extends StatelessWidget {
+  const _EventName({
+    required this.event,
+    required this.name,
+    required this.style,
+    required this.roster,
+  });
+
+  final CalendarEvent event;
+  final String name;
+  final TextStyle style;
+  final List<String> roster;
+
+  @override
+  Widget build(BuildContext context) {
+    final chore = event.chore;
+    if (chore == null || !roster.contains(chore.userId)) {
+      return Text(
+        name,
+        style: style,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    final theme = Theme.of(context);
+    final done = chore.status == 'completed';
+    final marker = MarkerInk.of(chore.userId, theme: theme, roster: roster);
+    return MarkedName(
+      name: name,
+      style: style,
+      maxLines: 2,
+      marker: done ? marker.faded(theme) : marker,
+      crossed: done,
+      pen: LineInk.of(
+        makerId: chore.userId,
+        meId: null,
+        roster: roster,
+        theme: theme,
       ),
     );
   }

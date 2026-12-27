@@ -1128,7 +1128,9 @@ void _openLinkedEntity(BuildContext context, PinwallPost post) {
         context.goNamed('lists');
       }
     case 'chore':
-      context.goNamed('chores');
+      context.goNamed('chores', queryParameters: {
+        if (id != null && id.isNotEmpty) 'item': id,
+      });
     case 'expense':
       context.goNamed('money');
   }

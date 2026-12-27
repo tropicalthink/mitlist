@@ -33,6 +33,14 @@ func (r *simRepo) ChorePasts(_ context.Context, _ uuid.UUID, since time.Time) (m
 	return pasts, nil
 }
 
+func (r *simRepo) ListSubtasksByGroup(context.Context, uuid.UUID) ([]models.ChoreSubtask, error) {
+	return nil, nil
+}
+
+func (r *simRepo) ListThanks(context.Context, uuid.UUID, time.Time) (map[uuid.UUID][]uuid.UUID, error) {
+	return nil, nil
+}
+
 func (r *simRepo) AnswerChoreOffer(_ context.Context, chore uuid.UUID, declined string) error {
 	now := time.Now()
 	r.asked[chore] = &now

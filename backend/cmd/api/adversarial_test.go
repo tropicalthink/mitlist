@@ -27,6 +27,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/server"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
@@ -105,6 +106,11 @@ func serveAPI(t testing.TB, cfg *config.Config, pool *pgxpool.Pool) *apiServer {
 	require.NoError(t, registerRoutes(srv, cfg, cnt, pool))
 	t.Cleanup(func() {
 		cnt.SSEHub().Close()
+		// As at a shutdown: news still being saved would try the closed pool
+		// for a minute, and the next test waits for all news.
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		safego.Wait(ctx)
 		pool.Close()
 	})
 	return &apiServer{t: t, handler: srv.Router(), router: srv.Router(), cnt: cnt, pool: pool}
@@ -420,7 +426,7 @@ func (h *household) fill(pattern string) (string, bool) {
 			prev = segs[i-1]
 		}
 		kind := map[string]string{
-			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "expenses": "expense",
+			"lists": "list", "items": "item", "chores": "chore", "subtasks": "subtask", "turns": "turn", "expenses": "expense",
 			"splits": "split", "settlements": "settlement", "recurring-expenses": "recurring", "recipes": "recipe",
 			"meal-plans": "meal_plan", "posts": "post", "collections": "collection", "groups": "group",
 			"members": "member", "invites": "code", "cooks": "cook",

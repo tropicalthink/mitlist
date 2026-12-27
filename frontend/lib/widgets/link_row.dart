@@ -14,6 +14,7 @@ class LinkRow extends StatelessWidget {
     super.key,
     this.icon,
     required this.label,
+    this.name,
     this.value,
     this.subtitle,
     this.subtitleLines = 3,
@@ -31,6 +32,10 @@ class LinkRow extends StatelessWidget {
   /// An [AppIcon] name.
   final String? icon;
   final String label;
+
+  /// [label] as it is drawn, where plain words are not enough (a chore,
+  /// marked in the colour of whose turn it is).
+  final Widget? name;
 
   /// A few words at the row's end, before the chevron ("5 bills"); under the
   /// label where the two do not fit side by side.
@@ -77,11 +82,12 @@ class LinkRow extends StatelessWidget {
     final small = theme.textTheme.bodySmall?.copyWith(color: muted);
     final button = this.button;
     final trailing = this.trailing;
-    final name = WholeWords(
-      label,
-      maxLines: 3,
-      style: theme.textTheme.bodyLarge?.copyWith(color: color),
-    );
+    final name = this.name ??
+        WholeWords(
+          label,
+          maxLines: 3,
+          style: theme.textTheme.bodyLarge?.copyWith(color: color),
+        );
     final words = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

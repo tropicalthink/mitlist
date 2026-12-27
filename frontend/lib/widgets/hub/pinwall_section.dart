@@ -450,7 +450,9 @@ void _navigateToLinkedEntity(BuildContext context, PinwallPost post) {
       }
     case 'chore':
       // Chores live in a shell tab branch; go() switches to the tab.
-      context.go('/chores');
+      context.goNamed('chores', queryParameters: {
+        if (id != null && id.isNotEmpty) 'item': id,
+      });
     case 'expense':
       // Money lives in a shell tab branch; go() switches to the tab.
       context.go('/money');

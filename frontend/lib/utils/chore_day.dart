@@ -76,9 +76,6 @@ ChorePlace chorePlaceOf(CurrentChore c, DateTime now) => placeOfTurn(
       now: now,
     );
 
-/// One time a chore was done: by whom, on which day.
-typedef TimeDone = ({String by, DateTime on});
-
 /// The times [c] was done that the app knows of, oldest first, one done here
 /// and not sent yet included. Without a server that tells them it is the
 /// last one alone. [me] stands for whoever did it on this device.
@@ -86,8 +83,16 @@ List<TimeDone> choreTimesDone(CurrentChore c, {required String me}) {
   TimeDone? of(ChoreAssignment? turn) {
     final at = turn?.completedAt;
     if (at == null || turn!.status.toLowerCase() != 'completed') return null;
-    final by = turn.completedBy ?? turn.userId;
-    return (by: by.isEmpty ? me : by, on: dateOnly(at));
+    final by = switch (turn.completedBy ?? turn.userId) {
+      '' => me,
+      final id => id,
+    };
+    return TimeDone(
+      by: by,
+      on: dateOnly(at),
+      turnId: turn.id.startsWith('local-') ? null : turn.id,
+      turnOf: turn.userId.isEmpty || turn.userId == by ? null : turn.userId,
+    );
   }
 
   final marks = [...?c.marks];
@@ -101,46 +106,6 @@ List<TimeDone> choreTimesDone(CurrentChore c, {required String me}) {
 /// Who did [c] last and when, or null when nobody has yet.
 TimeDone? choreLastDone(CurrentChore c, {required String me}) =>
     choreTimesDone(c, me: me).lastOrNull;
-
-/// What one person did in the days looked at: each chore once, with how
-/// often.
-typedef PersonDid = ({
-  String who,
-  List<({String id, String name, int times})> chores,
-});
-
-/// Who did what since [from] (that day included) and before [until], in the
-/// order of [people] and then whoever is not among them any more. Someone who
-/// did nothing is not mentioned.
-List<PersonDid> whoDidWhat(
-  Iterable<CurrentChore> rows, {
-  required String me,
-  required DateTime from,
-  DateTime? until,
-  List<String> people = const [],
-}) {
-  final did = <String, Map<String, ({String id, String name, int times})>>{};
-  for (final c in rows) {
-    for (final done in choreTimesDone(c, me: me)) {
-      if (done.on.isBefore(from)) continue;
-      if (until != null && !done.on.isBefore(until)) continue;
-      final theirs = did[done.by] ??= {};
-      theirs[c.chore.id] = (
-        id: c.chore.id,
-        name: c.chore.name,
-        times: (theirs[c.chore.id]?.times ?? 0) + 1,
-      );
-    }
-  }
-  final order = [
-    ...people.where(did.containsKey),
-    ...did.keys.where((id) => !people.contains(id)),
-  ];
-  return [
-    for (final who in order)
-      (who: who, chores: did[who]!.values.sortedBy<num>((c) => -c.times)),
-  ];
-}
 
 /// Why a turn is somebody's, in the one reason that counts.
 enum ChoreWhy {
@@ -226,6 +191,38 @@ Map<String, DateTime> spreadFromToday(
         : DateTime(now.year, now.month, now.day + day, now.hour, now.minute);
   }
   return days;
+}
+
+/// Who a new chore starts with, by the server's own rule (`lightestStart`):
+/// whoever in [order] holds the least open work in [rows], the earlier one on
+/// a tie, and nobody who is [away] on [due]. So the app names them before the
+/// server has.
+String? whoStarts(
+  Iterable<CurrentChore> rows, {
+  required List<String> order,
+  required DateTime due,
+  Iterable<MemberAway> away = const [],
+}) {
+  if (order.isEmpty) return null;
+  final open = <String, int>{};
+  for (final row in rows) {
+    final turn = row.pendingAssignment;
+    final holder = turn != null && row.turnOpen
+        ? turn.userId
+        : row.nextAssigneeUserId ?? '';
+    open[holder] = (open[holder] ?? 0) + (row.chore.effort ?? 2);
+  }
+  final day = dateOnly(due);
+  final gone = {
+    for (final a in away)
+      if (!day.isBefore(a.startsOn) && !day.isAfter(a.endsOn)) a.userId,
+  };
+  String? start;
+  for (final id in order) {
+    if (gone.contains(id)) continue;
+    if (start == null || (open[id] ?? 0) < (open[start] ?? 0)) start = id;
+  }
+  return start ?? order.first;
 }
 
 /// The weekday with the least planned on it, from tomorrow on: where a new

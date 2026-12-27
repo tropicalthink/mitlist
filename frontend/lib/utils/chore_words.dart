@@ -16,7 +16,8 @@ class ChorePeople {
     required this.fullNames,
     this.living = const [],
     this.former = const {},
-  }) : names = shortMemberNames(fullNames);
+  })  : names = shortMemberNames(fullNames),
+        _letters = badgeLetters(fullNames);
 
   /// The household's [members], as [me] sees them.
   factory ChorePeople.of(
@@ -43,6 +44,7 @@ class ChorePeople {
   final String? me;
   final Map<String, String> fullNames;
   final Map<String, String> names;
+  final Map<String, String> _letters;
 
   /// Who lives there now, the reader first.
   final List<String> living;
@@ -60,8 +62,30 @@ class ChorePeople {
       isMe(id) ? l10n.activityYou : names[id] ?? l10n.choreLedgerSomeone;
 
   /// The letter, or two, a badge shows.
-  String initials(String? id) => memberInitials(names[id]);
+  String initials(String? id) => _letters[id] ?? '?';
 }
+
+/// How the turn moves on between people ("Take turns").
+String choreOrderLabel(AppLocalizations l10n, String assignmentType) =>
+    switch (assignmentType) {
+      'who-least-did-first' => l10n.choreCreationAssignLeastDone,
+      'random' => l10n.choreCreationAssignRandom,
+      'in-alphabetical-order' => l10n.choreCreationAssignAlphabetical,
+      _ => l10n.choreCreationAssignTakeTurns,
+    };
+
+/// "Always Ana", and "Always you" to Ana.
+String choreAlwaysLabel(AppLocalizations l10n, ChorePeople people, String id) =>
+    people.isMe(id)
+        ? l10n.choreWhoAlwaysYou
+        : l10n.choreWhoAlways(people.called(l10n, id));
+
+/// How big a job it is.
+String choreEffortLabel(AppLocalizations l10n, int effort) => switch (effort) {
+      1 => l10n.choreEffortQuick,
+      3 => l10n.choreEffortBig,
+      _ => l10n.choreEffortMedium,
+    };
 
 /// The day a turn is for, inside a line: "today", "tomorrow", the weekday
 /// within the week ahead, else the date.
@@ -99,40 +123,6 @@ String choreLastWords(
   return mine ? l10n.choreLastDoneYouLong : l10n.choreLastDoneByLong(name);
 }
 
-/// Whose turn it is and when, or, once its day has come for the reader or
-/// for anyone, who did it last: the one line under a chore's name.
-String choreRowWords(
-  AppLocalizations l10n,
-  ChoreTurn turn,
-  ChorePeople people, {
-  DateTime? now,
-}) {
-  final today = now ?? DateTime.now();
-  if (turn.over) return choreLastWords(l10n, turn.last, people, now: today);
-  switch (turn.place) {
-    case ChorePlace.yours || ChorePlace.anyone:
-      return choreLastWords(l10n, turn.last, people, now: today);
-    case ChorePlace.putAway:
-      return choreLastWords(l10n, turn.last, people, now: today);
-    case ChorePlace.later when turn.due == null:
-      return l10n.choreWhenNeeded;
-    case ChorePlace.coming || ChorePlace.later:
-      final due = turn.due;
-      final who = turn.holder == null && !turn.mine
-          ? null
-          : turn.mine
-              ? l10n.activityYou
-              : people.called(l10n, turn.holder);
-      if (turn.isNow) {
-        return who == null || turn.mine
-            ? toBeginningOfSentenceCase(l10n.momentDayToday)
-            : l10n.choreSomeonesTurn(who);
-      }
-      final day = toBeginningOfSentenceCase(choreDay(l10n, due!, now: today));
-      return who == null || !people.together ? day : '$day · $who';
-  }
-}
-
 /// "Sam's away, this one's yours till Thursday.", for a turn of the reader's
 /// passed on for a housemate's time away that is not over; else null.
 String? choreHandedLine(
@@ -149,8 +139,11 @@ String? choreHandedLine(
   return daysBetween(today, until) < 7
       ? l10n.momentAwayHandedDay(
           name, DateFormat.EEEE(l10n.localeName).format(until))
-      : l10n.momentAwayHandedDate(
-          name, DateFormat.MMMd(l10n.localeName).format(until));
+      : l10n
+          .momentAwayHandedDate(
+              name, DateFormat.MMMd(l10n.localeName).format(until))
+          // French shortens January to "janv." and the sentence ends there.
+          .replaceFirst('..', '.');
 }
 
 /// The change to the plan [offer] is about, as a question answered with one
@@ -226,11 +219,6 @@ String? choreWhyWords(
     case ChoreWhy.lot:
       return mine ? l10n.choreWhyLotYou : l10n.choreWhyLot(name);
     case ChoreWhy.round:
-      final last = turn.last;
-      return !mine
-          ? l10n.choreWhyRound(name)
-          : last == null || people.isMe(last.by)
-              ? l10n.choreWhyRoundYouPlain
-              : l10n.choreWhyRoundYou(people.called(l10n, last.by));
+      return mine ? l10n.choreWhyRoundYou : l10n.choreWhyRound(name);
   }
 }

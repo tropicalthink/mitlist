@@ -236,11 +236,14 @@ async function firstDay(h) {
     })]);
   }
   for (const [i, name] of h.words.chores.entries()) {
-    h.waiting.push([2 + i * 3, () => call(p, 'POST', '/chores', {
-      group_id: h.id, name, rotation_type: 'rotate', frequency: i === 4 ? 'monthly' : 'weekly', period_interval: i % 3 === 2 ? 2 : 1,
-      period_config: [['monday', 'thursday', 'saturday', 'sunday'][i % 4]], start_date: now().toISOString(),
-      assignment_type: i % 3 ? 'who-least-did-first' : 'round-robin', assignment_config: h.members.map((m) => m.id), supplies: [],
-    })]);
+    h.waiting.push([2 + i * 3, async () => {
+      const chore = await call(p, 'POST', '/chores', {
+        group_id: h.id, name, rotation_type: 'rotate', frequency: i === 4 ? 'monthly' : 'weekly', period_interval: i % 3 === 2 ? 2 : 1,
+        period_config: [['monday', 'thursday', 'saturday', 'sunday'][i % 4]], start_date: now().toISOString(),
+        assignment_type: i % 3 ? 'who-least-did-first' : 'round-robin', assignment_config: h.members.map((m) => m.id), supplies: [],
+      });
+      for (const title of h.words.parts?.[name] ?? []) await call(p, 'POST', '/chores/' + chore.body.id + '/subtasks', { title });
+    }]);
   }
 }
 
@@ -321,6 +324,8 @@ async function day(h, d) {
     if (!due || new Date(due.due_date) > now() || !chance(d < -4 ? 0.7 : 0.45)) continue;
     const who = h.members.find((m) => m.id === due.user_id) ?? pick(h.members);
     await call(who, 'POST', '/chores/' + t.chore.id + '/complete', {});
+    const other = pick(h.members);
+    if (other !== who && chance(0.3)) await call(other, 'PUT', '/chores/' + t.chore.id + '/turns/' + due.id + '/thanks');
   }
   if (h.recipes.length > 3 && d > -150) {
     if (week !== h.plannedWeek) {

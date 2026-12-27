@@ -172,8 +172,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         ? const <GroupMemberProfile>[]
         : ref.watch(boardMembersProvider(groupId)).valueOrNull ??
             const <GroupMemberProfile>[];
-    final names =
-        shortMemberNames({for (final m in members) m.userId: m.displayName});
+    final names = {for (final m in members) m.userId: m.displayName};
     final former = {
       for (final m in members)
         if (!m.isActive) m.userId,
@@ -194,6 +193,8 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
 
   Widget _body(BuildContext context, AppLocalizations l10n,
       Map<String, String> names, Set<String> former) {
+    final short = shortMemberNames(names);
+    final letters = badgeLetters(names);
     final colorScheme = Theme.of(context).colorScheme;
     const padding = EdgeInsets.all(MitlistSpacing.md);
 
@@ -236,7 +237,8 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
               child: ActivityRow(
                 line,
                 currentUserId: _me,
-                names: names,
+                names: short,
+                letters: letters,
                 former: former,
               ),
             ),

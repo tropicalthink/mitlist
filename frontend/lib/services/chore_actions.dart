@@ -60,15 +60,17 @@ class ChoreActions {
     }
   }
 
-  void _said(String message, VoidCallback onUndo) {
+  void _said(String message, VoidCallback onUndo, {bool haptic = true}) {
     if (context.mounted) {
-      AppToast.undo(context, message: message, onUndo: onUndo);
+      AppToast.undo(context, message: message, onUndo: onUndo, haptic: haptic);
     }
   }
 
   /// Done, by the reader or by [by], a housemate. Answers whether it is
-  /// written; [onUndo] replaces what the toast's Undo does.
-  Future<bool> done(ChoreTurn turn, {String? by, VoidCallback? onUndo}) async {
+  /// written; [onUndo] replaces what the toast's Undo does. [penned]: the
+  /// reader's pen crosses it off on screen, and its haptic is the one.
+  Future<bool> done(ChoreTurn turn,
+      {String? by, VoidCallback? onUndo, bool penned = false}) async {
     final theirs = by != null && !people.isMe(by);
     final ok = await _write(
       (repo) => repo.completeOfflineFirst(turn.id,
@@ -81,6 +83,7 @@ class ChoreActions {
           ? _l10n.choreToastDoneBy(turn.name, people.called(_l10n, by))
           : _l10n.choreDoneSnackbar(turn.name),
       onUndo ?? () => unawaited(undoLast(turn)),
+      haptic: theirs || !penned,
     );
     return true;
   }

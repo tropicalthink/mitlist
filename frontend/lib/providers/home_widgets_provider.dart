@@ -16,6 +16,7 @@ import '../services/widgets/home_widgets_controller.dart';
 import '../services/widgets/widget_bridge.dart';
 import '../services/widgets/widget_credential_provisioner.dart';
 import '../services/widgets/widget_snapshot_sync.dart';
+import '../utils/live_events.dart';
 import 'auth_provider.dart';
 import 'chore_provider.dart';
 import 'group_provider.dart';
@@ -108,7 +109,7 @@ final homeWidgetsControllerProvider =
     final type = event.type;
     if (event.isResync ||
         type.startsWith('list:') ||
-        (type.startsWith('chore:') && !type.startsWith('chore:subtask')) ||
+        event.changesChores ||
         type.startsWith('member:') ||
         type.startsWith('meal_plan:') ||
         type.startsWith('expense:') ||

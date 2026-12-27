@@ -339,15 +339,25 @@ class ChoreService {
     }
   }
 
+  /// [assignmentId] names the turn a tick was made for and [tickedAt] when:
+  /// query parameters, which a server that predates them ignores. One for a
+  /// turn that has ended answers 409, as the next starts with them all to do.
   Future<ChoreSubtask> updateSubtask(
     String subtaskId, {
     String? title,
     bool? completed,
     int? position,
+    String? assignmentId,
+    DateTime? tickedAt,
     String? idempotencyKey,
   }) async {
     try {
       final r = await _dio.patch('/chores/subtasks/$subtaskId',
+          queryParameters: {
+            if (assignmentId != null) 'assignment_id': assignmentId,
+            if (tickedAt != null)
+              'ticked_at': tickedAt.toUtc().toIso8601String(),
+          },
           data: UpdateSubtaskRequest(
             title: title,
             completed: completed,
@@ -357,6 +367,34 @@ class ChoreService {
       return ChoreSubtask.fromJson((r.data as Map).cast<String, dynamic>());
     } on DioException catch (e) {
       _logger.e('Update subtask failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// The subtasks of [choreId] in the order of [subtaskIds].
+  Future<void> orderSubtasks(String choreId, List<String> subtaskIds,
+      {String? idempotencyKey}) async {
+    try {
+      await _dio.put('/chores/$choreId/subtasks/reorder',
+          data: {'subtask_ids': subtaskIds},
+          options: outboxOptions(idempotencyKey));
+    } on DioException catch (e) {
+      _logger.e('Reorder subtasks failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Thanks for a done turn, said or taken back.
+  Future<void> thank(String choreId, String turnId,
+      {required bool thanks, String? idempotencyKey}) async {
+    final path = '/chores/$choreId/turns/$turnId/thanks';
+    final options = outboxOptions(idempotencyKey);
+    try {
+      await (thanks
+          ? _dio.put(path, options: options)
+          : _dio.delete(path, options: options));
+    } on DioException catch (e) {
+      _logger.e('Thank for chore failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
