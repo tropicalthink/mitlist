@@ -275,6 +275,50 @@ func TestThatWasMe_TheJobsMergeLeavesNoTurnsForTheGuest(t *testing.T) {
 	assert.Equal(t, []uuid.UUID{w.carol.ID}, order)
 }
 
+// What the guest ticked and said thanks for is the claimer's, once; thanks
+// between the two would be to oneself, and is gone.
+func TestThatWasMe_TicksAndThanks(t *testing.T) {
+	w := newClaimWorld(t)
+	do := func(method, path string, body any, token string, out any) {
+		t.Helper()
+		rec := execRequest(t, w.chores, method, "/api/v1/chores"+path, body, token)
+		require.Less(t, rec.Code, 300, rec.Body.String())
+		if out != nil {
+			parseJSONResponse(t, rec, out)
+		}
+	}
+	read := func() (c models.CurrentChore) {
+		t.Helper()
+		var all []models.CurrentChore
+		do(http.MethodGet, "/current?include=plan&group_id="+w.group.ID.String(), nil, w.bobTok, &all)
+		require.Len(t, all, 1)
+		return all[0]
+	}
+	var chore models.Chore
+	do(http.MethodPost, "", map[string]any{"group_id": w.group.ID, "name": "Bins", "frequency": "daily"}, w.aliceTok, &chore)
+	path := "/" + chore.ID.String()
+	var part models.ChoreSubtask
+	do(http.MethodPost, path+"/subtasks", map[string]any{"title": "Rinse"}, w.aliceTok, &part)
+	do(http.MethodPost, path+"/complete", map[string]any{}, w.bobTok, nil)
+	do(http.MethodPost, path+"/complete", map[string]any{}, w.carolTok, nil)
+	do(http.MethodPatch, "/subtasks/"+part.ID.String(), map[string]any{"completed": true}, w.aliceTok, nil)
+	marks := read().Marks
+	require.Len(t, marks, 2)
+	bobs, carols := path+"/turns/"+marks[0].ID.String()+"/thanks", path+"/turns/"+marks[1].ID.String()+"/thanks"
+	do(http.MethodPut, bobs, nil, w.aliceTok, nil)
+	do(http.MethodPut, bobs, nil, w.carolTok, nil)
+	do(http.MethodPut, carols, nil, w.aliceTok, nil)
+	do(http.MethodPut, carols, nil, w.bobTok, nil)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+
+	after := read()
+	assert.Equal(t, []uuid.UUID{w.carol.ID}, after.Marks[0].Thanks)
+	assert.Equal(t, []uuid.UUID{w.bob.ID}, after.Marks[1].Thanks)
+	assert.Equal(t, w.carol.ID, *after.Subtasks[0].TickedBy)
+}
+
 // A payment to the guest from a phone that had not heard of the merge
 // (offline, an old screen) is the claimer's: on the guest it would be a debt
 // nobody can ever settle.

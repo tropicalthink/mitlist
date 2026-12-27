@@ -471,6 +471,8 @@ class _MemberCircles extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final shown = members.take(_maxShown).toList();
+    final letters =
+        badgeLetters({for (final m in members) m.userId: m.displayName});
     final extra = members.length - shown.length;
 
     Widget circle(String label, {bool more = false}) => Container(
@@ -505,7 +507,7 @@ class _MemberCircles extends StatelessWidget {
           spacing: MitlistSpacing.sm,
           runSpacing: MitlistSpacing.sm,
           children: [
-            for (final m in shown) circle(memberInitials(m.displayName)),
+            for (final m in shown) circle(letters[m.userId]!),
             if (extra > 0) circle('+$extra', more: true),
           ],
         ),

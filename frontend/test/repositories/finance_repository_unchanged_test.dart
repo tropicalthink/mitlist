@@ -166,6 +166,26 @@ void main() {
     expect(await db.getExpensesByGroupOnce(groupId), hasLength(399));
   });
 
+  // Its change was answered while the list was on its way, so the expense was
+  // kept, as the list may be from before it. The next answer says "unchanged":
+  // the housemate had deleted it, and it stayed for good.
+  test('unchanged since an answer that kept something here is not nothing',
+      () async {
+    version = 2;
+    await repo.refreshGroup(groupId, limit: 500);
+    await db.enqueueOutbox(
+        id: 'op', type: 'updateExpense', payload: const {}, entityId: 'e1');
+    await db.markOutboxAttempt('op');
+    version = 1;
+    travels = () => db.deleteOutboxOp('op');
+    await repo.refreshGroup(groupId, limit: 500);
+    expect(await db.getExpensesByGroupOnce(groupId), hasLength(2));
+
+    travels = null;
+    await repo.refreshGroup(groupId, limit: 500);
+    expect((await db.getExpensesByGroupOnce(groupId)).map((e) => e.id), ['e0']);
+  });
+
   test('a write here in between still gets the full merge', () async {
     await repo.refreshGroup(groupId, limit: 500);
     final mine = await repo.createExpenseOfflineFirst(CreateExpenseRequest(

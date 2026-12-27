@@ -591,6 +591,15 @@ func (r *speedRig) speedCases(t testing.TB, h *household) []speedCase {
 	add("PATCH /chores/{id}", "", func() any { return map[string]any{"name": uniq("bins out")} }, newChore)
 	add("POST /chores/{id}/complete", "", is(map[string]any{}), newChore)
 	add("POST /chores/{id}/undo", "", nil, func() { newChore(); make1("POST", "/chores/"+h.ids["chore"]+"/complete", map[string]any{}, h.ownerTok) })
+	newThanks := func() {
+		newChore()
+		make1("POST", "/chores/"+h.ids["chore"]+"/complete?done_by="+h.member.String(), map[string]any{}, h.ownerTok)
+		var turn string
+		require.NoError(t, r.pool.QueryRow(context.Background(), "SELECT id::text FROM chore_assignments WHERE chore_id = $1 AND status = 'completed'", h.ids["chore"]).Scan(&turn))
+		h.ids["turn"] = turn
+	}
+	add("PUT /chores/{id}/turns/{turn_id}/thanks", "", nil, newThanks)
+	add("DELETE /chores/{id}/turns/{turn_id}/thanks", "", nil, newThanks)
 	add("POST /chores/{id}/skip", "", is(map[string]any{"skip_reason": "away"}), newChore)
 	add("POST /chores/{id}/offer", "", is(map[string]any{"kind": "put_away", "yes": false}), newChore)
 	add("POST /chores/{id}/rotate", "", is(map[string]any{}), func() {

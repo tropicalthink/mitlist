@@ -21,6 +21,7 @@ class ActivityWall extends StatelessWidget {
     required this.activityError,
     this.currentUserId,
     this.names = const {},
+    this.letters = const {},
     this.former = const {},
     this.onSeeAll,
   });
@@ -35,6 +36,9 @@ class ActivityWall extends StatelessWidget {
   /// Everybody of the household by id, so each person wears the colour and
   /// the name they have on Money and the calendar.
   final Map<String, String> names;
+
+  /// What each person's badge says ([badgeLetters]).
+  final Map<String, String> letters;
 
   /// Who no longer lives there: their lines keep their colour, faded.
   final Set<String> former;
@@ -96,6 +100,7 @@ class ActivityWall extends StatelessWidget {
               line,
               currentUserId: currentUserId,
               names: names,
+              letters: letters,
               former: former,
               when: relativeDay(line.day, l10n),
             ),
@@ -114,6 +119,7 @@ class ActivityRow extends StatelessWidget {
     super.key,
     this.currentUserId,
     required this.names,
+    this.letters = const {},
     this.former = const {},
     this.when,
   });
@@ -123,6 +129,9 @@ class ActivityRow extends StatelessWidget {
 
   /// Everybody of the household by id, as housemates call each other.
   final Map<String, String> names;
+
+  /// What each person's badge says ([badgeLetters]).
+  final Map<String, String> letters;
 
   /// Who no longer lives there: their badge stays, faded (plan 072).
   final Set<String> former;
@@ -158,7 +167,7 @@ class ActivityRow extends StatelessWidget {
               MemberBadge(
                 userId: id,
                 // The person's own initials, also on the reader's rows ("You").
-                initials: memberInitials(item.userName),
+                initials: letters[id] ?? memberInitials(item.userName),
                 roster: names.keys,
                 size: MitlistSpacing.space9,
                 faded: former.contains(id),
@@ -220,7 +229,7 @@ class ActivityRow extends StatelessWidget {
       case 'pinwall_post':
         context.pushNamed('pinwallBoard', queryParameters: {'note': entityId});
       case 'chore':
-        context.goNamed('chores');
+        context.goNamed('chores', queryParameters: {'item': entityId});
       case 'recipe':
         context.goNamed('recipes');
       case 'meal_plan':

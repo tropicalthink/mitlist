@@ -32,6 +32,7 @@ class AppTap extends StatelessWidget {
     this.longPressHint,
     this.onRemove,
     this.removeLabel,
+    this.actions,
     this.onTapDown,
     this.onTapUp,
     this.onTapCancel,
@@ -67,6 +68,9 @@ class AppTap extends StatelessWidget {
   /// screen reader's action, called [removeLabel] ("Delete" when null).
   final VoidCallback? onRemove;
   final String? removeLabel;
+
+  /// What dragging it somewhere does, for a screen reader ("Give it to Ana").
+  final Map<CustomSemanticsAction, VoidCallback>? actions;
   final GestureTapDownCallback? onTapDown;
   final GestureTapUpCallback? onTapUp;
   final GestureTapCancelCallback? onTapCancel;
@@ -177,9 +181,9 @@ class AppTap extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       onLongPressHint: onLongPress == null ? null : longPressHint,
-      customSemanticsActions: onRemove == null
+      customSemanticsActions: onRemove == null && actions == null
           ? null
-          : _removeAction(context, onRemove, removeLabel),
+          : {...?actions, ..._removeAction(context, onRemove, removeLabel)},
       child: result,
     );
     // Named by its own words: all of them on the one node.

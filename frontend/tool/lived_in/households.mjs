@@ -10,6 +10,7 @@ const de = {
   recipes: ['Rote-Linsen-Suppe', 'Lasagne', 'Grünes Thai-Curry', 'Pfannkuchen', 'Shakshuka', 'Apfelkuchen vom Blech', 'Ramen mit Ei', 'Griechischer Salat', 'Pizza Margherita', 'Pilzrisotto', 'Sauerteigbrot', 'Tacos mit Bohnen', 'Brathähnchen', 'Kartoffelsuppe', 'Spaghetti Carbonara', 'Ofengemüse mit Feta', 'Chili sin Carne', 'Käsespätzle', 'Couscoussalat', 'Lachs aus dem Ofen', 'Bananenbrot', 'Gemüsequiche', 'Flammkuchen', 'Kürbissuppe', 'Falafel', 'Gnocchi mit Salbeibutter', 'Bibimbap', 'Tomatensuppe', 'Wraps', 'Milchreis', 'Zwiebelkuchen', 'Dal', 'Pad Thai', 'Kaiserschmarrn', 'Nudelauflauf mit allem, was weg muss (Brokkoli, Käsereste, Sahne)'],
   tags: ['schnell', 'vegetarisch', 'Ofen', 'Suppe', 'Gäste', 'Resteverwertung'],
   chores: ['Müll rausbringen', 'Bad putzen', 'Küche wischen', 'Staubsaugen', 'Altglas wegbringen', 'Treppenhaus', 'Pflanzen gießen', 'Kühlschrank ausmisten'],
+  parts: { 'Bad putzen': ['Waschbecken', 'Dusche', 'Spiegel', 'Boden'], 'Küche wischen': ['Arbeitsflächen', 'Herd', 'Boden'] },
   out: ['Bei Luigi', 'Döner'],
   step: ['Zwiebeln und Knoblauch fein hacken und in Öl 5 Minuten glasig dünsten.', 'Alles andere dazugeben, mit Wasser aufgießen und 20 Minuten köcheln lassen.', 'Abschmecken, mit Petersilie bestreuen und heiß servieren.'],
 };
@@ -22,6 +23,7 @@ const en = {
   recipes: ['Red lentil soup', 'Lasagne', 'Thai green curry', 'Pancakes', 'Shakshuka', 'Apple crumble', 'Miso ramen', 'Greek salad', 'Pizza', 'Mushroom risotto', 'Roast chicken', 'Fish tacos', 'Shepherd’s pie', 'Carbonara'],
   tags: ['quick', 'veggie', 'weekend', 'soup'],
   chores: ['Bins out', 'Clean the bathroom', 'Hoover', 'Change the sheets', 'Water the plants'],
+  parts: { 'Clean the bathroom': ['Sink', 'Shower', 'Mirror', 'Floor'] },
   out: ['Pizza place', 'At Tom’s'],
   step: ['Chop the onions and garlic and soften them in oil for 5 minutes.', 'Add everything else, cover with water and simmer for 20 minutes.', 'Season and serve.'],
 };
@@ -33,7 +35,8 @@ const nl = {
   notes: ['Huisvergadering dinsdag 20:00', 'Wie heeft de boormachine?', 'Wasmachine boven is stuk, monteur komt vrijdag', 'Fietsen graag in het rek', 'Nieuwe wifi-code hangt in de keuken', 'Vuilnis nu op woensdag', 'Zaterdag borrel op het dak 🎉', 'Post voor nr. 14 ligt op de trap', 'Niet met schoenen op zolder', 'Verwarming op 19 graden aub'],
   recipes: ['Linzensoep', 'Lasagne', 'Boerenkool met worst', 'Pannenkoeken', 'Nasi', 'Appeltaart', 'Ramen', 'Pizza', 'Risotto', 'Chili'],
   tags: ['snel', 'vegetarisch', 'veel mensen'],
-  chores: ['Vuilnis buiten zetten', 'Wc begane grond', 'Wc boven', 'Keuken schoonmaken', 'Trap stofzuigen', 'Glas wegbrengen', 'Douche zolder'],
+  chores: ['Vuilnis buiten zetten', 'Wc begane grond', 'Wc boven', 'Keuken schoonmaken', 'Trap stofzuigen', 'Glas wegbrengen', 'Douche zolder', 'Oud papier', 'Koelkast beneden', 'Planten', 'Fietsenschuur vegen', 'Badkamer eerste verdieping'],
+  parts: { 'Keuken schoonmaken': ['Fornuis', 'Aanrecht', 'Vloer'], 'Douche zolder': ['Tegels', 'Putje'] },
   out: ['Snackbar'],
   step: ['Snijd alles klein en fruit het 5 minuten in olie.', 'Voeg de rest toe en laat 20 minuten pruttelen.', 'Serveer warm.'],
 };

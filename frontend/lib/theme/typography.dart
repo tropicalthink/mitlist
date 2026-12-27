@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'colors.dart';
 
@@ -130,6 +132,16 @@ class MitlistTypography {
         height: 1.2,
         color: color,
       );
+
+  /// The size to set a heading of [size] in, so that with large letters it
+  /// grows by as much as the text around it and no more: what a heading is
+  /// larger by stays as it is, or a few words of it fill the page.
+  static double headingSize(TextScaler scaler, double size) {
+    const reading = 16.0;
+    final scaled = scaler.scale(size);
+    final most = scaler.scale(reading) + math.max(0, size - reading);
+    return scaled > most ? size * most / scaled : size;
+  }
 
   /// A value (money, a count, a quantity, a code): the text face with figures
   /// of one width, so they line up in a column and do not jump as they change.

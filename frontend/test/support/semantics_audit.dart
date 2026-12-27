@@ -161,11 +161,12 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
       }
 
       if (taps || holds) {
-        // Half scrolled out of view, a target is only as big as what shows.
-        final cut = at.left <= 0 ||
-            at.top <= 0 ||
-            at.right >= screen.right ||
-            at.bottom >= screen.bottom;
+        // Half scrolled out of view, a target is only as big as what shows
+        // (inside a sheet, which has a border of a pixel).
+        final cut = at.left <= 1 ||
+            at.top <= 1 ||
+            at.right >= screen.right - 1 ||
+            at.bottom >= screen.bottom - 1;
         if (!cut &&
             (at.width < minTarget - .01 || at.height < minTarget - .01)) {
           add(A11yFault.small);

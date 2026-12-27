@@ -826,7 +826,7 @@ func (r *ChoreRepository) RecordExecution(ctx context.Context, turn *models.Chor
 		completion.AssignmentID = turn.ID
 		save = append(save, insertingCompletion(completion))
 	}
-	return trip.Save(ctx, r.pool, save...)
+	return trip.Save(ctx, r.pool, append(save, clearingTicks(turn.ID))...)
 }
 
 func insertingTurn(a *models.ChoreAssignment) trip.Statement {
@@ -934,12 +934,14 @@ func (r *ChoreRepository) HandTurnOn(ctx context.Context, assignment *models.Cho
 // ChorePasts reads what a household did about each of its chores since then.
 func (r *ChoreRepository) ChorePasts(ctx context.Context, groupID uuid.UUID, since time.Time) (map[uuid.UUID]models.ChorePast, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT c.id, c.offers_declined, c.offer_answered_at, m.done_by, m.done_at
+		SELECT c.id, c.offers_declined, c.offer_answered_at, m.done_by, m.done_at, m.turns, m.holders
 		FROM chores c
 		LEFT JOIN (
 			SELECT ca.chore_id,
 				array_agg(cc.completed_by ORDER BY cc.completed_at, cc.id) AS done_by,
-				array_agg(cc.completed_at ORDER BY cc.completed_at, cc.id) AS done_at
+				array_agg(cc.completed_at ORDER BY cc.completed_at, cc.id) AS done_at,
+				array_agg(ca.id ORDER BY cc.completed_at, cc.id) AS turns,
+				array_agg(ca.user_id ORDER BY cc.completed_at, cc.id) AS holders
 			FROM chore_completions cc
 			JOIN chore_assignments ca ON ca.id = cc.assignment_id
 			WHERE cc.group_id = $1 AND cc.completed_at >= $2
@@ -955,13 +957,13 @@ func (r *ChoreRepository) ChorePasts(ctx context.Context, groupID uuid.UUID, sin
 	for rows.Next() {
 		var id uuid.UUID
 		var past models.ChorePast
-		var by []uuid.UUID
+		var by, turns, holders []uuid.UUID
 		var at []time.Time
-		if err := rows.Scan(&id, &past.Declined, &past.AnsweredAt, &by, &at); err != nil {
+		if err := rows.Scan(&id, &past.Declined, &past.AnsweredAt, &by, &at, &turns, &holders); err != nil {
 			return nil, fmt.Errorf("failed to scan what was done: %w", err)
 		}
 		for i := range by {
-			past.Marks = append(past.Marks, choreschedule.Mark{By: by[i], At: at[i]})
+			past.Marks = append(past.Marks, choreschedule.Mark{By: by[i], Turn: turns[i], Holder: holders[i], At: at[i]})
 		}
 		pasts[id] = past
 	}
@@ -969,6 +971,64 @@ func (r *ChoreRepository) ChorePasts(ctx context.Context, groupID uuid.UUID, sin
 		return nil, fmt.Errorf("what was done rows error: %w", err)
 	}
 	return pasts, nil
+}
+
+// ListThanks reads who said thanks since then for which done turns of a
+// household, first to last.
+func (r *ChoreRepository) ListThanks(ctx context.Context, groupID uuid.UUID, since time.Time) (map[uuid.UUID][]uuid.UUID, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT assignment_id, user_id FROM chore_thanks
+		WHERE group_id = $1 AND created_at >= $2
+		ORDER BY created_at, user_id
+	`, groupID, since)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list thanks: %w", err)
+	}
+	defer rows.Close()
+	thanks := map[uuid.UUID][]uuid.UUID{}
+	for rows.Next() {
+		var turn, from uuid.UUID
+		if err := rows.Scan(&turn, &from); err != nil {
+			return nil, fmt.Errorf("failed to scan thanks: %w", err)
+		}
+		thanks[turn] = append(thanks[turn], from)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("thanks rows error: %w", err)
+	}
+	return thanks, nil
+}
+
+// GetTurnOf reads one turn of a chore, with who did it.
+func (r *ChoreRepository) GetTurnOf(ctx context.Context, choreID, turnID uuid.UUID) (*models.ChoreAssignment, error) {
+	turn := models.ChoreAssignment{ID: turnID, ChoreID: choreID}
+	err := r.pool.QueryRow(ctx, `
+		SELECT a.user_id, a.status, a.completed_at,
+			(SELECT cc.completed_by FROM chore_completions cc WHERE cc.assignment_id = a.id LIMIT 1)
+		FROM chore_assignments a
+		WHERE a.id = $1 AND a.chore_id = $2
+	`, turnID, choreID).Scan(&turn.UserID, &turn.Status, &turn.CompletedAt, &turn.CompletedBy)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get turn: %w", err)
+	}
+	return &turn, nil
+}
+
+// GiveThanks keeps that from says thanks for a done turn of choreID: once,
+// and not for one that was taken back meanwhile.
+func (r *ChoreRepository) GiveThanks(ctx context.Context, choreID, turnID, from uuid.UUID) error {
+	return trip.Save(ctx, r.pool, trip.Statement{SQL: lockTurnsOf, Args: []any{choreID}}, trip.Statement{SQL: `
+		INSERT INTO chore_thanks (assignment_id, user_id, group_id)
+		SELECT cc.assignment_id, $2, cc.group_id
+		FROM chore_completions cc
+		WHERE cc.assignment_id = $1 AND cc.completed_by <> $2
+		ON CONFLICT DO NOTHING`, Args: []any{turnID, from}})
+}
+
+// TakeThanksBack is GiveThanks undone.
+func (r *ChoreRepository) TakeThanksBack(ctx context.Context, turnID, from uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, `DELETE FROM chore_thanks WHERE assignment_id = $1 AND user_id = $2`, turnID, from)
+	return err
 }
 
 // AnswerChoreOffer keeps that an offer about a chore was answered, and with
@@ -1028,7 +1088,37 @@ func (r *ChoreRepository) UndoTurn(ctx context.Context, finished, successor *mod
 		undo = append(undo, trip.Some(ErrTurnMovedOn,
 			`DELETE FROM chore_assignments WHERE id = $1 AND status = 'pending'`, successor.ID), movingRotation(state))
 	}
-	return r.saveTurns(ctx, finished.ChoreID, &finished.UserID, append(undo, updatingTurn(finished))...)
+	return r.saveTurns(ctx, finished.ChoreID, &finished.UserID, append(undo, updatingTurn(finished),
+		tickingAgain(finished.ID), trip.Statement{SQL: `DELETE FROM chore_thanks WHERE assignment_id = $1`, Args: []any{finished.ID}})...)
+}
+
+// clearingTicks leaves the parts of a chore to do again with its next turn,
+// and keeps which were ticked with the turn that ended.
+func clearingTicks(turnID uuid.UUID) trip.Statement {
+	return trip.Statement{SQL: `
+		WITH ended AS (
+			UPDATE chore_assignments a
+			SET ticks = COALESCE((SELECT array_agg(s.id) FROM chore_subtasks s WHERE s.chore_id = a.chore_id AND s.completed), '{}')
+			WHERE a.id = $1
+			RETURNING a.chore_id
+		)
+		UPDATE chore_subtasks s SET completed = FALSE, updated_at = NOW()
+		FROM ended WHERE s.chore_id = ended.chore_id AND s.completed`, Args: []any{turnID}}
+}
+
+// tickingAgain is clearingTicks undone: the parts are ticked as they were when
+// the turn ended. One that ended before the server kept them leaves them be.
+func tickingAgain(turnID uuid.UUID) trip.Statement {
+	return trip.Statement{SQL: `
+		WITH again AS (
+			UPDATE chore_assignments a SET ticks = NULL
+			FROM (SELECT id, chore_id, ticks FROM chore_assignments WHERE id = $1) was
+			WHERE a.id = was.id AND was.ticks IS NOT NULL
+			RETURNING was.chore_id, was.ticks
+		)
+		UPDATE chore_subtasks s SET completed = s.id = ANY(again.ticks), updated_at = NOW()
+		FROM again
+		WHERE s.chore_id = again.chore_id AND s.completed <> (s.id = ANY(again.ticks))`, Args: []any{turnID}}
 }
 
 const lockTurnsOf = `
@@ -1092,7 +1182,7 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 		UPDATE chore_assignments
 		SET status = $1, completed_at = $2, skip_reason = $3
 		WHERE id = $4 AND status = 'pending'
-	`, status, completedAt, skipReason, assignmentID)}
+	`, status, completedAt, skipReason, assignmentID), clearingTicks(assignmentID)}
 	if completion != nil {
 		finish = append(finish, insertingCompletion(completion))
 	}
@@ -1122,6 +1212,13 @@ func (r *ChoreRepository) DeleteAssignment(ctx context.Context, id uuid.UUID) er
 		return notFound("assignment")
 	}
 	return nil
+}
+
+// TakeBackExecution removes a record that an unassigned chore was done, and
+// ticks its parts as they were then.
+func (r *ChoreRepository) TakeBackExecution(ctx context.Context, id uuid.UUID) error {
+	return trip.Save(ctx, r.pool, tickingAgain(id),
+		trip.Some(notFound("assignment"), `DELETE FROM chore_assignments WHERE id = $1`, id))
 }
 
 // insertChoreCompletion records a completion with its assignment's household
@@ -1225,15 +1322,12 @@ func (r *ChoreRepository) CreateSubtask(ctx context.Context, subtask *models.Cho
 // GetSubtaskByID retrieves a subtask by ID.
 func (r *ChoreRepository) GetSubtaskByID(ctx context.Context, id uuid.UUID) (*models.ChoreSubtask, error) {
 	query := `
-		SELECT id, chore_id, title, completed, position, created_at, updated_at
-		FROM chore_subtasks
+		SELECT ` + subtaskColumns + `
+		FROM chore_subtasks s
 		WHERE id = $1
 	`
 	var s models.ChoreSubtask
-	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&s.ID, &s.ChoreID, &s.Title, &s.Completed, &s.Position,
-		&s.CreatedAt, &s.UpdatedAt,
-	)
+	err := scanSubtask(r.pool.QueryRow(ctx, query, id), &s)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("subtask not found: %w", err)
@@ -1243,15 +1337,27 @@ func (r *ChoreRepository) GetSubtaskByID(ctx context.Context, id uuid.UUID) (*mo
 	return &s, nil
 }
 
+const subtaskColumns = `s.id, s.chore_id, s.title, s.completed, s.position, s.created_at, s.updated_at,
+	CASE WHEN s.completed THEN s.ticked_by END, CASE WHEN s.completed THEN s.ticked_at END`
+
+func scanSubtask(row pgx.Row, s *models.ChoreSubtask) error {
+	return row.Scan(&s.ID, &s.ChoreID, &s.Title, &s.Completed, &s.Position,
+		&s.CreatedAt, &s.UpdatedAt, &s.TickedBy, &s.TickedAt)
+}
+
 // ListSubtasksByChore retrieves subtasks for a chore ordered by position.
 func (r *ChoreRepository) ListSubtasksByChore(ctx context.Context, choreID uuid.UUID) ([]models.ChoreSubtask, error) {
-	query := `
-		SELECT id, chore_id, title, completed, position, created_at, updated_at
-		FROM chore_subtasks
-		WHERE chore_id = $1
-		ORDER BY position ASC, created_at ASC
-	`
-	rows, err := r.pool.Query(ctx, query, choreID)
+	return r.listSubtasks(ctx, `WHERE s.chore_id = $1`, choreID)
+}
+
+// ListSubtasksByGroup reads the subtasks of all of a household's chores, each
+// chore's in their order.
+func (r *ChoreRepository) ListSubtasksByGroup(ctx context.Context, groupID uuid.UUID) ([]models.ChoreSubtask, error) {
+	return r.listSubtasks(ctx, `JOIN chores c ON c.id = s.chore_id WHERE c.group_id = $1`, groupID)
+}
+
+func (r *ChoreRepository) listSubtasks(ctx context.Context, of string, id uuid.UUID) ([]models.ChoreSubtask, error) {
+	rows, err := r.pool.Query(ctx, `SELECT `+subtaskColumns+` FROM chore_subtasks s `+of+` ORDER BY s.position, s.created_at, s.id`, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list subtasks: %w", err)
 	}
@@ -1260,10 +1366,7 @@ func (r *ChoreRepository) ListSubtasksByChore(ctx context.Context, choreID uuid.
 	var subtasks []models.ChoreSubtask
 	for rows.Next() {
 		var s models.ChoreSubtask
-		if err := rows.Scan(
-			&s.ID, &s.ChoreID, &s.Title, &s.Completed, &s.Position,
-			&s.CreatedAt, &s.UpdatedAt,
-		); err != nil {
+		if err := scanSubtask(rows, &s); err != nil {
 			return nil, fmt.Errorf("failed to scan subtask: %w", err)
 		}
 		subtasks = append(subtasks, s)
@@ -1274,24 +1377,30 @@ func (r *ChoreRepository) ListSubtasksByChore(ctx context.Context, choreID uuid.
 	return subtasks, nil
 }
 
-// UpdateSubtask updates a subtask.
-func (r *ChoreRepository) UpdateSubtask(ctx context.Context, subtask *models.ChoreSubtask) error {
-	query := `
-		UPDATE chore_subtasks
-		SET title = $1, completed = $2, position = $3, updated_at = NOW()
-		WHERE id = $4
-		RETURNING updated_at
-	`
-	err := r.pool.QueryRow(ctx, query,
-		subtask.Title, subtask.Completed, subtask.Position, subtask.ID,
-	).Scan(&subtask.UpdatedAt)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("subtask not found: %w", err)
-		}
-		return fmt.Errorf("failed to update subtask: %w", err)
+// UpdateSubtask makes changes to a subtask, and nothing else: a rename says
+// nothing about its tick. ErrTurnMovedOn when the turn it was ticked for has
+// ended.
+func (r *ChoreRepository) UpdateSubtask(ctx context.Context, id uuid.UUID, changes models.SubtaskChanges) (*models.ChoreSubtask, error) {
+	var s models.ChoreSubtask
+	err := scanSubtask(r.pool.QueryRow(ctx, `
+		UPDATE chore_subtasks s SET
+			title = COALESCE($2, s.title), position = COALESCE($4, s.position), completed = COALESCE($3, s.completed),
+			ticked_by = CASE WHEN $3 AND NOT s.completed THEN $5::uuid ELSE s.ticked_by END,
+			ticked_at = CASE WHEN $3 AND NOT s.completed THEN $6::timestamptz ELSE s.ticked_at END,
+			updated_at = NOW()
+		WHERE s.id = $1 AND ($7::uuid IS NULL OR EXISTS (
+			SELECT 1 FROM chore_assignments a WHERE a.id = $7 AND a.chore_id = s.chore_id AND a.status = 'pending'))
+		RETURNING `+subtaskColumns,
+		id, changes.Title, changes.Completed, changes.Position, changes.By, changes.At, changes.Turn), &s)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows) && changes.Turn != nil:
+		return nil, ErrTurnMovedOn
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, fmt.Errorf("subtask not found: %w", err)
+	case err != nil:
+		return nil, fmt.Errorf("failed to update subtask: %w", err)
 	}
-	return nil
+	return &s, nil
 }
 
 // ReorderSubtasks puts the chore's subtasks in the order of ids, all or none;

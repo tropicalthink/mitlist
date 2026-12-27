@@ -186,6 +186,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// POST /chores/{id}/complete takes done_by, and a turn can be given to
 		// someone (PATCH /chores/{id}/pending with assignee_id) and says so.
 		"chore_plan": true,
+		// The same read sends each chore's subtasks with who ticked what when,
+		// and each done turn's id, whose it was and who said thanks; PUT and
+		// DELETE /chores/{id}/turns/{turn_id}/thanks say it and take it back.
+		// The subtasks are to do again with the next turn.
+		"chore_note": true,
 		// POST /expenses takes list_item_ids: the shopping trip's lines the
 		// expense paid for, marked as charged like "Generate expense" does
 		// (plans/072 thread 2).

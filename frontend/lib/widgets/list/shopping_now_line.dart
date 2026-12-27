@@ -56,11 +56,11 @@ class ShoppingNowLine extends ConsumerWidget {
     if (shoppers.isEmpty) {
       child = const SizedBox(width: double.infinity);
     } else {
-      final roster = [
+      final names = {
         for (final m in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
             const <GroupMemberProfile>[])
-          m.userId,
-      ];
+          m.userId: m.displayName,
+      };
       final first = shoppers.first;
       final text = Text(
         label(AppLocalizations.of(context)!, shoppers),
@@ -81,8 +81,9 @@ class ShoppingNowLine extends ConsumerWidget {
           children: [
             MemberBadge(
               userId: first.userId,
-              initials: memberInitials(first.displayName),
-              roster: roster,
+              initials: badgeLetters(names)[first.userId] ??
+                  memberInitials(first.displayName),
+              roster: names.keys,
               size: compact ? MitlistSpacing.space4 : MitlistSpacing.space5,
             ),
             const SizedBox(width: MitlistSpacing.sm),

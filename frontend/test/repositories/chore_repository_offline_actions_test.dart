@@ -195,8 +195,6 @@ class _RecordingChoreService extends FakeChoreService {
       id: 'st-${++_subtaskSeq}',
       choreId: choreId,
       title: title,
-      createdAt: DateTime(2026, 1, 1),
-      updatedAt: DateTime(2026, 1, 1),
     );
     serverSubtasks.add(s);
     return s;
@@ -207,12 +205,15 @@ class _RecordingChoreService extends FakeChoreService {
       {String? title,
       bool? completed,
       int? position,
+      String? assignmentId,
+      DateTime? tickedAt,
       String? idempotencyKey}) async {
     _check();
     calls.add('updateSubtask:$subtaskId:$completed');
     final i = serverSubtasks.indexWhere((s) => s.id == subtaskId);
-    serverSubtasks[i] = serverSubtasks[i].copyWith(completed: completed);
-    return serverSubtasks[i];
+    final s = serverSubtasks[i];
+    return serverSubtasks[i] = ChoreSubtask(
+        id: s.id, choreId: s.choreId, title: s.title, completed: completed!);
   }
 
   @override
@@ -349,7 +350,7 @@ void main() {
           const CreateChoreRequest(groupId: _groupId, name: 'Bins'));
       final id = created.chore.id;
       await repo.completeOfflineFirst(id, groupId: _groupId);
-      await repo.addSubtaskOfflineFirst(id, 'Kitchen bin');
+      await repo.addSubtaskOfflineFirst(created.chore, 'Kitchen bin');
       expect(await db.outboxCount(), 3);
 
       await repo.deleteOfflineFirst(id, groupId: _groupId);
@@ -659,6 +660,12 @@ void main() {
 
       final again = (await db.getOutboxOpsByType('completeChore')).single;
       expect(jsonDecode(again.payloadJson)['assignmentId'], 'a-c1');
+
+      // That turn is done again: the next Done is of the one after it, and
+      // is not answered "already done".
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      final next = (await db.getOutboxOpsByType('completeChore')).last;
+      expect(jsonDecode(next.payloadJson)['assignmentId'], isNull);
     });
 
     test('skip with a reason is queued (no direct request)', () async {
@@ -728,20 +735,28 @@ void main() {
     });
   });
 
+  // More of them in chore_note_repository_test.dart.
   group('subtasks offline —', () {
-    test('add, toggle and delete work offline and sync in order', () async {
+    Future<List<ChoreSubtask>> subtasks([String id = 'c1']) async =>
+        (await repo.getCachedChore(_groupId, id))!.subtasks ?? const [];
+
+    setUp(() async {
       await seedServer([_current('c1')]);
+      await repo.readSubtasks(_chore('c1'));
+    });
+
+    test('add, tick and delete work offline and sync in order', () async {
       remote.offline = true;
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Sponge');
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Soap');
+      final [a, b] = await subtasks();
+      await repo.tickSubtaskOfflineFirst(_chore('c1'), a.id, true);
+      await repo.deleteSubtaskOfflineFirst(_chore('c1'), b.id);
 
-      final a = await repo.addSubtaskOfflineFirst('c1', 'Sponge');
-      final b = await repo.addSubtaskOfflineFirst('c1', 'Soap');
-      await repo.toggleSubtaskOfflineFirst('c1', a.id, true);
-      await repo.deleteSubtaskOfflineFirst('c1', b.id);
-
-      final offline = await repo.loadSubtasks('c1');
-      expect(offline.map((s) => s.title), ['Sponge']);
-      expect(offline.single.completed, isTrue);
-      expect(offline.single.id, startsWith('local-'));
+      final offline = (await subtasks()).single;
+      expect(offline.title, 'Sponge');
+      expect(offline.completed, isTrue);
+      expect(offline.id, startsWith('local-'));
       // Deleting the never-synced subtask dropped its create.
       expect(await db.outboxCount(), 2);
 
@@ -749,21 +764,18 @@ void main() {
       await repo.drainOutboxOnce();
       expect(
           remote.calls, ['createSubtask:c1:Sponge', 'updateSubtask:st-1:true']);
-
-      final online = await repo.loadSubtasks('c1');
-      expect(online.single.id, 'st-1');
-      expect(online.single.completed, isTrue);
+      expect((await subtasks()).single.id, 'st-1');
+      expect((await subtasks()).single.completed, isTrue);
     });
 
-    test(
-        'a toggle made with the local id after the create synced is retargeted',
+    test('a tick made with the local id after the create synced is retargeted',
         () async {
-      await seedServer([_current('c1')]);
-      final a = await repo.addSubtaskOfflineFirst('c1', 'Sponge');
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Sponge');
+      final a = (await subtasks()).single;
       await repo.drainOutboxOnce();
 
-      // The open detail sheet still holds the local id.
-      await repo.toggleSubtaskOfflineFirst('c1', a.id, true);
+      // The panel still holds the local id.
+      await repo.tickSubtaskOfflineFirst(_chore('c1'), a.id, true);
       await repo.drainOutboxOnce();
 
       expect(remote.calls.last, 'updateSubtask:st-1:true');
@@ -773,25 +785,22 @@ void main() {
       remote.offline = true;
       final created = await repo.createOfflineFirst(
           const CreateChoreRequest(groupId: _groupId, name: 'Bins'));
-      await repo.addSubtaskOfflineFirst(created.chore.id, 'Kitchen bin');
+      await repo.addSubtaskOfflineFirst(created.chore, 'Kitchen bin');
 
       remote.offline = false;
       remote.createdChoreId = 'server-1';
       await repo.drainOutboxOnce();
 
       expect(remote.calls, ['create', 'createSubtask:server-1:Kitchen bin']);
-      final stored = await repo.getCachedSubtasks('server-1');
-      expect(stored.single.title, 'Kitchen bin');
-      expect(stored.single.choreId, 'server-1');
     });
 
     test('a refresh before the drain keeps queued subtask edits', () async {
-      await seedServer([_current('c1')]);
-      await repo.addSubtaskOfflineFirst('c1', 'Sponge');
-
+      await repo.addSubtaskOfflineFirst(_chore('c1'), 'Sponge');
+      await repo.refreshCurrentChores(_groupId);
+      expect((await subtasks()).map((s) => s.title), ['Sponge']);
       // Server has nothing yet.
-      final loaded = await repo.loadSubtasks('c1');
-      expect(loaded.map((s) => s.title), ['Sponge']);
+      await repo.readSubtasks(_chore('c1'));
+      expect((await subtasks()).map((s) => s.title), ['Sponge']);
     });
   });
 

@@ -620,12 +620,6 @@ abstract class AppLocalizations {
   /// **'Add chore'**
   String get choreAddChore;
 
-  /// FAB text when no household exists
-  ///
-  /// In en, this message translates to:
-  /// **'Households'**
-  String get choreAddHouseholds;
-
   /// Empty state when no household
   ///
   /// In en, this message translates to:
@@ -649,18 +643,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No chores yet'**
   String get choreNoChoresTitle;
-
-  /// Description for no chores empty state
-  ///
-  /// In en, this message translates to:
-  /// **'Track repeating household tasks. Assign them to anyone in your group.'**
-  String get choreNoChoresDesc;
-
-  /// CTA button to add first chore
-  ///
-  /// In en, this message translates to:
-  /// **'Add a chore'**
-  String get choreAddAChore;
 
   /// Section header for this week's chores
   ///
@@ -686,12 +668,6 @@ abstract class AppLocalizations {
   /// **'Someone'**
   String get choreLedgerSomeone;
 
-  /// Toast: chore rescheduled to tomorrow
-  ///
-  /// In en, this message translates to:
-  /// **'{choreTitle} moved to tomorrow'**
-  String choreMovedToTomorrowSnackbar(String choreTitle);
-
   /// Toast: the last completion or skip of a chore was undone
   ///
   /// In en, this message translates to:
@@ -709,12 +685,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Always {name}'**
   String choreWhoAlways(String name);
-
-  /// Who-picker hint: rotation over a subset
-  ///
-  /// In en, this message translates to:
-  /// **'Rotates between the {count} people you picked.'**
-  String choreWhoAmongSelected(int count);
 
   /// Label for the rotation-policy chips
   ///
@@ -779,7 +749,7 @@ abstract class AppLocalizations {
   /// Label when it's another member's turn
   ///
   /// In en, this message translates to:
-  /// **'{name}\'s turn'**
+  /// **'{name}’s turn'**
   String choreSomeonesTurn(String name);
 
   /// Inline notice when a background refresh fails but cached chores are shown
@@ -787,54 +757,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t refresh. Showing saved chores.'**
   String get choreRefreshFailed;
-
-  /// Supply count label (1)
-  ///
-  /// In en, this message translates to:
-  /// **'{count} supply'**
-  String choreSupplySingular(num count);
-
-  /// Supply count label (2+)
-  ///
-  /// In en, this message translates to:
-  /// **'{count} supplies'**
-  String choreSupplyPlural(num count);
-
-  /// Hourly recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Hourly'**
-  String get choreFrequencyHourly;
-
-  /// Daily recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Daily'**
-  String get choreFrequencyDaily;
-
-  /// Weekly recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Weekly'**
-  String get choreFrequencyWeekly;
-
-  /// Monthly recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly'**
-  String get choreFrequencyMonthly;
-
-  /// Yearly recurrence label
-  ///
-  /// In en, this message translates to:
-  /// **'Yearly'**
-  String get choreFrequencyYearly;
-
-  /// As-needed frequency label
-  ///
-  /// In en, this message translates to:
-  /// **'As needed'**
-  String get choreFrequencyAsNeeded;
 
   /// One-off frequency label
   ///
@@ -872,12 +794,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
   String choreEveryYears(num count);
 
-  /// Semantics: toggle chore done
-  ///
-  /// In en, this message translates to:
-  /// **'Mark {title} as done'**
-  String choreMarkDone(String title);
-
   /// Bottom sheet title for chore creation
   ///
   /// In en, this message translates to:
@@ -907,12 +823,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Zone'**
   String get choreCreationZoneLabel;
-
-  /// Hint under the zone chips in the chore creation sheet
-  ///
-  /// In en, this message translates to:
-  /// **'Long-press a zone to remove it'**
-  String get choreCreationZoneManageHint;
 
   /// Confirm dialog title for removing a household chore zone
   ///
@@ -1007,7 +917,7 @@ abstract class AppLocalizations {
   /// Helper text for roll-over toggle
   ///
   /// In en, this message translates to:
-  /// **'Shifts to the next due date instead of piling up as overdue.'**
+  /// **'If nobody gets to it, it moves on to its next day instead of waiting.'**
   String get choreCreationRollOverHelper;
 
   /// Placeholder for chore notes field
@@ -12323,18 +12233,6 @@ abstract class AppLocalizations {
   /// **'Put away'**
   String get chorePutAwayTitle;
 
-  /// The Chores tab when nothing is the reader's today
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing for you today'**
-  String get choreNothingToday;
-
-  /// Under choreNothingToday: the reader's next chore and its day, in words
-  ///
-  /// In en, this message translates to:
-  /// **'Next for you: {chore}, {day}'**
-  String choreNothingTodayNext(String chore, String day);
-
   /// When a chore was last done and by whom
   ///
   /// In en, this message translates to:
@@ -12389,17 +12287,11 @@ abstract class AppLocalizations {
   /// **'{name} always does this one.'**
   String choreWhyAlways(String name);
 
-  /// Why a turn is the reader's: it goes round, and name did it before
-  ///
-  /// In en, this message translates to:
-  /// **'It goes round. {name} did it last time, so now it’s you.'**
-  String choreWhyRoundYou(String name);
-
   /// Why a turn is the reader's: it goes round
   ///
   /// In en, this message translates to:
   /// **'It goes round, and now it’s you.'**
-  String get choreWhyRoundYouPlain;
+  String get choreWhyRoundYou;
 
   /// Why a turn is someone's: it goes round
   ///
@@ -12569,12 +12461,6 @@ abstract class AppLocalizations {
   /// **'{supply} is on {list}'**
   String choreSupplyAdded(String supply, String list);
 
-  /// Line on the Chores tab when several chores have waited
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chore has waited a while.} other{{count} chores have waited a while.}}'**
-  String chorePiledUp(num count);
-
   /// Button: spreads what waited over the next days
   ///
   /// In en, this message translates to:
@@ -12635,24 +12521,6 @@ abstract class AppLocalizations {
   /// **'{chore}: plan changed'**
   String choreOfferTaken(String chore);
 
-  /// Title of the sheet with who did what, week by week
-  ///
-  /// In en, this message translates to:
-  /// **'The last four weeks'**
-  String get choreWeeksTitle;
-
-  /// Column of the week that is not over
-  ///
-  /// In en, this message translates to:
-  /// **'This week'**
-  String get choreWeeksThis;
-
-  /// The four weeks when nothing was done yet
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing here yet. What gets done shows up with who did it.'**
-  String get choreWeeksEmpty;
-
   /// Over the choices of how often a chore comes round
   ///
   /// In en, this message translates to:
@@ -12677,47 +12545,17 @@ abstract class AppLocalizations {
   /// **'Put out on'**
   String get choreCollectionDay;
 
-  /// In a line of what somebody did: a chore done more than once
-  ///
-  /// In en, this message translates to:
-  /// **'{chore} ×{times}'**
-  String choreDidTimes(String chore, num times);
-
   /// Why a turn is whose: the reader passed it on to this housemate.
   ///
   /// In en, this message translates to:
   /// **'It was your turn, now it’s {name}’s.'**
   String choreWhyGivenAway(String name);
 
-  /// Over the chores, at the left end of the days that are drawn: how far back they reach. Very short.
-  ///
-  /// In en, this message translates to:
-  /// **'{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}'**
-  String choreAxisWeeks(int weeks);
-
-  /// Over the chores, above the line that stands for today.
-  ///
-  /// In en, this message translates to:
-  /// **'today'**
-  String get choreAxisToday;
-
-  /// Button under the first few coming chores: shows every one of them.
-  ///
-  /// In en, this message translates to:
-  /// **'Show all {count}'**
-  String choreShowAll(int count);
-
   /// Sheet of a turn that is not due yet: over the buttons that move it to another day.
   ///
   /// In en, this message translates to:
   /// **'Another day?'**
   String get choreTurnOtherDay;
-
-  /// Heading over the chores that are not the reader’s today: a housemate’s turns and what comes up next
-  ///
-  /// In en, this message translates to:
-  /// **'Around the house'**
-  String get choreAroundTitle;
 
   /// Heading over one button per housemate: press a name to pass this turn on
   ///
@@ -13694,36 +13532,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load more.'**
   String get activityFeedLoadMoreError;
-
-  /// Chores tab, first visit with no chores: one sentence above one-tap choices of the household's members; choosing one adds a weekly bins chore that rotates, starting with them
-  ///
-  /// In en, this message translates to:
-  /// **'Turns rotate. Whose turn is it to take out the bins?'**
-  String get tabIntroChoresTurns;
-
-  /// Chores tab, first visit with no chores, alone in the household: one sentence above a button that adds a weekly bins chore
-  ///
-  /// In en, this message translates to:
-  /// **'Chores come round on their own. Start with the bins?'**
-  String get tabIntroChoresSolo;
-
-  /// Chores tab first-visit line: button that adds a weekly bins chore
-  ///
-  /// In en, this message translates to:
-  /// **'Bins every week'**
-  String get tabIntroChoresSoloAction;
-
-  /// Toast after the Chores first-visit line added a rotating chore; name is the member who goes first
-  ///
-  /// In en, this message translates to:
-  /// **'Chore added: {chore}. {name} goes first.'**
-  String tabIntroChoresAdded(String chore, String name);
-
-  /// Toast after the Chores first-visit line added a rotating chore that starts with the reader
-  ///
-  /// In en, this message translates to:
-  /// **'Chore added: {chore}. You go first.'**
-  String tabIntroChoresAddedYou(String chore);
 
   /// Money tab, first visit with no expenses: one sentence above the Add expense button
   ///
@@ -14937,12 +14745,6 @@ abstract class AppLocalizations {
   /// **'Everything done this week.'**
   String get momentChoresWeekDone;
 
-  /// Plan 072: what a screen reader hears when a housemate's chore arrives done (chore name, their first name).
-  ///
-  /// In en, this message translates to:
-  /// **'{chore}, done by {name}'**
-  String momentChoreDoneBy(String chore, String name);
-
   /// Plan 072 Closed line on Money: the reader's balance reached zero with one housemate (their first name).
   ///
   /// In en, this message translates to:
@@ -15812,6 +15614,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Members'**
   String get householdMembersHeading;
+
+  /// Outbox op label: thank a housemate for a chore they did
+  ///
+  /// In en, this message translates to:
+  /// **'Say thanks'**
+  String get outboxOpThankForChore;
+
+  /// The note on the Chores tab of a household without chores; common chores to press stand under it.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs doing at your place?'**
+  String get choreNoteEmpty;
+
+  /// The note on the Chores tab: what is the reader’s today. {chores} is one or more chores by name ("Take out the bins and Clean the kitchen"), each a name somebody typed: keep a sentence that fits any name.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve got {chores} today.'**
+  String choreNoteMine(String chores);
+
+  /// The same once the reader has done something today and more than one chore is left.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve still got {chores}.'**
+  String choreNoteStill(String chores);
+
+  /// The same once the reader has done something today and one chore is left.
+  ///
+  /// In en, this message translates to:
+  /// **'Just {chores} left.'**
+  String choreNoteJust(String chores);
+
+  /// The note once the reader has done everything that was theirs today.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s you done for today.'**
+  String get choreNoteFinished;
+
+  /// The note when nothing is the reader’s today, but something is a housemate’s or anyone’s.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing for you today.'**
+  String get choreNoteNothing;
+
+  /// The note when nobody has anything to do today.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do today.'**
+  String get choreNoteCalm;
+
+  /// What a housemate has today.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s got {chores}.'**
+  String choreNoteHas(String name, String chores);
+
+  /// A housemate is doing this chore right now (they have ticked the first of its subtasks).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s on {chores} now.'**
+  String choreNoteOn(String name, String chores);
+
+  /// What a housemate has done today. A "Thanks" button stands after it.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did {chores}.'**
+  String choreNoteDid(String name, String chores);
+
+  /// A housemate has no chore today.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s got nothing today.'**
+  String choreNoteFree(String name);
+
+  /// Chores that are nobody’s in particular, today.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can take {chores}.'**
+  String choreNoteAnyone(String chores);
+
+  /// A housemate’s chores that are the reader’s while they are away. {day} is a weekday name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name}’s away till {day}, so {chores} is with you.} other{{name}’s away till {day}, so {chores} are with you.}}'**
+  String choreNoteAwayDay(int count, String name, String day, String chores);
+
+  /// The same with a date ("30 Dec") when it is a week or more away.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{name}’s away till {date}, so {chores} is with you.} other{{name}’s away till {date}, so {chores} are with you.}}'**
+  String choreNoteAwayDate(int count, String name, String date, String chores);
+
+  /// A big household: how many of the housemates’ chores of today are still to do and how many are done.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else: {open} to do, {done} done.'**
+  String choreNoteOthers(int open, int done);
+
+  /// The same while none of them is done yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else: {open} to do.'**
+  String choreNoteOthersOpen(int open);
+
+  /// The same once all of them are done.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else is done.'**
+  String get choreNoteOthersDone;
+
+  /// The same when none of them has a chore today.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else has nothing today.'**
+  String get choreNoteOthersFree;
+
+  /// A housemate has thanked the reader for a chore they did; a small drawn heart stands after it, so no full stop.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says thanks for {chores}'**
+  String choreNoteThanks(String name, String chores);
+
+  /// Joins the last two chores of a list; those before are joined with commas ("A, B and C"). {sound} is "i" when {last} begins with an i sound, which Spanish needs ("y" becomes "e"); other languages leave it out.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String choreNoteAnd(String first, String last, String sound);
+
+  /// The end of a long list of chores in the note, pressed to see the rest: "A, B, C and 4 more". {count} is at least 2.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String choreNoteMore(int count);
+
+  /// Under the note until the person has crossed off their first chore.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to cross off. Drag to hand over. Hold for more.'**
+  String get choreNoteHint;
+
+  /// The same for somebody who lives alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to cross off. Hold for more.'**
+  String get choreNoteHintAlone;
+
+  /// Button after "Ana did Clean the bathroom.": thanks her for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks'**
+  String get choreThanks;
+
+  /// What a screen reader calls the heart of a done chore.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank {name} for {chore}'**
+  String choreThanksFor(String name, String chore);
+
+  /// What a screen reader says after a chore whose subtasks are partly ticked ("1/3" beside its name).
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} subtasks done'**
+  String choreNoteParts(int done, int total);
+
+  /// A screen reader’s way of dragging a chore onto a housemate.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it to {name}'**
+  String choreNoteGive(String name);
+
+  /// Button under the subtasks of a chore on the note: opens everything about its turn. Also what a long press does.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get choreNoteOpen;
+
+  /// Chores note, under the sentences: several chores have waited a while. A button beside it starts again from today.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s piled up a bit.'**
+  String get chorePiled;
+
+  /// Done lately: a housemate did it although it was somebody else’s turn. “Ana, for Jonas”.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, for {other}'**
+  String choreDidFor(String name, String other);
+
+  /// Done lately: a housemate did it although it was the reader’s turn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, for you'**
+  String choreDidForYou(String name);
+
+  /// Done lately: the reader did it although it was a housemate’s turn.
+  ///
+  /// In en, this message translates to:
+  /// **'You, for {other}'**
+  String choreYouDidFor(String other);
+
+  /// For a screen reader: the hearts on a chore the reader did. {names} is a list of first names.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks from {names}'**
+  String choreThanksFrom(String names);
+
+  /// Done lately, before anything was done.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get choreLatelyEmpty;
+
+  /// Under Coming up on the Chores tab, when no other chore is planned
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else coming up.'**
+  String get choreComingEmpty;
+
+  /// Who does a chore, when it is one person's and that is the reader. See choreWhoAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always you'**
+  String get choreWhoAlwaysYou;
+
+  /// The day of the bins, in the sheet a chore is written down in; {day} is a weekday ("Thursday"), or short ones joined ("Mon and Thu").
+  ///
+  /// In en, this message translates to:
+  /// **'Put out on {day}'**
+  String chorePutOutOn(String day);
+
+  /// Starts the line of a chore's supplies: "Supplies: Sponges, Bin bags".
+  ///
+  /// In en, this message translates to:
+  /// **'Supplies:'**
+  String get choreSuppliesLead;
+
+  /// The plus at the end of a chore's supplies, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a supply'**
+  String get choreAddSupply;
+
+  /// In place of the weekday, for a weekly chore that has none: "Every week · No set day". Pressed, a day can be chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No set day'**
+  String get choreNoSetDay;
 }
 
 class _AppLocalizationsDelegate

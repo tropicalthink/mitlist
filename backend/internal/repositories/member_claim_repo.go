@@ -376,6 +376,20 @@ var mergeSteps = []struct{ name, sql string }{
 		WHERE c.id = a.chore_id AND c.group_id = $1 AND a.handed_from = $2`},
 	{"chores done", `
 		UPDATE chore_completions SET completed_by = $3 WHERE group_id = $1 AND completed_by = $2`},
+	{"chore ticks", `
+		UPDATE chore_subtasks s SET ticked_by = $3
+		FROM chores c
+		WHERE c.id = s.chore_id AND c.group_id = $1 AND s.ticked_by = $2`},
+	{"thanks", `
+		WITH moved AS (DELETE FROM chore_thanks WHERE group_id = $1 AND user_id = $2 RETURNING assignment_id, created_at)
+		INSERT INTO chore_thanks (assignment_id, user_id, group_id, created_at)
+		SELECT assignment_id, $3, $1, created_at FROM moved
+		ON CONFLICT DO NOTHING`},
+	// Between the two it was thanks for somebody else, and is none now.
+	{"thanks to oneself", `
+		DELETE FROM chore_thanks t USING chore_completions cc
+		WHERE t.group_id = $1 AND $2::uuid IS NOT NULL AND t.user_id = $3
+		  AND cc.assignment_id = t.assignment_id AND cc.completed_by = $3`},
 	{"chore turn changes", `
 		UPDATE chore_turn_changes SET
 		  assignee_before = CASE WHEN assignee_before = $2 THEN $3 ELSE assignee_before END,

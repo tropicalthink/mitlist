@@ -1339,6 +1339,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   /// Everyone who ever lived there: the colours' slots.
   List<String> get _rosterIds => [for (final m in _members) m.userId];
+  Map<String, String> get _letters =>
+      badgeLetters({for (final m in _members) m.userId: m.displayName});
 
   static String _firstNameOf(GroupMemberProfile member) {
     final name = member.displayName.trim();
@@ -1369,7 +1371,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           announcement: l10n.listMemberJoined(_firstNameOf(member)),
           child: MemberBadge(
             userId: member.userId,
-            initials: memberInitials(member.displayName),
+            initials:
+                _letters[member.userId] ?? memberInitials(member.displayName),
             roster: _rosterIds,
             size: MitlistSpacing.space10,
             faded: !member.isActive,

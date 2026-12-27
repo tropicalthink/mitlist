@@ -73,6 +73,7 @@ const _kinds = {
   'p': 'payment',
   'b': 'bill',
   'c': 'chore',
+  's': 'subtask',
   'r': 'recipe',
   'm': 'meal',
   'k': 'cook',
@@ -352,7 +353,7 @@ class Seat {
       if (summary != null) ...l.ofSummary(summary),
       for (final p in await payments) l.ofPayment(p),
       for (final b in await bills) l.ofBill(b),
-      for (final c in turns) l.ofChore(c),
+      for (final c in turns) ...l.ofChore(c),
       for (final r in await kitchen) l.ofRecipe(r),
       for (final m in dinners) l.ofMeal(m),
       for (final c in await cooked) l.ofCook(c, held),
@@ -492,8 +493,33 @@ class Life extends Surroundings {
   String _turn(ChoreAssignment? a) =>
       a == null ? '-' : '${a.id} ${who(a.userId)} ${a.status}';
 
-  Shown? ofChore(CurrentChore c) => _named('chore', c.chore.name, c.chore.id,
-      'turn ${_turn(c.pendingAssignment)}, last ${_turn(c.lastAssignment)}');
+  /// A chore, who was thanked for it, and its subtasks as they are ticked.
+  /// An older server says neither with the chores.
+  List<Shown?> ofChore(CurrentChore c) => [
+        _named(
+            'chore',
+            c.chore.name,
+            c.chore.id,
+            'turn ${_turn(c.pendingAssignment)}, '
+                'last ${_turn(c.lastAssignment)}${old ? '' : _thanked(c)}'),
+        if (!old)
+          for (final s in c.subtasks ?? const <ChoreSubtask>[])
+            _named(
+                'subtask',
+                s.title,
+                s.id,
+                'of ${c.chore.id}, '
+                    '${s.completed ? 'ticked by ${who(s.tickedBy)}' : 'to do'}',
+                links: {'chore': c.chore.id}),
+      ];
+
+  String _thanked(CurrentChore c) => [
+        for (final m in c.marks ?? const <TimeDone>[])
+          if (m.thanks.isNotEmpty)
+            ', ${m.turnId} thanked by ${([
+              for (final id in m.thanks) who(id)
+            ]..sort()).join(' and ')}'
+      ].join();
 
   Shown? ofRecipe(Recipe r) =>
       _named('recipe', r.title, r.id, 'serves ${r.servings}');
@@ -603,7 +629,8 @@ class Life extends Surroundings {
 
     final at = 'group_id=$g';
     final turns = [
-      for (final c in await rows('/chores/current?$at'))
+      for (final c
+          in await rows('/chores/current?$at${old ? '' : '&include=plan'}'))
         CurrentChore.fromJson(c)
     ];
     final dinners = [
@@ -624,7 +651,7 @@ class Life extends Surroundings {
         ofPayment(Settlement.fromJson(s)),
       for (final b in await rows('/recurring-expenses?$at&limit=100'))
         ofBill(RecurringExpense.fromJson(b)),
-      for (final c in turns) ofChore(c),
+      for (final c in turns) ...ofChore(c),
       for (final r in await rows('/recipes?$at&limit=100'))
         ofRecipe(Recipe.fromJson(r)),
       for (final m in dinners) ofMeal(m),
@@ -875,6 +902,10 @@ class Life extends Surroundings {
     (3, _addChore),
     (2, _renameChore),
     (3, _turnChore),
+    (2, _addSubtask),
+    (3, _tickSubtask),
+    (1, _dropSubtask),
+    (2, _thank),
     (1, _deleteChore),
     (3, _addRecipe),
     (1, _renameRecipe),
@@ -1118,24 +1149,108 @@ class Life extends Surroundings {
     switch (plan.nextInt(5)) {
       case 0 when c.lastAssignment?.status == 'completed':
         say(s, 'takes back the last turn of "${c.chore.name}"');
-        turned(t, s);
+        _turnedWithSubtasks(t, s);
         await s.run.does(
             'undoing a chore',
             () => s.chores
                 .undoOfflineFirst(id, groupId: g, turnId: c.lastTurnId));
       case 1 when c.pendingAssignment != null:
         say(s, 'skips "${c.chore.name}"');
-        turned(t, s);
+        _turnedWithSubtasks(t, s);
         await s.run.does('skipping a chore',
             () => s.chores.skipOfflineFirst(id, groupId: g));
       case _ when c.pendingAssignment != null:
         say(s, 'does "${c.chore.name}"');
-        turned(t, s);
+        _turnedWithSubtasks(t, s);
         await s.run.does('doing a chore',
             () => s.chores.completeOfflineFirst(id, groupId: g));
       default:
         return false;
     }
+    return true;
+  }
+
+  /// A turn that ends takes the ticks of its subtasks along: one ticked by
+  /// somebody who had not heard comes too late.
+  void _turnedWithSubtasks(Thing chore, Seat s) {
+    turned(chore, s);
+    for (final part in things.values) {
+      if (part.links['chore'] == chore.tag && part.kind == 'subtask') {
+        _touch(part, s);
+      }
+    }
+  }
+
+  /// The chores whose subtasks and thanks this app and its server share.
+  Future<List<CurrentChore>> _shared(Seat s) async => [
+        if (!_untold(s))
+          for (final c in await _chores(s))
+            if (c.sharesSubtasks) c
+      ];
+
+  Future<bool> _addSubtask(Seat s) async {
+    final rows = await _shared(s);
+    if (rows.isEmpty || count('subtask') >= 20) return false;
+    final c = pick(rows), t = born('s', s);
+    t.links['chore'] = named(c.chore.name)!.tag;
+    say(s, 'adds the subtask ${t.text} to "${c.chore.name}"');
+    await s.run.does('adding a subtask',
+        () => s.chores.addSubtaskOfflineFirst(c.chore, t.text));
+    return true;
+  }
+
+  Future<List<(CurrentChore, ChoreSubtask)>> _subtasks(Seat s) async => [
+        for (final c in await _shared(s))
+          for (final part in c.subtasks ?? const <ChoreSubtask>[])
+            if (named(part.title) != null) (c, part)
+      ];
+
+  Future<bool> _tickSubtask(Seat s) async {
+    final rows = await _subtasks(s);
+    if (rows.isEmpty) return false;
+    final (c, part) = pick(rows);
+    say(
+        s,
+        '${part.completed ? 'unticks' : 'ticks'} "${part.title}" of '
+        '"${c.chore.name}"');
+    _touch(named(part.title)!, s);
+    await s.run.does(
+        'ticking a subtask',
+        () => s.chores.tickSubtaskOfflineFirst(
+            c.chore, part.id, !part.completed,
+            me: s.me));
+    return true;
+  }
+
+  Future<bool> _dropSubtask(Seat s) async {
+    final rows = await _subtasks(s);
+    if (rows.isEmpty) return false;
+    final (c, part) = pick(rows);
+    ended(named(part.title)!, s);
+    say(s, 'deletes the subtask "${part.title}" of "${c.chore.name}"');
+    await s.run.does('deleting a subtask',
+        () => s.chores.deleteSubtaskOfflineFirst(c.chore, part.id));
+    return true;
+  }
+
+  Future<bool> _thank(Seat s) async {
+    final rows = [
+      for (final c in await _shared(s))
+        for (final m in c.marks ?? const <TimeDone>[])
+          if (m.turnId != null && m.by != s.me) (c, m)
+    ];
+    if (rows.isEmpty) return false;
+    final (c, m) = pick(rows);
+    final thanks = !m.thanks.contains(s.me);
+    say(
+        s,
+        '${thanks ? 'says thanks to' : 'takes the thanks back from'} '
+        '${who(m.by)} for "${c.chore.name}"');
+    _touch(named(c.chore.name)!, s);
+    await s.run.does(
+        'saying thanks',
+        () => s.chores
+            .thankOfflineFirst(c.chore, m.turnId!, thanks: thanks, me: s.me));
     return true;
   }
 

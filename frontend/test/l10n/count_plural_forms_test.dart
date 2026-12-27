@@ -47,7 +47,6 @@ const _invariant = <String, Set<String>>{
   // Big households (plans/064): the number stands alone ("Show all 30",
   // and the size note is only shown past 300.
   'memberListShowAll': {},
-  'choreShowAll': {},
   'sheetGroupSettingsVeryBigNote': {},
   // The number stands alone in brackets or as an ordinal.
   'recipeRatingLabel': {},
@@ -59,14 +58,13 @@ const _invariant = <String, Set<String>>{
   // "and 1 more", "1 more than last week": nothing to agree.
   'offlineBannerQueueMore': {},
   'choreMorePeople': {},
+  // "and 2 more" chores in the note: never one, five are cut to three.
+  'choreNoteMore': {},
   'weeklySummaryPersonalUp': {},
   'weeklySummaryPersonalDown': {},
   // The caller picks the singular or the plural key.
-  'choreSupplySingular': {},
-  'choreSupplyPlural': {},
   // Only ever given more than one: the caller has its own one-item message
   // or never shows it for one.
-  'choreWhoAmongSelected': {},
   'offlineBannerSyncingCount': {},
   'offlineBannerFailedCount': {},
   'offlineBannerConflictCount': {},

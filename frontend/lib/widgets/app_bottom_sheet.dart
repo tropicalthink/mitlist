@@ -19,6 +19,7 @@ class AppBottomSheet extends StatefulWidget {
     required this.title,
     required this.body,
     this.titleIn,
+    this.bodyScrolls = true,
     this.onDragDismissRequested,
   });
 
@@ -27,6 +28,10 @@ class AppBottomSheet extends StatefulWidget {
   /// Read on every build in place of [title], so it follows the language.
   final String Function(AppLocalizations l10n)? titleIn;
   final Widget body;
+
+  /// Whether the sheet scrolls [body] as a whole. One that keeps something
+  /// in place (a button at its foot) scrolls itself, and gets all the width.
+  final bool bodyScrolls;
   final Future<void> Function()? onDragDismissRequested;
 
   @override
@@ -53,6 +58,8 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
+    // A row of chips pulled to the side is not the sheet pulled down.
+    if (notification.metrics.axis == Axis.horizontal) return false;
     if (notification is ScrollStartNotification) {
       _resetDrag();
     } else if (notification is OverscrollNotification &&
@@ -175,24 +182,26 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                   ),
                 ),
                 Flexible(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MitlistSpacing.lg,
-                      MitlistSpacing.space0,
-                      MitlistSpacing.lg,
-                      MitlistSpacing.lg,
-                    ),
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: _handleScrollNotification,
-                      child: SingleChildScrollView(
-                        physics: widget.onDragDismissRequested == null
-                            ? null
-                            : const AlwaysScrollableScrollPhysics(
-                                parent: ClampingScrollPhysics(),
-                              ),
-                        child: widget.body,
-                      ),
-                    ),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _handleScrollNotification,
+                    child: !widget.bodyScrolls
+                        ? widget.body
+                        : Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              MitlistSpacing.lg,
+                              MitlistSpacing.space0,
+                              MitlistSpacing.lg,
+                              MitlistSpacing.lg,
+                            ),
+                            child: SingleChildScrollView(
+                              physics: widget.onDragDismissRequested == null
+                                  ? null
+                                  : const AlwaysScrollableScrollPhysics(
+                                      parent: ClampingScrollPhysics(),
+                                    ),
+                              child: widget.body,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -218,6 +227,7 @@ Future<T?> showAppBottomSheet<T>({
   /// it while open.
   String Function(AppLocalizations l10n)? titleIn,
   required Widget body,
+  bool bodyScrolls = true,
   bool isDirty = false,
   ValueListenable<bool>? isDirtyListenable,
 }) {
@@ -301,6 +311,7 @@ Future<T?> showAppBottomSheet<T>({
               title: title,
               titleIn: titleIn,
               body: body,
+              bodyScrolls: bodyScrolls,
               onDragDismissRequested: () => handleGuardedDragDismiss(context),
             ),
           ),
@@ -316,6 +327,7 @@ Future<T?> showAppBottomSheet<T>({
           title: title,
           titleIn: titleIn,
           body: body,
+          bodyScrolls: bodyScrolls,
           onDragDismissRequested:
               usesGuardedDrag ? () => handleGuardedDragDismiss(context) : null,
         ),

@@ -11,8 +11,17 @@ extension LiveEventReach on SseEvent {
   /// has none.
   bool get changesFeed =>
       changesMembers ||
+      changesChores ||
       _feedPrefixes.any(type.startsWith) ||
       _feedEvents.contains(type);
+
+  /// Whose turn a chore is, or when, as the calendar, the widgets and the
+  /// feed show it. A subtask ticked and a thanks change nothing there.
+  bool get changesChores =>
+      isResync ||
+      type.startsWith('chore:') &&
+          !type.startsWith('chore:subtask') &&
+          type != 'chore:thanks';
 
   /// The household's money: expenses, balances or payments. The balances
   /// name the people in them, so a new name or a departure changes them too.
@@ -47,7 +56,6 @@ const _memberEvents = {
 };
 
 const _feedPrefixes = [
-  'chore:',
   'expense:',
   'settlement:',
   'meal_plan:',

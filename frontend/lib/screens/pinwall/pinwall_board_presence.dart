@@ -31,11 +31,12 @@ class BoardPresenceBar extends ConsumerWidget {
     final present =
         ref.watch(presentMembersProvider((groupId: groupId, meId: meId)));
     if (present.isEmpty) return const SizedBox.shrink();
-    final roster = [
+    final household = {
       for (final m in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
           const <GroupMemberProfile>[])
-        m.userId,
-    ];
+        m.userId: m.displayName,
+    };
+    final letters = badgeLetters(household);
 
     const maxShown = 4;
     const size = 26.0;
@@ -80,7 +81,9 @@ class BoardPresenceBar extends ConsumerWidget {
                       left: i * overlap,
                       child: _InitialAvatar(
                         member: shown[i],
-                        roster: roster,
+                        initials: letters[shown[i].userId] ??
+                            memberInitials(shown[i].displayName),
+                        roster: household.keys,
                         isMe: shown[i].userId == meId,
                         size: size,
                       ),
@@ -104,13 +107,15 @@ class BoardPresenceBar extends ConsumerWidget {
 class _InitialAvatar extends StatelessWidget {
   const _InitialAvatar({
     required this.member,
+    required this.initials,
     required this.roster,
     required this.isMe,
     required this.size,
   });
 
   final GroupMemberProfile member;
-  final List<String> roster;
+  final String initials;
+  final Iterable<String> roster;
   final bool isMe;
   final double size;
 
@@ -118,8 +123,6 @@ class _InitialAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors =
         MemberColors.of(member.userId, Theme.of(context).brightness, roster);
-    final initials =
-        member.displayName.isEmpty ? '?' : memberInitials(member.displayName);
 
     final avatar = Container(
       width: size,

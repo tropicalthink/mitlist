@@ -104,18 +104,36 @@ class _Chores implements ChoreService {
         choreId: 'chore-1',
         title: 'Mop',
         completed: completed,
-        createdAt: _day,
-        updatedAt: _day,
       );
 
   @override
-  Future<List<ChoreSubtask>> listSubtasks(String choreId) async => [step];
+  Future<List<CurrentChore>> listCurrentChores(String groupId,
+          {int limit = 100, int offset = 0, int dueSoonDays = 7}) async =>
+      [
+        CurrentChore(
+          chore: Chore(
+            id: 'chore-1',
+            groupId: groupId,
+            name: 'Bathroom',
+            rotationType: 'none',
+            frequency: 'weekly',
+            isActive: true,
+            createdAt: _day,
+            updatedAt: _day,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: false,
+          subtasks: [step],
+        ),
+      ];
 
   @override
   Future<ChoreSubtask> updateSubtask(String subtaskId,
           {String? title,
           bool? completed,
           int? position,
+          String? assignmentId,
+          DateTime? tickedAt,
           String? idempotencyKey}) =>
       answers.of(idempotencyKey, () => step = _step(completed!));
 
@@ -216,16 +234,19 @@ void main() {
     final server = _Chores(answers);
     final one = ChoreRepository(db: db, remote: server, onLocalWrite: () {});
     final two = ChoreRepository(db: db, remote: server, onLocalWrite: () {});
-    await one.loadSubtasks('chore-1');
+    await one.refreshCurrentChores('g1');
+    Future<CurrentChore> shown() async =>
+        (await one.getCachedChore('g1', 'chore-1'))!;
+    final chore = (await shown()).chore;
 
     await cross(
-      edit: () => two.toggleSubtaskOfflineFirst('chore-1', 'step-1', true),
-      next: () => two.toggleSubtaskOfflineFirst('chore-1', 'step-1', false),
+      edit: () => two.tickSubtaskOfflineFirst(chore, 'step-1', true),
+      next: () => two.tickSubtaskOfflineFirst(chore, 'step-1', false),
       slow: one.drainOutboxOnce,
       quick: two.drainOutboxOnce,
     );
 
     expect(server.step.completed, isFalse);
-    expect((await one.getCachedSubtasks('chore-1')).single.completed, isFalse);
+    expect((await shown()).subtasks!.single.completed, isFalse);
   });
 }
