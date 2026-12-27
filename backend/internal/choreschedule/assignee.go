@@ -1,6 +1,7 @@
 package choreschedule
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"time"
@@ -156,6 +157,34 @@ type Household struct {
 func (h *Household) Has(id uuid.UUID) bool {
 	_, here := h.Members[id]
 	return here
+}
+
+// Living is who lives there, in the order they moved in.
+func (h *Household) Living() []uuid.UUID {
+	ids := slices.Collect(maps.Keys(h.Members))
+	slices.SortFunc(ids, func(a, b uuid.UUID) int {
+		if c := h.Members[a].Joined.Compare(h.Members[b].Joined); c != 0 {
+			return c
+		}
+		return slices.Compare(a[:], b[:])
+	})
+	return ids
+}
+
+// Aways is when each member is away.
+func (h *Household) Aways() map[uuid.UUID][]DateRange {
+	away := map[uuid.UUID][]DateRange{}
+	for id, p := range h.Members {
+		if len(p.Away) > 0 {
+			away[id] = slices.Clone(p.Away)
+		}
+	}
+	for _, a := range h.Away {
+		if h.Has(a.Of) {
+			away[a.Of] = append(away[a.Of], a.Days)
+		}
+	}
+	return away
 }
 
 // Holiday is time away of a member's.

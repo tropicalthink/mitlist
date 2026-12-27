@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,6 +32,11 @@ type Chore struct {
 	Effort    *int      `json:"effort,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+
+	// PlanID is the cleaning plan this chore is an area of, and RestsIn the
+	// one it went into: it rests, inactive, until that plan stops (plans/076).
+	PlanID  *uuid.UUID `json:"cleaning_plan_id,omitempty"`
+	RestsIn *uuid.UUID `json:"rests_in_plan,omitempty"`
 }
 
 // MemberAway is a member away from home, from StartsOn to EndsOn (the
@@ -109,6 +115,16 @@ type ChoreAssignment struct {
 	HandedFrom   *uuid.UUID `json:"handed_from,omitempty"`
 	HandedReason *string    `json:"handed_reason,omitempty"`
 	AwayEndsOn   *string    `json:"away_ends_on,omitempty"`
+
+	// WeekOn is the first day (YYYY-MM-DD) of the week of a cleaning plan that
+	// this turn at an area is for, and SharedWith who has it beside UserID.
+	WeekOn     *string     `json:"week_on,omitempty"`
+	SharedWith []uuid.UUID `json:"shared_with,omitempty"`
+}
+
+// Holds reports whether id is one of those who have the turn.
+func (a *ChoreAssignment) Holds(id uuid.UUID) bool {
+	return a.UserID == id || slices.Contains(a.SharedWith, id)
 }
 
 // ChoreCompletion records the completion of a chore assignment.

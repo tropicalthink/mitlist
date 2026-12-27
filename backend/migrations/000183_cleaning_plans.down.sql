@@ -1,0 +1,10 @@
+SET lock_timeout = '60s';
+ALTER TABLE chore_assignments DROP COLUMN IF EXISTS shared_with;
+ALTER TABLE chore_assignments DROP COLUMN IF EXISTS week_on;
+UPDATE chores SET is_active = TRUE WHERE rests_in IS NOT NULL AND NOT is_active;
+DELETE FROM chores WHERE plan_id IS NOT NULL;
+ALTER TABLE chores DROP COLUMN IF EXISTS rests_in;
+ALTER TABLE chores DROP COLUMN IF EXISTS plan_position;
+ALTER TABLE chores DROP COLUMN IF EXISTS plan_id;
+DROP TABLE IF EXISTS cleaning_swaps;
+DROP TABLE IF EXISTS cleaning_plans;
