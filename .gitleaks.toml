@@ -46,6 +46,13 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "Made-up keys of the server that frontend/tool/lived_in starts on a laptop for made-up households (reviewed 2026-12-27)"
+regexTarget = "match"
+regexes = [
+  '''lived-in-(secret|session)-key-0123456789abcdef''',
+]
+
+[[allowlists]]
 description = "The people door's contract vector: one signed request made with a throwaway key that exists only in this file, so the server and Staffroom check the same bytes (reviewed 2026-12-25)"
 paths = [
   '''^contracts/people-door\.json$''',
