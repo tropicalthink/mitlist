@@ -302,8 +302,11 @@ void main() {
       await press(tester, cell(_bath, 2));
       expect(find.byType(AreaWeekSheet), findsOneWidget);
       expect(
-          find.text(
-              'Jonas · ${day.format(CleaningHome.day(12))} – ${day.format(CleaningHome.day(18))}'),
+          find.byWidgetPredicate((widget) =>
+              widget is Text &&
+              widget.data?.replaceAll('\u{A0}', ' ') ==
+                  'Jonas · ${day.format(CleaningHome.day(12))} – '
+                      '${day.format(CleaningHome.day(18))}'),
           findsOneWidget);
       expect(find.text(h.l10n.areaThen('Ben')), findsOneWidget);
       expect(button(h.l10n.choreDetailMarkDone), findsNothing,

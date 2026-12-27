@@ -135,7 +135,8 @@ class _CleaningPlanSheetState extends State<CleaningPlanSheet>
           const SingleActivator(LogicalKeyboardKey.escape): close,
       },
       child: SteadyPage(
-        least: (height * 0.9).clamp(0, 640) - MitlistSpacing.xxl,
+        // Room for the choices, so that the table stays in sight over them.
+        least: (height * 0.9).clamp(0, 800) - MitlistSpacing.xxl,
         footAtRest: open == null && !_naming,
         onTapBeside: () {
           FocusManager.instance.primaryFocus?.unfocus();
@@ -405,15 +406,19 @@ class _CleaningPlanSheetState extends State<CleaningPlanSheet>
           )
         else if (area.has.length < CleaningDraft.mostParts)
           _other(l10n),
-        AppButton(
-          variant: AppButtonVariant.ghost,
-          color: AppButtonColor.error,
-          text: l10n.planAreaRemove(area.name),
-          onPressed: () {
-            close();
-            _change(() => _draft.remove(area));
-          },
-        ),
+        // On a line of its own, away from what is pressed one by one.
+        Row(children: [
+          Flexible(
+            child: PlanWord(
+              l10n.planAreaRemove(area.name),
+              color: Theme.of(context).colorScheme.error,
+              onTap: () {
+                close();
+                _change(() => _draft.remove(area));
+              },
+            ),
+          ),
+        ]),
       ]);
 
   Widget _whoChips(AppLocalizations l10n) {

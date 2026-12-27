@@ -78,18 +78,42 @@ typedef _Screen = ({
   Future<void> Function(BuildContext context, FullHousehold home)? open,
   // What to press first, to get there from the screen.
   List<Finder Function()> press,
+  Cleaning cleaning,
 });
 
 _Screen _screen(String name, Widget Function(FullHousehold) build) =>
-    (name: name, build: build, open: null, press: const []);
+    _pressed(name, build, const []);
 
 _Screen _pressed(String name, Widget Function(FullHousehold) build,
         List<Finder Function()> press) =>
-    (name: name, build: build, open: null, press: press);
+    (
+      name: name,
+      build: build,
+      open: null,
+      press: press,
+      cleaning: Cleaning.unknown,
+    );
+
+/// The Chores tab of a household with a cleaning plan, or one to be had.
+_Screen _cleaning(String name, List<Finder Function()> press,
+        {Cleaning cleaning = Cleaning.running}) =>
+    (
+      name: name,
+      build: (_) => const ChoresScreen(),
+      open: null,
+      press: press,
+      cleaning: cleaning,
+    );
 
 _Screen _sheet(
         String name, Future<void> Function(BuildContext, FullHousehold) open) =>
-    (name: name, build: (_) => const _Behind(), open: open, press: const []);
+    (
+      name: name,
+      build: (_) => const _Behind(),
+      open: open,
+      press: const [],
+      cleaning: Cleaning.unknown,
+    );
 
 final _screens = <_Screen>[
   _screen('Home', (_) => const HouseholdHubScreen()),
@@ -169,6 +193,21 @@ final _screens = <_Screen>[
       [() => find.textContaining('Market run')]),
   _pressed('Chore', (_) => const ChoresScreen(),
       [() => find.textContaining('Take out the bins')]),
+  _cleaning('Cleaning plan', const []),
+  _cleaning(
+      'An area this week', [_planned('cell-${FullHousehold.areaId(1)}-0')]),
+  _cleaning(
+      'An area next week', [_planned('cell-${FullHousehold.areaId(0)}-1')]),
+  _cleaning('New cleaning plan', [() => find.text('Putzplan anlegen')],
+      cleaning: Cleaning.offered),
+  _cleaning('Cleaning plan being changed', [() => find.text('Ändern')]),
+  for (final blank in const ['every', 'day', 'who'])
+    _cleaning('Cleaning plan $blank',
+        [() => find.text('Ändern'), _planned('blank-$blank')]),
+  _cleaning('An area being changed', [
+    () => find.text('Ändern'),
+    _planned('name-${FullHousehold.areaId(1)}'),
+  ]),
   _pressed(
       'Month view', (_) => const CalendarScreen(), [() => find.text('Monat')]),
   _pressed('Households', (_) => const HouseholdHubScreen(),
@@ -228,6 +267,9 @@ final _screens = <_Screen>[
                 for (final i in home.ingredients) RecipeIngredient.fromJson(i),
               ])),
 ];
+
+Finder Function() _planned(String key) =>
+    () => find.byKey(ValueKey('plan-$key'));
 
 final _scanCheck = ScanReviewScreen(
   scanResult: GroceryScanResult(
@@ -307,6 +349,15 @@ Future<void> _open(
     await tester.pump(const Duration(milliseconds: 250));
   }
   for (final press in screen.press) {
+    if (screen.cleaning != Cleaning.unknown) {
+      // Under the note, which is taller than a phone at large text.
+      for (var i = 0; i < 20 && press().evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ChoresScreen), const Offset(0, -300));
+        await tester.pump();
+      }
+      await tester.ensureVisible(press().first);
+      await tester.pump();
+    }
     await tester.tap(press().first);
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -339,7 +390,7 @@ void main() {
           '${screen.name} can be heard and worked with keys'
           '${dark ? ' (dark)' : ''}', (tester) async {
         final semantics = tester.ensureSemantics();
-        final home = FullHousehold();
+        final home = FullHousehold()..cleaning = screen.cleaning;
         final app = OfflineApp(server: home);
         // Tall, so what a phone shows by scrolling is there at once.
         await _open(tester, app, home, screen,
@@ -366,7 +417,7 @@ void main() {
 
     testWidgets('${screen.name} holds German at 200 % on 360 dp',
         (tester) async {
-      final home = FullHousehold();
+      final home = FullHousehold()..cleaning = screen.cleaning;
       final app = OfflineApp(server: home);
       final (overflows, done) = catchOverflows();
       addTearDown(done);
@@ -403,7 +454,7 @@ void main() {
         testWidgets(
             '${screen.name} holds ${hard.name} names'
             '${large ? ' at 200 %' : ''}', (tester) async {
-          final home = HardHousehold(hard);
+          final home = HardHousehold(hard)..cleaning = screen.cleaning;
           final app = OfflineApp(server: home);
           final (overflows, done) = catchOverflows();
           addTearDown(done);

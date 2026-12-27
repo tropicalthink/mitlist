@@ -40,11 +40,13 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final texts = Theme.of(context).textTheme;
     final backgroundColor =
         selected ? colorScheme.onSurface : colorScheme.surface;
     final foregroundColor =
         selected ? colorScheme.surface : colorScheme.onSurfaceVariant;
 
+    final words = texts.labelMedium?.copyWith(color: foregroundColor);
     final body = Container(
       height: MitlistSpacing.space11,
       // "Mo" is as easy to hit as "Monday".
@@ -82,32 +84,30 @@ class AppChip extends StatelessWidget {
             const SizedBox(width: MitlistSpacing.space1),
           ],
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelMedium
-                  ?.copyWith(color: foregroundColor),
-            ),
+            child: detail == null
+                ? Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: words,
+                  )
+                : Text.rich(
+                    TextSpan(text: label, children: [
+                      const WidgetSpan(
+                          child: SizedBox(width: MitlistSpacing.space2)),
+                      TextSpan(
+                        text: detail,
+                        style:
+                            texts.bodySmall?.copyWith(color: foregroundColor),
+                      ),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                    style: words,
+                  ),
           ),
-          if (detail case final detail?) ...[
-            const SizedBox(width: MitlistSpacing.space2),
-            Flexible(
-              child: Text(
-                detail,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: foregroundColor),
-              ),
-            ),
-          ],
         ],
       ),
     );

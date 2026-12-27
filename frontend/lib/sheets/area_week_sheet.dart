@@ -241,7 +241,9 @@ class AreaWeekSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$who${day.format(week.week.on)} – ${day.format(last)}',
+          // A date is not broken over two lines.
+          '$who${'${day.format(week.week.on)} –'.replaceAll(' ', '\u{A0}')} '
+          '${day.format(last).replaceAll(' ', '\u{A0}')}',
           semanticsLabel:
               '$who${l10n.planDates(spoken.format(week.week.on), spoken.format(last))}',
           style: quiet,

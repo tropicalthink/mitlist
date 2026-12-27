@@ -174,6 +174,8 @@ class _RenderSteady extends RenderBox
   double _to = 0;
   double _way = 1;
 
+  static const double _firstLines = 240;
+
   /// The foot with nothing open in it.
   double? _restingFoot;
 
@@ -230,8 +232,8 @@ class _RenderSteady extends RenderBox
     page.layout(upTo(page.hasSize ? page.size.height : most),
         parentUsesSize: true);
     final wanted = _pageHeight.value;
-    // The first line of the page is always there to be read.
-    final leastPage = math.min(wanted, most * 0.3);
+    // The first lines of the page are always there to be read.
+    final leastPage = math.min(wanted, math.min(most * 0.3, _firstLines));
     if (_restingFoot == null || _footAtRest && _way == 1) {
       foot.layout(upTo(most - leastPage), parentUsesSize: true);
       _restingFoot =

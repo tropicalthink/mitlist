@@ -71,13 +71,16 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
       .binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!;
 
   String? previous;
-  void visit(SemanticsNode node, Matrix4 toRoot, List<String> above) {
+  // [shown] is what of the screen the scroll view it is in takes.
+  void visit(
+      SemanticsNode node, Matrix4 toRoot, List<String> above, Rect shown) {
     if (node.isInvisible || node.isMergedIntoParent) return;
     final matrix = toRoot.clone();
     if (node.transform != null) matrix.multiply(node.transform!);
     final data = node.getSemanticsData();
     final flags = data.flagsCollection;
     var said = above;
+    var inside = shown;
     if (!flags.isHidden) {
       final rect = MatrixUtils.transformRect(matrix, node.rect);
       final at = Rect.fromLTRB(
@@ -85,6 +88,7 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
           rect.top / view.devicePixelRatio,
           rect.right / view.devicePixelRatio,
           rect.bottom / view.devicePixelRatio);
+      if (data.scrollExtentMax != null) inside = shown.intersect(at);
       final label = data.label;
       final parts = [label, data.value, data.hint, data.tooltip];
       final name = parts.firstWhere((p) => p.trim().isNotEmpty,
@@ -163,10 +167,10 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
       if (taps || holds) {
         // Half scrolled out of view, a target is only as big as what shows
         // (inside a sheet, which has a border of a pixel).
-        final cut = at.left <= 1 ||
-            at.top <= 1 ||
-            at.right >= screen.right - 1 ||
-            at.bottom >= screen.bottom - 1;
+        final cut = at.left <= shown.left + 1 ||
+            at.top <= shown.top + 1 ||
+            at.right >= shown.right - 1 ||
+            at.bottom >= shown.bottom - 1;
         if (!cut &&
             (at.width < minTarget - .01 || at.height < minTarget - .01)) {
           add(A11yFault.small);
@@ -176,11 +180,11 @@ List<A11yProblem> auditSemantics(WidgetTester tester,
     if (node.mergeAllDescendantsIntoThisNode) return;
     for (final child in node
         .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)) {
-      visit(child, matrix, said);
+      visit(child, matrix, said, inside);
     }
   }
 
-  visit(root, Matrix4.identity(), const []);
+  visit(root, Matrix4.identity(), const [], screen);
   return [
     for (final p in problems)
       if (!allow.any(p.toString().contains)) p,

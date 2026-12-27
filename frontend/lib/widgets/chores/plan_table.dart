@@ -73,12 +73,16 @@ class PlanTable extends StatefulWidget {
 
 /// A word that does something, in line with the words around it.
 class PlanWord extends StatelessWidget {
-  const PlanWord(this.word, {super.key, this.label, required this.onTap});
+  const PlanWord(this.word,
+      {super.key, this.label, this.color, required this.onTap});
 
   final String word;
 
   /// What a screen reader calls it, where [word] alone does not say enough.
   final String? label;
+
+  /// Of the word, else the app's accent.
+  final Color? color;
   final VoidCallback onTap;
 
   @override
@@ -96,7 +100,7 @@ class PlanWord extends StatelessWidget {
             child: Text(
               word,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: MitlistTones.of(context).primaryText,
+                    color: color ?? MitlistTones.of(context).primaryText,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -258,7 +262,13 @@ class _PlanTableState extends State<PlanTable>
                       padding: const EdgeInsets.only(top: MitlistSpacing.sm),
                       child: name,
                     ),
-                  Row(children: weeks),
+                  // The open week's tint is as tall as its row.
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: weeks,
+                    ),
+                  ),
                 ],
               )
             : Row(children: [
