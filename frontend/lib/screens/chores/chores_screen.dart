@@ -276,23 +276,33 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> with OnScreen {
       _loadChores();
       return;
     }
-    // Another day may have begun meanwhile.
-    setState(() {});
+    // Another day that began meanwhile is there already ([_watchTheClock]).
     unawaited(_lookForThanks());
   }
 
-  /// Leaving the tab puts what was said once away.
+  /// Leaving the tab puts what was said once away. With nothing to put away
+  /// nothing is built: this runs while the next tab slides in.
   @override
-  void leftScreen() => setState(() {
-        _awayBackLine = null;
-        _thanksGo?.cancel();
-        _thanks = null;
-        _open = null;
-        _about = null;
-        // With nothing there yet the few to press stay.
-        _suggests = _current.isEmpty;
-        _writeAnew();
-      });
+  void leftScreen() {
+    _thanksGo?.cancel();
+    if (_awayBackLine == null &&
+        _thanks == null &&
+        _open == null &&
+        _about == null &&
+        _suggests == _current.isEmpty &&
+        _crossed.isEmpty) {
+      return;
+    }
+    setState(() {
+      _awayBackLine = null;
+      _thanks = null;
+      _open = null;
+      _about = null;
+      // With nothing there yet the few to press stay.
+      _suggests = _current.isEmpty;
+      _writeAnew();
+    });
+  }
 
   void _activateTabIfNeeded() {
     if (_tabLoadStarted || !mounted) return;
