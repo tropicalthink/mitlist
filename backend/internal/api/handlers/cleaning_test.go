@@ -178,6 +178,7 @@ func TestCleaning_StartsAndIsRead(t *testing.T) {
 	assert.Len(t, got.Chores, 3)
 	assert.Equal(t, awayDay(-2), got.Plan.WeekOn)
 	assert.Equal(t, awayDay(5), got.Plan.SwapsOn)
+	assert.Equal(t, awayDay(5), got.Plan.SwapsAt.UTC().Format(time.DateOnly))
 	assert.Equal(t, 1, got.Plan.NextNo)
 	assert.True(t, got.Plan.Everyone)
 	have := map[uuid.UUID]bool{}

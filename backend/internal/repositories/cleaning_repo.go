@@ -226,6 +226,7 @@ func (c *Cleaning) Tell(parts []models.ChoreSubtask) *models.CleaningPlan {
 	}
 	p := *c.Plan
 	p.People, p.NextNo = c.Schedule().Order(c.Household.Living())
+	p.SwapsAt = c.midnight(c.swaps)
 	if p.Swaps == nil {
 		p.Swaps = []models.CleaningSwap{}
 	}

@@ -987,6 +987,7 @@ var _ = register("chores", 3, "a chore is changed", func(h *home, r *rand.Rand) 
 			{"kind": "weekday", "weekday": "tuesday", "yes": true},
 			{"kind": "rhythm", "every_days": 14, "yes": false},
 		}[r.Intn(5)], either)
+		h.settled() // put away, an area of the cleaning plan is out of it
 	case 0:
 		h.drop(r, p, t, "/chores/"+t.id)
 	case 1, 2:
@@ -994,6 +995,7 @@ var _ = register("chores", 3, "a chore is changed", func(h *home, r *rand.Rand) 
 		if h.do(r, p, "PATCH", "/chores/"+t.id, m{"name": name, "frequency": []string{"daily", "weekly"}[r.Intn(2)], "assignment_config": ids(h.some(r)), "is_active": chance(r, 75)}, works).ok() {
 			t.say(m{"name": name})
 		}
+		h.settled()
 	case 3:
 		title := h.l.name("cho")
 		h.add(h.do(r, p, "POST", "/chores/"+t.id+"/subtasks", m{"title": title}, works), "subtask", t.id, nil)

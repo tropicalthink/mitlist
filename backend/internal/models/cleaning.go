@@ -23,8 +23,11 @@ type CleaningPlan struct {
 	NextNo int         `json:"next_no"`
 	// The open week, from WeekOn up to, not including, SwapsOn (YYYY-MM-DD in
 	// the household's zone).
-	WeekOn  string         `json:"week_on"`
-	SwapsOn string         `json:"swaps_on"`
+	WeekOn  string `json:"week_on"`
+	SwapsOn string `json:"swaps_on"`
+	// SwapsAt is the moment SwapsOn begins in the household, for a phone in
+	// another zone or without a connection.
+	SwapsAt time.Time      `json:"swaps_at"`
 	Areas   []CleaningArea `json:"areas"`
 	Swaps   []CleaningSwap `json:"swaps"`
 	// Away is who of the household is away when, from the open week on; a

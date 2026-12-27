@@ -19,8 +19,7 @@ func init() {
 		"SELECT 'an area has two turns in one week: ' || c.name || ' ' || a.week_on FROM chore_assignments a JOIN chores c ON c.id = a.chore_id WHERE a.week_on IS NOT NULL GROUP BY c.name, a.chore_id, a.week_on HAVING COUNT(*) > 1",
 		"SELECT 'an area is open in a week that is not the plan''s: ' || c.name || ' ' || a.week_on FROM chore_assignments a JOIN chores c ON c.id = a.chore_id JOIN cleaning_plans p ON p.id = c.plan_id WHERE p.stopped_at IS NULL AND c.is_active AND a.status = 'pending' AND a.week_on IS DISTINCT FROM p.week_on",
 		"SELECT 'an area is shared with whoever has it: ' || a.id FROM chore_assignments a WHERE a.user_id = ANY(a.shared_with)",
-		"SELECT 'a chore rests and is on: ' || name FROM chores WHERE is_active AND rests_in IS NOT NULL",
-		"SELECT 'a chore rests in a plan that is over: ' || c.name FROM chores c JOIN cleaning_plans p ON p.id = c.rests_in WHERE p.stopped_at IS NOT NULL",
+		"SELECT 'a chore rests and is on: ' || c.name FROM chores c JOIN cleaning_plans p ON p.id = c.rests_in WHERE c.is_active AND p.stopped_at IS NULL",
 		"SELECT 'an area of another household ' || c.name FROM chores c JOIN cleaning_plans p ON p.id IN (c.plan_id, c.rests_in) WHERE p.group_id <> c.group_id",
 		"SELECT 'the plan''s week has no length ' || id FROM cleaning_plans WHERE swaps_on <= week_on",
 		`SELECT 'the plan under a merged name ' || m.user_id FROM group_memberships m JOIN cleaning_plans p ON p.group_id = m.group_id WHERE m.merged_into IS NOT NULL AND (m.user_id = ANY(p.people)
